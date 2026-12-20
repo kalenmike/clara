@@ -1,3 +1,4 @@
+import { ClaraApiError } from '@clara/api-client'
 import {
   CLIENT_STATUS_SCHEMA_VERSION,
   type ClientStatusConnection,
@@ -10,14 +11,7 @@ import {
   type DeviceClass,
   type PanelConnectionTransport,
 } from '@clara/shared-types'
-import {
-  CLIENT_STATUS_TOKEN_HEADER,
-  clientStatusFile,
-  isRuntimeLive,
-  liveClientStatusHandoff,
-  readRuntimeState,
-  runtimeFile,
-} from '@clara/runtime-state'
+import { resolveHubClient } from '../hub/client.ts'
 
 const CLIENT_STATUS_TIMEOUT_MS = 1_200
 const TRANSPORTS = new Set<PanelConnectionTransport>(['local', 'relay', 'forward'])
@@ -46,9 +40,8 @@ export function unavailableClientStatusReport(
 }
 
 /**
- * Read the hub's loopback client status bridge once. The bridge is private
- * and short-lived, so failures are surfaced as a reason instead of retried or
- * hidden behind database-derived counts.
+ * Read the hub's client status view once through the hub API. Failures are
+ * surfaced as a reason instead of retried or hidden behind local state.
  */
 export async function fetchClientStatusReport(
   options: FetchClientStatusOptions = {}
@@ -58,29 +51,26 @@ export async function fetchClientStatusReport(
 
   if (options.hubReachable === false)
     return unavailableClientStatusReport('hub_down', generatedAt())
-  if (options.hubReachable !== true) {
-    const runtime = readRuntimeState(runtimeFile(env))
-    if (!isRuntimeLive(runtime)) return unavailableClientStatusReport('hub_down', generatedAt())
-  }
 
-  const handoff = liveClientStatusHandoff(clientStatusFile(env))
-  if (!handoff) return unavailableClientStatusReport('unsupported', generatedAt())
+  const hub = resolveHubClient({
+    env,
+    ...(options.fetchImpl ? { fetch: options.fetchImpl } : {}),
+  })
+  if (hub.status === 'not-running') return unavailableClientStatusReport('hub_down', generatedAt())
+  if (hub.status === 'unavailable')
+    return unavailableClientStatusReport('unreachable', generatedAt())
 
-  const baseUrl = handoff.url.replace(/\/$/, '')
   try {
-    const response = await (options.fetchImpl ?? fetch)(`${baseUrl}/v1/clients`, {
-      method: 'GET',
-      headers: {
-        accept: 'application/json',
-        [CLIENT_STATUS_TOKEN_HEADER]: handoff.token,
-      },
+    const response = await hub.client.clients.status({
       signal: AbortSignal.timeout(options.timeoutMs ?? CLIENT_STATUS_TIMEOUT_MS),
     })
-    if (!response.ok) return unavailableClientStatusReport('unreachable', generatedAt())
-    const snapshot = parseClientStatusSnapshot(await response.json())
+    const snapshot = parseClientStatusSnapshot(response)
     if (!snapshot) return unavailableClientStatusReport('unreachable', generatedAt())
     return toClientStatusReport(snapshot)
-  } catch {
+  } catch (cause) {
+    if (cause instanceof ClaraApiError && (cause.status === 404 || cause.code === 'not_found')) {
+      return unavailableClientStatusReport('unsupported', generatedAt())
+    }
     return unavailableClientStatusReport('unreachable', generatedAt())
   }
 }
@@ -99,7 +89,7 @@ function toClientStatusReport(snapshot: ClientStatusSnapshot): ClientStatusRepor
   }
 }
 
-/** Validate the bridge payload before trusting any counts or live rows. */
+/** Validate the hub payload before trusting any counts or live rows. */
 export function parseClientStatusSnapshot(value: unknown): ClientStatusSnapshot | undefined {
   if (!isRecord(value)) return undefined
   if (value.schemaVersion !== CLIENT_STATUS_SCHEMA_VERSION) return undefined

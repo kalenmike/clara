@@ -9,27 +9,35 @@ afterEach(() => {
 })
 
 describe('canonical command routing', () => {
-  it.each(['ps', 'logs', 'install', 'adapter', 'runner', 'routing', 'desktop', 'tui', 'service'])(
-    'fails removed top-level command %s as unknown without a moved-to hint',
-    async (name) => {
-      const logs: string[] = []
-      const errors: string[] = []
-      vi.spyOn(console, 'log').mockImplementation((...parts) => {
-        logs.push(parts.map(String).join(' '))
-      })
-      vi.spyOn(console, 'error').mockImplementation((...parts) => {
-        errors.push(parts.map(String).join(' '))
-      })
-      process.exitCode = undefined
-      await runCli([name])
-      expect(process.exitCode).toBe(2)
-      expect(errors.join('\n')).toContain(`unknown command: ${name}`)
-      const output = `${errors.join('\n')}\n${logs.join('\n')}`
-      expect(output).not.toMatch(/moved to|use `clara|legacy/i)
-      expect(output).toContain('Core hub-server:')
-      expect(output).toContain('Subsystems:')
-    }
-  )
+  it.each([
+    'ps',
+    'logs',
+    'install',
+    'adapter',
+    'runner',
+    'routing',
+    'desktop',
+    'tui',
+    'service',
+    'pair',
+  ])('fails removed top-level command %s as unknown without a moved-to hint', async (name) => {
+    const logs: string[] = []
+    const errors: string[] = []
+    vi.spyOn(console, 'log').mockImplementation((...parts) => {
+      logs.push(parts.map(String).join(' '))
+    })
+    vi.spyOn(console, 'error').mockImplementation((...parts) => {
+      errors.push(parts.map(String).join(' '))
+    })
+    process.exitCode = undefined
+    await runCli([name])
+    expect(process.exitCode).toBe(2)
+    expect(errors.join('\n')).toContain(`unknown command: ${name}`)
+    const output = `${errors.join('\n')}\n${logs.join('\n')}`
+    expect(output).not.toMatch(/moved to|use `clara|legacy/i)
+    expect(output).toContain('Core hub-server:')
+    expect(output).toContain('Subsystems:')
+  })
 
   it('renders nested route help for canonical routes', () => {
     expect(renderHelp('services', ['engine', 'routing'])).toContain(

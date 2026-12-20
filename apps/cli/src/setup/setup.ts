@@ -1,19 +1,19 @@
-import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ClaraPaths } from '../paths.ts'
 import type { Ports } from '../ports.ts'
-import { selfCommand } from '../self.ts'
 import { defaultServices, startStack } from '../service/lifecycle.ts'
 import { detectService, installPlan, applyPlan } from '../service-manager/index.ts'
 import type { ServiceKind } from '../service-manager/index.ts'
 import { loginServiceExecPath } from '../service-manager/refresh.ts'
+import { createOwner } from '../hub/setup.ts'
 
 export type SetupOptions = {
   paths: ClaraPaths
   ports: Ports
   username?: string
   password?: string
+  token?: string
   installService: boolean
   start: boolean
 }
@@ -72,7 +72,9 @@ export async function runSetup(options: SetupOptions): Promise<SetupResult> {
   const username = options.username
   const password = options.password
   if (username && password && options.start) {
-    const result = await createOwner(username, password)
+    const result = await createOwner(username, password, {
+      ...(options.token ? { token: options.token } : {}),
+    })
     if (result.code !== 0)
       return fail('created the hub owner account', result.error ?? 'hub setup failed')
     steps.push({ name: 'created the hub owner account', status: 'done', detail: username })
@@ -119,26 +121,4 @@ export async function runSetup(options: SetupOptions): Promise<SetupResult> {
   }
 
   return { code: 0, steps, service }
-}
-
-function createOwner(
-  username: string,
-  password: string
-): Promise<{ code: number; error?: string }> {
-  return new Promise((resolve) => {
-    const invocation = selfCommand(['__hub', 'setup', '--username', username, '--password-stdin'])
-    const child = spawn(invocation.command, invocation.args, {
-      stdio: ['pipe', 'ignore', 'pipe'],
-    })
-    let error = ''
-    child.stderr?.on('data', (chunk: Buffer) => {
-      error += chunk.toString('utf8')
-    })
-    child.once('error', (cause) => resolve({ code: 1, error: cause.message }))
-    child.once('exit', (code) => {
-      if (code === 0) resolve({ code: 0 })
-      else resolve({ code: code ?? 1, error: error.trim() || `hub setup exited ${code ?? 1}` })
-    })
-    child.stdin?.end(`${password}\n`)
-  })
 }

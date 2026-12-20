@@ -1,4 +1,3 @@
-import { main as hubMain } from '@clara/hub-server/main'
 import { runMultiRunnerCommand } from '@clara/runner'
 import { resolvePaths } from './paths.ts'
 import { resolvePorts } from './ports.ts'
@@ -12,7 +11,6 @@ import {
   runStatus,
   runStop,
 } from './commands/service.ts'
-import { runPair } from './commands/pair.ts'
 import { runAdapters, renderAdaptersHelp } from './commands/adapters.ts'
 import { renderClientsHelp, runClientsCommand } from './commands/clients.ts'
 import { renderDevicesHelp, runDevicesCommand } from './commands/devices.ts'
@@ -83,14 +81,6 @@ const CORE_COMMANDS: Command[] = [
     run: runLog,
   },
   {
-    name: 'pair',
-    group: 'core',
-    summary: 'Print a pairing code',
-    usage:
-      'hub [--no-relay] [--no-qr] [--revoke-all|--revoke <id>] | adapter --harness <kind> [--transport local|relay|docker] [--ws-url <url>] [--install]',
-    run: runPair,
-  },
-  {
     name: 'registry',
     group: 'core',
     summary: 'Manage registry sources and install packages',
@@ -124,6 +114,7 @@ const CORE_COMMANDS: Command[] = [
     options: [
       { flags: '--username <name>', description: 'hub owner username' },
       { flags: '--password-stdin', description: 'read the owner password from stdin' },
+      { flags: '--token <token>', description: 'setup token when the hub requires one' },
       { flags: '--non-interactive', description: 'never prompt' },
       { flags: '--no-service', description: 'do not install a login service' },
       { flags: '--no-start', description: 'prepare only; do not start the stack' },
@@ -209,18 +200,28 @@ const SUBSYSTEM_COMMANDS: Command[] = [
   {
     name: 'clients',
     group: 'subsystem',
-    summary: 'Show paired client devices and connections',
-    usage: 'status [--json]',
-    options: [{ flags: '--json', description: 'machine-readable output' }],
+    summary: 'Show paired clients and print browser pairing codes',
+    usage: 'status [--json] | pair [--no-relay] [--no-qr] [--cancel <pairing-id>] [--json]',
+    options: [
+      { flags: '--no-relay', description: 'pair: create a local-only code without the relay' },
+      { flags: '--no-qr', description: 'pair: skip the pairing QR code' },
+      { flags: '--cancel <id>', description: 'pair: cancel a pairing code' },
+      { flags: '--json', description: 'machine-readable output' },
+    ],
     help: renderClientsHelp,
     run: runClientsCommand,
   },
   {
     name: 'devices',
     group: 'subsystem',
-    summary: 'Show devices observed by the hub',
-    usage: 'status [--json]',
-    options: [{ flags: '--json', description: 'machine-readable output' }],
+    summary: 'Show observed devices and manage paired client devices',
+    usage:
+      'status [--json] | list [--json] | alias <id> [<name> | --clear] [--json] | revoke <id> | revoke --all | purge <id>',
+    options: [
+      { flags: '--all', description: 'revoke: revoke every paired client device' },
+      { flags: '--clear', description: 'alias: clear the device alias' },
+      { flags: '--json', description: 'machine-readable output' },
+    ],
     help: renderDevicesHelp,
     run: runDevicesCommand,
   },
@@ -228,13 +229,14 @@ const SUBSYSTEM_COMMANDS: Command[] = [
     name: 'adapters',
     group: 'subsystem',
     summary: 'Search, install, and manage harness adapters',
-    usage: 'search|list|install|upgrade|remove|start|stop|restart|status|<kind> ... [options]',
+    usage: 'search|list|install|pair|upgrade|remove|start|stop|restart|status|<kind> ... [options]',
     options: [
       { flags: '--json', description: 'machine-readable output where supported' },
       { flags: '--all', description: 'search: include shadowed candidates from other sources' },
       { flags: '--registry <id>', description: 'prefer or switch to one registry source' },
       { flags: '--target <target>', description: 'platform target such as linux-x64' },
       { flags: '--pair <code>', description: 'pair with an existing code instead of issuing one' },
+      { flags: '--cancel <id>', description: 'pair: cancel an adapter pairing code' },
       { flags: '--transport <mode>', description: 'local, relay, or docker when issuing a code' },
       { flags: '--ws-url <url>', description: 'direct hub WebSocket URL for local or docker' },
       { flags: '--from <path>', description: 'install a built adapter package or dist directory' },
@@ -344,10 +346,6 @@ export async function runCli(argv: readonly string[]): Promise<void> {
   }
   if (name === '__serve') {
     process.exitCode = await serve(args[0])
-    return
-  }
-  if (name === '__hub') {
-    await hubMain(args)
     return
   }
 

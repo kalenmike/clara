@@ -20,7 +20,12 @@ import { renderTable } from '../ui/table.ts'
 import { parseAdapterArgs, parseKindSpec } from './adapter-args.ts'
 import { adapterListReport } from './adapter-list.ts'
 import type { AdapterListEntry } from './adapter-list.ts'
-import { runAdapterInstall, runAdapterRemove, runAdapterUpgrade } from './adapter-install.ts'
+import {
+  runAdapterInstall,
+  runAdapterRemove,
+  runAdapterUpgrade,
+  runPairAdapter,
+} from './adapter-install.ts'
 import { runAdapterControl } from './adapter-control.ts'
 import { printLifecycleResult } from './lifecycle-output.ts'
 
@@ -58,7 +63,8 @@ Usage:
   clara adapters status [--json]
   clara adapters <kind> start|stop|restart|status|log|verify|upgrade [options]
   clara adapters verify <kind> [--directory <path>] [--write] [--json]
-  clara pair adapter --harness <kind> [--transport local|relay|docker] [--ws-url <url>] [--install]
+  clara adapters pair <kind> [--harness <kind>] [--transport local|relay|docker] [--ws-url <url>] [--install] [--json]
+  clara adapters pair --cancel <pairing-id> [--json]
 
 Kinds: ${ADAPTER_KINDS.join(', ')}
 
@@ -80,6 +86,7 @@ export async function runAdapters(args: readonly string[]): Promise<number> {
   if (sub === 'list') return runAdapterList(rest)
   if (sub === 'install') return runAdapterInstall(rest)
   if (sub === 'upgrade') return runAdapterUpgrade(rest)
+  if (sub === 'pair') return runPairAdapter(rest)
   if (sub === 'remove') return runAdapterRemove(rest)
   if (sub === 'start' || sub === 'stop' || sub === 'restart') {
     return runAdapterLifecycleCommand(sub, rest)

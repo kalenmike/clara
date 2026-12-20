@@ -43,6 +43,7 @@ export async function runSetupCommand(args: readonly string[]): Promise<number> 
     password = first
   }
 
+  const token = parsed.options.get('token')
   const wantsService = !parsed.flags.has('no-service')
   const wantStart = !parsed.flags.has('no-start')
   if (interactive && wantsService && detectService() === 'none') {
@@ -56,6 +57,7 @@ export async function runSetupCommand(args: readonly string[]): Promise<number> 
     ports,
     ...(username ? { username } : {}),
     ...(password ? { password } : {}),
+    ...(token ? { token } : {}),
     installService: wantsService,
     start: wantStart,
   })
@@ -79,7 +81,7 @@ export async function runSetupCommand(args: readonly string[]): Promise<number> 
     if (hub) console.log(`  panel   ${cyan(`${hub.url}/`)}`)
     if (web) console.log(`  web     ${cyan(`${web.url}/`)}`)
     console.log('')
-    console.log(dim('  pair a client    clara pair hub'))
+    console.log(dim('  pair a client    clara clients pair'))
     console.log(dim('  add an adapter   clara adapters search'))
   }
   return result.code

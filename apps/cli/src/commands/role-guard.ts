@@ -26,12 +26,12 @@ export function pairingGuard(role: ClaraRole, target: 'hub' | 'adapter'): string
   if (target === 'hub') {
     return [
       'Browser pairing codes are issued by the hub.',
-      'Run `clara pair hub` on the hub host and open the link on the device you want to pair.',
+      'Run `clara clients pair` on the hub host and open the link on the device you want to pair.',
     ].join('\n')
   }
   return [
     'Adapter pairing codes are issued by the hub.',
-    'Run `clara pair adapter --harness <kind>` on the hub host, then pass the code to',
+    'Run `clara adapters pair <kind>` on the hub host, then pass the code to',
     '`clara adapters install <kind> --pair <code>` on this machine.',
   ].join('\n')
 }
@@ -40,7 +40,7 @@ export function adapterInstallGuard(role: ClaraRole, kind: string): string | und
   if (role !== 'adapter') return undefined
   return [
     'This machine has no hub to issue a pairing code.',
-    `Run \`clara pair adapter --harness ${kind}\` on the hub host, then:`,
+    `Run \`clara adapters pair ${kind}\` on the hub host, then:`,
     `  clara adapters install ${kind} --pair <code>`,
   ].join('\n')
 }
