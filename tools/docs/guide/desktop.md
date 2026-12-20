@@ -126,11 +126,12 @@ link opens the Devices view with the code ready.
 
 A few controls belong only to the hub host: **Go offline**, the local
 connection switch that carries this app, and relay target or room changes.
-**Go offline** is hidden in the app and **Sign out** appears in its place; the
-transport switch and relay edits are disabled because they would cut or redirect
-the app's own connection. **Reveal sensitive data** lives under Settings, and
-**Refresh** sits first in the status bar. Use the hub's own panel for host-only
-controls.
+**Go offline** is hidden in the app by its host capabilities and **Sign out**
+appears in its place; the transport switch and relay edits are hidden because
+they would cut or redirect the app's own connection. Use the hub host's own
+served panel or `clara network offline --yes` from the hub host CLI when you
+need to take connections offline. **Reveal sensitive data** lives under
+Settings, and **Refresh** sits first in the status bar.
 
 ### First run
 

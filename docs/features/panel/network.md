@@ -58,7 +58,7 @@ verified package catalog live in [Store](store.md).
 11. **Storage** lists files with health, readable and writable state, mode,
     bytes, schema, and sync counts; it never shows contents.
 
-Registry sources and the read-only package catalog live in **Store**; **Plugins** sits before **Store** and carries orchestration, engine routing, case management, and retained thread history. Network carries no registry or adapter-setup card; the transport, push, sync, traffic, and storage controls here remain legacy Phase 5 panel routes while the **Services** card uses hub APIs.
+Registry sources and the read-only package catalog live in **Store**; **Plugins** sits before **Store** and carries orchestration, engine routing, case management, and retained thread history. Network carries no registry or adapter-setup card; its transport, relay, push, monitoring, sync, traffic, and storage controls call hub `/v1` APIs directly through `@clara/api-client`, like the **Services** card.
 
 ## Core business rules
 
@@ -131,18 +131,11 @@ Registry sources and the read-only package catalog live in **Store**; **Plugins*
 <summary>Routes, data, and references</summary>
 
 - Services and host controls: `GET /v1/services`, `POST /v1/services/:name/start|stop|restart`, `GET /v1/services/:name/logs?tail=`; `GET /v1/interfaces`, `POST /v1/interfaces/:kind/:action`; `GET /v1/runners?workspace=`, `GET /v1/runners/logs?tail=`, `POST /v1/runners/:action`. The Network Services card, Devices Hub runner card, and Interfaces view call these hub APIs; host execution is allowlisted CLI on the hub host, and the panel never spawns processes. Errors include `host_actions_unavailable`, `host_command_unavailable`, `host_action_failed`, `host_action_timeout`, `service_log_not_found`, and `runner_log_not_found`.
-- Local transport appears in hub `GET /v1/status`; direct access is saved
-  with `POST /panel/api/v1/config` using `localAccess` and `localBindHost` (legacy Phase 5).
-- Relay target: `POST /panel/api/v1/relay` takes `url` and `agentToken`; omit the token to
-  keep it, and `room` is rejected. `POST /panel/api/v1/relay/room` regenerates;
-  `DELETE /panel/api/v1/relay` clears panel values.
-- Cloudflare routes live under `/panel/api/v1/relay/cloudflare/`; a build without
-  the flag omits the UI, routes, API code, and Worker artifact.
-- Push: `POST /panel/api/v1/push` reloads or resets storage. VAPID contact and Web URL
-  use `POST /panel/api/v1/config` with `vapidSubject` or `pairingBaseUrl`;
-  `null` restores the default.
-- Monitoring: `POST /panel/api/v1/monitoring` with `{ "enabled": false }`. These legacy
-  routes stay in Phase 5; the Services card is Phase 4.
+- Local transport appears in hub `GET /v1/status`; direct access is saved with `PATCH /v1/config` using `localAccess`, `localBindHost`, and `pairingBaseUrl` (`null` resets); CLI `clara network config [set]`.
+- Relay target: `PUT /v1/relay` takes `url` and `agentToken` (omit token to keep it, `room` rejected); `POST /v1/relay/room` regenerates; `DELETE /v1/relay` clears panel values. CLI: `clara network relay set --url|--token-stdin`, `room regenerate --yes`, `clear --yes`; secrets come only from stdin.
+- Cloudflare routes are `POST /v1/relay/cloudflare/accounts|zones|deploy` and `DELETE /v1/relay/cloudflare`, present only with `ENABLE_CLOUDFLARE_DEPLOYMENT=true`; status stays at `GET /v1/status` `relay.cloudflare`, and `clara network relay cloudflare ...` uses the same routes; disabled builds omit UI, routes, API code, and Worker artifact.
+- Push: `POST /v1/push/storage/reload|reset`; VAPID contact and Web URL use `PATCH /v1/config` (`vapidSubject`, `pairingBaseUrl`, `null` resets); CLI `clara network push [retry|reset]`.
+- Monitoring, sync, and connections: `PUT /v1/monitoring` (`{ enabled }`), `PUT /v1/sync` (`{ enabled, intervalMs }` 5000–900000), and `PUT /v1/agent/stopped`; `clara network offline --yes|online`, `monitoring`, `sync`, `traffic`, and `status` use the same hub API only. Every retired `/panel/api/v1/*` route returns `404`; public `/panel` paths also return `404`.
 - Environment: `CLARA_LOCAL_ACCESS`, `CLARA_RELAY_URL`, `CLARA_RELAY_ROOM`, `CLARA_AGENT_TOKEN`, `CLARA_PAIRING_BASE_URL`, `CLARA_VAPID_SUBJECT`, `CLARA_ACCESS_LIMITS`.
 - Settings files: `server.json` (Web URL and relay URL/room), `vapid.json` (VAPID contact), and encrypted `relay-credentials.json` (relay token).
 - Related: [index.md](index.md), [controls.md](controls.md), [access.md](access.md), [store.md](store.md), [ssh-host-links.md](../ssh-host-links.md), [hub-service.md](../hub-service.md), [relay.md](../../architecture/relay.md), [overview.md](../../architecture/overview.md)

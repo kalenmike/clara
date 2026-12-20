@@ -125,6 +125,11 @@ across Projects; only a Case page changes Case state.
 - Endpoint: `GET /v1/activity/threads?space=<claraspace>`; omitting `space`
   keeps the legacy unscoped fan-out for older clients. The deprecated alias
   `GET /v1/activity/running?space=` returns only running threads.
+- Panel monitor: the hub panel's read-only **Threads** view calls
+  `GET /v1/threads/monitor?harnessID=&running=&archived=&q=&limit=` (limit
+  1–500) and receives per-harness status plus thread rows; it is separate from
+  the Space-scoped Activity endpoint, and `clara threads` prints the same
+  snapshot.
 - Cases: `GET /v1/cases?space=&status=&limit=` lists Cases and
   `GET /v1/cases/:caseID` reads one; the Cases tab and its detail page render
   those DTOs. See [cases.md](../cases.md).

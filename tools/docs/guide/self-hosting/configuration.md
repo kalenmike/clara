@@ -158,6 +158,8 @@ Pairing links use the **Web URL** in **Settings → Web URL**. The default is
 `http://127.0.0.1:8080`. Set it to your public HTTPS URL before pairing remote
 devices.
 
+From the hub host, `clara network config set --web-url <url>` sets the same value
+and `clara network config set --clear-web-url` returns it to the default.
 `CLARA_PAIRING_BASE_URL` overrides the panel value. `CLARA_WEB_PORT` changes the
 default port used when no Web URL is set.
 
@@ -174,7 +176,9 @@ binds:
 - **Custom address** — loopback plus an address you type.
 
 `CLARA_LOCAL_ACCESS` (`loopback`, `docker`, `lan`, or `custom`) overrides the
-panel value, and `CLARA_LOCAL_BIND_HOST` supplies the custom address. Changing
+panel value, and `CLARA_LOCAL_BIND_HOST` supplies the custom address. From the
+hub host, `clara network config set --local-access <mode>` (and
+`--bind-host <host>` or `--clear-bind-host`) changes the same setting. Changing
 the setting restarts only the local listener; the panel stays up. All interfaces
 exposes the hub WebSocket and API to your network, so keep the port behind your
 firewall. For Docker Desktop, use **All interfaces** and `host.docker.internal`,
@@ -183,8 +187,11 @@ or use the relay. Public and cloud installs should use the relay.
 ## Push notifications
 
 The panel's **VAPID contact** is the contact address sent with Web Push. It
-defaults to `https://clara.local`. Set a real `mailto:` or HTTPS address.
-`CLARA_VAPID_SUBJECT` overrides the file.
+defaults to `https://clara.local`. Set a real `mailto:` or HTTPS address, or run
+`clara network config set --vapid-subject <value>` (or `--clear-vapid-subject`).
+`CLARA_VAPID_SUBJECT` overrides the file. `clara network push retry` retries
+reading the subscription file, and `clara network push reset --yes` deletes every
+stored subscription.
 
 VAPID keys are generated in the config directory. You can supply
 `CLARA_VAPID_PUBLIC_KEY` and `CLARA_VAPID_PRIVATE_KEY` to keep them stable across
@@ -205,9 +212,29 @@ prompts, or the harness API.
 ## Settings sync
 
 **Settings sync** can be enabled or disabled for every paired client from
-**Network → Client sync**, with a check interval. When it is off, the web Sync
-tab is hidden and sync requests are rejected. Each device keeps its own category
-choices; the hub stores the shared values.
+**Network → Client sync**, with a check interval. From the hub host,
+`clara network sync [on|off] [--interval <seconds>]` changes the same setting.
+When it is off, the web Sync tab is hidden and sync requests are rejected. Each
+device keeps its own category choices; the hub stores the shared values.
+
+## Control the hub from the CLI
+
+The hub host CLI exposes the same switches and settings as the panel:
+`clara features [--json]` lists the harness, local, relay, and push switches and
+`clara features <harness|local|relay|push> <on|off>` changes one;
+`clara network monitoring [on|off]` and `clara network traffic` control and read
+traffic recording; `clara network offline --yes` closes external connections
+while the hub and panel stay running and `clara network online` restores them;
+`clara network status` summarizes connections, local access, relay, push,
+monitoring, and sync. Retained thread history uses `clara history [set|clear]`,
+Case management uses `clara cases settings [set]` and
+`clara cases catalog --adapter <id>`, and the cross-harness thread monitor uses
+`clara threads` (filters: `--harness`, `--running`, `--archived`, `--search`,
+`--limit`). These
+commands talk only to the running hub, accept `--json`, ask before destructive
+actions unless `--yes` is given, and read tokens only through `--token-stdin`.
+Bootstrap and lifecycle commands such as `clara start`, `clara stop`, and
+`clara upgrade` stay local.
 
 ## Environment variables
 

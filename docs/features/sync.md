@@ -135,8 +135,9 @@ synchronized. See [connection](connection.md) for pairing and
   never uploaded
 - Interval: `DEFAULT_SYNC_INTERVAL_MS` 30 s, `MIN_SYNC_INTERVAL_MS` 5 s,
   `MAX_SYNC_INTERVAL_MS` 15 min
-- Panel: `POST /panel/api/v1/sync` with `{ enabled, intervalMs }`; controls
-  return `sync: { enabled, intervalMs }`
+- Hub API: `PUT /v1/sync` with `{ enabled, intervalMs }` (`intervalMs` 5000–900000);
+  controls return `sync: { enabled, intervalMs }`; the panel Network view and
+  `clara network sync [on|off] [--interval <seconds>]` call it through the hub API
 - Tables: `client_storage` and `client_storage_revisions`
 - Limits: 100 entries per push, 64 KB per value, 500 live entries, 1 MB per
   namespace; the client caps a theme catalog at 60 KB and 20 themes

@@ -141,11 +141,21 @@ clara stop               # stop every local resource without changing intent
 clara doctor             # paths, versions, ports, and login service
 clara services panel start --open # start and open the hub panel
 clara services web --open # open the web client in a browser
+clara features            # hub feature switches
+clara network status      # connections, local access, relay, push, monitoring, sync
+clara history             # retained thread history settings
+clara cases settings      # Case management settings
+clara threads             # read-only cross-harness thread monitor
 ```
 
 `clara services`, `clara interfaces`, and `clara runners` use the running hub's
 host APIs when the hub is up; when hub-server is down they fall back to local
 CLI behavior, and actions that require a hub report a clear hub-down error.
+Hub-control commands — `clara features`, `clara network`, `clara history`,
+`clara cases`, and `clara threads` — use the running hub only with no local
+fallback, accept `--json`, confirm destructive actions (or take `--yes`), and
+read tokens only from standard input with `--token-stdin`. See
+[Hub CLI](hub-cli.md#control-the-hub-from-the-cli) for the full command list.
 
 `clara status` prints a compact overview of what is active: a hub-server header,
 **SERVICES**, **CLIENTS**, **DEVICES**, and **ADAPTERS** sections, and a

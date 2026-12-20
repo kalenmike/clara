@@ -140,7 +140,9 @@ feature source is isolated under `apps/hub/server/src/features/cloudflare-deploy
 and `packages/panel/src/features/cloudflare-deployment`; the core imports only
 the feature loader. The import-graph rules live in
 `dependency-cruiser.config.mjs`, and `pnpm check:boundaries` runs them plus a
-residual literal-path guard for dynamic imports.
+residual literal-path guard for dynamic imports. The hub and panel bundle checks
+assert that `/v1/relay/cloudflare` routes and the Cloudflare UI are present when
+the flag is enabled and absent when it is disabled.
 
 ### Desktop bundles in Docker
 

@@ -6,12 +6,13 @@ sidebar_position: 2.5
 
 # Run the hub headless
 
-The headless package contains the same hub service and private panel backend as
-the Hub CLI. The public hub panel is a separate optional service process in the
-packaged `clara` command; when it is off or unavailable, web and desktop clients
-show an explicit unavailable state. Use it on a server or in CI. Build the
-package on the operating system you will run it on; the archive contains a
-compiled `clara-server` executable.
+The headless package contains the same hub service and private panel gateway
+host as the Hub CLI. The public hub panel is a separate optional service process
+in the packaged `clara` command; when it is off or unavailable, the served panel
+page is unavailable, while the bundled **Hub** view still uses the hub API over
+its paired connection. Use it on a server or in CI. Build the package on the
+operating system you will run it on; the archive contains a compiled
+`clara-server` executable.
 
 ## Build
 
@@ -43,8 +44,9 @@ Or run it in the foreground:
 
 ## First run
 
-The hub service starts its private panel backend on `127.0.0.1:8792`
-(`CLARA_PANEL_BACKEND_PORT`). The public panel service listens on
+The hub service starts its private panel gateway host on `127.0.0.1:8792`
+(`CLARA_PANEL_BACKEND_PORT`), which answers health checks and forwards signed-in
+panel requests to the hub API. The public panel service listens on
 `http://127.0.0.1:8790/` by default. Until the owner account exists, the hub
 starts no transports. Create the account in the panel while its service is
 running, or from the command line:
@@ -60,8 +62,10 @@ dismissed and resumed from **Settings → Setup**.
 For an unattended install, set `CLARA_ADMIN_USERNAME` and
 `CLARA_ADMIN_PASSWORD` or `CLARA_ADMIN_PASSWORD_FILE` before starting it.
 
-The panel and its private backend stay on loopback. Do not publish either to the
-internet; use the relay for remote clients and pair devices from the panel.
+The panel and its private gateway host stay on loopback. Do not publish either to
+the internet; use the relay for remote clients and pair devices from the panel.
+The gateway serves only the panel page and signed-in panel requests; it has no
+separate panel API of its own.
 
 ## Data
 

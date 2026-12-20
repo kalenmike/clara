@@ -20,32 +20,35 @@ thread's owner, the Location that holds the directory, an explicit
 
 ## API surface
 
-| Area        | Endpoints                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Meta        | `GET /v1/info`, `GET /v1/harness/info`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Panel auth  | `GET /v1/panel-auth/status`, `POST, DELETE /v1/panel-auth/login`, `POST /v1/panel-auth/setup`, `POST /v1/panel-auth/password`                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Hub         | `GET /v1/status`, `GET /v1/logs`, `GET /v1/clients`, `GET /v1/devices`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Devices     | `POST /v1/devices/pairings`, `DELETE /v1/devices/pairings/:id`, `PATCH /v1/devices/:id`, `DELETE /v1/devices/:id`, `POST /v1/devices/:id/purge`, `POST /v1/devices/revoke-all`                                                                                                                                                                                                                                                                                                                                                                          |
-| Harness     | `GET /v1/harnesses`, `POST /v1/harness/pairings`, `DELETE /v1/harness/pairings/:id`, `GET /v1/harness/adapters/:kind`                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Activity    | `GET /v1/activity/threads?space=`, `GET /v1/activity/running-tools?spaces=`, `GET /v1/activity/running?space=` (deprecated alias)                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Cases       | `POST /v1/cases`, `GET /v1/cases?space=&status=&limit=`, `GET /v1/cases/:caseID`, `PATCH .../notes`, `POST .../plans/refresh`, `.../plans/request`, `.../close`, `.../reopen`, `.../retry`, `DELETE /v1/cases/:caseID`                                                                                                                                                                                                                                                                                                                                  |
-| Spaces      | `GET /v1/spaces`, `GET /v1/spaces/:spaceID`, `POST /v1/spaces`, `PATCH/DELETE /v1/spaces/:spaceID`, `POST .../archive`, `.../unarchive`, `.../sync`, `GET .../projects/available`, `GET /v1/harnesses`, `GET /v1/locations`                                                                                                                                                                                                                                                                                                                             |
-| Projects    | `POST /v1/spaces/:spaceID/projects`, `PATCH /v1/spaces/:spaceID/projects/:projectID`, `PATCH/DELETE /v1/spaces/:spaceID/projects/:projectID/locations/:locationID`                                                                                                                                                                                                                                                                                                                                                                                      |
-| Threads     | `GET /v1/threads?space=`, `GET /v1/threads?project=`, `POST /v1/threads`, `GET /v1/threads/active`, `GET /v1/threads/signals`, `GET/PATCH/DELETE /v1/threads/:threadID`, `POST .../fork`, `.../move`, `.../view`, `.../prompt`, `.../synthetic`, `.../command`, `.../interrupt`, `.../retract`, `DELETE .../retract`, `POST .../retract/commit`, `.../compact`, `.../agent`, `.../modes`, `.../mode`, `.../model`, `GET .../context`, `GET /v1/history/threads`, `POST /v1/history/threads/:threadID/capture`, `DELETE /v1/history(/threads/:threadID)` |
-| Messages    | `GET /v1/threads/:threadID/messages`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Forms       | `GET /v1/threads/:threadID/forms`, `POST .../forms/:formID/reply`, `DELETE .../forms/:formID`                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Inbox       | `GET /v1/threads/:threadID/inbox`, `DELETE .../inbox/:inboxID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Permissions | `GET /v1/permissions`, `POST /v1/threads/:threadID/permissions/:requestID/reply`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Catalog     | `GET /v1/agents`, `/v1/models`, `/v1/providers`, `/v1/commands`, `/v1/skills`, `/v1/references`                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Files       | `GET /v1/files/find`, `GET /v1/files/list`, `GET /v1/files/read`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Directories | `GET /v1/directories?harnessID=&path=`, `POST /v1/directories`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| VCS         | `GET /v1/vcs`, `/v1/vcs/summary`, `/v1/vcs/base`, `/v1/vcs/status`, `/v1/vcs/diff`                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Worktrees   | `GET /v1/worktrees`, `POST /v1/worktrees/refresh`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Clara       | `GET /v1/git/log`, `GET /v1/events`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Routing     | `GET /v1/routing`, `PUT /v1/routing`, `GET /v1/routing/catalog?adapterId=`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Registry    | `GET /v1/registry-sources`, `POST /v1/registry-sources`, `GET /v1/registry-sources/:id`, `PATCH /v1/registry-sources/:id`, `DELETE /v1/registry-sources/:id`, `POST .../:id/check`, `GET /v1/registry/catalog`                                                                                                                                                                                                                                                                                                                                          |
-| Themes      | `GET /v1/themes`, `GET /v1/themes/:registryId/:provider/:product/:version/:file`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Lab         | `GET /v1/lab/service`, `POST /v1/lab/service/start`, `POST /v1/lab/service/restart`, `ALL /v1/lab/*` (lab service status/control and authenticated bridge to the lab service next to the engine)                                                                                                                                                                                                                                                                                                                                                        |
+| Area        | Endpoints                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Meta        | `GET /v1/info`, `GET /v1/harness/info`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Panel auth  | `GET /v1/panel-auth/status`, `POST, DELETE /v1/panel-auth/login`, `POST /v1/panel-auth/setup`, `POST /v1/panel-auth/password`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Hub         | `GET /v1/status`, `GET /v1/logs`, `GET /v1/clients`, `GET /v1/devices`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Controls    | `GET /v1/controls`, `PUT /v1/features/:feature`, `PUT /v1/agent/stopped`, `PUT /v1/monitoring`, `PUT /v1/sync`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Config      | `GET/PATCH /v1/config`, `PUT/DELETE /v1/relay`, `POST /v1/relay/room`, `POST /v1/push/storage/reload`, `POST /v1/push/storage/reset`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Cloudflare  | Optional build: `POST /v1/relay/cloudflare/accounts`, `.../zones`, `.../deploy`, `DELETE /v1/relay/cloudflare`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Devices     | `POST /v1/devices/pairings`, `DELETE /v1/devices/pairings/:id`, `PATCH /v1/devices/:id`, `DELETE /v1/devices/:id`, `POST /v1/devices/:id/purge`, `POST /v1/devices/revoke-all`                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Harness     | `GET /v1/harnesses`, `POST /v1/harness/pairings`, `DELETE /v1/harness/pairings/:id`, `GET /v1/harness/adapters/:kind`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Activity    | `GET /v1/activity/threads?space=`, `GET /v1/activity/running-tools?spaces=`, `GET /v1/activity/running?space=` (deprecated alias)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Cases       | `POST /v1/cases`, `GET /v1/cases?space=&status=&limit=`, `GET /v1/cases/:caseID`, `PATCH .../notes`, `POST .../plans/refresh`, `.../plans/request`, `.../close`, `.../reopen`, `.../retry`, `DELETE /v1/cases/:caseID`; `GET/PATCH /v1/cases/settings`, `GET /v1/cases/catalog?adapterId=`                                                                                                                                                                                                                                                                                                                                                                   |
+| Spaces      | `GET /v1/spaces`, `GET /v1/spaces/:spaceID`, `POST /v1/spaces`, `PATCH/DELETE /v1/spaces/:spaceID`, `POST .../archive`, `.../unarchive`, `.../sync`, `GET .../projects/available`, `GET /v1/harnesses`, `GET /v1/locations`                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Projects    | `POST /v1/spaces/:spaceID/projects`, `PATCH /v1/spaces/:spaceID/projects/:projectID`, `PATCH/DELETE /v1/spaces/:spaceID/projects/:projectID/locations/:locationID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Threads     | `GET /v1/threads?space=`, `GET /v1/threads?project=`, `POST /v1/threads`, `GET /v1/threads/active`, `GET /v1/threads/signals`, `GET /v1/threads/monitor?harnessID=&running=&archived=&q=&limit=`, `GET/PATCH/DELETE /v1/threads/:threadID`, `POST .../fork`, `.../move`, `.../view`, `.../prompt`, `.../synthetic`, `.../command`, `.../interrupt`, `.../retract`, `DELETE .../retract`, `POST .../retract/commit`, `.../compact`, `.../agent`, `.../modes`, `.../mode`, `.../model`, `GET .../context`, `GET/PATCH /v1/history/settings`, `GET /v1/history/threads`, `POST /v1/history/threads/:threadID/capture`, `DELETE /v1/history(/threads/:threadID)` |
+| Messages    | `GET /v1/threads/:threadID/messages`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Forms       | `GET /v1/threads/:threadID/forms`, `POST .../forms/:formID/reply`, `DELETE .../forms/:formID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Inbox       | `GET /v1/threads/:threadID/inbox`, `DELETE .../inbox/:inboxID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Permissions | `GET /v1/permissions`, `POST /v1/threads/:threadID/permissions/:requestID/reply`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Catalog     | `GET /v1/agents`, `/v1/models`, `/v1/providers`, `/v1/commands`, `/v1/skills`, `/v1/references`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Files       | `GET /v1/files/find`, `GET /v1/files/list`, `GET /v1/files/read`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Directories | `GET /v1/directories?harnessID=&path=`, `POST /v1/directories`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| VCS         | `GET /v1/vcs`, `/v1/vcs/summary`, `/v1/vcs/base`, `/v1/vcs/status`, `/v1/vcs/diff`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Worktrees   | `GET /v1/worktrees`, `POST /v1/worktrees/refresh`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Clara       | `GET /v1/git/log`, `GET /v1/events`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Routing     | `GET /v1/routing`, `PUT /v1/routing`, `GET /v1/routing/catalog?adapterId=`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Registry    | `GET /v1/registry-sources`, `POST /v1/registry-sources`, `GET /v1/registry-sources/:id`, `PATCH /v1/registry-sources/:id`, `DELETE /v1/registry-sources/:id`, `POST .../:id/check`, `GET /v1/registry/catalog`                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Themes      | `GET /v1/themes`, `GET /v1/themes/:registryId/:provider/:product/:version/:file`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Lab         | `GET /v1/lab/service`, `POST /v1/lab/service/start`, `POST /v1/lab/service/restart`, `ALL /v1/lab/*` (lab service status/control and authenticated bridge to the lab service next to the engine)                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 | Area          | Endpoints                                                                                    |
 | ------------- | -------------------------------------------------------------------------------------------- |
@@ -80,6 +83,84 @@ threads on any paired harness.
 error details. `GET /v1/logs` returns `{ generatedAt, events }`, the hub
 activity log with secrets redacted. Harness events stay on the `/v1/events`
 SSE stream.
+
+### Hub controls and configuration
+
+The hub control plane is hub API only; every panel view and the matching CLI
+commands call these routes through `@clara/api-client`, and none of them read
+SQLite or `server.json` directly. They require the standard `/v1` authentication
+and setup gate.
+
+- `GET /v1/controls` returns `{ controls }` with `stopped`, one entry per feature
+  (`opencode`, `local`, `relay`, `push`) carrying `configured`, `desired`,
+  `effective`, and optional `error`, `monitoring: { enabled }`,
+  `sync: { enabled, intervalMs }`, `orchestration`, and optional `history`,
+  `cases`, and `routing` snapshots. A hub without the control source returns
+  `503 controls_unavailable`.
+- `PUT /v1/features/:feature` requires a strict `{ enabled: boolean }` body for
+  `opencode` (the historical harness key), `local`, `relay`, or `push` and returns
+  the updated controls. An unknown feature or invalid body returns
+  `400 invalid_body`; changing a feature while connections are stopped returns
+  `409 agent_stopped`.
+- `PUT /v1/agent/stopped` requires a strict `{ stopped: boolean }` body and
+  returns the updated controls. Stopping closes external connections while the
+  hub service, panel gateway, and database stay running; starting reapplies the
+  saved feature choices.
+- `PUT /v1/monitoring` requires `{ enabled: boolean }`; `PUT /v1/sync` requires
+  `{ enabled: boolean, intervalMs: number }` with `intervalMs` between `5000`
+  and `900000` (5 seconds to 15 minutes). Both return the updated controls and
+  reject invalid bodies with `400 invalid_body`.
+- `GET /v1/config` returns `{ config }` with value-and-source pairs for
+  `localHost`, `localAccess`, `localBindHost`, `localPort`, `relayUrl`,
+  `relayRoom`, `pairingBaseUrl`, and `vapidSubject`. `PATCH /v1/config` accepts a
+  non-empty strict subset of `localAccess` (`loopback|docker|lan|custom`),
+  `localBindHost`, `pairingBaseUrl`, and `vapidSubject`; `null` resets a field to
+  its default, and the response is the updated `{ config }`.
+- `PUT /v1/relay` accepts a strict `{ url?, agentToken? }` body with at least one
+  field, rejects a `room` field, validates a non-empty trimmed token, and applies
+  the target without a hub restart. `DELETE /v1/relay` clears panel-managed relay
+  values, and `POST /v1/relay/room` regenerates the room and invalidates pairings
+  tied to it. Each returns `{ config }`.
+- `POST /v1/push/storage/reload` retries reading the subscription file and
+  `POST /v1/push/storage/reset` deletes every stored push subscription; both
+  return `{ storage: { available, subscriptions, error? } }`.
+- `GET /v1/history/settings` returns `{ controls }`; `PATCH /v1/history/settings`
+  accepts a non-empty strict subset of `enabled`, `archiveSealDays`, and
+  `retentionDays` (nonnegative integers) and returns the updated controls. Clear
+  controls remain `DELETE /v1/history` and
+  `DELETE /v1/history/threads/:threadID`; `POST /v1/history/threads/:threadID/capture`
+  refreshes one thread's capture.
+- `GET /v1/cases/settings` returns `{ cases }`; `PATCH /v1/cases/settings`
+  accepts a non-empty strict subset of `enabled`, `target` (`thread|fixed`),
+  `adapterId`, `provider`, `model`, `userTurnThreshold` and
+  `assistantMessageInterval` (1–1000), and `minSummaryIntervalMs` (0 to seven
+  days). `target: "thread"` clears the fixed target fields; `target: "fixed"`
+  requires `adapterId`, `provider`, and `model`, otherwise `400 invalid_body`
+  names the missing field. `GET /v1/cases/catalog?adapterId=` requires a non-empty
+  `adapterId` up to 200 characters (`400 invalid_query`) and returns
+  `{ adapterId, providers }`; adapter failures map to their control error (for
+  example `503 adapter_offline`), and other failures return `502 catalog_failed`.
+  A hub without Case settings returns `503 cases_unavailable`.
+- `GET /v1/threads/monitor` is the read-only cross-harness thread snapshot behind
+  the panel **Threads** view and `clara threads`. Query parameters are `harnessID`
+  (1–128 characters), `running` and `archived` (`true|false`), `q` (up to 200
+  characters), and `limit` (1–500). It returns
+  `{ generatedAt, harnesses, threads, truncated }` with per-harness status and
+  redacted errors. Invalid queries return `400 invalid_query`; a hub without the
+  monitor source returns `503 threads_unavailable`, and a fan-out failure returns
+  `500 threads_failed`.
+- The optional Cloudflare deployment routes exist only in a build compiled with
+  `ENABLE_CLOUDFLARE_DEPLOYMENT=true`: `POST /v1/relay/cloudflare/accounts`
+  (`{ token? }` → `{ accounts }`), `POST /v1/relay/cloudflare/zones`
+  (`{ accountId, token? }` → `{ zones }`), `POST /v1/relay/cloudflare/deploy`
+  (`accountId`, optional `token`, `scriptName`, `rememberToken`, `replaceExisting`,
+  `previewUrls`, `customDomain`, `disableWorkersDev` → `{ deployment, warning? }`),
+  and `DELETE /v1/relay/cloudflare` to forget the stored token (`{ deployment }`).
+  Deployment status remains on `GET /v1/status` at `relay.cloudflare`. Failures
+  use `token_required` (`400`), `env_managed` and `deploy_in_progress` (`409`),
+  `cloudflare_unauthorized` (`403`), `cloudflare_unavailable` (`503`), and
+  `cloudflare_failed` or `deploy_failed` (`502`). A build without the flag omits
+  the routes, UI, API code, and Worker artifact; those paths return `404`.
 
 ### Clients, devices, and browser pairing
 
@@ -564,7 +645,7 @@ client cannot bypass the bearer token by forging it.
 The API rejects non-GET methods when the read-only header is present. The
 read-only MCP uses that header for every call.
 
-Every Phase 4 route uses the same device or loopback authentication and setup
+Every `/v1` route uses the same device or loopback authentication and setup
 gate. Host-action routes execute only on the hub host, whether the caller is a
 local tool, the served panel, or a remote `/hub` client; the panel gateway
 applies its mutation guard to `/v1/*` mutations as well. Mutations that require
@@ -586,40 +667,43 @@ panel-auth status, login, and setup are allowed; every other API path returns
 
 ### Panel gateway
 
-The served panel process on `127.0.0.1:8790` is a thin authenticated
-BFF/gateway. It serves static assets and enforces loopback-only access,
+The served panel process on `127.0.0.1:8790` is static assets, health, and a
+browser-session gateway for `/v1`. It enforces loopback-only access,
 `Host`/`Origin`/`Sec-Fetch-Site` checks, and the mutation guard
 (`x-clara-panel: 1` with JSON content type). Public `/v1/*` requests require a
 valid `clara_panel_login` cookie session, except the panel-auth setup flow. The
 gateway translates the cookie to the hub panel-auth session, forwards to the
-private loopback hub API host on `127.0.0.1:8792` (using the launch-token
-handoff and internal trusted auth), and sets or clears the `HttpOnly` cookie on
-sign-in, setup, password change, and logout. Auth responses from the served
-gateway strip the raw `token` and `maxAgeSeconds` fields.
+private loopback hub API host on `127.0.0.1:8792` using the launch-token handoff
+and internal trusted auth, and sets or clears the `HttpOnly` cookie on sign-in,
+setup, password change, and logout. Auth responses from the served gateway strip
+the raw `token` and `maxAgeSeconds` fields. The gateway has no panel business
+handlers and no tunnel: `/panel` and `/panel/api/v1/*` return `404`.
 
-The private `127.0.0.1:8792` host still serves the remaining Phase 5 legacy
-`/panel/api/v1/*` handlers and works during first-run setup before transports
-start. The bundled `/hub` route calls migrated hub `/v1` APIs directly over the
-paired E2EE connection through `@clara/api-client`; it stores the panel login
-token and sends it as `x-clara-panel-session` while the served panel keeps the
-`HttpOnly` cookie. The legacy `/v1/hub-panel` tunnel and `/panel/api/v1/*`
-remain only for the unmigrated Phase 5 views.
+The private `127.0.0.1:8792` host answers only `/health` and forwards
+launch-token-authenticated `/v1` requests to the hub API. It works during
+first-run setup before transports start, enforces the same setup gate, and
+serves no panel API routes; every other path returns `404`.
 
-Migrated panel views include panel auth/login/setup/password/logout, Overview
-status and Logs events, the focused live client snapshot and browser pairing
-(create/cancel), device alias/revoke/purge, adapter-pairing offer create/cancel,
-adapter install info/targets/jobs, harness test/update/offline-alerts/forget and
-delete, SSH host links, orchestration control, engine routing reads/writes and
-catalog, Store registry sources/catalog, the Network Services card, the Devices
-view's adapters and Hub runner, and the Interfaces view. The legacy
-compatibility routes `/panel/api/v1/routing*`, `/panel/api/v1/registries*`,
-`/panel/api/v1/store`, `/panel/api/v1/status`, `/panel/api/v1/login`,
-`/panel/api/v1/setup`, `/panel/api/v1/account/password`,
-`/panel/api/v1/devices*`, `/panel/api/v1/harnesses*`,
-`/panel/api/v1/install*`, `/panel/api/v1/ssh-links*`, and
-`/panel/api/v1/orchestration` return `404`. Remaining Phase 5 panel routes stay
-under `/panel/api/v1/*`: features, agent, monitoring, sync, config, relay and
-Cloudflare, push, history, cases, threads, and the `/v1/hub-panel` tunnel.
+The bundled `/hub` route calls hub `/v1` APIs directly over the paired E2EE
+connection through `@clara/api-client`; it stores the panel login token and
+sends it as `x-clara-panel-session` while the served panel keeps the
+`HttpOnly` cookie. Every panel view uses those hub routes, including panel
+auth/login/setup/password/logout, Overview status and Logs events, live client
+snapshot and browser pairing, device management, adapter pairing and installs,
+harness controls, SSH links, orchestration and routing, Store sources and
+catalog, host services, interfaces, runners, features, connection stop, traffic
+monitoring, client sync, config, relay and optional Cloudflare deployment, push
+storage, retained history, Case settings and catalog, and the read-only thread
+monitor.
+
+The former `/v1/hub-panel` tunnel and every `/panel/api/v1/*` route, including
+the old compatibility paths for routing, registries, store, status, login,
+setup, password, devices, harnesses, install, SSH links, orchestration, features,
+agent, monitoring, sync, config, relay, push, history, cases, and threads, are
+retired and return `404`. The public panel returns `404` for `/panel` paths. A
+bundled `/hub` client keeps working while the panel service is off because it
+uses the hub API over E2EE; only the served panel page and its gateway depend on
+the panel service process.
 
 ## OpenAPI and Swagger
 
@@ -654,9 +738,11 @@ for await (const event of client.event.subscribe()) {
 ```
 
 `ClaraApiError` carries `status`, `code`, `message`, and `details`.
-`@clara/api-client` exposes typed methods for the Phase 4 orchestration, install,
-harness-control, SSH-link, host service, interface, and runner routes; the
-request and response DTOs and zod schemas live in `@clara/api-contract`.
+`@clara/api-client` exposes typed methods for the hub controls, configuration,
+relay and optional Cloudflare deployment, push storage, retained history, Case
+settings and catalog, thread monitor, orchestration, install, harness-control,
+SSH-link, host service, interface, and runner routes; the request and response
+DTOs and zod schemas live in `@clara/api-contract`.
 
 ## Errors
 
@@ -679,7 +765,10 @@ Common codes are `unauthorized`, `read_only`, `setup_required`, `disabled`,
 `lab_control_failed`, `invalid_path`, `case_not_found`, `case_busy`,
 `case_partial_failure`, `cases_unavailable`, `invalid_step`, `thread_not_linked`,
 `not_found`, `invalid_query`, `invalid_body`, `install_unavailable`,
-`controls_unavailable`, `ssh_links_unavailable`, `ssh_link_not_found`,
+`controls_unavailable`, `agent_stopped`, `threads_unavailable`, `threads_failed`,
+`catalog_failed`, `token_required`, `env_managed`, `deploy_in_progress`,
+`cloudflare_unauthorized`, `cloudflare_unavailable`, `cloudflare_failed`,
+`deploy_failed`, `ssh_links_unavailable`, `ssh_link_not_found`,
 `host_actions_unavailable`, `host_command_unavailable`, `host_action_failed`,
 `host_action_timeout`, `host_action_invalid`, `service_log_not_found`,
 `runner_log_not_found`, `orchestrator_container`, `orchestrator_external`,
