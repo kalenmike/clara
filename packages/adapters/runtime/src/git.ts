@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import type {
   ClaraFileDiff,
@@ -8,6 +8,7 @@ import type {
   ClaraVcsDiffOutput,
   ClaraVcsFileStatus,
   ClaraVcsGetOutput,
+  ClaraVcsRemote,
   ClaraVcsStatusOutput,
   ClaraVcsSummaryOutput,
   ClaraWorktree,
@@ -30,6 +31,7 @@ type GitResult = {
   ok: boolean
   stdout: string
   stderr: string
+  spawnError?: string
 }
 
 async function git(directory: string, args: string[]): Promise<GitResult> {
@@ -41,17 +43,25 @@ async function git(directory: string, args: string[]): Promise<GitResult> {
     })
     return { ok: true, stdout, stderr }
   } catch (cause) {
-    const failed = cause as { stdout?: unknown; stderr?: unknown }
+    const failed = cause as { stdout?: unknown; stderr?: unknown; code?: unknown }
     return {
       ok: false,
       stdout: typeof failed.stdout === 'string' ? failed.stdout : '',
       stderr: typeof failed.stderr === 'string' ? failed.stderr : '',
+      ...(typeof failed.code === 'string' ? { spawnError: failed.code } : {}),
     }
   }
 }
 
 export async function isGitRepository(directory: string): Promise<boolean> {
   const result = await git(directory, ['rev-parse', '--is-inside-work-tree'])
+  if (result.spawnError) {
+    throw new AdapterError(
+      502,
+      'vcs_unavailable',
+      `Could not inspect the Git working tree (${result.spawnError})`
+    )
+  }
   return result.ok && result.stdout.trim() === 'true'
 }
 
@@ -59,16 +69,31 @@ export async function vcsInfo(directory: string): Promise<ClaraVcsGetOutput> {
   if (!(await isGitRepository(directory))) {
     return { location: { directory }, data: { branch: {} } }
   }
-  const current = await git(directory, ['rev-parse', '--abbrev-ref', 'HEAD'])
-  const defaultBranch = await defaultBranchName(directory)
-  const branch = current.stdout.trim()
+  const [current, defaultBranch] = await Promise.all([
+    git(directory, ['rev-parse', '--abbrev-ref', 'HEAD']),
+    defaultBranchName(directory),
+  ])
+  const name = current.ok ? current.stdout.trim() : ''
+  let detached: string | undefined
+  let unbornBranch: string | undefined
+  if (!name || name === 'HEAD') {
+    const head = await git(directory, ['rev-parse', '--short=7', 'HEAD'])
+    const hash = head.ok ? head.stdout.trim() : ''
+    if (HASH_PATTERN.test(hash)) detached = hash.slice(0, 7)
+    else {
+      const symbolic = await git(directory, ['symbolic-ref', '--short', 'HEAD'])
+      unbornBranch = symbolic.ok ? symbolic.stdout.trim() : ''
+    }
+  }
+  const defaultName = defaultBranch ?? unbornBranch
   return {
     location: { directory },
     data: {
       provider: 'git',
       branch: {
-        ...(branch && branch !== 'HEAD' ? { current: branch } : {}),
-        ...(defaultBranch ? { default: defaultBranch } : {}),
+        ...(name && name !== 'HEAD' ? { current: name } : {}),
+        ...(defaultName ? { default: defaultName } : {}),
+        ...(detached ? { detached } : {}),
       },
     },
   }
@@ -95,23 +120,107 @@ export async function vcsSummary(directory: string): Promise<ClaraVcsSummaryOutp
   if (!(await isGitRepository(directory))) {
     return { location: { directory }, data: null }
   }
-  const [info, baseOutput, status] = await Promise.all([
+  const [info, baseOutput, status, worktreeName] = await Promise.all([
     vcsInfo(directory),
     vcsBase(directory),
-    git(directory, ['status', '--porcelain=v1', '--untracked-files=normal']),
+    git(directory, ['status', '--porcelain=v1', '--untracked-files=all', '-z']),
+    linkedWorktreeName(directory),
   ])
   const base = baseOutput.data
-  const ahead = base && HASH_PATTERN.test(base.ref) ? await aheadCount(directory, base.ref) : null
+  const changedFiles = status.ok ? statusEntryCount(status.stdout) : null
+  const [ahead, remote] = await Promise.all([
+    base && HASH_PATTERN.test(base.ref) ? aheadCount(directory, base.ref) : null,
+    primaryRemote(directory, info.data.branch.current),
+  ])
   return {
     location: { directory },
     data: {
       provider: 'git',
       branch: info.data.branch,
       base,
-      dirty: status.ok ? status.stdout.trim().length > 0 : null,
+      dirty: changedFiles === null ? null : changedFiles > 0,
+      changedFiles,
       ahead,
+      worktreeName,
+      remote,
     },
   }
+}
+
+async function linkedWorktreeName(directory: string): Promise<string | null> {
+  const result = await git(directory, [
+    'rev-parse',
+    '--show-toplevel',
+    '--git-dir',
+    '--git-common-dir',
+  ])
+  if (!result.ok) return null
+  const [toplevel, gitDir, commonDir] = result.stdout.split(/\r?\n/)
+  if (!toplevel || !gitDir || !commonDir) return null
+  if (resolve(directory, gitDir) === resolve(directory, commonDir)) return null
+  return basename(toplevel)
+}
+
+async function primaryRemote(
+  directory: string,
+  branch: string | undefined
+): Promise<ClaraVcsRemote | null> {
+  const listed = await git(directory, ['remote'])
+  if (!listed.ok) return null
+  const names = listed.stdout
+    .split(/\r?\n/)
+    .map((name) => name.trim())
+    .filter(Boolean)
+  if (names.length === 0) return null
+
+  let name: string | undefined
+  if (branch) {
+    const tracking = await git(directory, ['config', '--get', `branch.${branch}.remote`])
+    const trackingName = tracking.ok ? tracking.stdout.trim() : ''
+    if (trackingName && trackingName !== '.' && names.includes(trackingName)) {
+      name = trackingName
+    }
+  }
+  name ??= names.includes('origin') ? 'origin' : names[0]
+
+  const [fetchResult, pushResult] = await Promise.all([
+    git(directory, ['remote', 'get-url', name]),
+    git(directory, ['remote', 'get-url', '--push', name]),
+  ])
+  if (!fetchResult.ok) return null
+  const fetch = sanitizeRemoteUrl(fetchResult.stdout)
+  if (!fetch) return null
+  const push = pushResult.ok ? sanitizeRemoteUrl(pushResult.stdout) : ''
+  return { name, fetch, push: push || fetch }
+}
+
+export function sanitizeRemoteUrl(value: string): string {
+  const trimmed = value.trim()
+  if (!trimmed) return ''
+  try {
+    const url = new URL(trimmed)
+    if (url.protocol === 'http:' || url.protocol === 'https:') {
+      url.username = ''
+      url.password = ''
+      return url.href
+    }
+  } catch {
+    // SCP-style remotes such as git@github.com:owner/repository.git are not URLs.
+  }
+  return trimmed
+}
+
+function statusEntryCount(value: string): number {
+  const tokens = value.split('\0')
+  let count = 0
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index]
+    if (!token) continue
+    count += 1
+    const code = token.slice(0, 2)
+    if (code.includes('R') || code.includes('C')) index += 1
+  }
+  return count
 }
 
 async function aheadCount(directory: string, ref: string): Promise<number | null> {

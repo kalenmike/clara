@@ -46,6 +46,11 @@ describe('Claude git helpers', () => {
     })
   })
 
+  it('fails instead of reporting no repository when the directory is missing', async () => {
+    const directory = join(tmpdir(), 'clara-missing-worktree-that-does-not-exist')
+    await expect(vcsSummary(directory)).rejects.toThrow(/Could not inspect the Git working tree/)
+  })
+
   it('reports dirty and clean working trees', async () => {
     const directory = repository()
     const git = (...args: string[]) => execFileSync('git', args, { cwd: directory })
@@ -83,18 +88,59 @@ describe('Claude git helpers', () => {
       branch: { current: 'feature', default: 'main' },
       base: { name: 'main', ref: initial, source: 'default' },
       dirty: false,
+      changedFiles: 0,
       ahead: 2,
+      worktreeName: null,
+      remote: null,
     })
   })
 
-  it('returns null base and ahead in an empty repository', async () => {
+  it('counts changed files, including untracked files and renames', async () => {
+    const directory = repository()
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: directory })
+    git('add', '-A')
+    git('commit', '-m', 'tracked files')
+    git('mv', 'readme.md', 'renamed.md')
+    writeFileSync(join(directory, 'extra.txt'), 'extra\n')
+
+    const summary = await vcsSummary(directory)
+
+    expect(summary.data?.dirty).toBe(true)
+    expect(summary.data?.changedFiles).toBe(2)
+  })
+
+  it('reports the primary remote and whether fetch and push differ', async () => {
+    const directory = repository()
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: directory })
+    git('remote', 'add', 'upstream', 'https://user:secret@example.com/upstream.git')
+    git('remote', 'add', 'origin', 'git@github.com:kalenmike/clara.git')
+    git('remote', 'set-url', '--push', 'origin', 'git@github.com:kalenmike/clara-fork.git')
+
+    expect((await vcsSummary(directory)).data?.remote).toEqual({
+      name: 'origin',
+      fetch: 'git@github.com:kalenmike/clara.git',
+      push: 'git@github.com:kalenmike/clara-fork.git',
+    })
+
+    git('config', 'branch.main.remote', 'upstream')
+
+    expect((await vcsSummary(directory)).data?.remote).toEqual({
+      name: 'upstream',
+      fetch: 'https://example.com/upstream.git',
+      push: 'https://example.com/upstream.git',
+    })
+  })
+
+  it('reports no branch with the default branch in an empty repository', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'clara-git-empty-'))
     execFileSync('git', ['init', '-b', 'main'], { cwd: directory })
 
     expect((await vcsSummary(directory)).data).toMatchObject({
       provider: 'git',
+      branch: { default: 'main' },
       base: null,
       dirty: false,
+      changedFiles: 0,
       ahead: null,
     })
   })
@@ -109,9 +155,11 @@ describe('Claude git helpers', () => {
     const summary = await vcsSummary(directory)
     expect(summary.data?.provider).toBe('git')
     expect(summary.data?.branch.current).toBeUndefined()
+    expect(summary.data?.branch.detached).toMatch(/^[0-9a-f]{7}$/)
     expect(summary.data?.base?.name).toBe('main')
     expect(summary.data?.dirty).toBe(false)
     expect(summary.data?.ahead).toBe(0)
+    expect(summary.data?.worktreeName).toBeNull()
   })
 
   it('summarizes a linked worktree', async () => {
@@ -129,8 +177,28 @@ describe('Claude git helpers', () => {
       provider: 'git',
       branch: { current: 'linked', default: 'main' },
       dirty: true,
+      changedFiles: 1,
       ahead: 0,
+      worktreeName: 'linked',
     })
+  })
+
+  it('reports an unborn worktree with the default branch and worktree name', async () => {
+    const main = repository()
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: main })
+    git('add', '-A')
+    git('commit', '-m', 'main state')
+    const linked = join(mkdtempSync(join(tmpdir(), 'clara-git-worktree-')), 'fresh')
+    git('worktree', 'add', '--orphan', '-b', 'fresh', linked)
+
+    const summary = await vcsSummary(linked)
+
+    expect(summary.data?.branch.current).toBeUndefined()
+    expect(summary.data?.branch.detached).toBeUndefined()
+    expect(summary.data?.branch.default).toBe('main')
+    expect(summary.data?.worktreeName).toBe('fresh')
+    expect(summary.data?.base).toBeNull()
+    expect(summary.data?.ahead).toBeNull()
   })
 
   it('builds a working diff with tracked and untracked files', async () => {

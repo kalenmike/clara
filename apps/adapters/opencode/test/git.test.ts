@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { gitAheadCommand, gitLogCommand, parseCommitCount, parseGitLog } from '../src/git.ts'
+import {
+  gitAheadCommand,
+  gitLogCommand,
+  gitSummaryDetailsCommand,
+  parseCommitCount,
+  parseGitLog,
+  parseGitSummaryDetails,
+} from '../src/git.ts'
 
 describe('openCode adapter git helpers', () => {
   it('builds a fixed command from the session window', () => {
@@ -27,6 +34,78 @@ describe('openCode adapter git helpers', () => {
     expect(parseCommitCount('0\n')).toBe(0)
     expect(parseCommitCount('fatal: bad revision')).toBeNull()
     expect(parseCommitCount('')).toBeNull()
+  })
+
+  it('parses detached, worktree, and primary remote summary details', () => {
+    const output = [
+      '__CLARA_VCS_REF__',
+      'HEAD',
+      '__CLARA_VCS_HEAD__',
+      '9f4c2a1',
+      '__CLARA_VCS_SYMBOLIC__',
+      '__CLARA_VCS_TOP__',
+      '/work/wt-name',
+      '__CLARA_VCS_GITDIR__',
+      '/main/.git/worktrees/wt-name',
+      '__CLARA_VCS_COMMON__',
+      '/main/.git',
+      '__CLARA_VCS_UPSTREAM__',
+      'upstream/topic',
+      '__CLARA_VCS_REMOTES__',
+      'origin\tgit@github.com:kalenmike/clara.git (fetch)',
+      'origin\tgit@github.com:kalenmike/clara.git (push)',
+      'upstream\thttps://token@example.com/upstream.git (fetch)',
+      'upstream\thttps://example.com/upstream-push.git (push)',
+      '__CLARA_VCS_DONE__',
+    ].join('\n')
+
+    expect(parseGitSummaryDetails(output, '/work/wt-name')).toEqual({
+      detached: '9f4c2a1',
+      worktreeName: 'wt-name',
+      remote: {
+        name: 'upstream',
+        fetch: 'https://example.com/upstream.git',
+        push: 'https://example.com/upstream-push.git',
+      },
+    })
+  })
+
+  it('parses an unborn branch and hides the main checkout worktree name', () => {
+    const output = [
+      '__CLARA_VCS_REF__',
+      'HEAD',
+      '__CLARA_VCS_HEAD__',
+      '__CLARA_VCS_SYMBOLIC__',
+      'main',
+      '__CLARA_VCS_TOP__',
+      '/work/repo',
+      '__CLARA_VCS_GITDIR__',
+      '/work/repo/.git',
+      '__CLARA_VCS_COMMON__',
+      '/work/repo/.git',
+      '__CLARA_VCS_UPSTREAM__',
+      '__CLARA_VCS_REMOTES__',
+      'origin\tgit@github.com:kalenmike/clara.git (fetch)',
+      'origin\tgit@github.com:kalenmike/clara.git (push)',
+      '__CLARA_VCS_DONE__',
+    ].join('\n')
+
+    expect(parseGitSummaryDetails(output, '/work/repo')).toEqual({
+      unbornBranch: 'main',
+      worktreeName: null,
+      remote: {
+        name: 'origin',
+        fetch: 'git@github.com:kalenmike/clara.git',
+        push: 'git@github.com:kalenmike/clara.git',
+      },
+    })
+  })
+
+  it('builds a fixed summary command', () => {
+    const command = gitSummaryDetailsCommand()
+    expect(command).toContain('git symbolic-ref --short HEAD')
+    expect(command).toContain('git remote -v')
+    expect(command).not.toContain('; rm')
   })
 
   it('parses the record format and skips invalid hashes', () => {
