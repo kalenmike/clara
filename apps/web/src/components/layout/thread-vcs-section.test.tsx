@@ -83,7 +83,7 @@ describe('ThreadVcsSection', () => {
     expect(html).not.toContain('aria-busy')
   })
 
-  it('shows the provider heading, remote, branch, and clean commit status', () => {
+  it('shows the provider, status icon, branch, commits, and dimmed remote last', () => {
     vcs.data = summary({
       branch: { current: 'feat/auth', default: 'main' },
       ahead: 4,
@@ -97,19 +97,27 @@ describe('ThreadVcsSection', () => {
     const html = render()
 
     expect(html).toContain('Git')
+    expect(html).toContain('aria-label="Clean"')
+    expect(html).not.toContain('>Clean<')
+    expect(html).toContain('feat/auth')
+    expect(html).toContain('← main')
+    expect(html).toContain('+4 commits')
     expect(html).toContain('git@github.com:kalenmike/clara.git')
+    expect(html).toContain('class="text-muted-foreground"> ← main</span>')
+    expect(html).toContain('flex min-w-0 items-center gap-1.5 text-muted-foreground')
     expect(html).not.toContain('fetch')
     expect(html).not.toContain('push')
-    expect(html).toContain('feat/auth ← main')
-    expect(html).toContain('Clean')
-    expect(html).toContain('+4 commits')
+    expect(html).not.toContain('no commits')
     expect(html).toContain('<svg')
     expect(html).not.toContain('✓')
     expect(html).not.toContain('✕')
+    expect(html.indexOf('feat/auth')).toBeLessThan(
+      html.indexOf('git@github.com:kalenmike/clara.git')
+    )
     expect(html).not.toContain('No version control exists.')
   })
 
-  it('shows fetch and push separately when they differ', () => {
+  it('shows fetch and push separately below the summary when they differ', () => {
     vcs.data = summary({
       branch: { current: 'feat/auth', default: 'main' },
       dirty: true,
@@ -126,23 +134,28 @@ describe('ThreadVcsSection', () => {
     const html = render()
 
     expect(html).toContain('Git')
+    expect(html).toContain('aria-label="3 dirty"')
+    expect(html).not.toContain('>3 dirty<')
     expect(html).toContain('fetch')
     expect(html).toContain('push')
     expect(html).toContain('git@github.com:kalenmike/clara.git')
     expect(html).toContain('git@github.com:kalenmike/clara-fork.git')
-    expect(html).toContain('feat/auth ← main · wt-name')
-    expect(html).toContain('3 dirty')
+    expect(html).toContain('feat/auth')
+    expect(html).toContain('← main')
+    expect(html).toContain('wt-name')
     expect(html).toContain('+4 commits')
+    expect(html.indexOf('feat/auth')).toBeLessThan(html.indexOf('fetch'))
   })
 
-  it('shows a clean branch with no commits ahead', () => {
+  it('uses an em dash when there are no commits ahead', () => {
     vcs.data = summary()
 
     const html = render()
 
-    expect(html).toContain('main ← main')
-    expect(html).toContain('Clean')
-    expect(html).toContain('no commits')
+    expect(html).toContain('aria-label="Clean"')
+    expect(html).toContain('main')
+    expect(html).toContain('—')
+    expect(html).not.toContain('no commits')
   })
 
   it('shows a detached HEAD with its short hash and base', () => {
@@ -153,12 +166,13 @@ describe('ThreadVcsSection', () => {
 
     const html = render()
 
-    expect(html).toContain('detached @9f4c2a1 ← main')
-    expect(html).toContain('Clean')
-    expect(html).toContain('no commits')
+    expect(html).toContain('detached @9f4c2a1')
+    expect(html).toContain('← main')
+    expect(html).toContain('aria-label="Clean"')
+    expect(html).toContain('—')
   })
 
-  it('shows no branch with the default base, worktree name, and dirty count', () => {
+  it('shows no branch with the default base, worktree name, and dirty icon', () => {
     vcs.data = summary({
       branch: { default: 'main' },
       base: null,
@@ -170,9 +184,12 @@ describe('ThreadVcsSection', () => {
 
     const html = render()
 
-    expect(html).toContain('no branch ← main · wt-name')
-    expect(html).toContain('2 dirty')
-    expect(html).toContain('no commits')
+    expect(html).toContain('no branch')
+    expect(html).toContain('← main')
+    expect(html).toContain('wt-name')
+    expect(html).toContain('aria-label="2 dirty"')
+    expect(html).toContain('—')
+    expect(html).not.toContain('no commits')
   })
 
   it('shows a singular commit count and unknown fallbacks', () => {
@@ -184,7 +201,8 @@ describe('ThreadVcsSection', () => {
     vcs.data = summary({ dirty: null, ahead: null })
     const html = render()
     expect(html).toContain('—')
-    expect(html).toContain('—')
+    expect(html).not.toContain('aria-label="Clean"')
+    expect(html).not.toContain('aria-label="Dirty"')
   })
 
   it('capitalizes an unknown provider name and uses the default base fallback', () => {
@@ -197,6 +215,7 @@ describe('ThreadVcsSection', () => {
     const html = render()
 
     expect(html).toContain('Mercurial')
-    expect(html).toContain('default ← main')
+    expect(html).toContain('default')
+    expect(html).toContain('← main')
   })
 })
