@@ -36,7 +36,7 @@ The leader expires silently after two seconds. An unknown key resets it.
 | Key                             | Action                                             |
 | ------------------------------- | -------------------------------------------------- |
 | `Tab`                           | Stage the next Plan/Act mode                       |
-| `Ctrl+F` / `Command+F`          | Find in thread                                     |
+| `Ctrl+F` / `Command+F`          | Find in thread, or in the open file                |
 | `ctrl+t`                        | Stage the current model's next variant             |
 | `Escape`                        | Close a menu or dialog, or cancel a part selection |
 | `Shift+Enter`                   | New line in the composer                           |
@@ -58,11 +58,13 @@ wait while a dialog or menu is open.
 may intercept combinations such as `ctrl+t` or `Alt+1..5` depending on platform
 and focus.
 
-The open thread conversation owns `Ctrl+F` (or `Command+F` on a Mac). It works
-while the composer has focus and pressing it again refocuses and selects the
-existing query. It yields to open dialogs, editors, the terminal, and menus or
-other overlays, and outside an open conversation it leaves your browser's own
-Find. See [Find in a thread](chat.md#find-in-a-thread) for the bar controls and
+The open conversation owns `Ctrl+F` (or `Command+F` on a Mac), and an open file
+in the viewer owns it while the file replaces the conversation. It works while
+the composer has focus and pressing it again refocuses and selects the existing
+query. It yields to open dialogs, the terminal, and menus or other overlays, and
+outside a conversation or open file it leaves your browser's own Find. See
+[Find in a thread](chat.md#find-in-a-thread) and
+[Find in an open file](chat.md#find-in-an-open-file) for the bar controls and
 history search.
 
 ## Sidebar selection

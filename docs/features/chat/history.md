@@ -32,7 +32,7 @@ scroll fill.
    the pages through it and scrolls to it.
 8. Close the bar to clear highlights and cancel in-flight history requests. The
    query stays for reopening on the same thread; changing threads clears it, and
-   opening a file viewer closes find.
+   opening a file viewer closes find, which gives the file its own Find in file.
 
 ## Core business rules
 

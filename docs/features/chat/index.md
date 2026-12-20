@@ -43,7 +43,7 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    questions pause the thread; see [approvals.md](approvals.md).
 9. Choose **Undo** beside **You** on a new prompt, or **Edit and resend** on any
    user message, to stop the run and replace it; see [edit.md](edit.md).
-10. Press `Ctrl+F`/`Command+F` or choose **Find in thread…** in the header menu; see [history.md](history.md).
+10. Press `Ctrl+F`/`Command+F` or choose **Find in thread…** in the header menu; with a file open, use **Find in file** or the same shortcut; see [history.md](history.md) and [thread-panel.md](../thread-panel.md).
 
 ## Core business rules
 
@@ -90,7 +90,7 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    a child run is active. Whole-thread totals stay in the [thread panel](../thread-panel.md).
 7. **Find in thread** stays local: the query never leaves the browser and there is no index.
    It matches conversation bodies at the current verbosity, including folded and **Activity**
-   content; older pages buffer for find without moving the view. See [history.md](history.md).
+   content; older pages buffer without moving the view, and an open file has its own [Find in file](../thread-panel.md).
 
 ## Edge cases
 

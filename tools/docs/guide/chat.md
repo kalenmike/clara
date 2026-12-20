@@ -116,9 +116,23 @@ Find. Matches refresh as replies stream, history loads, or verbosity changes, an
 your current match stays selected unless it disappears.
 
 The shortcut works while the composer has focus, but it yields to open dialogs,
-editors, the terminal, and menus or other overlays, which keep their own shortcut
+the terminal, and menus or other overlays, which keep their own shortcut
 behavior. Outside an open conversation it does nothing, leaving your browser's
 own Find.
+
+## Find in an open file
+
+With a file open from the thread panel, press `Ctrl+F` or `Command+F`, or select
+the magnifying-glass **Find in file** button in the viewer toolbar. The find bar
+appears over the file, with the same controls as Find in a thread: a count such
+as **2 of 5**, previous and next with wrap-around, Enter and Shift+Enter, and
+Escape or close to dismiss it. Pressing the shortcut again refocuses and selects
+the query.
+
+Find searches the file's loaded text, ignoring case and matching literal text.
+Closing the bar clears highlights but keeps the query for the same file;
+opening another file clears it. A truncated file shows a note above the text and
+searches only the part shown in the viewer.
 
 ## Answer an approval
 
@@ -210,7 +224,9 @@ The thread panel's **Files** tab has two views. **Tree** shows the thread's
 directory and loads each directory as you expand it; the search box finds a file
 anywhere below that directory. Selecting a file replaces the conversation with a
 read-only source view, and **Back to conversation** returns to the live chat with
-your draft untouched.
+your draft untouched. With a file open, **Find in file** or `Ctrl+F`/`Command+F`
+highlights matches in the loaded text with the same bar controls as Find in a
+thread.
 
 **Git** is a separate collapsible dock pinned below **Thread info** and shows
 changes and commits. Files are read-only: Clara opens text files up to a size
