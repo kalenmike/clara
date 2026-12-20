@@ -24,6 +24,30 @@ import type {
   ClaraHarnessPairingResponse,
   ClaraHubLogs,
   ClaraHubStatus,
+  ClaraHubFeatureName,
+  ClaraHubFeatureUpdate,
+  ClaraHubAgentStoppedUpdate,
+  ClaraHubMonitoringUpdate,
+  ClaraHubSyncUpdate,
+  ClaraHubControlsResponse,
+  ClaraHubConfigResponse,
+  ClaraHubConfigUpdate,
+  ClaraHubRelayUpdate,
+  ClaraHubRelayMutationResponse,
+  ClaraHubPushStorageResponse,
+  ClaraHubCloudflareAccountsRequest,
+  ClaraHubCloudflareAccountsResponse,
+  ClaraHubCloudflareZonesRequest,
+  ClaraHubCloudflareZonesResponse,
+  ClaraHubCloudflareDeployRequest,
+  ClaraHubCloudflareDeployResponse,
+  ClaraHubCloudflareForgetResponse,
+  ClaraHubHistoryUpdate,
+  ClaraHubCasesUpdate,
+  ClaraHubCasesResponse,
+  ClaraHubCasesCatalog,
+  ClaraThreadMonitorQuery,
+  ClaraThreadMonitorResponse,
   ClaraLocation,
   ClaraModelListOutput,
   ClaraModelRef,
@@ -567,6 +591,59 @@ export type ClaraClient = {
     status: (options?: RequestOptions) => Promise<ClaraHubStatus>
     logs: (options?: RequestOptions) => Promise<ClaraHubLogs>
   }
+  controls: {
+    get: (options?: RequestOptions) => Promise<ClaraHubControlsResponse>
+    setFeature: (
+      input: { readonly feature: ClaraHubFeatureName } & ClaraHubFeatureUpdate,
+      options?: RequestOptions
+    ) => Promise<ClaraHubControlsResponse>
+    setStopped: (
+      input: ClaraHubAgentStoppedUpdate,
+      options?: RequestOptions
+    ) => Promise<ClaraHubControlsResponse>
+    setMonitoring: (
+      input: ClaraHubMonitoringUpdate,
+      options?: RequestOptions
+    ) => Promise<ClaraHubControlsResponse>
+    setSync: (
+      input: ClaraHubSyncUpdate,
+      options?: RequestOptions
+    ) => Promise<ClaraHubControlsResponse>
+  }
+  config: {
+    get: (options?: RequestOptions) => Promise<ClaraHubConfigResponse>
+    update: (
+      input: ClaraHubConfigUpdate,
+      options?: RequestOptions
+    ) => Promise<ClaraHubConfigResponse>
+  }
+  relay: {
+    update: (
+      input: ClaraHubRelayUpdate,
+      options?: RequestOptions
+    ) => Promise<ClaraHubRelayMutationResponse>
+    clear: (options?: RequestOptions) => Promise<ClaraHubRelayMutationResponse>
+    regenerateRoom: (options?: RequestOptions) => Promise<ClaraHubRelayMutationResponse>
+  }
+  cloudflare: {
+    accounts: (
+      input: ClaraHubCloudflareAccountsRequest,
+      options?: RequestOptions
+    ) => Promise<ClaraHubCloudflareAccountsResponse>
+    zones: (
+      input: ClaraHubCloudflareZonesRequest,
+      options?: RequestOptions
+    ) => Promise<ClaraHubCloudflareZonesResponse>
+    deploy: (
+      input: ClaraHubCloudflareDeployRequest,
+      options?: RequestOptions
+    ) => Promise<ClaraHubCloudflareDeployResponse>
+    forget: (options?: RequestOptions) => Promise<ClaraHubCloudflareForgetResponse>
+  }
+  push: {
+    reloadStorage: (options?: RequestOptions) => Promise<ClaraHubPushStorageResponse>
+    resetStorage: (options?: RequestOptions) => Promise<ClaraHubPushStorageResponse>
+  }
   clients: {
     status: (options?: RequestOptions) => Promise<ClaraClientsSnapshot>
   }
@@ -610,8 +687,24 @@ export type ClaraClient = {
       options?: RequestOptions
     ) => Promise<ClaraHistoryThreadsResponse>
     capture: (input: ClaraHistoryCaptureInput, options?: RequestOptions) => Promise<void>
+    settings: (options?: RequestOptions) => Promise<ClaraHubControlsResponse>
+    updateSettings: (
+      input: ClaraHubHistoryUpdate,
+      options?: RequestOptions
+    ) => Promise<ClaraHubControlsResponse>
+    clearThread: (input: { readonly threadID: string }, options?: RequestOptions) => Promise<void>
+    clear: (options?: RequestOptions) => Promise<{ cleared: number }>
   }
   cases: {
+    settings: (options?: RequestOptions) => Promise<ClaraHubCasesResponse>
+    updateSettings: (
+      input: ClaraHubCasesUpdate,
+      options?: RequestOptions
+    ) => Promise<ClaraHubCasesResponse>
+    catalog: (
+      input: { readonly adapterId: string },
+      options?: RequestOptions
+    ) => Promise<ClaraHubCasesCatalog>
     list: (input?: ClaraCaseListInput, options?: RequestOptions) => Promise<ClaraCasesResponse>
     create: (input: ClaraCaseCreateInput, options?: RequestOptions) => Promise<ClaraCaseDetail>
     get: (input: { readonly caseID: string }, options?: RequestOptions) => Promise<ClaraCaseDetail>
@@ -860,6 +953,10 @@ export type ClaraClient = {
     get: (input?: ClaraLocationInput, options?: RequestOptions) => Promise<ClaraLocation>
   }
   thread: {
+    monitor: (
+      input?: ClaraThreadMonitorQuery,
+      options?: RequestOptions
+    ) => Promise<ClaraThreadMonitorResponse>
     list: (input?: ClaraThreadListInput, options?: RequestOptions) => Promise<ClaraThreadsResponse>
     get: (input: { threadID: string }, options?: RequestOptions) => Promise<ClaraThread>
     create: (input?: ClaraThreadCreateInput, options?: RequestOptions) => Promise<ClaraThread>
