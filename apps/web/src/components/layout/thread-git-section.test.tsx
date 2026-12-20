@@ -18,9 +18,10 @@ function render() {
 }
 
 describe('ThreadGitSection', () => {
-  it('starts expanded on the Info tab', () => {
+  it('starts expanded on the Info view', () => {
     const html = render()
 
+    expect(html).toContain('aria-label="Git"')
     expect(html).toContain('aria-expanded="true"')
     expect(html).toContain('>Info</button>')
     expect(html).toContain('>Changes</button>')

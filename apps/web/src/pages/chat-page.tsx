@@ -379,6 +379,7 @@ function ChatPageContent() {
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches
   )
   const [panelTab, setPanelTab] = useState<SidePanelTab>(readSidePanelTab)
+  const [infoOpenRequest, setInfoOpenRequest] = useState(0)
   const [gitOpenRequest, setGitOpenRequest] = useState(0)
   const openFilePath = searchParams.get('file') ?? undefined
   const isDesktop = useMediaQuery('(min-width: 1280px)')
@@ -672,8 +673,12 @@ function ChatPageContent() {
     setInfoOpen(true)
   }, [])
 
+  const openThreadInfo = useCallback(() => {
+    setInfoOpenRequest((request) => request + 1)
+    setInfoOpen(true)
+  }, [])
+
   const openGitPanel = useCallback(() => {
-    setPanelTab('info')
     setGitOpenRequest((request) => request + 1)
     setInfoOpen(true)
   }, [])
@@ -754,7 +759,7 @@ function ChatPageContent() {
     onThreads: () => {
       if (space) navigate(settingsSpacePath(space.id))
     },
-    onToggleInfo: togglePanel,
+    onThreadInfo: openThreadInfo,
     onOpenFiles: openFilesPanel,
     onOpenGit: openGitPanel,
     onToggleTerminal: toggleTerminal,
@@ -796,6 +801,7 @@ function ChatPageContent() {
               draft={isDraftThread}
               tab={panelTab}
               onTabChange={setPanelTab}
+              infoOpenRequest={infoOpenRequest}
               gitOpenRequest={gitOpenRequest}
               selectedFile={openFilePath}
               onOpenFile={openFile}
@@ -999,7 +1005,7 @@ function ChatPageContent() {
           >
             <SheetTitle className="sr-only">Thread panel</SheetTitle>
             <SheetDescription className="sr-only">
-              Usage, plan, cost, files, git changes, and the pair terminal
+              Thread info, plan, cost, files, git changes, and the pair terminal
             </SheetDescription>
             <SidePanel
               thread={activeThread}
@@ -1011,6 +1017,7 @@ function ChatPageContent() {
               draft={isDraftThread}
               tab={panelTab}
               onTabChange={setPanelTab}
+              infoOpenRequest={infoOpenRequest}
               gitOpenRequest={gitOpenRequest}
               selectedFile={openFilePath}
               onOpenFile={openFile}

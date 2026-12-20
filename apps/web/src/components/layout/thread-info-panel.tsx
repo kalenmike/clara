@@ -4,16 +4,14 @@ import type { ClaraHarnessHost, ClaraHarnessTransport, ClaraThread } from '@clar
 import { harnessKindLabel } from '@clara/shared-types'
 import { Separator } from '@clara/ui/components/separator'
 import { ThreadActivitySection } from '@/components/layout/thread-activity-section'
-import { ThreadGitSection } from '@/components/layout/thread-git-section'
 import { useModels } from '@/features/catalog/use-catalog'
 import type { ChatSnapshot } from '@clara/sdk'
 import { useThreadContext } from '@/features/chat/use-thread-context'
 import { useThreadCost } from '@/features/cost/use-thread-cost'
 import { resolveCatalogModel } from '@/features/models/model-resolution'
-import type { CommitWindow } from '@/features/git/use-git'
 import { contextPercent, formatCost, formatTokens } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
-import { HardDrivesIcon, ChartBarIcon, CoinsIcon, ChatsIcon } from '@phosphor-icons/react'
+import { HardDrivesIcon, CoinsIcon, ChatsIcon } from '@phosphor-icons/react'
 
 export type ThreadHarnessInfo = {
   kind?: string
@@ -26,14 +24,10 @@ export function ThreadInfoPanel({
   thread,
   snapshot,
   harness,
-  commitWindow,
-  gitOpenRequest,
 }: {
   thread: ClaraThread | undefined
   snapshot: ChatSnapshot
   harness?: ThreadHarnessInfo
-  commitWindow?: CommitWindow
-  gitOpenRequest?: number
 }) {
   const contextQuery = useThreadContext(thread?.id ?? '', Boolean(thread))
   const modelsQuery = useModels(thread?.harnessID)
@@ -92,9 +86,6 @@ export function ThreadInfoPanel({
   return (
     <div className="text-xs">
       <div className="space-y-1">
-        <div className="flex items-center gap-1.5 font-medium">
-          <ChartBarIcon className="size-3.5 text-muted-foreground" /> Thread info
-        </div>
         <p className="truncate text-[10px] text-muted-foreground">{thread?.id ?? 'loading'}</p>
         <p
           className="truncate text-[10px] text-muted-foreground"
@@ -206,15 +197,6 @@ export function ThreadInfoPanel({
         created={thread?.time.created}
         updated={thread?.time.updated}
       />
-
-      <div className="mt-3">
-        <ThreadGitSection
-          directory={thread?.location.directory}
-          harnessID={thread?.harnessID}
-          commitWindow={commitWindow}
-          openRequest={gitOpenRequest}
-        />
-      </div>
     </div>
   )
 }

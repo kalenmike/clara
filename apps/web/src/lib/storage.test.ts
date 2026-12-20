@@ -13,9 +13,11 @@ import {
   readCasesStatusFilter,
   readGroupThreadsByProject,
   readProjectFilter,
+  readSidePanelTab,
   saveCasesStatusFilter,
   saveGroupThreadsByProject,
   saveProjectFilter,
+  saveSidePanelTab,
   THREAD_ID_VERSION,
   THREAD_ID_VERSION_KEY,
 } from './storage'
@@ -393,5 +395,44 @@ describe('project filter storage', () => {
     saveProjectFilter('space_1', ['project_a'])
 
     expect(readProjectFilter('space_2')).toBeNull()
+  })
+})
+
+describe('side panel tab storage', () => {
+  const store = new Map<string, string>()
+
+  beforeEach(() => {
+    store.clear()
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (name: string) => store.get(name) ?? null,
+        setItem: (name: string, value: string) => {
+          store.set(name, value)
+        },
+      },
+    })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('defaults to Files when no tab is stored', () => {
+    expect(readSidePanelTab()).toBe('files')
+  })
+
+  it('round-trips the Terminal tab', () => {
+    saveSidePanelTab('terminal')
+
+    expect(store.get('clara.sidePanelTab')).toBe('terminal')
+    expect(readSidePanelTab()).toBe('terminal')
+  })
+
+  it('returns legacy Info and Git tabs to Files', () => {
+    store.set('clara.sidePanelTab', 'info')
+    expect(readSidePanelTab()).toBe('files')
+
+    store.set('clara.sidePanelTab', 'git')
+    expect(readSidePanelTab()).toBe('files')
   })
 })

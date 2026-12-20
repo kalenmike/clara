@@ -3,7 +3,7 @@ import { GitPanelMessage } from '@/components/layout/git-panel-parts'
 
 /**
  * The Files tab is the lazy file tree for the thread location. Git views live
- * in the Info tab's Git dock, so the two no longer share a view switch.
+ * in the pinned Git dock, so the two no longer share a view switch.
  */
 export function FilesPanel({
   directory,

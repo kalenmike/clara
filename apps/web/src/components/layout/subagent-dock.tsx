@@ -15,7 +15,7 @@ import { RobotIcon, CaretRightIcon, SpinnerIcon } from '@phosphor-icons/react'
 
 /**
  * The open thread's delegated runs. A dock rather than a tab: it stays visible
- * over Info, Files, and Terminal, and every row opens its child thread.
+ * over the Files and Terminal views, and every row opens its child thread.
  */
 export function SubagentDock({
   thread,

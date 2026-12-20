@@ -3,7 +3,9 @@ import { useMemo } from 'react'
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { PairTerminal } from '@/components/chat/pair-terminal'
 import { FilesPanel } from '@/components/layout/files-panel'
-import { ThreadInfoPanel, type ThreadHarnessInfo } from '@/components/layout/thread-info-panel'
+import type { ThreadHarnessInfo } from '@/components/layout/thread-info-panel'
+import { ThreadInfoDock } from '@/components/layout/thread-info-dock'
+import { ThreadGitSection } from '@/components/layout/thread-git-section'
 import { ThreadPlanDock } from '@/components/layout/thread-plan-dock'
 import { SubagentDock } from '@/components/layout/subagent-dock'
 import { Button } from '@clara/ui/components/button'
@@ -13,7 +15,7 @@ import { lastThreadActivity, type CommitWindow } from '@/features/git/use-git'
 import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
 import { SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, type SidePanelTab } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
-import { XIcon, ChartBarIcon, TreeStructureIcon, TerminalWindowIcon } from '@phosphor-icons/react'
+import { XIcon, TreeStructureIcon, TerminalWindowIcon } from '@phosphor-icons/react'
 
 export function SidePanel({
   thread,
@@ -25,6 +27,7 @@ export function SidePanel({
   draft,
   tab,
   onTabChange,
+  infoOpenRequest,
   gitOpenRequest,
   selectedFile,
   onOpenFile,
@@ -41,6 +44,7 @@ export function SidePanel({
   draft: boolean
   tab: SidePanelTab
   onTabChange: (tab: SidePanelTab) => void
+  infoOpenRequest?: number
   gitOpenRequest?: number
   selectedFile?: string
   onOpenFile: (path: string) => void
@@ -103,10 +107,6 @@ export function SidePanel({
       >
         <div className="flex shrink-0 items-center gap-1 border-b p-2">
           <TabsList className="min-w-0 flex-1 max-md:h-[51px]!">
-            <TabsTrigger value="info" className="text-[11px]">
-              <ChartBarIcon className="size-3.5" />
-              Info
-            </TabsTrigger>
             <TabsTrigger value="files" className="text-[11px]">
               <TreeStructureIcon className="size-3.5" />
               Files
@@ -129,15 +129,6 @@ export function SidePanel({
             </Button>
           )}
         </div>
-        <TabsContent value="info" className="min-h-0 flex-1 overflow-y-auto p-3">
-          <ThreadInfoPanel
-            thread={thread}
-            snapshot={snapshot}
-            harness={harness}
-            commitWindow={commitWindow}
-            gitOpenRequest={gitOpenRequest}
-          />
-        </TabsContent>
         <TabsContent value="files" className="min-h-0 flex-1 overflow-y-auto p-3">
           <FilesPanel directory={directory} selectedFile={selectedFile} onOpenFile={onOpenFile} />
         </TabsContent>
@@ -151,13 +142,27 @@ export function SidePanel({
           />
         </TabsContent>
       </Tabs>
-      <SubagentDock thread={thread} spaceID={spaceID} />
-      <ThreadPlanDock
-        thread={thread}
-        messages={messages}
-        draft={draft}
-        busy={snapshot.status.type !== 'idle'}
-      />
+      <div className="flex max-h-[60%] shrink-0 flex-col overflow-y-auto [scrollbar-width:thin]">
+        <ThreadInfoDock
+          thread={thread}
+          snapshot={snapshot}
+          harness={harness}
+          openRequest={infoOpenRequest}
+        />
+        <ThreadGitSection
+          directory={thread?.location.directory}
+          harnessID={thread?.harnessID}
+          commitWindow={commitWindow}
+          openRequest={gitOpenRequest}
+        />
+        <SubagentDock thread={thread} spaceID={spaceID} />
+        <ThreadPlanDock
+          thread={thread}
+          messages={messages}
+          draft={draft}
+          busy={snapshot.status.type !== 'idle'}
+        />
+      </div>
     </aside>
   )
 }

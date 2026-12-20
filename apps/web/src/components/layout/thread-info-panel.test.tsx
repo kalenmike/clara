@@ -1,11 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type {
-  ClaraModel,
-  ClaraThread,
-  ClaraThreadMessage,
-  ClaraVcsSummary,
-} from '@clara/api-contract'
+import type { ClaraModel, ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
 import { ThreadInfoPanel } from '@/components/layout/thread-info-panel'
 import { formatDateTime } from '@/lib/format'
@@ -18,20 +13,8 @@ const context = vi.hoisted(() => ({
   data: [] as ClaraThreadMessage[],
 }))
 
-const vcs = vi.hoisted(() => ({
-  data: null as ClaraVcsSummary | null,
-  isPending: false,
-  isError: false,
-  error: undefined as unknown,
-  refetch: vi.fn(),
-}))
-
 vi.mock('@/features/catalog/use-catalog', () => ({
   useModels: () => ({ data: catalog.models }),
-}))
-
-vi.mock('@/features/git/use-git', () => ({
-  useVcsSummary: () => vcs,
 }))
 
 vi.mock('@/features/chat/use-thread-context', () => ({
@@ -101,32 +84,21 @@ describe('ThreadInfoPanel', () => {
   beforeEach(() => {
     catalog.models = [model()]
     context.data = []
-    vcs.data = null
-    vcs.isPending = false
-    vcs.isError = false
-    vcs.error = undefined
   })
 
-  it('orders the Info sections and keeps the directory under the thread ID', () => {
+  it('orders the info sections and keeps the directory under the thread ID', () => {
     const html = render(SNAPSHOT, {
       kind: 'opencode',
       version: '2.1.5',
       host: { hostname: 'build-box' },
     })
 
-    const order = [
-      'Thread info',
-      'thread-1',
-      '/work/repo',
-      'Context',
-      'OpenCode · 2.1.5',
-      'Cost',
-      'Activity',
-      'aria-label="Git"',
-    ]
+    const order = ['thread-1', '/work/repo', 'Context', 'OpenCode · 2.1.5', 'Cost', 'Activity']
     const positions = order.map((text) => html.indexOf(text))
     expect(positions.every((position) => position >= 0)).toBe(true)
     expect(positions).toEqual([...positions].sort((left, right) => left - right))
+    expect(html).not.toContain('Thread info')
+    expect(html).not.toContain('aria-label="Git"')
     expect(html).not.toContain('>claude</')
     expect(html).not.toContain('Messages')
     expect(html).not.toContain('Timing')
@@ -206,15 +178,6 @@ describe('ThreadInfoPanel', () => {
     expect(html).toContain('12.0s')
     expect(html).toContain(`title="${formatDateTime(600_000)}"`)
     expect(html).toContain(`title="${formatDateTime(900_000)}"`)
-  })
-
-  it('shows the Git dock expanded with Info, Changes, and Commits tabs', () => {
-    const html = render()
-
-    expect(html).toContain('aria-expanded="true"')
-    expect(html).toContain('>Info</button>')
-    expect(html).toContain('>Changes</button>')
-    expect(html).toContain('>Commits</button>')
   })
 
   it('shows the thread model variant when set', () => {

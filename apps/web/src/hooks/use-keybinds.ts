@@ -4,7 +4,7 @@ import { isTextEntryTarget } from '@/lib/keyboard'
 type KeybindActions = {
   onNewThread?: () => void
   onThreads?: () => void
-  onToggleInfo?: () => void
+  onThreadInfo?: () => void
   onOpenFiles?: () => void
   onOpenGit?: () => void
   onToggleTerminal?: () => void
@@ -76,7 +76,7 @@ export function useKeybinds(actions: KeybindActions) {
             return
           case 's':
             event.preventDefault()
-            current.onToggleInfo?.()
+            current.onThreadInfo?.()
             return
           case 'g':
             event.preventDefault()

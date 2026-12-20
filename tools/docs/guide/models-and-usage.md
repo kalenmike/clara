@@ -63,9 +63,9 @@ The bar just below a chat's header shows:
 - How long ago the thread started.
 
 These are server thread totals, so older history pages do not reduce them. The
-right panel's Info tab starts with the thread ID and directory, then a Context
-section with the percentage used, a progress bar, the model's max output, and
-current and limit tokens. The Harness section carries its label, version, host,
+right panel's Thread info dock starts with the thread ID and directory, then a
+Context section with the percentage used, a progress bar, the model's max output,
+and current and limit tokens. The Harness section carries its label, version, host,
 install method, and connection transport, followed by the model's provider, id,
 and variant. Cost shows only non-zero token totals, followed by a cache line with
 the cache-hit rate and cache read/write totals; the hit rate compares cache reads
@@ -73,7 +73,7 @@ with input and cache writes. Activity counts user-prompt turns, tool calls, and
 tool results, then reports active time, average turn time, thread wall-clock
 duration, and how long ago the thread was created and updated.
 
-At the bottom of Info, the collapsible Git dock opens expanded with Info, Changes,
+Below Thread info, the collapsible Git dock opens expanded with Info, Changes,
 and Commits tabs. Info names the provider (or says no version control exists) and
 shows a clean or changed status icon, current branch or detached commit, base
 branch, worktree, commits ahead, and the primary remote when configured. Changes
