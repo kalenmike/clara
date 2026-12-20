@@ -64,8 +64,9 @@ function GitChangesContent({
   harnessID: string | undefined
   summary: ClaraVcsSummary
 }) {
-  const base = summary.base?.name ?? summary.branch.default
-  const changesQuery = useGitChanges(directory, base, harnessID)
+  const baseLabel = summary.base?.name ?? summary.branch.default
+  const baseRef = summary.base?.ref ?? summary.branch.default
+  const changesQuery = useGitChanges(directory, baseRef, harnessID)
   const files = useMemo(() => changesQuery.data ?? [], [changesQuery.data])
   const totals = useMemo(
     () =>
@@ -89,7 +90,7 @@ function GitChangesContent({
     () => Math.max(1, ...files.map((file) => file.additions + file.deletions)),
     [files]
   )
-  const rangeLabel = `${changesHead(summary)} ← ${base ?? 'HEAD'}`
+  const rangeLabel = `${changesHead(summary)} ← ${baseLabel ?? 'HEAD'}`
 
   return (
     <div className="space-y-3">

@@ -53,9 +53,9 @@ export function useVcsSummary(directory: string | undefined, harnessID?: string)
 }
 
 /**
- * Changes from the base branch to the working tree. With a base branch, the
- * hub diffs the branch plus staged, unstaged, and untracked files; without one,
- * the hub reports working-tree changes against HEAD.
+ * Changes from the base commit to the working tree. With a base ref, the hub
+ * diffs the branch plus staged, unstaged, and untracked files against that
+ * commit; without one, the hub reports working-tree changes against HEAD.
  */
 export function useGitChanges(
   directory: string | undefined,
