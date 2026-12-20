@@ -64,8 +64,8 @@ The bar just below a chat's header shows:
 
 These are server thread totals, so older history pages do not reduce them. The
 right panel's Info tab has the same detail with message counts, timing, model
-limits, a Version Control summary, and the harness's name, kind, and host
-details. Its Cost section shows only non-zero token totals and adds a cache-hit
+limits, a Version Control summary, and the harness's label and version with its
+host, install method, and connection transport. Its Cost section shows only non-zero token totals and adds a cache-hit
 bar based on cache reads against input and cache writes. Version Control names
 the provider (or says no version control exists) and shows a clean or changed
 status icon, current branch or detached commit, base branch, worktree, commits

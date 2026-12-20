@@ -13,7 +13,6 @@ import type {
   ClaraThreadMessage,
   ClaraThreadMessageUser,
 } from '@clara/api-contract'
-import { harnessKindLabel } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import {
   Dialog,
@@ -191,17 +190,17 @@ function ChatPageContent() {
   const harness = harnessesQuery.data?.find((item) => item.harnessID === harnessID)
   const harnessInfo = useMemo(() => {
     const paired = harnessesQuery.data?.find((item) => item.harnessID === thread?.harnessID)
-    const label = targetLocation?.harnessLabel?.trim() || paired?.label?.trim()
-    const kind = targetLocation?.harnessKind || paired?.kind
+    const kind = (targetLocation?.harnessKind || paired?.kind || '').trim() || undefined
     const host = targetLocation?.harnessHost ?? paired?.host
-    if (!label && !kind && !host) return undefined
-    return { label: label || 'default', kind: harnessKindLabel(kind) || 'unknown', host }
+    const version = paired?.harnessVersion
+    const transport = paired?.transport
+    if (!kind && !host && !version && !transport) return undefined
+    return { kind, version, host, transport }
   }, [
     harnessesQuery.data,
     thread?.harnessID,
     targetLocation?.harnessHost,
     targetLocation?.harnessKind,
-    targetLocation?.harnessLabel,
   ])
   const harnessKind = harness?.kind || targetLocation?.harnessKind
   const canRetract = harnessSupports(harness, 'threads.retract')
