@@ -1,5 +1,5 @@
 import type { CloudflareDeployInput, ConfigUpdate } from './control-types.ts'
-import { requireHubClient } from '../hub/api.ts'
+import { requireHubClient, type HubApiClient } from '../hub/api.ts'
 import { bold } from '../ui/color.ts'
 import { readStdin } from '../ui/prompt.ts'
 import {
@@ -283,6 +283,13 @@ async function clearRelay(args: readonly string[]): Promise<number> {
   return 0
 }
 
+async function requireCloudflare(client: HubApiClient['client']): Promise<void> {
+  const status = await client.hub.status()
+  if (!status.relay.cloudflare?.available) {
+    throw new Error('This hub build does not include Cloudflare relay deployment.')
+  }
+}
+
 async function cloudflareCommand(args: readonly string[]): Promise<number> {
   const [first, ...tail] = args
   const sub = first?.startsWith('-') ? 'show' : (first ?? 'show')
@@ -292,6 +299,7 @@ async function cloudflareCommand(args: readonly string[]): Promise<number> {
     requireNoPositionals(parsed, 'network relay cloudflare accounts')
     const token = await readOptionalToken(parsed)
     const { client } = requireHubClient()
+    await requireCloudflare(client)
     const result = await client.cloudflare.accounts(token !== undefined ? { token } : {})
     if (parsed.flags.has('json')) printJson(result)
     else for (const account of result.accounts) console.log(`${account.id}\t${account.name}`)
@@ -307,6 +315,7 @@ async function cloudflareCommand(args: readonly string[]): Promise<number> {
     if (!accountId) throw new Error('--account is required')
     const token = await readOptionalToken(parsed)
     const { client } = requireHubClient()
+    await requireCloudflare(client)
     const result = await client.cloudflare.zones({
       accountId,
       ...(token !== undefined ? { token } : {}),
@@ -321,6 +330,7 @@ async function cloudflareCommand(args: readonly string[]): Promise<number> {
     requireNoPositionals(parsed, 'network relay cloudflare forget')
     await confirmDestructive(parsed.flags.has('yes'), 'Forget the stored Cloudflare API token?')
     const { client } = requireHubClient()
+    await requireCloudflare(client)
     const result = await client.cloudflare.forget()
     if (parsed.flags.has('json')) printJson(result)
     else console.log('Cloudflare API token forgotten.')
@@ -384,6 +394,7 @@ async function deployCloudflare(args: readonly string[]): Promise<number> {
     ...(parsed.flags.has('disable-workers-dev') ? { disableWorkersDev: true } : {}),
   }
   const { client } = requireHubClient()
+  await requireCloudflare(client)
   const result = await client.cloudflare.deploy(input)
   if (parsed.flags.has('json')) printJson(result)
   else {

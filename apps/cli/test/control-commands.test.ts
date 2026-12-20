@@ -203,6 +203,19 @@ describe('Phase 5 CLI hub controls', () => {
     })
   })
 
+  it('explains when the hub build lacks Cloudflare deployment', async () => {
+    const hub = await startHub((_entry, response) => json(response, { relay: {} }))
+    try {
+      useHub(hub.base)
+      await expect(
+        runNetworkCommand(['relay', 'cloudflare', 'accounts', '--json'])
+      ).rejects.toThrow(/does not include Cloudflare relay deployment/)
+    } finally {
+      await hub.close()
+    }
+    expect(hub.requests.map((entry) => `${entry.method} ${entry.url}`)).toEqual(['GET /v1/status'])
+  })
+
   it('rejects mutations when the hub is down without falling back locally', async () => {
     hubDown()
     await expect(runFeaturesCommand(['local', 'off'])).rejects.toThrow(/hub is not running/i)
