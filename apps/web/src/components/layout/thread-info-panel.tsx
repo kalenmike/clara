@@ -83,6 +83,21 @@ export function ThreadInfoPanel({
     : tokens?.input
   const limit = model?.limit.context
   const percent = contextPercent(contextTokens, limit)
+  const tokenStats = (
+    [
+      [tokens?.input, 'in'],
+      [tokens?.output, 'out'],
+      [tokens?.reasoning, 'rsn'],
+      [tokens?.cache.read, 'cache-r'],
+      [tokens?.cache.write, 'cache-w'],
+    ] as const
+  ).flatMap(([value, label]) => (value ? [`${formatTokens(value)} ${label}`] : []))
+  const cacheHitTotal =
+    (tokens?.input ?? 0) + (tokens?.cache.read ?? 0) + (tokens?.cache.write ?? 0)
+  const cacheHitPercent =
+    cacheHitTotal > 0
+      ? Math.min(100, Math.round(((tokens?.cache.read ?? 0) / cacheHitTotal) * 100))
+      : undefined
 
   return (
     <div className="text-xs">
@@ -136,18 +151,32 @@ export function ThreadInfoPanel({
             {formatCost(displayCost.value, { estimated: displayCost.estimated })}
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-1 text-[10px] text-muted-foreground">
-          <span>input</span>
-          <span className="text-right font-mono">{formatTokens(tokens?.input)}</span>
-          <span>output</span>
-          <span className="text-right font-mono">{formatTokens(tokens?.output)}</span>
-          <span>reasoning</span>
-          <span className="text-right font-mono">{formatTokens(tokens?.reasoning)}</span>
-          <span>cache read</span>
-          <span className="text-right font-mono">{formatTokens(tokens?.cache.read)}</span>
-          <span>cache write</span>
-          <span className="text-right font-mono">{formatTokens(tokens?.cache.write)}</span>
-        </div>
+        {tokenStats.length > 0 && (
+          <div
+            className="truncate font-mono text-[10px] text-muted-foreground"
+            title={tokenStats.join(' · ')}
+          >
+            {tokenStats.join(' · ')}
+          </div>
+        )}
+        {cacheHitPercent !== undefined && (
+          <>
+            <div
+              className="h-1.5 overflow-hidden rounded-full bg-muted"
+              role="progressbar"
+              aria-label="Cache hit rate"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={cacheHitPercent}
+            >
+              <div
+                className="h-full rounded-full bg-foreground/70 transition-all"
+                style={{ width: `${cacheHitPercent}%` }}
+              />
+            </div>
+            <div className="text-[10px] text-muted-foreground">{cacheHitPercent}% cache hit</div>
+          </>
+        )}
       </div>
 
       <Separator className="my-3" />
