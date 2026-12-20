@@ -29,6 +29,13 @@ describe('ThreadGitSection', () => {
     expect(html).toContain('Git summary content')
   })
 
+  it('renders its content without an inner height cap or scroll container', () => {
+    const html = render()
+
+    expect(html).not.toContain('max-h-')
+    expect(html).not.toContain('overflow-y-auto')
+  })
+
   it('does not mount the inactive Changes or Commits views', () => {
     const html = render()
 

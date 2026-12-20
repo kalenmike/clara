@@ -48,7 +48,7 @@ export function ThreadInfoDock({
           <span>Thread info</span>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="max-h-56 overflow-y-auto px-3 pt-1 pb-3 [scrollbar-gutter:stable] [scrollbar-width:thin]">
+          <div className="px-3 pt-1 pb-3">
             <ThreadInfoPanel thread={thread} snapshot={snapshot} harness={harness} />
           </div>
         </CollapsibleContent>
