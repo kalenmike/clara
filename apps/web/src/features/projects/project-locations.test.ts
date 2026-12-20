@@ -12,6 +12,7 @@ import {
   directoryVcsLabel,
   isLocationStartable,
   locationHarnessLabels,
+  missingDirectoryRecoveryLocation,
   preferredDirectoryLocation,
   projectLabel,
   projectLocations,
@@ -159,6 +160,86 @@ describe('threadLocation', () => {
     })
 
     expect(threadLocation(thread, locations())).toBeUndefined()
+  })
+})
+
+describe('missingDirectoryRecoveryLocation', () => {
+  it('prefers the project default location on the same harness', () => {
+    const project = {
+      ...makeProject([
+        makeLocation({ id: 'first', harnessID: 'harness_a', directory: '/work/first' }),
+        makeLocation({ id: 'main', harnessID: 'harness_a', directory: '/work/main' }),
+        makeLocation({ id: 'default', harnessID: 'harness_a', directory: '/work/default' }),
+      ]),
+      canonical: '/work/main',
+      defaultLocationID: 'default',
+    }
+
+    expect(missingDirectoryRecoveryLocation(project, { harnessID: 'harness_a' }, '/gone')?.id).toBe(
+      'default'
+    )
+  })
+
+  it('falls back to the canonical main location without a default', () => {
+    const project = {
+      ...makeProject([
+        makeLocation({ id: 'first', harnessID: 'harness_a', directory: '/work/first' }),
+        makeLocation({ id: 'main', harnessID: 'harness_a', directory: '/work/main' }),
+      ]),
+      canonical: '/work/main',
+    }
+
+    expect(missingDirectoryRecoveryLocation(project, { harnessID: 'harness_a' }, '/gone')?.id).toBe(
+      'main'
+    )
+  })
+
+  it('excludes the missing path using normalized path comparison', () => {
+    const project = {
+      ...makeProject([
+        makeLocation({ id: 'gone', harnessID: 'harness_a', directory: '/work/gone/' }),
+        makeLocation({ id: 'main', harnessID: 'harness_a', directory: '/work/main' }),
+      ]),
+      defaultLocationID: 'gone',
+    }
+
+    expect(
+      missingDirectoryRecoveryLocation(project, { harnessID: 'harness_a' }, '/work/gone')?.id
+    ).toBe('main')
+  })
+
+  it('never selects a location on another harness', () => {
+    const project = {
+      ...makeProject([
+        makeLocation({ id: 'other', harnessID: 'harness_b', directory: '/work/other' }),
+        makeLocation({ id: 'same', harnessID: 'harness_a', directory: '/work/same' }),
+      ]),
+      defaultLocationID: 'other',
+    }
+
+    expect(
+      missingDirectoryRecoveryLocation(project, { harnessID: 'harness_a' }, '/work/gone')?.id
+    ).toBe('same')
+    expect(
+      missingDirectoryRecoveryLocation(
+        { ...project, locations: project.locations.slice(0, 1) },
+        { harnessID: 'harness_a' },
+        '/work/gone'
+      )
+    ).toBeUndefined()
+  })
+
+  it('returns undefined when every candidate is the missing directory', () => {
+    const project = {
+      ...makeProject([
+        makeLocation({ id: 'gone', harnessID: 'harness_a', directory: '/work/gone' }),
+      ]),
+      defaultLocationID: 'gone',
+    }
+
+    expect(
+      missingDirectoryRecoveryLocation(project, { harnessID: 'harness_a' }, '/work/gone')
+    ).toBeUndefined()
   })
 })
 

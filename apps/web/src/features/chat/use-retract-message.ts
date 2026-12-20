@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { withLocationRecovery } from '@/features/chat/location-recovery'
 import { chatStore, queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 
@@ -18,7 +19,9 @@ export function useRetractMessage(threadID: string) {
 
   return useMutation({
     mutationFn: (input: { messageID: string; files?: boolean }) =>
-      client!.thread.retract({ threadID, ...input }),
+      withLocationRecovery({ client: client!, queryClient, threadID }, () =>
+        client!.thread.retract({ threadID, ...input })
+      ),
     onSuccess: (result, input) => {
       // Trim before the head refetch lands so the thread reacts immediately.
       chatStore.applyRevert(threadID, result.revert?.messageID ?? input.messageID)
@@ -37,7 +40,10 @@ export function useUnretractMessage(threadID: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: () => client!.thread.unretract({ threadID }),
+    mutationFn: () =>
+      withLocationRecovery({ client: client!, queryClient, threadID }, () =>
+        client!.thread.unretract({ threadID })
+      ),
     onSuccess: () => {
       chatStore.resetHistory(threadID)
       refreshRetracted(threadID, queryClient)
@@ -51,7 +57,10 @@ export function useCommitRetract(threadID: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: () => client!.thread.commitRetract({ threadID }),
+    mutationFn: () =>
+      withLocationRecovery({ client: client!, queryClient, threadID }, () =>
+        client!.thread.commitRetract({ threadID })
+      ),
     onSuccess: () => {
       chatStore.resetHistory(threadID)
       refreshRetracted(threadID, queryClient)

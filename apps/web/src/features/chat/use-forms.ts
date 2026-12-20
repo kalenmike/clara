@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { withLocationRecovery } from '@/features/chat/location-recovery'
 import { clearThreadMailboxOnEngage } from '@/features/threads/engage'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -21,11 +22,13 @@ export function useReplyForm(threadID: string) {
   return useMutation({
     mutationFn: async (input: { formID: string; answer: Record<string, FormAnswerValue> }) => {
       await clearThreadMailboxOnEngage(client!, queryClient, threadID)
-      return client!.thread.form.reply({
-        threadID,
-        formID: input.formID,
-        answer: input.answer,
-      })
+      return withLocationRecovery({ client: client!, queryClient, threadID }, () =>
+        client!.thread.form.reply({
+          threadID,
+          formID: input.formID,
+          answer: input.answer,
+        })
+      )
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.forms(threadID) })
@@ -39,11 +42,13 @@ export function useRejectForm(threadID: string) {
   return useMutation({
     mutationFn: async (input: { formID: string; message?: string }) => {
       await clearThreadMailboxOnEngage(client!, queryClient, threadID)
-      return client!.thread.form.cancel({
-        threadID,
-        formID: input.formID,
-        message: input.message,
-      })
+      return withLocationRecovery({ client: client!, queryClient, threadID }, () =>
+        client!.thread.form.cancel({
+          threadID,
+          formID: input.formID,
+          message: input.message,
+        })
+      )
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.forms(threadID) })
