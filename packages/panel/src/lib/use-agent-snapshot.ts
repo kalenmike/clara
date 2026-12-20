@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ClaraHubLogs, ClaraHubStatus } from '@clara/api-contract'
 import { PANEL_API_VERSION, type PanelSnapshot } from '@clara/shared-types'
 import { getPanelHubClient } from './hub-api.ts'
-import { isPanelUnauthorized, panelErrorMessage } from './panel-api.ts'
+import { isPanelUnauthorized, panelErrorMessage } from './panel-errors.ts'
 
 const POLL_MS = 5_000
 

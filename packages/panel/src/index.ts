@@ -4,23 +4,11 @@ export { PanelThemeProvider } from './lib/theme-provider.tsx'
 export { applyStoredPanelTheme } from './lib/theme.ts'
 
 export {
-  configurePanelApi,
-  deletePanel,
-  fetchPanelApi,
-  getPanel,
   isPanelUnavailable,
   isPanelUnauthorized,
-  PanelApiError,
+  PANEL_UNAVAILABLE_MESSAGE,
   panelErrorMessage,
-  patchPanel,
-  postPanel,
-} from './lib/panel-api.ts'
-export type {
-  PanelApiErrorInfo,
-  PanelApiRequest,
-  PanelApiRequestOptions,
-  PanelApiTransport,
-} from './lib/panel-api.ts'
+} from './lib/panel-errors.ts'
 
 export {
   configurePanelHubClient,
@@ -31,13 +19,6 @@ export {
   PANEL_SESSION_HEADER,
 } from './lib/hub-api.ts'
 export type { PanelHubClientOptions } from './lib/hub-api.ts'
-
-export {
-  createTunnelPanelTransport,
-  PANEL_TUNNEL_BASE_PATH,
-  tunnelPanelPath,
-} from './lib/panel-tunnel.ts'
-export type { PanelTunnelFetch, TunnelPanelTransportOptions } from './lib/panel-tunnel.ts'
 
 export {
   clearPanelLoginToken,

@@ -37,7 +37,7 @@ import {
   formatTimestamp,
   sourceLabel,
 } from '../lib/format.ts'
-import { postPanel } from '../lib/panel-api.ts'
+import { getPanelHubClient } from '../lib/hub-api.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import {
@@ -219,10 +219,11 @@ function LocalAccessControl({
   const save = () => {
     setSaving(true)
     setError(undefined)
-    void postPanel('/panel/api/v1/config', {
-      localAccess: mode,
-      ...(mode === 'custom' ? { localBindHost: custom.trim() } : {}),
-    })
+    void getPanelHubClient()
+      .config.update({
+        localAccess: mode,
+        ...(mode === 'custom' ? { localBindHost: custom.trim() } : {}),
+      })
       .then(onChanged)
       .catch((cause: unknown) => {
         setError(cause instanceof Error ? cause.message : String(cause))
@@ -692,7 +693,9 @@ export function ConfigEditorRow({
     setPending(true)
     setError(undefined)
     try {
-      await postPanel('/panel/api/v1/config', { [field]: next })
+      await getPanelHubClient().config.update(
+        field === 'pairingBaseUrl' ? { pairingBaseUrl: next } : { vapidSubject: next }
+      )
       setDirty(false)
       onChanged()
     } catch (cause) {

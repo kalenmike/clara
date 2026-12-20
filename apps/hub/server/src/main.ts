@@ -65,7 +65,7 @@ import { closeDatabase, openDatabase, schemaVersion } from './store/database.ts'
 import { DeviceStore } from './store/devices.ts'
 import { PanelUserStore } from './store/panel-users.ts'
 import { SqlitePanelLoginStore } from './store/panel-logins.ts'
-import type { PanelEndpoint } from './api/context.ts'
+import type { HubThreadMonitorSource } from './api/context.ts'
 import { readApiToken } from './api/token.ts'
 import { loadRelayCredentials, saveRelayCredentials } from './store/relay.ts'
 import { readSecretKey } from './store/secret-key.ts'
@@ -328,12 +328,6 @@ async function runServe(
     },
   }
 
-  // The API app exists before the public panel process may register, so the
-  // bridge resolves the live panel registration lazily across processes.
-  const panelTarget = (): PanelEndpoint | undefined => {
-    const registration = livePanelRegistration()
-    return registration ? { host: registration.host, port: registration.port } : undefined
-  }
   const controllerRef: { current?: RuntimeController } = {}
   const publishRuntime = () => {
     const localPort = controllerRef.current?.localPort
@@ -412,11 +406,13 @@ async function runServe(
     startedAt,
     apiToken,
     secretKey,
-    panel: panelTarget,
     lab: labEndpoint,
     sshLinks,
     hostActions,
     panelAuth: () => auth,
+    caseSettings: () => panelCases,
+    threadMonitor: () => threadMonitorSource,
+    ...(cloudflare ? { cloudflare: () => cloudflare } : {}),
     hubStatus: () => hubStatusRef.current,
     onPanelSetupComplete: () => onPanelSetupComplete(),
     onRelayTargetChanged: () => cloudflare?.forgetDeployment(),
@@ -463,10 +459,23 @@ async function runServe(
       schemaVersion: schemaVersion(database),
       sync: () => clientStorage.stats(),
     },
-    feature: cloudflare?.panel,
+    ...(cloudflare ? { cloudflare: () => cloudflare.snapshot() } : {}),
     log: panelLog,
   })
   hubStatusRef.current = statusService
+  const threadMonitorSource: HubThreadMonitorSource = {
+    load: (query, signal) =>
+      statusService.threads(
+        {
+          ...(query.harnessID ? { harnessID: query.harnessID } : {}),
+          ...(query.running !== undefined ? { runningOnly: query.running } : {}),
+          ...(query.archived !== undefined ? { includeArchived: query.archived } : {}),
+          ...(query.q ? { search: query.q } : {}),
+          ...(query.limit !== undefined ? { limit: query.limit } : {}),
+        },
+        signal
+      ),
+  }
 
   let started = false
   const startHub = async () => {
@@ -501,11 +510,6 @@ async function runServe(
   if (panelEnabled) {
     try {
       panelBackend = await startPanelBackendServer({
-        source: statusService,
-        controls: controller,
-        cases: panelCases,
-        install,
-        feature: cloudflare?.panel,
         api: controller.apiApp,
         auth,
         host: '127.0.0.1',

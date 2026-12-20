@@ -4,9 +4,24 @@ import type {
   ClaraDevicePairingRequest,
   ClaraDevicePairingResponse,
   ClaraDevicesRevokeAllResponse,
+  ClaraHubCasesCatalog,
+  ClaraHubCasesControl,
+  ClaraHubCasesUpdate,
+  ClaraHubConfigInfo,
+  ClaraHubConfigUpdate,
+  ClaraHubControls,
+  ClaraHubFeatureName,
+  ClaraHubHistoryUpdate,
+  ClaraHubPushStorage,
+  ClaraHubRelayMutationResponse,
+  ClaraHubRelayUpdate,
+  ClaraHubSyncUpdate,
+  ClaraThreadMonitorQuery,
+  ClaraThreadMonitorResponse,
   ClaraHubLogs,
   ClaraHubStatus,
 } from '@clara/api-contract'
+import type { Hono } from 'hono'
 import type {
   AdapterInstallOffer,
   AdapterInstallOfferInput,
@@ -40,12 +55,6 @@ import type { HostActionService } from '../host/actions.ts'
  * strip it too, so only the trusted internal host can authenticate with it.
  */
 export const TRUSTED_API_HEADER = 'x-clara-panel-internal'
-
-/** The live loopback panel listener the tunnel bridge forwards to. */
-export type PanelEndpoint = {
-  host: string
-  port: number
-}
 
 /** The lab service that runs next to the engine. */
 export type LabEndpoint = {
@@ -123,6 +132,43 @@ type OrchestrationControlSource = {
   update: (enabled: boolean) => Promise<PanelOrchestrationControl>
 }
 
+/** Hub-wide connection, transport, and panel feature controls. */
+export type HubControlsSource = {
+  read: () => ClaraHubControls
+  readConfig: () => ClaraHubConfigInfo
+  setFeature: (feature: ClaraHubFeatureName, enabled: boolean) => Promise<ClaraHubControls>
+  setStopped: (stopped: boolean) => Promise<ClaraHubControls>
+  setMonitoring: (enabled: boolean) => Promise<ClaraHubControls>
+  setSync: (update: ClaraHubSyncUpdate) => Promise<ClaraHubControls>
+  updateConfig: (update: ClaraHubConfigUpdate) => Promise<ClaraHubConfigInfo>
+  updateRelay: (update: ClaraHubRelayUpdate) => Promise<ClaraHubRelayMutationResponse>
+  clearRelay: () => Promise<ClaraHubRelayMutationResponse>
+  regenerateRelayRoom: () => Promise<ClaraHubRelayMutationResponse>
+  reloadPushStorage: () => ClaraHubPushStorage
+  resetPushStorage: () => ClaraHubPushStorage
+  setHistory: (update: ClaraHubHistoryUpdate) => Promise<ClaraHubControls>
+}
+
+/** Hub-owned Case settings and on-demand adapter catalog. */
+export type HubCaseSettingsSource = {
+  read: () => ClaraHubCasesControl
+  update: (update: ClaraHubCasesUpdate) => Promise<ClaraHubCasesControl>
+  catalog: (adapterId: string) => Promise<ClaraHubCasesCatalog>
+}
+
+/** Cross-harness read-only thread monitor. */
+export type HubThreadMonitorSource = {
+  load: (
+    query: ClaraThreadMonitorQuery,
+    signal?: AbortSignal
+  ) => Promise<ClaraThreadMonitorResponse>
+}
+
+/** Optional Cloudflare deployment routes registered only when the feature is built. */
+export type CloudflareRouteRegistrar = {
+  registerRoutes: (app: Hono<{ Variables: ApiVariables }>) => void
+}
+
 export type ApiDependencies = {
   harness: HarnessManager
   /** Shared host sample cache used by the panel and Running. */
@@ -143,16 +189,19 @@ export type ApiDependencies = {
   harnessControl?: () => HarnessControlSource | undefined
   /** Local orchestration state and toggle. */
   orchestration?: () => OrchestrationControlSource | undefined
+  /** Remaining hub-wide controls, config, relay, push, sync, history, and monitoring. */
+  hubControls?: () => HubControlsSource | undefined
+  /** Hub-owned Case settings and catalog, supplied when Case management is available. */
+  caseSettings?: () => HubCaseSettingsSource | undefined
+  /** Cross-harness thread monitor read source. */
+  threadMonitor?: () => HubThreadMonitorSource | undefined
+  /** Optional Cloudflare deployment API routes, present only when the feature is built. */
+  cloudflare?: () => CloudflareRouteRegistrar | undefined
   /** Allowlisted host-local CLI operations for services, interfaces, and runners. */
   hostActions?: () => HostActionService | undefined
   /** Verified theme catalog and file bytes; only present when a registry exists. */
   themeCatalog?: () => Promise<PanelThemeCatalog>
   themeFile?: (input: ThemeFileRequest) => Promise<ThemeFileResult>
-  /**
-   * Resolved lazily because the API app is created before the panel server
-   * starts, and the panel may be disabled or fail to bind.
-   */
-  panel?: () => PanelEndpoint | undefined
   /** Resolved lazily; the lab service may be started after the hub. */
   lab?: () => LabEndpoint | undefined
   /** Local supervisor control and composition paths shared by Lab and orchestration. */

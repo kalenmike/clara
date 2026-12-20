@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from '@clara/ui/components/select'
 import { SYNC_INTERVAL_PRESETS_MS, type PanelSyncControl } from '@clara/shared-types'
-import { postPanel } from '../lib/panel-api.ts'
+import { getPanelHubClient } from '../lib/hub-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { Badge, CardBody, PanelCard, Notice, Toggle, type ToggleState } from './primitives.tsx'
 
@@ -37,7 +37,7 @@ export function ClientSyncCard({
     setPending(kind)
     setError(undefined)
     try {
-      await postPanel('/panel/api/v1/sync', next)
+      await getPanelHubClient().controls.setSync(next)
       onChanged()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))

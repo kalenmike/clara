@@ -1,4 +1,8 @@
-import type { PanelCloudflareZone, PanelRelayDeployment } from '@clara/shared-types'
+import type {
+  PanelCloudflareAccount,
+  PanelCloudflareZone,
+  PanelRelayDeployment,
+} from '@clara/shared-types'
 import type { RelayConfig, ServerConfig } from '../../config.ts'
 import { saveRelayTarget, validateRelayConfig } from '../../config.ts'
 import type { SecretKeyInfo } from '../../store/secret-key.ts'
@@ -45,7 +49,7 @@ export type DeployOutcome = {
 export class CloudflareDeploymentState {
   readonly config: ServerConfig
   private readonly secretKey: SecretKeyInfo
-  private readonly log: (message: string, detail?: unknown) => void
+  readonly log: (message: string, detail?: unknown) => void
   private deployment: RelayDeploymentRecord | undefined
   private tokenStored: boolean
   private runtime: { controller: DeploymentRuntime; settings: SettingsStore } | undefined
@@ -65,6 +69,14 @@ export class CloudflareDeploymentState {
 
   storedToken(): Promise<string | undefined> {
     return loadCloudflareToken(this.config.configDir, this.secretKey)
+  }
+
+  async listAccounts(input: { token?: string } = {}): Promise<PanelCloudflareAccount[]> {
+    const token =
+      input.token?.trim() || (await loadCloudflareToken(this.config.configDir, this.secretKey))
+    if (!token) throw new Error('token_required')
+    const client = new CloudflareClient(token)
+    return client.listAccounts()
   }
 
   attachRuntime(runtime: { controller: DeploymentRuntime; settings: SettingsStore }): void {

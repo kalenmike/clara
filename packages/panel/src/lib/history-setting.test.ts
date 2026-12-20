@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { PanelControls } from '@clara/shared-types'
-import { configurePanelApi, type PanelApiRequest } from './panel-api.ts'
+import { configurePanelHubClient } from './hub-api.ts'
 import {
   clearSavedHistory,
   readHistoryPolicy,
@@ -14,7 +14,7 @@ function controls(history?: unknown): PanelControls {
 }
 
 afterEach(() => {
-  configurePanelApi(null)
+  configurePanelHubClient(null)
 })
 
 describe('readHistorySetting', () => {
@@ -42,39 +42,42 @@ describe('readHistorySetting', () => {
 })
 
 describe('saveHistorySetting', () => {
-  it('posts the boolean setting through the panel API', async () => {
-    const seen: PanelApiRequest[] = []
-    configurePanelApi(async (request) => {
-      seen.push(request)
-      return new Response(JSON.stringify({ controls: {} }), { status: 200 })
+  it('patches the boolean setting through the hub API', async () => {
+    const seen: Request[] = []
+    configurePanelHubClient({
+      baseUrl: 'http://panel.test',
+      fetch: async (input, init) => {
+        seen.push(new Request(input, init))
+        return new Response(JSON.stringify({ controls: {} }), { status: 200 })
+      },
     })
 
     await saveHistorySetting(true)
 
     expect(seen).toHaveLength(1)
-    expect(seen[0]).toMatchObject({
-      method: 'POST',
-      path: '/panel/api/v1/history',
-      headers: { accept: 'application/json', 'content-type': 'application/json' },
-    })
-    expect(JSON.parse(seen[0]?.body ?? '')).toEqual({ enabled: true })
+    expect(seen[0]?.method).toBe('PATCH')
+    expect(seen[0]?.url).toBe('http://panel.test/v1/history/settings')
+    expect(seen[0]?.headers.get('content-type')).toBe('application/json')
+    expect(await seen[0]?.json()).toEqual({ enabled: true })
   })
 
-  it('posts policy ages and clear-all through the panel API', async () => {
-    const seen: PanelApiRequest[] = []
-    configurePanelApi(async (request) => {
-      seen.push(request)
-      return new Response(JSON.stringify({ controls: {} }), { status: 200 })
+  it('patches policy ages and clears all through the hub API', async () => {
+    const seen: Request[] = []
+    configurePanelHubClient({
+      baseUrl: 'http://panel.test',
+      fetch: async (input, init) => {
+        seen.push(new Request(input, init))
+        return new Response(JSON.stringify({ controls: {}, cleared: 0 }), { status: 200 })
+      },
     })
 
     await saveHistoryPolicy({ archiveSealDays: 14, retentionDays: 30 })
     await clearSavedHistory()
 
-    expect(seen.map((item) => [item.method, item.path])).toEqual([
-      ['POST', '/panel/api/v1/history'],
-      ['POST', '/panel/api/v1/history/clear'],
+    expect(seen.map((item) => [item.method, item.url])).toEqual([
+      ['PATCH', 'http://panel.test/v1/history/settings'],
+      ['DELETE', 'http://panel.test/v1/history'],
     ])
-    expect(JSON.parse(seen[0]?.body ?? '')).toEqual({ archiveSealDays: 14, retentionDays: 30 })
-    expect(JSON.parse(seen[1]?.body ?? '')).toEqual({})
+    expect(await seen[0]?.json()).toEqual({ archiveSealDays: 14, retentionDays: 30 })
   })
 })
