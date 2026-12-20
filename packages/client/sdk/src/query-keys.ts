@@ -79,8 +79,8 @@ export const queryKeys = {
     harnessID?: string
   ) => ['vcs', 'changes', directory ?? 'global', range, base ?? '', harnessKey(harnessID)] as const,
   /**
-   * Git history and worktrees use their own root. Invalidating `vcs` on every
-   * file write must not spawn a `git log` shell job.
+   * Git history uses its own root. Invalidating `vcs` on every file write must
+   * not spawn a `git log` shell job.
    */
   gitCommits: (
     directory: string | undefined,
@@ -94,18 +94,6 @@ export const queryKeys = {
       directory ?? 'global',
       since ?? 0,
       until ?? 0,
-      harnessKey(harnessID),
-    ] as const,
-  gitWorktrees: (
-    projectID: string | undefined,
-    directory: string | undefined,
-    harnessID?: string
-  ) =>
-    [
-      'git',
-      'worktrees',
-      projectID ?? 'global',
-      directory ?? 'global',
       harnessKey(harnessID),
     ] as const,
   /** Prefix for invalidating every loaded host directory list. */

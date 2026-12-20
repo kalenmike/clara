@@ -211,11 +211,6 @@ export function invalidateForEvent(
       invalidateSoon('git-commits', ['git', 'commits'])
       return
 
-    case 'worktree.updated':
-    case 'worktree.resolved':
-      void queryClient.invalidateQueries({ queryKey: ['git', 'worktrees'] })
-      return
-
     case 'filesystem.changed':
       invalidateSoon('vcs', ['vcs'])
       return

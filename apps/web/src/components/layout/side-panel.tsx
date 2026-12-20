@@ -21,7 +21,6 @@ export function SidePanel({
   messages,
   directory,
   spaceID,
-  canonical,
   harness,
   draft,
   tab,
@@ -39,7 +38,6 @@ export function SidePanel({
   messages: ClaraThreadMessage[]
   directory: string | undefined
   spaceID: string | undefined
-  canonical: string | undefined
   harness?: ThreadHarnessInfo
   draft: boolean
   tab: SidePanelTab
@@ -139,8 +137,6 @@ export function SidePanel({
         <TabsContent value="files" className="min-h-0 flex-1 overflow-y-auto p-3">
           <FilesPanel
             directory={directory}
-            spaceID={spaceID}
-            canonical={canonical}
             commitWindow={commitWindow}
             view={filesView}
             onViewChange={onFilesViewChange}

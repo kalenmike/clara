@@ -153,7 +153,7 @@ function ChatPageContent() {
   const { setTheme, resolvedTheme } = useTheme()
   const spaceQuery = useSpace(spaceId)
   const space = spaceQuery.space
-  /** The container that owns worktrees and the selected location. */
+  /** The container that owns locations and the selected Location. */
   const owningSpace = space
   const threadQuery = useThread(threadId ?? null)
   const thread = threadQuery.data
@@ -788,7 +788,6 @@ function ChatPageContent() {
               messages={allMessages}
               directory={directory}
               spaceID={owningSpace?.id ?? spaceId}
-              canonical={targetLocation?.canonical ?? targetLocation?.directory}
               harness={harnessInfo}
               draft={isDraftThread}
               tab={panelTab}
@@ -1004,7 +1003,6 @@ function ChatPageContent() {
               messages={allMessages}
               directory={directory}
               spaceID={owningSpace?.id ?? spaceId}
-              canonical={targetLocation?.canonical ?? targetLocation?.directory}
               harness={harnessInfo}
               draft={isDraftThread}
               tab={panelTab}

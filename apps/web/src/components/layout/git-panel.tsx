@@ -4,7 +4,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { ClaraVcsFileStatus } from '@clara/api-contract'
 import { GitCommitList } from '@/components/layout/git-commit-list'
 import { GitPanelMessage } from '@/components/layout/git-panel-parts'
-import { GitWorktreeList } from '@/components/layout/git-worktree-list'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -48,18 +47,13 @@ const STATUS_LABEL: Record<ClaraVcsFileStatus['status'], string> = {
   deleted: 'D',
 }
 
-type GitView = 'changes' | 'commits' | 'worktrees'
+type GitView = 'changes' | 'commits'
 
 export function GitPanel({
   directory,
-  spaceID,
-  canonical,
   commitWindow,
 }: {
   directory: string | undefined
-  spaceID: string | undefined
-  /** The project's canonical directory, used to mark the default worktree. */
-  canonical: string | undefined
   /** The thread window, used to scope commit history. */
   commitWindow: CommitWindow | undefined
 }) {
@@ -123,8 +117,8 @@ export function GitPanel({
     void infoQuery.refetch()
     void baseQuery.refetch()
     void changesQuery.refetch()
-    // Only the active history or worktree query refetches, so a refresh on the
-    // changes view cannot spawn a `git log` shell job.
+    // Only the active history query refetches, so a refresh on the changes
+    // view cannot spawn a `git log` shell job.
     void queryClient.invalidateQueries({ queryKey: ['git'] })
   }
 
@@ -231,9 +225,6 @@ export function GitPanel({
           <TabsTrigger value="commits" className="text-[11px] max-md:text-sm">
             Commits
           </TabsTrigger>
-          <TabsTrigger value="worktrees" className="text-[11px] max-md:text-sm">
-            Worktrees
-          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="changes" className="space-y-3">
@@ -336,10 +327,6 @@ export function GitPanel({
               description="Reconnect to the Clara hub to load commit history through its shell policy."
             />
           )}
-        </TabsContent>
-
-        <TabsContent value="worktrees">
-          <GitWorktreeList spaceID={spaceID} directory={directory} canonical={canonical} />
         </TabsContent>
       </Tabs>
     </div>
