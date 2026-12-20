@@ -174,9 +174,12 @@ with the hub panel.
 The hub and its services write timestamped diagnostic logs to their process
 output and service log files. Each new line carries a UTC timestamp, a level, and
 a scope, for example `2026-12-19T14:22:08.431Z INFO  [hub] paired harnesses: 5 (1 online)`.
-Under a service manager, read the unit or container log; with the packaged
-command, `clara log` follows the hub-server log, `clara services panel log`
-follows the panel service, and `clara runners log` follows the runner log. These
+Under a service manager, read the unit or container log, except that installed
+adapter user services also append their output to the adapter log shown by
+`clara adapters log <kind>` and `clara-adapter-<kind> service logs`. With the
+packaged command, `clara log` follows the hub-server log,
+`clara services panel log` follows the panel service, and `clara runners log`
+follows the runner log. These
 log commands show the stored timestamps. Status tables and `--json` output stay
 untimestamped for people and scripts. Set `CLARA_LOG_LEVEL` to `debug`, `info`,
 `warn`, or `error` (default `info`) to change what is recorded; older
