@@ -160,12 +160,14 @@ export function toAdapterError(cause: unknown): AdapterError {
   const status = errorStatus(cause)
   const tag = errorTag(cause)
   const message = errorMessage(cause)
+  const details = errorDetails(cause)
 
   if (status === 401 || status === 403 || tag === 'UnauthorizedError' || tag === 'ForbiddenError') {
     return new AdapterError(
       502,
       'harness_auth',
-      message || 'OpenCode rejected the adapter credentials'
+      message || 'OpenCode rejected the adapter credentials',
+      details
     )
   }
 
@@ -173,11 +175,12 @@ export function toAdapterError(cause: unknown): AdapterError {
     return new AdapterError(
       status >= 500 ? 502 : status,
       tag ?? 'upstream_error',
-      message || `OpenCode responded with ${status}`
+      message || `OpenCode responded with ${status}`,
+      details
     )
   }
 
-  return new AdapterError(502, tag ?? 'upstream_error', message)
+  return new AdapterError(502, tag ?? 'upstream_error', message, details)
 }
 
 function errorStatus(cause: unknown): number | undefined {
@@ -221,6 +224,22 @@ function errorMessage(cause: unknown): string {
     if (typeof cause.detail === 'string' && cause.detail) return cause.detail
   }
   return cause instanceof Error ? cause.message : String(cause)
+}
+
+function errorDetails(cause: unknown): { directory: string } | undefined {
+  if (!isRecord(cause)) return undefined
+  const directory =
+    directoryFrom(cause.location) ??
+    directoryFrom(cause.details) ??
+    (isRecord(cause.data)
+      ? (directoryFrom(cause.data.location) ?? directoryFrom(cause.data.details))
+      : undefined)
+  return directory === undefined ? undefined : { directory }
+}
+
+function directoryFrom(value: unknown): string | undefined {
+  if (!isRecord(value) || typeof value.directory !== 'string' || !value.directory) return undefined
+  return value.directory
 }
 
 function isTimeout(cause: unknown): boolean {
