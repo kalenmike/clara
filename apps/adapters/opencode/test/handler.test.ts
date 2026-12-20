@@ -843,13 +843,21 @@ describe('adapter handler', () => {
         branch: { current: 'feat/vcs', default: 'main' },
         base,
         dirty: false,
+        changedFiles: 0,
         ahead: 3,
+        worktreeName: null,
+        remote: null,
       },
     })
-    const shellCreate = requests.find(
+    const shellCreates = requests.filter(
       (request) => request.method === 'POST' && request.url.pathname === '/api/shell'
     )
-    expect(shellCreate?.body).toContain(`git rev-list --count ${base.ref}..HEAD`)
+    expect(
+      shellCreates.some((request) =>
+        request.body?.includes(`git rev-list --count ${base.ref}..HEAD`)
+      )
+    ).toBe(true)
+    expect(shellCreates.some((request) => request.body?.includes('__CLARA_VCS_REF__'))).toBe(true)
     expect(
       requests.some(
         (request) => request.method === 'DELETE' && request.url.pathname === '/api/shell/sh1'
@@ -875,6 +883,18 @@ describe('adapter handler', () => {
           data: [{ file: 'src/app.ts', additions: 2, deletions: 1, status: 'modified' }],
         })
       }
+      if (request.url.pathname === '/api/shell' && request.method === 'POST') {
+        return jsonResponse({ location, data: shell({ status: 'exited', exit: 0 }) })
+      }
+      if (request.url.pathname === '/api/shell/sh1/output') {
+        return jsonResponse({
+          location,
+          data: { output: '', cursor: 0, size: 0, truncated: false },
+        })
+      }
+      if (request.url.pathname === '/api/shell/sh1' && request.method === 'DELETE') {
+        return emptyResponse()
+      }
       return jsonResponse({ message: 'unexpected request' }, 500)
     })
     const app = createApp(fetch)
@@ -889,10 +909,109 @@ describe('adapter handler', () => {
         branch: { current: 'main' },
         base: null,
         dirty: true,
+        changedFiles: 1,
         ahead: null,
+        worktreeName: null,
+        remote: null,
       },
     })
-    expect(requests.some((request) => request.url.pathname === '/api/shell')).toBe(false)
+    expect(
+      requests.some(
+        (request) => request.method === 'POST' && request.body?.includes('git rev-list') === true
+      )
+    ).toBe(false)
+  })
+
+  it('adds detached, worktree, remote, and changed-file summary details', async () => {
+    const location = { directory: '/work/wt-name' }
+    const base = {
+      name: 'main',
+      ref: '0123456789abcdef0123456789abcdef01234567',
+      source: 'default',
+    }
+    let shellCalls = 0
+    const detailsOutput = [
+      '__CLARA_VCS_REF__',
+      'HEAD',
+      '__CLARA_VCS_HEAD__',
+      '9f4c2a1',
+      '__CLARA_VCS_SYMBOLIC__',
+      '__CLARA_VCS_TOP__',
+      '/work/wt-name',
+      '__CLARA_VCS_GITDIR__',
+      '/main/.git/worktrees/wt-name',
+      '__CLARA_VCS_COMMON__',
+      '/main/.git',
+      '__CLARA_VCS_UPSTREAM__',
+      'origin/topic',
+      '__CLARA_VCS_REMOTES__',
+      'origin\tgit@github.com:kalenmike/clara.git (fetch)',
+      'origin\tgit@github.com:kalenmike/clara.git (push)',
+      '__CLARA_VCS_DONE__',
+    ].join('\n')
+    const { fetch } = createFakeFetch((request) => {
+      if (request.url.pathname === '/api/vcs' && request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: { provider: 'git', branch: { default: 'main' } },
+        })
+      }
+      if (request.url.pathname === '/api/vcs/base' && request.method === 'GET') {
+        return jsonResponse({ location, data: base })
+      }
+      if (request.url.pathname === '/api/vcs/status' && request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: [{ file: 'src/app.ts', additions: 1, deletions: 0, status: 'added' }],
+        })
+      }
+      if (request.url.pathname === '/api/shell' && request.method === 'POST') {
+        shellCalls += 1
+        return jsonResponse({ location, data: shell({ status: 'running' }) })
+      }
+      if (request.url.pathname === '/api/shell/sh1' && request.method === 'GET') {
+        return jsonResponse({ location, data: shell({ status: 'exited', exit: 0 }) })
+      }
+      if (request.url.pathname === '/api/shell/sh1/output') {
+        return jsonResponse({
+          location,
+          data: {
+            output: shellCalls === 1 ? detailsOutput : '2\n',
+            cursor: 0,
+            size: 1,
+            truncated: false,
+          },
+        })
+      }
+      if (request.url.pathname === '/api/shell/sh1' && request.method === 'DELETE') {
+        return emptyResponse()
+      }
+      return jsonResponse({ message: 'unexpected request' }, 500)
+    })
+    const app = createApp(fetch)
+
+    const response = await app.request(
+      `/harness/v1/vcs/summary?directory=${encodeURIComponent('/work/wt-name')}`
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      location,
+      data: {
+        provider: 'git',
+        branch: { default: 'main', detached: '9f4c2a1' },
+        base,
+        dirty: true,
+        changedFiles: 1,
+        ahead: 2,
+        worktreeName: 'wt-name',
+        remote: {
+          name: 'origin',
+          fetch: 'git@github.com:kalenmike/clara.git',
+          push: 'git@github.com:kalenmike/clara.git',
+        },
+      },
+    })
   })
 
   it('keeps status failures nullable and treats a failed rev-list as unknown ahead', async () => {
@@ -944,7 +1063,10 @@ describe('adapter handler', () => {
         branch: { current: 'feat/vcs' },
         base,
         dirty: null,
+        changedFiles: null,
         ahead: null,
+        worktreeName: null,
+        remote: null,
       },
     })
     expect(requests.some((request) => request.method === 'DELETE')).toBe(true)
@@ -968,6 +1090,18 @@ describe('adapter handler', () => {
       if (request.url.pathname === '/api/vcs/status' && request.method === 'GET') {
         return jsonResponse({ location, data: [] })
       }
+      if (request.url.pathname === '/api/shell' && request.method === 'POST') {
+        return jsonResponse({ location, data: shell({ status: 'exited', exit: 0 }) })
+      }
+      if (request.url.pathname === '/api/shell/sh1/output') {
+        return jsonResponse({
+          location,
+          data: { output: '', cursor: 0, size: 0, truncated: false },
+        })
+      }
+      if (request.url.pathname === '/api/shell/sh1' && request.method === 'DELETE') {
+        return emptyResponse()
+      }
       return jsonResponse({ message: 'unexpected request' }, 500)
     })
     const app = createApp(fetch)
@@ -982,10 +1116,17 @@ describe('adapter handler', () => {
         branch: { current: 'main' },
         base: { name: 'main', ref: 'main; rm -rf /', source: 'default' },
         dirty: false,
+        changedFiles: 0,
         ahead: null,
+        worktreeName: null,
+        remote: null,
       },
     })
-    expect(requests.some((request) => request.url.pathname === '/api/shell')).toBe(false)
+    expect(
+      requests.some(
+        (request) => request.method === 'POST' && request.body?.includes('git rev-list') === true
+      )
+    ).toBe(false)
   })
 })
 

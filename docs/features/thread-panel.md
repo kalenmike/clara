@@ -54,9 +54,9 @@ and composer; closing it returns to the live thread.
    one, or the run stops. Pending state survives a reload and a collapsed dock.
 6. **Version control is a provider summary.** The heading is the provider name
    (`Git`), or `Version Control` with `No version control exists.` without one.
-   It shows the current branch or detached worktree, base branch, dirty state,
-   and commits ahead of the merge-base from `GET /v1/vcs/summary`, implemented
-   by every adapter from its harness host. A failed read offers Retry.
+   Git shows the status icon, branch or detached short commit, base, worktree,
+   commits ahead or no commits, and dimmed primary remote URLs from `GET /v1/vcs/summary`.
+   A failed read, including a missing worktree, offers Retry.
 7. **Files is read-only and directory-scoped.** The tree lists one directory per
    request, lazily, keeps hidden files, skips heavy build/cache directories,
    caps a directory at 500 entries, and reuses the composer's file find for

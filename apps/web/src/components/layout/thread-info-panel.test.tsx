@@ -74,8 +74,12 @@ function model(): ClaraModel {
   }
 }
 
-function render() {
-  return renderToStaticMarkup(<ThreadInfoPanel thread={THREAD} snapshot={SNAPSHOT} />)
+function render(snapshot: ChatSnapshot = SNAPSHOT) {
+  return renderToStaticMarkup(<ThreadInfoPanel thread={THREAD} snapshot={snapshot} />)
+}
+
+function withTokens(tokens: NonNullable<ChatSnapshot['tokens']>): ChatSnapshot {
+  return { ...SNAPSHOT, tokens }
 }
 
 describe('ThreadInfoPanel', () => {
@@ -103,5 +107,63 @@ describe('ThreadInfoPanel', () => {
 
     expect(html).not.toContain('200K')
     expect(html).toContain('—')
+  })
+
+  it('shows non-zero token stats in one compact line', () => {
+    const html = render(
+      withTokens({
+        input: 232_700,
+        output: 23_600,
+        reasoning: 25_000,
+        cache: { read: 7_300_000, write: 2_000_000 },
+      })
+    )
+
+    expect(html).toContain('232.7K in · 23.6K out · 25K rsn · 7.3M cache-r · 2M cache-w')
+  })
+
+  it('omits zero token stats from the line', () => {
+    const html = render(
+      withTokens({
+        input: 62_200,
+        output: 100,
+        reasoning: 0,
+        cache: { read: 0, write: 0 },
+      })
+    )
+
+    expect(html).toContain('62.2K in · 100 out')
+    expect(html).not.toContain('rsn')
+    expect(html).not.toContain('cache-r')
+    expect(html).not.toContain('cache-w')
+  })
+
+  it('calculates cache hit rate from input and cache reads and writes', () => {
+    const html = render(
+      withTokens({
+        input: 25_000,
+        output: 0,
+        reasoning: 1_000_000,
+        cache: { read: 50_000, write: 25_000 },
+      })
+    )
+
+    expect(html).toContain('50% cache hit')
+    expect(html).toContain('aria-valuenow="50"')
+    expect(html).toContain('width:50%')
+  })
+
+  it('omits the cache hit rate when no prompt tokens were reported', () => {
+    const html = render(
+      withTokens({
+        input: 0,
+        output: 0,
+        reasoning: 0,
+        cache: { read: 0, write: 0 },
+      })
+    )
+
+    expect(html).not.toContain('cache hit')
+    expect(html).not.toContain('cache-r')
   })
 })

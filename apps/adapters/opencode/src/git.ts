@@ -1,4 +1,6 @@
-import type { GitCommit } from '@clara/api-contract'
+import { basename, resolve } from 'node:path'
+import type { ClaraVcsRemote, GitCommit } from '@clara/api-contract'
+import { sanitizeRemoteUrl } from '@clara/adapter-runtime'
 import type { OpenCodeAccess } from './opencode.ts'
 
 const GIT_LOG_FORMAT = '%H%x1f%an%x1f%ae%x1f%aI%x1f%s%x1f%b%x1e'
@@ -75,6 +77,147 @@ export async function loadAheadCount(
   } catch (cause) {
     if (signal.aborted) throw cause
     return null
+  }
+}
+
+export type GitSummaryInput = {
+  directory: string
+}
+
+export type GitSummaryDetails = {
+  detached?: string
+  unbornBranch?: string
+  worktreeName: string | null
+  remote: ClaraVcsRemote | null
+}
+
+const SUMMARY_MARKERS = {
+  ref: '__CLARA_VCS_REF__',
+  head: '__CLARA_VCS_HEAD__',
+  symbolic: '__CLARA_VCS_SYMBOLIC__',
+  top: '__CLARA_VCS_TOP__',
+  gitDir: '__CLARA_VCS_GITDIR__',
+  commonDir: '__CLARA_VCS_COMMON__',
+  upstream: '__CLARA_VCS_UPSTREAM__',
+  remotes: '__CLARA_VCS_REMOTES__',
+  end: '__CLARA_VCS_DONE__',
+} as const
+
+type SummarySection = Exclude<keyof typeof SUMMARY_MARKERS, 'end'>
+
+/** Read detached, worktree, and primary-remote details through one shell call. */
+export async function loadGitSummaryDetails(
+  gateway: OpenCodeAccess,
+  input: GitSummaryInput,
+  signal: AbortSignal
+): Promise<GitSummaryDetails> {
+  try {
+    const result = await runShell(
+      gateway,
+      {
+        directory: input.directory,
+        command: gitSummaryDetailsCommand(),
+        label: 'git summary details',
+      },
+      signal
+    )
+    if (result.exit !== 0) return { worktreeName: null, remote: null }
+    return parseGitSummaryDetails(result.output, input.directory)
+  } catch (cause) {
+    if (signal.aborted) throw cause
+    return { worktreeName: null, remote: null }
+  }
+}
+
+export function gitSummaryDetailsCommand(): string {
+  return [
+    `echo ${SUMMARY_MARKERS.ref}`,
+    'git rev-parse --abbrev-ref HEAD 2>/dev/null || true',
+    `echo ${SUMMARY_MARKERS.head}`,
+    'git rev-parse --short=7 HEAD 2>/dev/null || true',
+    `echo ${SUMMARY_MARKERS.symbolic}`,
+    'git symbolic-ref --short HEAD 2>/dev/null || true',
+    `echo ${SUMMARY_MARKERS.top}`,
+    'git rev-parse --show-toplevel 2>/dev/null || true',
+    `echo ${SUMMARY_MARKERS.gitDir}`,
+    'git rev-parse --git-dir 2>/dev/null || true',
+    `echo ${SUMMARY_MARKERS.commonDir}`,
+    'git rev-parse --git-common-dir 2>/dev/null || true',
+    `echo ${SUMMARY_MARKERS.upstream}`,
+    "git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true",
+    `echo ${SUMMARY_MARKERS.remotes}`,
+    'git remote -v 2>/dev/null || true',
+    `echo ${SUMMARY_MARKERS.end}`,
+  ].join('; ')
+}
+
+const SUMMARY_MARKER_KEYS = Object.keys(SUMMARY_MARKERS) as (keyof typeof SUMMARY_MARKERS)[]
+
+export function parseGitSummaryDetails(output: string, directory: string): GitSummaryDetails {
+  const sections: Record<SummarySection, string[]> = {
+    ref: [],
+    head: [],
+    symbolic: [],
+    top: [],
+    gitDir: [],
+    commonDir: [],
+    upstream: [],
+    remotes: [],
+  }
+  let current: SummarySection | null = null
+  for (const rawLine of output.split(/\r?\n/)) {
+    const line = rawLine.trim()
+    const marker = SUMMARY_MARKER_KEYS.find((key) => SUMMARY_MARKERS[key] === line)
+    if (marker) {
+      current = marker === 'end' ? null : marker
+      continue
+    }
+    if (current && line) sections[current].push(line)
+  }
+
+  const first = (section: SummarySection) => sections[section][0] ?? ''
+  const ref = first('ref')
+  const head = first('head')
+  const symbolic = first('symbolic')
+  const detached = ref === 'HEAD' && HASH_PATTERN.test(head) ? head.slice(0, 7) : undefined
+  const unbornBranch = !detached && (!ref || ref === 'HEAD') && symbolic ? symbolic : undefined
+
+  const top = first('top')
+  const gitDir = first('gitDir')
+  const commonDir = first('commonDir')
+  const worktreeName =
+    top && gitDir && commonDir && resolve(directory, gitDir) !== resolve(directory, commonDir)
+      ? basename(top)
+      : null
+
+  const remotes = new Map<string, { fetch?: string; push?: string }>()
+  for (const line of sections.remotes) {
+    const match = /^(\S+)\t(.*) \((fetch|push)\)$/.exec(line)
+    if (!match) continue
+    const [, name, url, kind] = match
+    if (!name || url === undefined) continue
+    const entry = remotes.get(name) ?? {}
+    if (kind === 'fetch') entry.fetch ??= url
+    else entry.push ??= url
+    remotes.set(name, entry)
+  }
+
+  const upstream = first('upstream')
+  const names = [...remotes.keys()]
+  const tracking = names
+    .filter((name) => upstream === name || upstream.startsWith(`${name}/`))
+    .sort((left, right) => right.length - left.length)[0]
+  const primary = tracking ?? (remotes.has('origin') ? 'origin' : names[0])
+  const remoteEntry = primary ? remotes.get(primary) : undefined
+  const fetch = sanitizeRemoteUrl(remoteEntry?.fetch ?? '')
+  const push = sanitizeRemoteUrl(remoteEntry?.push ?? '') || fetch
+  const remote: ClaraVcsRemote | null = primary && fetch ? { name: primary, fetch, push } : null
+
+  return {
+    ...(detached ? { detached } : {}),
+    ...(unbornBranch ? { unbornBranch } : {}),
+    worktreeName,
+    remote,
   }
 }
 

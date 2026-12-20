@@ -7,7 +7,14 @@ const fileStatusSchema = z.enum(['added', 'deleted', 'modified'])
 export const claraVcsBranchSchema = passthroughObject({
   current: z.string().optional(),
   default: z.string().optional(),
+  detached: z.string().optional(),
 }).meta({ id: 'ClaraVcsBranch' })
+
+export const claraVcsRemoteSchema = passthroughObject({
+  name: z.string(),
+  fetch: z.string(),
+  push: z.string(),
+}).meta({ id: 'ClaraVcsRemote' })
 
 export const claraVcsInfoSchema = passthroughObject({
   provider: z.string().optional(),
@@ -69,7 +76,10 @@ export const claraVcsSummarySchema = passthroughObject({
   branch: claraVcsBranchSchema,
   base: claraVcsBaseSchema.nullable(),
   dirty: z.boolean().nullable(),
+  changedFiles: z.number().int().nonnegative().nullable().optional(),
   ahead: z.number().int().nonnegative().nullable(),
+  worktreeName: z.string().nullable().optional(),
+  remote: claraVcsRemoteSchema.nullable().optional(),
 }).meta({ id: 'ClaraVcsSummary' })
 
 export const claraVcsSummaryOutputSchema = passthroughObject({
@@ -78,6 +88,7 @@ export const claraVcsSummaryOutputSchema = passthroughObject({
 }).meta({ id: 'ClaraVcsSummaryOutput' })
 
 export type ClaraVcsBranch = z.infer<typeof claraVcsBranchSchema>
+export type ClaraVcsRemote = z.infer<typeof claraVcsRemoteSchema>
 export type ClaraVcsInfo = z.infer<typeof claraVcsInfoSchema>
 export type ClaraVcsBase = z.infer<typeof claraVcsBaseSchema>
 export type ClaraVcsFileStatus = z.infer<typeof claraVcsFileStatusSchema>
