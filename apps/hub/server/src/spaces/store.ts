@@ -933,6 +933,37 @@ export class SpaceStore {
     }
   }
 
+  /**
+   * Re-home a thread to another Location in its current Project on the same
+   * harness when the moved directory matches that Location's directory or
+   * stored canonical path. Project, Space, and unmatched homes stay unchanged.
+   */
+  updateThreadLocationForDirectory(
+    harnessID: string,
+    threadID: string,
+    directory: string
+  ): ProjectLocationState | undefined {
+    const home = this.threadLocation(harnessID, threadID)
+    if (!home?.projectID) return undefined
+    const locations = this.locations(home.projectID).filter(
+      (location) => location.harnessID === harnessID
+    )
+    const match =
+      locations.find((location) => location.directory === directory) ??
+      locations.find((location) => location.canonical === directory)
+    if (!match) return undefined
+    if (home.locationID !== match.id) {
+      this.db
+        .prepare(
+          `UPDATE clara_threads
+              SET location_id = ?
+            WHERE harness_id = ? AND thread_id = ? AND project_id = ?`
+        )
+        .run(match.id, harnessID, threadID, home.projectID)
+    }
+    return match
+  }
+
   /** Forget Clara-side archive markers so harness state becomes authoritative again. */
   clearThreadArchive(spaceID: string): void {
     this.db.prepare('UPDATE clara_threads SET archived_at = NULL WHERE space_id = ?').run(spaceID)

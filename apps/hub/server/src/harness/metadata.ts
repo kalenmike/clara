@@ -429,6 +429,22 @@ export class HarnessMetadataStore {
         if (homeProject) project = homeProject
         if (homeLocation) location = homeLocation
       }
+      if (
+        spaceID &&
+        linkedProjectID &&
+        homeProject &&
+        homeLocation &&
+        homeLocation.harnessID === harnessId &&
+        homeLocation.projectID === homeProject.id &&
+        spaceID === homeProject.spaceID &&
+        (!scope?.projectID || scope.projectID === homeProject.id)
+      ) {
+        // A scoped list still follows the thread's stored Location when it is in
+        // the requested Project/Space, so a move between registered Locations
+        // does not leave the overlay on the harness project's oldest link.
+        project = homeProject
+        location = homeLocation
+      }
       if (!knownHarnessProject && linkedProjectID) {
         // A harness can re-key a project after a VCS change and move every session
         // to the new record. Claim the observed record on the thread's existing

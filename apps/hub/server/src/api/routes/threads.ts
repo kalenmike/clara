@@ -802,6 +802,7 @@ export function registerThreadRoutes(
     validator('json', moveBody),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const body = c.req.valid('json')
       const target = resolveThreadTarget(deps, threadID)
       await forwardScopedResult(
         deps,
@@ -810,9 +811,14 @@ export function registerThreadRoutes(
           method: 'POST',
           path: `/threads/${encodeURIComponent(target.harnessThreadID)}/move`,
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(c.req.valid('json')),
+          body: JSON.stringify(body),
         },
         c.req.raw.signal
+      )
+      deps.harness.spaces.updateThreadLocationForDirectory(
+        target.harnessID,
+        target.harnessThreadID,
+        body.directory
       )
       return c.body(null, 204)
     }
