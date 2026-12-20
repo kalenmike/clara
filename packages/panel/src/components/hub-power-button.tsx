@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { PowerIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { usePanelCapabilities } from '../lib/capabilities-context.ts'
-import { postPanel } from '../lib/panel-api.ts'
+import { getPanelHubClient } from '../lib/hub-api.ts'
 import { ConfirmDialog } from './confirm-dialog.tsx'
 
 /**
@@ -28,7 +28,7 @@ export function HubPowerButton({
     setPending(true)
     onError?.(undefined)
     try {
-      await postPanel('/panel/api/v1/agent', { stopped: next })
+      await getPanelHubClient().controls.setStopped({ stopped: next })
       onChanged()
     } catch (cause) {
       onError?.(cause instanceof Error ? cause.message : String(cause))

@@ -113,14 +113,15 @@ installed adapters and bounded logs for the forward and adapters.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Hub API: `GET|POST /v1/ssh-links`, `GET|PATCH|DELETE /v1/ssh-links/:id`, `POST /v1/ssh-links/:id/open|close|refresh`, `POST /v1/ssh-links/:id/adapters/:harnessId/start|stop`, and `GET /v1/ssh-links/:id/logs?source=link|adapter&harnessId=...&limit=...` (limit 1–500). `open` and ensure paths wait for readiness before starting attached adapters and error on failure. Unknown links return `404 ssh_link_not_found`; a missing service returns `503 ssh_links_unavailable`; invalid query values return `400 invalid_query`. The panel **Devices** view calls these routes; the retired `/panel/api/v1/ssh-links*` handlers return `404`.
+- Hub API: `GET|POST /v1/ssh-links`, `GET|PATCH|DELETE /v1/ssh-links/:id`, `POST /v1/ssh-links/:id/open|close|refresh`, `POST /v1/ssh-links/:id/adapters/:harnessId/start|stop`, and `GET /v1/ssh-links/:id/logs?source=link|adapter&harnessId=...&limit=...` (limit 1–500). `open` and ensure paths wait for readiness before starting attached adapters and error on failure. Unknown links return `404 ssh_link_not_found`; a missing service returns `503 ssh_links_unavailable`; invalid query values return `400 invalid_query`. The panel **Devices** view calls these routes directly through the hub API; the retired `/panel/api/v1/*` routes, including `/panel/api/v1/ssh-links*`, return `404`.
 - Pairing: `POST /v1/harness/pairings` with `transport: "forward"` takes the SSH target in
   `forward` (`alias` or `hostname`, optional `user`, `port`, and `remotePort`, default 8788),
   reuses or creates the host link, waits for the forward to become ready, and derives
   `ws://127.0.0.1:<remotePort>/ws`. If readiness fails, it returns an explicit error and
   creates no pairing or install. The pairing records `forward` as the connection transport;
-  `DELETE /v1/harness/pairings/:id` cancels an unused code. The retired `/panel/api/v1/install*`
-  and `/panel/api/v1/ssh-links*` routes return `404`.
+  `DELETE /v1/harness/pairings/:id` cancels an unused code. Every retired
+  `/panel/api/v1/*` route, including the old install and SSH-link handlers,
+  returns `404`.
 - SSH installs: hub `GET /v1/install/targets` lists hub SSH hosts from the hub machine's
   `~/.ssh/config`; `POST /v1/install/jobs` runs a validated SSH installer with the hub user's
   SSH config and agent, and the hub resolves the manifest from the verified registry;

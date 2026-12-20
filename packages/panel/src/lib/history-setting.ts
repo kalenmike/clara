@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { PanelControls } from '@clara/shared-types'
-import { postPanel } from './panel-api.ts'
+import { getPanelHubClient } from './hub-api.ts'
 
 /** Agreed panel shape for the hub-wide retained-history setting. */
 export type PanelHistorySetting = {
@@ -46,17 +46,17 @@ export function readHistoryPolicy(controls: PanelControls): PanelHistoryPolicy {
 
 /** Save the hub-wide retained-history choice through the panel settings API. */
 export function saveHistorySetting(enabled: boolean): Promise<unknown> {
-  return postPanel('/panel/api/v1/history', { enabled })
+  return getPanelHubClient().history.updateSettings({ enabled })
 }
 
 /** Save the archive-sealing and retention ages for saved history. */
 export function saveHistoryPolicy(policy: PanelHistoryPolicy): Promise<unknown> {
-  return postPanel('/panel/api/v1/history', policy)
+  return getPanelHubClient().history.updateSettings(policy)
 }
 
 /** Clear every saved transcript and its metadata without deleting live threads. */
 export function clearSavedHistory(): Promise<unknown> {
-  return postPanel('/panel/api/v1/history/clear', {})
+  return getPanelHubClient().history.clear()
 }
 
 /** Update one boolean server setting and expose the in-flight and failure state. */

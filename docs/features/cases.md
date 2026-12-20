@@ -14,7 +14,7 @@ notes before a thread. The hub owns lifecycle, summary, and plan logic.
 
 ## User flow
 
-1. The owner enables **Case management** in the hub panel's **Settings** view,
+1. The owner enables **Case management** in the hub panel's **Plugins** view,
    chooses a summarizer, and may change the activation and summary thresholds.
 2. Activity opens on **Cases** for the active Space with no Space selector.
    **New case** shows the fixed Space, requires a Project, and takes an optional
@@ -114,9 +114,8 @@ notes before a thread. The hub owns lifecycle, summary, and plan logic.
 
 <details>
 <summary>Routes, data, and references</summary>
-- Settings: `cases.enabled`, `cases.target` (`thread` or `fixed`), adapter,
-  provider, and model when fixed, `cases.userTurnThreshold` (3),
-  `cases.assistantMessageInterval` (10), and `cases.minSummaryIntervalMs` (120000).
+- Settings (`cases.enabled`, `target`, fixed adapter/provider/model, thresholds):
+  `GET|PATCH /v1/cases/settings`, panel Plugins, `clara cases settings [set]`. Adapter catalogs: `GET /v1/cases/catalog?adapterId=`, `clara cases catalog --adapter <id>`; invalid/missing `adapterId` returns `400 invalid_query`.
 - Hub API: list `GET /v1/cases?space=&status=&limit=`, read
   `GET /v1/cases/:caseID`, create `POST /v1/cases` with
   `{ title?, notes?, spaceID, projectID }`, notes `PATCH .../notes`, plans
@@ -128,6 +127,7 @@ notes before a thread. The hub owns lifecycle, summary, and plan logic.
   thread, and attaches it to that manual Draft, merging any auto-created Case.
   `409 cases_disabled` means Case management is off, `409 case_unlinked` means
   the Case has no primary thread, and `409 case_linked` means it has another.
+- Retired `/panel/api/v1/cases*` routes return `404`.
 - DTOs in `@clara/api-contract`: `ClaraCaseSummary`, `ClaraCaseDetail`,
   `ClaraCaseThread`, `ClaraCaseRevision`, `ClaraCaseStep`, and
   `ClaraCaseCreateBody`; `harnessID` and `threadID` are optional on a summary for

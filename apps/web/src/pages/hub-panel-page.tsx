@@ -5,9 +5,7 @@ import {
   PANEL_HUB_BASE_URL,
   PanelCapabilitiesProvider,
   PanelRuntimeProvider,
-  configurePanelApi,
   configurePanelHubClient,
-  createTunnelPanelTransport,
   getPanelLoginToken,
 } from '@clara/panel'
 import '@clara/panel/styles/globals.css'
@@ -25,8 +23,8 @@ import { useClaraConnection } from '@clara/sdk-react'
 
 /**
  * The hub panel at `/hub`. It rides the paired E2EE connection and reaches the
- * hub's loopback listener through the typed `/v1/hub-panel` bridge, so it opens
- * no new port. Controls that would cut or retarget that connection stay disabled.
+ * hub's typed `/v1` API through the same path-based fetch, so it opens no new
+ * port. Controls that would cut or retarget that connection stay disabled.
  */
 export function HubPanelPage() {
   const { status, config, control } = useClaraConnection()
@@ -50,17 +48,8 @@ export function HubPanelPage() {
       fetch: control.fetch,
       getToken: getPanelLoginToken,
     })
-    configurePanelApi(
-      createTunnelPanelTransport({
-        // Unmigrated panel API paths keep riding the `/v1/hub-panel` bridge; the
-        // tunnel fetch takes a URL on the same origin the Clara API client uses.
-        fetch: (path, init) => control.fetch(new URL(path, PANEL_HUB_BASE_URL).toString(), init),
-        getToken: getPanelLoginToken,
-      })
-    )
     setConfigured(control)
     return () => {
-      configurePanelApi(null)
       configurePanelHubClient(null)
     }
   }, [control])

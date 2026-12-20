@@ -6,9 +6,7 @@ import { defineConfig } from 'vite'
 import { featureEnabled } from '../../../tools/build/feature-flags.mjs'
 import { buildVersion, channelVersion } from '../../../tools/build/version.mjs'
 
-// The agent only accepts mutations from its own origin, so the dev proxy must
-// present both Host and Origin as the panel listener rather than the Vite one.
-const PANEL_API = 'http://127.0.0.1:8790'
+const PANEL_ORIGIN = 'http://127.0.0.1:8790'
 
 const root = fileURLToPath(new URL('../../..', import.meta.url))
 
@@ -54,11 +52,11 @@ export default defineConfig(({ command }) => ({
     port: 5174,
     strictPort: true,
     proxy: {
-      '/panel/api': {
-        target: PANEL_API,
+      '/v1': {
+        target: PANEL_ORIGIN,
         changeOrigin: true,
         configure(proxy) {
-          proxy.on('proxyReq', (request) => request.setHeader('origin', PANEL_API))
+          proxy.on('proxyReq', (request) => request.setHeader('origin', PANEL_ORIGIN))
         },
       },
     },

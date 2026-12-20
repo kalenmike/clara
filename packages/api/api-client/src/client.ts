@@ -41,6 +41,30 @@ import type {
   ClaraHarnessPairingResponse,
   ClaraHubLogs,
   ClaraHubStatus,
+  ClaraHubFeatureName,
+  ClaraHubFeatureUpdate,
+  ClaraHubAgentStoppedUpdate,
+  ClaraHubMonitoringUpdate,
+  ClaraHubSyncUpdate,
+  ClaraHubControlsResponse,
+  ClaraHubConfigResponse,
+  ClaraHubConfigUpdate,
+  ClaraHubRelayUpdate,
+  ClaraHubRelayMutationResponse,
+  ClaraHubPushStorageResponse,
+  ClaraHubCloudflareAccountsRequest,
+  ClaraHubCloudflareAccountsResponse,
+  ClaraHubCloudflareZonesRequest,
+  ClaraHubCloudflareZonesResponse,
+  ClaraHubCloudflareDeployRequest,
+  ClaraHubCloudflareDeployResponse,
+  ClaraHubCloudflareForgetResponse,
+  ClaraHubHistoryUpdate,
+  ClaraHubCasesUpdate,
+  ClaraHubCasesResponse,
+  ClaraHubCasesCatalog,
+  ClaraThreadMonitorQuery,
+  ClaraThreadMonitorResponse,
   ClaraLocation,
   ClaraModelListOutput,
   ClaraPanelAuthStatus,
@@ -186,6 +210,89 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
       logs: (requestOptions) =>
         request<ClaraHubLogs>('GET', '/v1/logs', { options: requestOptions }),
     },
+    controls: {
+      get: (requestOptions) =>
+        request<ClaraHubControlsResponse>('GET', '/v1/controls', { options: requestOptions }),
+      setFeature: (
+        input: { feature: ClaraHubFeatureName } & ClaraHubFeatureUpdate,
+        requestOptions
+      ) =>
+        request<ClaraHubControlsResponse>(
+          'PUT',
+          `/v1/features/${encodeURIComponent(input.feature)}`,
+          { body: { enabled: input.enabled }, options: requestOptions }
+        ),
+      setStopped: (input: ClaraHubAgentStoppedUpdate, requestOptions) =>
+        request<ClaraHubControlsResponse>('PUT', '/v1/agent/stopped', {
+          body: input,
+          options: requestOptions,
+        }),
+      setMonitoring: (input: ClaraHubMonitoringUpdate, requestOptions) =>
+        request<ClaraHubControlsResponse>('PUT', '/v1/monitoring', {
+          body: input,
+          options: requestOptions,
+        }),
+      setSync: (input: ClaraHubSyncUpdate, requestOptions) =>
+        request<ClaraHubControlsResponse>('PUT', '/v1/sync', {
+          body: input,
+          options: requestOptions,
+        }),
+    },
+    config: {
+      get: (requestOptions) =>
+        request<ClaraHubConfigResponse>('GET', '/v1/config', { options: requestOptions }),
+      update: (input: ClaraHubConfigUpdate, requestOptions) =>
+        request<ClaraHubConfigResponse>('PATCH', '/v1/config', {
+          body: input,
+          options: requestOptions,
+        }),
+    },
+    relay: {
+      update: (input: ClaraHubRelayUpdate, requestOptions) =>
+        request<ClaraHubRelayMutationResponse>('PUT', '/v1/relay', {
+          body: input,
+          options: requestOptions,
+        }),
+      clear: (requestOptions) =>
+        request<ClaraHubRelayMutationResponse>('DELETE', '/v1/relay', {
+          options: requestOptions,
+        }),
+      regenerateRoom: (requestOptions) =>
+        request<ClaraHubRelayMutationResponse>('POST', '/v1/relay/room', {
+          options: requestOptions,
+        }),
+    },
+    cloudflare: {
+      accounts: (input: ClaraHubCloudflareAccountsRequest, requestOptions) =>
+        request<ClaraHubCloudflareAccountsResponse>('POST', '/v1/relay/cloudflare/accounts', {
+          body: input,
+          options: requestOptions,
+        }),
+      zones: (input: ClaraHubCloudflareZonesRequest, requestOptions) =>
+        request<ClaraHubCloudflareZonesResponse>('POST', '/v1/relay/cloudflare/zones', {
+          body: input,
+          options: requestOptions,
+        }),
+      deploy: (input: ClaraHubCloudflareDeployRequest, requestOptions) =>
+        request<ClaraHubCloudflareDeployResponse>('POST', '/v1/relay/cloudflare/deploy', {
+          body: input,
+          options: requestOptions,
+        }),
+      forget: (requestOptions) =>
+        request<ClaraHubCloudflareForgetResponse>('DELETE', '/v1/relay/cloudflare', {
+          options: requestOptions,
+        }),
+    },
+    push: {
+      reloadStorage: (requestOptions) =>
+        request<ClaraHubPushStorageResponse>('POST', '/v1/push/storage/reload', {
+          options: requestOptions,
+        }),
+      resetStorage: (requestOptions) =>
+        request<ClaraHubPushStorageResponse>('POST', '/v1/push/storage/reset', {
+          options: requestOptions,
+        }),
+    },
     clients: {
       status: (requestOptions) =>
         request<ClaraClientsSnapshot>('GET', '/v1/clients', { options: requestOptions }),
@@ -258,8 +365,37 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
         request<void>('POST', `/v1/history/threads/${encodeURIComponent(input.threadID)}/capture`, {
           options: requestOptions,
         }),
+      settings: (requestOptions) =>
+        request<ClaraHubControlsResponse>('GET', '/v1/history/settings', {
+          options: requestOptions,
+        }),
+      updateSettings: (input: ClaraHubHistoryUpdate, requestOptions) =>
+        request<ClaraHubControlsResponse>('PATCH', '/v1/history/settings', {
+          body: input,
+          options: requestOptions,
+        }),
+      clearThread: (input: { readonly threadID: string }, requestOptions) =>
+        request<void>('DELETE', `/v1/history/threads/${encodeURIComponent(input.threadID)}`, {
+          options: requestOptions,
+        }),
+      clear: (requestOptions) =>
+        request<{ cleared: number }>('DELETE', '/v1/history', { options: requestOptions }),
     },
     cases: {
+      settings: (requestOptions) =>
+        request<ClaraHubCasesResponse>('GET', '/v1/cases/settings', {
+          options: requestOptions,
+        }),
+      updateSettings: (input: ClaraHubCasesUpdate, requestOptions) =>
+        request<ClaraHubCasesResponse>('PATCH', '/v1/cases/settings', {
+          body: input,
+          options: requestOptions,
+        }),
+      catalog: (input: { readonly adapterId: string }, requestOptions) =>
+        request<ClaraHubCasesCatalog>('GET', '/v1/cases/catalog', {
+          query: { adapterId: input.adapterId },
+          options: requestOptions,
+        }),
       list: (input, requestOptions) =>
         request<ClaraCasesResponse>('GET', '/v1/cases', {
           query: { space: input?.space, status: input?.status, limit: input?.limit },
@@ -716,6 +852,17 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
         }),
     },
     thread: {
+      monitor: (input?: ClaraThreadMonitorQuery, requestOptions?: RequestOptions) =>
+        request<ClaraThreadMonitorResponse>('GET', '/v1/threads/monitor', {
+          query: {
+            harnessID: input?.harnessID,
+            running: input?.running,
+            archived: input?.archived,
+            q: input?.q,
+            limit: input?.limit,
+          },
+          options: requestOptions,
+        }),
       list: (input, requestOptions) =>
         request<ClaraThreadsResponse>('GET', '/v1/threads', {
           query: {

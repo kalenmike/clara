@@ -15,14 +15,9 @@ import type {
   PanelCloudflareZone,
   PanelRelayDeployment,
 } from '@clara/shared-types'
-import { postPanel } from '../../lib/panel-api.ts'
+import { getPanelHubClient } from '../../lib/hub-api.ts'
 import { usePeek } from '../../lib/peek-context.tsx'
 import { Notice } from '../../components/primitives.tsx'
-import type {
-  CloudflareAccountsResponse,
-  CloudflareDeployResponse,
-  CloudflareZonesResponse,
-} from './types.ts'
 
 const TOKEN_PERMISSIONS = [
   { key: 'workers_scripts', type: 'edit' },
@@ -72,8 +67,7 @@ export function DeployForm({
     setError(undefined)
     setNotice(undefined)
     try {
-      const result = await postPanel<CloudflareAccountsResponse>(
-        '/panel/api/v1/relay/cloudflare/accounts',
+      const result = await getPanelHubClient().cloudflare.accounts(
         needsToken ? { token: token.trim() } : {}
       )
       setAccounts(result.accounts)
@@ -105,13 +99,10 @@ export function DeployForm({
     setError(undefined)
     setNotice(undefined)
     try {
-      const result = await postPanel<CloudflareZonesResponse>(
-        '/panel/api/v1/relay/cloudflare/zones',
-        {
-          ...(needsToken ? { token: token.trim() } : {}),
-          accountId: target,
-        }
-      )
+      const result = await getPanelHubClient().cloudflare.zones({
+        ...(needsToken ? { token: token.trim() } : {}),
+        accountId: target,
+      })
       setZones(result.zones)
       setZoneId((current) => {
         const preferred = cloudflare.customDomain?.zoneId || current
@@ -143,25 +134,22 @@ export function DeployForm({
     setError(undefined)
     setNotice(undefined)
     try {
-      const result = await postPanel<CloudflareDeployResponse>(
-        '/panel/api/v1/relay/cloudflare/deploy',
-        {
-          ...(needsToken ? { token: token.trim(), rememberToken: remember } : {}),
-          accountId: accountId.trim(),
-          scriptName: scriptName.trim() || 'clara-relay',
-          replaceExisting,
-          previewUrls,
-          ...(customHostname
-            ? {
-                customDomain: {
-                  hostname: customHostname,
-                  ...(zoneId ? { zoneId } : {}),
-                },
-              }
-            : {}),
-          ...(customHostname && disableWorkersDev ? { disableWorkersDev: true } : {}),
-        }
-      )
+      const result = await getPanelHubClient().cloudflare.deploy({
+        ...(needsToken ? { token: token.trim(), rememberToken: remember } : {}),
+        accountId: accountId.trim(),
+        scriptName: scriptName.trim() || 'clara-relay',
+        replaceExisting,
+        previewUrls,
+        ...(customHostname
+          ? {
+              customDomain: {
+                hostname: customHostname,
+                ...(zoneId ? { zoneId } : {}),
+              },
+            }
+          : {}),
+        ...(customHostname && disableWorkersDev ? { disableWorkersDev: true } : {}),
+      })
       setToken('')
       setAccounts(undefined)
       onChanged()

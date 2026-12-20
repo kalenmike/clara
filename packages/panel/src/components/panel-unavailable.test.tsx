@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { PANEL_UNAVAILABLE_MESSAGE } from '../lib/panel-api.ts'
+import { PANEL_UNAVAILABLE_MESSAGE } from '../lib/panel-errors.ts'
 import { PanelUnavailable } from './panel-unavailable.tsx'
 
 describe('PanelUnavailable', () => {

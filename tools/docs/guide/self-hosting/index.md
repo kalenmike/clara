@@ -70,12 +70,14 @@ The detailed steps are in [Local install](local.md).
 
 ## Reach the panel
 
-The panel service serves the hub panel on the hub machine, on loopback only.
-That page creates the first owner account and remains the recovery surface if
-the usual client is unavailable. It is also the place for controls that would
-cut a client's own connection. The panel is an optional service with its own
-process; when it is off or unavailable, web and desktop clients show an explicit
-unavailable state.
+The panel service serves the hub panel page on the hub machine, on loopback only,
+and forwards signed-in panel requests to the hub API. That page creates the first
+owner account and remains the recovery surface if the usual client is unavailable.
+It is also the place for controls that would cut a client's own connection; from
+the hub host CLI, `clara network offline --yes` and `clara network online` cover
+the connection switch. The panel is an optional service with its own process;
+when it is off or unavailable, the served panel page is unavailable, while the
+bundled **Hub** view in web and desktop clients still uses the hub API directly.
 
 After the owner exists, pair [Clara Desktop](../desktop.md) and choose **Hub** in
 the app. The app shows the same panel over its encrypted hub connection, so a

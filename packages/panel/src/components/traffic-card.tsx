@@ -7,7 +7,7 @@ import type {
   PanelTrafficSpike,
 } from '@clara/shared-types'
 import { formatBytes, formatRelative, formatTimestamp } from '../lib/format.ts'
-import { postPanel } from '../lib/panel-api.ts'
+import { getPanelHubClient } from '../lib/hub-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { Badge, CardBody, PanelCard, EmptyState, KeyValue, Notice, Toggle } from './primitives.tsx'
 
@@ -56,7 +56,7 @@ export function TrafficCard({
     setPending(true)
     setError(undefined)
     try {
-      await postPanel('/panel/api/v1/monitoring', { enabled: !enabled })
+      await getPanelHubClient().controls.setMonitoring({ enabled: !enabled })
       onChanged()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))

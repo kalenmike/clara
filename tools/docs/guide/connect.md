@@ -57,10 +57,11 @@ until you choose **Sign out**, change the password, or the connection expires af
 
 The app reaches the panel through its encrypted hub connection, so a remote hub
 works without opening a port or visiting its loopback address. The app header
-replaces the panel title bar. **Go offline** is hidden and **Sign out** appears
-in its place; controls that would cut or retarget the connection are disabled.
-Use the hub host's own panel for those and for first-run owner setup. See
-[Desktop app](desktop.md).
+replaces the panel title bar. **Go offline** is hidden by its host capabilities
+and **Sign out** appears in its place; controls that would cut or retarget the
+connection are hidden. Use the hub host's own panel or `clara network offline
+--yes` from the hub host CLI for those, and the served panel for first-run owner
+setup. See [Desktop app](desktop.md).
 
 ## Local and relay pairings
 

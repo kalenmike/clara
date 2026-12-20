@@ -95,7 +95,9 @@ available without installing anything from the panel.
 <summary>Routes, data, and references</summary>
 
 - The catalog is `GET /v1/registry/catalog?refresh=true`; without `refresh` it
-  returns the cached catalog. The panel **Store** calls it through the hub API.
+  returns the cached catalog. The panel **Store** calls it through the hub API
+  via `@clara/api-client`; the retired `/panel/api/v1/registries*` and
+  `/panel/api/v1/store` routes return `404`, like every `/panel/api/v1/*` route.
   It reads the enabled sources from `~/.config/clara/config.json` and returns
   one winning entry per coordinate with its latest version, shadowed count,
   trust, signature, and stale state.

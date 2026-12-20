@@ -8,7 +8,7 @@ import {
   rememberLoginToken,
   type PanelLoginResponse,
 } from './panel-login.ts'
-import { isPanelUnauthorized, isPanelUnavailable, panelErrorMessage } from './panel-api.ts'
+import { isPanelUnauthorized, isPanelUnavailable, panelErrorMessage } from './panel-errors.ts'
 
 type LoginResponse = PanelLoginResponse & { user: PanelAuthInfo }
 

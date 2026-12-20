@@ -8,12 +8,13 @@ sidebar_position: 10.5
 
 The Clara hub can run as a single command-line executable named `clara-server`.
 It contains the hub service, which owns state and control and exposes a private,
-token-authenticated loopback panel backend. The public hub panel is a separate
+token-authenticated loopback hub API. The public hub panel is a separate
 optional service process in the packaged `clara` command: it serves the panel
-assets and proxies its API to the hub backend, so it has its own state and can be
-turned off independently. This is an alternative to running the stack from a
-checkout or a local Node install; the web client and desktop client are separate
-downloads.
+page and forwards its signed-in requests to the hub API, so it has its own state
+and can be turned off independently. Every panel view uses the hub API, so the
+Hub view in Clara Desktop or the web client keeps working while the panel
+service is off. This is an alternative to running the stack from a checkout or
+a local Node install; the web client and desktop client are separate downloads.
 
 ## Build the executable
 
@@ -44,12 +45,14 @@ machine; a Linux machine cannot build the macOS or Windows executables.
 ./clara-server serve
 ```
 
-The hub service starts its private panel backend on `127.0.0.1:8792`
-(`CLARA_PANEL_BACKEND_PORT`). The public panel service serves the page and API
-proxy on `http://127.0.0.1:8790/` by default; in the packaged command start it
-with `clara services panel start`, and open it with `clara services panel
---open`. When the panel service is off or unavailable, web and desktop clients
-show an explicit unavailable state instead of the dashboard.
+The hub service starts its private panel gateway host on `127.0.0.1:8792`
+(`CLARA_PANEL_BACKEND_PORT`); it answers health checks and forwards signed-in
+panel requests to the hub API. The public panel service serves the panel page
+on `http://127.0.0.1:8790/` by default; in the packaged command start it with
+`clara services panel start`, and open it with `clara services panel --open`.
+When the panel service is off or unavailable, the served panel page is
+unavailable; the bundled **Hub** view in Clara Desktop or the web client still
+uses the hub API directly while the hub is up.
 
 On first run the hub starts no transports. Create the hub owner account in the
 panel, or from the command line while the hub and panel service are running:
@@ -85,6 +88,45 @@ and actions that require a hub report a clear hub-down error.
 For an unattended install, set `CLARA_ADMIN_USERNAME` and
 `CLARA_ADMIN_PASSWORD` or `CLARA_ADMIN_PASSWORD_FILE` before starting the hub.
 
+## Control the hub from the CLI
+
+The packaged command controls the same hub settings as the panel. These
+commands use the running hub only (there is no direct database or config file
+fallback), print machine-readable output with `--json`, ask before destructive
+actions (or accept `--yes`), and read tokens only from standard input with
+`--token-stdin`:
+
+```bash
+clara features [--json]
+clara features <harness|local|relay|push> <on|off> [--json]
+clara network status [--json]
+clara network offline --yes | online [--json]
+clara network config [set] [--local-access <mode>] [--bind-host <host>]
+clara network relay set --url <url> [--token-stdin]
+clara network relay room regenerate --yes
+clara network relay clear --yes
+clara network relay cloudflare accounts|zones|deploy|forget [--token-stdin]
+clara network push retry | reset --yes
+clara network monitoring [on|off]
+clara network traffic [--json]
+clara network sync [on|off] [--interval <seconds>]
+clara history [--json]
+clara history set [on|off] [--archive-seal-days <n>] [--retention-days <n>]
+clara history clear [--thread <id>] [--yes]
+clara cases settings [--json]
+clara cases settings set [on|off] [--target thread|fixed] [--adapter <id>]
+clara cases catalog --adapter <id> [--json]
+clara threads [--harness <id>] [--running] [--archived] [--search <text>] [--limit <n>]
+```
+
+`clara network offline` closes external connections while the hub and panel stay
+running. It is hidden inside Clara's bundled Hub view because it would cut the
+app's own connection, but it is always available from the hub host CLI or the
+served panel. `clara network relay cloudflare` is present only in a hub build
+that includes Cloudflare relay deployment. Local bootstrap and lifecycle
+commands such as `clara start`, `clara stop`, `clara setup`, and `clara upgrade`
+remain local.
+
 ## Panel appearance
 
 Open **Settings → Appearance** to choose **Light**, **Dark**, or **System** for
@@ -104,11 +146,11 @@ on the left of the status bar.
 ## Ports
 
 The hub chooses its local WebSocket port instead of relying on a fixed one,
-while the panel has a public port and a private backend port.
+while the panel has a public port and a private gateway port.
 
 - The public panel prefers `127.0.0.1:8790`; if another program has that port,
   the panel service picks a free one.
-- Hub-server's private panel backend uses `127.0.0.1:8792` by default
+- Hub-server's private panel gateway host uses `127.0.0.1:8792` by default
   (`CLARA_PANEL_BACKEND_PORT`) and falls back to an ephemeral loopback port when
   it is busy.
 - The local WebSocket port is reused across restarts. If it is busy, the hub

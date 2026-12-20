@@ -73,13 +73,14 @@ for await (const event of clara.events.subscribe({ harnessID })) {
 
 clara.connection.status()
 await clara.connection.reconnect()
-clara.control.fetch('/v1/hub-panel/…')
+clara.control.fetch('/v1/status')
 ```
 
-The bundled hub panel calls migrated hub `/v1` APIs (such as `/v1/status` and
-`/v1/logs`) through `@clara/api-client` over `control.fetch`, sending the stored
-panel login token as `x-clara-panel-session`; the `/v1/hub-panel` example remains
-the legacy tunnel for unmigrated Phase 5 `/panel/api/v1/*` views.
+The bundled hub panel calls hub `/v1` APIs (such as `/v1/status`, `/v1/logs`,
+and `/v1/controls`) through `@clara/api-client` over `control.fetch`, sending the
+stored panel login token as `x-clara-panel-session`. The removed `/v1/hub-panel`
+tunnel and `/panel/api/v1/*` routes return `404`; there is no separate panel API
+transport.
 
 The resource namespaces are typed aliases over `@clara/api-client`
 (`spaces = client.space`, `threads = client.thread`, and so on). A Space owns
@@ -95,7 +96,7 @@ re-exported by `@clara/sdk`.
 need:
 
 - `control.fetch` — path-based fetch over the same E2EE connection for panel
-  hub API calls and the legacy panel tunnel
+  hub `/v1` API calls
 - `control.send` — send a typed `ClaraAction`
 - `control.subscribePush` — observe sealed push status
 - `control.requestSync` — issue a settings-sync action

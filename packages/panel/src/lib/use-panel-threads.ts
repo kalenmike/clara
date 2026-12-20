@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { PanelThreadsResponse } from '@clara/shared-types'
-import { getPanel } from './panel-api.ts'
+import type { ClaraThreadMonitorResponse } from '@clara/api-contract'
+import { getPanelHubClient } from './hub-api.ts'
 
 const POLL_MS = 5_000
 
 export type PanelThreadsState = {
-  data?: PanelThreadsResponse
+  data?: ClaraThreadMonitorResponse
   error?: string
   loading: boolean
   refreshing: boolean
@@ -43,14 +43,14 @@ export function usePanelThreads({
     }))
 
     try {
-      const params = new URLSearchParams()
-      if (harnessID) params.set('harnessID', harnessID)
-      if (runningOnly) params.set('running', 'true')
-      if (includeArchived) params.set('archived', 'true')
-      if (limit !== undefined) params.set('limit', String(limit))
-      const search = params.toString()
-      const data = await getPanel<PanelThreadsResponse>(
-        `/panel/api/v1/threads${search ? `?${search}` : ''}`
+      const data = await getPanelHubClient().thread.monitor(
+        {
+          ...(harnessID ? { harnessID } : {}),
+          ...(runningOnly ? { running: true } : {}),
+          ...(includeArchived ? { archived: true } : {}),
+          ...(limit !== undefined ? { limit } : {}),
+        },
+        { signal: controller.signal }
       )
       if (!mounted.current || controller.signal.aborted) return
       setState({ data, loading: false, refreshing: false })

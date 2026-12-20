@@ -299,10 +299,19 @@ once, and the panel's traffic view records dropped frames. Redeploy the Worker
 
 ## Deployment
 
-### From the hub panel
+### From the hub panel or CLI
 
 A hub build compiled with `ENABLE_CLOUDFLARE_DEPLOYMENT=true` can deploy the relay
-from the panel. The panel asks for a Cloudflare API token scoped to
+from the panel or the CLI through hub API routes:
+`POST /v1/relay/cloudflare/accounts`, `POST /v1/relay/cloudflare/zones`,
+`POST /v1/relay/cloudflare/deploy`, and `DELETE /v1/relay/cloudflare` (forget
+the stored token). The CLI exposes the same flow as `clara network relay
+cloudflare [accounts|zones|deploy|forget]`; tokens are read only through
+`--token-stdin`. Deployment status is reported on `GET /v1/status` at
+`relay.cloudflare`. A build without the flag omits the routes, UI, API code, and
+Worker artifact, so those calls return `404`.
+
+The panel asks for a Cloudflare API token scoped to
 **Workers Scripts: Edit**, **Zone: Read**, and **Zone: Workers Routes: Edit**.
 **Account Settings: Read** is optional and only lets the panel list accounts;
 without it, enter the account ID manually. A `403` from any call names those

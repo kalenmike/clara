@@ -64,10 +64,12 @@ import type {
   AdapterManifestResult,
   ApiApp,
   ApiDependencies,
+  CloudflareRouteRegistrar,
+  HubCaseSettingsSource,
   HubStatusSource,
+  HubThreadMonitorSource,
   LabEndpoint,
   LocalServiceControl,
-  PanelEndpoint,
 } from '../api/context.ts'
 import { CaseService } from '../cases/service.ts'
 import { setCaseService } from '../cases/registry.ts'
@@ -155,8 +157,6 @@ export type ControllerOptions = {
   startedAt: number
   apiToken: string
   secretKey?: SecretKeyInfo
-  /** The live loopback panel listener, or undefined while it is off. */
-  panel?: () => PanelEndpoint | undefined
   /** The lab service that runs next to the engine. */
   lab?: () => LabEndpoint | undefined
   /** Local supervisor control and composition paths shared by Lab and orchestration. */
@@ -167,6 +167,12 @@ export type ControllerOptions = {
   hostActions?: HostActionService
   /** Shared panel owner/session store for the hub panel auth API. */
   panelAuth?: () => PanelAuth | undefined
+  /** Hub-owned Case settings and catalog. */
+  caseSettings?: () => HubCaseSettingsSource | undefined
+  /** Cross-harness read-only thread monitor. */
+  threadMonitor?: () => HubThreadMonitorSource | undefined
+  /** Optional Cloudflare deployment routes, present only when built in. */
+  cloudflare?: () => CloudflareRouteRegistrar | undefined
   /** Resolved lazily; the hub-owned status service is built after the controller. */
   hubStatus?: () => HubStatusSource | undefined
   /** Starts the hub transports after the first owner account is created. */
@@ -345,6 +351,24 @@ export class RuntimeController {
           return this.controls().orchestration
         },
       }),
+      hubControls: () => ({
+        read: () => this.controls(),
+        readConfig: () => panelConfigInfo(this.options.config),
+        setFeature: (feature, enabled) => this.setFeature(feature, enabled),
+        setStopped: (stopped) => this.setStopped(stopped),
+        setMonitoring: (enabled) => this.setMonitoring(enabled),
+        setSync: (update) => this.setSync(update),
+        updateConfig: (update) => this.updateConfig(update),
+        updateRelay: (update) => this.updateRelay(update),
+        clearRelay: () => this.clearRelay(),
+        regenerateRelayRoom: () => this.regenerateRelayRoom(),
+        reloadPushStorage: () => this.reloadPushStorage(),
+        resetPushStorage: () => this.resetPushStorage(),
+        setHistory: (update) => this.setHistory(update),
+      }),
+      ...(options.caseSettings ? { caseSettings: options.caseSettings } : {}),
+      ...(options.threadMonitor ? { threadMonitor: options.threadMonitor } : {}),
+      ...(options.cloudflare ? { cloudflare: options.cloudflare } : {}),
       ...(options.hostActions ? { hostActions: () => options.hostActions } : {}),
       routing: () => this.routing,
       registry: () => options.registry,
@@ -354,7 +378,6 @@ export class RuntimeController {
             themeFile: (input) => options.registry!.themeFile(input),
           }
         : {}),
-      ...(options.panel ? { panel: options.panel } : {}),
       ...(options.lab ? { lab: options.lab } : {}),
       ...(options.panelAuth ? { panelAuth: options.panelAuth } : {}),
       ...(options.hubStatus ? { hubStatus: options.hubStatus } : {}),

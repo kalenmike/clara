@@ -1,6 +1,6 @@
 import { accessSync, constants, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import type { ClaraHubLogs, ClaraHubStatus } from '@clara/api-contract'
+import type { ClaraHubLogs, ClaraHubRelayDeployment, ClaraHubStatus } from '@clara/api-contract'
 import {
   DEFAULT_SYNC_INTERVAL_MS,
   PANEL_API_VERSION,
@@ -43,7 +43,6 @@ import { DEFAULT_HISTORY_POLICY } from '../store/settings.ts'
 import { emptyTraffic, type TrafficMeter } from '../traffic.ts'
 import { SERVER_VERSION } from '../version.ts'
 import type { PanelLog } from '../panel/log.ts'
-import type { PanelFeature } from '../panel/feature.ts'
 import type { ThreadMonitor } from '../threads/monitor.ts'
 
 const MAX_ERROR_LENGTH = 240
@@ -83,22 +82,17 @@ export type HubStatusOptions = {
   threads?: ThreadMonitor
   secretKey?: { path?: string; source: string }
   database?: PanelDatabaseSource
-  feature?: PanelFeature
+  cloudflare?: () => ClaraHubRelayDeployment | undefined
   log: PanelLog
-}
-
-export type PanelDataSource = {
-  snapshot: (auth: PanelAuthInfo) => Promise<PanelSnapshot>
-  threads?: (query: PanelThreadsQuery) => Promise<PanelThreadsResponse>
 }
 
 /**
  * Joins the live pieces of the hub service into one read-only snapshot. Nothing
  * here mutates the hub service, and the snapshot is built from an explicit allowlist
  * so secrets cannot leak by serializing the config object. The hub API uses
- * `status()`/`logs()` directly; the served panel still reads `snapshot()`/`threads()`.
+ * `status()`/`logs()` directly.
  */
-export class HubStatusService implements PanelDataSource {
+export class HubStatusService {
   private readonly options: HubStatusOptions
   private readonly hostMetrics: HostMetricsCache
   private harnessSecrets: string[] = []
@@ -208,14 +202,15 @@ export class HubStatusService implements PanelDataSource {
       events: this.events(),
       traffic,
     }
-    await this.options.feature?.decorateSnapshot?.(snapshot)
+    const cloudflare = this.options.cloudflare?.()
+    if (cloudflare) snapshot.relay.cloudflare = cloudflare
     return snapshot
   }
 
-  async threads(query: PanelThreadsQuery): Promise<PanelThreadsResponse> {
+  async threads(query: PanelThreadsQuery, signal?: AbortSignal): Promise<PanelThreadsResponse> {
     if (!this.options.threads) throw new Error('Thread monitoring is unavailable')
     this.harnessSecrets = await this.options.harness.redactionValues()
-    const result = await this.options.threads.load(query)
+    const result = await this.options.threads.load(query, signal)
     return {
       ...result,
       harnesses: result.harnesses.map((harness) => this.redactThreadStatus(harness)),

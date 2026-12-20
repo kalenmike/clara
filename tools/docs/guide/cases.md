@@ -16,7 +16,8 @@ Cases are off until the hub owner enables them.
 
 ## Turn on Case management
 
-1. Open the **hub panel** and go to **Plugins**.
+1. Open the **hub panel** and go to **Plugins**, or run
+   `clara cases settings set on` on the hub host.
 2. Find the **Case management** card and turn it on. Its settings appear after it is
    on and hide again while it is off.
 3. Choose how summaries run:
