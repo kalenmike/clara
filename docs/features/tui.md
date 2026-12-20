@@ -18,7 +18,7 @@ reaches every harness through the hub and a paired adapter.
 
 1. Install with `clara interfaces tui install` or upgrade an existing install with
    `clara interfaces tui upgrade` only when a newer release exists; or run `pnpm tui` from a checkout.
-   `clara interfaces tui` launches it and `--pair` accepts a `clara pair hub` code.
+   `clara interfaces tui` launches it and `--pair` accepts a `clara clients pair` code.
 2. The header shows the name and transport (`Clara · local` or `Clara · relay`)
    with the version below, the notice top right, and the scroll hint on the
    second row. A live stream has no indicator; other states follow the transport.

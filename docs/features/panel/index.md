@@ -131,14 +131,14 @@ It is also the setup surface for the owner account, browser pairing, adapters, a
   `POST /v1/panel-auth/setup`, and `POST /v1/panel-auth/password`; sessions travel as
   `x-clara-panel-session`, and login/setup/password return `{ user, token, maxAgeSeconds, remember }`.
   The gateway checks/sets/clears the `clara_panel_login` HttpOnly cookie, translates it to the hub session, forwards to the private host, and strips raw tokens/max age.
-- Status/logs are `GET /v1/status` and `GET /v1/logs`; routing uses `GET|PUT /v1/routing` and
-  `GET /v1/routing/catalog?adapterId=...`; Store uses `/v1/registry-sources` and
-  `/v1/registry/catalog?refresh=true`. Removed legacy routes: `/panel/api/v1/routing*`,
-  `/registries*`, `/store`, `/status`, `/login`, `/setup`, and `/account/password`.
+- Status/logs are `GET /v1/status` and `GET /v1/logs`; the focused client snapshot is `GET /v1/clients`; browser pairing and devices use `/v1/devices*` and `/v1/devices/pairings*`; adapter pairing offers use `/v1/harness/pairings*`; routing uses `GET|PUT /v1/routing` and `GET /v1/routing/catalog?adapterId=...`; Store uses `/v1/registry-sources` and `/v1/registry/catalog?refresh=true`. Removed legacy routes: `/panel/api/v1/routing*`, `/registries*`, `/store`, `/status`, `/login`, `/setup`, `/account/password`, `/devices*`, `/devices/pairings*`, `/harnesses/pairings*`, and `POST /panel/api/v1/install`.
 - Remaining panel mutations (features, agent stop, orchestration, monitoring, sync, config,
-  relay, relay room, cases, history) and device, harness, install, transport, and storage routes
-  stay under `/panel/api/v1/*`; see [access.md](access.md) and [network.md](network.md). Mutations send `x-clara-panel: 1`; bodies cap at 8 KB, reject unknown fields, and send no CORS.
-- Bundled panel `/hub` renders `packages/panel`; migrated views call hub `/v1/*` over E2EE via
+  relay, relay room, cases, history) and harness management, install info/targets/jobs,
+  SSH links, transport, and storage routes stay under `/panel/api/v1/*` until later
+  phases; see [access.md](access.md) and [network.md](network.md). Mutations send
+  `x-clara-panel: 1`; bodies cap at 8 KB, reject unknown fields, and send no CORS.
+- Bundled panel `/hub` renders `packages/panel`; migrated views (including Overview
+  and Clients pairing/device actions) call hub `/v1/*` over E2EE via
   `@clara/api-client` with the stored panel token as `x-clara-panel-session`, while
   `/v1/hub-panel` tunnels only unmigrated views. The panel process serves the assets; hub-server registers the private host handoff.
 - Old links still work: `#notifications` and `#activity` open **Logs**, `#traffic` opens **Network**, and `#harness` opens **Hosts**.

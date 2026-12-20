@@ -118,14 +118,17 @@ installed adapters and bounded logs for the forward and adapters.
   `POST .../:id/adapters/:harnessId/start|stop`, and `GET
 .../:id/logs?source=link|adapter&harnessId=...&limit=...`; `open` and ensure paths wait for
   readiness before starting attached adapters and error on failure.
-- Pairing: `POST /panel/api/v1/install` with `transport: "forward"` takes the SSH target in
+- Pairing: `POST /v1/harness/pairings` with `transport: "forward"` takes the SSH target in
   `forward` (`alias` or `hostname`, optional `user`, `port`, and `remotePort`, default 8788),
   reuses or creates the host link, waits for the forward to become ready, and derives
-  `ws://127.0.0.1:<remotePort>/ws`. If readiness fails, it returns an explicit panel error and
-  creates no pairing or install. The pairing records `forward` as the connection transport.
-- SSH installs: `GET /panel/api/v1/install/targets` lists hub SSH hosts from the hub machine's
-  `~/.ssh/config`; `POST /panel/api/v1/install/jobs` runs a validated SSH installer with the hub
-  user's SSH config and agent, and the hub resolves the manifest from the verified registry.
+  `ws://127.0.0.1:<remotePort>/ws`. If readiness fails, it returns an explicit error and
+  creates no pairing or install. The pairing records `forward` as the connection transport;
+  `DELETE /v1/harness/pairings/:id` cancels an unused code. The old
+  `POST /panel/api/v1/install` adapter-offer handler was removed.
+- SSH installs: legacy `GET /panel/api/v1/install/targets` lists hub SSH hosts from the hub
+  machine's `~/.ssh/config`; `POST /panel/api/v1/install/jobs` runs a validated SSH installer
+  with the hub user's SSH config and agent, and the hub resolves the manifest from the verified
+  registry. Those install routes remain until Phase 4.
   Relay or Direct SSH installs create no host link. Forward pairings wait for the forward to be
   ready before issuing a code or starting an SSH install job, creating neither on failure. Jobs
   stream logs, can be cancelled, time out, and are cancelled on hub shutdown.

@@ -11,9 +11,10 @@ never reaches the browser.
 ## User flow
 
 1. On the hub, sign in to the panel and choose **Clients → Pair Client**, or run
-   `clara pair` on the hub machine. Choose **Relay** or **Local** and create the
-   link: the dialog shows a QR, **Open Link**, the expiry, and **Copy code** /
-   **Copy link**, and reads **Waiting to connect** until a device enrolls.
+   `clara clients pair` on the hub machine. Choose **Relay** or **Local** (or pass
+   `--no-relay`) and create the link: the dialog or terminal shows a QR, **Open
+   Link**, the expiry, and **Copy code** / **Copy link**, and reads **Waiting to
+   connect** until a device enrolls.
 2. Open Clara on the device. The connect screen offers **Scan QR code** and a
    paste field; a pairing link opened directly is consumed from its URL
    fragment behind a branded splash.
@@ -32,9 +33,7 @@ never reaches the browser.
 7. **Settings → Reconnect** re-proves the current transport without forgetting
    the device. **Settings → Disconnect** forgets it in this browser and returns
    to the connect screen.
-8. Revoke a device in the panel, or run `clara pair --revoke <id>`;
-   `clara pair --revoke-all` revokes every device and clears push
-   subscriptions.
+8. Revoke a device in the panel, or run `clara devices revoke <id>`; `clara devices revoke --all` revokes every device and clears push subscriptions. `clara devices purge <id>` deletes a revoked record.
 
 ## Core business rules
 
@@ -66,6 +65,7 @@ never reaches the browser.
    are removed. The hub binds each E2EE connection to the transport that
    opened it and applies one per-device limit across local and relay, so a
    guessed `sid` or a reconnect cannot reset another connection's budget.
+6. Pairing and device mutations require a running hub. Browser pairing codes, aliases, revocation, and purge use the hub `/v1` API with no direct SQLite fallback; `clara clients pair` and `clara devices list|alias|revoke|purge` refuse when the hub is not running.
 
 ## Adapter pairing
 
@@ -79,8 +79,8 @@ paths, transport choices, and adapter failure modes.
 - **Expired or used code** — Clara rejects it before connecting or the hub
   refuses enrollment; create a fresh code in the panel.
 - **Adapter code pasted** — the connect screen names it and points at
-  **Clients → Pair Client** or `clara pair`; adapter codes only install an
-  adapter.
+  **Clients → Pair Client** or `clara clients pair`; adapter codes only install
+  an adapter.
 - **Fingerprint mismatch** — the enrollment reports it; request a fresh code.
 - **Hub unreachable** — a relay `401` means the grant is wrong, expired, or
   rotated, so retrying is pointless; a `1013` close means the room has no hub.
@@ -125,26 +125,14 @@ paths, transport choices, and adapter failure modes.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Route `/connect`; client `apps/web/src/lib/client.ts` (WebSocket only) and
-  `apps/web/src/lib/transport/relay.ts` (relay plus local listener).
-- Panel: `POST /panel/api/v1/devices/pairings` with `{ "localOnly": true }`
-  creates a link, code, and fingerprint; `DELETE /panel/api/v1/devices/pairings/:id`
-  cancels one; `DELETE /panel/api/v1/devices/:id` revokes a device. Codes are
-  returned only by the authenticated creation request, never in the snapshot.
-- Pairing URL: `<webUrl>/#pair=<base64url(JSON)>`. Payload:
-  `{ v, wsUrl, room, enrollId, enrollToken, grant?, fingerprint, expiresAt }`;
-  `grant` is required for a relay payload and absent for a local one.
-- Probe: `GET /v1/info` over the WebSocket transport, 8s on connect and 5s on
-  reconnect; `/v1/harness/info` loads separately for the harness banner.
-- Boot gate: `ConnectionProvider` exposes `booting` and `bootSource`; the page
-  shows a splash until boot settles, with a 12s watchdog.
-- Storage: IndexedDB `clara-devices` / `device` holds the non-extractable key;
-  `localStorage` holds non-secret metadata only.
-- Hub data: `devices` and `device_keys` (encrypted with `secrets.key`),
-  `pairing_tokens` for unused codes, and per-device entries in
-  `subscriptions.json`; the CLI reads live clients through its private loopback bridge.
-- Related: [harness adapters](harness-adapters.md), [hub service](hub-service.md),
-  [panel](panel/index.md), [architecture overview](../architecture/overview.md),
-  [relay](../architecture/relay.md), [E2EE](../architecture/e2ee.md)
+- Route `/connect`; client `apps/web/src/lib/client.ts` (WebSocket only) and `apps/web/src/lib/transport/relay.ts` (relay plus local listener).
+- Hub API: `POST /v1/devices/pairings` with optional `{ "localOnly": true }` creates a link, code, and fingerprint; `DELETE /v1/devices/pairings/:id` cancels one; `GET /v1/clients` returns the focused live client snapshot and `GET /v1/devices` the paired devices; `PATCH /v1/devices/:id` sets or clears an alias; `DELETE /v1/devices/:id` revokes a device and clears its push routes; `POST /v1/devices/:id/purge` deletes a revoked record; `POST /v1/devices/revoke-all` revokes every device. Codes are returned only by the authenticated creation request, never in the snapshot. The panels, CLI, and private panel host use these routes; the old `/panel/api/v1/devices*` and `/panel/api/v1/devices/pairings*` handlers were removed.
+- CLI: `clara clients pair [--no-relay] [--no-qr] [--cancel <pairing-id>] [--json]` creates or cancels a browser pairing code; `clara devices list [--json]`, `clara devices alias <id> [<name> | --clear]`, `clara devices revoke <id>`, `clara devices revoke --all`, and `clara devices purge <id>` manage paired browser devices. Pairing and device mutations require a running hub.
+- Pairing URL: `<webUrl>/#pair=<base64url(JSON)>`; payload `{ v, wsUrl, room, enrollId, enrollToken, grant?, fingerprint, expiresAt }`. `grant` is required for a relay payload and absent for a local one.
+- Probe: `GET /v1/info` over the WebSocket transport, 8s on connect and 5s on reconnect; `/v1/harness/info` loads separately for the harness banner.
+- Boot gate: `ConnectionProvider` exposes `booting` and `bootSource`; the page shows a splash until boot settles, with a 12s watchdog.
+- Storage: IndexedDB `clara-devices` / `device` holds the non-extractable key; `localStorage` holds non-secret metadata only.
+- Hub data: `devices` and `device_keys` (encrypted with `secrets.key`), `pairing_tokens` for unused codes, and per-device entries in `subscriptions.json`; `clara clients status` reads `GET /v1/clients` through the resolved hub API client and reports `hub_down`, `unreachable`, or `unsupported` when live state is unavailable.
+- Related: [harness adapters](harness-adapters.md), [hub service](hub-service.md), [panel](panel/index.md), [architecture overview](../architecture/overview.md), [relay](../architecture/relay.md), [E2EE](../architecture/e2ee.md)
 
 </details>

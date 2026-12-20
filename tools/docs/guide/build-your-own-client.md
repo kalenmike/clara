@@ -121,7 +121,7 @@ pnpm --filter @clara/example-minimal-tui start -- --self-check
 Then print a code from the hub and pair:
 
 ```bash
-clara pair hub
+clara clients pair
 pnpm --filter @clara/example-minimal-tui start -- --pair "<code>"
 ```
 

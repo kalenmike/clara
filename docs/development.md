@@ -589,7 +589,14 @@ clara services status [--json]
 clara services <engine|lab|panel|web> start|stop|restart|status|log
 clara services panel|lab|web --open
 clara services engine routing show|set|clear
+clara clients status [--json]
+clara clients pair [--no-relay] [--no-qr] [--cancel <pairing-id>] [--json]
 clara devices status [--json]
+clara devices list [--json]
+clara devices alias <id> [<name> | --clear] [--json]
+clara devices revoke <id> [--json]
+clara devices revoke --all [--json]
+clara devices purge <id> [--json]
 clara setup
 
 # Hub device runner
@@ -609,7 +616,8 @@ clara adapters verify <kind> [--directory <path>] [--write] [--json]
 clara adapters start|stop|restart|status
 clara adapters start|stop|status|log|verify <kind>
 clara adapters remove <kind> [--purge]
-clara pair adapter --harness <kind> [--install]
+clara adapters pair <kind> [--harness <kind>] [--transport local|relay|docker] [--ws-url <url>] [--install] [--json]
+clara adapters pair --cancel <pairing-id> [--json]
 
 # Setup and maintenance
 clara interfaces desktop|tui install|upgrade|status|uninstall
@@ -679,8 +687,10 @@ pnpm task checkout mcp install [--api]        # checkout-only MCP bridge
 `clara adapters list` shows every installed adapter and its runtime state.
 `clara adapters status <kind>` prints the hub link and harness health;
 `clara adapters verify <kind>` runs the native-store checks, with `--directory`
-and `--write` for a scratch harness session. `clara adapters install <kind>` issues a
-fresh code from the hub when `--pair` is omitted. Pass `--from <package|dist>`
+and `--write` for a scratch harness session. `clara adapters pair <kind>` issues
+an adapter pairing offer through the hub API, and `clara adapters install <kind>`
+issues a fresh code from the hub API when `--pair` is omitted; an explicit
+`--pair <code>` stays hub-independent. Pass `--from <package|dist>`
 to install a build from a checkout instead of a registry release; an existing
 pairing is reused unless `--pair` is also given. `clara adapters <kind> upgrade`
 (or the compatibility form `clara adapters upgrade <kind>`) reruns the whole

@@ -54,9 +54,9 @@ forgetting a harness, and editing a label all take effect from this surface.
    device but appear as separate connections; a device with more than one live
    connection gets a warning badge.
 2. **Pairing codes are one-time.** A browser uses a `clara1_` code from **Pair
-   Client** or `clara pair`; an adapter uses a `clara-harness1_` code that only
-   installs an adapter. The code is returned only by the authenticated request
-   that creates it, expires, and cannot enroll twice.
+   Client** or `clara clients pair`; an adapter uses a `clara-harness1_` code that
+   only installs an adapter. The code is returned only by the authenticated
+   request that creates it, expires, and cannot enroll twice.
 3. **Adapters enroll like clients.** Adapter pairing uses the same fingerprint,
    expiry, E2EE handshake, replay guard, and revocation model. The credential is
    encrypted at rest and never returned; the table shows its fingerprint.
@@ -118,15 +118,10 @@ forgetting a harness, and editing a label all take effect from this surface.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Browser pairing: `POST /panel/api/v1/devices/pairings` with
-  `{ "localOnly": true }`; `DELETE .../devices/pairings/:id` cancels an unused
-  code. Devices: `DELETE /panel/api/v1/devices/:id` revokes; `PATCH` sets
-  `{ "alias": "..." }` or `null`; `POST .../purge` deletes a revoked record.
-- Harness pairing: `POST /panel/api/v1/harnesses/pairings` creates a code and
-  `DELETE .../pairings/:id` cancels it. `POST /panel/api/v1/harnesses/:id/test`,
-  `/update`, and `/forget` act on one adapter; `/test` backs the **Last seen**
-  refresh icon. `DELETE /panel/api/v1/harnesses/:id` deletes a forgotten record.
-- Install entry: `GET /panel/api/v1/install` returns registry manifests; pass `?refresh=true` or `registryId` to bypass the cache or resolve one source. A `POST` returns the offer (manifest, copy command, `clara://adapter` link) without running it; there is no install enablement switch. `GET /panel/api/v1/install/targets` lists the hub machine's SSH hosts and Docker containers. `POST /panel/api/v1/install/jobs` starts a server-side install job with the validated kind, target, and pairing options; `GET .../jobs/:id` polls status and logs and `DELETE .../jobs/:id` cancels. The hub resolves the manifest from the verified registry and rejects panel-supplied manifests, commands, paths, or keys. Jobs stream logs, time out, and are cancelled on hub shutdown. Local origins run on the hub machine, Docker targets use Docker there, and SSH targets use the hub user's SSH config and agent with `StrictHostKeyChecking=accept-new` and batch auth; SSH links derive `ws://127.0.0.1:<remotePort>/ws`. Dev/local registry sources over HTTP on loopback or a private/local network are supported. Sources and the read-only catalog are in [store.md](store.md).
+- Browser pairing and devices: `POST /v1/devices/pairings` with optional `{ "localOnly": true }` creates a one-time browser link, code, and fingerprint; `DELETE /v1/devices/pairings/:id` cancels an unused code. `GET /v1/clients` returns the focused live snapshot; `GET /v1/devices` lists paired browser devices. `PATCH /v1/devices/:id` sets `{ "alias": "..." }` or `null` (trimmed, max 64 characters); `DELETE /v1/devices/:id` revokes and disconnects sessions and clears push routes; `POST /v1/devices/:id/purge` deletes a revoked record; `POST /v1/devices/revoke-all` revokes every device. CLI equivalents are `clara clients pair`, `clara devices list|alias|revoke|purge`, and `clara devices revoke --all`; all mutations require a running hub.
+- Harness pairing: `POST /v1/harness/pairings` creates the one-time adapter offer (code, transport, manifest, command, `clara://adapter` link, and resolved registry metadata) and `DELETE /v1/harness/pairings/:id` cancels an unused code. `clara adapters pair <kind>` and `clara adapters install <kind>` use the same hub API. `POST /panel/api/v1/harnesses/:id/test`, `/update`, and `/forget` still act on one adapter; `/test` backs the **Last seen** refresh icon. `DELETE /panel/api/v1/harnesses/:id` deletes a forgotten record.
+- Removed legacy routes: the old `/panel/api/v1/devices*`, `/panel/api/v1/devices/pairings*`, `/panel/api/v1/harnesses/pairings*`, and `POST /panel/api/v1/install` adapter-offer handlers return 404. The Overview and Clients panel views now call the hub `/v1` APIs for browser pairing (create/cancel), device alias/revoke/purge, and adapter-pairing offer create/cancel; install info/targets/jobs and harness management stay on the legacy panel routes until Phase 4.
+- Install entry: `GET /panel/api/v1/install` returns registry manifests and install info; pass `?refresh=true` or `registryId` to bypass the cache or resolve one source. There is no install enablement switch. `GET /panel/api/v1/install/targets` lists the hub machine's SSH hosts and Docker containers. `POST /panel/api/v1/install/jobs` starts a server-side install job with the validated kind, target, and pairing options; `GET .../jobs/:id` polls status and logs and `DELETE .../jobs/:id` cancels. The hub resolves the manifest from the verified registry and rejects panel-supplied manifests, commands, paths, or keys. Jobs stream logs, time out, and are cancelled on hub shutdown. Local origins run on the hub machine, Docker targets use Docker there, and SSH targets use the hub user's SSH config and agent with `StrictHostKeyChecking=accept-new` and batch auth; SSH links derive `ws://127.0.0.1:<remotePort>/ws`. Dev/local registry sources over HTTP on loopback or a private/local network are supported. Sources and the read-only catalog are in [store.md](store.md).
 - Threads: `GET /panel/api/v1/threads` accepts `harnessID`, `running`,
   `archived`, `q`, and `limit` (1–500) and returns one status per paired harness.
 - QR rendering uses `qrcode.react` at the lowest error-correction level; the

@@ -126,10 +126,11 @@ themes** reads verified themes through the hub.
 ```bash
 clara status             # compact active-only overview
 clara clients status     # paired clients, connections, and their states
+clara clients pair       # create a browser pairing link and QR code
 clara services status    # full service table, with version, protocol, and uptime
 clara devices status     # full observed device table
+clara devices list       # paired browser devices
 clara log                # follow the hub-server log
-clara pair hub           # print a browser pairing code and QR
 clara services web start # enable and start one optional service
 clara services web stop  # stop one service and keep it off at boot
 clara services web restart # restart one service in place
@@ -179,6 +180,22 @@ requests, bytes in, and bytes out; otherwise it omits those columns and notes
 that traffic counters are off. Pairing attempts appear in their own section.
 `--json` prints this focused report rather than the full status snapshot, and
 `clara status --json` includes the live client report in its `clients` field.
+When live client state is unavailable, `clara clients status` reports the reason
+instead of zero counts.
+
+`clara clients pair` creates a browser pairing link and prints its QR, link, and
+code through the hub API. Pass `--no-relay` for a local-only code, `--no-qr` to
+skip the QR, `--cancel <pairing-id>` to cancel an unused code, or `--json` for
+machine-readable output. It requires a running hub.
+
+`clara devices list [--json]` lists paired browser devices with aliases,
+fingerprints, live session counts, and revoked records. `clara devices alias
+<id> <name>` sets a display alias, and `clara devices alias <id> --clear`
+restores the enrolled label. `clara devices revoke <id>` revokes one device and
+clears its push routes, `clara devices revoke --all` revokes every device, and
+`clara devices purge <id>` deletes a revoked record. These commands manage
+paired browser devices through the hub API and require a running hub;
+`clara devices status` remains the observed host, runner, and adapter table.
 
 `clara devices status` lists one row per machine, with `DEVICE`, `RUNTIME`,
 `RUNNER`, `WORKSPACES`, `VERSION`, `PLATFORM`, `PID`, and `UPTIME`. `RUNNER` is
@@ -222,10 +239,23 @@ Adapters are downloaded when you ask for them; none ship in the command.
 clara adapters search                 # kinds, latest version, size, platforms
 clara adapters list                   # what is installed on this machine
 clara adapters install opencode       # pull, verify, install, pair, and start
+clara adapters pair opencode          # print an adapter pairing code and command
+clara adapters pair claude --transport relay # choose local, relay, or docker
+clara adapters pair opencode --install # include install instructions
+clara adapters pair --cancel <pairing-id> # cancel an unused code
 clara registry install clara/adapters/opencode # resolve the winning registry source
 clara adapters install claude --pair ABC-123
 clara adapters remove pi --purge
 ```
+
+`clara adapters pair <kind>` asks the running hub for a one-time adapter pairing
+offer. `--harness <kind>` is accepted as an alias for the kind argument;
+`--transport local|relay|docker` and `--ws-url <url>` choose how the adapter
+reaches the hub; `--install` includes install instructions, and `--json` prints
+machine-readable output. `clara adapters pair --cancel <pairing-id>` cancels an
+unused code. `clara adapters install <kind>` without `--pair` also issues its code
+through the hub API; an explicit `--pair <code>` installs without contacting the
+hub.
 
 `clara registry install` resolves a registry coordinate across your sources and
 delegates to the adapter installer; `clara adapters install <kind>` uses the
@@ -261,8 +291,9 @@ hub, and engine endpoints, and lists the local adapters.
 reported it.
 
 The hub-host commands stay on the hub host. `clara start`, `clara stop`,
-`clara restart`, `clara log`, `clara pair`, and the `clara services` lifecycle
-commands refuse here and explain where to run them. `clara setup` is the
+`clara restart`, `clara log`, `clara clients pair`, `clara devices
+list|alias|revoke|purge`, and the `clara services` lifecycle commands refuse here
+and explain where to run them. `clara setup` is the
 explicit way to create a hub on this machine as well. Adapter search, install,
 start, stop, log, and `clara adapters <kind> upgrade` remain local.
 

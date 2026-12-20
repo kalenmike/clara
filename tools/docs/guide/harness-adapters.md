@@ -99,9 +99,18 @@ written to `install.log` beside the adapter's runtime log; the summary names the
 path. Pass `--verbose` to the install command to print every step instead, or
 `--quiet` to show only warnings and errors.
 
+On the hub host, `clara adapters pair <kind>` issues an adapter pairing offer
+through the hub API without installing anything. `--harness <kind>` is accepted
+as an alias for the kind argument. Use `--transport local|relay|docker` and
+`--ws-url <url>` to choose how the adapter reaches the hub, `--install` to
+include install instructions, and `--json` for machine-readable output.
+`clara adapters pair --cancel <pairing-id>` cancels an unused code.
+`clara adapters install <kind>` without `--pair` also asks the running hub for
+its code, while an explicit `--pair <code>` installs without contacting the hub.
+
 Adapter codes are only for the installer. To pair a browser, use
 **Clients → Pair Client** in the panel, or the separate code or link printed
-by `clara pair`. An adapter code starts with `clara-harness1_`; a browser
+by `clara clients pair`. An adapter code starts with `clara-harness1_`; a browser
 code starts with `clara1_`.
 
 ### SSH reverse forwards
@@ -513,7 +522,7 @@ and offers only **Delete**, which removes it and its metadata permanently.
   `clara adapters verify opencode`; its `plugin` line should say it is loaded.
 - **The browser rejects a panel code** — adapter codes install the adapter, not
   the browser. Use a browser code from **Clients → Pair Client** or
-  `clara pair hub`, then paste that link or code in Clara.
+  `clara clients pair`, then paste that link or code in Clara.
 - **The adapter is offline** — **Harness Adapters** replaces the **Requests**
   and **Data transfer** columns with **Offline**.
   A hub restart marks it offline for that moment only; a running adapter retries

@@ -48,7 +48,7 @@ build.
 If this is the first run, the app asks for a pairing code. In another terminal:
 
 ```bash
-clara pair hub
+clara clients pair
 ```
 
 Paste the code and press Enter. The device is saved, so later runs start
@@ -150,7 +150,7 @@ the oldest slot that is not active. The active Space cannot be removed.
 - **The app says it needs an interactive terminal** — run it directly in a
   terminal, not through a pipe or CI.
 - **Pairing fails** — pairing codes expire and work once. Print a new one with
-  `clara pair hub`.
+  `clara clients pair`.
 - **A harness is offline** — its rows are disabled until its adapter connects.
   Check the hub panel or `clara adapters status`.
 - **Alt shortcuts do nothing** — some terminals send plain digits for Alt
