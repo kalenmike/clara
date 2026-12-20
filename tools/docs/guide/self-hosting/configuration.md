@@ -202,8 +202,8 @@ hosts.
 The panel's **Shell commands** switch controls whether Clara clients may ask the
 adapter to run a host command for the harness. When it is on, **Filter commands**
 is an optional allowlist; an empty list allows every command. **Allow Git
-history** permits the read-only Git history query used by the Git view in the
-Files dock. File browsing and file reads are adapter routes, not host commands,
+history** permits the read-only Git history query used by the Git dock in the
+thread panel. File browsing and file reads are adapter routes, not host commands,
 so this switch does not gate them.
 
 The policy is a guardrail, not a sandbox. It does not restrict file writes, agent

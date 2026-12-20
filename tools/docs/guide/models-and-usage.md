@@ -73,11 +73,16 @@ with input and cache writes. Activity counts user-prompt turns, tool calls, and
 tool results, then reports active time, average turn time, thread wall-clock
 duration, and how long ago the thread was created and updated.
 
-Below Thread info, the collapsible Git dock opens expanded with Info, Changes,
-and Commits tabs. Info names the provider (or says no version control exists) and
-shows a clean or changed status icon, current branch or detached commit, base
-branch, worktree, commits ahead, and the primary remote when configured. Changes
-and Commits keep the previous Files → Git views.
+Below Thread info, the collapsible Git dock opens expanded with a summary above
+its **Changes** and **Commits** tabs. The summary shows a clean or changed icon,
+the current branch or detached commit and its base branch, `↓N behind` when the
+base has commits you do not, the linked worktree name with `no commits` or
+`+N commits` ahead, and the primary remote URLs when configured. It says
+**No version control exists.** when there is no repository and offers **Retry**
+when it cannot be read. **Changes** always compares the base branch with your
+working tree, including staged, unstaged, and untracked files. **Commits** lists
+up to ten commits since the base branch, or says the history is unavailable when
+no base is known.
 
 ## Actual or estimated cost
 

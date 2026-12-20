@@ -165,8 +165,10 @@ errors the caller's stream when an adapter disconnects.
   canonical, and answers `already_exists` when the final target exists. Neither
   call runs a shell command. `/vcs/summary` returns the provider, branch or
   detached short commit, base branch, dirty state and changed-file count,
-  commits ahead of the base, linked worktree name, and primary remote fetch and
-  push URLs, or `null` when the directory has no version control. `/events` is a Server-Sent Events
+  commits ahead of and behind the base (nullable nonnegative counts), linked
+  worktree name, and primary remote fetch and push URLs, or `null` when the
+  directory has no version control. `/git/log` takes a validated base commit
+  hash and returns up to ten commits in `<base>..HEAD`. `/events` is a Server-Sent Events
   stream of Clara events translated from the harness.
 
 ## Capability mapping

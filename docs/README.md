@@ -79,7 +79,7 @@ Clara works; the guide describes how to use it.
 | [harness-adapters.md](features/harness-adapters.md)       | You are working on harness adapters, install, or adapter transport      |
 | [ssh-host-links.md](features/ssh-host-links.md)           | You are working on hub-owned SSH forwards, remote adapter control, logs |
 | [registry.md](features/registry.md)                       | You are working on registry sources, installs, or the theme gallery     |
-| [thread-panel.md](features/thread-panel.md)               | You are working on the Info, Git, Terminal, or Plan side panel          |
+| [thread-panel.md](features/thread-panel.md)               | You are working on the Thread info, Git, Terminal, or Plan side panel   |
 | [cases.md](features/cases.md)                             | You are working on Case tracking, summaries, or the Activity Cases view |
 | [running.md](features/running.md)                         | You are working on the Running view or live in-flight tool tracking     |
 | [chat/index.md](features/chat/index.md)                   | You are working on chat, approvals, the composer, or fork/forward       |

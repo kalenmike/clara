@@ -430,10 +430,11 @@ changes only `location.directory`; its Space and Project stay the same.
 
 The browser has no generic shell path. Git history is the only host command
 Clara runs, and it runs on the Location's harness rather than on the hub host:
-`/v1/git/log` builds a fixed `git log -n 10` with a machine-readable `--format`
-from validated timestamps and the thread directory, resolves the harness that
-owns that directory, and sends it through that adapter's shell capability. The
-hub returns parsed commits. See [thread-panel.md](../features/thread-panel.md).
+`/v1/git/log` takes the thread directory and a validated base commit hash,
+builds a fixed `git log <base>..HEAD -n 10` with a machine-readable `--format`,
+resolves the harness that owns that directory, and sends it through that
+adapter's shell capability. The hub returns parsed commits. See
+[thread-panel.md](../features/thread-panel.md).
 
 ## Streaming model
 

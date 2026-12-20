@@ -228,10 +228,13 @@ your draft untouched. With a file open, **Find in file** or `Ctrl+F`/`Command+F`
 highlights matches in the loaded text with the same bar controls as Find in a
 thread.
 
-**Git** is a separate collapsible dock pinned below **Thread info** and shows
-changes and commits. Files are read-only: Clara opens text files up to a size
-limit, shows a note when a file is truncated, and refuses binary files. Nothing
-is saved from the browser.
+**Git** is a separate collapsible dock pinned below **Thread info**. Its summary
+sits above **Changes** and **Commits** tabs and shows the branch, base, commits
+ahead or behind, worktree, and remote. **Changes** compares the base branch with
+your working tree, and **Commits** lists up to ten commits since the base
+branch. Files are read-only: Clara opens text files up to a size limit, shows a
+note when a file is truncated, and refuses binary files. Nothing is saved from
+the browser.
 
 ## Sub-agents
 

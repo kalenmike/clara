@@ -5,8 +5,8 @@
 The thread panel is the right-hand column of a thread: **Files** and **Terminal**
 tabs, then **Thread info**, **Git**, **Sub-agents**, and **Plan** docks pinned
 below them. Thread info carries the thread details, Context, Harness, Cost, and
-Activity; Git carries Info, Changes, and Commits tabs. Opening a file replaces
-the transcript and composer; closing it returns to the live thread.
+Activity; Git's summary sits above its **Changes** and **Commits** tabs. Opening
+a file replaces the transcript and composer; closing returns to the live thread.
 
 ## User flow
 
@@ -14,19 +14,18 @@ the transcript and composer; closing it returns to the live thread.
    (Files tree), `g` (Git Changes), or `` ` `` (Terminal). It remembers the last tab.
 2. Wide screens dock and resize it by dragging the left edge; narrow screens use
    a sheet.
-3. The pinned docks stack in order: **Thread info** (ID, directory, parent when
-   present, Context, Harness, Cost, Activity) then **Git**. Git's **Info** names
-   the provider, branch or worktree, base, dirty state, and commits ahead;
-   **Changes** shows branch, totals, and per-file rows; **Commits** lists this
-   thread's commits.
+3. The pinned docks stack in order: **Thread info** (ID, directory, parent,
+   Context, Harness, Cost, Activity) then **Git**, whose summary sits above
+   **Changes** and **Commits**: status icon, branch or detached commit `←` base,
+   `· ↓N behind`, worktree and `· no commits` or `· +N commits`, and remote URLs.
 4. The **Sub-agents** dock lists the open thread's child runs with the sidebar's status marks and opens one when selected.
 5. The **Plan** dock shows the agent's todo list, or **Request Plan** when there
    is none. Requests steer the agent to write or refresh it and stay pending.
-   Its header collapses and expands it while keeping the count visible.
+   Its header collapses it while keeping the count visible, and an open dock expands to its full content height.
 6. **Files** expands directories on demand and searches the directory. Selecting a file
    opens a read-only view with **Back to conversation** and toolbar Find, wrap, and Reload;
    `Ctrl+F`/`Command+F` or Find opens Find in file, and the dock keeps its place.
-7. **Git → Commits** expands author, date, co-authors, and body for a commit.
+7. **Git → Commits** lists up to ten commits since base and expands each commit.
 8. **Terminal** lists commands with folded output; **Jump to live** resumes
    following after scrolling up.
 
@@ -37,8 +36,9 @@ the transcript and composer; closing it returns to the live thread.
    values to Files) and width (`clara.sidePanelWidth`, 240–640px, default 320px,
    capped so chat keeps 360px). Only the visible tab loads data; Thread info,
    Git, Sub-agents, and Plan stay pinned below in that order, collapse from their
-   headers, and scroll as one bounded dock stack. Thread info and Git expand fully
-   without an inner scrollbar. Git loads only its active view; Plan stays mounted.
+   headers, and scroll as one bounded dock stack. Thread info, Git, and an open
+   Plan dock expand fully without an inner scrollbar; Git loads only its active
+   view and Plan stays mounted.
 2. **Thread info is read-only.** Context is latest assistant input plus cache reads/writes
    against the model limit, clamped to 100, with max output. Provider, model id,
    and variant sit at the bottom of Harness. Activity groups user prompts into turns,
@@ -56,23 +56,24 @@ the transcript and composer; closing it returns to the live thread.
    switching mode or starting work, and reach a busy thread at the next safe
    step. The button is disabled until a later `todowrite`, five messages without
    one, or the run stops. Pending state survives a reload and a collapsed dock.
-6. **Git is a collapsible dock pinned below Thread info.** It starts expanded with
-   Info, Changes, and Commits tabs; the shortcut opens Changes. Info summarizes the
-   provider (`Git`, or `No version control exists.`) with status icon, branch or
-   detached commit, base, worktree, commits ahead, and primary remote URLs from
-   `GET /v1/vcs/summary`; a failed read, including a missing worktree, offers Retry.
+6. **Git is a collapsible dock pinned below Thread info.** Its summary sits above
+   **Changes** and **Commits**; `g` opens Changes, the default. It shows a clean/dirty icon,
+   branch or detached commit `←` base, `· ↓N behind` when behind > 0, the linked worktree
+   with `· no commits` or `· +N commits`, remote fetch/push URLs from `GET /v1/vcs/summary`, or `No version control exists.`; failed reads offer Retry.
 7. **Files is read-only and directory-scoped.** The tree lists one directory per request, lazily, keeps hidden files,
    skips heavy build/cache directories, caps a directory at 500 entries, hides escaping symlinks, and reuses the
    composer's file find for search. The viewer opens text only, reads at most 512 KiB with a truncation note, refuses
    binary files, never watches or writes, and reloads on demand. Find in file searches loaded text with the same
    case-insensitive literal matching, highlights, count, wrap-around navigation, and close behavior as Find in thread,
    plus a toolbar button; it keeps the query for the same file, resets on another file, recomputes on reload, and covers only shown text when truncated.
-8. **Git is scoped to the thread directory and read-only.** **Working tree**,
-   **Last 3 commits** (`HEAD~3..HEAD`), and **Base branch** compare at
-   `location.directory`, not the Project, sorted by churn, on the harness host.
-9. **Commits use one fixed command.** The hub builds
-   `git log --since=<start> --until=<latest> -n 10` from validated timestamps and
-   forwards it to the owning harness.
+8. **Git is scoped to the thread directory (not the Project) and read-only.**
+   Changes has no selector and always shows **base branch → working tree**:
+   branch changes since base plus staged, unstaged, and untracked changes, with a fixed
+   `<branch|worktree|detached> ← <base>` header (working tree vs HEAD without a base), churn-sorted per-file rows, and a total bar on the harness host.
+9. **Commits use one fixed command.** Commits lists up to ten commits in
+   `base..HEAD` (the branch's commits since base, not thread timing). The hub
+   validates a base commit hash, builds `git log <base>..HEAD -n 10 --format=...`,
+   and forwards it to the owning harness. Without a base, Commits is unavailable.
 10. **The terminal is read-only.** Commands show line, status, and duration with
     output folded closed; other tools are one line. The event stream backfills
     completed commands, strips ANSI, keeps the last 400 lines, and pauses
@@ -91,14 +92,13 @@ the transcript and composer; closing it returns to the live thread.
   `experimental.todo`, and a request stays pending until the thread stops or
   five messages arrive.
 - **Draft, no Location, or no repository** — Plan asks for the thread, Files says no
-  directory, and Git says no repository. Git Info says `No version control exists.`
-  and keeps Retry when a read fails.
+  directory, and Git's summary says `No version control exists.` with Retry on failure.
 - **Large, binary, or changed file** — the viewer truncates at 512 KiB, explains a binary file,
   and offers a reload instead of watching; Find covers only the shown text and needs loaded text.
 - **No search matches or a deep link** — the tree keeps the query and says so;
   `?file=` survives a reload but switching threads clears it.
-- **Short history, no commits, or no base** — the Git view says so, offers
-  **Show last commit**, and disables **Base branch** when `vcs.base` fails.
+- **Short history, no commits, or no base** — the summary omits `← base` and
+  `↓N behind`; Changes shows `No changes.` or falls back to HEAD, and Commits is empty or unavailable.
 - **Ambiguous or disabled harness** — a directory on two harnesses asks which
   one, and disabled access shows an admin-disabled state.
 - **Failed or quiet terminal command** — the folded row shows status, and a long
@@ -124,8 +124,8 @@ the transcript and composer; closing it returns to the live thread.
   a switched model makes the total approximate.
 - The harness has no todo endpoint, so Plan depends on `todowrite` being in the
   transcript.
-- Commit scope is time-based: a manual commit in the window is included, an
-  amended commit keeps its author date, and only the newest ten show.
+- Commit history covers `base..HEAD`: commits reachable only from the base
+  branch are excluded, and only the newest ten show.
 - Each history read spawns one ten-second host process.
 - The terminal only backfills loaded messages, and output may be truncated.
 - Files has no watcher: reload from the viewer or refresh the tree. One directory is capped at 500 entries and one
