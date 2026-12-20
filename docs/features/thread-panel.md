@@ -55,7 +55,7 @@ and composer; closing it returns to the live thread.
 6. **Version control is a provider summary.** The heading is the provider name
    (`Git`), or `Version Control` with `No version control exists.` without one.
    Git shows the status icon, branch or detached short commit, base, worktree,
-   commits ahead, and dimmed primary remote URLs from `GET /v1/vcs/summary`.
+   commits ahead or no commits, and dimmed primary remote URLs from `GET /v1/vcs/summary`.
    A failed read, including a missing worktree, offers Retry.
 7. **Files is read-only and directory-scoped.** The tree lists one directory per
    request, lazily, keeps hidden files, skips heavy build/cache directories,
