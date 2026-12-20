@@ -96,13 +96,28 @@ describe('ThreadInfoPanel', () => {
     vcs.error = undefined
   })
 
-  it('shows the context limit for a canonical thread model ref', () => {
+  it('shows context usage, model limits, and model identity together', () => {
     const html = render()
 
-    expect(html).toContain('200K')
-    expect(html).toContain('max output')
-    expect(html).toContain('64K')
+    expect(html).toContain('31% used')
+    expect(html).toContain('62.2K / 200K')
+    expect(html).toContain('64K max output')
+    expect(html).toContain('anthropic · claude-sonnet-4-5-20250929 · default')
     expect(html).not.toContain('—')
+  })
+
+  it('shows the thread model variant when set', () => {
+    const html = renderToStaticMarkup(
+      <ThreadInfoPanel
+        thread={{
+          ...THREAD,
+          model: { id: 'claude-sonnet-4-5-20250929', providerID: 'anthropic', variant: 'high' },
+        }}
+        snapshot={SNAPSHOT}
+      />
+    )
+
+    expect(html).toContain('anthropic · claude-sonnet-4-5-20250929 · high')
   })
 
   it('falls back to a dash when no catalog row matches', () => {
@@ -111,7 +126,8 @@ describe('ThreadInfoPanel', () => {
     const html = render()
 
     expect(html).not.toContain('200K')
-    expect(html).toContain('—')
+    expect(html).toContain('— max output')
+    expect(html).toContain('62.2K / —')
   })
 
   it('shows token usage and cache stats on separate compact lines', () => {
@@ -156,7 +172,6 @@ describe('ThreadInfoPanel', () => {
     )
 
     expect(html).toContain('title="50% cache hit · 50K cache-r · 25K cache-w"')
-    expect(html).not.toContain('progressbar')
     expect(html).not.toContain('Cache hit rate')
     expect(html).not.toContain('width:50%')
   })
