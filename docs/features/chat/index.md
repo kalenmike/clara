@@ -70,10 +70,10 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
 4. The newest prompt or reply starts expanded and earlier replies start
    collapsed. An assistant step does not count as a reply until it has text or
    fails, so the prompt stays expanded while the agent thinks. A collapsed
-   message shows its header and one line: the prompt's first line, the first
-   assistant text, or the shell command. Collapse state lives in memory for the
-   open thread. The fold-all button collapses every message unless they are
-   already all collapsed, and only that state expands them again.
+   row shows the avatar, timestamp, and one summary line (prompt first line,
+   assistant text, or shell command) without the sender header; an expanded
+   row keeps its sender, model, agent chip, and timestamp. Collapse state is
+   per open thread; fold-all folds every message or reopens them all.
 5. The composer header's **Verbosity** menu independently switches **Activity**
    and **Debug**. Prompts, replies, provider errors, approvals, question answers,
    and Clara plan or confirmation rows are always shown. **Activity** adds
@@ -105,7 +105,7 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
 - **Running thread opened mid-run** — the stop button appears from the active map and clears when the run ends.
 - **History changed** — compaction or a rollback clears cached pages and reloads
   the newest page; a staged rollback also hides its boundary and everything after it.
-- **No preview text** — a collapsed row falls back to its first tool name, attachment count, or header.
+- **No preview text** — a collapsed row falls back to its first tool name or attachment count.
 - **Streaming while collapsed** — a folded message stays folded as text streams in.
 - **Narrow viewport** — the thread header keeps the drawer button, title, menus,
   and right-side controls; the mark and health dot move to the drawer, and stop stays pinned.
