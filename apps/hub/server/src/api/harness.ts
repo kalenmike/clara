@@ -88,16 +88,18 @@ export async function upstreamError(response: Response): Promise<ApiRequestError
   const text = await response.text().catch(() => '')
   let message = text.trim()
   let code = 'upstream_error'
+  let details: unknown
 
   if (text) {
     try {
       const parsed = JSON.parse(text) as {
-        error?: { code?: unknown; message?: unknown }
+        error?: { code?: unknown; message?: unknown; details?: unknown }
         message?: unknown
       }
       if (parsed.error && typeof parsed.error === 'object') {
         if (typeof parsed.error.code === 'string') code = parsed.error.code
         if (typeof parsed.error.message === 'string') message = parsed.error.message
+        if (parsed.error.details !== undefined) details = parsed.error.details
       } else if (typeof parsed.message === 'string') {
         message = parsed.message
       }
@@ -110,7 +112,8 @@ export async function upstreamError(response: Response): Promise<ApiRequestError
     return new ApiRequestError(
       502,
       'harness_auth',
-      message || 'The harness adapter rejected the credentials'
+      message || 'The harness adapter rejected the credentials',
+      details
     )
   }
 
@@ -118,7 +121,8 @@ export async function upstreamError(response: Response): Promise<ApiRequestError
   return new ApiRequestError(
     status,
     code,
-    message || `The harness adapter responded with ${response.status}`
+    message || `The harness adapter responded with ${response.status}`,
+    details
   )
 }
 

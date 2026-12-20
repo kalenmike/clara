@@ -264,6 +264,19 @@ result. Partial failures keep the failed rows selected; deleting the open thread
 returns to the Space's start view once it succeeds, leaving the open Space
 unchanged.
 
+## Move a thread to another location
+
+Open a thread's more menu and choose **Move location…** to switch it to another
+Location of the same Project on the same harness. The conversation stays
+intact; the agent resumes in the chosen folder. Offline Locations and the
+thread's current Location are disabled.
+
+If the folder a thread was using no longer exists, for example because a git
+worktree was removed, sending a message or using another thread action
+automatically moves the thread to the Project's main or default Location on the
+same harness and retries once. If Clara cannot choose a Location, add or relink
+one for that Project, then choose **Move location…** from the thread menu.
+
 ## Monitor the Inbox
 
 **Monitor Inbox** on the start view jumps to the newest Inbox thread. While it

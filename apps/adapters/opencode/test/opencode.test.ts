@@ -156,6 +156,56 @@ describe('toAdapterError', () => {
     })
   })
 
+  it('preserves a missing directory on LocationNotFoundError', async () => {
+    const gateway = new OpenCodeGateway({
+      url: BASE_URL,
+      fetch: createFakeFetch(() =>
+        jsonResponse(
+          {
+            _tag: 'LocationNotFoundError',
+            location: { directory: '/repo/missing' },
+            message: 'The location directory does not exist',
+          },
+          404
+        )
+      ).fetch,
+    })
+
+    const error = await captureError(() => gateway.client.session.get({ sessionID: 's1' }))
+
+    expect(error).toMatchObject({
+      status: 404,
+      code: 'LocationNotFoundError',
+      message: 'The location directory does not exist',
+      details: { directory: '/repo/missing' },
+    })
+  })
+
+  it('preserves a missing directory from error details when location is absent', () => {
+    const error = toAdapterError({
+      _tag: 'LocationNotFoundError',
+      details: { directory: '/repo/missing' },
+      message: 'The location directory does not exist',
+    })
+
+    expect(error).toMatchObject({
+      status: 404,
+      code: 'LocationNotFoundError',
+      message: 'The location directory does not exist',
+      details: { directory: '/repo/missing' },
+    })
+  })
+
+  it('omits details when the upstream error has no directory', async () => {
+    const error = toAdapterError({
+      _tag: 'SessionNotFoundError',
+      message: 'Session not found',
+    })
+
+    expect(error).toMatchObject({ status: 404, code: 'SessionNotFoundError' })
+    expect(error.details).toBeUndefined()
+  })
+
   it('maps 5xx responses to 502', async () => {
     const gateway = new OpenCodeGateway({
       url: BASE_URL,

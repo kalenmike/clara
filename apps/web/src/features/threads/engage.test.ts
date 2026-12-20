@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ClaraThread } from '@clara/api-contract'
-import type { ClaraClient } from '@clara/sdk'
-import { queryKeys } from '@clara/sdk'
+import { ClaraApiError, queryKeys, type ClaraClient } from '@clara/sdk'
 import { clearThreadMailboxOnEngage } from './engage'
 
 type ThreadOptions = {
@@ -114,5 +113,17 @@ describe('clearThreadMailboxOnEngage', () => {
     await expect(clearThreadMailboxOnEngage(client, queryClient, 'ses_1')).resolves.toBeUndefined()
     expect(queryClient.setQueryData).not.toHaveBeenCalled()
     vi.unstubAllGlobals()
+  })
+
+  it('leaves a missing location error for the following action to recover', async () => {
+    const { client, queryClient } = harness({ archived: true })
+    vi.mocked(client.thread.update).mockRejectedValueOnce(
+      new ClaraApiError(404, 'LocationNotFoundError', 'The directory is missing', {
+        directory: '/gone',
+      })
+    )
+
+    await expect(clearThreadMailboxOnEngage(client, queryClient, 'ses_1')).resolves.toBeUndefined()
+    expect(queryClient.setQueryData).not.toHaveBeenCalled()
   })
 })

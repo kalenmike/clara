@@ -5,6 +5,7 @@ import type {
   ClaraPermissionRequestListOutput,
   ClaraProjectLocation,
 } from '@clara/api-contract'
+import { withLocationRecovery } from '@/features/chat/location-recovery'
 import { clearThreadMailboxOnEngage } from '@/features/threads/engage'
 import { harnessLocation, useHarnessScope } from '@/features/harness/harness-scope'
 import { queryKeys } from '@clara/sdk'
@@ -78,7 +79,9 @@ export function useReplyPermission() {
       message?: string
     }) => {
       await clearThreadMailboxOnEngage(client!, queryClient, input.threadID)
-      return client!.permission.reply(input)
+      return withLocationRecovery({ client: client!, queryClient, threadID: input.threadID }, () =>
+        client!.permission.reply(input)
+      )
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.permissions })

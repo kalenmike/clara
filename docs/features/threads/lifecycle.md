@@ -93,6 +93,10 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 - **Switching harness on an unsent draft** — the replacement thread keeps the
   typed text and attachments, and the old empty draft is removed.
 - **Thread creation fails** — the button returns to normal without navigating.
+- **Thread folder is missing** — a send or other location-bound action moves the
+  thread to the Project's default or canonical Location on the same harness and
+  retries once; if none matches, the error names **Move location…** in the
+  thread menu.
 - **Done or composer Reopen while running** — both stay hidden until the run
   finishes; the header's more menu still offers Reopen on an archived thread.
 - **Snoozing while running** — the run continues but stays out of Outbox and
@@ -124,22 +128,17 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 
 <details>
 <summary>Routes, data, and references</summary>
-- Create: `client.thread.create({ location: { directory }, harnessID, mode, modeID, model })`;
-  mode resolves from `clara.defaultMode`, with each harness's last mode in `clara.lastMode`.
-- Project and Location choice: `resolveSpaceLocationTarget` and
-  `locationHarnessLabels` in `src/features/projects/project-locations.ts`; the
-  last Location is `clara.lastLocation:<projectID>` in local storage.
+- Create: `client.thread.create({ location: { directory }, harnessID, mode, modeID, model })`; mode resolves from `clara.defaultMode`, with each harness's last mode in `clara.lastMode`.
+- Project and Location choice: `resolveSpaceLocationTarget` and `locationHarnessLabels` in `src/features/projects/project-locations.ts`; the last Location is `clara.lastLocation:<projectID>` in local storage.
 - Empty-draft discard: `useDiscardEmptyDraft` waits, rechecks the composer,
   `clara.draft.<threadID>`, the latest user and assistant messages, and the
   thread inbox, then removes the thread and closes its tab.
 - Sweep: `usePruneEmptyDrafts` runs from the sidebar outside the chat view with
   a 60-second grace period.
-- Done: `client.thread.update({ threadID, archived: true })`; Reopen clears
-  `archived` and any snooze metadata.
-- Mailbox state: `client.thread.update` with merged `metadata.snoozed` or the
-  `archived` flag; `src/features/threads/engage.ts` clears both on engage.
-- Selection: `selectRange`, `pruneSelection`, and `mergeSelectionAfterDelete` in
-  `src/features/threads/thread-selection.ts`.
+- Done: `client.thread.update({ threadID, archived: true })`; Reopen clears `archived` and any snooze metadata.
+- Mailbox state: `client.thread.update` with merged `metadata.snoozed` or the `archived` flag; `src/features/threads/engage.ts` clears both on engage.
+- Selection: `selectRange`, `pruneSelection`, and `mergeSelectionAfterDelete` in `src/features/threads/thread-selection.ts`.
+- Move location: `client.thread.move({ threadID, directory })`; `src/features/threads/use-move-thread.ts` and `src/components/chat/move-thread-dialog.tsx` list same-project, same-harness Locations; the hub updates stored `location_id` when the destination matches one.
 - Bulk actions: `runThreadAction` in
   `src/features/threads/thread-action.ts` writes four at a time through
   `runWithConcurrencySettled`; `thread-action-dialog.tsx` confirms the batch.

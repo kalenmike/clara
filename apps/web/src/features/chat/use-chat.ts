@@ -320,7 +320,9 @@ export function useSwitchModel(threadID: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (model: { id: string; providerID: string; variant?: string }) =>
-      client!.thread.switchModel({ threadID, model }),
+      withLocationRecovery({ client: client!, queryClient, threadID }, () =>
+        client!.thread.switchModel({ threadID, model })
+      ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
       // New threads inherit the newest model for their harness.
@@ -333,7 +335,10 @@ export function useCompactThread(threadID: string) {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => client!.thread.compact({ threadID }),
+    mutationFn: () =>
+      withLocationRecovery({ client: client!, queryClient, threadID }, () =>
+        client!.thread.compact({ threadID })
+      ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.messages(threadID) })
     },

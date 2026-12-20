@@ -48,6 +48,48 @@ export function threadLocation(
 }
 
 /**
+ * Pick a location on the thread's harness to recover a thread whose directory
+ * disappeared. Prefer the project's default location, then its canonical main
+ * location, and never choose the missing directory or another harness.
+ */
+export function missingDirectoryRecoveryLocation(
+  project: ClaraProject | null | undefined,
+  thread: Pick<ClaraThread, 'harnessID'>,
+  missingDirectory: string | null | undefined
+): ClaraProjectLocation | undefined {
+  if (!project) return undefined
+  if (!thread.harnessID && new Set(project.locations.map((item) => item.harnessID)).size > 1) {
+    return undefined
+  }
+  const onHarness = thread.harnessID
+    ? project.locations.filter((location) => location.harnessID === thread.harnessID)
+    : project.locations
+  const missing = missingDirectory ?? undefined
+  const candidates = onHarness.filter(
+    (location) =>
+      !samePath(location.directory, missing) &&
+      !samePath(location.canonical ?? location.directory, missing)
+  )
+  if (candidates.length === 0) return undefined
+
+  const preferred = candidates.find((location) => location.id === project.defaultLocationID)
+  if (preferred) return preferred
+
+  const canonical = candidates.find(
+    (location) =>
+      samePath(location.canonical ?? location.directory, project.canonical) ||
+      samePath(location.directory, project.canonical)
+  )
+  if (canonical) return canonical
+
+  return (
+    candidates.find((location) => location.linked && location.online) ??
+    candidates.find((location) => location.linked) ??
+    candidates[0]
+  )
+}
+
+/**
  * The name a thread row can show for its project. It names the Clara Project,
  * never the harness session directory: a worktree thread runs in a folder named
  * after its branch, so showing that folder would hide which project it belongs
