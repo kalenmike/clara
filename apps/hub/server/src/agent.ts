@@ -44,7 +44,7 @@ import {
   type SyncPushAction,
   type WireFrame,
 } from '@clara/shared-types'
-import type { ApiApp } from './api/context.ts'
+import { TRUSTED_API_HEADER, type ApiApp } from './api/context.ts'
 import { responseHeaders, type HttpRequestAction } from './http.ts'
 import { AdapterConnectionBridge } from './harness/adapter-connection.ts'
 import type { PushService } from './push/service.ts'
@@ -1712,6 +1712,7 @@ export class Agent {
 function toRequest(action: HttpRequestAction, signal: AbortSignal): Request {
   const url = new URL(`http://clara.local${action.path}${action.search ?? ''}`)
   const headers = new Headers(action.headers)
+  headers.delete(TRUSTED_API_HEADER)
   headers.set('x-clara-agent', '1')
   const body = action.body ? base64UrlToBytes(action.body) : undefined
   return new Request(url, {

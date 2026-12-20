@@ -7,9 +7,9 @@ a Tauri window, so spaces, projects, threads, chat, approvals, and settings
 behave the same. It is a second build target, not a replacement — the web deploy keeps its
 service worker and ships unchanged. See [install.md](install.md).
 
-The same window carries the hub panel at `/hub` and Clara Lab at `/lab`, both
-over the paired hub's bridge; the app runs neither service and has no adapter
-install sidecar. Adapter installs run through hub-server.
+The same window carries the hub panel at `/hub` and Clara Lab at `/lab`,
+both over the paired hub connection; the app runs neither service and has no
+adapter install sidecar. Adapter installs run through hub-server.
 
 ## User flow
 
@@ -54,11 +54,14 @@ install sidecar. Adapter installs run through hub-server.
 7. `clara://` is registered only for adapter links; the window is focused when
    one arrives, and a link received before the webview is ready is stored.
 8. The app is a client, not a hub host. It never starts the hub service, a panel
-   listener, or a relay. `/hub` uses the same E2EE connection as chat and the typed
-   `/v1/hub-panel` bridge, holding a panel login token but neither the served
-   panel's HttpOnly cookie nor harness credentials. The bundled panel hides its
-   title bar under the app header, hides **Go offline** and shows **Sign out** in
-   its place, and disables the controls that would cut its own connection while keeping the rest; see [panel/index.md](panel/index.md).
+   listener, or a relay. `/hub` uses the same E2EE connection as chat: migrated
+   views call hub `/v1` APIs directly through `@clara/api-client`, sending the
+   stored panel login token as `x-clara-panel-session`, while unmigrated views
+   keep the legacy `/v1/hub-panel` tunnel to `/panel/api/v1/*`. It holds a panel
+   login token but neither the served panel's HttpOnly cookie nor harness
+   credentials. The bundled panel hides its title bar under the app header,
+   hides **Go offline** and shows **Sign out** in its place, and disables the
+   controls that would cut its own connection while keeping the rest; see [panel/index.md](panel/index.md).
 9. The lab is a route, not a sidecar. `/lab` renders `@clara/lab`, calls `/v1/lab`, and uses hub-owned `/v1/lab/service` for status and start/restart decisions; the app runs no lab process and holds no engine token. See [orchestration/lab.md](orchestration/lab.md).
 10. Notifications are native. The shell registers `tauri-plugin-notification`;
     Web Audio keeps the per-state sounds, and a click focuses the window and
@@ -81,9 +84,10 @@ install sidecar. Adapter installs run through hub-server.
   silently degrading outside a secure context.
 - A remote hub with no owner cannot be set up from `/hub`, because it starts no
   transport until the owner exists; create the owner on the hub first.
-- A panel login can expire while chat stays connected; the panel asks for
-  owner credentials again, and a hub whose panel service is off or unavailable
-  shows an explicit unavailable state at `/hub`.
+- A panel login can expire while chat stays connected; the panel asks for owner
+  credentials again. When the panel service is off or unavailable, the served page
+  and `/hub` views that still use `/panel/api/v1/*` show an explicit unavailable
+  state, while migrated views still use the hub API directly.
 - When the hub reports the engine service off, the sidebar **Lab** link is
   hidden and `/lab` says Lab needs the engine. A stopped or unreachable Lab says
   it must be started and offers **Start Lab** only for a local supervised Lab
@@ -132,11 +136,12 @@ install sidecar. Adapter installs run through hub-server.
   asks for the live local `wsUrl` on boot and reconnect. It also invokes
   `local_hostname` via `desktopHostname()`, cached per app session with failures
   uncached, for Running's local match; browsers never read hostnames.
-- `/hub` renders `@clara/panel` and calls `/v1/hub-panel`; the bridge adds no
-  listener. `/lab` renders `@clara/lab` and calls `/v1/lab`, which forwards to
-  the lab service's `/api/*`; hub-owned `/v1/lab/service` status and
-  start/restart routes sit before that tunnel. Both routes are registered only
-  when `CLARA_DESKTOP` is set.
+- `/hub` renders `@clara/panel`; migrated views call hub `/v1/*` directly over E2EE via
+  `@clara/api-client` with the stored panel token as `x-clara-panel-session`, and unmigrated
+  views keep the `/v1/hub-panel` tunnel to `/panel/api/v1/*`; neither adds a listener. `/lab`
+  renders `@clara/lab` and calls `/v1/lab`, which forwards to the lab service's `/api/*`;
+  hub-owned `/v1/lab/service` status and start/restart routes sit before that tunnel. Both
+  routes are registered only when `CLARA_DESKTOP` is set.
 - Adapter installs are hub-server install jobs. The shell's `clara://adapter`
   watcher receives a link and forwards its code to the web client's pairing
   flow.

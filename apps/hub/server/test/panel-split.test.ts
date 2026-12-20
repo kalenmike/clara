@@ -105,22 +105,26 @@ describe('hub panel backend process boundary', () => {
         protocol: PROTOCOL_VERSION,
       })
 
-      const missing = await fetch(`${backend.url}panel/api/v1/status`)
+      const missing = await fetch(`${backend.url}panel/api/v1/threads`)
       expect(missing.status).toBe(401)
       expect(await missing.json()).toMatchObject({ error: { code: 'backend_unauthorized' } })
 
-      const wrong = await fetch(`${backend.url}panel/api/v1/status`, {
+      const wrong = await fetch(`${backend.url}panel/api/v1/threads`, {
         headers: { [PANEL_BACKEND_TOKEN_HEADER]: 'not-the-token' },
       })
       expect(wrong.status).toBe(401)
 
-      const login = await fetch(`${backend.url}panel/api/v1/login`, {
-        headers: { [PANEL_BACKEND_TOKEN_HEADER]: backend.token },
-      })
-      expect(login.status).toBe(200)
-      expect(await login.json()).toMatchObject({ authenticated: false, setupRequired: false })
+      const apiMissing = await fetch(`${backend.url}v1/panel-auth/status`)
+      expect(apiMissing.status).toBe(401)
+      expect(await apiMissing.json()).toMatchObject({ error: { code: 'backend_unauthorized' } })
 
-      const authorized = await fetch(`${backend.url}panel/api/v1/status`, {
+      const forged = await fetch(`${backend.url}v1/panel-auth/status`, {
+        headers: { 'x-clara-agent': '1', 'x-clara-panel-internal': '1' },
+      })
+      expect(forged.status).toBe(401)
+      expect(await forged.json()).toMatchObject({ error: { code: 'backend_unauthorized' } })
+
+      const authorized = await fetch(`${backend.url}panel/api/v1/threads`, {
         headers: { [PANEL_BACKEND_TOKEN_HEADER]: backend.token },
       })
       expect(authorized.status).toBe(401)
@@ -303,7 +307,7 @@ describe('public panel proxy process', () => {
     })
     proxies.push(missingProxy)
 
-    const missing = await fetch(`${missingProxy.url}panel/api/v1/login`)
+    const missing = await fetch(`${missingProxy.url}panel/api/v1/echo`)
     expect(missing.status).toBe(503)
     expect(await missing.json()).toMatchObject({ error: { code: 'panel_unavailable' } })
     expect((await fetch(`${missingProxy.url}health`)).status).toBe(200)
@@ -320,7 +324,7 @@ describe('public panel proxy process', () => {
     await closeServer(backend)
     servers.splice(servers.indexOf(backend), 1)
 
-    const unreachable = await fetch(`${proxy.url}panel/api/v1/login`)
+    const unreachable = await fetch(`${proxy.url}panel/api/v1/echo`)
     expect(unreachable.status).toBe(503)
     expect(await unreachable.json()).toMatchObject({ error: { code: 'panel_unavailable' } })
     expect((await fetch(`${proxy.url}health`)).status).toBe(200)

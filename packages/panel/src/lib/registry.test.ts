@@ -21,7 +21,7 @@ import {
   updateRegistrySource,
   validateRegistrySourceDraft,
 } from './registry.ts'
-import { configurePanelApi, type PanelApiRequest } from './panel-api.ts'
+import { configurePanelHubClient } from './hub-api.ts'
 
 const source: PanelRegistrySource = {
   id: OFFICIAL_REGISTRY_SOURCE_ID,
@@ -58,6 +58,31 @@ function json(value: unknown): Response {
     status: 200,
     headers: { 'content-type': 'application/json' },
   })
+}
+
+type RecordedRequest = {
+  method: string
+  url: string
+  headers: Headers
+  body?: string
+}
+
+function recordingFetch(handler: (request: Request) => Response | Promise<Response>): {
+  fetch: typeof globalThis.fetch
+  requests: RecordedRequest[]
+} {
+  const requests: RecordedRequest[] = []
+  const fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const request = new Request(input, init)
+    requests.push({
+      method: request.method,
+      url: request.url,
+      headers: request.headers,
+      ...(typeof init?.body === 'string' ? { body: init.body } : {}),
+    })
+    return handler(request)
+  }
+  return { fetch: fetch as typeof globalThis.fetch, requests }
 }
 
 describe('registry source validation', () => {
@@ -133,23 +158,21 @@ describe('registry source validation', () => {
 })
 
 describe('registry source requests', () => {
-  afterEach(() => configurePanelApi(null))
+  afterEach(() => configurePanelHubClient(null))
 
   it('reads sources and asks for a fresh check when requested', async () => {
-    const requests: PanelApiRequest[] = []
-    configurePanelApi(async (request) => {
-      requests.push(request)
-      return json(sources)
-    })
+    const recorded = recordingFetch(() => json(sources))
+    configurePanelHubClient({ baseUrl: 'http://panel.test', fetch: recorded.fetch })
 
     await fetchRegistrySources()
     await fetchRegistrySources({ refresh: true })
 
-    expect(requests.map((request) => request.path)).toEqual([
-      '/panel/api/v1/registries',
-      '/panel/api/v1/registries?refresh=true',
+    expect(recorded.requests.map((request) => request.url)).toEqual([
+      'http://panel.test/v1/registry-sources',
+      'http://panel.test/v1/registry-sources?refresh=true',
     ])
-    expect(requests[0]?.method).toBe('GET')
+    expect(recorded.requests[0]?.method).toBe('GET')
+    expect(recorded.requests[0]?.headers.get('x-clara-panel')).toBeNull()
   })
 
   it('reads the store catalog and asks for a fresh check when requested', async () => {
@@ -159,29 +182,25 @@ describe('registry source requests', () => {
       packages: [],
       sources: [],
     }
-    const requests: PanelApiRequest[] = []
-    configurePanelApi(async (request) => {
-      requests.push(request)
-      return json(catalog)
-    })
+    const recorded = recordingFetch(() => json(catalog))
+    configurePanelHubClient({ baseUrl: 'http://panel.test', fetch: recorded.fetch })
 
     expect(await fetchRegistryCatalog()).toEqual(catalog)
     expect(await fetchRegistryCatalog({ refresh: true })).toEqual(catalog)
 
-    expect(requests.map((request) => request.path)).toEqual([
-      '/panel/api/v1/store',
-      '/panel/api/v1/store?refresh=true',
+    expect(recorded.requests.map((request) => request.url)).toEqual([
+      'http://panel.test/v1/registry/catalog',
+      'http://panel.test/v1/registry/catalog?refresh=true',
     ])
-    expect(requests[0]?.method).toBe('GET')
+    expect(recorded.requests[0]?.method).toBe('GET')
   })
 
   it('adds, checks, updates, and removes a source', async () => {
-    const requests: PanelApiRequest[] = []
-    configurePanelApi(async (request) => {
-      requests.push(request)
-      if (request.path.endsWith('/check')) return json({ source: { ...source, id: 'dev' } })
+    const recorded = recordingFetch((request) => {
+      if (request.url.endsWith('/check')) return json({ source: { ...source, id: 'dev' } })
       return json(sources)
     })
+    configurePanelHubClient({ baseUrl: 'http://panel.test', fetch: recorded.fetch })
 
     await addRegistrySource({
       id: 'dev',
@@ -194,18 +213,23 @@ describe('registry source requests', () => {
     await updateRegistrySource('dev', { priority: 2000, trusted: false, enabled: false })
     await deleteRegistrySource('dev')
 
-    expect(requests.map((request) => `${request.method} ${request.path}`)).toEqual([
-      'POST /panel/api/v1/registries',
-      'POST /panel/api/v1/registries/dev/check',
-      'PATCH /panel/api/v1/registries/dev',
-      'DELETE /panel/api/v1/registries/dev',
+    expect(
+      recorded.requests.map((request) => `${request.method} ${new URL(request.url).pathname}`)
+    ).toEqual([
+      'POST /v1/registry-sources',
+      'POST /v1/registry-sources/dev/check',
+      'PATCH /v1/registry-sources/dev',
+      'DELETE /v1/registry-sources/dev',
     ])
-    expect(JSON.parse(requests[0]?.body ?? '{}')).toMatchObject({ id: 'dev', priority: 1000 })
-    expect(JSON.parse(requests[2]?.body ?? '{}')).toEqual({
+    expect(JSON.parse(recorded.requests[0]?.body ?? '{}')).toMatchObject({
+      id: 'dev',
+      priority: 1000,
+    })
+    expect(JSON.parse(recorded.requests[2]?.body ?? '{}')).toEqual({
       priority: 2000,
       trusted: false,
       enabled: false,
     })
-    expect(requests[1]?.headers['x-clara-panel']).toBe('1')
+    expect(recorded.requests[1]?.headers.get('x-clara-panel')).toBe('1')
   })
 })

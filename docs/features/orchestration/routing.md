@@ -107,8 +107,8 @@ clara services engine routing clear --scope workspace
 ```
 
 The CLI sends these commands to the hub `/v1/routing` API; the hub talks to the
-engine with its own token. The panel compatibility route
-`/panel/api/v1/routing` delegates to the same hub routing service.
+engine with its own token. The panel's Engine routing card calls the same hub
+routing routes directly.
 
 The effective values and their winning layer are in each compiled node's
 `routingSource` and in the pinned run snapshot. See [packages.md](packages.md)

@@ -1050,7 +1050,8 @@ export type PanelSnapshot = {
   apiVersion: number
   generatedAt: string
   agent: PanelAgentInfo
-  auth: PanelAuthInfo
+  /** Present on legacy snapshots; the hub status routes keep panel auth separate. */
+  auth?: PanelAuthInfo
   config: PanelConfigInfo
   harness: PanelHarnessState
   harnesses: PanelHarness[]

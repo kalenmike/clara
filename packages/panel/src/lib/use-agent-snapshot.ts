@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ClaraHubLogs, ClaraHubStatus } from '@clara/api-contract'
 import { PANEL_API_VERSION, type PanelSnapshot } from '@clara/shared-types'
-import { getPanel, PanelApiError, panelErrorMessage } from './panel-api.ts'
+import { getPanelHubClient } from './hub-api.ts'
+import { isPanelUnauthorized, panelErrorMessage } from './panel-api.ts'
 
 const POLL_MS = 5_000
 
@@ -16,6 +18,15 @@ export type SnapshotState = {
 export type UseAgentSnapshotOptions = {
   enabled: boolean
   onUnauthorized: () => void
+}
+
+/** Combine the typed hub status and logs endpoints into the panel view model. */
+export function combineHubSnapshot(status: ClaraHubStatus, logs: ClaraHubLogs): PanelSnapshot {
+  return {
+    ...status,
+    harnessPairings: status.harnessPairings ?? [],
+    events: logs.events,
+  }
 }
 
 export function useAgentSnapshot({
@@ -39,16 +50,17 @@ export function useAgentSnapshot({
     }))
 
     try {
-      // The panel API transport keeps the tunnel route's token and abort the
-      // same as the served panel's cookie.
-      const data = await getPanel<PanelSnapshot>('/panel/api/v1/status', {
-        signal: controller.signal,
-      })
-      if (data.apiVersion !== PANEL_API_VERSION) {
-        throw new Error(`The panel UI and hub API versions do not match (${data.apiVersion}).`)
+      const client = getPanelHubClient()
+      const [status, logs] = await Promise.all([
+        client.hub.status({ signal: controller.signal }),
+        client.hub.logs({ signal: controller.signal }),
+      ])
+      if (status.apiVersion !== PANEL_API_VERSION) {
+        throw new Error(`The panel UI and hub API versions do not match (${status.apiVersion}).`)
       }
       if (!mounted.current || controller.signal.aborted) return
 
+      const data = combineHubSnapshot(status, logs)
       const receivedAt = Date.now()
       setState({
         data,
@@ -59,7 +71,7 @@ export function useAgentSnapshot({
       })
     } catch (cause) {
       if (controller.signal.aborted || !mounted.current) return
-      if (cause instanceof PanelApiError && cause.status === 401) {
+      if (isPanelUnauthorized(cause)) {
         onUnauthorized()
         return
       }

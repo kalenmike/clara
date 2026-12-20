@@ -64,6 +64,7 @@ import type {
   AdapterManifestResult,
   ApiApp,
   ApiDependencies,
+  HubStatusSource,
   LabEndpoint,
   LocalServiceControl,
   PanelEndpoint,
@@ -98,7 +99,8 @@ import type { InstallService } from '../panel/install-service.ts'
 import type { RegistryService } from '../registry/registry-service.ts'
 import type { SshLinkService } from '../ssh/service.ts'
 import { createPairingPayload, pairingLinkBase, relayWsUrl } from '../pairing.ts'
-import { panelConfigInfo } from '../panel/runtime.ts'
+import { panelConfigInfo } from '../hub/status.ts'
+import type { PanelAuth } from '../panel/auth.ts'
 import { PushMonitor } from '../push/monitor.ts'
 import type { PushService } from '../push/service.ts'
 import {
@@ -160,6 +162,12 @@ export type ControllerOptions = {
   labService?: () => LocalServiceControl | undefined
   /** Hub-owned SSH reverse-forward host links. */
   sshLinks?: SshLinkService
+  /** Shared panel owner/session store for the hub panel auth API. */
+  panelAuth?: () => PanelAuth | undefined
+  /** Resolved lazily; the hub-owned status service is built after the controller. */
+  hubStatus?: () => HubStatusSource | undefined
+  /** Starts the hub transports after the first owner account is created. */
+  onPanelSetupComplete?: () => Promise<void> | void
   /** A panel edit replaced the target, so a managed deployment is now stale. */
   onRelayTargetChanged?: () => void
   /** The local listener started, stopped, or bound a different port. */
@@ -299,6 +307,11 @@ export class RuntimeController {
         : {}),
       ...(options.panel ? { panel: options.panel } : {}),
       ...(options.lab ? { lab: options.lab } : {}),
+      ...(options.panelAuth ? { panelAuth: options.panelAuth } : {}),
+      ...(options.hubStatus ? { hubStatus: options.hubStatus } : {}),
+      ...(options.onPanelSetupComplete
+        ? { onPanelSetupComplete: options.onPanelSetupComplete }
+        : {}),
       labService: serviceControl,
       events: () => this.harnessEvents,
       running: () => this.runningActivity,
@@ -470,6 +483,11 @@ export class RuntimeController {
     })
     this.relayClient = client
     return { agent, client }
+  }
+
+  /** The Hono API app, served by loopback HTTP and the private panel host. */
+  get apiApp(): ApiApp {
+    return this.api
   }
 
   get agent(): Agent {

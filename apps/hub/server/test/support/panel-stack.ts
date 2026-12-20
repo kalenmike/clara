@@ -15,6 +15,7 @@ export type PanelStackOptions = {
     host?: string
     allowRemote?: boolean
     assetsDir?: string
+    secureCookie?: boolean
     version?: string
   }
 }
@@ -47,6 +48,9 @@ export async function startPanelStack(options: PanelStackOptions): Promise<Panel
       ...(proxyOptions.host ? { host: proxyOptions.host } : {}),
       ...(proxyOptions.allowRemote !== undefined ? { allowRemote: proxyOptions.allowRemote } : {}),
       ...(proxyOptions.assetsDir ? { assetsDir: proxyOptions.assetsDir } : {}),
+      ...(proxyOptions.secureCookie !== undefined
+        ? { secureCookie: proxyOptions.secureCookie }
+        : {}),
       ...(proxyOptions.version ? { version: proxyOptions.version } : {}),
       backendHandoffFile,
       registrationFile,

@@ -132,7 +132,7 @@ Network carries no registry or adapter-setup card.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Local transport appears in `GET /panel/api/v1/status`; direct access is saved
+- Local transport appears in hub `GET /v1/status`; direct access is saved
   with `POST /panel/api/v1/config` using `localAccess` and `localBindHost`.
 - Relay target: `POST /panel/api/v1/relay` takes `url` and `agentToken`; omit the token to
   keep it, and `room` is rejected. `POST /panel/api/v1/relay/room` regenerates;

@@ -8,9 +8,9 @@ sidebar_position: 1
 
 ## Summary
 
-The hub panel is the authenticated control surface served by its own optional panel service process. Hub-server owns state and control and exposes a private, token-authenticated loopback panel backend; the panel process serves the public assets and API proxy. It uses the Clara Lab workbench layout when served directly; inside Clara Web and Desktop, the app header takes the title bar's place. It shows live state, transports, clients, adapters, registry packages, threads, push, configuration, storage, and traffic without exposing secrets. Every paired harness is a peer; a request naming neither a thread nor a Project must name its harness.
+The hub panel is the authenticated control surface served by its own optional panel service process. Hub-server owns state and control and exposes a private, token-authenticated loopback API host; the public panel process is a thin authenticated gateway that serves static assets and forwards `/v1` requests after checking its cookie session. It uses the Clara Lab workbench layout when served directly; inside Clara Web and Desktop, the app header takes the title bar's place. It shows live state, transports, clients, adapters, registry packages, threads, push, configuration, storage, and traffic without exposing secrets. Every paired harness is a peer; a request naming neither a thread nor a Project must name its harness.
 
-It is also the setup surface for the owner account, browser pairing, adapters, and registry sources, serving only a local setup screen until the owner exists. The UI is `@clara/panel`, so `/hub` mounts the same views over the paired E2EE connection and `/v1/hub-panel` bridge; the served page stays first-run and emergency. When the panel service is off or unavailable, the served page and the web and desktop `/hub` views show an explicit unavailable state.
+It is also the setup surface for the owner account, browser pairing, adapters, and registry sources, serving only a local setup screen until the owner exists. The UI is `@clara/panel`, so `/hub` mounts the same views over the paired E2EE connection; migrated views call hub `/v1` APIs directly with the stored panel token as `x-clara-panel-session`, while remaining unmigrated views use the `/v1/hub-panel` tunnel. The served page stays first-run and emergency. When the panel service is off or unavailable, the served page and views that still depend on the panel service show an explicit unavailable state.
 
 ## User flow
 
@@ -56,15 +56,17 @@ It is also the setup surface for the owner account, browser pairing, adapters, a
 
 ## Core business rules
 
-1. **Authenticated, optional, and loopback by default.** The panel is a separate service process with its own PID, public listener `127.0.0.1:8790`, and panel backend at `127.0.0.1:8792` (`CLARA_PANEL_BACKEND_PORT`); every API request except health, login, setup, and assets needs a panel login. `CLARA_PANEL_BIND_HOST` and `CLARA_PANEL_ALLOW_REMOTE` are exposure controls, but the `Host`/`Origin` guard still expects loopback: remote access uses an SSH tunnel, never the relay or Pages. When the panel is off, its API returns `panel_unavailable` and clients say the panel is turned off or unavailable.
-2. **First run blocks the hub.** With no owner account, panel API routes except
-   health, assets, login, and setup return `503 setup_required`; transports and
-   pairing stay stopped. The password is scrypt-hashed; only host-side
+1. **Authenticated, optional, and loopback by default.** The panel is a separate service process with its own PID, public listener `127.0.0.1:8790`, and private loopback hub API host at `127.0.0.1:8792` (`CLARA_PANEL_BACKEND_PORT`); the public process is an authenticated gateway, and every API request except health, the panel-auth setup flow, and assets needs a valid `clara_panel_login` cookie session. `CLARA_PANEL_BIND_HOST` and `CLARA_PANEL_ALLOW_REMOTE` are exposure controls, but the `Host`/`Origin` guard still expects loopback: remote access uses an SSH tunnel, never the relay or Pages. When the panel is off, its API returns `panel_unavailable` and clients say the panel is turned off or unavailable.
+2. **First run blocks the hub.** With no owner account, only `/health` and
+   panel-auth status, login, and setup are allowed; other hub API calls and the
+   served gateway's `/v1` requests return `503 setup_required`, and transports
+   and pairing stay stopped. The password is scrypt-hashed; only host-side
    `clara-server admin reset` can recover it, with a one-time token that revokes
    panel logins. Panel login token hashes last 30 minutes idle and 12 hours absolute, or
    30 days and 90 days when remembered.
-3. **Secrets stay out of the snapshot.** The snapshot is an allowlist. Device
-   keys, one-time codes, adapter credentials, the relay token, push endpoints,
+3. **Secrets stay out of the snapshot.** The status snapshot is an allowlist and
+   omits panel auth and log events; log events are redacted. Device keys,
+   one-time codes, adapter credentials, the relay token, push endpoints,
    sync values, and file contents are never returned; a pairing code appears only
    in the response that creates it. Those secrets are encrypted at rest with a
    key outside SQLite. Peek masks the rendered panel only, never the JSON.
@@ -78,7 +80,8 @@ It is also the setup surface for the owner account, browser pairing, adapters, a
    path or online relay, one paired harness, and one non-revoked device; path,
    dismissal, completion, and guide-seen live in `localStorage`. `/hub` hides the
    title bar and **Go offline** (showing **Sign out**) and blocks its carrying
-   transport switch and relay target edits; the bridge adds no port or proxy.
+   transport switch and relay target edits; migrated views call hub APIs over the
+   paired E2EE connection and unmigrated views use the tunnel, adding no port or proxy.
 
 ## Read when
 
@@ -93,9 +96,10 @@ It is also the setup surface for the owner account, browser pairing, adapters, a
 
 ## Edge cases
 
-- **No owner account** — only setup is served, the API returns
-  `503 setup_required`, and transports and pairing stay stopped. The hub exits if
-  the panel is disabled and no environment owner is configured.
+- **No owner account** — only setup is served, the hub API and served gateway
+  return `503 setup_required` for non-setup calls, and transports and pairing
+  stay stopped. The hub exits if the panel is disabled and no environment owner
+  is configured.
 - **Remote setup** — the `Host`/`Origin` guard rejects it. Use an SSH tunnel,
   configure `CLARA_ADMIN_PASSWORD` before startup, or use a setup token.
 - **Lost superadmin password** — the reset token link appears on sign-in until
@@ -120,23 +124,23 @@ It is also the setup surface for the owner account, browser pairing, adapters, a
 <details>
 <summary>Routes, data, and references</summary>
 
-- Public panel listener `127.0.0.1:8790` (`CLARA_PANEL_PORT`,
-  `CLARA_PANEL_BIND_HOST`, `CLARA_PANEL_ALLOW_REMOTE=1`); the hub-server private
-  backend listens on `127.0.0.1:8792` (`CLARA_PANEL_BACKEND_PORT`).
-- Page `GET /`; health `GET /health` (no secrets, including `setupRequired` and
-  `setupTokenRequired`); snapshot `GET /panel/api/v1/status` (API version `13`);
-  login `GET|POST|DELETE /panel/api/v1/login`; setup
-  `POST /panel/api/v1/setup` with `username`, `password`, and an optional token.
-- Mutations `POST` features, agent stop, orchestration, monitoring, sync,
-  config, relay, relay room, and password; sources use `GET|POST`
-  `/panel/api/v1/registries` and `GET|PATCH|DELETE .../:id`, plus
-  `POST .../:id/check`, while `GET /panel/api/v1/store?refresh=true` reads the
-  catalog. Device, harness, transport, and storage routes are in
-  [access.md](access.md) and [network.md](network.md). Mutations send
-  `x-clara-panel: 1`; bodies cap at 8 KB, reject unknown fields, and send no CORS.
-- Bundled panel `/hub` renders `packages/panel`; `/v1/hub-panel` forwards typed
-  panel API requests without adding a listener. The panel process serves the
-  built panel assets; hub-server registers only its private backend handoff.
+- Public panel listener `127.0.0.1:8790` (`CLARA_PANEL_PORT`, `CLARA_PANEL_BIND_HOST`,
+  `CLARA_PANEL_ALLOW_REMOTE=1`) is a thin authenticated gateway; the private loopback hub
+  API host (and legacy panel handlers) listens on `127.0.0.1:8792` (`CLARA_PANEL_BACKEND_PORT`).
+- Hub panel auth lives at `GET /v1/panel-auth/status`, `POST, DELETE /v1/panel-auth/login`,
+  `POST /v1/panel-auth/setup`, and `POST /v1/panel-auth/password`; sessions travel as
+  `x-clara-panel-session`, and login/setup/password return `{ user, token, maxAgeSeconds, remember }`.
+  The gateway checks/sets/clears the `clara_panel_login` HttpOnly cookie, translates it to the hub session, forwards to the private host, and strips raw tokens/max age.
+- Status/logs are `GET /v1/status` and `GET /v1/logs`; routing uses `GET|PUT /v1/routing` and
+  `GET /v1/routing/catalog?adapterId=...`; Store uses `/v1/registry-sources` and
+  `/v1/registry/catalog?refresh=true`. Removed legacy routes: `/panel/api/v1/routing*`,
+  `/registries*`, `/store`, `/status`, `/login`, `/setup`, and `/account/password`.
+- Remaining panel mutations (features, agent stop, orchestration, monitoring, sync, config,
+  relay, relay room, cases, history) and device, harness, install, transport, and storage routes
+  stay under `/panel/api/v1/*`; see [access.md](access.md) and [network.md](network.md). Mutations send `x-clara-panel: 1`; bodies cap at 8 KB, reject unknown fields, and send no CORS.
+- Bundled panel `/hub` renders `packages/panel`; migrated views call hub `/v1/*` over E2EE via
+  `@clara/api-client` with the stored panel token as `x-clara-panel-session`, while
+  `/v1/hub-panel` tunnels only unmigrated views. The panel process serves the assets; hub-server registers the private host handoff.
 - Old links still work: `#notifications` and `#activity` open **Logs**, `#traffic` opens **Network**, and `#harness` opens **Hosts**.
 - Related: [controls.md](controls.md), [access.md](access.md), [store.md](store.md), [network.md](network.md), [hub-service.md](../hub-service.md), [capabilities.md](../capabilities.md), [overview.md](../../architecture/overview.md), [relay.md](../../architecture/relay.md)
 

@@ -18,7 +18,10 @@ export type PanelLoginStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeIte
  * A login, setup, or password response; only a tunneled panel includes a token.
  */
 export type PanelLoginResponse = {
+  /** The legacy tunneled response property. */
   loginToken?: string
+  /** The typed hub API contract's login result property. */
+  token?: string
   /** The server kept this login across restarts; store it for the device. */
   remember?: boolean
 }
@@ -72,7 +75,7 @@ export function rememberLoginToken(
   response: PanelLoginResponse,
   target: PanelLoginTarget = {}
 ): string | null {
-  const token = response.loginToken
+  const token = response.loginToken ?? response.token
   if (typeof token !== 'string' || !token.trim()) return null
   setPanelLoginToken(token, { ...target, remember: response.remember === true })
   return token

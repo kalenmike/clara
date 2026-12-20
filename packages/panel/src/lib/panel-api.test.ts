@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ClaraApiError } from '@clara/api-client'
 import {
   configurePanelApi,
   fetchPanelApi,
   getPanel,
+  isPanelUnauthorized,
   isPanelUnavailable,
   PANEL_UNAVAILABLE_MESSAGE,
   PanelApiError,
@@ -105,5 +107,19 @@ describe('panel api requests', () => {
 
     expect(isPanelUnavailable(error)).toBe(false)
     expect(panelErrorMessage(error)).toBe('Create the owner')
+  })
+
+  it('recognizes hub API client errors for unavailable and unauthorized states', () => {
+    const unavailable = new ClaraApiError(503, 'panel_unavailable', 'The hub panel is not running')
+    const unauthorized = new ClaraApiError(401, 'unauthorized', 'Sign in')
+    const legacyUnauthorized = new PanelApiError({ status: 401, message: 'Sign in' })
+
+    expect(isPanelUnavailable(unavailable)).toBe(true)
+    expect(panelErrorMessage(unavailable)).toBe(PANEL_UNAVAILABLE_MESSAGE)
+    expect(isPanelUnauthorized(unauthorized)).toBe(true)
+    expect(isPanelUnauthorized(legacyUnauthorized)).toBe(true)
+    expect(isPanelUnauthorized(new ClaraApiError(503, 'setup_required', 'Create the owner'))).toBe(
+      false
+    )
   })
 })

@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router'
 import {
   PanelApp,
+  PANEL_HUB_BASE_URL,
   PanelCapabilitiesProvider,
   PanelRuntimeProvider,
   configurePanelApi,
+  configurePanelHubClient,
   createTunnelPanelTransport,
   getPanelLoginToken,
 } from '@clara/panel'
@@ -43,17 +45,23 @@ export function HubPanelPage() {
 
   useEffect(() => {
     if (!control) return
+    configurePanelHubClient({
+      baseUrl: PANEL_HUB_BASE_URL,
+      fetch: control.fetch,
+      getToken: getPanelLoginToken,
+    })
     configurePanelApi(
       createTunnelPanelTransport({
-        // The panel API describes requests as paths; the tunnel fetch takes a URL
-        // on the same origin the Clara API client already uses.
-        fetch: (path, init) => control.fetch(new URL(path, 'http://clara.api').toString(), init),
+        // Unmigrated panel API paths keep riding the `/v1/hub-panel` bridge; the
+        // tunnel fetch takes a URL on the same origin the Clara API client uses.
+        fetch: (path, init) => control.fetch(new URL(path, PANEL_HUB_BASE_URL).toString(), init),
         getToken: getPanelLoginToken,
       })
     )
     setConfigured(control)
     return () => {
       configurePanelApi(null)
+      configurePanelHubClient(null)
     }
   }, [control])
 

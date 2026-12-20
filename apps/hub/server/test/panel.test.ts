@@ -26,10 +26,6 @@ import {
   type PanelInstallTargets,
   type PanelMutationResponse,
   type PanelRelayUpdate,
-  type PanelRoutingCatalog,
-  type PanelRoutingControl,
-  type PanelRoutingScope,
-  type PanelRoutingUpdate,
   type PanelThreadsQuery,
   type PanelThreadsResponse,
   type PanelSnapshot,
@@ -38,13 +34,11 @@ import {
   PanelControlError,
   type PanelCaseControl,
   type PanelControlService,
-  type PanelRoutingControl as PanelRoutingControlService,
 } from '../src/panel/controls.ts'
 import type { InstallService } from '../src/panel/install-service.ts'
 import { PanelAuth } from '../src/panel/auth.ts'
 import { hashPassword } from '../src/panel/password.ts'
 import type { PanelDataSource } from '../src/panel/runtime.ts'
-import type { RegistryService } from '../src/registry/registry-service.ts'
 import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/database.ts'
 import { PanelUserStore } from '../src/store/panel-users.ts'
 import { startPanelStack, type PanelStack } from './support/panel-stack.ts'
@@ -519,91 +513,6 @@ function fakeCases(initial: Partial<PanelCasesControl> = {}): FakeCases {
   }
 }
 
-type FakeRouting = PanelRoutingControlService & {
-  state: PanelRoutingControl
-  updates: PanelRoutingUpdate[]
-  catalogs: string[]
-}
-
-function fakeRouting(initial: Partial<PanelRoutingControl> = {}): FakeRouting {
-  const state: PanelRoutingControl = {
-    workspace: '/tmp/workspace',
-    scopes: [
-      {
-        scopeType: 'workspace',
-        scopeId: '/tmp/workspace',
-        adapter: '',
-        provider: '',
-        model: '',
-        updatedAt: new Date(0).toISOString(),
-      },
-      {
-        scopeType: 'step',
-        scopeId: 'plan',
-        adapter: 'opencode',
-        provider: 'openai',
-        model: 'gpt-5',
-        updatedAt: new Date(0).toISOString(),
-      },
-    ],
-    ...initial,
-  }
-  const updates: PanelRoutingUpdate[] = []
-  const catalogs: string[] = []
-  const catalog: PanelRoutingCatalog = {
-    kind: 'opencode',
-    providers: [
-      {
-        id: 'opencode',
-        name: 'OpenCode',
-        models: [{ id: 'gpt-5', name: 'GPT-5', providerID: 'opencode', enabled: true }],
-      },
-    ],
-  }
-
-  const write = (update: PanelRoutingUpdate) => {
-    updates.push(update)
-    state.scopes = applyRoutingUpdate(state.scopes, update)
-    return state
-  }
-
-  return {
-    state,
-    updates,
-    catalogs,
-    read: async () => state,
-    update: async (update) => write(update),
-    clear: async (scopeType, scopeId) => write({ scopeType, ...(scopeId ? { scopeId } : {}) }),
-    catalog: async (kind) => {
-      catalogs.push(kind)
-      return { ...catalog, kind }
-    },
-  }
-}
-
-function applyRoutingUpdate(
-  scopes: PanelRoutingScope[],
-  update: PanelRoutingUpdate
-): PanelRoutingScope[] {
-  const scopeId = update.scopeType === 'workspace' ? '/tmp/workspace' : (update.scopeId ?? '')
-  const withSelection = Boolean(update.adapter || update.provider || update.model)
-  const next = scopes.filter(
-    (scope) => !(scope.scopeType === update.scopeType && scope.scopeId === scopeId)
-  )
-  if (!withSelection) return next
-  return [
-    ...next,
-    {
-      scopeType: update.scopeType,
-      scopeId,
-      adapter: update.adapter ?? '',
-      provider: update.provider ?? '',
-      model: update.model ?? '',
-      updatedAt: new Date(0).toISOString(),
-    },
-  ]
-}
-
 type FakeInstall = InstallService & {
   installTargets: PanelInstallTargets
   started: AdapterInstallJobInput[]
@@ -708,9 +617,7 @@ async function start(
   controls?: PanelControlService,
   sourceOverride?: PanelDataSource,
   install?: InstallService,
-  registry?: RegistryService,
-  cases?: PanelCaseControl,
-  routing?: PanelRoutingControlService
+  cases?: PanelCaseControl
 ): Promise<PanelStack> {
   const dir = tempDir()
   const db = openDatabase(join(dir, 'clara.db'))
@@ -724,9 +631,7 @@ async function start(
       source: sourceOverride ?? source(),
       controls,
       install,
-      ...(registry ? { registry } : {}),
       ...(cases ? { cases } : {}),
-      ...(routing ? { routing } : {}),
       auth,
     },
     proxy: assetsDir ? { assetsDir } : {},
@@ -734,23 +639,6 @@ async function start(
   servers.push(server)
   databases.push(db)
   cookies.set(server, `clara_panel_login=${login.token}`)
-  return server
-}
-
-async function startSetup(onSetupComplete?: () => void): Promise<PanelStack> {
-  const dir = tempDir()
-  const db = openDatabase(join(dir, 'clara.db'))
-  const auth = new PanelAuth({ users: new PanelUserStore(db), configDir: dir })
-  const server = await startPanelStack({
-    dir,
-    backend: {
-      source: source(),
-      auth,
-      onSetupComplete,
-    },
-  })
-  servers.push(server)
-  databases.push(db)
   return server
 }
 
@@ -786,24 +674,6 @@ function post(
   })
 }
 
-function put(
-  server: PanelStack,
-  path: string,
-  body: unknown,
-  headers: Record<string, string> = {}
-): Promise<Response> {
-  return fetch(`${server.url}panel/api/v1/${path}`, {
-    method: 'PUT',
-    headers: {
-      'content-type': 'application/json',
-      'x-clara-panel': '1',
-      ...headers,
-      ...(cookies.get(server) ? { cookie: cookies.get(server) as string } : {}),
-    },
-    body: JSON.stringify(body),
-  })
-}
-
 afterEach(async () => {
   for (const server of servers.splice(0)) await server.close()
   for (const db of databases.splice(0)) closeDatabase(db)
@@ -811,7 +681,7 @@ afterEach(async () => {
 })
 
 describe('panel server', () => {
-  it('keeps health open and requires a login for the status API', async () => {
+  it('keeps health open and removed compatibility routes return 404', async () => {
     const server = await start()
 
     const health = await fetch(`${server.url}health`)
@@ -832,87 +702,29 @@ describe('panel server', () => {
       bindHost: '127.0.0.1',
     })
 
-    const anonymous = await fetch(`${server.url}panel/api/v1/status`)
-    expect(anonymous.status).toBe(401)
-
-    const loginStatus = await fetch(`${server.url}panel/api/v1/login`)
-    expect(loginStatus.status).toBe(200)
-    expect(await loginStatus.json()).toMatchObject({ authenticated: false, setupRequired: false })
-
-    const login = await fetch(`${server.url}panel/api/v1/login`, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-clara-panel': '1',
-      },
-      body: JSON.stringify({ username: 'admin', password: 'test-password' }),
-    })
-    expect(login.status).toBe(200)
-    expect(login.headers.get('set-cookie')).toContain('clara_panel_login=')
-  })
-
-  it('sets a long-lived cookie only for a remembered sign-in', async () => {
-    const server = await start()
-    const login = (remember?: boolean) =>
-      fetch(`${server.url}panel/api/v1/login`, {
+    for (const path of [
+      'panel/api/v1/status',
+      'panel/api/v1/login',
+      'panel/api/v1/routing',
+      'panel/api/v1/routing/catalog',
+      'panel/api/v1/registries',
+      'panel/api/v1/store',
+    ]) {
+      const response = await get(server, path)
+      expect(response.status, path).toBe(404)
+    }
+    for (const path of ['panel/api/v1/setup', 'panel/api/v1/account/password']) {
+      const response = await fetch(`${server.url}${path}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-clara-panel': '1' },
-        body: JSON.stringify({ username: 'admin', password: 'test-password', remember }),
+        headers: {
+          'content-type': 'application/json',
+          'x-clara-panel': '1',
+          cookie: cookies.get(server) ?? '',
+        },
+        body: '{}',
       })
-
-    const remembered = await login(true)
-    expect(remembered.status).toBe(200)
-    expect(remembered.headers.get('set-cookie')).toContain('Max-Age=7776000')
-
-    const tab = await login(false)
-    expect(tab.status).toBe(200)
-    expect(tab.headers.get('set-cookie')).toContain('Max-Age=43200')
-  })
-
-  it('rejects a non-boolean remember flag', async () => {
-    const server = await start()
-    const response = await fetch(`${server.url}panel/api/v1/login`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-clara-panel': '1' },
-      body: JSON.stringify({ username: 'admin', password: 'test-password', remember: 'yes' }),
-    })
-    expect(response.status).toBe(400)
-  })
-
-  it('creates the owner without a token and starts the hub', async () => {
-    let started = 0
-    const server = await startSetup(() => {
-      started += 1
-    })
-
-    const health = await fetch(`${server.backendUrl}health`)
-    expect(await health.json()).toMatchObject({ setupRequired: true, setupTokenRequired: false })
-
-    const blocked = await fetch(`${server.url}panel/api/v1/status`)
-    expect(blocked.status).toBe(503)
-    expect(await blocked.json()).toMatchObject({
-      error: { code: 'setup_required' },
-    })
-
-    const loginStatus = await fetch(`${server.url}panel/api/v1/login`)
-    expect(await loginStatus.json()).toMatchObject({
-      authenticated: false,
-      setupRequired: true,
-      setupTokenRequired: false,
-    })
-
-    const created = await post(server, 'setup', {
-      username: 'owner',
-      password: 'a-long-password',
-    })
-    expect(created.status).toBe(200)
-    expect(created.headers.get('set-cookie')).toContain('clara_panel_login=')
-    expect(started).toBe(1)
-
-    expect(await (await fetch(`${server.url}panel/api/v1/login`)).json()).toMatchObject({
-      authenticated: false,
-      setupRequired: false,
-    })
+      expect(response.status, path).toBe(404)
+    }
   })
 
   it('routes harness mutations through the panel control service', async () => {
@@ -1007,170 +819,6 @@ describe('panel server', () => {
     })
     expect(invalid.status).toBe(400)
     expect(controls.adapterOffers).toHaveLength(1)
-  })
-
-  it('lists and mutates registry sources through the panel', async () => {
-    const calls: string[] = []
-    const registrySource = {
-      id: 'official',
-      url: 'https://registry.test/v1',
-      priority: 100,
-      trusted: true,
-      enabled: true,
-      publicKeyConfigured: false,
-      status: 'unsigned' as const,
-      errors: [],
-    }
-    const registry = {
-      sources: async (force = false) => {
-        calls.push(`list:${force}`)
-        return {
-          path: '/tmp/clara/config.json',
-          provider: 'clara' as const,
-          checkedAt: new Date(0).toISOString(),
-          sources: [registrySource],
-        }
-      },
-      checkSource: async (id: string) => {
-        calls.push(`check:${id}`)
-        return { ...registrySource, id, status: 'ok' as const }
-      },
-      addSource: async (input: { id: string }) => {
-        calls.push(`add:${input.id}`)
-        return {
-          path: '/tmp/clara/config.json',
-          provider: 'clara' as const,
-          checkedAt: new Date(0).toISOString(),
-          sources: [registrySource, { ...registrySource, id: input.id }],
-        }
-      },
-      updateSource: async (id: string, input: { priority?: number }) => {
-        calls.push(`update:${id}:${input.priority}`)
-        return {
-          path: '/tmp/clara/config.json',
-          provider: 'clara' as const,
-          checkedAt: new Date(0).toISOString(),
-          sources: [{ ...registrySource, priority: input.priority ?? 100 }],
-        }
-      },
-      deleteSource: async (id: string) => {
-        calls.push(`delete:${id}`)
-        return {
-          path: '/tmp/clara/config.json',
-          provider: 'clara' as const,
-          checkedAt: new Date(0).toISOString(),
-          sources: [],
-        }
-      },
-    } as unknown as RegistryService
-    const server = await start(undefined, fakeControls(), undefined, undefined, registry)
-
-    const listed = await fetchPanel(server, 'panel/api/v1/registries?refresh=true')
-    expect(listed.status).toBe(200)
-    expect(await listed.json()).toMatchObject({
-      path: '/tmp/clara/config.json',
-      sources: [{ id: 'official', status: 'unsigned' }],
-    })
-
-    const added = await post(server, 'registries', {
-      id: 'dev',
-      url: 'http://127.0.0.1:8799/v1',
-      priority: 1_000,
-    })
-    expect(added.status).toBe(200)
-    const addedBody = (await added.json()) as { sources: Array<{ id: string }> }
-    expect(addedBody.sources.map((entry) => entry.id)).toEqual(['official', 'dev'])
-
-    const checked = await post(server, 'registries/dev/check', {})
-    expect(checked.status).toBe(200)
-    expect(await checked.json()).toMatchObject({ source: { id: 'dev', status: 'ok' } })
-
-    const updated = await fetchPanel(server, 'panel/api/v1/registries/dev', {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'x-clara-panel': '1' },
-      body: JSON.stringify({ priority: 50 }),
-    })
-    expect(updated.status).toBe(200)
-
-    const deleted = await fetchPanel(server, 'panel/api/v1/registries/dev', {
-      method: 'DELETE',
-      headers: { 'x-clara-panel': '1' },
-    })
-    expect(deleted.status).toBe(200)
-
-    const forbidden = await fetchPanel(server, 'panel/api/v1/registries/dev', {
-      method: 'DELETE',
-    })
-    expect(forbidden.status).toBe(403)
-
-    expect(calls).toEqual(['list:true', 'add:dev', 'check:dev', 'update:dev:50', 'delete:dev'])
-  })
-
-  it('serves the store catalog and honours force refresh', async () => {
-    const calls: boolean[] = []
-    const catalog = {
-      provider: 'clara' as const,
-      checkedAt: new Date(0).toISOString(),
-      packages: [
-        {
-          registryId: 'official',
-          provider: 'clara',
-          section: 'core' as const,
-          product: 'clara',
-          name: 'Clara',
-          description: 'The Clara core command',
-          latestVersion: '1.0.0',
-          versions: ['1.0.0'],
-          sourceCount: 1,
-          priority: 100,
-          trusted: true,
-          signed: true,
-          stale: false,
-        },
-      ],
-      sources: [],
-    }
-    const registry = {
-      catalog: async (force = false) => {
-        calls.push(force)
-        return catalog
-      },
-    } as unknown as RegistryService
-    const server = await start(undefined, fakeControls(), undefined, undefined, registry)
-
-    const listed = await fetchPanel(server, 'panel/api/v1/store')
-    expect(listed.status).toBe(200)
-    expect(await listed.json()).toMatchObject({
-      provider: 'clara',
-      packages: [{ section: 'core', product: 'clara', latestVersion: '1.0.0' }],
-    })
-
-    const refreshed = await fetchPanel(server, 'panel/api/v1/store?refresh=true')
-    expect(refreshed.status).toBe(200)
-
-    expect(calls).toEqual([false, true])
-  })
-
-  it('rejects an invalid store refresh and non-read methods', async () => {
-    const registry = {
-      catalog: async () => ({
-        provider: 'clara' as const,
-        checkedAt: new Date(0).toISOString(),
-        packages: [],
-        sources: [],
-      }),
-    } as unknown as RegistryService
-    const server = await start(undefined, fakeControls(), undefined, undefined, registry)
-
-    const invalid = await fetchPanel(server, 'panel/api/v1/store?refresh=maybe')
-    expect(invalid.status).toBe(400)
-
-    const rejected = await fetchPanel(server, 'panel/api/v1/store', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-clara-panel': '1' },
-      body: '{}',
-    })
-    expect(rejected.status).toBe(405)
   })
 
   it('passes the chosen registry source to an install offer', async () => {
@@ -1579,17 +1227,6 @@ describe('panel server', () => {
     expect(controls.cancelledDevicePairings).toEqual(['enroll'])
   })
 
-  it('serves the read-only status snapshot', async () => {
-    const server = await start()
-    const response = await get(server, 'panel/api/v1/status')
-    expect(response.status).toBe(200)
-    expect(response.headers.get('cache-control')).toBe('no-store')
-    expect(response.headers.get('access-control-allow-origin')).toBeNull()
-    const body = (await response.json()) as PanelSnapshot
-    expect(body.apiVersion).toBe(PANEL_API_VERSION)
-    expect(body.agent.version).toBe('0.1.0')
-  })
-
   it('reads threads through the panel thread endpoint', async () => {
     const calls: PanelThreadsQuery[] = []
     const response: PanelThreadsResponse = {
@@ -1677,9 +1314,6 @@ describe('panel server', () => {
     const source = new PrototypeSource()
     const server = await start(undefined, undefined, source)
 
-    const status = await get(server, 'panel/api/v1/status')
-    expect(status.status).toBe(200)
-
     const result = await get(server, 'panel/api/v1/threads?running=true')
     expect(result.status).toBe(200)
     expect(await result.json()).toEqual(source.response)
@@ -1693,31 +1327,20 @@ describe('panel server', () => {
     expect(await result.json()).toMatchObject({ error: { code: 'threads_unavailable' } })
   })
 
-  it('allows HEAD and rejects every mutating method', async () => {
-    const server = await start()
-    const head = await get(server, 'panel/api/v1/status', { method: 'HEAD' })
-    expect(head.status).toBe(200)
-    expect(await head.text()).toBe('')
-
-    const post = await get(server, 'panel/api/v1/status', { method: 'POST' })
-    expect(post.status).toBe(405)
-    expect(post.headers.get('allow')).toBe('GET, HEAD')
-  })
-
   it('rejects a forged Host, origin, or cross-site fetch metadata', async () => {
     const server = await start()
 
-    const forgedHost = await rawRequest(server.port, '/panel/api/v1/status', {
+    const forgedHost = await rawRequest(server.port, '/panel/api/v1/threads', {
       host: 'evil.example:8790',
     })
     expect(forgedHost.status).toBe(403)
 
-    const forgedOrigin = await rawRequest(server.port, '/panel/api/v1/status', {
+    const forgedOrigin = await rawRequest(server.port, '/panel/api/v1/threads', {
       origin: 'https://evil.example',
     })
     expect(forgedOrigin.status).toBe(403)
 
-    const crossSite = await rawRequest(server.port, '/panel/api/v1/status', {
+    const crossSite = await rawRequest(server.port, '/panel/api/v1/threads', {
       'sec-fetch-site': 'cross-site',
     })
     expect(crossSite.status).toBe(403)
@@ -2318,7 +1941,7 @@ describe('panel server', () => {
 describe('panel case settings', () => {
   it('reads and updates Case settings through the optional control', async () => {
     const cases = fakeCases({ enabled: true })
-    const server = await start(undefined, undefined, undefined, undefined, undefined, cases)
+    const server = await start(undefined, undefined, undefined, undefined, cases)
 
     const read = await get(server, 'panel/api/v1/cases')
     expect(read.status).toBe(200)
@@ -2362,7 +1985,7 @@ describe('panel case settings', () => {
       provider: 'opencode',
       model: 'gpt-5',
     })
-    const server = await start(undefined, undefined, undefined, undefined, undefined, cases)
+    const server = await start(undefined, undefined, undefined, undefined, cases)
 
     const response = await post(server, 'cases', { target: 'thread' })
     expect(response.status).toBe(200)
@@ -2376,7 +1999,7 @@ describe('panel case settings', () => {
 
   it('rejects a fixed target without an adapter, provider, and model', async () => {
     const cases = fakeCases()
-    const server = await start(undefined, undefined, undefined, undefined, undefined, cases)
+    const server = await start(undefined, undefined, undefined, undefined, cases)
 
     for (const body of [
       { target: 'fixed' },
@@ -2390,7 +2013,7 @@ describe('panel case settings', () => {
 
   it('rejects non-positive thresholds, unknown fields, and an empty edit', async () => {
     const cases = fakeCases()
-    const server = await start(undefined, undefined, undefined, undefined, undefined, cases)
+    const server = await start(undefined, undefined, undefined, undefined, cases)
 
     expect((await post(server, 'cases', { userTurnThreshold: 0 })).status).toBe(400)
     expect((await post(server, 'cases', { userTurnThreshold: -1 })).status).toBe(400)
@@ -2404,7 +2027,7 @@ describe('panel case settings', () => {
 
   it('serves the adapter catalog on demand', async () => {
     const cases = fakeCases()
-    const server = await start(undefined, undefined, undefined, undefined, undefined, cases)
+    const server = await start(undefined, undefined, undefined, undefined, cases)
 
     const response = await get(server, 'panel/api/v1/cases/catalog?adapterId=adapter-1')
     expect(response.status).toBe(200)
@@ -2424,175 +2047,6 @@ describe('panel case settings', () => {
     expect((await get(server, 'panel/api/v1/cases')).status).toBe(503)
     expect((await post(server, 'cases', { enabled: true })).status).toBe(503)
     expect((await get(server, 'panel/api/v1/cases/catalog?adapterId=adapter-1')).status).toBe(503)
-  })
-})
-
-describe('panel routing settings', () => {
-  it('reads the routing scopes and updates the workspace default', async () => {
-    const routing = fakeRouting()
-    const server = await start(
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      routing
-    )
-
-    const read = await get(server, 'panel/api/v1/routing')
-    expect(read.status).toBe(200)
-    expect(await read.json()).toEqual(routing.state)
-
-    const updated = await put(server, 'routing', {
-      workspace: '/tmp/workspace',
-      scopeType: 'workspace',
-      adapter: 'opencode',
-      provider: 'opencode',
-      model: 'gpt-5',
-    })
-    expect(updated.status).toBe(200)
-    expect(await updated.json()).toMatchObject({
-      workspace: '/tmp/workspace',
-      scopes: expect.arrayContaining([
-        expect.objectContaining({
-          scopeType: 'workspace',
-          scopeId: '/tmp/workspace',
-          adapter: 'opencode',
-          provider: 'opencode',
-          model: 'gpt-5',
-        }),
-      ]),
-    })
-    expect(routing.updates.at(-1)).toMatchObject({
-      workspace: '/tmp/workspace',
-      scopeType: 'workspace',
-      adapter: 'opencode',
-      provider: 'opencode',
-      model: 'gpt-5',
-    })
-  })
-
-  it('clears a workspace default and a named scope with empty selections', async () => {
-    const routing = fakeRouting()
-    const server = await start(
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      routing
-    )
-
-    const workspace = await put(server, 'routing', {
-      scopeType: 'workspace',
-      adapter: '',
-      provider: '',
-      model: '',
-    })
-    expect(workspace.status).toBe(200)
-    expect(
-      routing.state.scopes.some(
-        (scope) =>
-          scope.scopeType === 'workspace' && (scope.adapter || scope.provider || scope.model)
-      )
-    ).toBe(false)
-    expect(routing.updates.at(-1)).toMatchObject({
-      scopeType: 'workspace',
-      adapter: '',
-      provider: '',
-      model: '',
-    })
-
-    const step = await put(server, 'routing', { scopeType: 'step', scopeId: 'plan' })
-    expect(step.status).toBe(200)
-    expect(
-      routing.state.scopes.some((scope) => scope.scopeType === 'step' && scope.scopeId === 'plan')
-    ).toBe(false)
-    expect(routing.updates.at(-1)).toEqual({ scopeType: 'step', scopeId: 'plan' })
-  })
-
-  it('rejects an invalid scope type, a missing scope id, unknown fields, and an empty edit', async () => {
-    const routing = fakeRouting()
-    const server = await start(
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      routing
-    )
-
-    for (const body of [
-      {},
-      { scopeType: 'neither' },
-      { scopeType: 'step' },
-      { scopeType: 'workspace', extra: true },
-      { scopeType: 'workspace', adapter: 1 },
-    ]) {
-      expect((await put(server, 'routing', body)).status).toBe(400)
-    }
-    expect(routing.updates).toEqual([])
-  })
-
-  it('serves the harness kind catalog on demand', async () => {
-    const routing = fakeRouting()
-    const server = await start(
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      routing
-    )
-
-    const response = await get(server, 'panel/api/v1/routing/catalog?adapterId=opencode')
-    expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({
-      kind: 'opencode',
-      providers: [{ id: 'opencode', models: [{ id: 'gpt-5' }] }],
-    })
-    expect(routing.catalogs).toEqual(['opencode'])
-
-    expect((await get(server, 'panel/api/v1/routing/catalog')).status).toBe(400)
-    expect((await put(server, 'routing/catalog', {})).status).toBe(405)
-  })
-
-  it('reports routing as unavailable without the optional control', async () => {
-    const server = await start()
-
-    expect((await get(server, 'panel/api/v1/routing')).status).toBe(503)
-    expect((await put(server, 'routing', { scopeType: 'workspace' })).status).toBe(503)
-    expect((await get(server, 'panel/api/v1/routing/catalog?adapterId=opencode')).status).toBe(503)
-  })
-
-  it('maps an unreachable engine to 503', async () => {
-    const routing = fakeRouting()
-    routing.read = async () => {
-      throw new PanelControlError(503, 'routing_unavailable', 'orchestration is stopped')
-    }
-    routing.update = async () => {
-      throw new PanelControlError(503, 'routing_unavailable', 'orchestration is stopped')
-    }
-    const server = await start(
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      routing
-    )
-
-    const read = await get(server, 'panel/api/v1/routing')
-    expect(read.status).toBe(503)
-    expect(((await read.json()) as { error: { code: string } }).error.code).toBe(
-      'routing_unavailable'
-    )
-    expect((await put(server, 'routing', { scopeType: 'workspace' })).status).toBe(503)
   })
 })
 

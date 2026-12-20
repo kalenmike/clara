@@ -14,6 +14,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@clara/api-client": "workspace:*",
+    "@clara/api-contract": "workspace:*",
     "@clara/shared-types": "workspace:*",
     "@clara/theme": "workspace:*",
     "@clara/ui": "workspace:*",

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { PanelAuthStatus, PanelAuthInfo } from '@clara/shared-types'
+import type { ClaraPanelAuthStatus, ClaraPanelLoginResult } from '@clara/api-contract'
+import type { PanelAuthInfo, PanelAuthStatus } from '@clara/shared-types'
+import { getPanelHubClient } from './hub-api.ts'
 import {
-  deletePanel,
-  getPanel,
-  isPanelUnavailable,
-  PanelApiError,
-  panelErrorMessage,
-  postPanel,
-} from './panel-api.ts'
-import { clearPanelLoginToken, rememberLoginToken, type PanelLoginResponse } from './panel-login.ts'
+  clearPanelLoginToken,
+  getPanelUsername,
+  rememberLoginToken,
+  type PanelLoginResponse,
+} from './panel-login.ts'
+import { isPanelUnauthorized, isPanelUnavailable, panelErrorMessage } from './panel-api.ts'
 
 type LoginResponse = PanelLoginResponse & { user: PanelAuthInfo }
 
@@ -27,6 +27,30 @@ export type LoginState = {
   unavailable?: boolean
 }
 
+function toLoginStatus(status: ClaraPanelAuthStatus): PanelAuthStatus {
+  if (!status.authenticated) {
+    return {
+      authenticated: false,
+      setupRequired: status.setupRequired,
+      setupTokenRequired: status.setupTokenRequired,
+      resetPending: status.resetPending,
+    }
+  }
+  return {
+    authenticated: true,
+    user: { username: status.user.username, role: status.user.role },
+  }
+}
+
+function toLoginResponse(result: ClaraPanelLoginResult): LoginResponse {
+  rememberLoginToken(result)
+  return {
+    ...(typeof result.token === 'string' && result.token ? { token: result.token } : {}),
+    remember: result.remember,
+    user: { username: result.user.username, role: result.user.role },
+  }
+}
+
 export function useLogin() {
   const [state, setState] = useState<LoginState>({ loading: true })
 
@@ -38,11 +62,11 @@ export function useLogin() {
       unavailable: false,
     }))
     try {
-      const status = await getPanel<PanelAuthStatus>('/panel/api/v1/login')
-      setState({ status, loading: false })
+      const status = await getPanelHubClient().panelAuth.status()
+      setState({ status: toLoginStatus(status), loading: false })
     } catch (cause) {
       // A rejected login token is dead; the next sign-in issues a new one.
-      if (cause instanceof PanelApiError && cause.status === 401) clearPanelLoginToken()
+      if (isPanelUnauthorized(cause)) clearPanelLoginToken()
       const unavailable = isPanelUnavailable(cause)
       setState({
         loading: false,
@@ -57,34 +81,34 @@ export function useLogin() {
   }, [refresh])
 
   const login = useCallback(async (username: string, password: string, remember = false) => {
-    const result = await postPanel<LoginResponse>('/panel/api/v1/login', {
-      username,
-      password,
-      remember,
-    })
-    rememberLoginToken(result)
-    setState({ status: { authenticated: true, user: result.user }, loading: false })
-    return result.user
+    const result = await getPanelHubClient().panelAuth.login({ username, password, remember })
+    const response = toLoginResponse(result)
+    setState({ status: { authenticated: true, user: response.user }, loading: false })
+    return response.user
   }, [])
 
   const setup = useCallback(
     async (token: string, username: string, password: string, remember = true) => {
-      const result = await postPanel<LoginResponse>('/panel/api/v1/setup', {
+      // A reset token already names the existing owner, so the form sends no
+      // username. The hub contract still requires one; the hub ignores it when
+      // the token is bound to an existing user.
+      const name = username.trim() ? username : (getPanelUsername() ?? 'admin')
+      const result = await getPanelHubClient().panelAuth.setup({
         ...(token ? { token } : {}),
-        username,
+        username: name,
         password,
         remember,
       })
-      rememberLoginToken(result)
-      setState({ status: { authenticated: true, user: result.user }, loading: false })
-      return result.user
+      const response = toLoginResponse(result)
+      setState({ status: { authenticated: true, user: response.user }, loading: false })
+      return response.user
     },
     []
   )
 
   const logout = useCallback(async () => {
     try {
-      await deletePanel('/panel/api/v1/login')
+      await getPanelHubClient().panelAuth.logout()
     } finally {
       clearPanelLoginToken()
       setState({ status: SIGNED_OUT_STATUS, loading: false })
@@ -92,13 +116,13 @@ export function useLogin() {
   }, [])
 
   const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
-    const result = await postPanel<LoginResponse>('/panel/api/v1/account/password', {
+    const result = await getPanelHubClient().panelAuth.changePassword({
       currentPassword,
       newPassword,
     })
-    rememberLoginToken(result)
-    setState({ status: { authenticated: true, user: result.user }, loading: false })
-    return result.user
+    const response = toLoginResponse(result)
+    setState({ status: { authenticated: true, user: response.user }, loading: false })
+    return response.user
   }, [])
 
   const invalidate = useCallback(() => {

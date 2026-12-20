@@ -13,9 +13,17 @@ import type {
   ClaraHarnessConnection,
   ClaraHarnessPairingRequest,
   ClaraHarnessPairingResponse,
+  ClaraHubLogs,
+  ClaraHubStatus,
   ClaraLocation,
   ClaraModelListOutput,
   ClaraModelRef,
+  ClaraPanelAuthStatus,
+  ClaraPanelLoginRequest,
+  ClaraPanelLoginResult,
+  ClaraPanelLogoutResult,
+  ClaraPanelPasswordChangeRequest,
+  ClaraPanelSetupRequest,
   ClaraPermissionRequestListOutput,
   ClaraPermissionRule,
   ClaraAvailableProject,
@@ -499,6 +507,26 @@ export type ClaraClient = {
     info: (input: ClaraCatalogInput, options?: RequestOptions) => Promise<ClaraServerInfo>
     status: (options?: RequestOptions) => Promise<ApiInfo>
     openapi: (options?: RequestOptions) => Promise<Record<string, unknown>>
+  }
+  panelAuth: {
+    status: (options?: RequestOptions) => Promise<ClaraPanelAuthStatus>
+    login: (
+      input: ClaraPanelLoginRequest,
+      options?: RequestOptions
+    ) => Promise<ClaraPanelLoginResult>
+    setup: (
+      input: ClaraPanelSetupRequest,
+      options?: RequestOptions
+    ) => Promise<ClaraPanelLoginResult>
+    changePassword: (
+      input: ClaraPanelPasswordChangeRequest,
+      options?: RequestOptions
+    ) => Promise<ClaraPanelLoginResult>
+    logout: (options?: RequestOptions) => Promise<ClaraPanelLogoutResult>
+  }
+  hub: {
+    status: (options?: RequestOptions) => Promise<ClaraHubStatus>
+    logs: (options?: RequestOptions) => Promise<ClaraHubLogs>
   }
   activity: {
     threads: (

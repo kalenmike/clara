@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { claraHubLogsSchema, claraHubStatusSchema } from '@clara/api-contract'
 import type {
   PanelAuthInfo,
   PanelCasesControl,
@@ -180,6 +181,7 @@ function createRuntime(
     }
     cases?: () => PanelCasesControl
     forwardHarnesses?: () => ReadonlySet<string>
+    log?: PanelLog
   } = {}
 ): PanelRuntime {
   const runtimeOptions: PanelRuntimeOptions = {
@@ -244,7 +246,7 @@ function createRuntime(
     secretKey: { path: join(dir, 'secrets.key'), source: 'generated' },
     ...(options.threads ? { threads: options.threads as unknown as ThreadMonitor } : {}),
     ...(options.cases ? { cases: options.cases } : {}),
-    log: new PanelLog(),
+    log: options.log ?? new PanelLog(),
   }
   return new PanelRuntime(runtimeOptions)
 }
@@ -595,5 +597,41 @@ describe('PanelRuntime', () => {
 
     await runtime.snapshot(AUTH)
     expect(hostCalls.value).toBe(1)
+  })
+})
+
+describe('HubStatusService', () => {
+  it('builds the contract status model without auth or events', async () => {
+    const dir = tempDir()
+    writeFileSync(join(dir, 'server.json'), '{}', { mode: 0o600 })
+    const runtime = createRuntime(dir)
+
+    const status = await runtime.status()
+    expect(claraHubStatusSchema.safeParse(status).success).toBe(true)
+    expect(status.apiVersion).toBe(21)
+    expect(status.harnessPairings).toEqual([])
+    expect(status).not.toHaveProperty('auth')
+    expect(status).not.toHaveProperty('events')
+    expect(JSON.stringify(status)).not.toContain('sentinel-agent-token')
+    expect(JSON.stringify(status)).not.toContain('sentinel-password')
+  })
+
+  it('serves the hub log with relay and harness secrets redacted', async () => {
+    const dir = tempDir()
+    writeFileSync(join(dir, 'server.json'), '{}', { mode: 0o600 })
+    const log = new PanelLog()
+    log.add('relay failed with sentinel-agent-token')
+    log.add('adapter failed', new Error('sentinel-password leaked'))
+    const runtime = createRuntime(dir, { log })
+
+    const logs = await runtime.logs()
+    expect(claraHubLogsSchema.safeParse(logs).success).toBe(true)
+    expect(logs.generatedAt).toEqual(expect.any(String))
+    expect(logs.events).toHaveLength(2)
+    const serialized = JSON.stringify(logs)
+    expect(serialized).not.toContain('sentinel-agent-token')
+    expect(serialized).not.toContain('sentinel-password')
+    expect(logs.events[0]?.message).toContain('[redacted]')
+    expect(logs.events[1]?.message).toContain('[redacted]')
   })
 })

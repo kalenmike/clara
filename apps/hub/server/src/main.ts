@@ -43,7 +43,7 @@ import { InstallService } from './panel/install-service.ts'
 import { RegistryService } from './registry/registry-service.ts'
 import { PanelLog } from './panel/log.ts'
 import { createPanelCaseControl } from './panel/controls.ts'
-import { PanelRuntime } from './panel/runtime.ts'
+import { HubStatusService } from './hub/status.ts'
 import { startPanelBackendServer, type PanelBackendServer } from './panel/server.ts'
 import { readSetupToken, readSetupTokenFromEnv } from './panel/setup-token.ts'
 import { printPairing, relayWsUrl } from './pairing.ts'
@@ -387,6 +387,8 @@ async function runServe(
     log,
   })
 
+  const hubStatusRef: { current?: HubStatusService } = {}
+  let onPanelSetupComplete: () => Promise<void> = async () => undefined
   const controller = new RuntimeController({
     config,
     harness,
@@ -406,11 +408,57 @@ async function runServe(
     panel: panelTarget,
     lab: labEndpoint,
     sshLinks,
+    panelAuth: () => auth,
+    hubStatus: () => hubStatusRef.current,
+    onPanelSetupComplete: () => onPanelSetupComplete(),
     onRelayTargetChanged: () => cloudflare?.forgetDeployment(),
     onLocalEndpointChange: publishRuntime,
     log,
   })
   controllerRef.current = controller
+
+  const threadMonitor = new ThreadMonitor({
+    harness,
+    canAccess: () => controller.canProxy(),
+    log,
+  })
+  const panelCases = createPanelCaseControl({
+    settings,
+    harness,
+    warning: () => controller.casesWarning,
+    onUpdate: () => controller.refreshCases(),
+  })
+  const statusService = new HubStatusService({
+    config,
+    harness,
+    hostMetrics,
+    threads: threadMonitor,
+    localAgent: controller.agent,
+    relayAgent: () => controller.relay,
+    relayClient: () => controller.relayTransport,
+    localConnections: () => controller.localConnections,
+    localAddresses: () => controller.localAddresses,
+    forwardHarnesses: () => sshLinks.forwardHarnessIds(),
+    traffic: controller.traffic,
+    push,
+    pushError,
+    devices: () => controller.devices(),
+    pairedDevices: () => controller.pairedDevices(),
+    startedAt,
+    controls: () => controller.controls(),
+    cases: () => panelCases.read(),
+    routing: () => controller.routing.read(),
+    probeEnabled: () => controller.canProxy(),
+    secretKey: { ...(secretKey.path ? { path: secretKey.path } : {}), source: secretKey.source },
+    database: {
+      path: config.dbPath,
+      schemaVersion: schemaVersion(database),
+      sync: () => clientStorage.stats(),
+    },
+    feature: cloudflare?.panel,
+    log: panelLog,
+  })
+  hubStatusRef.current = statusService
 
   let started = false
   const startHub = async () => {
@@ -434,70 +482,28 @@ async function runServe(
       }
     }
   }
+  onPanelSetupComplete = async () => {
+    await startHub()
+    publishRuntime()
+  }
 
   if (!setupRequired) await startHub()
 
   let panelBackend: PanelBackendServer | undefined
   let clientStatus: ClientStatusBridge | undefined
   if (panelEnabled) {
-    const threadMonitor = new ThreadMonitor({
-      harness,
-      canAccess: () => controller.canProxy(),
-      log,
-    })
-    const panelCases = createPanelCaseControl({
-      settings,
-      harness,
-      warning: () => controller.casesWarning,
-      onUpdate: () => controller.refreshCases(),
-    })
-    const runtime = new PanelRuntime({
-      config,
-      harness,
-      hostMetrics,
-      threads: threadMonitor,
-      localAgent: controller.agent,
-      relayAgent: () => controller.relay,
-      relayClient: () => controller.relayTransport,
-      localConnections: () => controller.localConnections,
-      localAddresses: () => controller.localAddresses,
-      forwardHarnesses: () => sshLinks.forwardHarnessIds(),
-      traffic: controller.traffic,
-      push,
-      pushError,
-      devices: () => controller.devices(),
-      pairedDevices: () => controller.pairedDevices(),
-      startedAt,
-      controls: () => controller.controls(),
-      cases: () => panelCases.read(),
-      routing: () => controller.routing.read(),
-      probeEnabled: () => controller.canProxy(),
-      secretKey: { ...(secretKey.path ? { path: secretKey.path } : {}), source: secretKey.source },
-      database: {
-        path: config.dbPath,
-        schemaVersion: schemaVersion(database),
-        sync: () => clientStorage.stats(),
-      },
-      feature: cloudflare?.panel,
-      log: panelLog,
-    })
     try {
       panelBackend = await startPanelBackendServer({
-        source: runtime,
+        source: statusService,
         controls: controller,
         cases: panelCases,
-        routing: controller.routing,
         install,
-        registry,
         feature: cloudflare?.panel,
+        api: controller.apiApp,
         auth,
         host: '127.0.0.1',
         port: parseBackendPort(process.env.CLARA_PANEL_BACKEND_PORT),
         handoffFile: panelBackendFile(process.env),
-        onSetupComplete: async () => {
-          await startHub()
-          publishRuntime()
-        },
         log,
       })
       log(`panel backend at ${panelBackend.url}`)
@@ -807,7 +813,8 @@ async function runSetup(args: string[]): Promise<void> {
   ).replace(/\/+$/, '')
 
   try {
-    const loginResponse = await fetch(`${base}/panel/api/v1/login`, {
+    const loginResponse = await fetch(`${base}/v1/panel-auth/status`, {
+      headers: { accept: 'application/json', 'x-clara-panel': '1' },
       signal: AbortSignal.timeout(5_000),
     })
     if (!loginResponse.ok) {
@@ -830,7 +837,7 @@ async function runSetup(args: string[]): Promise<void> {
       )
     }
 
-    const response = await fetch(`${base}/panel/api/v1/setup`, {
+    const response = await fetch(`${base}/v1/panel-auth/setup`, {
       method: 'POST',
       headers: {
         accept: 'application/json',

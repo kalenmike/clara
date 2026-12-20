@@ -1,3 +1,5 @@
+import { ClaraApiError } from '@clara/api-client'
+
 export type PanelApiErrorInfo = {
   status: number
   code?: string
@@ -18,10 +20,22 @@ export class PanelApiError extends Error {
 
 export const PANEL_UNAVAILABLE_MESSAGE = 'Hub panel is turned off or unavailable.'
 
+function panelErrorStatus(cause: unknown): number | undefined {
+  if (cause instanceof PanelApiError || cause instanceof ClaraApiError) return cause.status
+  return undefined
+}
+
+function panelErrorCode(cause: unknown): string | undefined {
+  if (cause instanceof PanelApiError || cause instanceof ClaraApiError) return cause.code
+  return undefined
+}
+
+export function isPanelUnauthorized(cause: unknown): boolean {
+  return panelErrorStatus(cause) === 401
+}
+
 export function isPanelUnavailable(cause: unknown): boolean {
-  return (
-    cause instanceof PanelApiError && cause.status === 503 && cause.code === 'panel_unavailable'
-  )
+  return panelErrorStatus(cause) === 503 && panelErrorCode(cause) === 'panel_unavailable'
 }
 
 export function panelErrorMessage(cause: unknown): string {
@@ -87,10 +101,11 @@ export async function postPanel<T = void>(path: string, body: unknown): Promise<
   return request<T>('POST', path, body)
 }
 
-export async function putPanel<T = void>(path: string, body: unknown): Promise<T> {
-  return request<T>('PUT', path, body)
-}
-
+/**
+ * The panel's legacy PUT helper was only used by engine routing, which now
+ * calls the hub API directly. POST, PATCH, and DELETE remain for the
+ * unmigrated panel controls.
+ */
 export async function patchPanel<T = void>(path: string, body: unknown): Promise<T> {
   return request<T>('PATCH', path, body)
 }
