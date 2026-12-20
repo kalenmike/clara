@@ -49,7 +49,7 @@ import { useModels } from '@/features/catalog/use-catalog'
 import { ComposerProvider, useComposer } from '@/features/chat/composer-provider'
 import { inboxDraftToMessage, mergeThreadMessages } from '@/features/chat/thread-messages'
 import { buildTimeline } from '@/features/chat/timeline'
-import { isThreadFindShortcut } from '@/features/chat/thread-find-shortcut'
+import { FIND_YIELD_SELECTOR, isFindShortcut } from '@/features/find/find-shortcut'
 import { useThreadFind } from '@/features/chat/use-thread-find'
 import { isTextEntryTarget } from '@/lib/keyboard'
 import { summarizeLatestTurn } from '@/features/chat/usage-summary'
@@ -119,18 +119,7 @@ import { ArrowLeftIcon, SpinnerIcon } from '@phosphor-icons/react'
 
 type ChatRouteState = ChatComposeState & { historyThread?: ClaraHistoryThread }
 
-const THREAD_FIND_YIELD_SELECTOR = [
-  '[data-thread-find-owner]',
-  '.cm-editor',
-  '[role="dialog"]',
-  '[data-slot="dialog-content"]',
-  '[data-slot="alert-dialog-content"]',
-  '[data-slot="sheet-content"]',
-  '[data-slot="dropdown-menu-content"]',
-  '[data-slot="select-content"]',
-  '[data-slot="popover-content"]',
-  '[data-slot="hover-card-content"]',
-].join(', ')
+const THREAD_FIND_YIELD_SELECTOR = `${FIND_YIELD_SELECTOR}, .cm-editor`
 
 export function ChatPage() {
   return (
@@ -392,7 +381,7 @@ function ChatPageContent() {
   useEffect(() => {
     if (!threadId || openFilePath) return
     const handleShortcut = (event: KeyboardEvent) => {
-      const findShortcut = isThreadFindShortcut(event)
+      const findShortcut = isFindShortcut(event)
       if (!findShortcut && !(event.key === 'Escape' && find.open)) return
       if (!findShortcut && isTextEntryTarget(event.target)) return
       const target = event.target
@@ -837,7 +826,7 @@ function ChatPageContent() {
                 onFork={handleForkThread}
                 forkPending={forkPending}
                 onFind={handleOpenFind}
-                canFind={canFind}
+                canFind={canFind && !openFilePath}
                 onOpenRecords={
                   messagesQuery.data?.history?.source === 'log'
                     ? () => setRecordsOpen(true)
@@ -873,7 +862,12 @@ function ChatPageContent() {
                     messages={allMessages}
                     verbosity={verbosity}
                   />
-                  <FileViewer directory={directory} path={openFilePath} onClose={closeFile} />
+                  <FileViewer
+                    key={openFilePath}
+                    directory={directory}
+                    path={openFilePath}
+                    onClose={closeFile}
+                  />
                 </>
               ) : (
                 <>

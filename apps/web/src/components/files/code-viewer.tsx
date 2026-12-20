@@ -15,6 +15,8 @@ import { defaultKeymap, indentWithTab } from '@codemirror/commands'
 import { HighlightStyle, LanguageDescription, syntaxHighlighting } from '@codemirror/language'
 import { languages } from '@codemirror/language-data'
 import { tags as t } from '@lezer/highlight'
+import type { FileFindQuery } from '@/features/files/use-file-find'
+import { applyFileFind, fileFindField } from '@/components/files/code-find'
 import { cn } from '@clara/ui/lib/utils'
 
 const LIGHT_HIGHLIGHT = HighlightStyle.define([
@@ -53,14 +55,17 @@ export default function CodeViewer({
   filename,
   value,
   wrap,
+  find,
   className,
 }: {
   filename: string
   value: string
   wrap: boolean
+  find?: FileFindQuery | null
   className?: string
 }) {
   const host = useRef<HTMLDivElement>(null)
+  const viewRef = useRef<EditorView | null>(null)
   const { resolvedTheme } = useTheme()
   const dark = resolvedTheme === 'dark'
 
@@ -120,10 +125,12 @@ export default function CodeViewer({
         wrap ? EditorView.lineWrapping : [],
         theme,
         syntaxHighlighting(dark ? DARK_HIGHLIGHT : LIGHT_HIGHLIGHT),
+        fileFindField,
       ],
     })
 
     const view = new EditorView({ state, parent: host.current })
+    viewRef.current = view
     let cancelled = false
     if (description) {
       void description
@@ -136,9 +143,16 @@ export default function CodeViewer({
 
     return () => {
       cancelled = true
+      viewRef.current = null
       view.destroy()
     }
   }, [dark, filename, value, wrap])
+
+  useEffect(() => {
+    const view = viewRef.current
+    if (!view) return
+    applyFileFind(view, find ?? null)
+  }, [dark, filename, find, value, wrap])
 
   return <div ref={host} className={cn('min-h-0 flex-1 overflow-hidden', className)} />
 }

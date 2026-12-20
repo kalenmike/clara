@@ -1,6 +1,19 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { Button } from '@clara/ui/components/button'
+import { FindBar } from '@/components/find/find-bar'
 import { useFileRead } from '@/features/files/use-files'
+import { fileFindStatusText, useFileFind } from '@/features/files/use-file-find'
+import { FIND_YIELD_SELECTOR, isFindShortcut } from '@/features/find/find-shortcut'
+import { isTextEntryTarget } from '@/lib/keyboard'
 import { errorMessage } from '@/lib/errors'
 import {
   WarningCircleIcon,
@@ -9,6 +22,7 @@ import {
   SpinnerIcon,
   ArrowsClockwiseIcon,
   ArrowUDownLeftIcon,
+  MagnifyingGlassIcon,
 } from '@phosphor-icons/react'
 
 const CodeViewer = lazy(() => import('./code-viewer'))
@@ -30,6 +44,57 @@ export function FileViewer({
   const file = useFileRead(directory, path)
   const [wrap, setWrap] = useState(false)
   const data = file.data
+  const content =
+    !file.isPending && !file.isError && data && !data.binary ? data.content : undefined
+  const canFind = content !== undefined
+  const find = useFileFind({ fileKey: path, content })
+  const { open, query, setQuery, matches, currentIndex, focusRequest, openFind, closeFind } = find
+  const findOpenerRef = useRef<HTMLElement | null>(null)
+
+  const handleOpenFind = useCallback(
+    (opener?: HTMLElement | null) => {
+      if (!canFind) return
+      if (!open) {
+        const active = opener ?? document.activeElement
+        findOpenerRef.current =
+          active instanceof HTMLElement && active !== document.body ? active : null
+      }
+      openFind()
+    },
+    [canFind, open, openFind]
+  )
+  const handleCloseFind = useCallback(() => {
+    const opener = findOpenerRef.current
+    findOpenerRef.current = null
+    closeFind()
+    if (opener?.isConnected) requestAnimationFrame(() => opener.focus())
+  }, [closeFind])
+
+  useEffect(() => {
+    findOpenerRef.current = null
+  }, [path])
+
+  useEffect(() => {
+    if (!canFind) return
+    const handleShortcut = (event: KeyboardEvent) => {
+      const findShortcut = isFindShortcut(event)
+      if (!findShortcut && !(event.key === 'Escape' && open)) return
+      if (!findShortcut && isTextEntryTarget(event.target)) return
+      const target = event.target
+      if (target instanceof Element && target.closest(FIND_YIELD_SELECTOR)) return
+      event.preventDefault()
+      if (findShortcut) handleOpenFind()
+      else handleCloseFind()
+    }
+    window.addEventListener('keydown', handleShortcut)
+    return () => window.removeEventListener('keydown', handleShortcut)
+  }, [canFind, handleCloseFind, handleOpenFind, open])
+
+  const statusText = fileFindStatusText(query, matches.length, currentIndex)
+  const viewerFind = useMemo(
+    () => (open ? { matches, currentIndex } : null),
+    [currentIndex, matches, open]
+  )
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-region="file-viewer">
@@ -52,6 +117,19 @@ export function FileViewer({
           <span className="shrink-0 text-[10px] text-muted-foreground">
             {formatBytes(data.size)}
           </span>
+        )}
+        {canFind && (
+          <Button
+            variant={open ? 'secondary' : 'ghost'}
+            size="icon-sm"
+            onClick={(event) => handleOpenFind(event.currentTarget)}
+            title="Find in file"
+            aria-keyshortcuts="Control+F Meta+F"
+            className="max-md:size-11"
+          >
+            <MagnifyingGlassIcon className="size-3.5 max-md:size-5" />
+            <span className="sr-only">Find in file</span>
+          </Button>
         )}
         {data && !data.binary && (
           <Button
@@ -117,15 +195,35 @@ export function FileViewer({
               Showing the first {formatBytes(data.content.length)} of {formatBytes(data.size)}.
             </p>
           )}
-          <Suspense
-            fallback={
-              <Centered>
-                <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading editor…
-              </Centered>
-            }
-          >
-            <CodeViewer filename={path} value={data?.content ?? ''} wrap={wrap} />
-          </Suspense>
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            {open && (
+              <FindBar
+                label="Find in file"
+                query={query}
+                onQueryChange={setQuery}
+                matchCount={matches.length}
+                statusText={statusText}
+                focusRequest={focusRequest}
+                onPrevious={find.previous}
+                onNext={find.next}
+                onClose={handleCloseFind}
+              />
+            )}
+            <Suspense
+              fallback={
+                <Centered>
+                  <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading editor…
+                </Centered>
+              }
+            >
+              <CodeViewer
+                filename={path}
+                value={data?.content ?? ''}
+                wrap={wrap}
+                find={viewerFind}
+              />
+            </Suspense>
+          </div>
         </div>
       )}
     </div>
