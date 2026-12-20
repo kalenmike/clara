@@ -147,15 +147,15 @@ describe('ThreadVcsSection', () => {
     expect(html.indexOf('feat/auth')).toBeLessThan(html.indexOf('fetch'))
   })
 
-  it('uses an em dash when there are no commits ahead', () => {
+  it('shows no commits when there are none ahead', () => {
     vcs.data = summary()
 
     const html = render()
 
     expect(html).toContain('aria-label="Clean"')
     expect(html).toContain('main')
-    expect(html).toContain('—')
-    expect(html).not.toContain('no commits')
+    expect(html).toContain('no commits')
+    expect(html).not.toContain('—')
   })
 
   it('shows a detached HEAD with its short hash and base', () => {
@@ -169,7 +169,7 @@ describe('ThreadVcsSection', () => {
     expect(html).toContain('detached @9f4c2a1')
     expect(html).toContain('← main')
     expect(html).toContain('aria-label="Clean"')
-    expect(html).toContain('—')
+    expect(html).toContain('no commits')
   })
 
   it('shows no branch with the default base, worktree name, and dirty icon', () => {
@@ -188,8 +188,7 @@ describe('ThreadVcsSection', () => {
     expect(html).toContain('← main')
     expect(html).toContain('wt-name')
     expect(html).toContain('aria-label="2 dirty"')
-    expect(html).toContain('—')
-    expect(html).not.toContain('no commits')
+    expect(html).toContain('no commits')
   })
 
   it('shows a singular commit count and unknown fallbacks', () => {
@@ -200,7 +199,7 @@ describe('ThreadVcsSection', () => {
 
     vcs.data = summary({ dirty: null, ahead: null })
     const html = render()
-    expect(html).toContain('—')
+    expect(html).toContain('no commits')
     expect(html).not.toContain('aria-label="Clean"')
     expect(html).not.toContain('aria-label="Dirty"')
   })
