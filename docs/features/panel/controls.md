@@ -29,8 +29,8 @@ effective state, and survives a hub restart.
    to have started. A failed start shows an error instead of claiming success.
 4. In **Network → Client sync**, turn settings sync on or off and choose the cadence at which
    paired clients check for changes. Turning it off hides the web Sync tab and rejects sync requests,
-   but keeps the stored namespace and each device's category choices. `clara network sync [on|off]
-[--interval <seconds>]` changes the same hub setting.
+   but keeps the stored namespace and each device's category choices.
+   `clara network sync [on|off] [--interval <seconds>]` changes the same hub setting.
 5. In **Plugins**, turn **Retained thread history** on or off. It captures settled
    transcripts on the hub; normal reads use adapters first and fall back to that log
    while on, and retained-record and context views use it. Turning it off uses adapters
