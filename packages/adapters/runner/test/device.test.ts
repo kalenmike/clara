@@ -233,6 +233,71 @@ describe('DeviceRunnerManager', () => {
   })
 })
 
+describe('DeviceRunnerManager other owners', () => {
+  it('logs another owner once per observed owner and child state', async () => {
+    const { dir, env } = tempEnv()
+    const logs: string[] = []
+    const child = spawn('sleep', ['60'], { detached: true, stdio: 'ignore' })
+    const childPid = track(child.pid)
+    const manager = new DeviceRunnerManager({
+      dataDir: dir,
+      env,
+      log: (message) => logs.push(message),
+      childCommand: () => ({ command: 'sleep', args: ['60'] }),
+      spawnChild: (command, args) => {
+        const spawned = spawn(command, args, { detached: true, stdio: 'ignore' })
+        track(spawned.pid)
+        return spawned
+      },
+    })
+    const otherOwnerLogs = (): string[] =>
+      logs.filter((line) => line.startsWith('another consumer owns'))
+
+    try {
+      expect(claimDeviceLock(env, { owner: 'peer-a', adapter: 'test' })).toBeDefined()
+      writeManagedRunner(env, { pid: childPid, workspaces: [], startedAt: NOW })
+
+      await manager.registerConsumer(consumer({ updatedAt: Date.now() }))
+      await manager.reconcile()
+      await manager.reconcile()
+      expect(otherOwnerLogs()).toEqual([
+        `another consumer owns the device runner (child pid ${childPid})`,
+      ])
+
+      const nextChild = spawn('sleep', ['60'], { detached: true, stdio: 'ignore' })
+      const nextChildPid = track(nextChild.pid)
+      writeManagedRunner(env, { pid: nextChildPid, workspaces: [], startedAt: NOW })
+      await manager.reconcile()
+      await manager.reconcile()
+      expect(otherOwnerLogs()).toEqual([
+        `another consumer owns the device runner (child pid ${childPid})`,
+        `another consumer owns the device runner (child pid ${nextChildPid})`,
+      ])
+
+      releaseDeviceLock(env, 'peer-a')
+      expect(claimDeviceLock(env, { owner: 'peer-b', adapter: 'test' })).toBeDefined()
+      await manager.reconcile()
+      await manager.reconcile()
+      expect(otherOwnerLogs()).toHaveLength(3)
+
+      releaseDeviceLock(env, 'peer-b')
+      await manager.reconcile()
+      expect(manager.status().owner).toBe(true)
+      expect(otherOwnerLogs()).toHaveLength(3)
+
+      await manager.releaseConsumer('hub')
+      expect(otherOwnerLogs()).toHaveLength(3)
+
+      expect(claimDeviceLock(env, { owner: 'peer-c', adapter: 'test' })).toBeDefined()
+      await manager.registerConsumer(consumer({ updatedAt: Date.now() }))
+      expect(otherOwnerLogs()).toHaveLength(4)
+      expect(otherOwnerLogs()[3]).toBe('another consumer owns the device runner')
+    } finally {
+      await manager.stop()
+    }
+  })
+})
+
 describe('stopIdleDeviceRunner', () => {
   it('stops the managed child when no consumer remains', async () => {
     const { env } = tempEnv()

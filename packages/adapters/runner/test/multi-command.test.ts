@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -27,6 +28,15 @@ function tempFile(content: string): string {
 
 async function flush(): Promise<void> {
   await new Promise((resolve) => setImmediate(resolve))
+}
+
+async function waitFor(check: () => boolean, timeoutMs = 5_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    if (check()) return
+    await new Promise((done) => setTimeout(done, 25))
+  }
+  if (!check()) throw new Error('condition did not become true')
 }
 
 afterEach(() => {
@@ -206,4 +216,63 @@ describe('runMultiRunnerCommand', () => {
     expect(record.stopped).toBe(true)
     expect(exits).toEqual([0])
   })
+})
+
+describe('runMultiRunnerCommand zero workspaces', () => {
+  it('stays alive with zero workspaces and picks up later workspaces before stopping', async () => {
+    const file = tempFile(JSON.stringify({ workspaces: [] }))
+    const moduleUrl = new URL('../src/multi-command.ts', import.meta.url).href
+    const script = [
+      `import { runMultiRunnerCommand } from ${JSON.stringify(moduleUrl)}`,
+      `const file = ${JSON.stringify(file)}`,
+      'const fake = (config) => ({',
+      '  id: config.id,',
+      '  async start() {},',
+      "  async stop() { process.stdout.write('STOPPED\\n') },",
+      "  async setWorkspaces(workspaces) { process.stdout.write('WORKSPACES:' + workspaces.length + '\\n') },",
+      '  status() { return { id: config.id, runnerId: config.id, workspaces: [], active: 0, completed: 0, failed: 0 } },',
+      '})',
+      "void runMultiRunnerCommand(['--workspaces-file', file], {",
+      "  name: 'keepalive-test',",
+      "  env: { CLARA_ENGINE_URL: 'http://127.0.0.1:1', CLARA_ENGINE_TOKEN: 'secret' },",
+      '  logger: { info() {}, warn() {}, error() {} },',
+      '  createMultiRunner: fake,',
+      '  pollMs: 50,',
+      '}).catch((error) => { process.stderr.write(String(error)); process.exit(1) })',
+    ].join('\n')
+    const child = spawn(
+      process.execPath,
+      ['--experimental-strip-types', '--input-type=module', '-e', script],
+      {
+        stdio: ['ignore', 'pipe', 'pipe'],
+      }
+    )
+    let stdout = ''
+    let stderr = ''
+    child.stdout.on('data', (chunk: Buffer) => {
+      stdout += chunk.toString()
+    })
+    child.stderr.on('data', (chunk: Buffer) => {
+      stderr += chunk.toString()
+    })
+    const exited = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((done) => {
+      child.once('exit', (code, signal) => done({ code, signal }))
+    })
+
+    try {
+      await waitFor(() => stdout.includes('WORKSPACES:0'), 3_000)
+      expect(child.exitCode).toBeNull()
+
+      writeFileSync(file, JSON.stringify({ workspaces: [{ path: '/work/later' }] }))
+      await waitFor(() => stdout.includes('WORKSPACES:1'), 3_000)
+
+      child.kill('SIGTERM')
+      const result = await exited
+      expect(result).toEqual({ code: 0, signal: null })
+      expect(stdout).toContain('STOPPED')
+      expect(stderr).not.toContain('Error')
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL')
+    }
+  }, 10_000)
 })

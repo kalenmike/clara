@@ -64,6 +64,7 @@ import type {
   AdapterConfig,
   AdapterInfo,
   AdapterLiveState,
+  AdapterLog,
   AdapterPaths,
   AdapterProbe,
   ServiceResult,
@@ -152,7 +153,12 @@ export async function runAdapterCli<THarness>(
   definition: AdapterDefinition<THarness>,
   argv: string[]
 ): Promise<void> {
-  const [command = 'serve', ...args] = argv
+  const [command, ...args] = argv
+  if (command === undefined || command === '') {
+    console.log(definition.help ?? defaultHelp(definition))
+    process.exitCode = 2
+    return
+  }
   if (command === 'help' || command === '--help' || command === '-h') {
     console.log(definition.help ?? defaultHelp(definition))
     return
@@ -305,6 +311,10 @@ async function serve<THarness>(
   definition: AdapterDefinition<THarness>,
   args: string[]
 ): Promise<void> {
+  const existing = adapterProcessStatus(definition.paths)
+  if (existing.running && existing.pid !== undefined && existing.pid !== process.pid) {
+    throw new Error(`adapter is already running (pid ${existing.pid})`)
+  }
   const config = readAdapterConfig<THarness>(definition.paths)
   if (!config) {
     throw new Error(
@@ -386,8 +396,8 @@ async function serve<THarness>(
       logger.error('could not resolve the engine endpoint', describeError(cause))
     })
   }
-  const logDetail = (message: string, detail?: unknown): void => {
-    logger.error(message)
+  const log: AdapterLog = (message, detail, level = 'info') => {
+    logger[level](message)
     if (detail !== undefined) logger.debug('detail', detail)
   }
   const transport = new AdapterTransport({
@@ -406,11 +416,11 @@ async function serve<THarness>(
     handler: async (request) => app.fetch(request),
     onRelayGrant: persistGrant,
     onHubInfo: rememberHubInfo,
-    log: logDetail,
+    log,
   })
   orchestratorRef.current = new EngineOrchestrator({
     transport,
-    log: logDetail,
+    log,
   })
   const startedAt = Date.now()
   let current = probe

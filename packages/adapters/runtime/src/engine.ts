@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { bytesToBase64Url, randomBytes } from '@clara/crypto'
 import type { AgentEngineInfo, EngineEndpointConfig } from '@clara/shared-types'
 import { claraPaths } from './paths.ts'
+import type { AdapterLog } from './types.ts'
 import type { AdapterTransport } from './transport.ts'
 
 const PROBE_TIMEOUT_MS = 900
@@ -95,7 +96,7 @@ type EngineOrchestratorOptions = {
   transport: Pick<AdapterTransport, 'fetchEngine'>
   env?: NodeJS.ProcessEnv
   probeTimeoutMs?: number
-  log?: (message: string, detail?: unknown) => void
+  log?: AdapterLog
 }
 
 /**
@@ -108,7 +109,7 @@ export class EngineOrchestrator {
   private readonly transport: Pick<AdapterTransport, 'fetchEngine'>
   private readonly env: NodeJS.ProcessEnv
   private readonly probeTimeoutMs: number
-  private readonly log?: (message: string, detail?: unknown) => void
+  private readonly log?: AdapterLog
   private gateway?: EngineGateway
   private lastSignature = ''
   private running = false
@@ -178,7 +179,7 @@ export class EngineOrchestrator {
         },
         this.env
       )
-      this.log?.(`using the engine directly at ${direct}`)
+      this.log?.(`using the engine directly at ${direct}`, undefined, 'info')
       return
     }
 
@@ -208,7 +209,7 @@ export class EngineOrchestrator {
         },
         this.env
       )
-      this.log?.(`using the hub engine proxy at ${url}`)
+      this.log?.(`using the hub engine proxy at ${url}`, undefined, 'info')
     } catch (cause) {
       await this.gateway?.close()
       this.gateway = undefined
@@ -220,7 +221,7 @@ export class EngineOrchestrator {
         },
         this.env
       )
-      this.log?.('could not start the engine gateway', cause)
+      this.log?.('could not start the engine gateway', cause, 'error')
     }
   }
 
@@ -260,15 +261,12 @@ type GatewayRequest = {
  */
 export class EngineGateway {
   private readonly transport: Pick<AdapterTransport, 'fetchEngine'>
-  private readonly log?: (message: string, detail?: unknown) => void
+  private readonly log?: AdapterLog
   private server?: Server
   private listening?: Promise<string>
   readonly token = bytesToBase64Url(randomBytes(24))
 
-  constructor(
-    transport: Pick<AdapterTransport, 'fetchEngine'>,
-    log?: (message: string, detail?: unknown) => void
-  ) {
+  constructor(transport: Pick<AdapterTransport, 'fetchEngine'>, log?: AdapterLog) {
     this.transport = transport
     this.log = log
   }
@@ -381,7 +379,7 @@ export class EngineGateway {
       } else {
         response.destroy()
       }
-      this.log?.('engine gateway request failed', cause)
+      this.log?.('engine gateway request failed', cause, 'error')
     }
   }
 }

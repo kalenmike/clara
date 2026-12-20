@@ -154,6 +154,71 @@ describe('OpenCodeService', () => {
     await service.close()
   })
 
+  it('logs connection selection at info, warnings at warn, and failures at error', async () => {
+    const fetch = vi.fn(async () =>
+      jsonResponse({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+    )
+    const { spawn } = fakeSpawn()
+    const entries: { message: string; level: string }[] = []
+    const configured = createOpenCodeService(
+      { url: 'http://primary.test' },
+      options(spawn, fetch, {
+        log: (message, level = 'info') => entries.push({ message, level }),
+      })
+    )
+
+    expect((await configured.probe(500)).ok).toBe(true)
+    expect(entries).toEqual([
+      {
+        message: 'OpenCode connection: configured server http://primary.test (OpenCode 2.5.1)',
+        level: 'info',
+      },
+      {
+        message: 'OpenCode 2.5.1 is experimental; this adapter was only tested on OpenCode 2.1.x.',
+        level: 'warn',
+      },
+    ])
+    await configured.close()
+
+    entries.length = 0
+    const primary = primaryUnreachable()
+    const managed = managedFetch()
+    const fallbackFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : String(input))
+      if (url.hostname === 'primary.test') return primary(input, init)
+      return managed(input, init)
+    })
+    const fallback = createOpenCodeService(
+      { url: 'http://primary.test', opencodePath: '/fake/opencode' },
+      options(fakeSpawn().spawn, fallbackFetch, {
+        log: (message, level = 'info') => entries.push({ message, level }),
+      })
+    )
+    expect((await fallback.probe(500)).ok).toBe(true)
+    expect(entries).toHaveLength(1)
+    expect(entries[0]?.level).toBe('warn')
+    expect(entries[0]?.message).toContain('falling back from configured server')
+    await fallback.close()
+
+    entries.length = 0
+    const failing = fakeSpawn([])
+    const service = createOpenCodeService(
+      { opencodePath: '/fake/opencode' },
+      options(failing.spawn, managedFetch(), {
+        startupTimeoutMs: 30,
+        restartDelayMs: 5_000,
+        log: (message, level = 'info') => entries.push({ message, level }),
+      })
+    )
+    expect((await service.probe(200)).ok).toBe(false)
+    expect(
+      entries.some(
+        (entry) => entry.level === 'error' && entry.message.includes('OpenCode did not start')
+      )
+    ).toBe(true)
+    await service.close()
+  })
+
   it('falls back to a local server when the primary is unreachable and stays sticky', async () => {
     const primary = primaryUnreachable()
     const managed = managedFetch()

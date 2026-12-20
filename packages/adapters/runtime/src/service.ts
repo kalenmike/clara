@@ -63,6 +63,15 @@ function quote(value: string): string {
   return value.includes(' ') ? `"${value}"` : value
 }
 
+function xmlEscape(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;')
+}
+
 function systemdUnitPath(name: string): string {
   return join(
     process.env.XDG_CONFIG_HOME?.trim() || join(process.env.HOME || '', '.config'),
@@ -189,6 +198,7 @@ function userSystemdAvailable(): boolean {
 
 export function installAdapterService(input: AdapterServiceInput): ServiceResult {
   const args = [process.execPath, ...selfArgs(input.entry, 'serve')]
+  mkdirSync(dirname(input.paths.logPath), { recursive: true, mode: 0o700 })
   if (process.platform === 'linux') {
     if (!userSystemdAvailable()) {
       return {
@@ -201,11 +211,14 @@ export function installAdapterService(input: AdapterServiceInput): ServiceResult
     const name = unitName(input.name)
     const unitPath = systemdUnitPath(input.name)
     mkdirSync(dirname(unitPath), { recursive: true, mode: 0o700 })
+    const logTarget = (value: string) => quote(`append:${value}`)
     writeFileSync(
       unitPath,
       `[Unit]\nDescription=Clara ${input.label} adapter\nAfter=default.target\n\n[Service]\nType=simple\nExecStart=${args
         .map(quote)
-        .join(' ')}\nRestart=always\nRestartSec=5\n\n[Install]\nWantedBy=default.target\n`,
+        .join(' ')}\nStandardOutput=${logTarget(input.paths.logPath)}\nStandardError=${logTarget(
+        input.paths.logPath
+      )}\nRestart=always\nRestartSec=5\n\n[Install]\nWantedBy=default.target\n`,
       { mode: 0o600 }
     )
     const loaded =
@@ -228,9 +241,13 @@ export function installAdapterService(input: AdapterServiceInput): ServiceResult
     mkdirSync(dirname(unitPath), { recursive: true, mode: 0o700 })
     writeFileSync(
       unitPath,
-      `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>Label</key><string>${label}</string><key>ProgramArguments</key><array>${args
-        .map((value) => `<string>${value}</string>`)
-        .join('')}</array><key>RunAtLoad</key><true/><key>KeepAlive</key><true/></dict></plist>\n`,
+      `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>Label</key><string>${xmlEscape(label)}</string><key>ProgramArguments</key><array>${args
+        .map((value) => `<string>${xmlEscape(value)}</string>`)
+        .join('')}</array><key>StandardOutPath</key><string>${xmlEscape(
+        input.paths.logPath
+      )}</string><key>StandardErrorPath</key><string>${xmlEscape(
+        input.paths.logPath
+      )}</string><key>RunAtLoad</key><true/><key>KeepAlive</key><true/></dict></plist>\n`,
       { mode: 0o600 }
     )
     run('launchctl', ['unload', unitPath])

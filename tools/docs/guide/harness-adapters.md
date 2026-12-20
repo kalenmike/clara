@@ -231,6 +231,16 @@ clara-adapter-opencode upgrade
 The installer also writes the same local install record `clara adapters install`
 writes, so `clara status` shows the adapter when the Clara command is installed.
 
+Run `clara-adapter-<kind> serve` to run the adapter in the foreground, or
+`clara-adapter-<kind> start` to start its installed user service or background
+process. Running the adapter command with no subcommand prints help and exits
+non-zero; it does not start the adapter.
+
+An installed user service appends its stdout and stderr to the adapter log. Both
+`clara adapters log <kind>` and `clara-adapter-<kind> service logs` read that
+log, so they show startup, connection, and warning messages for a running
+service as well as for one started as a background process.
+
 On a machine that only carries an adapter, you can also bring the full command
 in on demand:
 
@@ -287,7 +297,9 @@ private local server on loopback. If a configured server is later unreachable,
 the adapter logs the reason and switches to the local server; that fallback
 stays active until the adapter restarts. The adapter log states whether the
 active server is the configured server or the private local server, and live
-updates reconnect when that choice changes. If neither a server nor a binary is
+updates reconnect when that choice changes. Connection status changes are
+logged at info level, and fallback and experimental-version warnings at warn
+level. If neither a server nor a binary is
 found, the installer asks for the OpenCode URL, username, and password, then
 retests before saving. Any OpenCode version is attempted, but the adapter logs
 that support is experimental when the reported version is outside the tested
