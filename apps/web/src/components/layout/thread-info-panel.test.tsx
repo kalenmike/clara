@@ -74,8 +74,13 @@ function model(): ClaraModel {
   }
 }
 
-function render(snapshot: ChatSnapshot = SNAPSHOT) {
-  return renderToStaticMarkup(<ThreadInfoPanel thread={THREAD} snapshot={snapshot} />)
+function render(
+  snapshot: ChatSnapshot = SNAPSHOT,
+  harness?: Parameters<typeof ThreadInfoPanel>[0]['harness']
+) {
+  return renderToStaticMarkup(
+    <ThreadInfoPanel thread={THREAD} snapshot={snapshot} harness={harness} />
+  )
 }
 
 function withTokens(tokens: NonNullable<ChatSnapshot['tokens']>): ChatSnapshot {
@@ -169,5 +174,25 @@ describe('ThreadInfoPanel', () => {
     expect(html).not.toContain('cache hit')
     expect(html).not.toContain('cache-r')
     expect(html).not.toContain('cache-w')
+  })
+
+  it('shows the harness label, version, host, install method, and transport', () => {
+    const html = render(SNAPSHOT, {
+      kind: 'opencode',
+      version: '2.1.5',
+      host: { hostname: 'build-box', installMethod: 'ssh' },
+      transport: 'relay',
+    })
+
+    expect(html).toContain('OpenCode · 2.1.5')
+    expect(html).toContain('build-box (ssh) · relay')
+  })
+
+  it('drops missing harness details instead of showing placeholders', () => {
+    const html = render(SNAPSHOT, { kind: 'claude' })
+
+    expect(html).toContain('Claude Code')
+    expect(html).not.toContain('Claude Code ·')
+    expect(html).not.toContain('(local)')
   })
 })

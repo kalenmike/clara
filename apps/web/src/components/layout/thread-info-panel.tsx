@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 
-import type { ClaraHarnessHost, ClaraThread } from '@clara/api-contract'
+import type { ClaraHarnessHost, ClaraHarnessTransport, ClaraThread } from '@clara/api-contract'
+import { harnessKindLabel } from '@clara/shared-types'
 import { Badge } from '@clara/ui/components/badge'
 import { Separator } from '@clara/ui/components/separator'
 import { ThreadVcsSection } from '@/components/layout/thread-vcs-section'
@@ -28,9 +29,10 @@ import {
 } from '@phosphor-icons/react'
 
 export type ThreadHarnessInfo = {
-  label: string
-  kind: string
+  kind?: string
+  version?: string
   host?: ClaraHarnessHost
+  transport?: ClaraHarnessTransport
 }
 
 export function ThreadInfoPanel({
@@ -45,9 +47,17 @@ export function ThreadInfoPanel({
   const contextQuery = useThreadContext(thread?.id ?? '', Boolean(thread))
   const modelsQuery = useModels(thread?.harnessID)
   const model = resolveCatalogModel(modelsQuery.data, thread?.model)
-  const harnessLabel = harness?.label || 'default'
-  const harnessKind = harness?.kind || 'unknown'
+  const harnessLabel = harnessKindLabel(harness?.kind) || 'unknown'
+  const harnessHeader = harness?.version ? `${harnessLabel} · ${harness.version}` : harnessLabel
   const harnessHost = harness?.host
+  const hostName =
+    harnessHost?.hostname?.trim() || (harnessHost?.container ? 'container' : undefined)
+  const hostPart = hostName
+    ? harnessHost?.installMethod
+      ? `${hostName} (${harnessHost.installMethod})`
+      : hostName
+    : undefined
+  const harnessDetail = [hostPart, harness?.transport].filter(Boolean).join(' · ')
 
   const latest = useMemo(() => {
     for (let index = snapshot.messages.length - 1; index >= 0; index -= 1) {
@@ -247,38 +257,17 @@ export function ThreadInfoPanel({
 
       <Separator className="my-3" />
 
-      <div className="space-y-2">
+      <div className="space-y-1">
         <div className="flex items-center gap-1.5 text-muted-foreground">
-          <HardDrivesIcon className="size-3.5" /> Harness
+          <HardDrivesIcon className="size-3.5 shrink-0" />
+          <span className="truncate" title={harnessHeader}>
+            {harnessHeader}
+          </span>
         </div>
-        <div className="flex flex-wrap gap-1">
-          <Badge variant="secondary" className="text-[10px]">
-            {harnessLabel}
-          </Badge>
-          <Badge variant="outline" className="text-[10px]">
-            {harnessKind}
-          </Badge>
-        </div>
-        {(harnessHost?.hostname ||
-          harnessHost?.platform ||
-          harnessHost?.arch ||
-          harnessHost?.container?.runtime ||
-          harnessHost?.installMethod) && (
-          <div className="space-y-1 text-[10px] text-muted-foreground">
-            {harnessHost?.hostname && <Row label="host" value={harnessHost.hostname} />}
-            {(harnessHost?.platform || harnessHost?.arch) && (
-              <Row
-                label="platform"
-                value={[harnessHost?.platform, harnessHost?.arch].filter(Boolean).join(' / ')}
-              />
-            )}
-            {harnessHost?.container?.runtime && (
-              <Row label="container" value={harnessHost.container.runtime} />
-            )}
-            {harnessHost?.installMethod && (
-              <Row label="install" value={harnessHost.installMethod} />
-            )}
-          </div>
+        {harnessDetail && (
+          <p className="truncate text-[10px] text-muted-foreground" title={harnessDetail}>
+            {harnessDetail}
+          </p>
         )}
       </div>
 

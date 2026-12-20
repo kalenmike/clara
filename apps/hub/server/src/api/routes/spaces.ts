@@ -122,6 +122,8 @@ export function registerSpaceRoutes(
           online: connection.online,
           capabilities: connection.capabilities,
           ...(connection.host ? { host: connection.host } : {}),
+          transport: connection.transport,
+          ...(connection.harnessVersion ? { harnessVersion: connection.harnessVersion } : {}),
           ...(connection.protocolVersion !== undefined
             ? { protocolVersion: connection.protocolVersion }
             : {}),

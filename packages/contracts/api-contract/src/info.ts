@@ -51,6 +51,13 @@ export const claraHarnessHostSchema = z.object({
 
 export type ClaraHarnessHost = z.infer<typeof claraHarnessHostSchema>
 
+/** How a paired adapter reaches the hub. */
+export const claraHarnessTransportSchema = z
+  .enum(['local', 'relay', 'forward'])
+  .meta({ id: 'ClaraHarnessTransport' })
+
+export type ClaraHarnessTransport = z.infer<typeof claraHarnessTransportSchema>
+
 /** A paired harness connection exposed to the browser for project setup. */
 export const claraHarnessConnectionSchema = z.object({
   harnessID: z.string(),
@@ -59,6 +66,10 @@ export const claraHarnessConnectionSchema = z.object({
   online: z.boolean(),
   capabilities: z.record(z.string(), z.unknown()),
   host: claraHarnessHostSchema.optional(),
+  /** How the adapter reaches the hub; absent when an older hub omits it. */
+  transport: claraHarnessTransportSchema.optional(),
+  /** The harness version the adapter reports, when it has reported one. */
+  harnessVersion: z.string().optional(),
   /** The harness protocol the adapter reports, when it has reported one. */
   protocolVersion: z.number().optional(),
   /**
