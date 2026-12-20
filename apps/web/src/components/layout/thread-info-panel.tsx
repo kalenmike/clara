@@ -2,31 +2,18 @@ import { useMemo } from 'react'
 
 import type { ClaraHarnessHost, ClaraHarnessTransport, ClaraThread } from '@clara/api-contract'
 import { harnessKindLabel } from '@clara/shared-types'
-import { Badge } from '@clara/ui/components/badge'
 import { Separator } from '@clara/ui/components/separator'
-import { ThreadVcsSection } from '@/components/layout/thread-vcs-section'
+import { ThreadActivitySection } from '@/components/layout/thread-activity-section'
+import { ThreadGitSection } from '@/components/layout/thread-git-section'
 import { useModels } from '@/features/catalog/use-catalog'
 import type { ChatSnapshot } from '@clara/sdk'
-import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import { useThreadContext } from '@/features/chat/use-thread-context'
 import { useThreadCost } from '@/features/cost/use-thread-cost'
 import { resolveCatalogModel } from '@/features/models/model-resolution'
-import {
-  contextPercent,
-  formatCost,
-  formatCount,
-  formatDateTime,
-  formatDuration,
-  formatTokens,
-} from '@/lib/format'
+import type { CommitWindow } from '@/features/git/use-git'
+import { contextPercent, formatCost, formatTokens } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
-import {
-  HardDrivesIcon,
-  TimerIcon,
-  ChartBarIcon,
-  CoinsIcon,
-  ChatsIcon,
-} from '@phosphor-icons/react'
+import { HardDrivesIcon, ChartBarIcon, CoinsIcon, ChatsIcon } from '@phosphor-icons/react'
 
 export type ThreadHarnessInfo = {
   kind?: string
@@ -39,10 +26,14 @@ export function ThreadInfoPanel({
   thread,
   snapshot,
   harness,
+  commitWindow,
+  gitOpenRequest,
 }: {
   thread: ClaraThread | undefined
   snapshot: ChatSnapshot
   harness?: ThreadHarnessInfo
+  commitWindow?: CommitWindow
+  gitOpenRequest?: number
 }) {
   const contextQuery = useThreadContext(thread?.id ?? '', Boolean(thread))
   const modelsQuery = useModels(thread?.harnessID)
@@ -66,25 +57,6 @@ export function ThreadInfoPanel({
     }
     return undefined
   }, [snapshot.messages])
-
-  const counts = useMemo(() => {
-    const messages = contextQuery.data ?? []
-    let user = 0
-    let automation = 0
-    let assistant = 0
-    let tools = 0
-    for (const message of messages) {
-      if (message.type === 'user') {
-        if (isSyntheticMessage(message)) automation += 1
-        else user += 1
-      }
-      if (message.type === 'assistant') {
-        assistant += 1
-        tools += message.content.filter((part) => part.type === 'tool').length
-      }
-    }
-    return { user, automation, assistant, tools, total: messages.length }
-  }, [contextQuery.data])
 
   const tokens = snapshot.tokens ?? thread?.tokens
   const displayCost = useThreadCost(thread, snapshot)
@@ -120,15 +92,23 @@ export function ThreadInfoPanel({
   return (
     <div className="text-xs">
       <div className="space-y-1">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 font-medium">
-            <ChartBarIcon className="size-3.5 text-muted-foreground" /> Thread info
-          </div>
-          <Badge variant="outline" className="text-[10px]">
-            {thread?.agent ?? 'build'}
-          </Badge>
+        <div className="flex items-center gap-1.5 font-medium">
+          <ChartBarIcon className="size-3.5 text-muted-foreground" /> Thread info
         </div>
         <p className="truncate text-[10px] text-muted-foreground">{thread?.id ?? 'loading'}</p>
+        <p
+          className="truncate text-[10px] text-muted-foreground"
+          title={thread?.location.directory}
+        >
+          <span className="text-foreground/60">dir </span>
+          <span className="font-mono">{thread?.location.directory ?? '—'}</span>
+        </p>
+        {thread?.parentID && (
+          <p className="truncate text-[10px] text-muted-foreground" title={thread.parentID}>
+            <span className="text-foreground/60">parent </span>
+            <span className="font-mono">{thread.parentID}</span>
+          </p>
+        )}
       </div>
 
       <Separator className="my-3" />
@@ -162,9 +142,25 @@ export function ThreadInfoPanel({
             {formatTokens(contextTokens)} / {limit ? formatTokens(limit) : '—'}
           </span>
         </div>
-        <div className="truncate font-mono text-[10px] text-muted-foreground" title={modelLine}>
-          {modelLine}
+      </div>
+
+      <Separator className="my-3" />
+
+      <div className="space-y-1">
+        <div className="flex items-center gap-1.5 text-muted-foreground">
+          <HardDrivesIcon className="size-3.5 shrink-0" />
+          <span className="truncate" title={harnessHeader}>
+            {harnessHeader}
+          </span>
         </div>
+        {harnessDetail && (
+          <p className="truncate text-[10px] text-muted-foreground" title={harnessDetail}>
+            {harnessDetail}
+          </p>
+        )}
+        <p className="truncate font-mono text-[10px] text-muted-foreground" title={modelLine}>
+          {modelLine}
+        </p>
       </div>
 
       <Separator className="my-3" />
@@ -204,87 +200,21 @@ export function ThreadInfoPanel({
 
       <Separator className="my-3" />
 
-      <div className="space-y-2">
-        <div className="text-muted-foreground">Messages</div>
-        <div className="grid grid-cols-2 gap-1 text-[10px]">
-          <span>from you</span>
-          <span className="text-right font-mono">{formatCount(counts.user)}</span>
-          {counts.automation > 0 && (
-            <>
-              <span>from automation</span>
-              <span className="text-right font-mono">{formatCount(counts.automation)}</span>
-            </>
-          )}
-          <span>from agent</span>
-          <span className="text-right font-mono">{formatCount(counts.assistant)}</span>
-          <span>tool calls</span>
-          <span className="text-right font-mono">{formatCount(counts.tools)}</span>
-          <span>total context</span>
-          <span className="text-right font-mono">{formatCount(counts.total)}</span>
-        </div>
-      </div>
+      <ThreadActivitySection
+        messages={contextQuery.data ?? []}
+        running={snapshot.status.type !== 'idle'}
+        created={thread?.time.created}
+        updated={thread?.time.updated}
+      />
 
-      <Separator className="my-3" />
-
-      <div className="space-y-2 text-[10px]">
-        <div className="flex items-center gap-1.5 text-muted-foreground">
-          <TimerIcon className="size-3.5" /> Timing
-        </div>
-        <Row label="created" value={formatDateTime(thread?.time.created)} />
-        <Row label="updated" value={formatDateTime(thread?.time.updated)} />
-        <Row
-          label="duration"
-          value={
-            thread
-              ? formatDuration(thread.time.created, thread.time.idle ?? thread.time.updated)
-              : '—'
-          }
+      <div className="mt-3">
+        <ThreadGitSection
+          directory={thread?.location.directory}
+          harnessID={thread?.harnessID}
+          commitWindow={commitWindow}
+          openRequest={gitOpenRequest}
         />
       </div>
-
-      <Separator className="my-3" />
-
-      <ThreadVcsSection directory={thread?.location.directory} harnessID={thread?.harnessID} />
-
-      <Separator className="my-3" />
-
-      <div className="space-y-1">
-        <div className="flex items-center gap-1.5 text-muted-foreground">
-          <HardDrivesIcon className="size-3.5 shrink-0" />
-          <span className="truncate" title={harnessHeader}>
-            {harnessHeader}
-          </span>
-        </div>
-        {harnessDetail && (
-          <p className="truncate text-[10px] text-muted-foreground" title={harnessDetail}>
-            {harnessDetail}
-          </p>
-        )}
-      </div>
-
-      <Separator className="my-3" />
-
-      <div className="space-y-1 text-[10px] text-muted-foreground">
-        <div className="truncate">
-          <span className="text-foreground/60">dir </span>
-          <span className="font-mono">{thread?.location.directory ?? '—'}</span>
-        </div>
-        {thread?.parentID && (
-          <div className="truncate">
-            <span className="text-foreground/60">parent </span>
-            <span className="font-mono">{thread.parentID}</span>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-mono">{value}</span>
     </div>
   )
 }

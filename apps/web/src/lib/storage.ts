@@ -378,8 +378,9 @@ export type SidePanelTab = 'info' | 'files' | 'terminal'
 
 export function readSidePanelTab(): SidePanelTab {
   const value = window.localStorage.getItem('clara.sidePanelTab')
-  // `git` became the Files dock, which still contains the Git view.
-  if (value === 'files' || value === 'git') return 'files'
+  // The Git view moved from Files into the Info tab's Git dock.
+  if (value === 'git') return 'info'
+  if (value === 'files') return 'files'
   return value === 'terminal' ? 'terminal' : 'info'
 }
 

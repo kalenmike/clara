@@ -10,7 +10,7 @@ variants, Space slots, sidebar selection, and finding inside the open thread.
 
 1. Press `ctrl+x` (the leader) with focus outside a text field. Clara waits two seconds for the next key.
 2. Press `n` to create a thread and focus its composer tab, `l` for the Space thread list, `s`
-   to toggle the panel on its Info tab, `g` to open the Git tab, or `` ` `` to open the pair terminal.
+   to toggle the panel on its Info tab, `g` to open Info on the Git dock's Changes tab, or `` ` `` to open the pair terminal.
 3. Press `m` for the model picker or `a` for the agent picker. Both restore the composer first
    if it is minimized.
 4. Press `c` to compact the context, `y` to copy the last reply, `h` to fold or open every
@@ -115,7 +115,7 @@ variants, Space slots, sidebar selection, and finding inside the open thread.
 | `ctrl+x` `c`                    | Compact context                                            |
 | `ctrl+x` `s`                    | Toggle panel (Info tab)                                    |
 | `ctrl+x` `f`                    | Open panel on Files (tree)                                 |
-| `ctrl+x` `g`                    | Open panel on Files (Git view)                             |
+| `ctrl+x` `g`                    | Open panel on Info (Git Changes)                           |
 | `ctrl+x` `` ` ``                | Toggle pair terminal                                       |
 | `ctrl+x` `h`                    | Collapse messages                                          |
 | `ctrl+x` `t`                    | Toggle light/dark mode                                     |
