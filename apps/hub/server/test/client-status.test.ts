@@ -1,50 +1,10 @@
-import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import type { IncomingMessage, ServerResponse } from 'node:http'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { Readable } from 'node:stream'
-import { afterEach, describe, expect, it } from 'vitest'
-import {
-  CLIENT_STATUS_TOKEN_HEADER,
-  liveClientStatusHandoff,
-  writeClientStatusHandoff,
-} from '@clara/runtime-state'
+import { describe, expect, it } from 'vitest'
 import { CLIENT_STATUS_SCHEMA_VERSION } from '@clara/shared-types'
 import type { AgentSessionInfo } from '../src/agent.ts'
-import {
-  buildClientStatusSnapshot,
-  handleClientStatusRequest,
-  startClientStatusBridge,
-  type ClientStatusBridge,
-  type ClientStatusSource,
-} from '../src/client-status.ts'
+import { buildClientStatusSnapshot, type ClientStatusSource } from '../src/client-status.ts'
 import type { DeviceInfo } from '../src/store/devices.ts'
 
 const NOW = Date.parse('2026-12-19T12:00:00.000Z')
-const tempDirs: string[] = []
-const bridges: ClientStatusBridge[] = []
-
-function tempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'clara-client-status-'))
-  tempDirs.push(dir)
-  return dir
-}
-
-function deadPid(): number {
-  for (let pid = 900_000; pid < 901_000; pid += 1) {
-    try {
-      process.kill(pid, 0)
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ESRCH') return pid
-    }
-  }
-  throw new Error('could not find a free pid')
-}
-
-afterEach(async () => {
-  for (const bridge of bridges.splice(0)) await bridge.close()
-  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true })
-})
 
 function device(overrides: Partial<DeviceInfo> & { id: string }): DeviceInfo {
   return {
@@ -84,44 +44,6 @@ function source(options: {
     trafficEnabled: () => options.traffic ?? false,
     now: () => NOW,
   }
-}
-
-function fakeRequest(options: {
-  method?: string
-  url?: string
-  remoteAddress?: string
-  headers?: Record<string, string>
-}): IncomingMessage {
-  const request = new Readable({ read() {} }) as IncomingMessage
-  request.method = options.method ?? 'GET'
-  request.url = options.url ?? '/v1/clients'
-  request.headers = options.headers ?? {}
-  request.socket = {
-    remoteAddress: options.remoteAddress ?? '127.0.0.1',
-  } as unknown as IncomingMessage['socket']
-  return request
-}
-
-function fakeResponse(): {
-  response: ServerResponse
-  headers: Record<string, unknown>
-  body: () => string
-} {
-  let body = ''
-  const headers: Record<string, unknown> = {}
-  const response = {
-    destroyed: false,
-    statusCode: 0,
-    setHeader(name: string, value: unknown) {
-      headers[name.toLowerCase()] = value
-      return response
-    },
-    end(chunk?: string) {
-      body = chunk ?? ''
-      return response
-    },
-  } as unknown as ServerResponse
-  return { response, headers, body: () => body }
 }
 
 describe('client status snapshot', () => {
@@ -413,142 +335,19 @@ describe('client status snapshot', () => {
 
     expect(snapshot.clients[0]?.deviceLabel).toBe('Session label')
   })
-})
 
-describe('client status bridge endpoint', () => {
-  it('requires the launch token and keeps only GET /v1/clients with no-store responses', async () => {
-    const bridge = await startClientStatusBridge({
-      source: source({
-        devices: [device({ id: 'dev-1', label: 'Desk' })],
-        local: [
-          session({
-            sid: 'local-a',
-            kind: 'device',
-            deviceId: 'dev-1',
-          }),
-        ],
-      }),
-    })
-    bridges.push(bridge)
-    const base = bridge.url.replace(/\/$/, '')
-    const endpoint = `${base}/v1/clients`
+  it('reports an empty snapshot when no devices or sessions exist', () => {
+    const snapshot = buildClientStatusSnapshot(source({}))
 
-    const missing = await fetch(endpoint)
-    expect(missing.status).toBe(401)
-    expect(missing.headers.get('cache-control')).toBe('no-store')
-
-    const wrong = await fetch(endpoint, {
-      headers: { [CLIENT_STATUS_TOKEN_HEADER]: 'not-the-token' },
-    })
-    expect(wrong.status).toBe(401)
-
-    const method = await fetch(endpoint, {
-      method: 'POST',
-      headers: { [CLIENT_STATUS_TOKEN_HEADER]: bridge.token },
-    })
-    expect(method.status).toBe(405)
-    expect(method.headers.get('allow')).toBe('GET')
-    expect(method.headers.get('cache-control')).toBe('no-store')
-
-    const unknown = await fetch(`${base}/v1/status`, {
-      headers: { [CLIENT_STATUS_TOKEN_HEADER]: bridge.token },
-    })
-    expect(unknown.status).toBe(404)
-    expect(unknown.headers.get('cache-control')).toBe('no-store')
-
-    const ok = await fetch(endpoint, {
-      headers: { [CLIENT_STATUS_TOKEN_HEADER]: bridge.token },
-    })
-    expect(ok.status).toBe(200)
-    expect(ok.headers.get('cache-control')).toBe('no-store')
-    expect(ok.headers.get('content-type')).toContain('application/json')
-    expect(await ok.json()).toMatchObject({
+    expect(snapshot).toEqual({
       schemaVersion: CLIENT_STATUS_SCHEMA_VERSION,
-      activePairedDevices: 1,
-      connectedPairedDevices: 1,
-      clients: [{ sid: 'local-a', deviceId: 'dev-1' }],
-    })
-  })
-
-  it('denies non-loopback peers before anything else', async () => {
-    const { response, headers, body } = fakeResponse()
-    await handleClientStatusRequest(
-      fakeRequest({
-        remoteAddress: '192.168.1.50',
-        headers: { [CLIENT_STATUS_TOKEN_HEADER]: 'launch-token' },
-      }),
-      response,
-      { source: source({}), token: 'launch-token' }
-    )
-
-    expect(response.statusCode).toBe(403)
-    expect(headers['cache-control']).toBe('no-store')
-    expect(JSON.parse(body())).toMatchObject({ error: { code: 'forbidden' } })
-  })
-
-  it('publishes a private handoff and clears it on close', async () => {
-    const dir = tempDir()
-    const file = join(dir, 'client-status.json')
-    writeClientStatusHandoff(
-      {
-        schema: 1,
-        pid: deadPid(),
-        host: '127.0.0.1',
-        port: 1,
-        url: 'http://127.0.0.1:1/',
-        token: 'stale-token',
-        startedAt: new Date().toISOString(),
-      },
-      file
-    )
-
-    const bridge = await startClientStatusBridge({
-      source: source({}),
-      handoffFile: file,
-    })
-    bridges.push(bridge)
-
-    expect(bridge.host).toBe('127.0.0.1')
-    expect(bridge.url).toBe(`http://127.0.0.1:${bridge.port}/`)
-    expect(statSync(file).mode & 0o777).toBe(0o600)
-    const handoff = liveClientStatusHandoff(file)
-    expect(handoff).toMatchObject({
-      schema: 1,
-      pid: process.pid,
-      host: '127.0.0.1',
-      port: bridge.port,
-      url: bridge.url,
-      token: bridge.token,
-    })
-    expect(handoff?.token).not.toBe('stale-token')
-
-    const response = await fetch(`${handoff!.url}v1/clients`, {
-      headers: { [CLIENT_STATUS_TOKEN_HEADER]: handoff!.token },
-    })
-    expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({
-      schemaVersion: CLIENT_STATUS_SCHEMA_VERSION,
+      generatedAt: new Date(NOW).toISOString(),
       activePairedDevices: 0,
       connectedPairedDevices: 0,
+      traffic: 'unavailable',
       clients: [],
+      devices: [],
       pairing: [],
     })
-
-    await bridge.close()
-    expect(existsSync(file)).toBe(false)
-    await bridge.close()
-  })
-
-  it('rejects startup when the handoff file cannot be written', async () => {
-    const dir = tempDir()
-    const blocker = join(dir, 'blocker')
-    writeFileSync(blocker, 'not a directory')
-
-    await expect(
-      startClientStatusBridge({
-        source: source({}),
-        handoffFile: join(blocker, 'client-status.json'),
-      })
-    ).rejects.toThrow()
   })
 })

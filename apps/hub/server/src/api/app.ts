@@ -14,6 +14,7 @@ import {
   type ApiVariables,
 } from './context.ts'
 import { registerActivityRoutes } from './routes/activity.ts'
+import { registerAccessRoutes } from './routes/access.ts'
 import { registerCaseRoutes } from './routes/cases.ts'
 import { registerCatalogRoutes } from './routes/catalog.ts'
 import { registerDirectoryRoutes } from './routes/directories.ts'
@@ -100,6 +101,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   })
 
   registerPanelAuthRoutes(app, deps)
+  registerAccessRoutes(app, deps)
   registerHubRoutes(app, deps)
   registerMetaRoutes(app, deps)
   registerHarnessRoutes(app, deps)
@@ -138,6 +140,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
           tags: [
             { name: 'meta', description: 'Hub and harness status' },
             { name: 'panel-auth', description: 'Hub panel owner sign-in and session state' },
+            { name: 'access', description: 'Browser clients, paired devices, and pairing codes' },
             { name: 'hub', description: 'Hub status and activity logs' },
             { name: 'harness', description: 'Paired harnesses and one-time adapter pairings' },
             { name: 'activity', description: 'Running threads across paired harnesses' },

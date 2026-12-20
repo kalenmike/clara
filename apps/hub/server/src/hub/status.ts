@@ -32,6 +32,7 @@ import type { Agent } from '../agent.ts'
 import type { ServerConfig } from '../config.ts'
 import { HostMetricsCache } from '../harness/host-metrics.ts'
 import type { HarnessManager } from '../harness/manager.ts'
+import { liveSessionsByDevice, toPanelDeviceInfo } from './devices.ts'
 import { harnessList, harnessState } from '../panel/harness.ts'
 import type { PushService } from '../push/service.ts'
 import { readVapidSubject } from '../push/vapid.ts'
@@ -320,14 +321,13 @@ export class HubStatusService implements PanelDataSource {
   }
 
   private devicesSnapshot(): PanelDeviceInfo[] {
-    const live = new Map<string, number>()
-    for (const session of this.options.localAgent.getSnapshot()) {
-      if (session.deviceId) live.set(session.deviceId, (live.get(session.deviceId) ?? 0) + 1)
-    }
-    for (const session of this.options.relayAgent()?.getSnapshot() ?? []) {
-      if (session.deviceId) live.set(session.deviceId, (live.get(session.deviceId) ?? 0) + 1)
-    }
-    return this.options.devices().map((device) => toDevice(device, live.get(device.id) ?? 0))
+    const live = liveSessionsByDevice(
+      this.options.localAgent.getSnapshot(),
+      this.options.relayAgent()?.getSnapshot() ?? []
+    )
+    return this.options
+      .devices()
+      .map((device) => toPanelDeviceInfo(device, live.get(device.id) ?? 0))
   }
 
   private trafficSnapshot(): PanelTraffic {
@@ -542,25 +542,6 @@ function toClient(
         }
       : {}),
     holdPhone: session.holdPhone,
-  }
-}
-
-function toDevice(device: DeviceInfo, liveSessions: number): PanelDeviceInfo {
-  return {
-    id: device.id,
-    label: device.label,
-    ...(device.alias ? { alias: device.alias } : {}),
-    fingerprint: device.fingerprint,
-    createdAt: new Date(device.createdAt).toISOString(),
-    ...(device.lastSeenAt !== undefined
-      ? { lastSeenAt: new Date(device.lastSeenAt).toISOString() }
-      : {}),
-    ...(device.lastTransport ? { transport: device.lastTransport } : {}),
-    ...(device.lastDeviceClass ? { deviceClass: device.lastDeviceClass } : {}),
-    liveSessions,
-    ...(device.revokedAt !== undefined
-      ? { revokedAt: new Date(device.revokedAt).toISOString() }
-      : {}),
   }
 }
 

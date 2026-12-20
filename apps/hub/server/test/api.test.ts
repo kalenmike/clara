@@ -131,6 +131,13 @@ describe('hub API', () => {
     expect(document.paths['/v1/routing']).toBeDefined()
     expect(document.paths['/v1/routing/catalog']).toBeDefined()
     expect(document.paths['/v1/registry-sources']).toBeDefined()
+    expect(document.paths['/v1/clients']).toBeDefined()
+    expect(document.paths['/v1/devices']).toBeDefined()
+    expect(document.paths['/v1/devices/pairings']).toBeDefined()
+    expect(document.paths['/v1/devices/revoke-all']).toBeDefined()
+    expect(document.paths['/v1/devices/{id}']).toBeDefined()
+    expect(document.paths['/v1/harness/pairings']).toBeDefined()
+    expect(document.paths['/v1/harness/pairings/{id}']).toBeDefined()
     expect(document.paths['/v1/registry-sources/{id}']).toBeDefined()
     expect(document.paths['/v1/registry-sources/{id}/check']).toBeDefined()
     expect(document.paths['/v1/registry/catalog']).toBeDefined()
@@ -283,15 +290,18 @@ describe('hub API', () => {
     const api = createTestApi(fakeHarness(), {
       createAdapterPairing: async (input) => {
         inputs.push(input)
+        const transport = input.transport ?? 'relay'
         return {
           pairing: {
             id: 'pair-1',
             kind: input.kind,
             label: 'OpenCode',
             code: 'clara-harness1_code',
-            transport: 'relay',
-            wsUrl: 'wss://relay.example/room/room',
-            room: 'room',
+            transport,
+            ...(input.method ? { installMethod: input.method } : {}),
+            wsUrl:
+              transport === 'forward' ? 'ws://127.0.0.1:9123/ws' : 'wss://relay.example/room/room',
+            room: transport === 'relay' ? 'room' : 'local',
             fingerprint: 'fp',
             expiresAt: new Date(1_000).toISOString(),
             createdAt: new Date(0).toISOString(),
@@ -354,6 +364,43 @@ describe('hub API', () => {
     )
     expect(pi.status).toBe(200)
     expect(inputs.at(-1)).toEqual({ kind: 'pi', harnessPath: '/opt/My Tools/pi' })
+
+    const forward = await api.fetch(
+      request('/v1/harness/pairings', {
+        method: 'POST',
+        headers: { authorization: 'Bearer secret', 'content-type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'opencode',
+          method: 'ssh',
+          transport: 'forward',
+          registryId: 'dev',
+          forward: { alias: 'build-box', user: 'dev', port: 2222, remotePort: 9123 },
+        }),
+      })
+    )
+    expect(forward.status).toBe(200)
+    expect(await forward.json()).toMatchObject({
+      pairing: { transport: 'forward', installMethod: 'ssh', wsUrl: 'ws://127.0.0.1:9123/ws' },
+    })
+    expect(inputs.at(-1)).toEqual({
+      kind: 'opencode',
+      method: 'ssh',
+      transport: 'forward',
+      registryId: 'dev',
+      forward: { alias: 'build-box', user: 'dev', port: 2222, remotePort: 9123 },
+    })
+
+    const invalid = await api.fetch(
+      request('/v1/harness/pairings', {
+        method: 'POST',
+        headers: { authorization: 'Bearer secret', 'content-type': 'application/json' },
+        body: JSON.stringify({ kind: 'opencode', label: 'removed field' }),
+      })
+    )
+    expect(invalid.status).toBe(400)
+    expect(await invalid.json()).toMatchObject({
+      error: { code: 'invalid_body', message: 'Invalid or unknown field: label' },
+    })
   })
 
   it('serves the verified theme catalog and theme file bytes', async () => {

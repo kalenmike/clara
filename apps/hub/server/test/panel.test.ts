@@ -8,7 +8,6 @@ import { InstallRequestError } from '@clara/adapter-install'
 import {
   encodeHarnessPairingCode,
   HARNESS_PAIRING_CODE_PREFIX,
-  MAX_DEVICE_ALIAS_LENGTH,
   PANEL_API_VERSION,
   PROTOCOL_VERSION,
   type AdapterInstallJob,
@@ -16,8 +15,6 @@ import {
   type PanelConfigInfo,
   type PanelConfigMutationResponse,
   type PanelConfigUpdate,
-  type AdapterInstallOffer,
-  type AdapterInstallOfferInput,
   type PanelCasesCatalog,
   type PanelCasesControl,
   type PanelCasesUpdate,
@@ -212,9 +209,6 @@ type FakeControls = PanelControlService & {
   pushStorage: Array<'reload' | 'reset'>
   clears: number
   roomRegenerations: number
-  devicePairings: unknown[]
-  cancelledDevicePairings: string[]
-  adapterOffers: AdapterInstallOfferInput[]
   cancelledHarnessPairings: string[]
 }
 
@@ -260,9 +254,6 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
   const pushStorage: Array<'reload' | 'reset'> = []
   let clears = 0
   let roomRegenerations = 0
-  const devicePairings: unknown[] = []
-  const cancelledDevicePairings: string[] = []
-  const adapterOffers: AdapterInstallOfferInput[] = []
   const cancelledHarnessPairings: string[] = []
   return {
     state,
@@ -283,9 +274,6 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
     get roomRegenerations() {
       return roomRegenerations
     },
-    devicePairings,
-    cancelledDevicePairings,
-    adapterOffers,
     cancelledHarnessPairings,
     controls: () => state,
     setFeature: async (feature, enabled) => {
@@ -378,66 +366,6 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
       }
       return config
     },
-    createDevicePairing: async (value) => {
-      devicePairings.push(value)
-      return {
-        pairing: {
-          id: 'enroll',
-          code: 'clara1_test',
-          link: 'https://clara.example/#pair=test',
-          wsUrl: 'ws://127.0.0.1:8788/ws',
-          room: 'local',
-          transport: 'local' as const,
-          fingerprint: 'fp',
-          expiresAt: new Date(0).toISOString(),
-        },
-      }
-    },
-    cancelDevicePairing: (id) => {
-      cancelledDevicePairings.push(id)
-    },
-    createHarnessPairing: async () => ({
-      pairing: {
-        id: 'pair',
-        kind: 'opencode',
-        label: 'OpenCode',
-        transport: 'docker',
-        code: 'clara-harness1_test',
-        wsUrl: 'ws://127.0.0.1:8788/ws',
-        room: 'local',
-        fingerprint: 'fp',
-        expiresAt: new Date(0).toISOString(),
-        createdAt: new Date(0).toISOString(),
-      },
-    }),
-    createAdapterPairing: async (input: AdapterInstallOfferInput): Promise<AdapterInstallOffer> => {
-      adapterOffers.push(input)
-      return {
-        pairing: {
-          id: 'pair',
-          kind: 'opencode',
-          label: 'OpenCode',
-          transport: 'docker',
-          code: 'clara-harness1_test',
-          wsUrl: 'ws://127.0.0.1:8788/ws',
-          room: 'local',
-          fingerprint: 'fp',
-          expiresAt: new Date(0).toISOString(),
-          createdAt: new Date(0).toISOString(),
-        },
-        manifest: {
-          schemaVersion: 1,
-          harness: 'opencode',
-          version: '0.1.0',
-          install: 'https://clara.example/adapters/opencode/install.sh',
-          installSha256: 'a'.repeat(64),
-          artifacts: {},
-        },
-        command:
-          "curl -fsSL https://clara.example/adapters/opencode/install.sh | CLARA_ADAPTER_REGISTRY_URL='https://clara.example/adapters' sh -s -- --pair clara-harness1_test --no-runner",
-        deepLink: 'clara://adapter?code=clara-harness1_test',
-      }
-    },
     cancelHarnessPairing: async (id) => {
       cancelledHarnessPairings.push(id)
     },
@@ -460,9 +388,6 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
       harnesses: [],
       harness: { configured: false, paired: 0, online: 0, desired: false, effective: false },
     }),
-    revokeDevice: () => undefined,
-    setDeviceAlias: () => undefined,
-    purgeDevice: () => undefined,
   }
 }
 
@@ -709,6 +634,11 @@ describe('panel server', () => {
       'panel/api/v1/routing/catalog',
       'panel/api/v1/registries',
       'panel/api/v1/store',
+      'panel/api/v1/devices',
+      'panel/api/v1/devices/pairings',
+      'panel/api/v1/devices/device-1',
+      'panel/api/v1/harnesses/pairings',
+      'panel/api/v1/harnesses/pairings/pair-1',
     ]) {
       const response = await get(server, path)
       expect(response.status, path).toBe(404)
@@ -731,12 +661,6 @@ describe('panel server', () => {
     const controls = fakeControls()
     const server = await start(undefined, controls)
 
-    const pairing = await post(server, 'harnesses/pairings', {
-      kind: 'opencode',
-      label: 'OpenCode',
-    })
-    expect(pairing.status).toBe(200)
-
     const tested = await post(server, 'harnesses/harness-1/test', {})
     expect(tested.status).toBe(200)
 
@@ -748,7 +672,7 @@ describe('panel server', () => {
     expect(alerts.status).toBe(200)
   })
 
-  it('serves the adapter registry and issues setup offers', async () => {
+  it('serves the adapter registry without the retired install offer route', async () => {
     const controls = fakeControls()
     const refreshes: boolean[] = []
     const install = fakeInstall(refreshes)
@@ -768,100 +692,13 @@ describe('panel server', () => {
     expect(invalidRefresh.status).toBe(400)
     expect(refreshes).toEqual([false, true])
 
-    const created = await post(server, 'install', {
+    const retired = await post(server, 'install', {
       kind: 'opencode',
       method: 'ssh',
       transport: 'local',
-      wsUrl: 'ws://192.168.1.20:8788/ws',
-      opencodeUrl: 'http://127.0.0.1:4096',
     })
-    expect(created.status).toBe(200)
-    const body = (await created.json()) as {
-      pairing: { kind: string }
-      deepLink: string
-      command: string
-    }
-    expect(body.pairing.kind).toBe('opencode')
-    expect(body.deepLink).toBe('clara://adapter?code=clara-harness1_test')
-    expect(body.command).toContain('--pair')
-    expect(controls.adapterOffers).toEqual([
-      {
-        kind: 'opencode',
-        method: 'ssh',
-        transport: 'local',
-        wsUrl: 'ws://192.168.1.20:8788/ws',
-        opencodeUrl: 'http://127.0.0.1:4096',
-      },
-    ])
-
-    const invalid = await post(server, 'install', { kind: 'opencode', transport: 'carrier-pigeon' })
-    expect(invalid.status).toBe(400)
-  })
-
-  it('passes an optional Pi harness path to install offers', async () => {
-    const controls = fakeControls()
-    const server = await start(undefined, controls, undefined, fakeInstall())
-
-    const created = await post(server, 'install', {
-      kind: 'pi',
-      transport: 'local',
-      harnessPath: '/opt/My Tools/pi',
-    })
-    expect(created.status).toBe(200)
-    expect(controls.adapterOffers).toEqual([
-      { kind: 'pi', transport: 'local', harnessPath: '/opt/My Tools/pi' },
-    ])
-
-    const invalid = await post(server, 'install', {
-      kind: 'pi',
-      transport: 'local',
-      harnessPath: '/tmp/pi\nrm -rf /',
-    })
-    expect(invalid.status).toBe(400)
-    expect(controls.adapterOffers).toHaveLength(1)
-  })
-
-  it('passes the chosen registry source to an install offer', async () => {
-    const controls = fakeControls()
-    const server = await start(undefined, controls, undefined, fakeInstall())
-
-    const created = await post(server, 'install', {
-      kind: 'opencode',
-      transport: 'local',
-      registryId: 'dev',
-    })
-    expect(created.status).toBe(200)
-    expect(controls.adapterOffers).toEqual([
-      { kind: 'opencode', transport: 'local', registryId: 'dev' },
-    ])
-  })
-
-  it('passes an SSH forward target to a forward install offer', async () => {
-    const controls = fakeControls()
-    const server = await start(undefined, controls, undefined, fakeInstall())
-
-    const created = await post(server, 'install', {
-      kind: 'opencode',
-      method: 'ssh',
-      transport: 'forward',
-      forward: { alias: 'build-box', remotePort: 9123 },
-    })
-    expect(created.status).toBe(200)
-    expect(controls.adapterOffers).toEqual([
-      {
-        kind: 'opencode',
-        method: 'ssh',
-        transport: 'forward',
-        forward: { alias: 'build-box', remotePort: 9123 },
-      },
-    ])
-
-    const invalid = await post(server, 'install', {
-      kind: 'opencode',
-      transport: 'forward',
-      forward: { alias: 7 },
-    })
-    expect(invalid.status).toBe(400)
+    expect(retired.status).toBe(405)
+    expect(retired.headers.get('allow')).toBe('GET, HEAD')
   })
 
   it('lists install targets discovered on the hub machine', async () => {
@@ -1204,27 +1041,25 @@ describe('panel server', () => {
     expect(controls.cancelledHarnessPairings).toEqual(['enroll-1'])
   })
 
-  it('routes browser pairing through the panel control service', async () => {
+  it('retires migrated device and pairing mutations', async () => {
     const controls = fakeControls()
     const server = await start(undefined, controls)
 
-    const created = await post(server, 'devices/pairings', { localOnly: true })
-    expect(created.status).toBe(200)
-    expect(await created.json()).toMatchObject({
-      pairing: { id: 'enroll', code: 'clara1_test', transport: 'local' },
-    })
-    expect(controls.devicePairings).toEqual([{ localOnly: true }])
+    const pairing = await post(server, 'devices/pairings', { localOnly: true })
+    expect(pairing.status).toBe(404)
+    expect(await pairing.json()).toMatchObject({ error: { code: 'not_found' } })
 
-    const cancelled = await fetch(`${server.url}panel/api/v1/devices/pairings/enroll`, {
+    const cancelPairing = await fetch(`${server.url}panel/api/v1/devices/pairings/enroll`, {
       method: 'DELETE',
-      headers: {
-        'x-clara-panel': '1',
-        cookie: cookies.get(server) ?? '',
-      },
+      headers: { 'x-clara-panel': '1', cookie: cookies.get(server) ?? '' },
     })
-    expect(cancelled.status).toBe(200)
-    expect(await cancelled.json()).toEqual({ ok: true })
-    expect(controls.cancelledDevicePairings).toEqual(['enroll'])
+    expect(cancelPairing.status).toBe(404)
+
+    const harnessPairing = await post(server, 'harnesses/pairings', {
+      kind: 'opencode',
+      label: 'OpenCode',
+    })
+    expect(harnessPairing.status).toBe(404)
   })
 
   it('reads threads through the panel thread endpoint', async () => {
@@ -1417,183 +1252,6 @@ describe('panel server', () => {
       { 'content-type': 'text/plain' }
     )
     expect(response.status).toBe(415)
-  })
-
-  it('revokes a paired device without a JSON body', async () => {
-    const revoked: string[] = []
-    const controls = {
-      ...fakeControls(),
-      revokeDevice: (id: string) => {
-        revoked.push(id)
-        return { id }
-      },
-    }
-    const server = await start(undefined, controls)
-
-    const response = await get(server, 'panel/api/v1/devices/device-0000000000001', {
-      method: 'DELETE',
-      headers: { 'x-clara-panel': '1' },
-    })
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ id: 'device-0000000000001' })
-    expect(revoked).toEqual(['device-0000000000001'])
-
-    const forbidden = await get(server, 'panel/api/v1/devices/device-0000000000001', {
-      method: 'DELETE',
-    })
-    expect(forbidden.status).toBe(403)
-    expect(revoked).toEqual(['device-0000000000001'])
-  })
-
-  it('sets and clears a paired device alias', async () => {
-    const calls: Array<{ id: string; alias: string | null }> = []
-    const controls = {
-      ...fakeControls(),
-      setDeviceAlias: (id: string, alias: string | null) => {
-        calls.push({ id, alias })
-        return { id, alias }
-      },
-    }
-    const server = await start(undefined, controls)
-    const path = 'panel/api/v1/devices/device-0000000000001'
-
-    const renamed = await get(server, path, {
-      method: 'PATCH',
-      headers: { 'x-clara-panel': '1', 'content-type': 'application/json' },
-      body: JSON.stringify({ alias: 'Desk MacBook' }),
-    })
-    expect(renamed.status).toBe(200)
-    expect(await renamed.json()).toEqual({
-      id: 'device-0000000000001',
-      alias: 'Desk MacBook',
-    })
-
-    const cleared = await get(server, path, {
-      method: 'PATCH',
-      headers: { 'x-clara-panel': '1', 'content-type': 'application/json' },
-      body: JSON.stringify({ alias: null }),
-    })
-    expect(cleared.status).toBe(200)
-    expect(await cleared.json()).toEqual({ id: 'device-0000000000001', alias: null })
-    expect(calls).toEqual([
-      { id: 'device-0000000000001', alias: 'Desk MacBook' },
-      { id: 'device-0000000000001', alias: null },
-    ])
-  })
-
-  it('validates paired device alias mutations', async () => {
-    const calls: Array<{ id: string; alias: string | null }> = []
-    const controls = {
-      ...fakeControls(),
-      setDeviceAlias: (id: string, alias: string | null) => {
-        calls.push({ id, alias })
-        return undefined
-      },
-    }
-    const server = await start(undefined, controls)
-    const path = 'panel/api/v1/devices/device-0000000000001'
-    const patch = (body: unknown, headers: Record<string, string>) =>
-      get(server, path, {
-        method: 'PATCH',
-        headers,
-        body: JSON.stringify(body),
-      })
-
-    const missingHeader = await patch({ alias: 'Desk' }, { 'content-type': 'application/json' })
-    expect(missingHeader.status).toBe(403)
-
-    const wrongType = await patch(
-      { alias: 'Desk' },
-      {
-        'x-clara-panel': '1',
-        'content-type': 'text/plain',
-      }
-    )
-    expect(wrongType.status).toBe(415)
-
-    const unknownField = await patch(
-      { alias: 'Desk', label: 'Other' },
-      { 'x-clara-panel': '1', 'content-type': 'application/json' }
-    )
-    expect(unknownField.status).toBe(400)
-
-    const missingAlias = await patch(
-      {},
-      { 'x-clara-panel': '1', 'content-type': 'application/json' }
-    )
-    expect(missingAlias.status).toBe(400)
-
-    const invalidType = await patch(
-      { alias: 42 },
-      { 'x-clara-panel': '1', 'content-type': 'application/json' }
-    )
-    expect(invalidType.status).toBe(400)
-
-    const tooLong = await patch(
-      { alias: 'x'.repeat(MAX_DEVICE_ALIAS_LENGTH + 1) },
-      { 'x-clara-panel': '1', 'content-type': 'application/json' }
-    )
-    expect(tooLong.status).toBe(400)
-    expect(calls).toEqual([])
-
-    const unknownDevice = await patch(
-      { alias: 'Desk' },
-      { 'x-clara-panel': '1', 'content-type': 'application/json' }
-    )
-    expect(unknownDevice.status).toBe(404)
-    expect(calls).toEqual([{ id: 'device-0000000000001', alias: 'Desk' }])
-
-    const wrongMethod = await get(server, path, {
-      method: 'POST',
-      headers: { 'x-clara-panel': '1' },
-    })
-    expect(wrongMethod.status).toBe(405)
-    expect(wrongMethod.headers.get('allow')).toBe('PATCH, DELETE')
-  })
-
-  it('purges a revoked device record', async () => {
-    const purged: string[] = []
-    const controls = {
-      ...fakeControls(),
-      purgeDevice: (id: string) => {
-        purged.push(id)
-        return { id }
-      },
-    }
-    const server = await start(undefined, controls)
-
-    const response = await fetchPanel(server, 'panel/api/v1/devices/device-0000000000001/purge', {
-      method: 'POST',
-      headers: { 'x-clara-panel': '1' },
-    })
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ id: 'device-0000000000001' })
-    expect(purged).toEqual(['device-0000000000001'])
-
-    const forbidden = await fetchPanel(server, 'panel/api/v1/devices/device-0000000000001/purge', {
-      method: 'POST',
-    })
-    expect(forbidden.status).toBe(403)
-    expect(purged).toEqual(['device-0000000000001'])
-  })
-
-  it('rejects purging an active device', async () => {
-    const controls = {
-      ...fakeControls(),
-      purgeDevice: () => {
-        throw new PanelControlError(409, 'device_active', 'Revoke this device before deleting it')
-      },
-    }
-    const server = await start(undefined, controls)
-
-    const response = await fetchPanel(server, 'panel/api/v1/devices/device-0000000000001/purge', {
-      method: 'POST',
-      headers: { 'x-clara-panel': '1' },
-    })
-    expect(response.status).toBe(409)
-    expect(await response.json()).toEqual({
-      error: { code: 'device_active', message: 'Revoke this device before deleting it' },
-    })
   })
 
   it('rejects an oversized mutation body', async () => {
