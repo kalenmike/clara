@@ -43,7 +43,6 @@ thread's owner, the Location that holds the directory, an explicit
 | Files       | `GET /v1/files/find`, `GET /v1/files/list`, `GET /v1/files/read`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Directories | `GET /v1/directories?harnessID=&path=`, `POST /v1/directories`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | VCS         | `GET /v1/vcs`, `/v1/vcs/summary`, `/v1/vcs/base`, `/v1/vcs/status`, `/v1/vcs/diff`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Worktrees   | `GET /v1/worktrees`, `POST /v1/worktrees/refresh`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Clara       | `GET /v1/git/log`, `GET /v1/events`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Routing     | `GET /v1/routing`, `PUT /v1/routing`, `GET /v1/routing/catalog?adapterId=`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Registry    | `GET /v1/registry-sources`, `POST /v1/registry-sources`, `GET /v1/registry-sources/:id`, `PATCH /v1/registry-sources/:id`, `DELETE /v1/registry-sources/:id`, `POST .../:id/check`, `GET /v1/registry/catalog`                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -427,9 +426,9 @@ Every request is answered by one harness. The hub resolves it in this order:
    with `harness_required` or `harness_ambiguous` and lists the candidate
    `harnessIDs` instead of guessing across machines.
 
-There is no fallback harness. Catalog, harness info, events, worktrees without a
-Project, and available-project requests must name their harness; the hub never
-chooses the first paired or most recently used adapter.
+There is no fallback harness. Catalog, harness info, events, and
+available-project requests must name their harness; the hub never chooses the
+first paired or most recently used adapter.
 
 `harnessID` is a hub routing hint and is never forwarded to the adapter. A Space
 or Project list ignores it because that list always fans out; see below.
@@ -500,9 +499,9 @@ not roll back the Clara action.
 
 ### Space- and Project-scoped lists
 
-`GET /v1/threads?space=` and `GET /v1/worktrees?space=` accept a Clara Space ID
-and fan out to every harness that owns a record linked to the Space's Projects
-and their Locations; `?project=` narrows the same fan-out to one Project. Each
+`GET /v1/threads?space=` accepts a Clara Space ID and fans out to every harness
+that owns a record linked to the Space's Projects and their Locations; `?project=`
+narrows the same fan-out to one Project. Each
 page is overlaid with the harness that produced it, then merged, deduplicated,
 and ordered by `time.updated`. Paging uses a hub-owned composite cursor that
 keeps one cursor per harness project record, so every record is visited exactly

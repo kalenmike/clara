@@ -342,15 +342,6 @@ export function createClaraApiServer(backend: ClaraApiReadBackend, version = '0.
   )
 
   server.registerTool(
-    'clara_worktrees_list',
-    {
-      description: 'List worktrees for a space or project.',
-      inputSchema: { space: z.string().optional(), project: z.string().optional() },
-    },
-    async (args) => text(await backend.worktrees(args))
-  )
-
-  server.registerTool(
     'clara_git_log',
     {
       description:

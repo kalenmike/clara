@@ -15,10 +15,8 @@ import {
   claraVcsGetOutputSchema,
   claraVcsStatusOutputSchema,
   claraVcsSummaryOutputSchema,
-  claraWorktreeListSchema,
   type ClaraSpace,
   type ClaraSpaceHarnessResult,
-  type ClaraWorktree,
 } from '@clara/api-contract'
 import { HARNESS_PROTOCOL_VERSION, isHarnessProtocolOutdated } from '@clara/harness-protocol'
 import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
@@ -31,14 +29,9 @@ import {
   parseClaraVcsDiff,
   parseClaraVcsStatus,
   parseClaraVcsSummary,
-  parseClaraWorktrees,
 } from '../dto.ts'
-import { forwardResultTo, locationQuery, query } from '../harness.ts'
-import {
-  requireHarnessContext,
-  resolveHarnessForDirectory,
-  resolveHarnessProjectGroups,
-} from '../harness-scope.ts'
+import { locationQuery } from '../harness.ts'
+import { requireHarnessContext, resolveHarnessForDirectory } from '../harness-scope.ts'
 import {
   availableProjects,
   signalSpaceArchive,
@@ -46,7 +39,6 @@ import {
   syncLocation,
   syncSpace,
 } from '../space-service.ts'
-import { unmappedProjectError } from '../project-links.ts'
 import { emptyResponse, jsonResponse, responses, statusResponses } from '../schemas.ts'
 import { optionalBooleanQuery, optionalPositiveIntQuery } from '../query.ts'
 import { connectionLookup, toAvailableProject, toClaraSpace } from '../../spaces/present.ts'
@@ -699,154 +691,6 @@ export function registerSpaceRoutes(
       return c.json(result)
     }
   )
-
-  app.get(
-    '/v1/worktrees',
-    describeRoute({
-      tags: ['worktrees'],
-      operationId: 'listWorktrees',
-      summary: 'List worktrees for a space or project',
-      responses: responses(jsonResponse(resolver(claraWorktreeListSchema), 'Worktrees')),
-    }),
-    validator(
-      'query',
-      z.object({
-        space: z.string().min(1).optional(),
-        project: z.string().min(1).optional(),
-        harnessID: z.string().min(1).optional(),
-      })
-    ),
-    async (c) => {
-      const { space, project, harnessID: requestedHarnessID } = c.req.valid('query')
-      if (!space && !project) {
-        const harnessID = requireHarnessContext(deps, requestedHarnessID)
-        const result = await forwardDtoTo(
-          deps,
-          harnessID,
-          { method: 'GET', path: '/worktrees', search: query({}) },
-          c.req.raw.signal,
-          parseClaraWorktrees
-        )
-        return c.json(result)
-      }
-
-      const groups = await resolveHarnessProjectGroups(
-        deps,
-        { ...(space ? { spaceID: space } : {}), ...(project ? { projectID: project } : {}) },
-        c.req.raw.signal
-      )
-      if (groups.length === 0) throw unmappedProjectError(project ?? space ?? '')
-
-      const results = await Promise.all(
-        groups.map((group) =>
-          Promise.allSettled(
-            group.projectIDs.map((harnessProjectID) =>
-              forwardDtoTo(
-                deps,
-                group.harnessID,
-                {
-                  method: 'GET',
-                  path: '/worktrees',
-                  search: query({ projectID: harnessProjectID }),
-                },
-                c.req.raw.signal,
-                parseClaraWorktrees
-              )
-            )
-          )
-        )
-      )
-      const byDirectory = new Map<string, ClaraWorktree>()
-      let succeeded = false
-      let firstError: unknown
-      for (const group of results) {
-        for (const item of group) {
-          if (item.status === 'fulfilled') {
-            succeeded = true
-            for (const worktree of item.value) {
-              if (!byDirectory.has(worktree.directory)) {
-                byDirectory.set(worktree.directory, worktree)
-              }
-            }
-          } else if (firstError === undefined) {
-            firstError = item.reason
-          }
-        }
-      }
-      if (!succeeded) throw asApiError(firstError)
-      return c.json([...byDirectory.values()])
-    }
-  )
-
-  app.post(
-    '/v1/worktrees/refresh',
-    describeRoute({
-      tags: ['worktrees'],
-      operationId: 'refreshWorktrees',
-      summary: 'Refresh worktrees for a space or project',
-      responses: statusResponses(204, emptyResponse()),
-    }),
-    validator(
-      'json',
-      z.object({
-        spaceID: z.string().min(1).optional(),
-        projectID: z.string().min(1).optional(),
-        harnessID: z.string().min(1).optional(),
-        harnessProjectID: z.string().min(1).optional(),
-      })
-    ),
-    async (c) => {
-      const body = c.req.valid('json')
-      if (!body.spaceID && !body.projectID) {
-        const harnessID = requireHarnessContext(deps, body.harnessID)
-        if (body.harnessProjectID) {
-          await forwardResultTo(
-            deps,
-            harnessID,
-            {
-              method: 'POST',
-              path: '/worktrees/refresh',
-              headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ projectID: body.harnessProjectID }),
-            },
-            c.req.raw.signal
-          )
-        }
-        return c.body(null, 204)
-      }
-      const groups = await resolveHarnessProjectGroups(
-        deps,
-        {
-          ...(body.spaceID ? { spaceID: body.spaceID } : {}),
-          ...(body.projectID ? { projectID: body.projectID } : {}),
-        },
-        c.req.raw.signal
-      )
-      if (groups.length === 0) throw unmappedProjectError(body.projectID ?? body.spaceID ?? '')
-
-      const results = await Promise.allSettled(
-        groups.flatMap((group) =>
-          group.projectIDs.map((harnessProjectID) =>
-            forwardResultTo(
-              deps,
-              group.harnessID,
-              {
-                method: 'POST',
-                path: '/worktrees/refresh',
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ projectID: harnessProjectID }),
-              },
-              c.req.raw.signal
-            )
-          )
-        )
-      )
-      if (results.every((item) => item.status === 'rejected')) {
-        throw asApiError(results[0]?.reason)
-      }
-      return c.body(null, 204)
-    }
-  )
 }
 
 function forwardScopedDto<T>(
@@ -857,13 +701,4 @@ function forwardScopedDto<T>(
   parse: (value: unknown) => T
 ): Promise<T> {
   return forwardDtoTo(deps, harnessID, request, signal, parse)
-}
-
-function asApiError(cause: unknown): ApiRequestError {
-  if (cause instanceof ApiRequestError) return cause
-  return new ApiRequestError(
-    502,
-    'upstream_error',
-    cause instanceof Error ? cause.message : String(cause)
-  )
 }

@@ -110,7 +110,6 @@ import type {
   ClaraVcsGetOutput,
   ClaraVcsStatusOutput,
   ClaraVcsSummaryOutput,
-  ClaraWorktree,
   GitCommit,
   GitLogQuery,
   LabServiceStatus,
@@ -547,18 +546,6 @@ export type ClaraVcsDiffInput = {
   readonly mode: 'working' | 'branch' | 'committed'
   readonly base?: string
   readonly context?: number
-}
-
-export type ClaraWorktreeListInput = {
-  readonly spaceID?: string
-  readonly projectID?: string
-}
-
-export type ClaraWorktreeRefreshInput = {
-  readonly spaceID?: string
-  readonly projectID?: string
-  readonly harnessID?: string
-  readonly harnessProjectID?: string
 }
 
 /**
@@ -1080,10 +1067,6 @@ export type ClaraClient = {
       options?: RequestOptions
     ) => Promise<ClaraVcsSummaryOutput>
     diff: (input: ClaraVcsDiffInput, options?: RequestOptions) => Promise<ClaraVcsDiffOutput>
-  }
-  worktree: {
-    list: (input?: ClaraWorktreeListInput, options?: RequestOptions) => Promise<ClaraWorktree[]>
-    refresh: (input: ClaraWorktreeRefreshInput, options?: RequestOptions) => Promise<void>
   }
   git: {
     log: (input: GitLogQuery, options?: RequestOptions) => Promise<GitCommit[]>

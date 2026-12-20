@@ -33,7 +33,6 @@ function backend() {
     vcsBase: async () => ({ data: null }),
     vcsStatus: async () => ({ data: [] }),
     vcsDiff: async () => ({ data: [] }),
-    worktrees: async () => [],
     gitLog: async () => [],
   }
   return { value, calls }

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ClaraThreadMessage, ClaraVcsFileStatus, ClaraWorktree } from '@clara/api-contract'
+import type { ClaraThreadMessage, ClaraVcsFileStatus } from '@clara/api-contract'
 import { ClaraApiError } from '@clara/api-client'
 import { harnessLocation, useHarnessScope } from '@/features/harness/harness-scope'
 import { queryKeys } from '@clara/sdk'
@@ -26,11 +26,6 @@ export type ConventionalHeader = {
   scope: string | undefined
   breaking: boolean
   description: string
-}
-
-export type GitWorktree = ClaraWorktree & {
-  isDefault: boolean
-  isCurrent: boolean
 }
 
 /** The time window a thread owns, in milliseconds. */
@@ -153,29 +148,6 @@ export function useGitCommits(
   })
 }
 
-export function useGitWorktrees(
-  spaceID: string | undefined,
-  currentDirectory: string | undefined,
-  canonical: string | undefined,
-  enabled: boolean,
-  harnessID?: string
-) {
-  const { client } = useClaraConnection()
-  const scope = useHarnessScope()
-  const target = harnessID ?? scope
-  return useQuery({
-    queryKey: queryKeys.gitWorktrees(spaceID, currentDirectory, target),
-    queryFn: () => {
-      if (!client) throw new Error('No harness client')
-      if (!spaceID) throw new Error('No space')
-      return client.worktree.list({ spaceID })
-    },
-    enabled: Boolean(client && spaceID && enabled),
-    select: (result) => resolveWorktrees(result, canonical, currentDirectory),
-    staleTime: 30_000,
-  })
-}
-
 export type GitHistoryFailure = 'disabled' | 'unconfigured' | 'other'
 
 /** Map API failures to the copy the Git panel should show. */
@@ -238,45 +210,4 @@ export function splitCommitBody(body: string): { message: string; coAuthors: Git
   }
 
   return { message: message.join('\n').trim(), coAuthors }
-}
-
-/**
- * Worktrees are only directories on the wire. The default row is the project's
- * canonical directory and the current row is the thread's own directory.
- */
-export function resolveWorktrees(
-  worktrees: ClaraWorktree[],
-  canonical: string | undefined,
-  current: string | undefined
-): GitWorktree[] {
-  const normalizedCanonical = canonical ? normalizePath(canonical) : undefined
-  const normalizedCurrent = current ? normalizePath(current) : undefined
-
-  const rows = worktrees.map<GitWorktree>((worktree) => {
-    const path = normalizePath(worktree.directory)
-    return {
-      ...worktree,
-      isDefault: Boolean(normalizedCanonical) && path === normalizedCanonical,
-      isCurrent: Boolean(normalizedCurrent) && path === normalizedCurrent,
-    }
-  })
-
-  if (canonical && normalizedCanonical && !rows.some((row) => row.isDefault)) {
-    rows.unshift({
-      directory: canonical,
-      isDefault: true,
-      isCurrent: normalizedCanonical === normalizedCurrent,
-    })
-  }
-
-  return rows.sort(
-    (left, right) =>
-      Number(right.isDefault) - Number(left.isDefault) ||
-      Number(right.isCurrent) - Number(left.isCurrent) ||
-      left.directory.localeCompare(right.directory)
-  )
-}
-
-function normalizePath(value: string): string {
-  return value.replace(/\\/g, '/').replace(/\/+$/, '')
 }

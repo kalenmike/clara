@@ -75,20 +75,13 @@ describe('queryKeys harness scope', () => {
     ])
   })
 
-  it('scopes git history and worktrees by harness', () => {
+  it('scopes git history by harness', () => {
     expect(queryKeys.gitCommits('/repo', 1, undefined, 'one')).toEqual([
       'git',
       'commits',
       '/repo',
       1,
       0,
-      'one',
-    ])
-    expect(queryKeys.gitWorktrees('project', '/repo', 'one')).toEqual([
-      'git',
-      'worktrees',
-      'project',
-      '/repo',
       'one',
     ])
   })

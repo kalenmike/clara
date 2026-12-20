@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { findFiles } from '../src/files.ts'
-import { gitLog, vcsBase, vcsDiff, vcsInfo, vcsStatus, vcsSummary, worktrees } from '../src/git.ts'
+import { gitLog, vcsBase, vcsDiff, vcsInfo, vcsStatus, vcsSummary } from '../src/git.ts'
 
 function repository() {
   const directory = mkdtempSync(join(tmpdir(), 'clara-git-'))
@@ -23,7 +23,7 @@ function repository() {
 }
 
 describe('Claude git helpers', () => {
-  it('reports branch, base, status, and worktrees', async () => {
+  it('reports branch, base, and status', async () => {
     const directory = repository()
     expect((await vcsInfo(directory)).data).toMatchObject({
       provider: 'git',
@@ -35,7 +35,6 @@ describe('Claude git helpers', () => {
       'readme.md',
       'src/app.ts',
     ])
-    expect((await worktrees(directory)).map((entry) => entry.directory)).toContain(directory)
   })
 
   it('returns a null summary outside a git repository', async () => {

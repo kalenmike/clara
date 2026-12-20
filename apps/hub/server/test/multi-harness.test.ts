@@ -294,13 +294,6 @@ function respond(
     if (input.method === 'DELETE') return new Response(null, { status: 204 })
     return json({ kind: 'reverted', revert: { messageID: 'm1' } })
   }
-  if (input.path === '/worktrees') {
-    const projectID = search.get('projectID') ?? ''
-    return json([{ directory: '/repo/demo', strategy: `${harnessID}:${projectID}` }])
-  }
-  if (input.path === '/worktrees/refresh') {
-    return new Response(null, { status: 204 })
-  }
   if (input.path === '/permissions') {
     const directory = search.get('directory') ?? '/repo/demo'
     return json({ location: { directory }, data: [] })
@@ -735,41 +728,6 @@ describe('multi-harness threads and projects', () => {
       [publicThreadID('harness-a', 'harness-a-running')]: { type: 'running' },
       [publicThreadID('harness-b', 'harness-b-running')]: { type: 'running' },
     })
-  })
-
-  it('fans worktrees out to every linked harness and merges by directory', async () => {
-    const fake = fixture({
-      links: {
-        p_demo: [
-          ['harness-a', 'project-a'],
-          ['harness-b', 'project-b'],
-        ],
-      },
-    })
-    const api = createTestApi(fake.harness)
-
-    const response = await api.fetch(request('/v1/worktrees?space=s_demo'))
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual([
-      { directory: '/repo/demo', strategy: 'harness-a:project-a' },
-    ])
-    expect(fake.requests.map((item) => item.harnessID)).toEqual(['harness-a', 'harness-b'])
-  })
-
-  it('refreshes worktrees on every linked harness', async () => {
-    const fake = fixture({
-      links: {
-        p_demo: [
-          ['harness-a', 'project-a'],
-          ['harness-b', 'project-b'],
-        ],
-      },
-    })
-    const api = createTestApi(fake.harness)
-
-    const response = await api.fetch(post('/v1/worktrees/refresh', { spaceID: 's_demo' }))
-    expect(response.status).toBe(204)
-    expect(fake.requests.map((item) => item.harnessID)).toEqual(['harness-a', 'harness-b'])
   })
 
   it('rejects an ambiguous directory instead of guessing a harness', async () => {

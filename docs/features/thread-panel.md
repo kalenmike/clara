@@ -28,7 +28,7 @@ and composer; closing it returns to the live thread.
 7. **Files → Git → Changes** shows branch, totals, and per-file rows for the
    selected range, with a refresh control.
 8. **Git → Commits** lists this thread's commits and expands author, date,
-   co-authors, and body. **Git → Worktrees** marks `default` and `current`.
+   co-authors, and body.
 9. **Terminal** lists commands with folded output; **Jump to live** resumes
    following after scrolling up.
 
@@ -68,8 +68,7 @@ and composer; closing it returns to the live thread.
    `location.directory`, not the Project, sorted by churn, on the harness host.
 9. **Commits use one fixed command.** The hub builds
    `git log --since=<start> --until=<latest> -n 10` from validated timestamps and
-   forwards it to the owning harness. Worktrees are Project-wide, canonical as
-   `default`.
+   forwards it to the owning harness.
 10. **The terminal is read-only.** Commands show line, status, and duration with
     output folded closed; other tools are one line. The event stream backfills
     completed commands, strips ANSI, keeps the last 400 lines, and pauses
@@ -100,8 +99,8 @@ and composer; closing it returns to the live thread.
   one, and disabled access shows an admin-disabled state.
 - **Failed or quiet terminal command** — the folded row shows status, and a long
   log keeps the newest lines with a truncation notice.
-- **Switching threads** — the panel re-reads; numbers, commits, worktrees,
-  commands, and an open file never linger.
+- **Switching threads** — the panel re-reads; numbers, commits, commands, and
+  an open file never linger.
 
 ## Out of scope
 
@@ -124,8 +123,7 @@ and composer; closing it returns to the live thread.
   transcript.
 - Commit scope is time-based: a manual commit in the window is included, an
   amended commit keeps its author date, and only the newest ten show.
-- Each history read spawns one ten-second host process; the worktree list lacks
-  branch, HEAD, and dirty state and can lag until a rescan.
+- Each history read spawns one ten-second host process.
 - The terminal only backfills loaded messages, and output may be truncated.
 - Files has no watcher: re-read with the viewer's reload or the tree's refresh.
 - One directory is capped at 500 entries and one file at 512 KiB.
@@ -142,7 +140,7 @@ and composer; closing it returns to the live thread.
 - Files: `files-panel.tsx`, `file-tree.tsx`, `src/features/files/use-files.ts`;
   `client.file.list/read/find`; `?file=` opens `src/components/files/file-viewer.tsx`
   with a lazy read-only CodeMirror `code-viewer.tsx`
-- Git: `git-panel.tsx`, `src/features/git/use-git.ts`, `client.vcs.*`, `client.worktree.*`, `client.git.log`
+- Git: `git-panel.tsx`, `src/features/git/use-git.ts`, `client.vcs.*`, `client.git.log`
 - Terminal: `src/components/chat/pair-terminal.tsx`, `src/features/chat/terminal-log.ts`,
   `chat-store.ts`, `thread.tool.*`
 - Related: [chat](chat/index.md), [composer](chat/composer.md), [threads](threads/index.md), [capabilities](capabilities.md)

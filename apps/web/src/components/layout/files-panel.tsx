@@ -12,8 +12,6 @@ export type FilesView = 'tree' | 'git'
  */
 export function FilesPanel({
   directory,
-  spaceID,
-  canonical,
   commitWindow,
   view,
   onViewChange,
@@ -21,8 +19,6 @@ export function FilesPanel({
   onOpenFile,
 }: {
   directory: string | undefined
-  spaceID: string | undefined
-  canonical: string | undefined
   commitWindow: CommitWindow | undefined
   view: FilesView
   onViewChange: (view: FilesView) => void
@@ -56,12 +52,7 @@ export function FilesPanel({
         <FileTree directory={directory} selected={selectedFile} onOpen={onOpenFile} />
       </TabsContent>
       <TabsContent value="git">
-        <GitPanel
-          directory={directory}
-          spaceID={spaceID}
-          canonical={canonical}
-          commitWindow={commitWindow}
-        />
+        <GitPanel directory={directory} commitWindow={commitWindow} />
       </TabsContent>
     </Tabs>
   )

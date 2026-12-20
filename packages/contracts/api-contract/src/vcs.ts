@@ -42,15 +42,6 @@ export const claraFileDiffSchema = passthroughObject({
   status: fileStatusSchema,
 }).meta({ id: 'ClaraFileDiff' })
 
-export const claraWorktreeSchema = passthroughObject({
-  directory: z.string(),
-  strategy: z.string().optional(),
-}).meta({ id: 'ClaraWorktree' })
-
-export const claraWorktreeListSchema = z
-  .array(claraWorktreeSchema)
-  .meta({ id: 'ClaraWorktreeList' })
-
 export const claraVcsGetOutputSchema = passthroughObject({
   location: claraLocationRefSchema,
   data: claraVcsInfoSchema,
@@ -93,8 +84,6 @@ export type ClaraVcsInfo = z.infer<typeof claraVcsInfoSchema>
 export type ClaraVcsBase = z.infer<typeof claraVcsBaseSchema>
 export type ClaraVcsFileStatus = z.infer<typeof claraVcsFileStatusSchema>
 export type ClaraFileDiff = z.infer<typeof claraFileDiffSchema>
-export type ClaraWorktree = z.infer<typeof claraWorktreeSchema>
-export type ClaraWorktreeList = z.infer<typeof claraWorktreeListSchema>
 export type ClaraVcsGetOutput = z.infer<typeof claraVcsGetOutputSchema>
 export type ClaraVcsBaseOutput = z.infer<typeof claraVcsBaseOutputSchema>
 export type ClaraVcsStatusOutput = z.infer<typeof claraVcsStatusOutputSchema>

@@ -209,7 +209,7 @@ anywhere below that directory. Selecting a file replaces the conversation with a
 read-only source view, and **Back to conversation** returns to the live chat with
 your draft untouched.
 
-**Git** lives in the same dock and shows changes, commits, and worktrees. Files
+**Git** lives in the same dock and shows changes and commits. Files
 are read-only: Clara opens text files up to a size limit, shows a note when a
 file is truncated, and refuses binary files. Nothing is saved from the browser.
 

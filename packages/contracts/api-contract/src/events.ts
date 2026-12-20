@@ -495,21 +495,6 @@ export const claraEventSchema = z
       })
     ),
     event(
-      'worktree.updated',
-      passthroughObject({
-        projectID: z.string(),
-      })
-    ),
-    event(
-      'worktree.resolved',
-      passthroughObject({
-        projectID: z.string(),
-        directory: z.string(),
-        previous: z.string(),
-        adopted: z.array(z.string()).optional(),
-      })
-    ),
-    event(
       'filesystem.changed',
       passthroughObject({
         file: z.string(),

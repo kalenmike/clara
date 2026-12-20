@@ -34,7 +34,6 @@ import {
   claraVcsGetOutputSchema,
   claraVcsStatusOutputSchema,
   claraVcsSummaryOutputSchema,
-  claraWorktreeSchema,
 } from '@clara/api-contract'
 import {
   normalizeHarnessLocation,
@@ -115,7 +114,6 @@ export const parseClaraVcsBase = parser(claraVcsBaseOutputSchema, 'VCS base')
 export const parseClaraVcsStatus = parser(claraVcsStatusOutputSchema, 'VCS status')
 export const parseClaraVcsSummary = parser(claraVcsSummaryOutputSchema, 'VCS summary')
 export const parseClaraVcsDiff = parser(claraVcsDiffOutputSchema, 'VCS diff')
-export const parseClaraWorktrees = parser(z.array(claraWorktreeSchema), 'worktree list')
 
 /**
  * Forward a request to one harness, then validate and return the Clara DTO.
