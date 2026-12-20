@@ -15,9 +15,9 @@ and composer; closing it returns to the live thread.
    tree), `g` (Files Git), or `` ` `` (Terminal). It remembers the last tab.
 2. Wide screens dock and resize it by dragging the left edge; narrow screens use
    a sheet.
-3. **Info** shows context, cost, tokens, counts, timing, model limits, version
-   control, harness, and host live. Version control names the provider, branch or
-   worktree, base, dirty state, and commits ahead.
+3. **Info** shows the agent, context, model limits, cost, tokens, counts,
+   timing, version control, harness, and host live. Version control names the
+   provider, branch or worktree, base, dirty state, and commits ahead.
 4. The **Sub-agents** dock lists the open thread's child runs with the sidebar's status marks and opens one when selected.
 5. The **Plan** dock shows the agent's todo list, or **Request Plan** when there
    is none. Requests steer the agent to write or refresh it and stay pending.
@@ -38,9 +38,9 @@ and composer; closing it returns to the live thread.
    (`clara.sidePanelTab`) and width (`clara.sidePanelWidth`, 240–640px, default
    320px, capped so chat keeps 360px). Only the visible tab loads data, and the
    Plan dock stays mounted.
-2. **Info is read-only.** Context is the latest assistant input plus cache
-   reads/writes against the model limit, clamped to 100. Totals prefer live
-   usage, then the thread record; synthetic messages count as automation.
+2. **Info is read-only.** Context is latest assistant input plus cache
+   reads/writes against the model limit, clamped to 100, with max output and
+   provider, id, variant. Totals prefer live, then record; synthetic automation.
 3. **Cost follows the Cost setting.** **Actual** is reported; **estimated**
    multiplies input, output, reasoning (at the output rate), and cache tokens by
    the model's price tier, marks `~`, and falls back to reported cost when the
