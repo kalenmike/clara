@@ -1,3 +1,4 @@
+import { optionalHubClient } from '../hub/api.ts'
 import { resolvePaths } from '../paths.ts'
 import { resolvePorts } from '../ports.ts'
 import type { ServiceName } from '../ports.ts'
@@ -344,6 +345,24 @@ export async function runServicesCommand(args: readonly string[]): Promise<numbe
     await openService(service)
     return 0
   }
+  if (action === 'start' || action === 'stop' || action === 'restart') {
+    const hub = parsed.flags.has('--foreground') ? undefined : optionalHubClient()
+    if (hub) {
+      const spin = startSpinner(`${action} ${service}`)
+      try {
+        const response = await hub.client.services.action({ name: service, action })
+        spin.succeed(`${service} ${action} complete.`)
+        if (parsed.flags.has('--open')) {
+          const row = response.services.find((item) => item.name === service)
+          await openUrl(row?.reachable ? row.url : SPECS[service].url(resolvePorts()))
+        }
+        return 0
+      } catch (cause) {
+        spin.fail(`${service} did not ${action}.`)
+        throw cause
+      }
+    }
+  }
   if (action === 'log') {
     const paths = resolvePaths()
     const guard = logsGuard(detectRole(paths))
@@ -423,6 +442,21 @@ async function runAllOptionalServices(
   action: 'start' | 'stop' | 'restart',
   parsed: ParsedServiceArgs
 ): Promise<number> {
+  const hub =
+    action === 'start' && parsed.flags.has('--foreground') ? undefined : optionalHubClient()
+  if (hub) {
+    const spin = startSpinner(`${action} optional services`)
+    try {
+      for (const name of OPTIONAL_SERVICES) {
+        await hub.client.services.action({ name, action })
+      }
+      spin.succeed(`${action} complete.`)
+      return 0
+    } catch (cause) {
+      spin.fail(`${action} failed.`)
+      throw cause
+    }
+  }
   const paths = resolvePaths()
   const ports = resolvePorts()
   const guard = stackGuard(detectRole(paths), `services ${action}`)

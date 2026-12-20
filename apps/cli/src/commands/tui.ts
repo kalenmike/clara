@@ -8,6 +8,7 @@ import { failure, success, warn } from '../ui/index.ts'
 import { startSpinner } from '../ui/spinner.ts'
 import { parseFlags, type Flags } from './flags.ts'
 import { runInterfaceUpgrade } from './upgrade.ts'
+import { runHubInterfaceCommand } from './interface-hub.ts'
 
 export async function runTuiCommand(args: readonly string[]): Promise<number> {
   const action = managementAction(args)
@@ -15,6 +16,12 @@ export async function runTuiCommand(args: readonly string[]): Promise<number> {
 
   const parsed = parseFlags(args)
   const paths = resolvePaths()
+  const hubResult = await runHubInterfaceCommand(
+    'tui',
+    action as 'install' | 'upgrade' | 'status' | 'uninstall',
+    parsed
+  )
+  if (hubResult !== undefined) return hubResult
   if (action === 'install') return install(parsed)
   if (action === 'upgrade') return runInterfaceUpgrade('tui', parsed)
   if (action === 'status') return status(parsed, paths)

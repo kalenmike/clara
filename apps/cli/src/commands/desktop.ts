@@ -12,11 +12,22 @@ import { failure, success, warn } from '../ui/index.ts'
 import { startSpinner } from '../ui/spinner.ts'
 import { parseFlags } from './flags.ts'
 import { runInterfaceUpgrade } from './upgrade.ts'
+import { runHubInterfaceCommand, type InterfaceCliAction } from './interface-hub.ts'
 
 export async function runDesktopCommand(args: readonly string[]): Promise<number> {
   const parsed = parseFlags(args)
   const action = parsed.positionals[0] ?? 'status'
   const paths = resolvePaths()
+
+  if (
+    action === 'install' ||
+    action === 'upgrade' ||
+    action === 'status' ||
+    action === 'uninstall'
+  ) {
+    const hubResult = await runHubInterfaceCommand('desktop', action as InterfaceCliAction, parsed)
+    if (hubResult !== undefined) return hubResult
+  }
 
   if (action === 'upgrade') return runInterfaceUpgrade('desktop', parsed)
 

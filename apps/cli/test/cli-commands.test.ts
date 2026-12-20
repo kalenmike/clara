@@ -81,6 +81,7 @@ const touched = [
   'CLARA_ORCHESTRATION_TOKEN',
   'CLARA_ENGINE_TOKEN_FILE',
   'CLARA_ORCHESTRATION_TOKEN_FILE',
+  'CLARA_HOST_ACTION_LOCAL',
 ] as const
 
 function isolateEnv(): void {
@@ -91,6 +92,7 @@ function isolateEnv(): void {
   process.env.CLARA_DATA_DIR = join(root, 'data')
   process.env.CLARA_CACHE_DIR = join(root, 'cache')
   process.env.CLARA_RUNTIME_FILE = join(root, 'runtime.json')
+  process.env.CLARA_HOST_ACTION_LOCAL = '1'
   process.env.CLARA_ENGINE_URL = 'http://127.0.0.1:1'
   delete process.env.CLARA_ORCHESTRATION_URL
   delete process.env.CLARA_ENGINE_TOKEN

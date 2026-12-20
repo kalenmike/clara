@@ -174,6 +174,7 @@ function captureConsole(): {
 }
 
 beforeEach(() => {
+  process.env.CLARA_HOST_ACTION_LOCAL = '1'
   dir = mkdtempSync(join(tmpdir(), 'clara-interface-upgrade-'))
   process.env.CLARA_CONFIG_DIR = join(dir, 'config')
   process.env.CLARA_DATA_DIR = join(dir, 'data')
@@ -187,6 +188,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  delete process.env.CLARA_HOST_ACTION_LOCAL
   rmSync(dir, { recursive: true, force: true })
   restore('CLARA_CONFIG_DIR', saved.config)
   restore('CLARA_DATA_DIR', saved.data)
