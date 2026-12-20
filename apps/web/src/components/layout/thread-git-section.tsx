@@ -15,7 +15,7 @@ type GitTab = 'info' | 'changes' | 'commits'
 
 /**
  * One collapsible Git dock for the thread directory. The accordion starts open
- * on Info, matching the Sub-agents dock; a shortcut request expands it on
+ * on Info, matching the other pinned docks; a shortcut request expands it on
  * Changes without mounting the inactive tabs' queries.
  */
 export function ThreadGitSection({
@@ -44,7 +44,7 @@ export function ThreadGitSection({
   }, [openRequest])
 
   return (
-    <section ref={sectionRef} aria-label="Git" className="-mx-3 mt-3 border-t">
+    <section ref={sectionRef} aria-label="Git" className="shrink-0 border-t">
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger className="flex w-full items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors hover:bg-sidebar-accent/60">
           <CaretRightIcon
@@ -54,7 +54,7 @@ export function ThreadGitSection({
           <span>Git</span>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="px-3 pt-1 pb-3">
+          <div className="max-h-64 overflow-y-auto px-3 pt-1 pb-3 [scrollbar-gutter:stable] [scrollbar-width:thin]">
             <Tabs value={tab} onValueChange={(value) => setTab(value as GitTab)} className="gap-2">
               <TabsList className="h-7 w-full max-md:h-11">
                 <TabsTrigger value="info" className="text-[11px] max-md:text-sm">
