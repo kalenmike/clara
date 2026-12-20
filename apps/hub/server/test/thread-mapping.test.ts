@@ -455,7 +455,6 @@ describe('project thread mapping', () => {
     expect(body.error.code).toBe('project_unmapped')
     expect(fake.requests.some((item) => item.search.get('project') === 'p_missing')).toBe(false)
   })
-
 })
 
 describe('mergeThreadPages', () => {

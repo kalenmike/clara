@@ -31,10 +31,7 @@ import {
   parseClaraVcsSummary,
 } from '../dto.ts'
 import { locationQuery } from '../harness.ts'
-import {
-  requireHarnessContext,
-  resolveHarnessForDirectory,
-} from '../harness-scope.ts'
+import { requireHarnessContext, resolveHarnessForDirectory } from '../harness-scope.ts'
 import {
   availableProjects,
   signalSpaceArchive,

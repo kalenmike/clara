@@ -11,14 +11,7 @@ import {
   listHostDirectories,
   readTextFile,
 } from '@clara/adapter-runtime'
-import {
-  gitLog,
-  vcsBase,
-  vcsDiff,
-  vcsInfo,
-  vcsStatus,
-  vcsSummary,
-} from '@clara/adapter-runtime'
+import { gitLog, vcsBase, vcsDiff, vcsInfo, vcsStatus, vcsSummary } from '@clara/adapter-runtime'
 import { EventBus } from './events.ts'
 import type { ClaudeGateway } from './sdk.ts'
 import type { ClaraFormValue, ClaraModelRef } from '@clara/api-contract'

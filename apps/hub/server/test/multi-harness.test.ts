@@ -730,8 +730,6 @@ describe('multi-harness threads and projects', () => {
     })
   })
 
-
-
   it('rejects an ambiguous directory instead of guessing a harness', async () => {
     const fake = fixture({
       active: 'harness-c',
