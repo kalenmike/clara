@@ -539,5 +539,7 @@ describe('Phase 5 hub control API', () => {
     for (const path of ['/v1/hub-panel', '/v1/hub-panel/features']) {
       await expectError(await api.fetch(request(path)), 404, 'not_found')
     }
+    const cloudflare = await api.fetch(jsonRequest('/v1/relay/cloudflare/accounts', 'POST', {}))
+    await expectError(cloudflare, 404, 'not_found')
   })
 })
