@@ -6,12 +6,9 @@ const SCHEMA = 1
 const LOCK_SUFFIX = '.lock'
 const PANEL_BACKEND_FILENAME = 'panel-backend.json'
 const PANEL_REGISTRATION_FILENAME = 'panel.json'
-const CLIENT_STATUS_FILENAME = 'client-status.json'
 
 /** Header carrying the hub core's per-launch panel backend token. */
 export const PANEL_BACKEND_TOKEN_HEADER = 'x-clara-panel-backend-token'
-/** Header carrying the hub core's per-launch read-only client status token. */
-export const CLIENT_STATUS_TOKEN_HEADER = 'x-clara-client-status-token'
 
 /**
  * Resolve the discovery file. The hub, CLI, MCP, and desktop shells must all
@@ -128,21 +125,6 @@ export function panelRegistrationFile(env = process.env) {
   return panelRegistrationPath(claraDataDir(env))
 }
 
-/**
- * Private handoff for the hub's loopback-only read-only client status bridge.
- * The token is scoped to that bridge and is never part of the public runtime
- * discovery file.
- */
-export function clientStatusPath(dataDir) {
-  return join(dataDir, CLIENT_STATUS_FILENAME)
-}
-
-export function clientStatusFile(env = process.env) {
-  const configured = env.CLARA_CLIENT_STATUS_FILE?.trim()
-  if (configured) return configured
-  return clientStatusPath(claraDataDir(env))
-}
-
 export function readPanelBackendHandoff(file = panelBackendFile()) {
   return readJsonFile(file, validatePanelBackendHandoff)
 }
@@ -194,32 +176,6 @@ export function livePanelRegistration(file = panelRegistrationFile()) {
   const registration = readPanelRegistration(file)
   if (isPanelRegistrationLive(registration)) return registration
   if (registration) clearPanelRegistration(registration.pid, file)
-  return undefined
-}
-
-export function readClientStatusHandoff(file = clientStatusFile()) {
-  return readJsonFile(file, validateClientStatusHandoff)
-}
-
-export function writeClientStatusHandoff(handoff, file = clientStatusFile()) {
-  const next = validateClientStatusHandoff(handoff)
-  if (!next) throw new Error('Invalid client status handoff')
-  writePrivateJsonFile(file, next)
-  return file
-}
-
-export function clearClientStatusHandoff(pid, file = clientStatusFile()) {
-  clearPidFile(file, pid)
-}
-
-export function isClientStatusHandoffLive(handoff) {
-  return Boolean(handoff && validateClientStatusHandoff(handoff) && isProcessAlive(handoff.pid))
-}
-
-export function liveClientStatusHandoff(file = clientStatusFile()) {
-  const handoff = readClientStatusHandoff(file)
-  if (isClientStatusHandoffLive(handoff)) return handoff
-  if (handoff) clearClientStatusHandoff(handoff.pid, file)
   return undefined
 }
 
@@ -367,23 +323,6 @@ function validatePanelBackendHandoff(value) {
 
 function validatePanelRegistration(value) {
   return panelIdentity(value)
-}
-
-function validateClientStatusHandoff(value) {
-  if (!isRecord(value) || value.schema !== SCHEMA) return undefined
-  if (!Number.isInteger(value.pid) || value.pid <= 0) return undefined
-  if (typeof value.startedAt !== 'string') return undefined
-  const endpoint = panelEndpoint(value)
-  if (!endpoint) return undefined
-  const token = typeof value.token === 'string' ? value.token.trim() : ''
-  if (!token) return undefined
-  return {
-    schema: SCHEMA,
-    pid: value.pid,
-    startedAt: value.startedAt,
-    ...endpoint,
-    token,
-  }
 }
 
 function isRecord(value) {
