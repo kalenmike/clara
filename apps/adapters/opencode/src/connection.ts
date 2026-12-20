@@ -2,8 +2,15 @@ import { createLogger } from '@clara/logging'
 import type { OpenCodeConfig } from './config.ts'
 import { findOpenCodeBinary } from './discover.ts'
 import { AdapterError } from './errors.ts'
-import { OpenCodeGateway, type OpenCodeAccess, type OpenCodeProbe } from './opencode.ts'
-import { ManagedOpenCodeServer } from './server.ts'
+import {
+  OpenCodeGateway,
+  type OpenCodeAccess,
+  type OpenCodeBackend,
+  type OpenCodeBackendChange,
+  type OpenCodeBackendChangeListener,
+  type OpenCodeProbe,
+} from './opencode.ts'
+import { ManagedOpenCodeServer, type ManagedServerEndpoint } from './server.ts'
 import { openCodeVersionWarning } from './version.ts'
 
 const logger = createLogger('adapter')
@@ -37,12 +44,11 @@ export class OpenCodeService implements OpenCodeAccess {
   private readonly options: OpenCodeServiceOptions
   private readonly log: (message: string) => void
   private readonly primary: OpenCodeGateway | undefined
-  private mode: 'primary' | 'managed'
+  private mode: 'configured' | 'managed'
   private binary: string | undefined
   private managedServer: ManagedOpenCodeServer | undefined
   private serverBinary: string | undefined
   private managedStarting: Promise<OpenCodeGateway | undefined> | undefined
-  private fallbackLogged = false
   private noBinaryLogged = false
   private readonly warnedVersions = new Set<string>()
   private lastStartFailure: string | undefined
@@ -50,20 +56,47 @@ export class OpenCodeService implements OpenCodeAccess {
   private restartAttempts = 0
   private nextStartAt = 0
   private closed = false
+  private generation = 0
+  private loggedGeneration = 0
+  private activeGatewayRef: OpenCodeGateway | undefined
+  private lastBackend: OpenCodeBackend | undefined
+  private fallbackReason: string | undefined
+  private readonly backendListeners = new Set<OpenCodeBackendChangeListener>()
 
   constructor(config: OpenCodeConfig, options: OpenCodeServiceOptions = {}) {
     this.config = config
     this.options = options
     this.log = options.log ?? ((message) => logger.error(message))
-    this.mode = config.url ? 'primary' : 'managed'
+    this.mode = config.url ? 'configured' : 'managed'
     this.primary = config.url
       ? this.makeGateway(config.url, config.username, config.password)
       : undefined
+    if (this.primary) {
+      this.activeGatewayRef = this.primary
+      this.lastBackend = { mode: 'configured', url: this.primaryUrl() }
+      this.generation = 1
+    }
     this.binary = (options.findBinary ?? findOpenCodeBinary)(config.opencodePath, options.env)
   }
 
   get client() {
     return this.activeGateway().client
+  }
+
+  get activeBackend(): OpenCodeBackend | undefined {
+    if (this.mode === 'configured') {
+      const url = this.primaryUrl()
+      return url ? { mode: 'configured', url } : undefined
+    }
+    const endpoint = this.managedServer?.currentEndpoint()
+    return endpoint ? backendFromEndpoint(endpoint) : undefined
+  }
+
+  onBackendChange(listener: OpenCodeBackendChangeListener): () => void {
+    this.backendListeners.add(listener)
+    return () => {
+      this.backendListeners.delete(listener)
+    }
   }
 
   async probe(timeoutMs = 2_000, options: ProbeOptions = {}): Promise<OpenCodeProbe> {
@@ -74,6 +107,7 @@ export class OpenCodeService implements OpenCodeAccess {
     if (!primary) return this.unreachable(started, 'No OpenCode server is configured')
     const result = await primary.probe(timeoutMs)
     if (result.ok) {
+      this.logConfiguredBackend(result.version)
       this.warnVersion(result.version)
       return result
     }
@@ -91,13 +125,7 @@ export class OpenCodeService implements OpenCodeAccess {
       }
       return result
     }
-    if (!this.fallbackLogged) {
-      this.fallbackLogged = true
-      this.log(
-        `OpenCode server ${this.primaryUrl()} is unreachable (${describeProbe(result)}); ` +
-          `falling back to local OpenCode ${binary}.`
-      )
-    }
+    this.fallbackReason = describeProbe(result)
     this.mode = 'managed'
     this.binary = binary
     return this.probeManaged(timeoutMs, started, true)
@@ -110,6 +138,7 @@ export class OpenCodeService implements OpenCodeAccess {
   async close(): Promise<void> {
     this.closed = true
     this.clearRestartTimer()
+    this.backendListeners.clear()
     await this.managedServer?.stop().catch(() => undefined)
   }
 
@@ -129,6 +158,8 @@ export class OpenCodeService implements OpenCodeAccess {
   ): Promise<OpenCodeProbe> {
     const existing = this.managedServer?.currentGateway()
     if (existing) {
+      const endpoint = this.managedServer?.currentEndpoint()
+      if (endpoint) this.activateGateway(existing, backendFromEndpoint(endpoint))
       const result = await existing.probe(timeoutMs)
       if (result.ok) this.warnVersion(result.version)
       return result
@@ -177,6 +208,7 @@ export class OpenCodeService implements OpenCodeAccess {
         this.restartAttempts = 0
         this.nextStartAt = 0
         this.lastStartFailure = undefined
+        this.activateGateway(endpoint.gateway, backendFromEndpoint(endpoint))
         return endpoint.gateway
       })
       .catch((cause: unknown) => {
@@ -215,6 +247,7 @@ export class OpenCodeService implements OpenCodeAccess {
 
   private handleManagedExit(info: { code: number | null; signal: string | null }): void {
     if (this.closed) return
+    this.activeGatewayRef = undefined
     this.log(`Local OpenCode server exited (${formatExit(info.code, info.signal)}); restarting.`)
     this.scheduleRestart()
   }
@@ -262,6 +295,49 @@ export class OpenCodeService implements OpenCodeAccess {
     return this.primary
   }
 
+  private activateGateway(gateway: OpenCodeGateway, backend: OpenCodeBackend): void {
+    if (this.activeGatewayRef === gateway) return
+    const previous = this.lastBackend
+    this.activeGatewayRef = gateway
+    this.lastBackend = backend
+    const generation = ++this.generation
+    if (this.loggedGeneration !== generation) {
+      this.loggedGeneration = generation
+      if (previous?.mode === 'configured') {
+        const reason = this.fallbackReason ?? 'unreachable'
+        this.log(
+          `OpenCode server ${previous.url} is unreachable (${reason}); ` +
+            `falling back from configured server ${previous.url} to ${describeManagedBackend(backend)}.`
+        )
+      } else if (previous?.mode === 'managed') {
+        this.log(
+          `OpenCode connection: managed server restarted${pidSuffix(backend)} at ${backend.url}`
+        )
+      } else {
+        this.log(`OpenCode connection: managed server${pidSuffix(backend)} at ${backend.url}`)
+      }
+    }
+    this.notifyBackendChange({ generation, previous, current: backend })
+  }
+
+  private logConfiguredBackend(version: string | undefined): void {
+    if (this.mode !== 'configured' || this.loggedGeneration === this.generation) return
+    this.loggedGeneration = this.generation
+    const suffix = version ? ` (OpenCode ${version})` : ''
+    this.log(`OpenCode connection: configured server ${this.primaryUrl()}${suffix}`)
+  }
+
+  private notifyBackendChange(change: OpenCodeBackendChange): void {
+    for (const listener of [...this.backendListeners]) {
+      try {
+        listener(change)
+      } catch (cause) {
+        const message = cause instanceof Error ? cause.message : String(cause)
+        this.log(`OpenCode backend change listener failed: ${message}`)
+      }
+    }
+  }
+
   private warnVersion(version: string | undefined): void {
     const key = version ?? 'unknown'
     if (this.warnedVersions.has(key)) return
@@ -299,6 +375,22 @@ export function createOpenCodeService(
 
 function describeProbe(probe: OpenCodeProbe): string {
   return probe.message ? `${probe.code}: ${probe.message}` : probe.code
+}
+
+function backendFromEndpoint(endpoint: ManagedServerEndpoint): OpenCodeBackend {
+  return {
+    mode: 'managed',
+    url: endpoint.url,
+    ...(endpoint.pid !== undefined ? { pid: endpoint.pid } : {}),
+  }
+}
+
+function pidSuffix(backend: OpenCodeBackend): string {
+  return backend.pid !== undefined ? ` (pid ${backend.pid})` : ''
+}
+
+function describeManagedBackend(backend: OpenCodeBackend): string {
+  return `managed server${pidSuffix(backend)} at ${backend.url}`
 }
 
 function formatExit(code: number | null, signal: string | null): string {

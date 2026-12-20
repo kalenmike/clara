@@ -11,16 +11,38 @@ export type OpenCodeProbe = {
   message?: string
 }
 
+/** The OpenCode server currently backing adapter requests. */
+export type OpenCodeBackend = {
+  mode: 'configured' | 'managed'
+  url: string
+  pid?: number
+}
+
+/** Emitted when the active OpenCode gateway becomes ready or is replaced. */
+export type OpenCodeBackendChange = {
+  generation: number
+  previous: OpenCodeBackend | undefined
+  current: OpenCodeBackend
+}
+
+export type OpenCodeBackendChangeListener = (change: OpenCodeBackendChange) => void
+
 export type OpenCodeGatewayOptions = {
   url: string
   username?: string
   password?: string
   fetch?: typeof globalThis.fetch
+  mode?: OpenCodeBackend['mode']
+  pid?: number
 }
 
 /** The access surface handlers, git, and retract need from a gateway or service. */
 export interface OpenCodeAccess {
   readonly client: SdkOpenCodeClient
+  /** The active OpenCode backend, or undefined while a managed server is down. */
+  readonly activeBackend: OpenCodeBackend | undefined
+  /** Subscribe to active gateway changes. Returns an unsubscribe function. */
+  onBackendChange(listener: OpenCodeBackendChangeListener): () => void
   probe(timeoutMs?: number, options?: { start?: boolean }): Promise<OpenCodeProbe>
   reload(timeoutMs?: number): Promise<void>
 }
@@ -69,11 +91,18 @@ const SERVER_TAGS = new Set([
 /** The adapter's OpenCode access point. The SDK owns routes, types, and SSE parsing. */
 export class OpenCodeGateway implements OpenCodeAccess {
   readonly client: SdkOpenCodeClient
+  private readonly backend: OpenCodeBackend
 
   constructor(options: OpenCodeGatewayOptions) {
     const username = options.username || 'opencode'
+    const url = options.url.replace(/\/+$/, '')
+    this.backend = {
+      mode: options.mode ?? 'configured',
+      url,
+      ...(options.pid !== undefined ? { pid: options.pid } : {}),
+    }
     this.client = OpenCode.make({
-      baseUrl: options.url.replace(/\/+$/, ''),
+      baseUrl: url,
       ...(options.password
         ? {
             headers: {
@@ -83,6 +112,14 @@ export class OpenCodeGateway implements OpenCodeAccess {
         : {}),
       ...(options.fetch ? { fetch: options.fetch } : {}),
     })
+  }
+
+  get activeBackend(): OpenCodeBackend {
+    return { ...this.backend }
+  }
+
+  onBackendChange(_listener: OpenCodeBackendChangeListener): () => void {
+    return () => undefined
   }
 
   async reload(timeoutMs = 5_000): Promise<void> {

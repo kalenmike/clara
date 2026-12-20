@@ -118,14 +118,18 @@ function definition(): AdapterDefinition<Harness> {
         opencode: serviceFor(config),
         info,
       }),
-    describe: (config) => ({
-      url:
-        config.opencode.url ??
-        (config.opencode.opencodePath
-          ? `managed: ${config.opencode.opencodePath}`
-          : 'OpenCode (managed)'),
-      label: 'OpenCode',
-    }),
+    describe: (config) => {
+      const backend = serviceFor(config).activeBackend
+      return {
+        url:
+          backend?.url ??
+          config.opencode.url ??
+          (config.opencode.opencodePath
+            ? `managed: ${config.opencode.opencodePath}`
+            : 'OpenCode (managed)'),
+        label: 'OpenCode',
+      }
+    },
     statusLines: (config) => [
       `mode:     ${config.opencode.url ? 'server with local fallback' : 'local OpenCode server'}`,
       `binary:   ${config.opencode.opencodePath ?? findOpenCodeBinary() ?? 'not found'}`,
