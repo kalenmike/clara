@@ -34,4 +34,11 @@ describe('ThreadInfoDock', () => {
     expect(html).toContain('>Thread info</span>')
     expect(html).toContain('Thread info content')
   })
+
+  it('renders its content without an inner height cap or scroll container', () => {
+    const html = renderToStaticMarkup(<ThreadInfoDock thread={THREAD} snapshot={SNAPSHOT} />)
+
+    expect(html).not.toContain('max-h-')
+    expect(html).not.toContain('overflow-y-auto')
+  })
 })

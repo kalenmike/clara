@@ -54,7 +54,7 @@ export function ThreadGitSection({
           <span>Git</span>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="max-h-64 overflow-y-auto px-3 pt-1 pb-3 [scrollbar-gutter:stable] [scrollbar-width:thin]">
+          <div className="px-3 pt-1 pb-3">
             <Tabs value={tab} onValueChange={(value) => setTab(value as GitTab)} className="gap-2">
               <TabsList className="h-7 w-full max-md:h-11">
                 <TabsTrigger value="info" className="text-[11px] max-md:text-sm">

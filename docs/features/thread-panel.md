@@ -37,8 +37,8 @@ the transcript and composer; closing it returns to the live thread.
    values to Files) and width (`clara.sidePanelWidth`, 240–640px, default 320px,
    capped so chat keeps 360px). Only the visible tab loads data; Thread info,
    Git, Sub-agents, and Plan stay pinned below in that order, collapse from their
-   headers, and scroll in the bounded dock stack. Git loads only its expanded,
-   active view, and Plan stays mounted.
+   headers, and scroll as one bounded dock stack. Thread info and Git expand fully
+   without an inner scrollbar. Git loads only its active view; Plan stays mounted.
 2. **Thread info is read-only.** Context is latest assistant input plus cache reads/writes
    against the model limit, clamped to 100, with max output. Provider, model id,
    and variant sit at the bottom of Harness. Activity groups user prompts into turns,
