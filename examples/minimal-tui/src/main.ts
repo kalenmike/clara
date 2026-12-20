@@ -43,7 +43,7 @@ async function runClient(options: CliOptions): Promise<void> {
 
   if (!options.pair && !(await loadStoredDevice(storage))) {
     writeError('No paired device was found. Pair this terminal client first:')
-    writeError('  clara pair hub')
+    writeError('  clara clients pair')
     writeError('  pnpm --filter @clara/example-minimal-tui start -- --pair "<code>"')
     process.exit(1)
   }
@@ -55,7 +55,7 @@ async function runClient(options: CliOptions): Promise<void> {
       : await connectClara({ storage, relayWsUrl: options.ws })
   } catch (cause) {
     writeError(`Could not connect to the Clara hub: ${errorMessage(cause)}`)
-    writeError('Generate a new pairing code with `clara pair hub` and pass it with --pair.')
+    writeError('Generate a new pairing code with `clara clients pair` and pass it with --pair.')
     process.exit(1)
   }
 

@@ -27,7 +27,7 @@ It never contacts a hub and never prints a real credential.
 Start the hub, then print a pairing code:
 
 ```bash
-clara pair hub
+clara clients pair
 ```
 
 Pair this terminal client with the code:
