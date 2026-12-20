@@ -1,4 +1,4 @@
-import type { ClaraThreadMode, ClaraVcsSummaryOutput } from '@clara/api-contract'
+import type { ClaraThreadMode, ClaraVcsBranch, ClaraVcsSummaryOutput } from '@clara/api-contract'
 import { Hono, type Context } from 'hono'
 import {
   AdapterError as RuntimeAdapterError,
@@ -36,7 +36,7 @@ import type {
   WorktreeListInput,
 } from '@opencode/client'
 import { AdapterError } from './errors.ts'
-import { loadAheadCount, loadGitLog } from './git.ts'
+import { loadAheadCount, loadGitLog, loadGitSummaryDetails } from './git.ts'
 import {
   agentForMode,
   modeOptionsFor,
@@ -713,23 +713,33 @@ async function loadVcsSummary(
   const info = (await client.client.vcs.get(input, { signal })).data
   if (!info?.provider) return { location: { directory }, data: null }
 
-  const [baseResult, statusResult] = await Promise.all([
+  const [baseResult, statusResult, details] = await Promise.all([
     optionalResult(() => client.client.vcs.base(input, { signal }), signal),
     optionalResult(() => client.client.vcs.status(input, { signal }), signal),
+    loadGitSummaryDetails(client, { directory }, signal),
   ])
   const base = baseResult?.data ?? null
-  const dirty =
-    statusResult && Array.isArray(statusResult.data) ? statusResult.data.length > 0 : null
+  const changedFiles =
+    statusResult && Array.isArray(statusResult.data) ? statusResult.data.length : null
+  const dirty = changedFiles === null ? null : changedFiles > 0
   const ahead = base ? await loadAheadCount(client, { directory, baseRef: base.ref }, signal) : null
+  const branch: ClaraVcsBranch = { ...info.branch }
+  if (!branch.current && !branch.detached) {
+    if (details.detached) branch.detached = details.detached
+    else if (!branch.default && details.unbornBranch) branch.default = details.unbornBranch
+  }
 
   return {
     location: { directory },
     data: {
       provider: info.provider,
-      branch: info.branch,
+      branch,
       base,
       dirty,
+      changedFiles,
       ahead,
+      worktreeName: details.worktreeName,
+      remote: details.remote,
     },
   }
 }

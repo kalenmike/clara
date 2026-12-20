@@ -163,9 +163,10 @@ errors the caller's stream when an adapter disconnects.
   `.`, `..`, NUL, and absolute segments, creates missing intermediate
   directories recursively while allowing existing ones, returns `{ name, path }`
   canonical, and answers `already_exists` when the final target exists. Neither
-  call runs a shell command. `/vcs/summary` returns the provider heading, branch
-  or worktree, base branch, dirty state, and commits ahead of the base, or `null`
-  when the directory has no version control. `/events` is a Server-Sent Events
+  call runs a shell command. `/vcs/summary` returns the provider, branch or
+  detached short commit, base branch, dirty state and changed-file count,
+  commits ahead of the base, linked worktree name, and primary remote fetch and
+  push URLs, or `null` when the directory has no version control. `/events` is a Server-Sent Events
   stream of Clara events translated from the harness.
 
 ## Capability mapping

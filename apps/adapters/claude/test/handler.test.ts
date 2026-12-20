@@ -101,7 +101,10 @@ describe('Claude adapter handler', () => {
         branch: { current: 'main', default: 'main' },
         base: { name: 'main', ref: expect.stringMatching(/^[0-9a-f]{40}$/), source: 'default' },
         dirty: false,
+        changedFiles: 0,
         ahead: 0,
+        worktreeName: null,
+        remote: null,
       },
     })
   })

@@ -249,10 +249,17 @@ describe('api contract', () => {
   it('validates VCS summaries', () => {
     const summary = {
       provider: 'git',
-      branch: { current: 'feature', default: 'main' },
+      branch: { current: 'feature', default: 'main', detached: '9f4c2a1' },
       base: { name: 'main', ref: 'a'.repeat(40), source: 'default' },
       dirty: true,
+      changedFiles: 2,
       ahead: 2,
+      worktreeName: 'feature-wt',
+      remote: {
+        name: 'origin',
+        fetch: 'git@github.com:kalenmike/clara.git',
+        push: 'git@github.com:kalenmike/clara-fork.git',
+      },
     }
     expect(claraVcsSummarySchema.safeParse(summary).success).toBe(true)
     expect(
@@ -260,12 +267,22 @@ describe('api contract', () => {
         ...summary,
         base: null,
         dirty: null,
+        changedFiles: null,
         ahead: null,
+        worktreeName: null,
+        remote: null,
         extra: 'kept',
       }).success
     ).toBe(true)
     expect(claraVcsSummarySchema.safeParse({ ...summary, ahead: -1 }).success).toBe(false)
+    expect(claraVcsSummarySchema.safeParse({ ...summary, changedFiles: -1 }).success).toBe(false)
     expect(claraVcsSummarySchema.safeParse({ ...summary, dirty: 'yes' }).success).toBe(false)
+    expect(
+      claraVcsSummarySchema.safeParse({
+        ...summary,
+        remote: { name: 'origin', fetch: 'git@github.com:kalenmike/clara.git' },
+      }).success
+    ).toBe(false)
     expect(
       claraVcsSummaryOutputSchema.safeParse({
         location: { directory: '/workspace/demo' },
