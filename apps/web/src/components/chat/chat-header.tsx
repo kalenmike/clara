@@ -91,7 +91,7 @@ export function ChatHeader({
   canFind: boolean
   /** Open the read-only retained log, including superseded records. */
   onOpenRecords?: () => void
-  onDeleted: () => void
+  onDeleted: (thread: ClaraThread) => void
   allCollapsed: boolean
   canToggleAll: boolean
   onToggleAll: () => void
@@ -156,7 +156,7 @@ export function ChatHeader({
     const target = deleteTarget
     setDeleteTarget(null)
     remove.mutate(target.id, {
-      onSuccess: () => onDeleted(),
+      onSuccess: () => onDeleted(target),
       onError: () => toast.error(`Could not delete the thread`),
     })
   }

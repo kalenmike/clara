@@ -64,6 +64,7 @@ import {
   saveCollapsedProjectGroups,
 } from '@/features/threads/collapsed-project-groups'
 import { resolveDeleteFocusTarget } from '@/features/threads/delete-focus'
+import { useDeleteThreadNavigation } from '@/features/threads/delete-navigation'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import {
   describeThreadActionOutcome,
@@ -106,7 +107,7 @@ import { errorMessage } from '@/lib/errors'
 import { labEngineReachable } from '@/lib/desktop-lab'
 import { isTextEntryTarget } from '@/lib/keyboard'
 import { isDesktop } from '@/lib/runtime'
-import { spaceHomeOrChatPath, spaceHomePath } from '@/lib/routes'
+import { spaceHomePath } from '@/lib/routes'
 import {
   SIDEBAR_WIDTH_MAX,
   SIDEBAR_WIDTH_MIN,
@@ -206,6 +207,7 @@ export function SidebarContent({
   scope?: 'sidebar' | 'drawer'
 }) {
   const navigate = useNavigate()
+  const navigateAfterDelete = useDeleteThreadNavigation()
   const { pathname } = useLocation()
   const { relayStatus } = useClaraConnection()
   const engineReachable = labEngineReachable(relayStatus)
@@ -718,10 +720,7 @@ export function SidebarContent({
             mergeSelectionAfterDelete(current, completedIDs, failedIDs, firstFailed)
           )
 
-          const spaceID = params.spaceId ?? selectedSpace?.id ?? targets[0]?.spaceID
-          if (params.threadId && completedIDs.has(params.threadId)) {
-            navigate(spaceHomeOrChatPath(spaceID))
-          }
+          navigateAfterDelete(targets.filter((thread) => completedIDs.has(thread.id)))
 
           const intent: FocusIntent =
             failedIDs.size > 0

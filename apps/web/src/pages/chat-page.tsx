@@ -90,6 +90,7 @@ import { discardEmptyDraft } from '@/features/threads/empty-draft'
 import { planMessageFork } from '@/features/threads/fork'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
+import { useDeleteThreadNavigation } from '@/features/threads/delete-navigation'
 import { useForkThread } from '@/features/threads/use-fork-thread'
 import { useForwardMessage } from '@/features/threads/use-forward-message'
 import { useMarkThreadViewed } from '@/features/threads/use-mark-thread-viewed'
@@ -144,6 +145,7 @@ export function ChatPage() {
 function ChatPageContent() {
   const { spaceId, threadId } = useParams<{ spaceId: string; threadId: string }>()
   const navigate = useNavigate()
+  const navigateAfterDelete = useDeleteThreadNavigation()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
@@ -834,7 +836,7 @@ function ChatPageContent() {
                     ? () => setRecordsOpen(true)
                     : undefined
                 }
-                onDeleted={() => navigate(spaceHomeOrChatPath(spaceId))}
+                onDeleted={(deleted) => navigateAfterDelete([deleted])}
                 allCollapsed={allCollapsed}
                 canToggleAll={canToggleAll}
                 onToggleAll={toggleAll}
