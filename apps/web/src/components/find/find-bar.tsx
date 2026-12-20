@@ -1,0 +1,161 @@
+import { useEffect, useRef, type KeyboardEvent } from 'react'
+
+import { Button } from '@clara/ui/components/button'
+import { Input } from '@clara/ui/components/input'
+import { cn } from '@clara/ui/lib/utils'
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CircleNotchIcon,
+  MagnifyingGlassIcon,
+  XIcon,
+} from '@phosphor-icons/react'
+import { findNavigation } from '@/features/find/find-shortcut'
+
+export type FindBarProps = {
+  /** Names the surface in the form, input, and accessible labels. */
+  label: string
+  query: string
+  onQueryChange: (query: string) => void
+  matchCount: number
+  statusText: string
+  busy?: boolean
+  /** Increment to move focus back to the query and select it. */
+  focusRequest: number
+  onPrevious: () => void
+  onNext: () => void
+  onClose: () => void
+  onRetry?: () => void
+}
+
+/**
+ * The transient find surface shared by the transcript and open files. It lives
+ * in the content column: a normal strip on phones and a compact overlay on
+ * wider screens, so result status never competes with the header or toolbar.
+ */
+export function FindBar({
+  label,
+  query,
+  onQueryChange,
+  matchCount,
+  statusText,
+  busy = false,
+  focusRequest,
+  onPrevious,
+  onNext,
+  onClose,
+  onRetry,
+}: FindBarProps) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const hasMatches = matchCount > 0
+
+  useEffect(() => {
+    inputRef.current?.focus()
+    inputRef.current?.select()
+  }, [focusRequest])
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      onClose()
+      return
+    }
+    const direction = findNavigation(event.key, event.shiftKey)
+    if (!direction) return
+    if (hasMatches) {
+      event.preventDefault()
+      if (direction === 'previous') onPrevious()
+      else onNext()
+    }
+  }
+
+  return (
+    <form
+      role="search"
+      aria-label={label}
+      onSubmit={(event) => event.preventDefault()}
+      onKeyDown={handleKeyDown}
+      className={cn(
+        'relative z-20 flex shrink-0 flex-col gap-1 border-b border-border/60 bg-background/95 px-2 py-2 shadow-sm backdrop-blur',
+        'md:absolute md:top-2 md:right-3 md:w-[min(22rem,calc(100%-1.5rem))] md:rounded-lg md:border md:border-border md:p-1.5 md:shadow-md'
+      )}
+    >
+      <div className="flex min-w-0 items-center gap-1">
+        <div className="relative min-w-0 flex-1">
+          <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground md:left-2.5 md:size-3.5" />
+          <Input
+            ref={inputRef}
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder={label}
+            aria-label={label}
+            autoComplete="off"
+            spellCheck={false}
+            aria-busy={busy}
+            className="h-10 pr-2 pl-9 text-base md:h-8 md:pl-8 md:text-xs"
+          />
+        </div>
+
+        <div role="group" aria-label="Match navigation" className="flex shrink-0 items-center">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={onPrevious}
+            disabled={!hasMatches}
+            title="Previous match (Shift+Enter)"
+            className="max-md:size-11"
+          >
+            <ArrowUpIcon className="size-3.5 max-md:size-5" />
+            <span className="sr-only">Previous match</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={onNext}
+            disabled={!hasMatches}
+            title="Next match (Enter)"
+            className="max-md:size-11"
+          >
+            <ArrowDownIcon className="size-3.5 max-md:size-5" />
+            <span className="sr-only">Next match</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={onClose}
+            title="Close find (Escape)"
+            className="max-md:size-11"
+          >
+            <XIcon className="size-3.5 max-md:size-5" />
+            <span className="sr-only">Close find</span>
+          </Button>
+        </div>
+      </div>
+
+      {statusText ? (
+        <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="flex min-w-0 items-center gap-2 px-1 text-[11px] text-muted-foreground"
+        >
+          {busy && <CircleNotchIcon className="size-3 shrink-0 animate-spin" />}
+          <span className="min-w-0 truncate">{statusText}</span>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="shrink-0 font-medium text-foreground underline underline-offset-2 hover:text-primary"
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      ) : null}
+    </form>
+  )
+}

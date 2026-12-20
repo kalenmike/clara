@@ -23,9 +23,9 @@ the transcript and composer; closing it returns to the live thread.
 5. The **Plan** dock shows the agent's todo list, or **Request Plan** when there
    is none. Requests steer the agent to write or refresh it and stay pending.
    Its header collapses and expands it while keeping the count visible.
-6. **Files** expands directories on demand and searches the directory.
-   Selecting a file opens a read-only view with **Back to conversation**; the
-   dock keeps its place.
+6. **Files** expands directories on demand and searches the directory. Selecting a file
+   opens a read-only view with **Back to conversation** and toolbar Find, wrap, and Reload;
+   `Ctrl+F`/`Command+F` or Find opens Find in file, and the dock keeps its place.
 7. **Git → Commits** expands author, date, co-authors, and body for a commit.
 8. **Terminal** lists commands with folded output; **Jump to live** resumes
    following after scrolling up.
@@ -61,12 +61,12 @@ the transcript and composer; closing it returns to the live thread.
    provider (`Git`, or `No version control exists.`) with status icon, branch or
    detached commit, base, worktree, commits ahead, and primary remote URLs from
    `GET /v1/vcs/summary`; a failed read, including a missing worktree, offers Retry.
-7. **Files is read-only and directory-scoped.** The tree lists one directory per
-   request, lazily, keeps hidden files, skips heavy build/cache directories,
-   caps a directory at 500 entries, and reuses the composer's file find for
-   search. Paths are directory-relative and symlinks that escape it are hidden.
-   The viewer opens text only, reads at most 512 KiB with a truncation note,
-   refuses binary files, and never watches or writes. Reload re-reads a file.
+7. **Files is read-only and directory-scoped.** The tree lists one directory per request, lazily, keeps hidden files,
+   skips heavy build/cache directories, caps a directory at 500 entries, hides escaping symlinks, and reuses the
+   composer's file find for search. The viewer opens text only, reads at most 512 KiB with a truncation note, refuses
+   binary files, never watches or writes, and reloads on demand. Find in file searches loaded text with the same
+   case-insensitive literal matching, highlights, count, wrap-around navigation, and close behavior as Find in thread,
+   plus a toolbar button; it keeps the query for the same file, resets on another file, recomputes on reload, and covers only shown text when truncated.
 8. **Git is scoped to the thread directory and read-only.** **Working tree**,
    **Last 3 commits** (`HEAD~3..HEAD`), and **Base branch** compare at
    `location.directory`, not the Project, sorted by churn, on the harness host.
@@ -93,8 +93,8 @@ the transcript and composer; closing it returns to the live thread.
 - **Draft, no Location, or no repository** — Plan asks for the thread, Files says no
   directory, and Git says no repository. Git Info says `No version control exists.`
   and keeps Retry when a read fails.
-- **Large, binary, or changed file** — the viewer truncates at 512 KiB, explains
-  a binary file, and offers a reload instead of watching.
+- **Large, binary, or changed file** — the viewer truncates at 512 KiB, explains a binary file,
+  and offers a reload instead of watching; Find covers only the shown text and needs loaded text.
 - **No search matches or a deep link** — the tree keeps the query and says so;
   `?file=` survives a reload but switching threads clears it.
 - **Short history, no commits, or no base** — the Git view says so, offers
@@ -103,8 +103,7 @@ the transcript and composer; closing it returns to the live thread.
   one, and disabled access shows an admin-disabled state.
 - **Failed or quiet terminal command** — the folded row shows status, and a long
   log keeps the newest lines with a truncation notice.
-- **Switching threads** — the panel re-reads; numbers, commits, commands, and
-  an open file never linger.
+- **Switching threads** — the panel re-reads; numbers, commits, commands, an open file, and its find query never linger.
 
 ## Out of scope
 
@@ -129,8 +128,8 @@ the transcript and composer; closing it returns to the live thread.
   amended commit keeps its author date, and only the newest ten show.
 - Each history read spawns one ten-second host process.
 - The terminal only backfills loaded messages, and output may be truncated.
-- Files has no watcher: re-read with the viewer's reload or the tree's refresh.
-- One directory is capped at 500 entries and one file at 512 KiB.
+- Files has no watcher: reload from the viewer or refresh the tree. One directory is capped at 500 entries and one
+  file at 512 KiB; Find in file covers only loaded text and has no regex, whole-word, selection prefill, or replace.
 
 ## Technical appendix
 
@@ -141,8 +140,9 @@ the transcript and composer; closing it returns to the live thread.
 - Plan and Sub-agents: `thread-plan-dock.tsx`, `subagent-dock.tsx`, `src/features/chat/thread-plan.ts`, `src/features/threads/thread-subagents.ts`, `use-subagent-threads.ts`
 - Thread info: `thread-info-dock.tsx`, `thread-info-panel.tsx`, `thread-activity-section.tsx`,
   `src/features/chat/thread-activity.ts`, `client.thread.get/context`, `client.model.list`, `src/features/cost/*`
-- Files: `files-panel.tsx`, `file-tree.tsx`, `src/features/files/use-files.ts`, `client.file.list/read/find`;
-  `?file=` opens `src/components/files/file-viewer.tsx` with a lazy CodeMirror `code-viewer.tsx`
+- Files: `files-panel.tsx`, `file-tree.tsx`, `src/features/files/use-files.ts`, `src/features/files/use-file-find.ts`,
+  `client.file.list/read/find`; `?file=` opens `src/components/files/file-viewer.tsx` with lazy CodeMirror `code-viewer.tsx`
+  and `code-find.ts`; shared controls and matching live in `components/find/find-bar.tsx` and `src/features/find/*`
 - Git: `thread-git-section.tsx`, `git-panel.tsx`, `thread-vcs-section.tsx`, `src/features/git/use-git.ts`, `client.vcs.*`, `client.git.log`
 - Terminal: `src/components/chat/pair-terminal.tsx`, `src/features/chat/terminal-log.ts`, `chat-store.ts`, `thread.tool.*`
 - Related: [chat](chat/index.md), [composer](chat/composer.md), [threads](threads/index.md), [capabilities](capabilities.md)

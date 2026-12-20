@@ -6,6 +6,7 @@ import type {
 } from '@clara/api-contract'
 import type { FindHighlightRange, FindRangeLookup } from '@/features/chat/markdown-find'
 import { markdownBlockSegmentID, projectMarkdown } from '@/features/chat/markdown-find'
+import { findLiteralMatches } from '@/features/find/literal-search'
 import { isQuestionTool } from '@/features/chat/questions'
 import type { TimelineItem } from '@/features/chat/timeline'
 import type { Verbosity } from '@/features/chat/verbosity'
@@ -300,10 +301,6 @@ export function buildTranscriptSegments(
   return segments
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
 /** Stable id for a match within one segment. */
 export function transcriptMatchID(segmentID: string, start: number, end: number): string {
   return `${segmentID}:${start}-${end}`
@@ -318,28 +315,18 @@ export function findTranscriptMatches(
   query: string
 ): TranscriptMatch[] {
   if (query.length === 0) return []
-  const pattern = new RegExp(escapeRegExp(query), 'gi')
   const matches: TranscriptMatch[] = []
 
   for (const segment of segments) {
-    pattern.lastIndex = 0
-    let found: RegExpExecArray | null
-    while ((found = pattern.exec(segment.text)) !== null) {
-      const text = found[0]
-      if (text.length === 0) {
-        pattern.lastIndex += 1
-        continue
-      }
-      const start = found.index
-      const end = start + text.length
+    for (const found of findLiteralMatches(segment.text, query)) {
       matches.push({
-        id: transcriptMatchID(segment.id, start, end),
+        id: transcriptMatchID(segment.id, found.start, found.end),
         segmentID: segment.id,
         rowKey: segment.rowKey,
         rowIndex: segment.rowIndex,
         ...(segment.messageID !== undefined ? { messageID: segment.messageID } : {}),
-        start,
-        end,
+        start: found.start,
+        end: found.end,
         ...(segment.reveal ? { reveal: { ...segment.reveal } } : {}),
       })
     }

@@ -78,7 +78,7 @@ export function PairTerminal({
         : 'idle'
 
   return (
-    <div data-thread-find-owner className="flex h-full min-h-0 flex-col bg-[#090d12] text-zinc-200">
+    <div data-find-owner className="flex h-full min-h-0 flex-col bg-[#090d12] text-zinc-200">
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-white/10 bg-zinc-900 px-3">
         <TerminalWindowIcon className="size-3.5 shrink-0 text-emerald-400" />
         <div className="min-w-0 flex-1">

@@ -105,28 +105,28 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
 <details>
 <summary>Routes, data, and references</summary>
 
-| Keys                            | Action                                                     |
-| ------------------------------- | ---------------------------------------------------------- |
-| `ctrl+x` `n`                    | New thread                                                 |
-| `ctrl+x` `l`                    | Space thread list                                          |
-| `ctrl+x` `m`                    | Model picker                                               |
-| `ctrl+x` `a`                    | Agent picker                                               |
-| `ctrl+x` `c`                    | Compact context                                            |
-| `ctrl+x` `s`                    | Open panel and expand Thread info                          |
-| `ctrl+x` `f`                    | Open panel on Files (tree)                                 |
-| `ctrl+x` `g`                    | Open panel on Git Changes                                  |
-| `ctrl+x` `` ` ``                | Toggle pair terminal                                       |
-| `ctrl+x` `h`                    | Collapse messages                                          |
-| `ctrl+x` `t`                    | Toggle light/dark mode                                     |
-| `ctrl+x` `y`                    | Copy last reply                                            |
-| `tab`                           | Stage the next Plan/Act mode in the message box            |
-| `ctrl+t`                        | Stage next model variant                                   |
-| `ctrl+f` / `command+f`          | Find in thread (refocuses and selects the query)           |
-| `escape`                        | Close a menu or dialog, or cancel a part selection         |
-| `shift+enter`                   | Newline in the composer; extend the selected sidebar range |
-| `delete` / `backspace`          | Open bulk delete for selected sidebar threads              |
-| `alt+1` … `alt+5`               | Open the Space in that sidebar slot                        |
-| `alt+arrowup` / `alt+arrowdown` | Move the focused Space in the Spaces section               |
+| Keys                            | Action                                                                |
+| ------------------------------- | --------------------------------------------------------------------- |
+| `ctrl+x` `n`                    | New thread                                                            |
+| `ctrl+x` `l`                    | Space thread list                                                     |
+| `ctrl+x` `m`                    | Model picker                                                          |
+| `ctrl+x` `a`                    | Agent picker                                                          |
+| `ctrl+x` `c`                    | Compact context                                                       |
+| `ctrl+x` `s`                    | Open panel and expand Thread info                                     |
+| `ctrl+x` `f`                    | Open panel on Files (tree)                                            |
+| `ctrl+x` `g`                    | Open panel on Git Changes                                             |
+| `ctrl+x` `` ` ``                | Toggle pair terminal                                                  |
+| `ctrl+x` `h`                    | Collapse messages                                                     |
+| `ctrl+x` `t`                    | Toggle light/dark mode                                                |
+| `ctrl+x` `y`                    | Copy last reply                                                       |
+| `tab`                           | Stage the next Plan/Act mode in the message box                       |
+| `ctrl+t`                        | Stage next model variant                                              |
+| `ctrl+f` / `command+f`          | Find in thread, or in the open file (refocuses and selects the query) |
+| `escape`                        | Close a menu or dialog, or cancel a part selection                    |
+| `shift+enter`                   | Newline in the composer; extend the selected sidebar range            |
+| `delete` / `backspace`          | Open bulk delete for selected sidebar threads                         |
+| `alt+1` … `alt+5`               | Open the Space in that sidebar slot                                   |
+| `alt+arrowup` / `alt+arrowdown` | Move the focused Space in the Spaces section                          |
 
 `ctrl+x` only starts the leader outside text fields; inside one it stays the browser's cut. On
 touch devices Enter inserts a newline and the Send button submits. In the sidebar, Shift+Enter
@@ -134,13 +134,14 @@ extends the range from the anchor; Delete and Backspace open the confirmation on
 fields and open dialogs. `Alt+ArrowUp`/`Alt+ArrowDown` reorder a focused Space in
 `clara.activeSpaces` without switching it. `Alt+1` through `Alt+5` read that order from the
 rendered sidebar list, open the matching Space, and wait while a dialog or menu is open. In an
-open thread, `ctrl+f`/`command+f` belongs to the transcript and yields to dialogs, editors, the
-terminal, and open menu, select, popover, sheet, or hover-card overlays; the composer accepts it,
-and Settings lists it as **Find in thread**.
+open thread, `ctrl+f`/`command+f` belongs to the transcript, or to the open file while the file
+viewer replaces it; it yields to dialogs, the terminal, and open menu, select, popover, sheet, or
+hover-card overlays. The composer and the file viewer's read-only editor accept it, and Settings
+lists it as **Find in thread or open file**. See [chat history](chat/history.md) and the [thread panel](thread-panel.md).
 
 - Hooks: `src/hooks/use-keybinds.ts`, `src/features/spaces/use-space-shortcuts.ts`
-- Find: `src/features/chat/thread-find-shortcut.ts`, `src/features/chat/use-thread-find.ts`,
-  `src/components/chat/thread-find-bar.tsx`, and `src/pages/chat-page.tsx`
+- Find: `src/features/find/*`, `src/features/chat/use-thread-find.ts`, `src/features/files/use-file-find.ts`,
+  `src/components/find/find-bar.tsx`, `src/components/chat/thread-find-bar.tsx`, `src/components/files/code-find.ts`, `src/pages/chat-page.tsx`
 - Keyboard helpers: `src/lib/keyboard.ts` (`spaceShortcutIndex`, `isTextEntryTarget`)
 - Settings lists the table on pointer devices (`use-is-touch-device.ts`): `/settings`
 - Related: [composer](chat/composer.md), [chat](chat/index.md), [history](chat/history.md),

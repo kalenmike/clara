@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ClaraModelRef, ClaraThreadMessage } from '@clara/api-contract'
 import { chatStore, type ClaraClient } from '@clara/sdk'
 import { buildTimeline } from '@/features/chat/timeline'
-import { cycleMatchIndex, type ThreadFindDirection } from '@/features/chat/thread-find-shortcut'
+import { cycleMatchIndex, type FindDirection } from '@/features/find/find-shortcut'
 import type { ThreadFindBarStatus } from '@/components/chat/thread-find-bar'
 import {
   buildMatchRangeMap,
@@ -238,7 +238,7 @@ export function useThreadFind({
   }, [])
 
   const step = useCallback(
-    (direction: ThreadFindDirection) => {
+    (direction: FindDirection) => {
       if (matches.length === 0) return
       const current = currentMatchID
         ? matches.findIndex((match) => match.id === currentMatchID)
