@@ -20,7 +20,7 @@ next key.
 | `l`     | Space thread list                               |
 | `s`     | Toggle the right panel on the tab you used last |
 | `f`     | Open the Files dock on its tree                 |
-| `g`     | Open the Files dock on its Git view             |
+| `g`     | Open Info on the Git dock's Changes tab         |
 | `` ` `` | Open the pair terminal                          |
 | `m`     | Model picker (restores the composer)            |
 | `a`     | Agent picker (restores the composer)            |

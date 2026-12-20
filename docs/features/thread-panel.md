@@ -5,42 +5,45 @@
 The thread panel is the right-hand column of a thread: **Info**, **Files**, and
 **Terminal** tabs, a **Sub-agents** dock, and a **Plan** dock pinned below them.
 It answers how big the conversation is, what the Project's directory holds, what
-changed, which delegated runs are active, and what the agent plans. **Files** is one dock
-for a lazy file tree and the Git views. Opening a file replaces the transcript
-and composer; closing it returns to the live thread.
+changed, which delegated runs are active, and what the agent plans. **Files** is
+the lazy file tree, while **Info** ends with a collapsible **Git** dock carrying
+Info, Changes, and Commits tabs. Opening a file replaces the transcript and
+composer; closing it returns to the live thread.
 
 ## User flow
 
 1. Open the panel from the chat header, or `ctrl+x` then `s` (Info), `f` (Files
-   tree), `g` (Files Git), or `` ` `` (Terminal). It remembers the last tab.
+   tree), `g` (Info → Git Changes), or `` ` `` (Terminal). It remembers the last tab.
 2. Wide screens dock and resize it by dragging the left edge; narrow screens use
    a sheet.
-3. **Info** shows the agent, context, model limits, cost, tokens, counts,
-   timing, version control, harness, and host live. Version control names the
-   provider, branch or worktree, base, dirty state, and commits ahead.
+3. **Info** shows Thread info (ID, directory, and parent when present), Context,
+   Harness with its model line, Cost, Activity, and the expanded Git dock: **Info**
+   names the provider, branch or worktree, base, dirty state, and commits ahead;
+   **Changes** shows branch, totals, and per-file rows with refresh; **Commits**
+   lists this thread's commits.
 4. The **Sub-agents** dock lists the open thread's child runs with the sidebar's status marks and opens one when selected.
 5. The **Plan** dock shows the agent's todo list, or **Request Plan** when there
    is none. Requests steer the agent to write or refresh it and stay pending.
    Its header collapses and expands it while keeping the count visible.
-6. **Files → Tree** expands directories on demand and searches the directory.
+6. **Files** expands directories on demand and searches the directory.
    Selecting a file opens a read-only view with **Back to conversation**; the
    dock keeps its place.
-7. **Files → Git → Changes** shows branch, totals, and per-file rows for the
-   selected range, with a refresh control.
-8. **Git → Commits** lists this thread's commits and expands author, date,
-   co-authors, and body.
-9. **Terminal** lists commands with folded output; **Jump to live** resumes
+7. **Git → Commits** expands author, date, co-authors, and body for a commit.
+8. **Terminal** lists commands with folded output; **Jump to live** resumes
    following after scrolling up.
 
 ## Core business rules
 
 1. **One shell, shared state.** Tabs share a remembered tab
    (`clara.sidePanelTab`) and width (`clara.sidePanelWidth`, 240–640px, default
-   320px, capped so chat keeps 360px). Only the visible tab loads data, and the
-   Plan dock stays mounted.
-2. **Info is read-only.** Context is latest assistant input plus cache
-   reads/writes against the model limit, clamped to 100, with max output and
-   provider, id, variant. Totals prefer live, then record; synthetic automation.
+   320px, capped so chat keeps 360px). Only the visible tab loads data; the Git
+   dock loads only its expanded, active view, and the Plan dock stays mounted.
+2. **Info is read-only.** Context is latest assistant input plus cache reads/writes
+   against the model limit, clamped to 100, with max output. Provider, model id,
+   and variant sit at the bottom of Harness. Activity groups user prompts into turns,
+   counts tool calls and tool results, sums turn durations for active time and
+   average, measures first-turn-start to last-turn-end wall clock, and shows
+   relative created and updated times with exact timestamps on hover.
 3. **Cost follows the Cost setting.** **Actual** is reported; **estimated**
    multiplies input, output, reasoning (at the output rate), and cache tokens by
    the model's price tier, marks `~`, and falls back to reported cost when the
@@ -52,11 +55,12 @@ and composer; closing it returns to the live thread.
    switching mode or starting work, and reach a busy thread at the next safe
    step. The button is disabled until a later `todowrite`, five messages without
    one, or the run stops. Pending state survives a reload and a collapsed dock.
-6. **Version control is a provider summary.** The heading is the provider name
-   (`Git`), or `Version Control` with `No version control exists.` without one.
-   Git shows the status icon, branch or detached short commit, base, worktree,
-   commits ahead or no commits, and dimmed primary remote URLs from `GET /v1/vcs/summary`.
-   A failed read, including a missing worktree, offers Retry.
+6. **Git is a collapsible dock at the bottom of Info.** It starts expanded with
+   Info, Changes, and Commits tabs; the shortcut opens Changes. Info is a provider
+   summary headed by the provider (`Git`, or `No version control exists.`), with a
+   status icon, branch or detached short commit, base, worktree, commits ahead or
+   no commits, and dimmed primary remote URLs from `GET /v1/vcs/summary`. A failed
+   read, including a missing worktree, offers Retry.
 7. **Files is read-only and directory-scoped.** The tree lists one directory per
    request, lazily, keeps hidden files, skips heavy build/cache directories,
    caps a directory at 500 entries, and reuses the composer's file find for
@@ -86,9 +90,9 @@ and composer; closing it returns to the live thread.
 - **No todo tool, or an unanswered request** — the list stays empty without
   `experimental.todo`, and a request stays pending until the thread stops or
   five messages arrive.
-- **Draft, no Location, or no repository** — Plan asks for the thread, Files says
-  the thread has no directory, and Git says the directory has no repository.
-  Info says `No version control exists.` and keeps Retry when a read fails.
+- **Draft, no Location, or no repository** — Plan asks for the thread, Files says no
+  directory, and Git says no repository. Git Info says `No version control exists.`
+  and keeps Retry when a read fails.
 - **Large, binary, or changed file** — the viewer truncates at 512 KiB, explains
   a binary file, and offers a reload instead of watching.
 - **No search matches or a deep link** — the tree keeps the query and says so;
@@ -133,16 +137,14 @@ and composer; closing it returns to the live thread.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Panel, tabs, and docks: `side-panel.tsx`, `thread-dock.tsx`, `app-shell.tsx`;
-  width from `use-side-panel-width.ts` over `use-panel-width.ts`
+- Panel, tabs, and docks: `side-panel.tsx`, `thread-dock.tsx`, `app-shell.tsx`, `use-side-panel-width.ts`
 - Plan and Sub-agents: `thread-plan-dock.tsx`, `subagent-dock.tsx`, `src/features/chat/thread-plan.ts`, `src/features/threads/thread-subagents.ts`, `use-subagent-threads.ts`
-- Info: `thread-info-panel.tsx`, `thread-vcs-section.tsx`, `src/features/git/use-git.ts`, `client.thread.get/context`, `client.model.list`, `client.vcs.summary`, `src/features/cost/*`
-- Files: `files-panel.tsx`, `file-tree.tsx`, `src/features/files/use-files.ts`;
-  `client.file.list/read/find`; `?file=` opens `src/components/files/file-viewer.tsx`
-  with a lazy read-only CodeMirror `code-viewer.tsx`
-- Git: `git-panel.tsx`, `src/features/git/use-git.ts`, `client.vcs.*`, `client.git.log`
-- Terminal: `src/components/chat/pair-terminal.tsx`, `src/features/chat/terminal-log.ts`,
-  `chat-store.ts`, `thread.tool.*`
+- Info: `thread-info-panel.tsx`, `thread-activity-section.tsx`, `thread-git-section.tsx`, `thread-vcs-section.tsx`,
+  `src/features/chat/thread-activity.ts`, `src/features/git/use-git.ts`, `client.thread.get/context`, `client.model.list`, `src/features/cost/*`
+- Files: `files-panel.tsx`, `file-tree.tsx`, `src/features/files/use-files.ts`, `client.file.list/read/find`;
+  `?file=` opens `src/components/files/file-viewer.tsx` with a lazy CodeMirror `code-viewer.tsx`
+- Git: `thread-git-section.tsx`, `git-panel.tsx`, `src/features/git/use-git.ts`, `client.vcs.*`, `client.git.log`
+- Terminal: `src/components/chat/pair-terminal.tsx`, `src/features/chat/terminal-log.ts`, `chat-store.ts`, `thread.tool.*`
 - Related: [chat](chat/index.md), [composer](chat/composer.md), [threads](threads/index.md), [capabilities](capabilities.md)
 
 </details>
