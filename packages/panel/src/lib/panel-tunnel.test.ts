@@ -130,8 +130,8 @@ describe('tunnel panel transport', () => {
     const { calls, fetch } = recordingFetch()
     const transport = createTunnelPanelTransport({ fetch, basePath: '/hub/panel' })
 
-    await transport(getRequest('/panel/api/v1/install?kind=opencode'))
+    await transport(getRequest('/panel/api/v1/features?kind=opencode'))
 
-    expect(calls[0]?.path).toBe('/hub/panel/install?kind=opencode')
+    expect(calls[0]?.path).toBe('/hub/panel/features?kind=opencode')
   })
 })

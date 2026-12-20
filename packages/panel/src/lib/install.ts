@@ -12,7 +12,6 @@ import type {
 } from '@clara/shared-types'
 import { isAdapterUpdateAvailable } from '@clara/shared-types'
 import { getPanelHubClient } from './hub-api.ts'
-import { deletePanel, getPanel, postPanel } from './panel-api.ts'
 
 /**
  * Reads the registry status. Pass `refresh` for a user-initiated check so the
@@ -21,8 +20,11 @@ import { deletePanel, getPanel, postPanel } from './panel-api.ts'
 export async function fetchInstallInfo(
   options: { refresh?: boolean } = {}
 ): Promise<PanelInstallInfo> {
-  const path = options.refresh ? '/panel/api/v1/install?refresh=true' : '/panel/api/v1/install'
-  return getPanel<PanelInstallInfo>(path)
+  // The hub contract widens the registry provider to a string; the hub only
+  // ever publishes the `clara` provider that the panel's legacy type names.
+  return (await getPanelHubClient().install.info(
+    options.refresh ? { refresh: true } : undefined
+  )) as unknown as PanelInstallInfo
 }
 
 /** Issue a one-time adapter pairing plus the command and desktop deep link. */
@@ -34,22 +36,22 @@ export async function createAdapterOffer(
 
 /** Discover the SSH hosts and Docker containers the hub machine can install into. */
 export async function fetchInstallTargets(): Promise<PanelInstallTargets> {
-  return getPanel<PanelInstallTargets>('/panel/api/v1/install/targets')
+  return getPanelHubClient().install.targets()
 }
 
 /** Start an adapter install job on the hub machine. */
 export async function startInstallJob(input: AdapterInstallJobInput): Promise<AdapterInstallJob> {
-  return postPanel<AdapterInstallJob>('/panel/api/v1/install/jobs', input)
+  return getPanelHubClient().install.startJob(input)
 }
 
 /** Read one adapter install job and its log. */
 export async function fetchInstallJob(id: string): Promise<AdapterInstallJob> {
-  return getPanel<AdapterInstallJob>(`/panel/api/v1/install/jobs/${encodeURIComponent(id)}`)
+  return getPanelHubClient().install.job({ id })
 }
 
 /** Request cancellation of a running adapter install job. */
 export async function cancelInstallJob(id: string): Promise<void> {
-  await deletePanel<{ ok: boolean }>(`/panel/api/v1/install/jobs/${encodeURIComponent(id)}`)
+  await getPanelHubClient().install.cancelJob({ id })
 }
 
 /** The most recent time the hub read the registry, for the checked status line. */

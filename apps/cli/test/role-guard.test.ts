@@ -31,6 +31,7 @@ function useAdapterHost(): void {
   process.env.CLARA_CONFIG_DIR = join(root, 'config')
   process.env.CLARA_DATA_DIR = join(root, 'data')
   process.env.CLARA_CACHE_DIR = join(root, 'cache')
+  process.env.CLARA_HOST_ACTION_LOCAL = '1'
   mkdirSync(process.env.CLARA_CONFIG_DIR, { recursive: true })
   saveAdapterRecord({
     kind: 'opencode',
@@ -47,6 +48,7 @@ afterEach(() => {
   restore('CLARA_CONFIG_DIR', original.config)
   restore('CLARA_DATA_DIR', original.data)
   restore('CLARA_CACHE_DIR', original.cache)
+  delete process.env.CLARA_HOST_ACTION_LOCAL
 })
 
 describe('adapter-host guards', () => {

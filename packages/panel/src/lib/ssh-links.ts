@@ -7,11 +7,9 @@ import type {
   PanelSshLinkResponse,
   PanelSshLinkState,
 } from '@clara/shared-types'
-import { deletePanel, getPanel, postPanel } from './panel-api.ts'
+import { getPanelHubClient } from './hub-api.ts'
 
 type SshLinkTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
-
-const SSH_LINK_BASE_PATH = '/panel/api/v1/ssh-links'
 
 export function sshLinkTargetLabel(
   link: Pick<PanelSshLink, 'alias' | 'hostname' | 'user' | 'port'>
@@ -99,46 +97,37 @@ export function removeSshLink(links: PanelSshLink[], id: string): PanelSshLink[]
 export async function fetchSshLinks(
   options: { signal?: AbortSignal } = {}
 ): Promise<PanelSshLinkList> {
-  return getPanel<PanelSshLinkList>(
-    SSH_LINK_BASE_PATH,
-    options.signal ? { signal: options.signal } : {}
-  )
+  return getPanelHubClient().sshLinks.list(options.signal ? { signal: options.signal } : undefined)
 }
 
 export async function deleteSshLink(id: string): Promise<void> {
-  await deletePanel(sshLinkPath(id))
+  await getPanelHubClient().sshLinks.remove({ id })
 }
 
 export async function openSshLink(id: string): Promise<PanelSshLinkResponse> {
-  return postPanel<PanelSshLinkResponse>(`${sshLinkPath(id)}/open`, {})
+  return getPanelHubClient().sshLinks.open({ id })
 }
 
 export async function closeSshLink(id: string): Promise<PanelSshLinkResponse> {
-  return postPanel<PanelSshLinkResponse>(`${sshLinkPath(id)}/close`, {})
+  return getPanelHubClient().sshLinks.close({ id })
 }
 
 export async function refreshSshLink(id: string): Promise<PanelSshLinkResponse> {
-  return postPanel<PanelSshLinkResponse>(`${sshLinkPath(id)}/refresh`, {})
+  return getPanelHubClient().sshLinks.refresh({ id })
 }
 
 export async function startSshLinkAdapter(
   id: string,
   harnessId: string
 ): Promise<PanelSshLinkResponse> {
-  return postPanel<PanelSshLinkResponse>(
-    `${sshLinkPath(id)}/adapters/${encodeURIComponent(harnessId)}/start`,
-    {}
-  )
+  return getPanelHubClient().sshLinks.startAdapter({ id, harnessId })
 }
 
 export async function stopSshLinkAdapter(
   id: string,
   harnessId: string
 ): Promise<PanelSshLinkResponse> {
-  return postPanel<PanelSshLinkResponse>(
-    `${sshLinkPath(id)}/adapters/${encodeURIComponent(harnessId)}/stop`,
-    {}
-  )
+  return getPanelHubClient().sshLinks.stopAdapter({ id, harnessId })
 }
 
 export async function fetchSshLinkLogs(
@@ -150,15 +139,14 @@ export async function fetchSshLinkLogs(
     signal?: AbortSignal
   } = {}
 ): Promise<PanelSshLinkLogsResponse> {
-  const params = new URLSearchParams()
-  if (options.source) params.set('source', options.source)
-  if (options.harnessId) params.set('harnessId', options.harnessId)
-  if (options.limit !== undefined) params.set('limit', String(options.limit))
-  const query = params.toString()
-  const path = `${sshLinkPath(id)}/logs${query ? `?${query}` : ''}`
-  return getPanel<PanelSshLinkLogsResponse>(path, options.signal ? { signal: options.signal } : {})
-}
-
-function sshLinkPath(id: string): string {
-  return `${SSH_LINK_BASE_PATH}/${encodeURIComponent(id)}`
+  const input = {
+    id,
+    ...(options.source ? { source: options.source } : {}),
+    ...(options.harnessId ? { harnessId: options.harnessId } : {}),
+    ...(options.limit !== undefined ? { limit: options.limit } : {}),
+  }
+  return getPanelHubClient().sshLinks.logs(
+    input,
+    options.signal ? { signal: options.signal } : undefined
+  )
 }

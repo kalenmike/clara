@@ -20,9 +20,10 @@ export type PanelNotification = {
 
 const ACTION_BY_TAB: Record<PanelTab, string> = {
   overview: 'Open overview',
-  harness: 'Open hosts',
+  harness: 'Open devices',
   threads: 'Open threads',
   store: 'Open store',
+  interfaces: 'Open interfaces',
   plugins: 'Open plugins',
   connections: 'Open network',
   clients: 'Open clients',

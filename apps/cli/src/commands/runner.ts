@@ -13,6 +13,7 @@ import {
   type RunnerSnapshot,
   type RunnerWorkspace,
 } from '@clara/runner'
+import { optionalHubClient } from '../hub/api.ts'
 import { resolvePaths, type ClaraPaths } from '../paths.ts'
 import { HubRunnerController } from '../runner/hub-consumer.ts'
 import {
@@ -91,6 +92,15 @@ export async function runRunnerStart(args: readonly string[]): Promise<number> {
     console.error(guard)
     return 1
   }
+  const hub = options.foreground ? undefined : optionalHubClient()
+  if (hub) {
+    await hub.client.runners.action({
+      action: 'start',
+      ...(options.workspace ? { workspace: options.workspace } : {}),
+    })
+    console.log(success('Started the hub runner.'))
+    return 0
+  }
   const hadControl = existsSync(hubRunnerControlPath(paths, env))
   let target = resolve(options.workspace ?? hubRunnerWorkspace(env))
   const result = await startRunners({
@@ -158,6 +168,19 @@ async function runRunnerStop(args: readonly string[]): Promise<number> {
   const env = process.env
   const paths = resolvePaths(env)
   const workspace = parseWorkspace(args, 'usage: clara runners stop [--workspace <path>]')
+  const hub = optionalHubClient()
+  if (hub) {
+    await hub.client.runners.action({
+      action: 'stop',
+      ...(workspace ? { workspace } : {}),
+    })
+    console.log(
+      workspace
+        ? `Stopped serving ${workspace}. It stays stopped until \`clara runners start --workspace ${workspace}\`.`
+        : success('Disabled the hub runner consumer.')
+    )
+    return 0
+  }
 
   if (workspace) {
     const path = disableRunnerWorkspace(paths, workspace, env)
@@ -176,15 +199,111 @@ async function runRunnerStop(args: readonly string[]): Promise<number> {
 /** `clara runners restart` */
 async function runRunnerRestart(args: readonly string[]): Promise<number> {
   if (args.length > 0) throw new Error('usage: clara runners restart')
+  const hub = optionalHubClient()
+  if (hub) {
+    await hub.client.runners.action({ action: 'restart' })
+    console.log(success('Restarted the hub runner.'))
+    return 0
+  }
   const env = process.env
   const paths = resolvePaths(env)
   const result = await restartRunners({ paths, env, runners: ['hub'] })
   return printLifecycleResult(result, paths)
 }
 
+type HubRunnerReport = {
+  engine: { url: string; reachable: boolean; error: string | null }
+  workspace?: string
+  hub: { enabled: boolean; base: string; wanted: readonly { path: string }[] }
+  managers: { supervisorPid: number | null; managerPid: number | null }
+  device: {
+    managed: { pid: number } | null
+    lock: { owner: string; pid: number; childPid?: number } | null
+    consumers: readonly { id: string; kind: string; name?: string }[]
+    desired: readonly { path: string }[]
+    disabled: readonly string[]
+    log: string
+  }
+  runners: readonly {
+    live: boolean
+    workspace: string
+    runnerId: string
+    platform: string
+    machine: string
+    version: string
+    ageMs: number
+  }[]
+}
+
+function printHubRunnerReport(report: HubRunnerReport): void {
+  const engine = report.engine.reachable
+    ? report.engine.url
+    : `${report.engine.url} ${red('(unreachable)')}`
+  console.log(`engine:    ${engine}`)
+  if (!report.engine.reachable && report.engine.error) {
+    console.log(dim(`           ${report.engine.error}`))
+  }
+  if (report.workspace) console.log(`workspace: ${report.workspace}`)
+  if (report.runners.length === 0) {
+    console.log(`runners:   ${dim('none registered')}`)
+  } else {
+    console.log('runners:')
+    for (const runner of report.runners) {
+      const state = runner.live
+        ? green(`live  ${formatDuration(runner.ageMs)}`)
+        : yellow(`stale ${formatDuration(runner.ageMs)}`)
+      const platform = runner.platform ? `  ${runner.platform}` : ''
+      const machine = runner.machine ? ` @${runner.machine}` : ''
+      const version = runner.version ? `  ${runner.version}` : ''
+      console.log(
+        `  ${state}  ${runner.workspace}${platform}${machine}${version}  ${dim(runner.runnerId)}`
+      )
+    }
+  }
+  console.log(`hub:       ${report.hub.enabled ? green('enabled') : dim('stopped')}`)
+  console.log(`base:      ${report.hub.base}`)
+  console.log(
+    `wanted:    ${report.hub.wanted.length > 0 ? report.hub.wanted.map((item) => item.path).join(', ') : dim('none')}`
+  )
+  console.log(
+    `disabled:  ${report.device.disabled.length > 0 ? report.device.disabled.join(', ') : dim('none')}`
+  )
+  const managers = [
+    report.managers.supervisorPid !== null ? `supervisor pid ${report.managers.supervisorPid}` : '',
+    report.managers.managerPid !== null ? `detached pid ${report.managers.managerPid}` : '',
+  ].filter(Boolean)
+  console.log(`manager:   ${managers.length > 0 ? managers.join(' | ') : dim('none')}`)
+  console.log(
+    `device:    ${report.device.managed ? green(`running pid ${report.device.managed.pid}`) : dim('none')}`
+  )
+  if (report.device.consumers.length === 0) {
+    console.log(`consumers: ${dim('none')}`)
+  } else {
+    console.log('consumers:')
+    for (const consumer of report.device.consumers) {
+      const kind = consumer.kind === 'adapter' ? `adapter:${consumer.name ?? 'unknown'}` : 'hub'
+      console.log(`  ${consumer.id}  ${kind}`)
+    }
+  }
+  console.log(
+    `desired:   ${report.device.desired.length > 0 ? report.device.desired.map((item) => item.path).join(', ') : dim('none')}`
+  )
+  console.log(
+    `lock:      ${report.device.lock ? `${report.device.lock.owner} pid ${report.device.lock.pid}` : dim('none')}`
+  )
+  console.log(`log:       ${report.device.log}`)
+}
+
 /** `clara runners status [--workspace <path>] [--json]` */
 export async function runRunnerStatus(args: readonly string[]): Promise<number> {
   const { workspace, json } = parseStatus(args)
+  const hub = optionalHubClient()
+  if (hub) {
+    const report = await hub.client.runners.status(workspace ? { workspace } : undefined)
+    if (json) console.log(JSON.stringify(report, null, 2))
+    else printHubRunnerReport(report)
+    return 0
+  }
   const env = process.env
   const paths = resolvePaths(env)
   const engine = await engineRunnerReport(workspace ? { workspace } : {})
@@ -280,6 +399,12 @@ export async function runRunnerStatus(args: readonly string[]): Promise<number> 
 /** `clara runners log [--tail <n>] [--no-follow]` */
 export async function runRunnerLogs(args: readonly string[]): Promise<number> {
   const options = parseLogs(args)
+  const hub = options.follow ? undefined : optionalHubClient()
+  if (hub) {
+    const log = await hub.client.runners.logs({ tail: options.lines })
+    for (const line of log.lines) console.log(line)
+    return 0
+  }
   return followRunnerLog({
     path: deviceLogPath(process.env),
     lines: options.lines,

@@ -18,8 +18,8 @@ a run can explain where each value came from.
 4. An adapter claims the step and pins its worker session to that selection.
 5. The worker reports the model it actually used with its usage.
 6. The run and attempt show the requested and actual model.
-7. Read or change the defaults with `clara services engine routing show|set|clear`; the CLI calls the hub control plane API while the hub is running.
-8. The hub panel manages workspace defaults with provider and model pickers over the same hub routing service.
+7. Read or change the defaults with `clara services engine routing show|set|clear`; the CLI calls the hub `/v1/routing` API while the hub is running.
+8. The **Plugins → Orchestration** card manages workspace defaults with provider and model pickers over the same hub routing service.
 
 ## Core business rules
 
@@ -107,8 +107,8 @@ clara services engine routing clear --scope workspace
 ```
 
 The CLI sends these commands to the hub `/v1/routing` API; the hub talks to the
-engine with its own token. The panel's Engine routing card calls the same hub
-routing routes directly.
+engine with its own token. The panel's Engine routing card inside
+**Plugins → Orchestration** calls the same hub routing routes directly.
 
 The effective values and their winning layer are in each compiled node's
 `routingSource` and in the pinned run snapshot. See [packages.md](packages.md)

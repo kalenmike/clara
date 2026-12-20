@@ -1,0 +1,348 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  ArrowSquareOutIcon,
+  ArrowsClockwiseIcon,
+  CircleNotchIcon,
+  PlayIcon,
+  StackIcon,
+  StopIcon,
+} from '@phosphor-icons/react'
+import { Button } from '@clara/ui/components/button'
+import type { ClaraServiceLogsResponse, ClaraServiceSnapshot } from '@clara/api-contract'
+import { formatDuration } from '../lib/format.ts'
+import { usePeek } from '../lib/peek-context.tsx'
+import {
+  fetchServiceLogs,
+  serviceLabel,
+  serviceOpenUrl,
+  serviceProtocolLabel,
+  serviceRows,
+  serviceStateLabel,
+  serviceStateTone,
+  serviceVersionLabel,
+  type ServiceName,
+} from '../lib/services.ts'
+import { useServices } from '../lib/use-services.ts'
+import { Badge, CardBody, EmptyState, Notice, PanelCard } from './primitives.tsx'
+
+const LOG_TAIL = 200
+
+export function ServicesCard({ active, onChanged }: { active: boolean; onChanged: () => void }) {
+  const { redact } = usePeek()
+  const services = useServices({ active })
+  const [logsFor, setLogsFor] = useState<ServiceName>()
+  const rows = services.data ? serviceRows(services.data) : []
+  const running = rows.filter((service) => service.state === 'running').length
+
+  const runAction = async (
+    name: Exclude<ServiceName, 'hub'>,
+    action: 'start' | 'stop' | 'restart'
+  ) => {
+    if (await services.action(name, action)) onChanged()
+  }
+
+  return (
+    <PanelCard
+      title="Services"
+      description="The hub service and optional local services on the hub machine"
+      icon={<StackIcon className="size-4" aria-hidden="true" />}
+      action={
+        <span className="inline-flex items-center gap-1.5">
+          {services.data ? (
+            <Badge tone={running === rows.length ? 'success' : 'info'}>
+              {running} of {rows.length} running
+            </Badge>
+          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={services.reload}
+            disabled={services.loading}
+            aria-busy={services.loading}
+          >
+            <ArrowsClockwiseIcon
+              className={`size-3 ${services.loading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            Refresh
+          </Button>
+        </span>
+      }
+      notice={
+        services.error ? (
+          <div className="px-4 pt-3">
+            <Notice tone="danger">{redact(services.error)}</Notice>
+          </div>
+        ) : null
+      }
+    >
+      <CardBody>
+        {!services.data ? (
+          <EmptyState>
+            {services.loading ? 'Reading service status…' : 'Service status is not loaded yet.'}
+          </EmptyState>
+        ) : (
+          <ul className="divide-y divide-border" aria-label="Hub services">
+            {rows.map((service) => (
+              <ServiceRow
+                key={service.name}
+                service={service}
+                pending={services.pending}
+                logsOpen={logsFor === service.name}
+                onToggleLogs={() =>
+                  setLogsFor((current) => (current === service.name ? undefined : service.name))
+                }
+                onAction={(action) =>
+                  void runAction(service.name as Exclude<ServiceName, 'hub'>, action)
+                }
+              />
+            ))}
+          </ul>
+        )}
+      </CardBody>
+    </PanelCard>
+  )
+}
+
+function ServiceRow({
+  service,
+  pending,
+  logsOpen,
+  onToggleLogs,
+  onAction,
+}: {
+  service: ClaraServiceSnapshot
+  pending?: string
+  logsOpen: boolean
+  onToggleLogs: () => void
+  onAction: (action: 'start' | 'stop' | 'restart') => void
+}) {
+  const { redact } = usePeek()
+  const busy = pending?.startsWith(`${service.name}:`) === true
+  const runningAction = (action: 'start' | 'stop' | 'restart') =>
+    pending === `${service.name}:${action}`
+  const openUrl = serviceOpenUrl(service)
+  const drift =
+    service.drift === true ||
+    (service.expectedProtocol !== undefined && service.protocol !== service.expectedProtocol)
+
+  return (
+    <li className="py-3 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-semibold text-foreground">
+              {serviceLabel(service.name)}
+            </span>
+            <Badge tone={serviceStateTone(service.state)}>{serviceStateLabel(service.state)}</Badge>
+            <Badge tone={service.desired ? 'info' : 'neutral'}>
+              {service.desired ? 'Desired on' : 'Desired off'}
+            </Badge>
+            {drift ? <Badge tone="warning">Drift</Badge> : null}
+            {service.observed !== service.state ? (
+              <Badge tone="warning">Observed {serviceStateLabel(service.observed)}</Badge>
+            ) : null}
+          </div>
+
+          <dl className="mt-1.5 grid gap-x-4 gap-y-1 text-[10px] text-muted-foreground sm:grid-cols-2">
+            <div className="min-w-0">
+              <dt className="inline font-medium uppercase tracking-wide">Endpoint </dt>
+              <dd className="inline break-all font-mono text-foreground">{redact(service.url)}</dd>
+            </div>
+            <div>
+              <dt className="inline font-medium uppercase tracking-wide">Version </dt>
+              <dd className="inline font-mono text-foreground">{serviceVersionLabel(service)}</dd>
+            </div>
+            <div>
+              <dt className="inline font-medium uppercase tracking-wide">Protocol </dt>
+              <dd className="inline font-mono text-foreground">{serviceProtocolLabel(service)}</dd>
+            </div>
+            <div>
+              <dt className="inline font-medium uppercase tracking-wide">Process </dt>
+              <dd className="inline font-mono text-foreground">
+                {service.pid !== null ? `pid ${service.pid}` : 'pid —'}
+                {` · uptime ${formatDuration(service.uptimeMs)}`}
+                {service.restarts > 0 ? ` · ${service.restarts} restarts` : ''}
+              </dd>
+            </div>
+            {service.bindHost ? (
+              <div>
+                <dt className="inline font-medium uppercase tracking-wide">Bind </dt>
+                <dd className="inline font-mono text-foreground">
+                  {service.bindHost}
+                  {service.wildcardBind ? ' · all interfaces' : ''}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1">
+          {openUrl ? (
+            <Button asChild type="button" variant="outline" size="xs">
+              <a href={openUrl} target="_blank" rel="noreferrer">
+                <ArrowSquareOutIcon className="size-3" aria-hidden="true" />
+                Open
+              </a>
+            </Button>
+          ) : null}
+          {service.name !== 'hub' ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => onAction('start')}
+                disabled={busy}
+              >
+                {runningAction('start') ? (
+                  <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
+                ) : (
+                  <PlayIcon className="size-3" aria-hidden="true" />
+                )}
+                Start
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => onAction('stop')}
+                disabled={busy}
+              >
+                {runningAction('stop') ? (
+                  <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
+                ) : (
+                  <StopIcon className="size-3" aria-hidden="true" />
+                )}
+                Stop
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => onAction('restart')}
+                disabled={busy}
+              >
+                {runningAction('restart') ? (
+                  <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
+                ) : (
+                  <ArrowsClockwiseIcon className="size-3" aria-hidden="true" />
+                )}
+                Restart
+              </Button>
+            </>
+          ) : (
+            <span className="font-mono text-[10px] text-muted-foreground">
+              clara start|stop|restart
+            </span>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={onToggleLogs}
+            aria-expanded={logsOpen}
+          >
+            {logsOpen ? 'Hide logs' : 'Logs'}
+          </Button>
+        </div>
+      </div>
+
+      {logsOpen ? (
+        <div className="mt-2">
+          <ServiceLogs name={service.name} />
+        </div>
+      ) : null}
+    </li>
+  )
+}
+
+function ServiceLogs({ name }: { name: ServiceName }) {
+  const { redact } = usePeek()
+  const [data, setData] = useState<ClaraServiceLogsResponse>()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string>()
+  const requestSeq = useRef(0)
+
+  const load = useCallback(async () => {
+    const seq = ++requestSeq.current
+    setLoading(true)
+    setError(undefined)
+    try {
+      const next = await fetchServiceLogs(name, LOG_TAIL)
+      if (seq !== requestSeq.current) return
+      setData(next)
+    } catch (cause) {
+      if (seq !== requestSeq.current) return
+      setError(cause instanceof Error ? cause.message : String(cause))
+    } finally {
+      if (seq === requestSeq.current) setLoading(false)
+    }
+  }, [name])
+
+  useEffect(() => {
+    setData(undefined)
+    setError(undefined)
+    void load()
+  }, [load])
+
+  useEffect(
+    () => () => {
+      requestSeq.current += 1
+    },
+    []
+  )
+
+  const lines = data ? data.lines.slice(-LOG_TAIL) : []
+
+  return (
+    <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-mono text-[10px] text-muted-foreground">
+          {data ? data.path : 'Service log'}
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          onClick={() => void load()}
+          disabled={loading}
+          aria-busy={loading}
+        >
+          {loading ? (
+            <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
+          ) : (
+            <ArrowsClockwiseIcon className="size-3" aria-hidden="true" />
+          )}
+          Refresh logs
+        </Button>
+      </div>
+      {error ? (
+        <Notice tone="danger">{redact(error)}</Notice>
+      ) : loading && !data ? (
+        <p role="status" className="text-[11px] text-muted-foreground">
+          Loading logs…
+        </p>
+      ) : lines.length === 0 ? (
+        <EmptyState>No log lines for this service yet.</EmptyState>
+      ) : (
+        <>
+          {data?.truncated ? (
+            <Notice tone="info">Older log lines were omitted by the hub.</Notice>
+          ) : null}
+          <ol
+            className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-border bg-card p-2 font-mono text-[10px] leading-relaxed"
+            aria-label={`${serviceLabel(name)} logs`}
+          >
+            {lines.map((line, index) => (
+              <li key={`${index}:${line}`} className="break-words whitespace-pre-wrap">
+                {redact(line)}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </div>
+  )
+}

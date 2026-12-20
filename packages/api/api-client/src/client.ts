@@ -11,6 +11,25 @@ import type {
   ClaraForm,
   ClaraHistoryThreadsResponse,
   ClaraAdapterInstallManifestResponse,
+  ClaraAdapterInstallJob,
+  ClaraAdapterInstallJobCancelResponse,
+  ClaraHarnessMutationResponse,
+  ClaraHarnessOfflineAlertsRequest,
+  ClaraHarnessTestResult,
+  ClaraHarnessUpdateResult,
+  ClaraInstallInfo,
+  ClaraInstallTargets,
+  ClaraInterfaceMutationResponse,
+  ClaraInterfacesResponse,
+  ClaraOrchestrationResponse,
+  ClaraRunnerLogsResponse,
+  ClaraRunnerReport,
+  ClaraServiceLogsResponse,
+  ClaraServicesResponse,
+  ClaraSshLinkList,
+  ClaraSshLinkLogsResponse,
+  ClaraSshLinkRemoveResponse,
+  ClaraSshLinkResponse,
   ClaraDeviceAliasResponse,
   ClaraDeviceMutationResponse,
   ClaraDevicePairingCancelResponse,
@@ -309,6 +328,39 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           `/v1/harness/adapters/${encodeURIComponent(kind)}`,
           { options: requestOptions }
         ),
+      test: (input, requestOptions) =>
+        request<ClaraHarnessTestResult>(
+          'POST',
+          `/v1/harnesses/${encodeURIComponent(input.id)}/test`,
+          { options: requestOptions }
+        ),
+      update: (input, requestOptions) =>
+        request<ClaraHarnessUpdateResult>(
+          'POST',
+          `/v1/harnesses/${encodeURIComponent(input.id)}/update`,
+          { options: requestOptions }
+        ),
+      setOfflineAlerts: (input, requestOptions) =>
+        request<ClaraHarnessMutationResponse>(
+          'POST',
+          `/v1/harnesses/${encodeURIComponent(input.id)}/offline-alerts`,
+          {
+            body: { enabled: input.enabled } satisfies ClaraHarnessOfflineAlertsRequest,
+            options: requestOptions,
+          }
+        ),
+      forget: (input, requestOptions) =>
+        request<ClaraHarnessMutationResponse>(
+          'POST',
+          `/v1/harnesses/${encodeURIComponent(input.id)}/forget`,
+          { options: requestOptions }
+        ),
+      remove: (input, requestOptions) =>
+        request<ClaraHarnessMutationResponse>(
+          'DELETE',
+          `/v1/harnesses/${encodeURIComponent(input.id)}`,
+          { options: requestOptions }
+        ),
       pairing: {
         create: (input, requestOptions) =>
           request<ClaraHarnessPairingResponse>('POST', '/v1/harness/pairings', {
@@ -322,6 +374,171 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
             { options: requestOptions }
           ),
       },
+    },
+    install: {
+      info: (input, requestOptions) =>
+        request<ClaraInstallInfo>('GET', '/v1/install', {
+          ...(input?.refresh ? { query: { refresh: true } } : {}),
+          options: requestOptions,
+        }),
+      targets: (requestOptions) =>
+        request<ClaraInstallTargets>('GET', '/v1/install/targets', {
+          options: requestOptions,
+        }),
+      startJob: (input, requestOptions) =>
+        request<ClaraAdapterInstallJob>('POST', '/v1/install/jobs', {
+          body: input,
+          options: requestOptions,
+        }),
+      job: (input, requestOptions) =>
+        request<ClaraAdapterInstallJob>('GET', `/v1/install/jobs/${encodeURIComponent(input.id)}`, {
+          options: requestOptions,
+        }),
+      cancelJob: (input, requestOptions) =>
+        request<ClaraAdapterInstallJobCancelResponse>(
+          'DELETE',
+          `/v1/install/jobs/${encodeURIComponent(input.id)}`,
+          { options: requestOptions }
+        ),
+    },
+    sshLinks: {
+      list: (requestOptions) =>
+        request<ClaraSshLinkList>('GET', '/v1/ssh-links', { options: requestOptions }),
+      get: (input, requestOptions) =>
+        request<ClaraSshLinkResponse>('GET', `/v1/ssh-links/${encodeURIComponent(input.id)}`, {
+          options: requestOptions,
+        }),
+      create: (input, requestOptions) =>
+        request<ClaraSshLinkResponse>('POST', '/v1/ssh-links', {
+          body: input,
+          options: requestOptions,
+        }),
+      update: (input, requestOptions) => {
+        const { id, ...body } = input
+        return request<ClaraSshLinkResponse>('PATCH', `/v1/ssh-links/${encodeURIComponent(id)}`, {
+          body,
+          options: requestOptions,
+        })
+      },
+      remove: (input, requestOptions) =>
+        request<ClaraSshLinkRemoveResponse>(
+          'DELETE',
+          `/v1/ssh-links/${encodeURIComponent(input.id)}`,
+          { options: requestOptions }
+        ),
+      open: (input, requestOptions) =>
+        request<ClaraSshLinkResponse>(
+          'POST',
+          `/v1/ssh-links/${encodeURIComponent(input.id)}/open`,
+          { options: requestOptions }
+        ),
+      close: (input, requestOptions) =>
+        request<ClaraSshLinkResponse>(
+          'POST',
+          `/v1/ssh-links/${encodeURIComponent(input.id)}/close`,
+          { options: requestOptions }
+        ),
+      refresh: (input, requestOptions) =>
+        request<ClaraSshLinkResponse>(
+          'POST',
+          `/v1/ssh-links/${encodeURIComponent(input.id)}/refresh`,
+          { options: requestOptions }
+        ),
+      startAdapter: (input, requestOptions) =>
+        request<ClaraSshLinkResponse>(
+          'POST',
+          `/v1/ssh-links/${encodeURIComponent(input.id)}/adapters/${encodeURIComponent(input.harnessId)}/start`,
+          { options: requestOptions }
+        ),
+      stopAdapter: (input, requestOptions) =>
+        request<ClaraSshLinkResponse>(
+          'POST',
+          `/v1/ssh-links/${encodeURIComponent(input.id)}/adapters/${encodeURIComponent(input.harnessId)}/stop`,
+          { options: requestOptions }
+        ),
+      logs: (input, requestOptions) => {
+        const { id, ...query } = input
+        return request<ClaraSshLinkLogsResponse>(
+          'GET',
+          `/v1/ssh-links/${encodeURIComponent(id)}/logs`,
+          {
+            ...(Object.keys(query).length > 0 ? { query } : {}),
+            options: requestOptions,
+          }
+        )
+      },
+    },
+    orchestration: {
+      get: (requestOptions) =>
+        request<ClaraOrchestrationResponse>('GET', '/v1/orchestration', {
+          options: requestOptions,
+        }),
+      update: (input, requestOptions) =>
+        request<ClaraOrchestrationResponse>('PUT', '/v1/orchestration', {
+          body: input,
+          options: requestOptions,
+        }),
+    },
+    services: {
+      list: (requestOptions) =>
+        request<ClaraServicesResponse>('GET', '/v1/services', {
+          options: requestOptions,
+        }),
+      action: (input, requestOptions) =>
+        request<ClaraServicesResponse>(
+          'POST',
+          `/v1/services/${encodeURIComponent(input.name)}/${encodeURIComponent(input.action)}`,
+          { options: requestOptions }
+        ),
+      logs: (input, requestOptions) =>
+        request<ClaraServiceLogsResponse>(
+          'GET',
+          `/v1/services/${encodeURIComponent(input.name)}/logs`,
+          {
+            ...(input.tail !== undefined ? { query: { tail: input.tail } } : {}),
+            options: requestOptions,
+          }
+        ),
+    },
+    interfaces: {
+      list: (requestOptions) =>
+        request<ClaraInterfacesResponse>('GET', '/v1/interfaces', {
+          options: requestOptions,
+        }),
+      mutate: (input, requestOptions) => {
+        const { kind, action, ...body } = input
+        return request<ClaraInterfaceMutationResponse>(
+          'POST',
+          `/v1/interfaces/${encodeURIComponent(kind)}/${encodeURIComponent(action)}`,
+          {
+            ...(Object.keys(body).length > 0 ? { body } : {}),
+            options: requestOptions,
+          }
+        )
+      },
+    },
+    runners: {
+      status: (input, requestOptions) =>
+        request<ClaraRunnerReport>('GET', '/v1/runners', {
+          ...(input?.workspace ? { query: { workspace: input.workspace } } : {}),
+          options: requestOptions,
+        }),
+      action: (input, requestOptions) => {
+        const { action: runnerAction, ...body } = input
+        return request<ClaraRunnerReport>(
+          'POST',
+          `/v1/runners/${encodeURIComponent(runnerAction)}`,
+          {
+            ...(Object.keys(body).length > 0 ? { body } : {}),
+            options: requestOptions,
+          }
+        )
+      },
+      logs: (input, requestOptions) =>
+        request<ClaraRunnerLogsResponse>('GET', '/v1/runners/logs', {
+          ...(input?.tail !== undefined ? { query: { tail: input.tail } } : {}),
+          options: requestOptions,
+        }),
     },
     routing: {
       get: (input, requestOptions) =>

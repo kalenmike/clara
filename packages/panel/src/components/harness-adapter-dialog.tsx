@@ -14,7 +14,7 @@ import type { PanelHarness } from '@clara/shared-types'
 import { formatRelative, formatTimestamp } from '../lib/format.ts'
 import { harnessState } from '../lib/harness-state.ts'
 import type { HarnessAdapterRow } from '../lib/harness-adapters.ts'
-import { postPanel } from '../lib/panel-api.ts'
+import { getPanelHubClient } from '../lib/hub-api.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { HarnessLogo } from './harness-logo.tsx'
@@ -110,7 +110,7 @@ function AdapterDialogContent({
     setSaving(true)
     setError(undefined)
     try {
-      await postPanel(`/panel/api/v1/harnesses/${harness.id}/offline-alerts`, { enabled: alerts })
+      await getPanelHubClient().harness.setOfflineAlerts({ id: harness.id, enabled: alerts })
       onChanged()
       onClose()
     } catch (cause) {

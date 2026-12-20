@@ -25,11 +25,11 @@ export function HarnessDevicesCard({
   const { masked, redact } = usePeek()
   const devices = groupHarnessDevices(harnesses, sshLinks.links ?? [])
   const online = devices.filter((device) => device.status === 'online').length
-  const noun = devices.length === 1 ? 'host' : 'hosts'
+  const noun = devices.length === 1 ? 'device' : 'devices'
 
   return (
     <PanelCard
-      title="Hosts"
+      title="Devices"
       description="CPU, memory, and disk on the machine or container running each adapter"
       icon={<DevicesIcon className="size-4" aria-hidden="true" />}
       action={
@@ -43,7 +43,7 @@ export function HarnessDevicesCard({
         {sshLinks.error ? <Notice tone="danger">{redact(sshLinks.error)}</Notice> : null}
         {devices.length === 0 ? (
           <EmptyState>
-            Hosts appear once a harness adapter is paired. Each card follows the machine or
+            Devices appear once a harness adapter is paired. Each card follows the machine or
             container the adapter runs on.
           </EmptyState>
         ) : (

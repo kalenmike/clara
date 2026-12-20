@@ -7,6 +7,7 @@ import { useSshLinks } from '../../lib/use-ssh-links.ts'
 import { HarnessAdaptersCard } from '../harness-adapters-card.tsx'
 import { HarnessDevicesCard } from '../harness-devices-card.tsx'
 import { HarnessPairDialog } from '../harness-pair-dialog.tsx'
+import { HubRunnerCard } from '../hub-runner-card.tsx'
 import { Notice } from '../primitives.tsx'
 import { View } from '../shell/view.tsx'
 
@@ -40,10 +41,10 @@ export function HarnessView({
 
   return (
     <View
-      id="harness"
-      kicker={`${snapshot.harness.online} of ${snapshot.harness.paired} online`}
-      title="Hosts"
-      description="Every paired harness is a peer. Spaces choose the harness they belong to."
+      id="devices"
+      kicker={`Devices · ${snapshot.harness.online} of ${snapshot.harness.paired} online`}
+      title="Devices"
+      description="Paired harness adapters, the devices they run on, and the hub runner on this machine."
       actions={
         <Button type="button" onClick={() => setPairingOpen(true)}>
           Pair Harness
@@ -72,6 +73,7 @@ export function HarnessView({
           highlightedHarnessId={highlightedHarnessId}
           onHoverHarness={(id) => setHighlightedHarnessId(id)}
         />
+        <HubRunnerCard active={active} now={now} onChanged={onChanged} />
       </div>
       <HarnessPairDialog
         open={pairingOpen}

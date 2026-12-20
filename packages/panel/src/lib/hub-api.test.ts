@@ -146,6 +146,91 @@ describe('panel hub client', () => {
     expect(recorded.requests[5]?.body).toBe(JSON.stringify(pairingInput))
   })
 
+  it('routes migrated panel host controls through the hub API', async () => {
+    const recorded = recordingFetch(() => json({}))
+    const client = createPanelHubClient({
+      baseUrl: 'http://panel.test',
+      fetch: recorded.fetch,
+    })
+
+    await client.harness.test({ id: 'harness/1' })
+    await client.harness.update({ id: 'harness/1' })
+    await client.harness.setOfflineAlerts({ id: 'harness/1', enabled: false })
+    await client.harness.forget({ id: 'harness/1' })
+    await client.harness.remove({ id: 'harness/1' })
+    await client.install.info({ refresh: true })
+    await client.install.targets()
+    await client.install.startJob({
+      kind: 'opencode',
+      method: 'local',
+      pairingCode: 'code',
+    })
+    await client.install.job({ id: 'job/1' })
+    await client.install.cancelJob({ id: 'job/1' })
+    await client.sshLinks.list()
+    await client.sshLinks.open({ id: 'link/1' })
+    await client.sshLinks.close({ id: 'link/1' })
+    await client.sshLinks.refresh({ id: 'link/1' })
+    await client.sshLinks.startAdapter({ id: 'link/1', harnessId: 'harness/1' })
+    await client.sshLinks.stopAdapter({ id: 'link/1', harnessId: 'harness/1' })
+    await client.sshLinks.remove({ id: 'link/1' })
+    await client.sshLinks.logs({
+      id: 'link/1',
+      source: 'adapter',
+      harnessId: 'harness/1',
+      limit: 10,
+    })
+    await client.orchestration.get()
+    await client.orchestration.update({ enabled: true })
+    await client.services.list()
+    await client.services.action({ name: 'engine', action: 'restart' })
+    await client.services.logs({ name: 'engine', tail: 50 })
+    await client.interfaces.list()
+    await client.interfaces.mutate({ kind: 'desktop', action: 'install', registryId: 'official' })
+    await client.interfaces.mutate({ kind: 'tui', action: 'uninstall', purge: true })
+    await client.runners.status({ workspace: '/work' })
+    await client.runners.action({ action: 'stop', workspace: '/work' })
+    await client.runners.logs({ tail: 25 })
+
+    expect(recorded.requests.map((request) => `${request.method} ${request.url}`)).toEqual([
+      'POST http://panel.test/v1/harnesses/harness%2F1/test',
+      'POST http://panel.test/v1/harnesses/harness%2F1/update',
+      'POST http://panel.test/v1/harnesses/harness%2F1/offline-alerts',
+      'POST http://panel.test/v1/harnesses/harness%2F1/forget',
+      'DELETE http://panel.test/v1/harnesses/harness%2F1',
+      'GET http://panel.test/v1/install?refresh=true',
+      'GET http://panel.test/v1/install/targets',
+      'POST http://panel.test/v1/install/jobs',
+      'GET http://panel.test/v1/install/jobs/job%2F1',
+      'DELETE http://panel.test/v1/install/jobs/job%2F1',
+      'GET http://panel.test/v1/ssh-links',
+      'POST http://panel.test/v1/ssh-links/link%2F1/open',
+      'POST http://panel.test/v1/ssh-links/link%2F1/close',
+      'POST http://panel.test/v1/ssh-links/link%2F1/refresh',
+      'POST http://panel.test/v1/ssh-links/link%2F1/adapters/harness%2F1/start',
+      'POST http://panel.test/v1/ssh-links/link%2F1/adapters/harness%2F1/stop',
+      'DELETE http://panel.test/v1/ssh-links/link%2F1',
+      'GET http://panel.test/v1/ssh-links/link%2F1/logs?source=adapter&harnessId=harness%2F1&limit=10',
+      'GET http://panel.test/v1/orchestration',
+      'PUT http://panel.test/v1/orchestration',
+      'GET http://panel.test/v1/services',
+      'POST http://panel.test/v1/services/engine/restart',
+      'GET http://panel.test/v1/services/engine/logs?tail=50',
+      'GET http://panel.test/v1/interfaces',
+      'POST http://panel.test/v1/interfaces/desktop/install',
+      'POST http://panel.test/v1/interfaces/tui/uninstall',
+      'GET http://panel.test/v1/runners?workspace=%2Fwork',
+      'POST http://panel.test/v1/runners/stop',
+      'GET http://panel.test/v1/runners/logs?tail=25',
+    ])
+    expect(recorded.requests[1]?.headers.get(PANEL_MUTATION_HEADER)).toBe('1')
+    expect(recorded.requests[2]?.body).toBe(JSON.stringify({ enabled: false }))
+    expect(recorded.requests[19]?.body).toBe(JSON.stringify({ enabled: true }))
+    expect(recorded.requests[24]?.body).toBe(JSON.stringify({ registryId: 'official' }))
+    expect(recorded.requests[25]?.body).toBe(JSON.stringify({ purge: true }))
+    expect(recorded.requests[27]?.body).toBe(JSON.stringify({ workspace: '/work' }))
+  })
+
   it('installs a configured client and resets to the served default', async () => {
     const configured = recordingFetch(() => json({ generatedAt: 'now', events: [] }))
     configurePanelHubClient({ baseUrl: 'http://clara.api', fetch: configured.fetch })

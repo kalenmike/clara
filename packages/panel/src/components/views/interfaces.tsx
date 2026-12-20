@@ -1,0 +1,81 @@
+import { ArrowsClockwiseIcon } from '@phosphor-icons/react'
+import { Button } from '@clara/ui/components/button'
+import { usePeek } from '../../lib/peek-context.tsx'
+import { INTERFACE_KINDS, interfaceStatusFor } from '../../lib/interfaces.ts'
+import { useInterfaces } from '../../lib/use-interfaces.ts'
+import { InterfaceCard } from '../interface-card.tsx'
+import { Badge, CopyButton, Notice } from '../primitives.tsx'
+import { View } from '../shell/view.tsx'
+
+export function InterfacesView({ active }: { active: boolean }) {
+  const { redact } = usePeek()
+  const state = useInterfaces({ active })
+  const installed = state.interfaces?.filter((status) => status.installed).length
+
+  return (
+    <View
+      id="interfaces"
+      kicker="Surfaces"
+      title="Interfaces"
+      description="Desktop and terminal interfaces installed on the hub machine."
+      actions={
+        <>
+          {installed !== undefined ? (
+            <Badge tone={installed > 0 ? 'success' : 'neutral'}>{installed} installed</Badge>
+          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={state.reload}
+            disabled={state.loading}
+            aria-busy={state.loading}
+          >
+            <ArrowsClockwiseIcon
+              className={`size-3.5 ${state.loading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            {state.loading ? 'Refreshing…' : 'Refresh'}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        {state.error ? (
+          <Notice tone="danger" title="Interface status is unavailable">
+            <div className="break-words">{redact(state.error.message)}</div>
+            {state.error.hints ? (
+              <div className="mt-2 space-y-1">
+                <div className="text-[11px]">Run these commands on the hub host instead:</div>
+                {state.error.hints.map((hint) => (
+                  <div key={hint} className="flex items-start gap-2">
+                    <code className="min-w-0 flex-1 break-all rounded bg-muted px-1.5 py-1 font-mono text-[10px] text-foreground">
+                      {hint}
+                    </code>
+                    <CopyButton value={hint} label="Copy" />
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </Notice>
+        ) : null}
+        {state.loading && !state.interfaces ? (
+          <Notice tone="info">Reading installed interfaces…</Notice>
+        ) : null}
+
+        <div className="grid items-start gap-3 md:grid-cols-2">
+          {INTERFACE_KINDS.map((kind) => (
+            <InterfaceCard
+              key={kind}
+              kind={kind}
+              status={interfaceStatusFor(state.interfaces, kind)}
+              pending={state.pending}
+              failure={state.failure}
+              feedback={state.feedback}
+              onMutate={state.mutate}
+            />
+          ))}
+        </div>
+      </div>
+    </View>
+  )
+}

@@ -1,6 +1,7 @@
 import type { PanelSnapshot } from '@clara/shared-types'
 import { ClientSyncCard } from '../client-sync-card.tsx'
 import { LocalCard, PushCard, RelayCard } from '../overview-cards.tsx'
+import { ServicesCard } from '../services-card.tsx'
 import { StorageCard } from '../storage-list.tsx'
 import { TrafficCard } from '../traffic-card.tsx'
 import { View } from '../shell/view.tsx'
@@ -9,10 +10,12 @@ export function ConnectionsView({
   snapshot,
   now,
   onChanged,
+  active = true,
 }: {
   snapshot: PanelSnapshot
   now: number
   onChanged: () => void
+  active?: boolean
 }) {
   const localSessions = snapshot.clients.filter(
     (client) => client.transport === 'local' && client.kind === 'device'
@@ -42,6 +45,7 @@ export function ConnectionsView({
         <PushCard push={snapshot.push} controls={snapshot.controls} onChanged={onChanged} />
         <ClientSyncCard sync={snapshot.controls.sync} onChanged={onChanged} />
       </div>
+      <ServicesCard active={active} onChanged={onChanged} />
       <TrafficCard
         traffic={snapshot.traffic}
         monitoring={snapshot.controls.monitoring}

@@ -9,20 +9,8 @@ import {
   writePanelBackendHandoff,
 } from '@clara/runtime-state'
 import {
-  InstallRequestError,
-  isAdapterInstallMethod,
-  readInstallFailure,
-  validateDockerTarget,
-  validateHarnessPath,
-  validateKind,
-  validateOpencodeUrl,
-  validateSshTarget,
-} from '@clara/adapter-install'
-import {
   isSyncIntervalMs,
-  parseHarnessPairingInput,
   PROTOCOL_VERSION,
-  type AdapterInstallJobInput,
   type PanelAuthInfo,
   type PanelCasesControl,
   type PanelCasesMutationResponse,
@@ -31,24 +19,15 @@ import {
   type PanelConfigUpdate,
   type PanelFeatureName,
   type PanelHistoryUpdate,
-  type PanelInstallHostInput,
   type PanelMutationResponse,
   type PanelRelayUpdate,
-  type PanelSshLinkInput,
-  type PanelSshLinkUpdate,
   type PanelThreadsQuery,
 } from '@clara/shared-types'
 import { SERVER_VERSION } from '../version.ts'
 import { TRUSTED_API_HEADER, type ApiApp } from '../api/context.ts'
 import { PanelAuth, type PanelAuthUser } from './auth.ts'
-import {
-  readControlFailure,
-  type PanelCaseControl,
-  type PanelControlService,
-  type PanelSshLinkLogQuery,
-} from './controls.ts'
+import { readControlFailure, type PanelCaseControl, type PanelControlService } from './controls.ts'
 import { isLoopbackAddress, PANEL_SECURITY_HEADERS } from './security.ts'
-import { validateLinkId, validateSshLinkCreate, validateSshLinkUpdate } from '../ssh/validation.ts'
 import type { PanelDataSource } from './runtime.ts'
 import type { PanelFeature } from './feature.ts'
 import type { InstallService } from './install-service.ts'
@@ -60,7 +39,6 @@ const CASES_PATH = '/panel/api/v1/cases'
 const CASES_CATALOG_PATH = '/panel/api/v1/cases/catalog'
 const MONITORING_PATH = '/panel/api/v1/monitoring'
 const SYNC_PATH = '/panel/api/v1/sync'
-const ORCHESTRATION_PATH = '/panel/api/v1/orchestration'
 const HISTORY_PATH = '/panel/api/v1/history'
 const HISTORY_CLEAR_PATH = '/panel/api/v1/history/clear'
 const HISTORY_THREADS_PREFIX = '/panel/api/v1/history/threads/'
@@ -68,12 +46,6 @@ const CONFIG_PATH = '/panel/api/v1/config'
 const RELAY_PATH = '/panel/api/v1/relay'
 const RELAY_ROOM_PATH = '/panel/api/v1/relay/room'
 const PUSH_PATH = '/panel/api/v1/push'
-const HARNESSES_PREFIX = '/panel/api/v1/harnesses'
-const SSH_LINKS_PREFIX = '/panel/api/v1/ssh-links'
-const INSTALL_PATH = '/panel/api/v1/install'
-const INSTALL_TARGETS_PATH = `${INSTALL_PATH}/targets`
-const INSTALL_JOBS_PATH = `${INSTALL_PATH}/jobs`
-const INSTALL_JOBS_PREFIX = `${INSTALL_JOBS_PATH}/`
 const HEALTH_PATH = '/health'
 const PANEL_HEADER = 'x-clara-panel'
 const MAX_BODY_BYTES = 8 * 1024
@@ -366,21 +338,6 @@ async function handleRequest(
 
     if (pathname === THREADS_PATH) {
       await handleThreads(request, response, context, method)
-      return
-    }
-
-    if (pathname === INSTALL_PATH || pathname.startsWith(`${INSTALL_PATH}/`)) {
-      await handleInstall(request, response, context, method, pathname)
-      return
-    }
-
-    if (pathname === HARNESSES_PREFIX || pathname.startsWith(`${HARNESSES_PREFIX}/`)) {
-      await handleHarness(request, response, context, method, pathname)
-      return
-    }
-
-    if (pathname === SSH_LINKS_PREFIX || pathname.startsWith(`${SSH_LINKS_PREFIX}/`)) {
-      await handleSshLinks(request, response, context, method, pathname)
       return
     }
 
@@ -730,598 +687,6 @@ function isCasesInteger(value: unknown, min: number, max: number): value is numb
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
 }
 
-async function handleInstall(
-  request: IncomingMessage,
-  response: ServerResponse,
-  context: RequestContext,
-  method: string,
-  pathname: string
-): Promise<void> {
-  const install = context.install
-  if (!install) {
-    sendJson(response, method, 503, {
-      error: { code: 'install_unavailable', message: 'Adapter setup is not available' },
-    })
-    return
-  }
-
-  try {
-    if (pathname === INSTALL_PATH) {
-      if (method === 'GET' || method === 'HEAD') {
-        const refresh = booleanParam(
-          new URL(request.url ?? '/', 'http://localhost').searchParams,
-          'refresh'
-        )
-        if (refresh === 'invalid') {
-          sendJson(response, method, 400, {
-            error: { code: 'invalid_query', message: 'The refresh value must be true or false' },
-          })
-          return
-        }
-        sendJson(response, method, 200, await install.info(refresh === true))
-        return
-      }
-      response.setHeader('allow', 'GET, HEAD')
-      sendJson(response, method, 405, {
-        error: { code: 'method_not_allowed', message: 'Use GET for adapter setup' },
-      })
-      return
-    }
-
-    if (pathname === INSTALL_TARGETS_PATH) {
-      if (method !== 'GET' && method !== 'HEAD') {
-        response.setHeader('allow', 'GET, HEAD')
-        sendJson(response, method, 405, {
-          error: {
-            code: 'method_not_allowed',
-            message: 'The install targets endpoint is read-only',
-          },
-        })
-        return
-      }
-      sendJson(response, method, 200, await install.targets())
-      return
-    }
-
-    if (pathname === INSTALL_JOBS_PATH) {
-      if (method !== 'POST') {
-        response.setHeader('allow', 'POST')
-        sendJson(response, method, 405, {
-          error: { code: 'method_not_allowed', message: 'Use POST to start an adapter install' },
-        })
-        return
-      }
-      await startInstallJob(request, response, context, install)
-      return
-    }
-
-    if (pathname.startsWith(INSTALL_JOBS_PREFIX)) {
-      const id = decodeSegment(pathname.slice(INSTALL_JOBS_PREFIX.length))
-      if (!id) {
-        sendJson(response, method, 404, {
-          error: { code: 'not_found', message: 'That adapter install job was not found' },
-        })
-        return
-      }
-      if (method === 'GET' || method === 'HEAD') {
-        const job = install.job(id)
-        if (!job) {
-          sendJson(response, method, 404, {
-            error: { code: 'not_found', message: 'That adapter install job was not found' },
-          })
-          return
-        }
-        sendJson(response, method, 200, job)
-        return
-      }
-      if (method === 'DELETE') {
-        if (!requireMutationHeader(request, response, method)) return
-        if (!install.job(id)) {
-          sendJson(response, method, 404, {
-            error: { code: 'not_found', message: 'That adapter install job was not found' },
-          })
-          return
-        }
-        if (!install.cancel(id)) {
-          sendJson(response, method, 404, {
-            error: { code: 'not_found', message: 'That adapter install job is not running' },
-          })
-          return
-        }
-        sendJson(response, method, 200, { ok: true })
-        return
-      }
-      response.setHeader('allow', 'GET, HEAD, DELETE')
-      sendJson(response, method, 405, {
-        error: {
-          code: 'method_not_allowed',
-          message: 'Use GET to read an adapter install job or DELETE to cancel it',
-        },
-      })
-      return
-    }
-
-    sendJson(response, method, 404, {
-      error: { code: 'not_found', message: 'Unknown adapter setup endpoint' },
-    })
-  } catch (cause) {
-    const failure = readInstallFailure(cause) ?? readControlFailure(cause)
-    if (failure) {
-      sendJson(response, method, failure.status, {
-        error: { code: failure.code, message: failure.message },
-      })
-      return
-    }
-    context.log?.('adapter setup failed', cause)
-    sendJson(response, method, 500, {
-      error: { code: 'install_failed', message: 'Could not create the adapter setup' },
-    })
-  }
-}
-
-const INSTALL_JOB_FIELDS = [
-  'kind',
-  'method',
-  'pairingCode',
-  'host',
-  'container',
-  'opencodeUrl',
-  'harnessPath',
-  'registryId',
-] as const
-
-type ParsedInstallJob = {
-  input: AdapterInstallJobInput
-  enrollId: string
-}
-
-async function startInstallJob(
-  request: IncomingMessage,
-  response: ServerResponse,
-  context: RequestContext,
-  install: InstallService
-): Promise<void> {
-  const method = request.method ?? 'POST'
-  if (!requireMutationHeader(request, response, method, true)) return
-  const body = await readJsonBody(request)
-  if (!body.ok) return sendBodyFailure(response, method, body)
-  if (!isRecord(body.value)) {
-    sendJson(response, method, 400, {
-      error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
-    })
-    return
-  }
-
-  const parsed = parseInstallJobInput(body.value)
-  if (typeof parsed === 'string') return invalidField(response, method, parsed)
-
-  try {
-    const job = await install.start(parsed.input)
-    sendJson(response, method, 200, job)
-  } catch (cause) {
-    try {
-      await context.controls?.cancelHarnessPairing(parsed.enrollId)
-    } catch (cancelCause) {
-      context.log?.('could not cancel adapter pairing after install failed to start', cancelCause)
-    }
-    throw cause
-  }
-}
-
-function parseInstallJobInput(value: Record<string, unknown>): ParsedInstallJob | string {
-  const unknown = unknownFields(value, [...INSTALL_JOB_FIELDS])
-  if (unknown) return unknown
-
-  const kind = validateKind(value.kind)
-  const installMethod = value.method
-  if (!isAdapterInstallMethod(installMethod)) return 'method'
-
-  if (typeof value.pairingCode !== 'string' || !value.pairingCode.trim()) {
-    throw new InstallRequestError(400, 'invalid_pairing_code', 'Enter a valid adapter pairing code')
-  }
-  const pairingCode = value.pairingCode.trim()
-  const payload = parseHarnessPairingInput(pairingCode)
-  if (!payload || payload.kind !== kind || payload.expiresAt <= Date.now()) {
-    throw new InstallRequestError(
-      400,
-      'invalid_pairing_code',
-      'The adapter pairing code is invalid or has expired'
-    )
-  }
-
-  const opencodeUrl = validateOpencodeUrl(value.opencodeUrl)
-  const harnessPath = validateHarnessPath(value.harnessPath)
-
-  let registryId: string | undefined
-  if (value.registryId !== undefined) {
-    if (typeof value.registryId !== 'string') return 'registryId'
-    registryId = value.registryId.trim() || undefined
-  }
-
-  let host: PanelInstallHostInput | undefined
-  let container: string | undefined
-  if (installMethod === 'ssh') {
-    if (value.container !== undefined) return 'container'
-    if (value.host === undefined) {
-      throw new InstallRequestError(400, 'invalid_ssh_target', 'Choose an SSH host')
-    }
-    const parsedHost = readInstallHost(value.host)
-    if (parsedHost === 'invalid') return 'host'
-    validateSshTarget(parsedHost)
-    host = parsedHost
-  } else if (installMethod === 'docker') {
-    if (value.host !== undefined) return 'host'
-    container = validateDockerTarget(value.container).container
-  } else {
-    if (value.host !== undefined) return 'host'
-    if (value.container !== undefined) return 'container'
-  }
-
-  return {
-    enrollId: payload.enrollId,
-    input: {
-      kind,
-      method: installMethod,
-      pairingCode,
-      ...(host ? { host } : {}),
-      ...(container ? { container } : {}),
-      ...(opencodeUrl ? { opencodeUrl } : {}),
-      ...(harnessPath ? { harnessPath } : {}),
-      ...(registryId ? { registryId } : {}),
-    },
-  }
-}
-
-function readInstallHost(value: unknown): PanelInstallHostInput | 'invalid' {
-  if (!isRecord(value)) return 'invalid'
-  const unknown = unknownFields(value, ['alias', 'hostname', 'user', 'port'])
-  if (unknown) return 'invalid'
-  const host: PanelInstallHostInput = {}
-  for (const field of ['alias', 'hostname', 'user'] as const) {
-    const entry = value[field]
-    if (entry === undefined) continue
-    if (typeof entry !== 'string') return 'invalid'
-    host[field] = entry
-  }
-  const port = value.port
-  if (port !== undefined) {
-    if (typeof port !== 'number' || !Number.isInteger(port)) return 'invalid'
-    host.port = port
-  }
-  return host
-}
-
-async function handleHarness(
-  request: IncomingMessage,
-  response: ServerResponse,
-  context: RequestContext,
-  method: string,
-  pathname: string
-): Promise<void> {
-  const controls = context.controls
-  if (!controls) {
-    sendJson(response, method, 503, {
-      error: { code: 'controls_unavailable', message: 'Hub controls are not available' },
-    })
-    return
-  }
-  if (!requireMutationHeader(request, response, method, method === 'POST')) return
-
-  const rest = pathname.slice(HARNESSES_PREFIX.length)
-  const parts = rest.split('/').filter(Boolean).map(decodeSegment)
-  if (parts.some((part) => part === undefined)) {
-    sendJson(response, method, 400, {
-      error: { code: 'bad_request', message: 'Invalid harness id' },
-    })
-    return
-  }
-  const [id, action] = parts as string[]
-
-  try {
-    if (method === 'POST' && id && action === 'test') {
-      sendJson(response, method, 200, await controls.testHarness(id))
-      return
-    }
-
-    if (method === 'POST' && id && action === 'update') {
-      sendJson(response, method, 200, await controls.updateHarness(id))
-      return
-    }
-
-    if (method === 'POST' && id && action === 'offline-alerts') {
-      const body = await readJsonBody(request)
-      if (!body.ok) return sendBodyFailure(response, method, body)
-      if (!isRecord(body.value) || typeof body.value.enabled !== 'boolean') {
-        return sendJson(response, method, 400, {
-          error: { code: 'invalid_body', message: 'The request must name an enabled boolean' },
-        })
-      }
-      sendJson(
-        response,
-        method,
-        200,
-        await controls.setHarnessOfflineAlerts(id, body.value.enabled)
-      )
-      return
-    }
-
-    if (method === 'POST' && id && action === 'forget') {
-      sendJson(response, method, 200, await controls.forgetHarness(id))
-      return
-    }
-
-    if (method === 'DELETE' && id && !action) {
-      sendJson(response, method, 200, await controls.deleteHarness(id))
-      return
-    }
-
-    sendJson(response, method, 404, {
-      error: { code: 'not_found', message: 'Unknown harness endpoint' },
-    })
-  } catch (cause) {
-    const failure = readControlFailure(cause)
-    if (failure) {
-      sendJson(response, method, failure.status, {
-        error: { code: failure.code, message: failure.message },
-      })
-      return
-    }
-    context.log?.('harness control failed', cause)
-    sendJson(response, method, 500, {
-      error: { code: 'harness_failed', message: 'Could not apply the harness change' },
-    })
-  }
-}
-
-async function handleSshLinks(
-  request: IncomingMessage,
-  response: ServerResponse,
-  context: RequestContext,
-  method: string,
-  pathname: string
-): Promise<void> {
-  const controls = context.controls
-  if (!controls) {
-    sendJson(response, method, 503, {
-      error: { code: 'controls_unavailable', message: 'Hub controls are not available' },
-    })
-    return
-  }
-  const sshLinks = controls.sshLinks
-  if (!sshLinks) {
-    sendJson(response, method, 503, {
-      error: {
-        code: 'ssh_links_unavailable',
-        message: 'SSH host links are unavailable on this hub',
-      },
-    })
-    return
-  }
-
-  const rest = pathname.slice(SSH_LINKS_PREFIX.length)
-  const parts = rest.split('/').filter(Boolean).map(decodeSegment)
-  if (parts.some((part) => part === undefined)) {
-    sendJson(response, method, 400, {
-      error: { code: 'bad_request', message: 'Invalid SSH link path' },
-    })
-    return
-  }
-  const segments = parts as string[]
-
-  try {
-    if (segments.length === 0) {
-      if (method === 'GET' || method === 'HEAD') {
-        sendJson(response, method, 200, sshLinks.list())
-        return
-      }
-      if (method !== 'POST') {
-        response.setHeader('allow', 'GET, HEAD, POST')
-        sendJson(response, method, 405, {
-          error: {
-            code: 'method_not_allowed',
-            message: 'Use GET to list SSH links or POST to create one',
-          },
-        })
-        return
-      }
-      if (!requireMutationHeader(request, response, method, true)) return
-      const body = await readJsonBody(request)
-      if (!body.ok) return sendBodyFailure(response, method, body)
-      if (!isRecord(body.value)) {
-        return sendJson(response, method, 400, {
-          error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
-        })
-      }
-      const unknown = unknownFields(body.value, [
-        'name',
-        'alias',
-        'hostname',
-        'user',
-        'port',
-        'remotePort',
-      ])
-      if (unknown) return invalidField(response, method, unknown)
-      validateSshLinkCreate(body.value)
-      sendJson(response, method, 200, await sshLinks.create(body.value as PanelSshLinkInput))
-      return
-    }
-
-    if (segments.length === 1) {
-      const id = validateLinkId(segments[0] ?? '')
-      if (method === 'GET' || method === 'HEAD') {
-        const link = sshLinks.list().links.find((entry) => entry.id === id)
-        if (!link) {
-          sendJson(response, method, 404, {
-            error: { code: 'ssh_link_not_found', message: 'That SSH host link no longer exists' },
-          })
-          return
-        }
-        sendJson(response, method, 200, { link })
-        return
-      }
-      if (method === 'PATCH') {
-        if (!requireMutationHeader(request, response, method, true)) return
-        const body = await readJsonBody(request)
-        if (!body.ok) return sendBodyFailure(response, method, body)
-        if (!isRecord(body.value)) {
-          return sendJson(response, method, 400, {
-            error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
-          })
-        }
-        const unknown = unknownFields(body.value, [
-          'name',
-          'alias',
-          'hostname',
-          'user',
-          'port',
-          'remotePort',
-        ])
-        if (unknown) return invalidField(response, method, unknown)
-        validateSshLinkUpdate(body.value)
-        sendJson(response, method, 200, await sshLinks.update(id, body.value as PanelSshLinkUpdate))
-        return
-      }
-      if (method === 'DELETE') {
-        if (!requireMutationHeader(request, response, method)) return
-        sendJson(response, method, 200, await sshLinks.remove(id))
-        return
-      }
-      response.setHeader('allow', 'GET, HEAD, PATCH, DELETE')
-      sendJson(response, method, 405, {
-        error: {
-          code: 'method_not_allowed',
-          message: 'Use PATCH to edit an SSH link or DELETE to remove it',
-        },
-      })
-      return
-    }
-
-    const id = validateLinkId(segments[0] ?? '')
-    if (segments.length === 2) {
-      const action = segments[1]
-      if (action === 'logs') {
-        if (method !== 'GET' && method !== 'HEAD') {
-          response.setHeader('allow', 'GET, HEAD')
-          sendJson(response, method, 405, {
-            error: {
-              code: 'method_not_allowed',
-              message: 'The SSH link logs endpoint is read-only',
-            },
-          })
-          return
-        }
-        const url = new URL(request.url ?? '/', 'http://localhost')
-        const query = sshLinkLogQuery(url.searchParams)
-        if ('message' in query) {
-          sendJson(response, method, 400, {
-            error: { code: 'invalid_query', message: query.message },
-          })
-          return
-        }
-        sendJson(response, method, 200, await sshLinks.logs(id, query.value))
-        return
-      }
-      if (action === 'open' || action === 'close' || action === 'refresh') {
-        if (method !== 'POST') {
-          response.setHeader('allow', 'POST')
-          sendJson(response, method, 405, {
-            error: { code: 'method_not_allowed', message: `Use POST to ${action} an SSH link` },
-          })
-          return
-        }
-        if (!requireMutationHeader(request, response, method, true)) return
-        const result =
-          action === 'open'
-            ? await sshLinks.open(id)
-            : action === 'close'
-              ? await sshLinks.close(id)
-              : await sshLinks.refresh(id)
-        sendJson(response, method, 200, result)
-        return
-      }
-      sendJson(response, method, 404, {
-        error: { code: 'not_found', message: 'Unknown SSH link endpoint' },
-      })
-      return
-    }
-
-    if (segments.length === 4 && segments[1] === 'adapters' && segments[3] !== undefined) {
-      const harnessId = segments[2] ?? ''
-      const action = segments[3]
-      if (action !== 'start' && action !== 'stop') {
-        sendJson(response, method, 404, {
-          error: { code: 'not_found', message: 'Unknown SSH link adapter endpoint' },
-        })
-        return
-      }
-      if (method !== 'POST') {
-        response.setHeader('allow', 'POST')
-        sendJson(response, method, 405, {
-          error: {
-            code: 'method_not_allowed',
-            message: `Use POST to ${action} a managed adapter`,
-          },
-        })
-        return
-      }
-      if (!requireMutationHeader(request, response, method, true)) return
-      const result =
-        action === 'start'
-          ? await sshLinks.startAdapter(id, harnessId)
-          : await sshLinks.stopAdapter(id, harnessId)
-      sendJson(response, method, 200, result)
-      return
-    }
-
-    sendJson(response, method, 404, {
-      error: { code: 'not_found', message: 'Unknown SSH link endpoint' },
-    })
-  } catch (cause) {
-    const failure = readControlFailure(cause)
-    if (failure) {
-      sendJson(response, method, failure.status, {
-        error: { code: failure.code, message: failure.message },
-      })
-      return
-    }
-    context.log?.('ssh link request failed', cause)
-    sendJson(response, method, 500, {
-      error: { code: 'ssh_link_failed', message: 'Could not complete the SSH link request' },
-    })
-  }
-}
-
-const MAX_SSH_LINK_LOG_QUERY_LENGTH = 500
-
-function sshLinkLogQuery(
-  params: URLSearchParams
-): { value: PanelSshLinkLogQuery } | { message: string } {
-  const value: PanelSshLinkLogQuery = {}
-  const source = params.get('source')
-  if (source !== null) {
-    if (source !== 'link' && source !== 'adapter') {
-      return { message: 'The log source must be link or adapter' }
-    }
-    value.source = source
-  }
-  const harnessId = params.get('harnessId')
-  if (harnessId !== null) {
-    const trimmed = harnessId.trim()
-    if (!trimmed || trimmed.length > 128) return { message: 'Invalid harnessId' }
-    value.harnessId = trimmed
-  }
-  const limit = params.get('limit')
-  if (limit !== null) {
-    if (!/^\d+$/.test(limit)) return { message: 'Invalid limit' }
-    const parsed = Number(limit)
-    if (!Number.isInteger(parsed) || parsed < 1 || parsed > MAX_SSH_LINK_LOG_QUERY_LENGTH) {
-      return { message: `Limit must be between 1 and ${MAX_SSH_LINK_LOG_QUERY_LENGTH}` }
-    }
-    value.limit = parsed
-  }
-  return { value }
-}
-
 const MAX_RELAY_TOKEN_LENGTH = 4_096
 const MAX_RELAY_URL_LENGTH = 2_048
 
@@ -1444,15 +809,13 @@ async function handleMutation(
           ? 'monitoring'
           : pathname === SYNC_PATH
             ? 'sync'
-            : pathname === ORCHESTRATION_PATH
-              ? 'orchestration'
-              : pathname === HISTORY_PATH
-                ? 'history'
-                : pathname === PUSH_PATH
-                  ? 'push'
-                  : pathname === CONFIG_PATH
-                    ? 'config'
-                    : undefined
+            : pathname === HISTORY_PATH
+              ? 'history'
+              : pathname === PUSH_PATH
+                ? 'push'
+                : pathname === CONFIG_PATH
+                  ? 'config'
+                  : undefined
   if (!kind) {
     sendJson(response, method, 404, {
       error: { code: 'not_found', message: 'Unknown panel endpoint' },
@@ -1509,13 +872,6 @@ async function handleMutation(
         return invalidField(response, method, 'enabled')
       }
       updated = await controls.setMonitoring(body.value.enabled)
-    } else if (kind === 'orchestration') {
-      const unknown = unknownFields(body.value, ['enabled'])
-      if (unknown) return invalidField(response, method, unknown)
-      if (typeof body.value.enabled !== 'boolean') {
-        return invalidField(response, method, 'enabled')
-      }
-      updated = await controls.setOrchestration(body.value.enabled)
     } else if (kind === 'history') {
       const unknown = unknownFields(body.value, ['enabled', 'archiveSealDays', 'retentionDays'])
       if (unknown) return invalidField(response, method, unknown)
@@ -1757,8 +1113,13 @@ function isRetiredLegacyPath(pathname: string): boolean {
     pathname.startsWith('/panel/api/v1/store/') ||
     pathname === '/panel/api/v1/devices' ||
     pathname.startsWith('/panel/api/v1/devices/') ||
-    pathname === '/panel/api/v1/harnesses/pairings' ||
-    pathname.startsWith('/panel/api/v1/harnesses/pairings/')
+    pathname === '/panel/api/v1/harnesses' ||
+    pathname.startsWith('/panel/api/v1/harnesses/') ||
+    pathname === '/panel/api/v1/install' ||
+    pathname.startsWith('/panel/api/v1/install/') ||
+    pathname === '/panel/api/v1/ssh-links' ||
+    pathname.startsWith('/panel/api/v1/ssh-links/') ||
+    pathname === '/panel/api/v1/orchestration'
   )
 }
 
@@ -1841,15 +1202,6 @@ async function readJsonBody(request: IncomingMessage): Promise<JsonBody> {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function decodeSegment(value: string): string | undefined {
-  try {
-    const decoded = decodeURIComponent(value)
-    return decoded && decoded.length <= 128 && !decoded.includes('/') ? decoded : undefined
-  } catch {
-    return undefined
-  }
 }
 
 function backendTokenMatches(request: IncomingMessage, expected: string): boolean {

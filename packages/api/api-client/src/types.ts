@@ -90,6 +90,36 @@ import type {
   GitCommit,
   GitLogQuery,
   LabServiceStatus,
+  ClaraAdapterInstallJob,
+  ClaraAdapterInstallJobCancelResponse,
+  ClaraAdapterInstallJobInput,
+  ClaraHarnessMutationResponse,
+  ClaraHarnessOfflineAlertsRequest,
+  ClaraHarnessTestResult,
+  ClaraHarnessUpdateResult,
+  ClaraInstallInfo,
+  ClaraInstallTargets,
+  ClaraInterfaceAction,
+  ClaraInterfaceKind,
+  ClaraInterfaceMutationRequest,
+  ClaraInterfaceMutationResponse,
+  ClaraInterfacesResponse,
+  ClaraOrchestrationResponse,
+  ClaraOrchestrationUpdate,
+  ClaraRunnerAction,
+  ClaraRunnerActionRequest,
+  ClaraRunnerLogsResponse,
+  ClaraRunnerReport,
+  ClaraServiceAction,
+  ClaraServiceLogsResponse,
+  ClaraServiceSnapshot,
+  ClaraServicesResponse,
+  ClaraSshLinkInput,
+  ClaraSshLinkList,
+  ClaraSshLinkLogsResponse,
+  ClaraSshLinkRemoveResponse,
+  ClaraSshLinkResponse,
+  ClaraSshLinkUpdate,
 } from '@clara/api-contract'
 
 export type RequestOptions = {
@@ -655,6 +685,26 @@ export type ClaraClient = {
       kind: string,
       options?: RequestOptions
     ) => Promise<ClaraAdapterInstallManifestResponse>
+    test: (
+      input: { readonly id: string },
+      options?: RequestOptions
+    ) => Promise<ClaraHarnessTestResult>
+    update: (
+      input: { readonly id: string },
+      options?: RequestOptions
+    ) => Promise<ClaraHarnessUpdateResult>
+    setOfflineAlerts: (
+      input: { readonly id: string } & ClaraHarnessOfflineAlertsRequest,
+      options?: RequestOptions
+    ) => Promise<ClaraHarnessMutationResponse>
+    forget: (
+      input: { readonly id: string },
+      options?: RequestOptions
+    ) => Promise<ClaraHarnessMutationResponse>
+    remove: (
+      input: { readonly id: string },
+      options?: RequestOptions
+    ) => Promise<ClaraHarnessMutationResponse>
     pairing: {
       create: (
         input: ClaraHarnessPairingRequest,
@@ -665,6 +715,109 @@ export type ClaraClient = {
         options?: RequestOptions
       ) => Promise<ClaraHarnessPairingCancelResponse>
     }
+  }
+  install: {
+    info: (input?: { refresh?: boolean }, options?: RequestOptions) => Promise<ClaraInstallInfo>
+    targets: (options?: RequestOptions) => Promise<ClaraInstallTargets>
+    startJob: (
+      input: ClaraAdapterInstallJobInput,
+      options?: RequestOptions
+    ) => Promise<ClaraAdapterInstallJob>
+    job: (
+      input: { readonly id: string },
+      options?: RequestOptions
+    ) => Promise<ClaraAdapterInstallJob>
+    cancelJob: (
+      input: { readonly id: string },
+      options?: RequestOptions
+    ) => Promise<ClaraAdapterInstallJobCancelResponse>
+  }
+  sshLinks: {
+    list: (options?: RequestOptions) => Promise<ClaraSshLinkList>
+    get: (input: { readonly id: string }, options?: RequestOptions) => Promise<ClaraSshLinkResponse>
+    create: (input: ClaraSshLinkInput, options?: RequestOptions) => Promise<ClaraSshLinkResponse>
+    update: (
+      input: { readonly id: string } & ClaraSshLinkUpdate,
+      options?: RequestOptions
+    ) => Promise<ClaraSshLinkResponse>
+    remove: (
+      input: { readonly id: string },
+      options?: RequestOptions
+    ) => Promise<ClaraSshLinkRemoveResponse>
+    open: (
+      input: { readonly id: string },
+      options?: RequestOptions
+    ) => Promise<ClaraSshLinkResponse>
+    close: (
+      input: { readonly id: string },
+      options?: RequestOptions
+    ) => Promise<ClaraSshLinkResponse>
+    refresh: (
+      input: { readonly id: string },
+      options?: RequestOptions
+    ) => Promise<ClaraSshLinkResponse>
+    startAdapter: (
+      input: { readonly id: string; readonly harnessId: string },
+      options?: RequestOptions
+    ) => Promise<ClaraSshLinkResponse>
+    stopAdapter: (
+      input: { readonly id: string; readonly harnessId: string },
+      options?: RequestOptions
+    ) => Promise<ClaraSshLinkResponse>
+    logs: (
+      input: {
+        readonly id: string
+        readonly source?: 'link' | 'adapter'
+        readonly harnessId?: string
+        readonly limit?: number
+      },
+      options?: RequestOptions
+    ) => Promise<ClaraSshLinkLogsResponse>
+  }
+  orchestration: {
+    get: (options?: RequestOptions) => Promise<ClaraOrchestrationResponse>
+    update: (
+      input: ClaraOrchestrationUpdate,
+      options?: RequestOptions
+    ) => Promise<ClaraOrchestrationResponse>
+  }
+  services: {
+    list: (options?: RequestOptions) => Promise<ClaraServicesResponse>
+    action: (
+      input: {
+        readonly name: Exclude<ClaraServiceSnapshot['name'], 'hub'>
+        readonly action: ClaraServiceAction
+      },
+      options?: RequestOptions
+    ) => Promise<ClaraServicesResponse>
+    logs: (
+      input: { readonly name: ClaraServiceSnapshot['name']; readonly tail?: number },
+      options?: RequestOptions
+    ) => Promise<ClaraServiceLogsResponse>
+  }
+  interfaces: {
+    list: (options?: RequestOptions) => Promise<ClaraInterfacesResponse>
+    mutate: (
+      input: {
+        readonly kind: ClaraInterfaceKind
+        readonly action: ClaraInterfaceAction
+      } & ClaraInterfaceMutationRequest,
+      options?: RequestOptions
+    ) => Promise<ClaraInterfaceMutationResponse>
+  }
+  runners: {
+    status: (
+      input?: { readonly workspace?: string },
+      options?: RequestOptions
+    ) => Promise<ClaraRunnerReport>
+    action: (
+      input: { readonly action: ClaraRunnerAction } & ClaraRunnerActionRequest,
+      options?: RequestOptions
+    ) => Promise<ClaraRunnerReport>
+    logs: (
+      input?: { readonly tail?: number },
+      options?: RequestOptions
+    ) => Promise<ClaraRunnerLogsResponse>
   }
   space: {
     list: (input?: ClaraSpaceListInput, options?: RequestOptions) => Promise<ClaraSpace[]>

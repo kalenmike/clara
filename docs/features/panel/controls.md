@@ -9,15 +9,16 @@ sidebar_position: 2
 ## Summary
 
 The hub-server and panel service keep their processes and the database alive while an admin
-switches the hub's external connections on or off. The panel also starts and stops the local
-orchestration service and owns the global gate and check cadence for client settings sync.
-Each control saves immediately, reports desired and effective state, and survives a hub restart.
+switches the hub's external connections on or off. The panel's Plugins toggle starts and stops
+the local orchestration service through the hub `/v1/orchestration` API and owns the global gate
+and check cadence for client settings sync. Each control saves immediately, reports desired and
+effective state, and survives a hub restart.
 
 ## User flow
 
 1. Open **Network** for connectivity (local transport, relay, push, client sync, traffic, storage)
-   or **Plugins** for orchestration, case management, and retained thread history. Adapter
-   install actions are always offered from **Hosts** with **Pair Harness** and no setup switch.
+   and the **Services** card, or **Plugins** for orchestration, case management, and retained
+   thread history. Adapter install actions are always offered from **Devices** with **Pair Harness**.
 2. Toggle a feature. The panel posts the change, waits for the hub to apply it,
    then refreshes the snapshot. Every card is always expanded: headers are not
    clickable and there is no caret. An off feature keeps its switch and status
@@ -42,15 +43,7 @@ Each control saves immediately, reports desired and effective state, and survive
    connections are off.
 7. Choose **Go online** in the same place to restore every saved on/off choice,
    including features that were off before the stop.
-8. In **Plugins**, use the **Orchestration** switch. It asks a live local supervisor
-   (through the shared service-control mailbox) to start or stop the local engine, falls
-   back to direct local-checkout start or stop without one, and reports an actionable
-   unavailable message when neither exists. It saves only `orchestration.enabled` in the
-   hub database, never rewrites `composition.json`, and leaves container and external
-   instances alone. **Engine routing** is embedded inside **Orchestration** and appears
-   only while orchestration is effective; it edits the workspace default with adapter,
-   provider, and model pickers while the CLI handles per-step defaults. **Plugins** also
-   holds **Case management** for its toggle, target, and thresholds, shown only while on; see [cases.md](../cases.md).
+8. In **Plugins**, use the **Orchestration** switch. It calls hub `GET|PUT /v1/orchestration`; the hub asks a live local supervisor (through the shared service-control mailbox) to start or stop the local engine and falls back to direct local-checkout start or stop without one, reporting an actionable unavailable message when neither exists. It saves only `orchestration.enabled` in the hub database, never rewrites `composition.json`, and leaves container and external instances alone. **Engine routing** is embedded inside **Orchestration** and appears only while orchestration is effective; it edits the workspace default with adapter, provider, and model pickers while the CLI handles per-step defaults. **Plugins** also holds **Case management** for its toggle, target, and thresholds, shown only while on; see [cases.md](../cases.md). Case management and Retained thread history still use legacy Phase 5 panel routes.
 9. Restart the hub at any time. Saved choices and the stopped-connections
    setting load before any transport starts.
 
@@ -105,7 +98,7 @@ Each control saves immediately, reports desired and effective state, and survive
 - **Panel or database failure** — a busy panel port falls back to an ephemeral
   one and the hub keeps its connections. A database that cannot open fails
   startup with an error naming its path; the hub does not fall back to defaults.
-- **Orchestration change fails** — the error stays on the Orchestration card in
+- **Orchestration change fails** — the hub error stays on the Orchestration card in
   **Plugins**; a failed start does not stop the hub, an external instance cannot be
   stopped from the panel, startup never blocks hub health, and status refreshes on settle.
 
@@ -136,12 +129,9 @@ Each control saves immediately, reports desired and effective state, and survive
 - Keys: `features.opencode` (the historical harness key), `features.local`, `features.relay`,
   `features.push`, `agent.stopped` (the historical stopped-connections key),
   `monitoring.enabled`, `sync.enabled` plus `sync.intervalMs`, and `orchestration.enabled`
-- Read: `GET /v1/status` and `GET /v1/logs` (authenticated panel session)
-- Plugins controls: orchestration `POST /panel/api/v1/orchestration`; engine routing
-  `GET|PUT /v1/routing` and `GET /v1/routing/catalog?adapterId=...`;
-  cases `GET|POST /panel/api/v1/cases` and `GET .../cases/catalog` (settings in
-  [cases.md](../cases.md)); retained history `POST /panel/api/v1/history` and `POST /panel/api/v1/history/clear`
-- Mutations: `POST /panel/api/v1/features`, `/agent` (`{ "stopped": true }`), `/monitoring`, and `/sync`, plus the Plugins routes above
+- Read: `GET /v1/status` and `GET /v1/logs` (authenticated panel session); host controls use `GET /v1/services`, `POST /v1/services/:name/start|stop|restart`, `GET /v1/services/:name/logs?tail=`, `GET /v1/interfaces`, `POST /v1/interfaces/:kind/:action`, `GET /v1/runners?workspace=`, `GET /v1/runners/logs?tail=`, and `POST /v1/runners/:action`.
+- Plugins controls: orchestration `GET|PUT /v1/orchestration`; engine routing `GET|PUT /v1/routing` and `GET /v1/routing/catalog?adapterId=...`; cases `GET|POST /panel/api/v1/cases` and `GET .../cases/catalog` (legacy Phase 5; settings in [cases.md](../cases.md)); retained history `POST /panel/api/v1/history` and `POST /panel/api/v1/history/clear` (legacy).
+- Mutations: `POST /panel/api/v1/features`, `/agent` (`{ "stopped": true }`), `/monitoring`, and `/sync`, plus the Cases and history legacy routes above
 - Guards: thread, optional bridge source opt-in, `Host`, `Origin`,
   `Sec-Fetch-Site`, `content-type: application/json`, `x-clara-panel: 1`, an
   8 KB body limit, no unknown fields, and no CORS headers

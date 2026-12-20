@@ -76,7 +76,9 @@ such as Case summaries, are listed too and tagged **automation**.
 
 Optional services — engine, Lab, panel, and web — are off on a fresh install.
 Start one with `clara services <service> start`; the panel is its own process
-with its own PID.
+with its own PID. In the hub panel, **Network → Services** shows the hub service
+and those optional services with Start/Stop/Restart, Open links, and log tails,
+and **Devices → Hub runner** controls the shared device runner.
 
 ## Everyday commands
 
@@ -87,6 +89,11 @@ clara log
 clara restart
 clara stop
 ```
+
+When the hub is running, `clara services`, `clara interfaces`, and
+`clara runners` use the hub's host APIs; when hub-server is down they fall back
+to local behavior, and operations that need the hub report a clear hub-down
+error.
 
 Local processes keep a PID and log under `~/.local/share/clara`, so the same
 stop, restart, status, and log commands find each service. Stop also finds a

@@ -6,8 +6,8 @@ import type {
   PanelInstallInfo,
 } from '@clara/shared-types'
 import { harnessProbeCopy, type HarnessProbeCopy } from './harness-state.ts'
+import { getPanelHubClient } from './hub-api.ts'
 import { adapterRepairCommand, fetchInstallInfo } from './install.ts'
-import { deletePanel, postPanel } from './panel-api.ts'
 import { usePeek } from './peek-context.tsx'
 
 export type HarnessAdapterUpdate = {
@@ -99,10 +99,9 @@ export function useHarnessAdapters({
     setPending(`update:${connection.id}`)
     setUpdateFailure(undefined)
     try {
-      const result = await postPanel<PanelHarnessUpdateResult>(
-        `/panel/api/v1/harnesses/${connection.id}/update`,
-        {}
-      )
+      const result: PanelHarnessUpdateResult = await getPanelHubClient().harness.update({
+        id: connection.id,
+      })
       setUpdate({
         id: connection.id,
         kind: connection.kind,
@@ -126,10 +125,9 @@ export function useHarnessAdapters({
     setError(undefined)
     setTest(undefined)
     try {
-      const result = await postPanel<PanelHarnessTestResult>(
-        `/panel/api/v1/harnesses/${connection.id}/test`,
-        {}
-      )
+      const result: PanelHarnessTestResult = await getPanelHubClient().harness.test({
+        id: connection.id,
+      })
       setTest(result)
       onChanged()
     } catch (cause) {
@@ -143,7 +141,7 @@ export function useHarnessAdapters({
     setPending(`forget:${connection.id}`)
     setError(undefined)
     try {
-      await postPanel(`/panel/api/v1/harnesses/${connection.id}/forget`, {})
+      await getPanelHubClient().harness.forget({ id: connection.id })
       onChanged()
     } catch (cause) {
       setError(errorMessage(cause))
@@ -156,7 +154,7 @@ export function useHarnessAdapters({
     setPending(`delete:${connection.id}`)
     setError(undefined)
     try {
-      await deletePanel(`/panel/api/v1/harnesses/${connection.id}`)
+      await getPanelHubClient().harness.remove({ id: connection.id })
       onChanged()
     } catch (cause) {
       setError(errorMessage(cause))

@@ -6,7 +6,7 @@ import type {
   PanelOrchestrationState,
   PanelRoutingControl,
 } from '@clara/shared-types'
-import { postPanel } from '../lib/panel-api.ts'
+import { getPanelHubClient } from '../lib/hub-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { Badge, CardBody, PanelCard, Notice, Toggle, type ToggleState } from './primitives.tsx'
 import { RoutingSettingsCard } from './routing-settings-card.tsx'
@@ -45,7 +45,7 @@ export function OrchestrationCard({
     setPending(true)
     setError(undefined)
     try {
-      await postPanel('/panel/api/v1/orchestration', { enabled: !orchestration.effective })
+      await getPanelHubClient().orchestration.update({ enabled: !orchestration.effective })
       onChanged()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))

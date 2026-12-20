@@ -20,7 +20,7 @@ commands on the local machine.
    shell commands in the pinned Spaces and disappears at zero.
 2. The page opens on **Local + Commands**. Machine scope and view combine, stay
    scoped to the pinned Spaces, and never change the open Space.
-3. Devices use host cards like **Hosts** in the hub panel. In All, local and
+3. Devices use host cards like **Devices** in the hub panel. In All, local and
    remote devices share one list, with the local machine identified and first.
    The hub machine leads the remote devices.
 4. Tool rows show the command or tool, elapsed time, status, Thread title, and
@@ -125,7 +125,7 @@ commands on the local machine.
   web `desktopHostname()` caches per session and does not cache failures. Browser
   Local requires loopback and uses `hubMachine`.
 - Device cards use `HostResourceDevice` in
-  `packages/ui/src/patterns/host-resources.tsx`; see [Hosts](panel/access.md).
+  `packages/ui/src/patterns/host-resources.tsx`; see [Devices](panel/access.md).
 - Hub service `apps/hub/server/src/activity/running.ts` subscribes to
   `HarnessEventHub`, tracks running Thread IDs from `/threads/active`, and
   removes waiting Threads on pending permissions, forms, or terminal lifecycle

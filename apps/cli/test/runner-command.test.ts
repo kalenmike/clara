@@ -26,6 +26,7 @@ const touched = [
   'CLARA_ORCHESTRATION_TOKEN_FILE',
   'CLARA_ENGINE_WORKSPACE',
   'CLARA_ORCHESTRATION_WORKSPACE',
+  'CLARA_HOST_ACTION_LOCAL',
 ] as const
 const original = new Map<string, string | undefined>()
 
@@ -40,6 +41,7 @@ function tempSetup(): {
   env.CLARA_CONFIG_DIR = join(root, 'config')
   env.CLARA_DATA_DIR = join(root, 'data')
   env.CLARA_CACHE_DIR = join(root, 'cache')
+  env.CLARA_HOST_ACTION_LOCAL = '1'
   env.CLARA_ENGINE_URL = 'http://127.0.0.1:1'
   env.CLARA_ENGINE_WORKSPACE = join(root, 'base')
   delete env.CLARA_ORCHESTRATION_URL
