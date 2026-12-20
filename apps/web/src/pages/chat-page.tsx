@@ -963,6 +963,7 @@ function ChatPageContent() {
                           canFork
                           actionsDisabled={forkPending || forwardPending}
                           modelName={modelName}
+                          directory={directory}
                           findTarget={find.reveal}
                           onRevealMessage={expandMessage}
                           onVisibleRowKeyChange={handleVisibleRowKeyChange}

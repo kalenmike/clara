@@ -10,8 +10,7 @@ import {
 } from '@phosphor-icons/react'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { Avatar, AvatarFallback } from '@clara/ui/components/avatar'
-import { Badge } from '@clara/ui/components/badge'
-import { MessageAvatar, MessageRow } from '@/components/chat/message-row'
+import { MessageAvatar, MessageChip, MessageRow } from '@/components/chat/message-row'
 import { firstLine } from '@/features/chat/message-preview'
 import type { SystemEvent, SystemEventKind } from '@/features/chat/system-events'
 import { cn } from '@clara/ui/lib/utils'
@@ -59,6 +58,7 @@ export function SystemRow({
       timestamp={time}
       collapsed={!hasMore || !open}
       preview={preview}
+      summaryPrefix={<MessageChip title={title}>{title}</MessageChip>}
       collapsible={hasMore}
       onToggle={() => setOpen((value) => !value)}
     >
@@ -95,24 +95,22 @@ function UserEventRow({ event }: { event: SystemEvent }) {
   const Icon = iconFor(event.kind)
   const preview = event.preview ?? firstLine(event.message)
   const hasMore = Boolean(event.detail)
+  const chip = (
+    <MessageChip title={event.title}>
+      <Icon className="size-3" aria-hidden="true" />
+      {event.title}
+    </MessageChip>
+  )
 
   return (
     <MessageRow
       avatar={<MessageAvatar role="user" />}
       sender="You"
-      senderSuffix={
-        <Badge
-          variant="secondary"
-          className="h-4 shrink-0 gap-1 px-1.5 text-[10px] font-normal text-muted-foreground"
-          title={event.title}
-        >
-          <Icon className="size-3" aria-hidden="true" />
-          {event.title}
-        </Badge>
-      }
+      senderSuffix={chip}
       timestamp={event.time}
       collapsed={!hasMore || !open}
       preview={preview}
+      summaryPrefix={chip}
       collapsible={hasMore}
       onToggle={() => setOpen((value) => !value)}
     >

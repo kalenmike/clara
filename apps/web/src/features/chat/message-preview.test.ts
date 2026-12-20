@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest'
+import type { ClaraThreadMessageAssistantTool } from '@clara/api-contract'
+import { assistantPreview, toolCallPreview } from '@/features/chat/message-preview'
+import type { Verbosity } from '@/features/chat/verbosity'
+
+const ACTIVITY_ON: Verbosity = { activity: true, debug: false }
+const BASE: Verbosity = { activity: false, debug: false }
+
+function tool(
+  name: string,
+  input: Record<string, string>,
+  id = `tool-${name}`
+): ClaraThreadMessageAssistantTool {
+  return {
+    id,
+    type: 'tool',
+    name,
+    state: {
+      status: 'completed',
+      input,
+      content: [{ type: 'text', text: 'ok' }],
+    },
+    time: { created: 1 },
+  }
+}
+
+describe('toolCallPreview', () => {
+  it('strips the session directory from a path argument', () => {
+    expect(
+      toolCallPreview(
+        tool('grep', {
+          pattern: 'capabilities',
+          path: '/home/jet/Projects/clara/docs/features/capabilities.md',
+        }),
+        '/home/jet/Projects/clara'
+      )
+    ).toBe('grep(docs/features/capabilities.md)')
+  })
+
+  it('keeps the end of a long path', () => {
+    const path = `/home/jet/Projects/clara/${'deep/'.repeat(20)}capabilities.md`
+    const preview = toolCallPreview(tool('read', { filePath: path }), '/home/jet/Projects/clara')
+
+    expect(preview.startsWith('read(…')).toBe(true)
+    expect(preview.endsWith('capabilities.md)')).toBe(true)
+    expect(preview).not.toContain('/home/jet/Projects/clara')
+  })
+
+  it('keeps the start of a long command', () => {
+    const command = `git status --short && ${'pnpm task session start '.repeat(8)}`
+    const preview = toolCallPreview(tool('shell', { command }))
+
+    expect(preview.startsWith('shell(git status --short && ')).toBe(true)
+    expect(preview.endsWith('…)')).toBe(true)
+  })
+
+  it('keeps the tool name when the input has no string argument', () => {
+    const part = tool('execute', {})
+    expect(toolCallPreview(part)).toBe('execute')
+  })
+})
+
+describe('assistantPreview', () => {
+  it('lists every tool call with commas when the reply has no text', () => {
+    const preview = assistantPreview(
+      {
+        id: 'assistant-1',
+        type: 'assistant',
+        agent: 'build',
+        model: { id: 'gpt-5', providerID: 'openai' },
+        content: [
+          tool(
+            'grep',
+            {
+              pattern: 'find',
+              path: '/home/jet/Projects/clara/docs/features/capabilities.md',
+            },
+            'tool-1'
+          ),
+          tool('shell', { command: 'git status --short' }, 'tool-2'),
+        ],
+        time: { created: 1 },
+      },
+      ACTIVITY_ON,
+      '/home/jet/Projects/clara'
+    )
+
+    expect(preview).toBe('grep(docs/features/capabilities.md), shell(git status --short)')
+  })
+
+  it('keeps tool calls behind Activity', () => {
+    const preview = assistantPreview(
+      {
+        id: 'assistant-2',
+        type: 'assistant',
+        agent: 'build',
+        model: { id: 'gpt-5', providerID: 'openai' },
+        content: [tool('grep', { path: 'README.md' }, 'tool-1')],
+        time: { created: 1 },
+      },
+      BASE,
+      '/home/jet/Projects/clara'
+    )
+
+    expect(preview).toBe('')
+  })
+
+  it('prefers text over tool calls in the same reply', () => {
+    const preview = assistantPreview(
+      {
+        id: 'assistant-3',
+        type: 'assistant',
+        agent: 'build',
+        model: { id: 'gpt-5', providerID: 'openai' },
+        content: [
+          tool('grep', { path: 'README.md' }, 'tool-1'),
+          { type: 'text', text: 'Found the file' },
+        ],
+        time: { created: 1 },
+      },
+      ACTIVITY_ON,
+      '/home/jet/Projects/clara'
+    )
+
+    expect(preview).toBe('Found the file')
+  })
+})

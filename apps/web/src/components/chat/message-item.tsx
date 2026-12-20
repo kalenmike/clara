@@ -18,12 +18,17 @@ import { HighlightedText } from '@/components/chat/highlighted-text'
 import { useFindHighlight, useFindReveal, useSegmentRanges } from '@/components/chat/find-highlight'
 import { Markdown } from '@/components/chat/markdown'
 import { MarkdownSelectionProvider } from '@/components/chat/markdown-selection'
-import { MessageAvatar, MessageRow, type MessageItemActions } from '@/components/chat/message-row'
+import {
+  MessageAvatar,
+  MessageChip,
+  MessageRow,
+  type MessageItemActions,
+} from '@/components/chat/message-row'
 import { SystemRow } from '@/components/chat/system-event-row'
 import { ToolCard } from '@/components/chat/tool-card'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
-import { firstLine } from '@/features/chat/message-preview'
+import { assistantPreview, firstLine, userPreview } from '@/features/chat/message-preview'
 import { assistantHasContent, assistantHasFailed } from '@/features/chat/message-visibility'
 import { useUndoWindow } from '@/features/chat/undo-window'
 import type { Verbosity } from '@/features/chat/verbosity'
@@ -57,6 +62,7 @@ export function MessageItem({
   onUndo,
   undoPending = false,
   modelName,
+  directory,
 }: {
   message: ClaraThreadMessage
   streaming: boolean
@@ -73,6 +79,8 @@ export function MessageItem({
   undoPending?: boolean
   /** Resolve a message's model reference to its catalog display name. */
   modelName?: (model: ClaraModelRef) => string
+  /** The thread directory used to shorten tool paths in collapsed summaries. */
+  directory?: string
 }) {
   switch (message.type) {
     case 'user':
@@ -99,6 +107,7 @@ export function MessageItem({
           actions={actions}
           onToggle={onToggle}
           modelName={modelName}
+          directory={directory}
         />
       )
     case 'shell':
@@ -187,6 +196,7 @@ function UserMessage({
     <MessageRow
       avatar={<MessageAvatar role={automation ? 'automation' : 'user'} />}
       sender={automation ? 'Automation' : 'You'}
+      summaryPrefix={automation ? <MessageChip>Automation</MessageChip> : undefined}
       senderAction={
         showUndo ? (
           <Button
@@ -255,6 +265,7 @@ function AssistantMessage({
   actions,
   onToggle,
   modelName,
+  directory,
 }: {
   message: ClaraThreadMessageAssistant
   streaming: boolean
@@ -265,6 +276,7 @@ function AssistantMessage({
   actions?: MessageItemActions
   onToggle?: () => void
   modelName?: (model: ClaraModelRef) => string
+  directory?: string
 }) {
   const hasContent = assistantHasContent(message, verbosity)
   const thinking = !hasContent && streaming
@@ -318,7 +330,7 @@ function AssistantMessage({
       timestamp={message.time.created}
       meta={inlineUsage ? '' : usage}
       collapsed={collapsed && !assistantHasFailed(message)}
-      preview={assistantPreview(message, verbosity)}
+      preview={assistantPreview(message, verbosity, directory)}
       actions={actions}
       onToggle={onToggle}
     >
@@ -445,31 +457,6 @@ function ReasoningPart({
       </CollapsibleContent>
     </Collapsible>
   )
-}
-
-function userPreview(message: Extract<ClaraThreadMessage, { type: 'user' }>): string {
-  const text = firstLine(message.text)
-  if (text) return text
-  const files = message.files?.length ?? 0
-  if (files > 0) return `${files} attachment${files === 1 ? '' : 's'}`
-  return ''
-}
-
-function assistantPreview(message: ClaraThreadMessageAssistant, verbosity: Verbosity): string {
-  let reasoning = ''
-  for (const part of message.content) {
-    if (part.type === 'text') {
-      const text = firstLine(part.text)
-      if (text) return text
-    } else if (part.type === 'tool') {
-      if (verbosity.activity) return part.name
-    } else if (verbosity.activity && !reasoning) {
-      reasoning = firstLine(part.text)
-    }
-  }
-  if (reasoning) return reasoning
-  if (message.error) return firstLine(message.error.message)
-  return ''
 }
 
 /** The part index used by the inspector: text parts only, in render order. */

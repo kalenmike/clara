@@ -195,6 +195,74 @@ describe('message row layout', () => {
     expect(html).toContain('build')
     expect(html).toContain('Visible reply')
   })
+
+  it('prefixes a collapsed automation summary with its chip instead of You', () => {
+    const html = renderToStaticMarkup(
+      <MessageItem
+        message={{
+          ...userMessage('Automated check'),
+          metadata: { synthetic: true },
+        }}
+        streaming={false}
+        verbosity={BASE}
+        collapsed
+        onToggle={() => {}}
+      />
+    )
+
+    expect(html).not.toContain('>You<')
+    expect(html).toContain('Automation')
+    expect(html).toContain('Automated check')
+    expect(html.indexOf('Automation')).toBeLessThan(html.indexOf('Automated check'))
+  })
+
+  it('lists every tool call with a session-relative path in a collapsed reply', () => {
+    const message: ClaraThreadMessageAssistant = {
+      ...assistantMessage(),
+      content: [
+        {
+          id: 'tool-grep',
+          type: 'tool',
+          name: 'grep',
+          state: {
+            status: 'completed',
+            input: {
+              pattern: 'find',
+              path: '/home/jet/Projects/clara/docs/features/capabilities.md',
+            },
+            content: [{ type: 'text', text: 'ok' }],
+          },
+          time: { created: 3 },
+        },
+        {
+          id: 'tool-shell',
+          type: 'tool',
+          name: 'shell',
+          state: {
+            status: 'completed',
+            input: { command: 'git status --short && pnpm task session start....' },
+            content: [{ type: 'text', text: 'ok' }],
+          },
+          time: { created: 4 },
+        },
+      ],
+    }
+    const html = renderToStaticMarkup(
+      <MessageItem
+        message={message}
+        streaming={false}
+        verbosity={ACTIVITY_ON}
+        collapsed
+        directory="/home/jet/Projects/clara"
+        onToggle={() => {}}
+      />
+    )
+
+    expect(html).toContain(
+      'grep(docs/features/capabilities.md), shell(git status --short &amp;&amp; pnpm task session start....)'
+    )
+    expect(html).not.toContain('/home/jet/Projects/clara')
+  })
 })
 
 describe('system notices', () => {
