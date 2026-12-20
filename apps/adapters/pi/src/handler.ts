@@ -16,7 +16,6 @@ import {
   vcsInfo,
   vcsStatus,
   vcsSummary,
-  worktrees,
 } from '@clara/adapter-runtime'
 import type { AdapterInfo, AdapterProbe } from '@clara/adapter-runtime'
 import type { ClaraFormValue, ClaraModelRef } from '@clara/api-contract'
@@ -283,9 +282,6 @@ export function createAdapterApp(context: AdapterContext): Hono {
       })
     )
   })
-
-  app.get('/harness/v1/worktrees', async (c) => c.json(await worktrees(requiredDirectory(c))))
-  app.post('/harness/v1/worktrees/refresh', (c) => c.body(null, 204))
 
   app.get('/harness/v1/git/log', async (c) =>
     c.json(

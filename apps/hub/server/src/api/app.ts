@@ -158,7 +158,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
             { name: 'activity', description: 'Running threads across paired harnesses' },
             {
               name: 'spaces',
-              description: 'Spaces, projects, locations, files, VCS, and worktrees',
+              description: 'Spaces, projects, locations, files, and VCS',
             },
             { name: 'threads', description: 'Thread lifecycle and prompts' },
             { name: 'history', description: 'Retained hub transcript history' },

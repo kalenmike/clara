@@ -228,10 +228,6 @@ function fakeHarness(options: FakeHarnessOptions = {}): FakeHarness {
         const next = offset + limit < all.length ? `offset:${offset + limit}` : null
         return json({ data: page, cursor: { previous: null, next } })
       }
-      if (action.path === '/worktrees') {
-        const projectID = search.get('projectID') ?? ''
-        return json([{ directory: '/repo/demo', strategy: projectID }])
-      }
       return json({ error: { code: 'not_found', message: 'not found' } }, 404)
     },
   } as unknown as HarnessManager
@@ -460,21 +456,6 @@ describe('project thread mapping', () => {
     expect(fake.requests.some((item) => item.search.get('project') === 'p_missing')).toBe(false)
   })
 
-  it('merges worktrees across every linked record', async () => {
-    const fake = fakeHarness()
-    fake.links.set('p_demo', ['project-a', 'project-b'])
-    const api = createTestApi(fake.harness)
-
-    const response = await api.fetch(request('/v1/worktrees?project=p_demo'))
-
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual([{ directory: '/repo/demo', strategy: 'project-a' }])
-    expect(
-      fake.requests
-        .filter((item) => item.path === '/worktrees')
-        .map((item) => item.search.get('projectID'))
-    ).toEqual(['project-a', 'project-b'])
-  })
 })
 
 describe('mergeThreadPages', () => {

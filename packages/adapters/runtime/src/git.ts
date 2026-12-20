@@ -11,7 +11,6 @@ import type {
   ClaraVcsRemote,
   ClaraVcsStatusOutput,
   ClaraVcsSummaryOutput,
-  ClaraWorktree,
   GitCommit,
 } from '@clara/api-contract'
 import { AdapterError } from './errors.ts'
@@ -292,21 +291,6 @@ export async function vcsDiff(
     location: { directory },
     data: mergePatches(entries).slice(0, 200),
   }
-}
-
-export async function worktrees(directory: string): Promise<ClaraWorktree[]> {
-  if (!(await isGitRepository(directory))) return []
-  const result = await git(directory, ['worktree', 'list', '--porcelain'])
-  if (!result.ok) return []
-  const entries: ClaraWorktree[] = []
-  for (const block of result.stdout.split(/\n\s*\n/)) {
-    const lines = block.split('\n')
-    const path = lines.find((line) => line.startsWith('worktree '))?.slice('worktree '.length)
-    if (!path) continue
-    const branch = lines.find((line) => line.startsWith('branch '))?.slice('branch '.length)
-    entries.push({ directory: path, ...(branch ? { strategy: 'git' } : {}) })
-  }
-  return entries
 }
 
 export async function gitLog(

@@ -116,7 +116,6 @@ import type {
   ClaraVcsGetOutput,
   ClaraVcsStatusOutput,
   ClaraVcsSummaryOutput,
-  ClaraWorktree,
   GitCommit,
   LabServiceStatus,
 } from '@clara/api-contract'
@@ -1213,18 +1212,6 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
             base: input.base,
             context: input.context,
           },
-          options: requestOptions,
-        }),
-    },
-    worktree: {
-      list: (input, requestOptions) =>
-        request<ClaraWorktree[]>('GET', '/v1/worktrees', {
-          query: { space: input?.spaceID, project: input?.projectID },
-          options: requestOptions,
-        }),
-      refresh: (input, requestOptions) =>
-        request<void>('POST', '/v1/worktrees/refresh', {
-          body: input,
           options: requestOptions,
         }),
     },

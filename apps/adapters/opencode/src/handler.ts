@@ -33,7 +33,6 @@ import type {
   SessionViewInput,
   SessionInfo,
   VcsDiffInput,
-  WorktreeListInput,
 } from '@opencode/client'
 import { AdapterError } from './errors.ts'
 import { loadAheadCount, loadGitLog, loadGitSummaryDetails } from './git.ts'
@@ -231,21 +230,6 @@ export function createAdapterApp(context: AdapterContext): Hono {
   app.get('/harness/v1/vcs/summary', async (c) => {
     const directory = requiredDirectory(c)
     return c.json(await run(c, () => loadVcsSummary(client, directory, c.req.raw.signal)))
-  })
-
-  app.get('/harness/v1/worktrees', async (c) =>
-    c.json(
-      await run(c, () =>
-        client.client.worktree.list(worktreeListInput(c.req.query('projectID')), {
-          signal: c.req.raw.signal,
-        })
-      )
-    )
-  )
-  app.post('/harness/v1/worktrees/refresh', async (c) => {
-    const body = await jsonBody<{ projectID: string }>(c)
-    await run(c, () => client.client.worktree.refresh(body, { signal: c.req.raw.signal }))
-    return c.body(null, 204)
   })
 
   app.get('/harness/v1/threads', async (c) => {
@@ -1010,12 +994,6 @@ function messageListInput(c: Context): MessageListInput {
     ...(c.req.query('cursor') ? { cursor: c.req.query('cursor') } : {}),
     ...(type ? { type } : {}),
   }
-}
-
-function worktreeListInput(projectID: string | undefined): WorktreeListInput {
-  // The SDK marks this required, but the existing Clara route allows it to be
-  // omitted and the old proxy omitted the query in that case.
-  return (projectID ? { projectID } : {}) as WorktreeListInput
 }
 
 type HarnessThreadForkShape = {

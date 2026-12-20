@@ -92,6 +92,5 @@ export interface ClaraApiReadBackend {
   vcsBase(directory?: string): Promise<unknown>
   vcsStatus(directory?: string): Promise<unknown>
   vcsDiff(input: VcsDiffQuery): Promise<unknown>
-  worktrees(input?: { space?: string; project?: string }): Promise<unknown>
   gitLog(input: GitLogQuery): Promise<unknown>
 }

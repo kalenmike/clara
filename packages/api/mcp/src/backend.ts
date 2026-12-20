@@ -149,10 +149,6 @@ export class HttpBackend implements ClaraApiReadBackend {
     })
   }
 
-  worktrees(input?: { space?: string; project?: string }) {
-    return this.client.worktree.list({ spaceID: input?.space, projectID: input?.project })
-  }
-
   gitLog(input: GitLogQuery) {
     return this.client.git.log(input)
   }
