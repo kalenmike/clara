@@ -11,7 +11,11 @@ import type {
   AdapterInstallOffer,
   AdapterInstallOfferInput,
   AgentInfo,
+  PanelHarnessMutationResponse,
+  PanelHarnessTestResult,
+  PanelHarnessUpdateResult,
   PanelInstallManifest,
+  PanelOrchestrationControl,
   PanelThemeCatalog,
 } from '@clara/shared-types'
 import type { HarnessEventHub } from '../harness/events.ts'
@@ -26,6 +30,9 @@ import type { RoutingService } from '../routing/service.ts'
 import type { HarnessManager } from '../harness/manager.ts'
 import type { PanelAuth } from '../panel/auth.ts'
 import type { CaseRouteService } from './routes/cases.ts'
+import type { InstallService } from '../panel/install-service.ts'
+import type { SshLinkService } from '../ssh/service.ts'
+import type { HostActionService } from '../host/actions.ts'
 
 /**
  * The private loopback panel backend validates its launch token and sets this
@@ -101,6 +108,21 @@ export type AccessDependencies = {
   cancelAdapterPairing?: (id: string) => Promise<void>
 }
 
+/** Harness management actions owned by the runtime controller. */
+export type HarnessControlSource = {
+  testHarness: (id: string) => Promise<PanelHarnessTestResult>
+  updateHarness: (id: string) => Promise<PanelHarnessUpdateResult>
+  setHarnessOfflineAlerts: (id: string, enabled: boolean) => Promise<PanelHarnessMutationResponse>
+  forgetHarness: (id: string) => Promise<PanelHarnessMutationResponse>
+  deleteHarness: (id: string) => Promise<PanelHarnessMutationResponse>
+}
+
+/** Orchestration read/control surface owned by the runtime controller. */
+type OrchestrationControlSource = {
+  read: () => PanelOrchestrationControl
+  update: (enabled: boolean) => Promise<PanelOrchestrationControl>
+}
+
 export type ApiDependencies = {
   harness: HarnessManager
   /** Shared host sample cache used by the panel and Running. */
@@ -113,6 +135,16 @@ export type ApiDependencies = {
   /** Hub client, device, and pairing controls. */
   access?: AccessDependencies
   adapterManifest?: (kind: string, registryId?: string) => Promise<AdapterManifestResult>
+  /** Hub-owned adapter install info, targets, and server-side jobs. */
+  install?: () => InstallService | undefined
+  /** Hub-owned SSH reverse-forward host links. */
+  sshLinks?: () => SshLinkService | undefined
+  /** Harness test/update/forget/delete controls. */
+  harnessControl?: () => HarnessControlSource | undefined
+  /** Local orchestration state and toggle. */
+  orchestration?: () => OrchestrationControlSource | undefined
+  /** Allowlisted host-local CLI operations for services, interfaces, and runners. */
+  hostActions?: () => HostActionService | undefined
   /** Verified theme catalog and file bytes; only present when a registry exists. */
   themeCatalog?: () => Promise<PanelThemeCatalog>
   themeFile?: (input: ThemeFileRequest) => Promise<ThemeFileResult>

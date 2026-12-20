@@ -1,36 +1,48 @@
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
-import { PANEL_API_VERSION, type PanelSshLink, type PanelSshLinkInput } from '@clara/shared-types'
-import {
-  PanelControlError,
-  type PanelControlService,
-  type PanelSshLinkControl,
-} from '../src/panel/controls.ts'
-import { PanelAuth } from '../src/panel/auth.ts'
-import { hashPassword } from '../src/panel/password.ts'
-import type { PanelDataSource } from '../src/panel/runtime.ts'
-import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/database.ts'
-import { PanelUserStore } from '../src/store/panel-users.ts'
-import { startPanelStack, type PanelStack } from './support/panel-stack.ts'
+import { describe, expect, it } from 'vitest'
+import { claraSshLinkLogsResponseSchema, claraSshLinkResponseSchema } from '@clara/api-contract'
+import type { PanelSshLink, PanelSshLinkInput } from '@clara/shared-types'
+import { createApiApp } from '../src/api/app.ts'
+import type { ApiDependencies } from '../src/api/context.ts'
+import type { HarnessManager } from '../src/harness/manager.ts'
+import { PanelControlError, type PanelSshLinkControl } from '../src/panel/controls.ts'
+import type { SshLinkService } from '../src/ssh/service.ts'
 
-const tempDirs: string[] = []
-const servers: PanelStack[] = []
-const databases: ClaraDatabase[] = []
-const cookies = new WeakMap<PanelStack, string>()
+const AUTH = { authorization: 'Bearer secret' }
 
-function tempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'clara-ssh-panel-'))
-  tempDirs.push(dir)
-  return dir
+function createTestApi(sshLinks?: PanelSshLinkControl) {
+  const deps: ApiDependencies = {
+    harness: {
+      configured: false,
+      generation: 1,
+      list: () => [],
+      listAll: () => [],
+      lastError: undefined,
+    } as unknown as HarnessManager,
+    info: { version: '0.1.0', protocol: 1 },
+    startedAt: 1000,
+    canAccess: () => true,
+    sessionCount: () => 0,
+    log: () => undefined,
+    ...(sshLinks ? { sshLinks: () => sshLinks as unknown as SshLinkService } : {}),
+  }
+  return createApiApp(deps, { token: 'secret' })
 }
 
-afterEach(async () => {
-  for (const server of servers.splice(0)) await server.close()
-  for (const db of databases.splice(0)) closeDatabase(db)
-  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true })
-})
+function request(path: string, init: RequestInit = {}, authorized = true): Request {
+  const headers = new Headers(init.headers)
+  if (authorized && !headers.has('authorization')) {
+    headers.set('authorization', AUTH.authorization)
+  }
+  return new Request(`http://clara.local${path}`, { ...init, headers })
+}
+
+function jsonRequest(path: string, method: string, value?: unknown): Request {
+  return request(path, {
+    method,
+    headers: { 'content-type': 'application/json' },
+    ...(value === undefined ? {} : { body: JSON.stringify(value) }),
+  })
+}
 
 function sampleLink(overrides: Partial<PanelSshLink> = {}): PanelSshLink {
   return {
@@ -46,12 +58,6 @@ function sampleLink(overrides: Partial<PanelSshLink> = {}): PanelSshLink {
     createdAt: new Date(0).toISOString(),
     updatedAt: new Date(0).toISOString(),
     ...overrides,
-  }
-}
-
-function source(): PanelDataSource {
-  return {
-    snapshot: async () => ({ apiVersion: PANEL_API_VERSION }) as never,
   }
 }
 
@@ -120,120 +126,48 @@ function fakeSshLinks(link = sampleLink()): FakeSshLinks {
   }
 }
 
-async function start(sshLinks?: PanelSshLinkControl): Promise<PanelStack> {
-  const dir = tempDir()
-  const db = openDatabase(join(dir, 'clara.db'))
-  const users = new PanelUserStore(db)
-  users.create('admin', await hashPassword('test-password'))
-  const auth = new PanelAuth({ users, configDir: dir })
-  const login = await auth.login('admin', 'test-password', 'test')
-  const controls = {
-    ...(sshLinks ? { sshLinks } : {}),
-  } as unknown as PanelControlService
-  const server = await startPanelStack({
-    dir,
-    backend: {
-      source: source(),
-      controls,
-      auth,
-    },
-  })
-  servers.push(server)
-  databases.push(db)
-  cookies.set(server, `clara_panel_login=${login.token}`)
-  return server
-}
-
-function request(
-  server: PanelStack,
-  method: string,
-  path: string,
-  body?: unknown,
-  options: { mutation?: boolean; contentType?: string | null; cookie?: boolean } = {}
-): Promise<Response> {
-  const headers: Record<string, string> = {}
-  if (options.cookie !== false) headers.cookie = cookies.get(server) ?? ''
-  if (options.mutation !== false && method !== 'GET' && method !== 'HEAD') {
-    headers['x-clara-panel'] = '1'
-  }
-  if (body !== undefined) {
-    const type = options.contentType === undefined ? 'application/json' : options.contentType
-    if (type) headers['content-type'] = type
-  }
-  return fetch(`${server.url}panel/api/v1/${path}`, {
-    method,
-    headers,
-    ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
-  })
-}
-
-describe('SSH host link panel routes', () => {
-  it('requires authentication and serves the link list', async () => {
+describe('SSH host link hub API routes', () => {
+  it('requires API auth and serves the list and one link', async () => {
     const sshLinks = fakeSshLinks()
-    const server = await start(sshLinks)
+    const app = createTestApi(sshLinks)
 
-    const anonymous = await request(server, 'GET', 'ssh-links', undefined, { cookie: false })
+    const anonymous = await app.fetch(request('/v1/ssh-links', {}, false))
     expect(anonymous.status).toBe(401)
 
-    const list = await request(server, 'GET', 'ssh-links')
+    const list = await app.fetch(request('/v1/ssh-links'))
     expect(list.status).toBe(200)
     expect(await list.json()).toEqual({ links: [sampleLink()] })
 
-    const item = await request(server, 'GET', 'ssh-links/link-1')
+    const item = await app.fetch(request('/v1/ssh-links/link-1'))
     expect(item.status).toBe(200)
-    expect(await item.json()).toEqual({ link: sampleLink() })
+    expect(claraSshLinkResponseSchema.parse(await item.json())).toEqual({ link: sampleLink() })
 
-    const missing = await request(server, 'GET', 'ssh-links/unknown')
+    const missing = await app.fetch(request('/v1/ssh-links/unknown'))
     expect(missing.status).toBe(404)
   })
 
-  it('validates create/update bodies, guards, and body limits', async () => {
+  it('validates create and update bodies and routes through the service', async () => {
     const sshLinks = fakeSshLinks()
-    const server = await start(sshLinks)
+    const app = createTestApi(sshLinks)
 
-    const noHeader = await request(
-      server,
-      'POST',
-      'ssh-links',
-      { alias: 'build-box', remotePort: 8788 },
-      { mutation: false }
+    const unknown = await app.fetch(
+      jsonRequest('/v1/ssh-links', 'POST', {
+        alias: 'build-box',
+        remotePort: 8788,
+        command: 'rm -rf /',
+      })
     )
-    expect(noHeader.status).toBe(403)
-
-    const wrongType = await request(
-      server,
-      'POST',
-      'ssh-links',
-      { alias: 'build-box', remotePort: 8788 },
-      { contentType: 'text/plain' }
-    )
-    expect(wrongType.status).toBe(415)
-
-    const unknown = await request(server, 'POST', 'ssh-links', {
-      alias: 'build-box',
-      remotePort: 8788,
-      command: 'rm -rf /',
-    })
     expect(unknown.status).toBe(400)
+    expect(await unknown.json()).toMatchObject({ error: { code: 'invalid_body' } })
     expect(sshLinks.calls).toHaveLength(0)
 
-    const invalid = await request(server, 'POST', 'ssh-links', {
-      alias: 'build-box',
-      remotePort: 8788,
-      extra: true,
-    })
-    expect(invalid.status).toBe(400)
-
-    const missingHost = await request(server, 'POST', 'ssh-links', { remotePort: 8788 })
+    const missingHost = await app.fetch(jsonRequest('/v1/ssh-links', 'POST', { remotePort: 8788 }))
     expect(missingHost.status).toBe(400)
-    expect(await missingHost.json()).toMatchObject({
-      error: { code: 'invalid_ssh_target' },
-    })
+    expect(await missingHost.json()).toMatchObject({ error: { code: 'invalid_ssh_target' } })
 
-    const created = await request(server, 'POST', 'ssh-links', {
-      alias: 'build-box',
-      remotePort: 8788,
-    })
+    const created = await app.fetch(
+      jsonRequest('/v1/ssh-links', 'POST', { alias: 'build-box', remotePort: 8788 })
+    )
     expect(created.status).toBe(200)
     expect(await created.json()).toMatchObject({
       link: { id: 'created-link', alias: 'build-box', remotePort: 8788 },
@@ -242,47 +176,46 @@ describe('SSH host link panel routes', () => {
       { method: 'create', args: [{ alias: 'build-box', remotePort: 8788 }] },
     ])
 
-    const tooLarge = await request(server, 'POST', 'ssh-links', {
-      alias: 'build-box',
-      remotePort: 8788,
-      name: 'x'.repeat(9 * 1024),
-    })
-    expect(tooLarge.status).toBe(413)
-
-    const patched = await request(server, 'PATCH', 'ssh-links/link-1', { name: 'Renamed' })
+    const patched = await app.fetch(
+      jsonRequest('/v1/ssh-links/link-1', 'PATCH', { name: 'Renamed' })
+    )
     expect(patched.status).toBe(200)
     expect(await patched.json()).toMatchObject({ link: { name: 'Renamed' } })
 
-    const badPatch = await request(server, 'PATCH', 'ssh-links/link-1', { remotePort: 0 })
+    const badPatch = await app.fetch(
+      jsonRequest('/v1/ssh-links/link-1', 'PATCH', { remotePort: 0 })
+    )
     expect(badPatch.status).toBe(400)
 
-    const emptyPatch = await request(server, 'PATCH', 'ssh-links/link-1', {})
+    const emptyPatch = await app.fetch(jsonRequest('/v1/ssh-links/link-1', 'PATCH', {}))
     expect(emptyPatch.status).toBe(400)
   })
 
   it('routes open, close, refresh, adapter control, and delete', async () => {
     const sshLinks = fakeSshLinks()
-    const server = await start(sshLinks)
+    const app = createTestApi(sshLinks)
 
-    const opened = await request(server, 'POST', 'ssh-links/link-1/open', {})
+    const opened = await app.fetch(jsonRequest('/v1/ssh-links/link-1/open', 'POST'))
     expect(opened.status).toBe(200)
     expect(await opened.json()).toMatchObject({ link: { state: 'open' } })
-    const closed = await request(server, 'POST', 'ssh-links/link-1/close', {})
+    const closed = await app.fetch(jsonRequest('/v1/ssh-links/link-1/close', 'POST'))
     expect(closed.status).toBe(200)
-    const refreshed = await request(server, 'POST', 'ssh-links/link-1/refresh', {})
+    const refreshed = await app.fetch(jsonRequest('/v1/ssh-links/link-1/refresh', 'POST'))
     expect(refreshed.status).toBe(200)
 
-    const wrongMethod = await request(server, 'GET', 'ssh-links/link-1/open')
-    expect(wrongMethod.status).toBe(405)
+    const wrongMethod = await app.fetch(request('/v1/ssh-links/link-1/open'))
+    expect(wrongMethod.status).toBe(404)
 
-    const started = await request(server, 'POST', 'ssh-links/link-1/adapters/h1/start', {})
+    const started = await app.fetch(jsonRequest('/v1/ssh-links/link-1/adapters/h1/start', 'POST'))
     expect(started.status).toBe(200)
-    const stopped = await request(server, 'POST', 'ssh-links/link-1/adapters/h1/stop', {})
+    const stopped = await app.fetch(jsonRequest('/v1/ssh-links/link-1/adapters/h1/stop', 'POST'))
     expect(stopped.status).toBe(200)
-    const badAction = await request(server, 'POST', 'ssh-links/link-1/adapters/h1/restart', {})
+    const badAction = await app.fetch(
+      jsonRequest('/v1/ssh-links/link-1/adapters/h1/restart', 'POST')
+    )
     expect(badAction.status).toBe(404)
 
-    const removed = await request(server, 'DELETE', 'ssh-links/link-1')
+    const removed = await app.fetch(request('/v1/ssh-links/link-1', { method: 'DELETE' }))
     expect(removed.status).toBe(200)
     expect(await removed.json()).toEqual({ ok: true })
 
@@ -295,46 +228,40 @@ describe('SSH host link panel routes', () => {
       { method: 'remove', args: ['link-1'] },
     ])
 
-    const missing = await request(server, 'POST', 'ssh-links/missing/open', {})
+    const missing = await app.fetch(jsonRequest('/v1/ssh-links/missing/open', 'POST'))
     expect(missing.status).toBe(404)
-    expect(await missing.json()).toMatchObject({
-      error: { code: 'ssh_link_not_found' },
-    })
+    expect(await missing.json()).toMatchObject({ error: { code: 'ssh_link_not_found' } })
   })
 
   it('parses and validates log queries', async () => {
     const sshLinks = fakeSshLinks()
-    const server = await start(sshLinks)
+    const app = createTestApi(sshLinks)
 
-    const linkLogs = await request(server, 'GET', 'ssh-links/link-1/logs?source=link&limit=5')
+    const linkLogs = await app.fetch(request('/v1/ssh-links/link-1/logs?source=link&limit=5'))
     expect(linkLogs.status).toBe(200)
-    expect(await linkLogs.json()).toMatchObject({
+    expect(claraSshLinkLogsResponseSchema.parse(await linkLogs.json())).toMatchObject({
       linkId: 'link-1',
       entries: [{ source: 'link', line: 'hello' }],
       truncated: false,
     })
-    const adapterLogs = await request(
-      server,
-      'GET',
-      'ssh-links/link-1/logs?source=adapter&harnessId=h1&limit=20'
+    const adapterLogs = await app.fetch(
+      request('/v1/ssh-links/link-1/logs?source=adapter&harnessId=h1&limit=20')
     )
     expect(adapterLogs.status).toBe(200)
 
-    const badSource = await request(server, 'GET', 'ssh-links/link-1/logs?source=system')
-    expect(badSource.status).toBe(400)
-    const badLimit = await request(server, 'GET', 'ssh-links/link-1/logs?limit=0')
-    expect(badLimit.status).toBe(400)
-    const hugeLimit = await request(server, 'GET', 'ssh-links/link-1/logs?limit=501')
-    expect(hugeLimit.status).toBe(400)
-    const longHarness = await request(
-      server,
-      'GET',
-      `ssh-links/link-1/logs?source=adapter&harnessId=${'x'.repeat(129)}`
-    )
-    expect(longHarness.status).toBe(400)
+    for (const path of [
+      '/v1/ssh-links/link-1/logs?source=system',
+      '/v1/ssh-links/link-1/logs?limit=0',
+      '/v1/ssh-links/link-1/logs?limit=501',
+      `/v1/ssh-links/link-1/logs?source=adapter&harnessId=${'x'.repeat(129)}`,
+    ]) {
+      const response = await app.fetch(request(path))
+      expect(response.status, path).toBe(400)
+      expect(await response.json()).toMatchObject({ error: { code: 'invalid_query' } })
+    }
 
-    const wrongMethod = await request(server, 'POST', 'ssh-links/link-1/logs', {})
-    expect(wrongMethod.status).toBe(405)
+    const wrongMethod = await app.fetch(jsonRequest('/v1/ssh-links/link-1/logs', 'POST', {}))
+    expect(wrongMethod.status).toBe(404)
 
     expect(sshLinks.calls).toEqual([
       { method: 'logs', args: ['link-1', { source: 'link', limit: 5 }] },
@@ -342,12 +269,10 @@ describe('SSH host link panel routes', () => {
     ])
   })
 
-  it('returns 503 when the hub has no SSH link control', async () => {
-    const server = await start()
-    const response = await request(server, 'GET', 'ssh-links')
+  it('returns 503 when the hub has no SSH link service', async () => {
+    const app = createTestApi()
+    const response = await app.fetch(request('/v1/ssh-links'))
     expect(response.status).toBe(503)
-    expect(await response.json()).toMatchObject({
-      error: { code: 'ssh_links_unavailable' },
-    })
+    expect(await response.json()).toMatchObject({ error: { code: 'ssh_links_unavailable' } })
   })
 })

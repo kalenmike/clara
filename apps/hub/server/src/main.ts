@@ -39,6 +39,7 @@ import { HarnessStore } from './harness/store.ts'
 import { SpaceStore } from './spaces/store.ts'
 import { PanelAuth } from './panel/auth.ts'
 import { InstallService } from './panel/install-service.ts'
+import { HostActionService } from './host/actions.ts'
 import { RegistryService } from './registry/registry-service.ts'
 import { PanelLog } from './panel/log.ts'
 import { createPanelCaseControl } from './panel/controls.ts'
@@ -364,6 +365,13 @@ async function runServe(
     log,
   })
 
+  const hostActions = new HostActionService({
+    configDir: config.configDir,
+    dataDir: config.dataDir,
+    env: process.env,
+    log,
+  })
+
   const sshLinks = new SshLinkService({
     config,
     localPort: () => controllerRef.current?.localPort,
@@ -407,6 +415,7 @@ async function runServe(
     panel: panelTarget,
     lab: labEndpoint,
     sshLinks,
+    hostActions,
     panelAuth: () => auth,
     hubStatus: () => hubStatusRef.current,
     onPanelSetupComplete: () => onPanelSetupComplete(),

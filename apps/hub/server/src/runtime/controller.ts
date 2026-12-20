@@ -96,6 +96,7 @@ import { PanelControlError } from '../panel/controls.ts'
 import { RoutingService } from '../routing/service.ts'
 import { harnessList, harnessState, toPanelHarnessTest } from '../panel/harness.ts'
 import type { InstallService } from '../panel/install-service.ts'
+import type { HostActionService } from '../host/actions.ts'
 import type { RegistryService } from '../registry/registry-service.ts'
 import type { SshLinkService } from '../ssh/service.ts'
 import { createPairingPayload, pairingLinkBase, relayWsUrl } from '../pairing.ts'
@@ -162,6 +163,8 @@ export type ControllerOptions = {
   labService?: () => LocalServiceControl | undefined
   /** Hub-owned SSH reverse-forward host links. */
   sshLinks?: SshLinkService
+  /** Allowlisted host-local CLI operations exposed by the hub API. */
+  hostActions?: HostActionService
   /** Shared panel owner/session store for the hub panel auth API. */
   panelAuth?: () => PanelAuth | undefined
   /** Resolved lazily; the hub-owned status service is built after the controller. */
@@ -326,6 +329,23 @@ export class RuntimeController {
         cancelAdapterPairing: (id) => this.cancelHarnessPairing(id),
       },
       adapterManifest: (kind, registryId) => this.adapterManifest(kind, registryId),
+      ...(options.install ? { install: () => options.install } : {}),
+      ...(options.sshLinks ? { sshLinks: () => options.sshLinks } : {}),
+      harnessControl: () => ({
+        testHarness: (id) => this.testHarness(id),
+        updateHarness: (id) => this.updateHarness(id),
+        setHarnessOfflineAlerts: (id, enabled) => this.setHarnessOfflineAlerts(id, enabled),
+        forgetHarness: (id) => this.forgetHarness(id),
+        deleteHarness: (id) => this.deleteHarness(id),
+      }),
+      orchestration: () => ({
+        read: () => this.controls().orchestration,
+        update: async (enabled) => {
+          await this.setOrchestration(enabled)
+          return this.controls().orchestration
+        },
+      }),
+      ...(options.hostActions ? { hostActions: () => options.hostActions } : {}),
       routing: () => this.routing,
       registry: () => options.registry,
       ...(options.registry

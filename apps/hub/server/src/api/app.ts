@@ -14,6 +14,11 @@ import {
   type ApiVariables,
 } from './context.ts'
 import { registerActivityRoutes } from './routes/activity.ts'
+import { registerHarnessControlRoutes } from './routes/harness-control.ts'
+import { registerHostRoutes } from './routes/host.ts'
+import { registerInstallRoutes } from './routes/install.ts'
+import { registerOrchestrationRoutes } from './routes/orchestration.ts'
+import { registerSshLinkRoutes } from './routes/ssh-links.ts'
 import { registerAccessRoutes } from './routes/access.ts'
 import { registerCaseRoutes } from './routes/cases.ts'
 import { registerCatalogRoutes } from './routes/catalog.ts'
@@ -33,6 +38,7 @@ import { registerRoutingRoutes } from './routes/routing.ts'
 import { registerSpaceRoutes } from './routes/spaces.ts'
 import { registerThreadRoutes } from './routes/threads.ts'
 import { registerThemeRoutes } from './routes/themes.ts'
+import { readControlFailure } from '../panel/controls.ts'
 import { errorResponse } from './schemas.ts'
 
 const AGENT_HEADER = 'x-clara-agent'
@@ -105,6 +111,11 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerHubRoutes(app, deps)
   registerMetaRoutes(app, deps)
   registerHarnessRoutes(app, deps)
+  registerHarnessControlRoutes(app, deps)
+  registerInstallRoutes(app, deps)
+  registerSshLinkRoutes(app, deps)
+  registerOrchestrationRoutes(app, deps)
+  registerHostRoutes(app, deps)
   const threadSignals = new ThreadSignalsService(deps)
   const fallbackRunning = new RunningActivityService(deps)
   registerActivityRoutes(app, deps, () => deps.running?.() ?? fallbackRunning)
@@ -167,6 +178,9 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
             { name: 'registry', description: 'Registry sources and the verified package catalog' },
             { name: 'themes', description: 'Verified registry theme catalog and files' },
             { name: 'lab', description: 'Clara Lab bridge and local service control' },
+            { name: 'ssh-links', description: 'Hub-owned SSH reverse-forward host links' },
+            { name: 'orchestration', description: 'Local orchestration service state' },
+            { name: 'host', description: 'Host service, interface, and runner controls' },
           ],
           components: {
             securitySchemes: {
@@ -203,6 +217,14 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
           },
         },
         error.status as 400
+      )
+    }
+
+    const failure = readControlFailure(error)
+    if (failure) {
+      return c.json(
+        { error: { code: failure.code, message: failure.message } },
+        failure.status as 400
       )
     }
 
