@@ -79,7 +79,7 @@ function SummaryLine({ summary }: { summary: ClaraVcsSummary }) {
   const commits =
     summary.ahead !== null && summary.ahead > 0
       ? `+${formatCount(summary.ahead)} ${summary.ahead === 1 ? 'commit' : 'commits'}`
-      : '—'
+      : 'no commits'
   const title = [base ? `${head} ← ${base}` : head, worktree, commits].filter(Boolean).join(' · ')
 
   return (
