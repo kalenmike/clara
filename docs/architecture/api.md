@@ -536,10 +536,16 @@ without a summary keeps the Inbox fallback until opened or observed.
 
 `GET /v1/vcs/summary` returns a directory's adapter summary, or `null` when
 there is no version control. It carries the provider, branch or detached short
-commit, base branch and commit, dirty state and changed-file count, nullable
-nonnegative `ahead` and `behind` counts (`behind` counts commits on the base
-branch not in HEAD), linked worktree name, and primary remote fetch and push
-URLs.
+commit, `base` with the base branch name and its merge-base commit hash,
+dirty state and changed-file count, nullable nonnegative `ahead` and `behind`
+counts (`behind` counts commits on the base branch not in HEAD), linked
+worktree name, and primary remote fetch and push URLs.
+
+`GET /v1/vcs/diff` forwards a `GET` to the adapter's `/vcs/diff` route with
+`mode` (`working`, `branch`, or `committed`), an optional `base`, and an
+optional nonnegative `context` including `0` (the adapter runtime clamps it to
+`0..20`). Invalid query parameters on the Git and VCS routes return
+`400 invalid_query` in the API error shape `{ error: { code, message } }`.
 
 `GET /v1/git/log` is the only host command Clara runs, and it runs on the
 Location's harness, not on the hub host. It takes the thread `directory` and a

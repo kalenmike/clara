@@ -163,13 +163,24 @@ errors the caller's stream when an adapter disconnects.
   `.`, `..`, NUL, and absolute segments, creates missing intermediate
   directories recursively while allowing existing ones, returns `{ name, path }`
   canonical, and answers `already_exists` when the final target exists. Neither
-  call runs a shell command. `/vcs/summary` returns the provider, branch or
-  detached short commit, base branch, dirty state and changed-file count,
-  commits ahead of and behind the base (nullable nonnegative counts), linked
-  worktree name, and primary remote fetch and push URLs, or `null` when the
-  directory has no version control. `/git/log` takes a validated base commit
-  hash and returns up to ten commits in `<base>..HEAD`. `/events` is a Server-Sent Events
-  stream of Clara events translated from the harness.
+  call runs a shell command. `/vcs/base` returns the branch base's `name` and
+  `ref`; `ref` is always a merge-base commit hash, and adapters normalize
+  symbolic refs before returning. `/vcs/summary` returns the provider, branch or
+  detached short commit, the same normalized `base`, dirty state and
+  changed-file count, commits ahead of and behind the base (nullable
+  nonnegative counts), linked worktree name, and primary remote fetch and push
+  URLs, or `null` when the directory has no version control. `/vcs/diff` is a
+  `GET` that accepts `mode`, `base`, and a nonnegative `context` including `0`
+  (the adapter runtime clamps context to `0..20`). `/git/log` takes a validated
+  base commit hash and returns up to ten commits in `<base>..HEAD`. `/events` is
+  a Server-Sent Events stream of Clara events translated from the harness.
+
+  The OpenCode adapter resolves OpenCode's symbolic base ref (for example
+  `refs/remotes/origin/main`) to the merge-base commit hash with a validated
+  fixed `git merge-base HEAD <ref>` shell command, returns an incoming commit
+  hash without a shell call, and falls back to the default branch from
+  `/api/vcs` via `git merge-base HEAD <defaultBranch>` when OpenCode's base is
+  absent or unresolvable (OpenCode can return `503` "Choose a review base").
 
 ## Capability mapping
 

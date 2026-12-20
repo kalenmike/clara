@@ -67,12 +67,11 @@ a file replaces the transcript and composer; closing returns to the live thread.
    case-insensitive literal matching, highlights, count, wrap-around navigation, and close behavior as Find in thread,
    plus a toolbar button; it keeps the query for the same file, resets on another file, recomputes on reload, and covers only shown text when truncated.
 8. **Git is scoped to the thread directory (not the Project) and read-only.**
-   Changes has no selector and always shows **base branch → working tree**:
-   branch changes since base plus staged, unstaged, and untracked changes, with a fixed
-   `<branch|worktree|detached> ← <base>` header (working tree vs HEAD without a base), churn-sorted per-file rows, and a total bar on the harness host.
-9. **Commits use one fixed command.** Commits lists up to ten commits in
-   `base..HEAD` (the branch's commits since base, not thread timing). The hub
-   validates a base commit hash, builds `git log <base>..HEAD -n 10 --format=...`,
+   Changes has no selector and diffs the working tree against the base commit (the base
+   branch's merge-base commit hash), with a fixed `<branch|worktree|detached> ← <base>`
+   header showing the base branch name (working tree vs HEAD without a base), churn-sorted per-file rows, and a total bar on the harness host.
+9. **Commits use one fixed command.** Commits lists up to ten commits in `base..HEAD`
+   using the base commit, not thread timing. The hub validates a base commit hash, builds `git log <base>..HEAD -n 10 --format=...`,
    and forwards it to the owning harness. Without a base, Commits is unavailable.
 10. **The terminal is read-only.** Commands show line, status, and duration with
     output folded closed; other tools are one line. The event stream backfills
