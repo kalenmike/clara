@@ -162,10 +162,39 @@ describe('Pi adapter HTTP surface', () => {
         dirty: false,
         changedFiles: 0,
         ahead: 0,
+        behind: 0,
         worktreeName: null,
         remote: null,
       },
     })
+    await runtime.close()
+  })
+
+  it('returns commits on the branch since the base commit', async () => {
+    const { app, project, runtime } = await fixture()
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: project })
+    git('init', '-b', 'main')
+    git('config', 'user.email', 'test@example.com')
+    git('config', 'user.name', 'Test')
+    writeFileSync(join(project, 'readme.md'), 'first\n')
+    git('add', 'readme.md')
+    git('commit', '-m', 'initial commit')
+    const base = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: project }).toString().trim()
+    writeFileSync(join(project, 'readme.md'), 'second\n')
+    git('commit', '-am', 'second commit')
+
+    const response = await app.request(
+      `/harness/v1/git/log?directory=${encodeURIComponent(project)}&base=${base}`
+    )
+    expect(response.status).toBe(200)
+    const commits = (await response.json()) as Array<{ subject: string }>
+    expect(commits.map((commit) => commit.subject)).toEqual(['second commit'])
+
+    const invalid = await app.request(
+      `/harness/v1/git/log?directory=${encodeURIComponent(project)}&base=${encodeURIComponent('main; rm -rf /')}`
+    )
+    expect(invalid.status).toBe(400)
+    expect(await invalid.json()).toMatchObject({ error: { code: 'invalid_request' } })
     await runtime.close()
   })
 

@@ -6,6 +6,7 @@ import type { ClaraApiReadBackend, ThreadListQuery } from '../src/types.ts'
 
 function backend() {
   const calls: ThreadListQuery[] = []
+  const gitLogCalls: Array<{ directory: string; base: string }> = []
   const value: ClaraApiReadBackend = {
     info: async () => ({ api: { version: 'v1' } }),
     openapi: async () => ({ openapi: '3.1.0' }),
@@ -33,9 +34,12 @@ function backend() {
     vcsBase: async () => ({ data: null }),
     vcsStatus: async () => ({ data: [] }),
     vcsDiff: async () => ({ data: [] }),
-    gitLog: async () => [],
+    gitLog: async (input) => {
+      gitLogCalls.push(input)
+      return []
+    },
   }
-  return { value, calls }
+  return { value, calls, gitLogCalls }
 }
 
 describe('Clara API MCP server', () => {
@@ -66,6 +70,13 @@ describe('Clara API MCP server', () => {
     })
     expect(threads.isError).toBeFalsy()
     expect(fake.calls[0]).toEqual({ project: 'p1', parentID: 'parent-1', archived: false })
+
+    const gitLog = await client.callTool({
+      name: 'clara_git_log',
+      arguments: { directory: '/repo', base: 'abc1234' },
+    })
+    expect(gitLog.isError).toBeFalsy()
+    expect(fake.gitLogCalls[0]).toEqual({ directory: '/repo', base: 'abc1234' })
 
     await client.close()
     await server.close()

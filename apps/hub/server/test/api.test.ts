@@ -228,6 +228,7 @@ describe('hub API', () => {
             base: null,
             dirty: false,
             ahead: 0,
+            behind: 0,
           },
         })
       }
@@ -249,6 +250,7 @@ describe('hub API', () => {
         base: null,
         dirty: false,
         ahead: 0,
+        behind: 0,
       },
     })
     expect(requests).toEqual([

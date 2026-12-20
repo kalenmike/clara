@@ -36,8 +36,8 @@ export function ThreadPlanDock({
   const done = list.filter((todo) => todo.status === 'completed').length
 
   return (
-    <section aria-label="Plan" className="flex max-h-[45%] shrink-0 flex-col border-t">
-      <Collapsible open={open} onOpenChange={setOpen} className="flex min-h-0 flex-1 flex-col">
+    <section aria-label="Plan" className="shrink-0 border-t">
+      <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger className="flex w-full items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors hover:bg-sidebar-accent/60">
           <CaretRightIcon
             className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
@@ -50,13 +50,7 @@ export function ThreadPlanDock({
             </span>
           )}
         </CollapsibleTrigger>
-        <CollapsibleContent
-          forceMount
-          className={cn(
-            'min-h-0 flex-1 overflow-y-auto p-3 [scrollbar-gutter:stable]',
-            !open && 'hidden'
-          )}
-        >
+        <CollapsibleContent forceMount className={cn('p-3', !open && 'hidden')}>
           <ThreadPlan
             key={threadID}
             threadID={threadID}

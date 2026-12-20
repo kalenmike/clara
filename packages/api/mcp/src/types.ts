@@ -59,8 +59,7 @@ export type VcsDiffQuery = {
 
 export type GitLogQuery = {
   directory: string
-  since: number
-  until?: number
+  base: string
 }
 
 /**

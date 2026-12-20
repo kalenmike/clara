@@ -1,34 +1,41 @@
 import { Button } from '@clara/ui/components/button'
 import { Skeleton } from '@clara/ui/components/skeleton'
-import { gitHistoryFailure, useGitCommits, type CommitWindow } from '@/features/git/use-git'
+import { gitHistoryFailure, useGitCommits } from '@/features/git/use-git'
 import { errorMessage } from '@/lib/errors'
 import { GitCommitRow } from './git-commit-row'
 import { GitPanelMessage } from './git-panel-parts'
 import { WarningCircleIcon, GitCommitIcon } from '@phosphor-icons/react'
 
-/** Commits made between the thread start and its latest message. */
+const MAX_COMMITS = 10
+
+/** Recent commits between the base commit and HEAD. */
 export function GitCommitList({
   directory,
-  commitWindow,
+  harnessID,
+  baseRef,
 }: {
   directory: string
-  /** The thread window, used to scope the log on the host. */
-  commitWindow: CommitWindow | undefined
+  harnessID?: string
+  /** Base commit ref; absent when the branch has no resolvable base. */
+  baseRef: string | undefined
 }) {
-  const query = useGitCommits(directory, commitWindow, Boolean(commitWindow))
-  const commits = query.data ?? []
+  const query = useGitCommits(directory, baseRef, harnessID)
+  const commits = (query.data ?? []).slice(0, MAX_COMMITS)
   const empty = (
     <div className="flex flex-col items-center gap-1.5 py-8 text-center text-muted-foreground">
       <GitCommitIcon className="size-5" />
-      <p className="text-[10px]">No commits since this thread started.</p>
+      <p className="text-[10px]">No commits since base.</p>
     </div>
   )
 
   return (
     <div className="space-y-2">
-      <p className="text-[10px] text-muted-foreground">Commits since thread start</p>
-      {commitWindow === undefined ? (
-        empty
+      <p className="text-[10px] text-muted-foreground">Commits since base</p>
+      {!baseRef ? (
+        <GitPanelMessage
+          title="Commit history is unavailable"
+          description="No base commit is known for this branch."
+        />
       ) : query.isPending ? (
         <div className="space-y-2">
           <Skeleton className="h-3 w-2/3" />

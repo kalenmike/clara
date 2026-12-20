@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
 import { ThreadGitSection } from '@/components/layout/thread-git-section'
 
@@ -12,21 +13,27 @@ vi.mock('@/components/layout/git-panel', () => ({
 }))
 
 function render() {
+  const queryClient = new QueryClient()
   return renderToStaticMarkup(
-    <ThreadGitSection directory="/work/repo" harnessID="harness-1" commitWindow={{ since: 1 }} />
+    <QueryClientProvider client={queryClient}>
+      <ThreadGitSection directory="/work/repo" harnessID="harness-1" />
+    </QueryClientProvider>
   )
 }
 
 describe('ThreadGitSection', () => {
-  it('starts expanded on the Info view', () => {
+  it('starts expanded with the summary above only the Changes and Commits tabs', () => {
     const html = render()
 
     expect(html).toContain('aria-label="Git"')
     expect(html).toContain('aria-expanded="true"')
-    expect(html).toContain('>Info</button>')
     expect(html).toContain('>Changes</button>')
     expect(html).toContain('>Commits</button>')
+    expect(html).not.toContain('>Info</button>')
     expect(html).toContain('Git summary content')
+    expect(html).toContain('title="Refresh git"')
+    expect(html.indexOf('Git summary content')).toBeLessThan(html.indexOf('>Changes</button>'))
+    expect(html.indexOf('Git summary content')).toBeLessThan(html.indexOf('>Commits</button>'))
   })
 
   it('renders its content without an inner height cap or scroll container', () => {
@@ -36,10 +43,10 @@ describe('ThreadGitSection', () => {
     expect(html).not.toContain('overflow-y-auto')
   })
 
-  it('does not mount the inactive Changes or Commits views', () => {
+  it('mounts only the default Changes view', () => {
     const html = render()
 
-    expect(html).not.toContain('Git changes content')
+    expect(html).toContain('Git changes content')
     expect(html).not.toContain('Git commits content')
   })
 })

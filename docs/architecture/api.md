@@ -534,11 +534,19 @@ wire compatibility; the browser normally reads each row's inline `signals` and
 refreshes the list only on turn-boundary, form, and metadata events. A thread
 without a summary keeps the Inbox fallback until opened or observed.
 
+`GET /v1/vcs/summary` returns a directory's adapter summary, or `null` when
+there is no version control. It carries the provider, branch or detached short
+commit, base branch and commit, dirty state and changed-file count, nullable
+nonnegative `ahead` and `behind` counts (`behind` counts commits on the base
+branch not in HEAD), linked worktree name, and primary remote fetch and push
+URLs.
+
 `GET /v1/git/log` is the only host command Clara runs, and it runs on the
-Location's harness, not on the hub host. The hub builds a fixed `git log`
-command from validated timestamps and the thread directory, resolves the
-harness that owns that directory, and forwards the command through that
-adapter's shell capability. There is no arbitrary shell endpoint.
+Location's harness, not on the hub host. It takes the thread `directory` and a
+validated `base` commit hash, builds a fixed `git log <base>..HEAD -n 10`
+command with a machine-readable `--format`, resolves the harness that owns that
+directory, and forwards the command through that adapter's shell capability.
+There is no arbitrary shell endpoint.
 
 ### Cross-harness activity
 
@@ -785,6 +793,9 @@ tools, sends `x-clara-readonly: 1`, and is intended for agents testing frontend
 code against live data. It bridges `/v1` only: it has no registry-source tools,
 and registry administration is outside its scope. The theme catalog and
 theme-file routes are `/v1` reads but are not currently exposed as MCP tools.
+The Git history tool (`clara_git_log`) takes a `directory` and a validated `base`
+commit hash — not `since` or `until` — and returns up to ten commits in
+`base..HEAD`.
 
 ```bash
 pnpm task checkout mcp install --api

@@ -68,7 +68,7 @@ describe('Claude git helpers', () => {
     expect((await vcsSummary(directory)).data?.dirty).toBe(true)
   })
 
-  it('counts commits ahead of the merge base with the base branch', async () => {
+  it('counts commits ahead and behind the merge base with the base branch', async () => {
     const directory = repository()
     const git = (...args: string[]) => execFileSync('git', args, { cwd: directory })
     git('add', '-A')
@@ -80,6 +80,11 @@ describe('Claude git helpers', () => {
     git('commit', '-m', 'feature one')
     writeFileSync(join(directory, 'feature.txt'), 'two\n')
     git('commit', '-am', 'feature two')
+    git('checkout', 'main')
+    writeFileSync(join(directory, 'main.txt'), 'main only\n')
+    git('add', 'main.txt')
+    git('commit', '-m', 'main moved')
+    git('checkout', 'feature')
 
     const summary = await vcsSummary(directory)
     expect(summary.data).toEqual({
@@ -89,6 +94,7 @@ describe('Claude git helpers', () => {
       dirty: false,
       changedFiles: 0,
       ahead: 2,
+      behind: 1,
       worktreeName: null,
       remote: null,
     })
@@ -141,6 +147,7 @@ describe('Claude git helpers', () => {
       dirty: false,
       changedFiles: 0,
       ahead: null,
+      behind: null,
     })
   })
 
@@ -158,6 +165,7 @@ describe('Claude git helpers', () => {
     expect(summary.data?.base?.name).toBe('main')
     expect(summary.data?.dirty).toBe(false)
     expect(summary.data?.ahead).toBe(0)
+    expect(summary.data?.behind).toBe(0)
     expect(summary.data?.worktreeName).toBeNull()
   })
 
@@ -178,6 +186,7 @@ describe('Claude git helpers', () => {
       dirty: true,
       changedFiles: 1,
       ahead: 0,
+      behind: 0,
       worktreeName: 'linked',
     })
   })
@@ -198,6 +207,7 @@ describe('Claude git helpers', () => {
     expect(summary.data?.worktreeName).toBe('fresh')
     expect(summary.data?.base).toBeNull()
     expect(summary.data?.ahead).toBeNull()
+    expect(summary.data?.behind).toBeNull()
   })
 
   it('builds a working diff with tracked and untracked files', async () => {
@@ -214,10 +224,17 @@ describe('Claude git helpers', () => {
     })
   })
 
-  it('reads commits in the thread window', async () => {
+  it('reads commits on the branch since the base commit', async () => {
     const directory = repository()
-    const commits = await gitLog(directory, { since: 0 })
-    expect(commits[0]).toMatchObject({ subject: 'initial commit' })
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: directory })
+    const base = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: directory }).toString().trim()
+    git('add', '-A')
+    git('commit', '-m', 'branch state')
+
+    const commits = await gitLog(directory, { base })
+    expect(commits).toHaveLength(1)
+    expect(commits[0]).toMatchObject({ subject: 'branch state' })
+    await expect(gitLog(directory, { base: 'main; rm -rf /' })).rejects.toThrow(/base commit/)
   })
 
   it('finds files for composer mentions', () => {

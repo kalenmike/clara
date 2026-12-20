@@ -143,6 +143,7 @@ describe('Clara API client', () => {
         base: { name: 'main', ref: 'a'.repeat(40), source: 'default' },
         dirty: true,
         ahead: 2,
+        behind: 1,
       },
     }
     const fake = fakeFetch(() => json(summary))
@@ -170,14 +171,14 @@ describe('Clara API client', () => {
       mode: 'working',
       context: 0,
     })
-    await client.git.log({ directory: '/repo', harnessID: 'h1', since: 1, until: 2 })
+    await client.git.log({ directory: '/repo', harnessID: 'h1', base: 'abc1234' })
 
     expect(fake.requests[0]?.method).toBe('GET')
     expect(fake.requests[0]?.url).toBe(
       'http://clara.api/v1/vcs/diff?directory=%2Frepo&harnessID=h1&mode=working&context=0'
     )
     expect(fake.requests[1]?.url).toBe(
-      'http://clara.api/v1/git/log?directory=%2Frepo&harnessID=h1&since=1&until=2'
+      'http://clara.api/v1/git/log?directory=%2Frepo&harnessID=h1&base=abc1234'
     )
   })
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   gitAheadCommand,
+  gitBehindCommand,
   gitLogCommand,
   gitSummaryDetailsCommand,
   parseCommitCount,
@@ -9,17 +10,17 @@ import {
 } from '../src/git.ts'
 
 describe('openCode adapter git helpers', () => {
-  it('builds a fixed command from the session window', () => {
-    const command = gitLogCommand({
-      since: Date.UTC(2026, 0, 1),
-      until: Date.UTC(2026, 0, 2),
-    })
-    expect(command).toContain('git log --since=2026-01-01T00:00:00.000Z')
-    expect(command).toContain('--until=2026-01-02T00:00:00.000Z')
+  it('builds a fixed git log command from the base commit', () => {
+    const command = gitLogCommand({ base: 'abc1234' })
+    expect(command).toContain('git log abc1234..HEAD')
     expect(command).toContain('-n 10')
+    expect(command).not.toContain('--since')
+    expect(() => gitLogCommand({ base: 'main; rm -rf /' })).toThrow()
+    expect(() => gitLogCommand({ base: 'HEAD^' })).toThrow()
+    expect(() => gitLogCommand({ base: '' })).toThrow()
   })
 
-  it('builds a fixed commit count command and rejects non-hex refs', () => {
+  it('builds fixed commit count commands and rejects unsafe refs', () => {
     expect(gitAheadCommand('abc1234')).toBe('git rev-list --count abc1234..HEAD')
     expect(gitAheadCommand('0123456789abcdef0123456789abcdef01234567')).toBe(
       'git rev-list --count 0123456789abcdef0123456789abcdef01234567..HEAD'
@@ -27,6 +28,14 @@ describe('openCode adapter git helpers', () => {
     expect(() => gitAheadCommand('main; rm -rf /')).toThrow()
     expect(() => gitAheadCommand('HEAD^')).toThrow()
     expect(() => gitAheadCommand('')).toThrow()
+
+    expect(gitBehindCommand('main')).toBe('git rev-list --count HEAD..main')
+    expect(gitBehindCommand('release/2026.01')).toBe('git rev-list --count HEAD..release/2026.01')
+    expect(() => gitBehindCommand('main; rm -rf /')).toThrow()
+    expect(() => gitBehindCommand('main..other')).toThrow()
+    expect(() => gitBehindCommand('main//other')).toThrow()
+    expect(() => gitBehindCommand('-x')).toThrow()
+    expect(() => gitBehindCommand('')).toThrow()
   })
 
   it('parses only numeric commit counts', () => {

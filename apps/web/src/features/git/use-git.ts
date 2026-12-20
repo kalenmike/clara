@@ -1,11 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ClaraThreadMessage, ClaraVcsFileStatus } from '@clara/api-contract'
+import type { ClaraVcsFileStatus } from '@clara/api-contract'
 import { ClaraApiError } from '@clara/api-client'
 import { harnessLocation, useHarnessScope } from '@/features/harness/harness-scope'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
-
-export type GitRange = 'working' | 'commits' | 'branch'
 
 export type GitCommit = {
   hash: string
@@ -26,14 +24,6 @@ export type ConventionalHeader = {
   scope: string | undefined
   breaking: boolean
   description: string
-}
-
-/** The time window a thread owns, in milliseconds. */
-export type CommitWindow = {
-  /** The thread's creation time. */
-  since: number
-  /** The newest activity in the thread, omitted while a turn is running. */
-  until?: number
 }
 
 export function useGitInfo(directory: string | undefined, harnessID?: string) {
@@ -62,39 +52,31 @@ export function useVcsSummary(directory: string | undefined, harnessID?: string)
   })
 }
 
-export function useGitBase(directory: string | undefined, harnessID?: string) {
-  const { client } = useClaraConnection()
-  const scope = useHarnessScope()
-  const target = harnessID ?? scope
-  return useQuery({
-    queryKey: queryKeys.vcsBase(directory, target),
-    queryFn: () => client!.vcs.base(harnessLocation(directory, target)),
-    enabled: Boolean(client && directory),
-    select: (result) => result.data,
-    staleTime: 15_000,
-  })
-}
-
+/**
+ * Changes from the base branch to the working tree. With a base branch, the
+ * hub diffs the branch plus staged, unstaged, and untracked files; without one,
+ * the hub reports working-tree changes against HEAD.
+ */
 export function useGitChanges(
   directory: string | undefined,
-  range: GitRange,
   base: string | undefined,
   harnessID?: string
 ) {
   const { client } = useClaraConnection()
   const scope = useHarnessScope()
   const target = harnessID ?? scope
+  const range = base ? 'branch' : 'working'
   return useQuery({
     queryKey: queryKeys.vcsChanges(directory, range, base, target),
     queryFn: async (): Promise<ClaraVcsFileStatus[]> => {
-      if (range === 'working') {
+      if (!base) {
         const result = await client!.vcs.status(harnessLocation(directory, target))
         return result.data
       }
 
       const result = await client!.vcs.diff({
         ...harnessLocation(directory, target),
-        mode: range === 'commits' ? 'committed' : 'branch',
+        mode: 'branch',
         base,
         context: 0,
       })
@@ -105,44 +87,40 @@ export function useGitChanges(
         status,
       }))
     },
-    enabled: Boolean(client && directory && (range === 'working' || base)),
+    enabled: Boolean(client && directory),
     staleTime: 10_000,
   })
 }
 
 /**
- * Commits from the thread's own directory inside its window. The hub builds
- * the fixed `git log` command from the window, so the browser never sends a
- * shell command.
+ * Commits from the base commit to HEAD in the directory. The hub builds the
+ * fixed `git log` command from the base ref, so the browser never sends a shell
+ * command.
  */
 export function useGitCommits(
   directory: string | undefined,
-  commitWindow: CommitWindow | undefined,
-  enabled: boolean,
+  base: string | undefined,
   harnessID?: string
 ) {
   const { client } = useClaraConnection()
   const scope = useHarnessScope()
   const target = harnessID ?? scope
   return useQuery({
-    queryKey: queryKeys.gitCommits(directory, commitWindow?.since, commitWindow?.until, target),
+    queryKey: queryKeys.gitCommits(directory, base, target),
     queryFn: ({ signal }) => {
       if (!client) throw new Error('No Clara client')
       if (!directory) throw new Error('No directory')
-      if (!commitWindow) throw new Error('No commit window')
+      if (!base) throw new Error('No base commit')
       return client.git.log(
         {
           directory,
-          since: commitWindow.since,
-          until: commitWindow.until,
+          base,
           ...(target ? { harnessID: target } : {}),
         },
         { signal }
       )
     },
-    enabled: Boolean(
-      client && directory && enabled && commitWindow && Number.isFinite(commitWindow.since)
-    ),
+    enabled: Boolean(client && directory && base),
     staleTime: 15_000,
     retry: false,
   })
@@ -161,23 +139,6 @@ export function gitHistoryFailure(error: unknown): GitHistoryFailure {
 
 const CONVENTIONAL_HEADER = /^([a-z]+)(?:\(([^()]+)\))?(!)?:\s+(.+)$/i
 const CO_AUTHOR_TRAILER = /^co-authored-by:\s*(.*?)\s*<([^<>]+)>\s*$/i
-
-/**
- * The newest activity in the thread. Assistant and shell messages carry a
- * completion time after the commits made during their turn, so it is the upper
- * bound when present. Every other message only has a creation time.
- */
-export function lastThreadActivity(messages: ClaraThreadMessage[]): number | undefined {
-  let latest: number | undefined
-  for (const message of messages) {
-    const time =
-      message.type === 'assistant' || message.type === 'shell'
-        ? Math.max(message.time.created, message.time.completed ?? 0)
-        : message.time.created
-    if (latest === undefined || time > latest) latest = time
-  }
-  return latest
-}
 
 /** Split `fix(web): subject` into its conventional parts when it has them. */
 export function parseConventionalHeader(subject: string): ConventionalHeader | undefined {

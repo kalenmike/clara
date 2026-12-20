@@ -79,4 +79,14 @@ describe('ThreadPlanDock', () => {
     expect(html).toContain('Send your thread to view the plan.')
     expect(html).not.toContain('Request Plan')
   })
+
+  it('grows with its content instead of capping height or scrolling internally', () => {
+    const html = render([planMessage()])
+
+    expect(html).not.toContain('max-h-[45%]')
+    expect(html).not.toContain('max-h-')
+    expect(html).not.toContain('overflow-y-auto')
+    expect(html).not.toContain('scrollbar-gutter')
+    expect(html).not.toContain('min-h-0')
+  })
 })

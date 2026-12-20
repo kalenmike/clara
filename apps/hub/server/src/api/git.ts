@@ -6,8 +6,7 @@ import { resolveHarnessForDirectory } from './harness-scope.ts'
 export type GitLogInput = {
   directory: string
   harnessID?: string
-  since: number
-  until?: number
+  base: string
 }
 
 export async function loadGitLog(
@@ -17,8 +16,7 @@ export async function loadGitLog(
 ): Promise<GitCommit[]> {
   const search = new URLSearchParams()
   search.set('directory', input.directory)
-  search.set('since', String(input.since))
-  if (input.until !== undefined) search.set('until', String(input.until))
+  search.set('base', input.base)
   const request: ForwardRequest = {
     method: 'GET',
     path: '/git/log',

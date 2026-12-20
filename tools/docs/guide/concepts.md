@@ -89,11 +89,14 @@ shows only how long ago the thread changed.
   mentions, attachments, and model and agent pickers.
 - The right panel has Files and Terminal tabs and collapsible Thread info, Git,
   Sub-agents, and Plan docks. Thread info carries the thread ID, directory,
-  context usage, harness, cost, and activity. Git names the provider, marks clean
-  or changed state with an icon, and summarizes the current branch or detached
-  commit, base branch, worktree, commits ahead, and the primary remote when one
-  is configured. The Plan dock follows the agent's todo list, and the Terminal
-  tab keeps each command's output folded until you select the command.
+  context usage, harness, cost, and activity. Git's summary sits above its
+  Changes and Commits tabs: a clean or changed icon, current branch or detached
+  commit with its base branch, a behind count when the base is ahead, the
+  worktree with commits ahead or no commits, and the primary remote URLs when
+  configured. Changes always compares the base branch with the working tree,
+  and Commits lists up to ten commits since the base branch. The Plan dock
+  follows the agent's todo list, and the Terminal tab keeps each command's
+  output folded until you select the command.
 
 ## Plan and Act
 

@@ -27,6 +27,7 @@ function summary(overrides: Partial<ClaraVcsSummary> = {}): ClaraVcsSummary {
     dirty: false,
     changedFiles: 0,
     ahead: 0,
+    behind: 0,
     worktreeName: null,
     remote: null,
     ...overrides,
@@ -42,13 +43,13 @@ describe('ThreadVcsSection', () => {
     vcs.refetch.mockClear()
   })
 
-  it('shows a loading heading with skeleton lines while pending', () => {
+  it('shows skeleton lines while pending without a provider heading', () => {
     vcs.isPending = true
 
     const html = render()
 
-    expect(html).toContain('Version Control')
     expect(html).toContain('aria-busy="true"')
+    expect(html).not.toContain('Version Control')
     expect(html).not.toContain('No version control exists.')
   })
 
@@ -58,7 +59,6 @@ describe('ThreadVcsSection', () => {
 
     const html = render()
 
-    expect(html).toContain('Version Control')
     expect(html).toContain('hub unreachable')
     expect(html).toContain('Retry')
     expect(html).not.toContain('No version control exists.')
@@ -69,7 +69,6 @@ describe('ThreadVcsSection', () => {
 
     const html = render()
 
-    expect(html).toContain('Version Control')
     expect(html).toContain('No version control exists.')
   })
 
@@ -78,15 +77,15 @@ describe('ThreadVcsSection', () => {
 
     const html = renderToStaticMarkup(<ThreadVcsSection directory={undefined} />)
 
-    expect(html).toContain('Version Control')
     expect(html).toContain('No version control exists.')
     expect(html).not.toContain('aria-busy')
   })
 
-  it('shows the provider, status icon, branch, commits, and dimmed remote last', () => {
+  it('lays out status, head, base, behind, commits, worktree, and dimmed remote in order', () => {
     vcs.data = summary({
       branch: { current: 'feat/auth', default: 'main' },
       ahead: 4,
+      behind: 2,
       remote: {
         name: 'origin',
         fetch: 'git@github.com:kalenmike/clara.git',
@@ -96,11 +95,12 @@ describe('ThreadVcsSection', () => {
 
     const html = render()
 
-    expect(html).toContain('Git')
     expect(html).toContain('aria-label="Clean"')
     expect(html).not.toContain('>Clean<')
+    expect(html).not.toContain('>Git<')
     expect(html).toContain('feat/auth')
     expect(html).toContain('← main')
+    expect(html).toContain('↓2 behind')
     expect(html).toContain('+4 commits')
     expect(html).toContain('git@github.com:kalenmike/clara.git')
     expect(html).toContain('class="text-muted-foreground"> ← main</span>')
@@ -111,18 +111,22 @@ describe('ThreadVcsSection', () => {
     expect(html).toContain('<svg')
     expect(html).not.toContain('✓')
     expect(html).not.toContain('✕')
-    expect(html.indexOf('feat/auth')).toBeLessThan(
+    expect(html.indexOf('feat/auth')).toBeLessThan(html.indexOf('← main'))
+    expect(html.indexOf('← main')).toBeLessThan(html.indexOf('↓2 behind'))
+    expect(html.indexOf('↓2 behind')).toBeLessThan(html.indexOf('+4 commits'))
+    expect(html.indexOf('+4 commits')).toBeLessThan(
       html.indexOf('git@github.com:kalenmike/clara.git')
     )
     expect(html).not.toContain('No version control exists.')
   })
 
-  it('shows fetch and push separately below the summary when they differ', () => {
+  it('shows worktree, commits, and separate fetch/push lines below the summary', () => {
     vcs.data = summary({
       branch: { current: 'feat/auth', default: 'main' },
       dirty: true,
       changedFiles: 3,
       ahead: 4,
+      behind: 0,
       worktreeName: 'wt-name',
       remote: {
         name: 'origin',
@@ -133,9 +137,9 @@ describe('ThreadVcsSection', () => {
 
     const html = render()
 
-    expect(html).toContain('Git')
     expect(html).toContain('aria-label="3 dirty"')
     expect(html).not.toContain('>3 dirty<')
+    expect(html).not.toContain('behind')
     expect(html).toContain('fetch')
     expect(html).toContain('push')
     expect(html).toContain('git@github.com:kalenmike/clara.git')
@@ -144,17 +148,20 @@ describe('ThreadVcsSection', () => {
     expect(html).toContain('← main')
     expect(html).toContain('wt-name')
     expect(html).toContain('+4 commits')
-    expect(html.indexOf('feat/auth')).toBeLessThan(html.indexOf('fetch'))
+    expect(html.indexOf('feat/auth')).toBeLessThan(html.indexOf('wt-name'))
+    expect(html.indexOf('wt-name')).toBeLessThan(html.indexOf('fetch'))
+    expect(html.indexOf('wt-name')).toBeLessThan(html.indexOf('+4 commits'))
   })
 
-  it('shows no commits when there are none ahead', () => {
-    vcs.data = summary()
+  it('shows no commits when there are none ahead and omits unknown behind', () => {
+    vcs.data = summary({ behind: null })
 
     const html = render()
 
     expect(html).toContain('aria-label="Clean"')
     expect(html).toContain('main')
     expect(html).toContain('no commits')
+    expect(html).not.toContain('behind')
     expect(html).not.toContain('—')
   })
 
@@ -179,6 +186,7 @@ describe('ThreadVcsSection', () => {
       dirty: true,
       changedFiles: 2,
       ahead: null,
+      behind: null,
       worktreeName: 'wt-name',
     })
 
@@ -194,17 +202,21 @@ describe('ThreadVcsSection', () => {
   it('shows a singular commit count and unknown fallbacks', () => {
     vcs.data = summary({
       ahead: 1,
+      behind: 1,
     })
-    expect(render()).toContain('+1 commit')
+    const single = render()
+    expect(single).toContain('+1 commit')
+    expect(single).toContain('↓1 behind')
 
-    vcs.data = summary({ dirty: null, ahead: null })
+    vcs.data = summary({ dirty: null, ahead: null, behind: null })
     const html = render()
     expect(html).toContain('no commits')
     expect(html).not.toContain('aria-label="Clean"')
     expect(html).not.toContain('aria-label="Dirty"')
+    expect(html).not.toContain('behind')
   })
 
-  it('capitalizes an unknown provider name and uses the default base fallback', () => {
+  it('uses the default base fallback without a provider heading', () => {
     vcs.data = summary({
       provider: 'mercurial',
       branch: { current: 'default', default: 'main' },
@@ -213,7 +225,7 @@ describe('ThreadVcsSection', () => {
 
     const html = render()
 
-    expect(html).toContain('Mercurial')
+    expect(html).not.toContain('Mercurial')
     expect(html).toContain('default')
     expect(html).toContain('← main')
   })

@@ -1221,8 +1221,7 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           query: {
             directory: input.directory,
             harnessID: input.harnessID,
-            since: input.since,
-            until: input.until,
+            base: input.base,
           },
           options: requestOptions,
         }),

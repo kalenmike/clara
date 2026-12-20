@@ -1,35 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraThreadMessage } from '@clara/api-contract'
-import { lastThreadActivity, parseConventionalHeader, splitCommitBody } from './use-git'
-
-describe('lastThreadActivity', () => {
-  function user(created: number): ClaraThreadMessage {
-    return { id: `user-${created}`, time: { created }, type: 'user', text: 'hi' }
-  }
-
-  function assistant(created: number, completed?: number): ClaraThreadMessage {
-    return {
-      id: `assistant-${created}`,
-      time: { created, ...(completed !== undefined ? { completed } : {}) },
-      type: 'assistant',
-      agent: 'build',
-      model: { id: 'claude', providerID: 'anthropic' },
-      content: [],
-    }
-  }
-
-  it('uses the assistant completion time, not its creation time', () => {
-    expect(lastThreadActivity([user(100), assistant(200, 500)])).toBe(500)
-  })
-
-  it('uses the newest creation when no message has completed', () => {
-    expect(lastThreadActivity([user(100), assistant(200)])).toBe(200)
-  })
-
-  it('returns undefined for an empty thread', () => {
-    expect(lastThreadActivity([])).toBeUndefined()
-  })
-})
+import { parseConventionalHeader, splitCommitBody } from './use-git'
 
 describe('parseConventionalHeader', () => {
   it('splits type, scope, and description', () => {

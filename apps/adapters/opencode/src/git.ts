@@ -12,17 +12,22 @@ const FIELD_SEPARATOR = '\x1f'
 const RECORD_SEPARATOR = '\x1e'
 const HASH_PATTERN = /^[0-9a-f]{7,40}$/
 const BASE_REF_PATTERN = /^[0-9a-f]{4,64}$/i
+const BRANCH_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/
 const COUNT_PATTERN = /^\d+$/
 
 export type GitLogInput = {
   directory: string
-  since: number
-  until?: number
+  base: string
 }
 
 export type GitAheadInput = {
   directory: string
   baseRef?: string | null
+}
+
+export type GitBehindInput = {
+  directory: string
+  baseName?: string | null
 }
 
 type ShellCommandInput = {
@@ -62,12 +67,32 @@ export async function loadAheadCount(
 ): Promise<number | null> {
   const ref = input.baseRef
   if (!ref || !BASE_REF_PATTERN.test(ref)) return null
+  return loadCommitCount(gateway, input.directory, gitAheadCommand(ref), signal)
+}
+
+/** Count commits on the base branch not reachable from HEAD, or null when unavailable. */
+export async function loadBehindCount(
+  gateway: OpenCodeAccess,
+  input: GitBehindInput,
+  signal: AbortSignal
+): Promise<number | null> {
+  const name = input.baseName
+  if (!name || !isSafeBranchName(name)) return null
+  return loadCommitCount(gateway, input.directory, gitBehindCommand(name), signal)
+}
+
+async function loadCommitCount(
+  gateway: OpenCodeAccess,
+  directory: string,
+  command: string,
+  signal: AbortSignal
+): Promise<number | null> {
   try {
     const result = await runShell(
       gateway,
       {
-        directory: input.directory,
-        command: gitAheadCommand(ref),
+        directory,
+        command,
         label: 'git rev-list',
       },
       signal
@@ -255,19 +280,26 @@ async function runShell(
   }
 }
 
-export function gitLogCommand(input: { since: number; until?: number }): string {
-  if (!Number.isFinite(input.since)) throw new Error('The thread start is not a timestamp')
-  const since = new Date(input.since).toISOString()
-  const until =
-    input.until !== undefined && Number.isFinite(input.until)
-      ? ` --until=${new Date(input.until).toISOString()}`
-      : ''
-  return `git log --since=${since}${until} -n ${COMMIT_COUNT} --format=${GIT_LOG_FORMAT}`
+export function gitLogCommand(input: { base: string }): string {
+  if (!BASE_REF_PATTERN.test(input.base)) throw new Error('The base reference is not a commit hash')
+  return `git log ${input.base}..HEAD -n ${COMMIT_COUNT} --format=${GIT_LOG_FORMAT}`
 }
 
 export function gitAheadCommand(ref: string): string {
   if (!BASE_REF_PATTERN.test(ref)) throw new Error('The base reference is not a commit hash')
   return `git rev-list --count ${ref}..HEAD`
+}
+
+export function gitBehindCommand(baseName: string): string {
+  if (!isSafeBranchName(baseName)) throw new Error('The base branch name is not safe')
+  return `git rev-list --count HEAD..${baseName}`
+}
+
+function isSafeBranchName(value: string): boolean {
+  if (!BRANCH_NAME_PATTERN.test(value)) return false
+  if (value.includes('..') || value.includes('//')) return false
+  if (value.endsWith('/') || value.endsWith('.')) return false
+  return !value.split('/').some((part) => !part || part.startsWith('.') || part.endsWith('.lock'))
 }
 
 export function parseCommitCount(value: string): number | null {

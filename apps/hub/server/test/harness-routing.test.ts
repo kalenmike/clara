@@ -284,11 +284,12 @@ describe('harness-scoped routes', () => {
     const { api, calls } = createTestApi()
 
     const response = await api.fetch(
-      request('/v1/git/log?directory=/repo/shared&since=0&harnessID=harness-a')
+      request('/v1/git/log?directory=/repo/shared&base=abc1234&harnessID=harness-a')
     )
     expect(response.status).toBe(200)
     expect(((await response.json()) as Array<{ hash: string }>)[0]?.hash).toBe('abc123')
     expect(calls.at(-1)).toMatchObject({ harnessID: 'harness-a', path: '/git/log' })
+    expect(calls.at(-1)?.search).toContain('base=abc1234')
     expect(calls.at(-1)?.search).not.toContain('harnessID')
   })
 })

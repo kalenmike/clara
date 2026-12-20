@@ -1,5 +1,3 @@
-import { useMemo } from 'react'
-
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { PairTerminal } from '@/components/chat/pair-terminal'
 import { FilesPanel } from '@/components/layout/files-panel'
@@ -11,7 +9,6 @@ import { SubagentDock } from '@/components/layout/subagent-dock'
 import { Button } from '@clara/ui/components/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import type { ChatSnapshot } from '@clara/sdk'
-import { lastThreadActivity, type CommitWindow } from '@/features/git/use-git'
 import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
 import { SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, type SidePanelTab } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
@@ -54,16 +51,6 @@ export function SidePanel({
   className?: string
 }) {
   const panel = useSidePanelWidthState()
-  const commitWindow = useMemo<CommitWindow | undefined>(() => {
-    const since = thread?.time.created
-    if (since === undefined) return undefined
-    return {
-      since,
-      // While a turn runs, leave the upper bound open so its commits count. The
-      // latest message closes the window when the thread goes idle.
-      until: snapshot.status.type === 'idle' ? lastThreadActivity(messages) : undefined,
-    }
-  }, [messages, thread?.time.created, snapshot.status.type])
   if (!panel) throw new Error('SidePanel must be used inside SidePanelWidthProvider')
   const { width, dragging, handleProps } = panel
 
@@ -152,7 +139,6 @@ export function SidePanel({
         <ThreadGitSection
           directory={thread?.location.directory}
           harnessID={thread?.harnessID}
-          commitWindow={commitWindow}
           openRequest={gitOpenRequest}
         />
         <SubagentDock thread={thread} spaceID={spaceID} />

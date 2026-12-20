@@ -35,7 +35,7 @@ import type {
   VcsDiffInput,
 } from '@opencode/client'
 import { AdapterError } from './errors.ts'
-import { loadAheadCount, loadGitLog, loadGitSummaryDetails } from './git.ts'
+import { loadAheadCount, loadBehindCount, loadGitLog, loadGitSummaryDetails } from './git.ts'
 import {
   agentForMode,
   modeOptionsFor,
@@ -624,8 +624,7 @@ export function createAdapterApp(context: AdapterContext): Hono {
         client,
         {
           directory: c.req.query('directory') ?? '',
-          since: Number(c.req.query('since')),
-          ...(c.req.query('until') ? { until: Number(c.req.query('until')) } : {}),
+          base: c.req.query('base') ?? '',
         },
         c.req.raw.signal
       )
@@ -686,7 +685,7 @@ async function run<T>(_c: Context, operation: () => Promise<T>): Promise<T> {
 /**
  * Build the harness-neutral VCS summary from OpenCode's VCS endpoints. The
  * OpenCode server owns the filesystem, so base and status are best-effort and
- * ahead is counted through its shell API only for a validated base commit.
+ * ahead/behind are counted through its shell API only for validated refs.
  */
 async function loadVcsSummary(
   client: OpenCodeAccess,
@@ -706,7 +705,12 @@ async function loadVcsSummary(
   const changedFiles =
     statusResult && Array.isArray(statusResult.data) ? statusResult.data.length : null
   const dirty = changedFiles === null ? null : changedFiles > 0
-  const ahead = base ? await loadAheadCount(client, { directory, baseRef: base.ref }, signal) : null
+  const [ahead, behind] = base
+    ? await Promise.all([
+        loadAheadCount(client, { directory, baseRef: base.ref }, signal),
+        loadBehindCount(client, { directory, baseName: base.name }, signal),
+      ])
+    : [null, null]
   const branch: ClaraVcsBranch = { ...info.branch }
   if (!branch.current && !branch.detached) {
     if (details.detached) branch.detached = details.detached
@@ -722,6 +726,7 @@ async function loadVcsSummary(
       dirty,
       changedFiles,
       ahead,
+      behind,
       worktreeName: details.worktreeName,
       remote: details.remote,
     },
