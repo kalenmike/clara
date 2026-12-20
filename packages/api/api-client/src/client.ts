@@ -7,10 +7,18 @@ import type {
   ClaraFileFindOutput,
   ClaraFileListOutput,
   ClaraFileReadOutput,
+  ClaraClientsSnapshot,
   ClaraForm,
   ClaraHistoryThreadsResponse,
   ClaraAdapterInstallManifestResponse,
+  ClaraDeviceAliasResponse,
+  ClaraDeviceMutationResponse,
+  ClaraDevicePairingCancelResponse,
+  ClaraDevicePairingResponse,
+  ClaraDevicesResponse,
+  ClaraDevicesRevokeAllResponse,
   ClaraHarnessConnection,
+  ClaraHarnessPairingCancelResponse,
   ClaraHarnessPairingResponse,
   ClaraHubLogs,
   ClaraHubStatus,
@@ -159,6 +167,48 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
       logs: (requestOptions) =>
         request<ClaraHubLogs>('GET', '/v1/logs', { options: requestOptions }),
     },
+    clients: {
+      status: (requestOptions) =>
+        request<ClaraClientsSnapshot>('GET', '/v1/clients', { options: requestOptions }),
+    },
+    devices: {
+      list: (requestOptions) =>
+        request<ClaraDevicesResponse>('GET', '/v1/devices', { options: requestOptions }),
+      createPairing: (input, requestOptions) =>
+        request<ClaraDevicePairingResponse>('POST', '/v1/devices/pairings', {
+          body: input,
+          options: requestOptions,
+        }),
+      cancelPairing: (input, requestOptions) =>
+        request<ClaraDevicePairingCancelResponse>(
+          'DELETE',
+          `/v1/devices/pairings/${encodeURIComponent(input.pairingId)}`,
+          { options: requestOptions }
+        ),
+      setAlias: (input, requestOptions) => {
+        const { id, alias } = input
+        return request<ClaraDeviceAliasResponse>('PATCH', `/v1/devices/${encodeURIComponent(id)}`, {
+          body: { alias },
+          options: requestOptions,
+        })
+      },
+      revoke: (input, requestOptions) =>
+        request<ClaraDeviceMutationResponse>(
+          'DELETE',
+          `/v1/devices/${encodeURIComponent(input.id)}`,
+          { options: requestOptions }
+        ),
+      revokeAll: (requestOptions) =>
+        request<ClaraDevicesRevokeAllResponse>('POST', '/v1/devices/revoke-all', {
+          options: requestOptions,
+        }),
+      purge: (input, requestOptions) =>
+        request<ClaraDeviceMutationResponse>(
+          'POST',
+          `/v1/devices/${encodeURIComponent(input.id)}/purge`,
+          { options: requestOptions }
+        ),
+    },
     activity: {
       threads: (input, requestOptions) =>
         request<ClaraActivityThreadsResponse>('GET', '/v1/activity/threads', {
@@ -265,6 +315,12 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
             body: input,
             options: requestOptions,
           }),
+        cancel: (input, requestOptions) =>
+          request<ClaraHarnessPairingCancelResponse>(
+            'DELETE',
+            `/v1/harness/pairings/${encodeURIComponent(input.id)}`,
+            { options: requestOptions }
+          ),
       },
     },
     routing: {

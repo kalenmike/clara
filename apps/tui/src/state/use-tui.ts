@@ -271,7 +271,7 @@ class TuiStore {
     } catch (cause) {
       if (cause instanceof NoPairedDeviceError) {
         this.#update({ screen: 'pairing', connecting: false })
-        this.#notice('info', 'Pair this terminal with a code from `clara pair hub`.')
+        this.#notice('info', 'Pair this terminal with a code from `clara clients pair`.')
         return
       }
       const message = errorMessage(cause)

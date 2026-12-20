@@ -106,7 +106,7 @@ modal and return from **Settings → Setup**.
 For a terminal pairing code instead:
 
 ```bash
-clara pair hub
+clara clients pair
 ```
 
 Self-hosting details, relay setup, and headless installs are in the
@@ -121,7 +121,7 @@ Self-hosting details, relay setup, and headless installs are in the
 | `clara services status`             | Show the full service table               |
 | `clara log`                         | Follow the hub-server log                 |
 | `clara services panel start --open` | Start the optional hub panel              |
-| `clara pair hub`                    | Print a browser pairing code              |
+| `clara clients pair`                | Print a browser pairing code              |
 | `clara adapters install <kind>`     | Install and pair a harness adapter        |
 | `clara registry install <package>`  | Install a package from a registry source  |
 | `clara interfaces desktop install`  | Install or update Clara Desktop           |

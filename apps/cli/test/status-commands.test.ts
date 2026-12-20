@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { PairedAdapterStatus } from '@clara/hub-server/status'
-import { clientStatusFile, writeClientStatusHandoff, writeRuntimeState } from '@clara/runtime-state'
+import { writeRuntimeState } from '@clara/runtime-state'
 import { CLIENT_STATUS_SCHEMA_VERSION, type ClientStatusReport } from '@clara/shared-types'
 import { runAdapters } from '../src/commands/adapters.ts'
 import { runDevicesCommand } from '../src/commands/devices.ts'
@@ -29,7 +29,6 @@ const touched = [
   'CLARA_API_URL',
   'CLARA_API_TOKEN',
   'CLARA_API_TOKEN_FILE',
-  'CLARA_CLIENT_STATUS_FILE',
 ] as const
 
 function rememberEnv(): void {
@@ -53,7 +52,6 @@ function isolateEnv(): string {
   delete process.env.CLARA_API_URL
   delete process.env.CLARA_API_TOKEN
   delete process.env.CLARA_API_TOKEN_FILE
-  delete process.env.CLARA_CLIENT_STATUS_FILE
   return root
 }
 
@@ -307,23 +305,6 @@ function writeLiveRuntime(root: string, localUrl?: string): void {
   )
 }
 
-function writeBridgeHandoff(root: string, url: string, token = 'bridge-token'): void {
-  mkdirSync(join(root, 'data'), { recursive: true })
-  const parsed = new URL(url)
-  writeClientStatusHandoff(
-    {
-      schema: 1,
-      pid: process.pid,
-      host: '127.0.0.1',
-      port: Number(parsed.port),
-      url,
-      token,
-      startedAt: new Date().toISOString(),
-    },
-    clientStatusFile()
-  )
-}
-
 async function startFakeHub(
   handler: (url: string | undefined, res: ServerResponse) => void
 ): Promise<{
@@ -520,7 +501,7 @@ describe('status overview and full snapshot commands', () => {
 })
 
 describe('hub-first status', () => {
-  it('reads live clients and paired harnesses from hub /v1/status instead of the bridge', async () => {
+  it('reads live clients and paired harnesses from hub /v1/status', async () => {
     const root = isolateEnv()
     const fixture = hubStatusFixture()
     const hub = await startFakeHub((url, res) => {
@@ -530,14 +511,11 @@ describe('hub-first status', () => {
         return
       }
       res.statusCode = 500
-      res.end(
-        JSON.stringify({ error: { code: 'unexpected', message: 'bridge must not be called' } })
-      )
+      res.end(JSON.stringify({ error: { code: 'unexpected', message: 'unexpected hub API call' } }))
     })
     const captured = capture()
     try {
       writeLiveRuntime(root)
-      writeBridgeHandoff(root, hub.base)
       process.env.CLARA_API_URL = hub.base
       process.env.CLARA_API_TOKEN = 'hub-token'
 
@@ -693,7 +671,6 @@ describe('hub-first status', () => {
       const captured = capture()
       try {
         writeLiveRuntime(root)
-        writeBridgeHandoff(root, hub.base)
         process.env.CLARA_API_URL = hub.base
         process.env.CLARA_API_TOKEN = 'hub-token'
 

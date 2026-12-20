@@ -24,9 +24,13 @@ describe('command help', () => {
       'clara desktop',
       'clara tui',
       'clara service ',
+      'clara pair ',
+      '  pair ',
     ]) {
       expect(help).not.toContain(removed)
     }
+    expect(commands.some((command) => command.name === 'pair')).toBe(false)
+    expect(renderHelp('pair')).toContain('unknown command: pair')
   })
 
   it('renders usage and options for core commands', () => {
@@ -72,13 +76,27 @@ describe('command help', () => {
     expect(renderHelp('services', ['engine', 'routing'])).toContain(
       'clara services engine routing show'
     )
+    expect(renderHelp('clients')).toContain('clara clients status [--json]')
+    expect(renderHelp('clients')).toContain(
+      'clara clients pair [--no-relay] [--no-qr] [--cancel <pairing-id>] [--json]'
+    )
+    expect(renderHelp('setup')).toContain('--token <token>')
     expect(renderHelp('devices')).toContain('clara devices status [--json]')
+    expect(renderHelp('devices')).toContain('clara devices list [--json]')
+    expect(renderHelp('devices')).toContain('clara devices alias <id> [<name> | --clear] [--json]')
+    expect(renderHelp('devices')).toContain('clara devices revoke --all [--json]')
+    expect(renderHelp('devices')).toContain('clara devices purge <id> [--json]')
     expect(renderHelp('adapters')).toContain(
       'clara adapters upgrade [kind] [--registry <id>] [--no-start] [--json]'
     )
     expect(renderHelp('adapters')).toContain(
       'clara adapters <kind> start|stop|restart|status|log|verify|upgrade'
     )
+    expect(renderHelp('adapters')).toContain(
+      'clara adapters pair <kind> [--harness <kind>] [--transport local|relay|docker] [--ws-url <url>] [--install] [--json]'
+    )
+    expect(renderHelp('adapters')).toContain('clara adapters pair --cancel <pairing-id> [--json]')
+    expect(renderHelp('adapters')).not.toContain('clara pair adapter')
     expect(renderHelp('adapters', ['opencode'])).toContain(
       'clara adapters opencode upgrade [--registry <id>] [--no-start] [--json]'
     )
@@ -108,5 +126,6 @@ describe('command help', () => {
     const help = renderHelp()
     expect(help).not.toContain('__serve')
     expect(help).not.toContain('__supervise')
+    expect(help).not.toContain('__hub')
   })
 })

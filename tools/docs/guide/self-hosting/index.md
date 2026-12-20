@@ -63,7 +63,7 @@ enabled or disabled per service with `clara services`. See
    command on the harness machine. A `clara://adapter` link opens the same
    pairing flow. Pair a client from the same modal and scan the QR or open the
    link. You can dismiss the modal and resume from **Settings → Setup**. You can
-   also run `clara pair` for a terminal code.
+   also run `clara clients pair` for a terminal code.
 6. Add the web app to your Home Screen or install it.
 
 The detailed steps are in [Local install](local.md).

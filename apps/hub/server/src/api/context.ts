@@ -1,4 +1,12 @@
-import type { ClaraHubLogs, ClaraHubStatus } from '@clara/api-contract'
+import type {
+  ClaraDeviceAliasResponse,
+  ClaraDeviceMutationResponse,
+  ClaraDevicePairingRequest,
+  ClaraDevicePairingResponse,
+  ClaraDevicesRevokeAllResponse,
+  ClaraHubLogs,
+  ClaraHubStatus,
+} from '@clara/api-contract'
 import type {
   AdapterInstallOffer,
   AdapterInstallOfferInput,
@@ -8,6 +16,8 @@ import type {
 } from '@clara/shared-types'
 import type { HarnessEventHub } from '../harness/events.ts'
 import type { HostMetricsCache } from '../harness/host-metrics.ts'
+import type { ClientStatusSource } from '../client-status.ts'
+import type { DeviceStatusSource } from '../hub/devices.ts'
 import type { ServiceControlPaths } from '@clara/service-control'
 import type { RunningActivityService } from '../activity/running.ts'
 import type { HistoryService } from '../history/service.ts'
@@ -72,6 +82,25 @@ export type HubStatusSource = {
   logs: () => Promise<ClaraHubLogs>
 }
 
+/**
+ * The client, device, and pairing surface behind `/v1/clients`, `/v1/devices`,
+ * and the adapter pairing canceller. Every field is optional so an embedding
+ * can expose only the routes it supports; the real hub wires all of them.
+ */
+export type AccessDependencies = {
+  /** Live browser client status source, including devices and traffic state. */
+  clientStatus?: () => ClientStatusSource | undefined
+  /** Live device list source with sessions used to count online connections. */
+  deviceStatus?: () => DeviceStatusSource | undefined
+  createDevicePairing?: (input: ClaraDevicePairingRequest) => Promise<ClaraDevicePairingResponse>
+  cancelDevicePairing?: (id: string) => void
+  setDeviceAlias?: (id: string, alias: string | null) => ClaraDeviceAliasResponse | undefined
+  revokeDevice?: (id: string) => ClaraDeviceMutationResponse | undefined
+  purgeDevice?: (id: string) => ClaraDeviceMutationResponse | undefined
+  revokeAllDevices?: () => ClaraDevicesRevokeAllResponse
+  cancelAdapterPairing?: (id: string) => Promise<void>
+}
+
 export type ApiDependencies = {
   harness: HarnessManager
   /** Shared host sample cache used by the panel and Running. */
@@ -81,6 +110,8 @@ export type ApiDependencies = {
   canAccess: () => boolean
   sessionCount: () => number
   createAdapterPairing?: (input: AdapterInstallOfferInput) => Promise<AdapterInstallOffer>
+  /** Hub client, device, and pairing controls. */
+  access?: AccessDependencies
   adapterManifest?: (kind: string, registryId?: string) => Promise<AdapterManifestResult>
   /** Verified theme catalog and file bytes; only present when a registry exists. */
   themeCatalog?: () => Promise<PanelThemeCatalog>

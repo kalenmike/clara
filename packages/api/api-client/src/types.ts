@@ -8,9 +8,18 @@ import type {
   ClaraFileFindOutput,
   ClaraFileListOutput,
   ClaraFileReadOutput,
+  ClaraClientsSnapshot,
   ClaraForm,
   ClaraAdapterInstallManifestResponse,
+  ClaraDeviceAliasResponse,
+  ClaraDeviceMutationResponse,
+  ClaraDevicePairingCancelResponse,
+  ClaraDevicePairingRequest,
+  ClaraDevicePairingResponse,
+  ClaraDevicesResponse,
+  ClaraDevicesRevokeAllResponse,
   ClaraHarnessConnection,
+  ClaraHarnessPairingCancelResponse,
   ClaraHarnessPairingRequest,
   ClaraHarnessPairingResponse,
   ClaraHubLogs,
@@ -528,6 +537,33 @@ export type ClaraClient = {
     status: (options?: RequestOptions) => Promise<ClaraHubStatus>
     logs: (options?: RequestOptions) => Promise<ClaraHubLogs>
   }
+  clients: {
+    status: (options?: RequestOptions) => Promise<ClaraClientsSnapshot>
+  }
+  devices: {
+    list: (options?: RequestOptions) => Promise<ClaraDevicesResponse>
+    createPairing: (
+      input: ClaraDevicePairingRequest,
+      options?: RequestOptions
+    ) => Promise<ClaraDevicePairingResponse>
+    cancelPairing: (
+      input: { readonly pairingId: string },
+      options?: RequestOptions
+    ) => Promise<ClaraDevicePairingCancelResponse>
+    setAlias: (
+      input: { readonly id: string; readonly alias: string | null },
+      options?: RequestOptions
+    ) => Promise<ClaraDeviceAliasResponse>
+    revoke: (
+      input: { readonly id: string },
+      options?: RequestOptions
+    ) => Promise<ClaraDeviceMutationResponse>
+    revokeAll: (options?: RequestOptions) => Promise<ClaraDevicesRevokeAllResponse>
+    purge: (
+      input: { readonly id: string },
+      options?: RequestOptions
+    ) => Promise<ClaraDeviceMutationResponse>
+  }
   activity: {
     threads: (
       input?: ClaraActivityThreadsInput,
@@ -624,6 +660,10 @@ export type ClaraClient = {
         input: ClaraHarnessPairingRequest,
         options?: RequestOptions
       ) => Promise<ClaraHarnessPairingResponse>
+      cancel: (
+        input: { readonly id: string },
+        options?: RequestOptions
+      ) => Promise<ClaraHarnessPairingCancelResponse>
     }
   }
   space: {

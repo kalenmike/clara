@@ -20,7 +20,6 @@ import {
 } from '@clara/adapter-install'
 import {
   isSyncIntervalMs,
-  MAX_DEVICE_ALIAS_LENGTH,
   parseHarnessPairingInput,
   PROTOCOL_VERSION,
   type AdapterInstallJobInput,
@@ -31,12 +30,10 @@ import {
   type PanelCasesUpdate,
   type PanelConfigUpdate,
   type PanelFeatureName,
-  type PanelHarnessSetupMode,
   type PanelHistoryUpdate,
   type PanelInstallHostInput,
   type PanelMutationResponse,
   type PanelRelayUpdate,
-  type PanelSshForwardTarget,
   type PanelSshLinkInput,
   type PanelSshLinkUpdate,
   type PanelThreadsQuery,
@@ -73,7 +70,6 @@ const RELAY_ROOM_PATH = '/panel/api/v1/relay/room'
 const PUSH_PATH = '/panel/api/v1/push'
 const HARNESSES_PREFIX = '/panel/api/v1/harnesses'
 const SSH_LINKS_PREFIX = '/panel/api/v1/ssh-links'
-const DEVICES_PREFIX = '/panel/api/v1/devices'
 const INSTALL_PATH = '/panel/api/v1/install'
 const INSTALL_TARGETS_PATH = `${INSTALL_PATH}/targets`
 const INSTALL_JOBS_PATH = `${INSTALL_PATH}/jobs`
@@ -385,11 +381,6 @@ async function handleRequest(
 
     if (pathname === SSH_LINKS_PREFIX || pathname.startsWith(`${SSH_LINKS_PREFIX}/`)) {
       await handleSshLinks(request, response, context, method, pathname)
-      return
-    }
-
-    if (pathname === DEVICES_PREFIX || pathname.startsWith(`${DEVICES_PREFIX}/`)) {
-      await handleDevices(request, response, context, method, pathname)
       return
     }
 
@@ -770,14 +761,10 @@ async function handleInstall(
         sendJson(response, method, 200, await install.info(refresh === true))
         return
       }
-      if (method !== 'POST') {
-        response.setHeader('allow', 'GET, HEAD, POST')
-        sendJson(response, method, 405, {
-          error: { code: 'method_not_allowed', message: 'Use GET or POST for adapter setup' },
-        })
-        return
-      }
-      await startInstall(request, response, context)
+      response.setHeader('allow', 'GET, HEAD')
+      sendJson(response, method, 405, {
+        error: { code: 'method_not_allowed', message: 'Use GET for adapter setup' },
+      })
       return
     }
 
@@ -870,76 +857,6 @@ async function handleInstall(
       error: { code: 'install_failed', message: 'Could not create the adapter setup' },
     })
   }
-}
-
-async function startInstall(
-  request: IncomingMessage,
-  response: ServerResponse,
-  context: RequestContext
-): Promise<void> {
-  const method = request.method ?? 'POST'
-  const controls = context.controls
-  if (!controls) {
-    sendJson(response, method, 503, {
-      error: { code: 'controls_unavailable', message: 'Hub controls are not available' },
-    })
-    return
-  }
-  if (!requireMutationHeader(request, response, method, true)) return
-  const body = await readJsonBody(request)
-  if (!body.ok) return sendBodyFailure(response, method, body)
-  if (!isRecord(body.value)) {
-    sendJson(response, method, 400, {
-      error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
-    })
-    return
-  }
-  const unknown = unknownFields(body.value, [
-    'kind',
-    'method',
-    'transport',
-    'wsUrl',
-    'opencodeUrl',
-    'harnessPath',
-    'registryId',
-    'forward',
-  ])
-  if (unknown) return invalidField(response, method, unknown)
-
-  const kind = validateKind(body.value.kind)
-  const installMethod = body.value.method
-  if (installMethod !== undefined && !isAdapterInstallMethod(installMethod)) {
-    return invalidField(response, method, 'method')
-  }
-  const transport = body.value.transport
-  if (transport !== undefined && !isPanelHarnessSetupMode(transport)) {
-    return invalidField(response, method, 'transport')
-  }
-  const wsUrl = body.value.wsUrl
-  if (wsUrl !== undefined && typeof wsUrl !== 'string') {
-    return invalidField(response, method, 'wsUrl')
-  }
-  const registryId = body.value.registryId
-  if (registryId !== undefined && typeof registryId !== 'string') {
-    return invalidField(response, method, 'registryId')
-  }
-  const forward = readForwardTarget(body.value.forward)
-  if (forward === 'invalid') return invalidField(response, method, 'forward')
-  const opencodeUrl = validateOpencodeUrl(body.value.opencodeUrl)
-  const harnessPath = validateHarnessPath(body.value.harnessPath)
-  const offer = await controls.createAdapterPairing({
-    kind,
-    ...(installMethod !== undefined ? { method: installMethod } : {}),
-    ...(transport !== undefined ? { transport } : {}),
-    ...(typeof wsUrl === 'string' && wsUrl.trim() ? { wsUrl: wsUrl.trim() } : {}),
-    ...(opencodeUrl ? { opencodeUrl } : {}),
-    ...(harnessPath ? { harnessPath } : {}),
-    ...(typeof registryId === 'string' && registryId.trim()
-      ? { registryId: registryId.trim() }
-      : {}),
-    ...(forward ? { forward } : {}),
-  })
-  sendJson(response, method, 200, offer)
 }
 
 const INSTALL_JOB_FIELDS = [
@@ -1074,31 +991,6 @@ function readInstallHost(value: unknown): PanelInstallHostInput | 'invalid' {
   return host
 }
 
-function readForwardTarget(value: unknown): PanelSshForwardTarget | undefined | 'invalid' {
-  if (value === undefined) return undefined
-  if (!isRecord(value)) return 'invalid'
-  const unknown = unknownFields(value, ['alias', 'hostname', 'user', 'port', 'remotePort'])
-  if (unknown) return 'invalid'
-  const target: PanelSshForwardTarget = {}
-  for (const field of ['alias', 'hostname', 'user'] as const) {
-    const entry = value[field]
-    if (entry === undefined) continue
-    if (typeof entry !== 'string') return 'invalid'
-    target[field] = entry
-  }
-  for (const field of ['port', 'remotePort'] as const) {
-    const entry = value[field]
-    if (entry === undefined) continue
-    if (typeof entry !== 'number' || !Number.isInteger(entry)) return 'invalid'
-    target[field] = entry
-  }
-  return target
-}
-
-function isPanelHarnessSetupMode(value: unknown): value is PanelHarnessSetupMode {
-  return value === 'local' || value === 'relay' || value === 'docker' || value === 'forward'
-}
-
 async function handleHarness(
   request: IncomingMessage,
   response: ServerResponse,
@@ -1126,24 +1018,6 @@ async function handleHarness(
   const [id, action] = parts as string[]
 
   try {
-    if (method === 'POST' && id === 'pairings' && !action) {
-      const body = await readJsonBody(request)
-      if (!body.ok) return sendBodyFailure(response, method, body)
-      if (!isRecord(body.value)) {
-        return sendJson(response, method, 400, {
-          error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
-        })
-      }
-      sendJson(response, method, 200, await controls.createHarnessPairing(body.value))
-      return
-    }
-
-    if (method === 'DELETE' && id === 'pairings' && action) {
-      await controls.cancelHarnessPairing(action)
-      sendJson(response, method, 200, { ok: true })
-      return
-    }
-
     if (method === 'POST' && id && action === 'test') {
       sendJson(response, method, 200, await controls.testHarness(id))
       return
@@ -1446,202 +1320,6 @@ function sshLinkLogQuery(
     value.limit = parsed
   }
   return { value }
-}
-
-async function handleDevices(
-  request: IncomingMessage,
-  response: ServerResponse,
-  context: RequestContext,
-  method: string,
-  pathname: string
-): Promise<void> {
-  const controls = context.controls
-  if (!controls) {
-    sendJson(response, method, 503, {
-      error: { code: 'controls_unavailable', message: 'Hub controls are not available' },
-    })
-    return
-  }
-
-  if (pathname === `${DEVICES_PREFIX}/pairings`) {
-    if (method !== 'POST') {
-      response.setHeader('allow', 'POST')
-      sendJson(response, method, 405, {
-        error: { code: 'method_not_allowed', message: 'Use POST to create a browser pairing code' },
-      })
-      return
-    }
-    if (!requireMutationHeader(request, response, method, true)) return
-    const body = await readJsonBody(request)
-    if (!body.ok) return sendBodyFailure(response, method, body)
-    if (!isRecord(body.value)) {
-      return sendJson(response, method, 400, {
-        error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
-      })
-    }
-    const unknown = unknownFields(body.value, ['localOnly'])
-    if (unknown) return invalidField(response, method, unknown)
-    if ('localOnly' in body.value && typeof body.value.localOnly !== 'boolean') {
-      return invalidField(response, method, 'localOnly')
-    }
-    try {
-      sendJson(response, method, 200, await controls.createDevicePairing(body.value))
-    } catch (cause) {
-      const failure = readControlFailure(cause)
-      if (failure) {
-        sendJson(response, method, failure.status, {
-          error: { code: failure.code, message: failure.message },
-        })
-        return
-      }
-      context.log?.('browser pairing failed', cause)
-      sendJson(response, method, 500, {
-        error: { code: 'pairing_failed', message: 'Could not create the browser pairing code' },
-      })
-    }
-    return
-  }
-
-  if (pathname.startsWith(`${DEVICES_PREFIX}/pairings/`)) {
-    const pairingId = decodeSegment(pathname.slice(`${DEVICES_PREFIX}/pairings/`.length))
-    if (!pairingId) {
-      sendJson(response, method, 404, {
-        error: { code: 'not_found', message: 'Unknown pairing code' },
-      })
-      return
-    }
-    if (method !== 'DELETE') {
-      response.setHeader('allow', 'DELETE')
-      sendJson(response, method, 405, {
-        error: { code: 'method_not_allowed', message: 'Use DELETE to cancel a pairing code' },
-      })
-      return
-    }
-    if (!requireMutationHeader(request, response, method)) return
-    controls.cancelDevicePairing(pairingId)
-    sendJson(response, method, 200, { ok: true })
-    return
-  }
-
-  const rest = pathname.startsWith(`${DEVICES_PREFIX}/`)
-    ? pathname.slice(DEVICES_PREFIX.length + 1)
-    : ''
-  const parts = rest.split('/')
-  let id: string
-  let action: string | undefined
-  try {
-    id = parts[0] ? decodeURIComponent(parts[0]) : ''
-    action = parts[1] ? decodeURIComponent(parts[1]) : undefined
-  } catch {
-    sendJson(response, method, 400, {
-      error: { code: 'bad_request', message: 'Invalid device path' },
-    })
-    return
-  }
-  if (!id || id.includes('/') || parts.length > 2 || (action && action !== 'purge')) {
-    sendJson(response, method, 404, {
-      error: { code: 'not_found', message: 'Unknown device endpoint' },
-    })
-    return
-  }
-
-  if (action === 'purge') {
-    if (method !== 'POST') {
-      response.setHeader('allow', 'POST')
-      sendJson(response, method, 405, {
-        error: { code: 'method_not_allowed', message: 'Use POST to purge a revoked device' },
-      })
-      return
-    }
-    if (!requireMutationHeader(request, response, method)) return
-    try {
-      const device = controls.purgeDevice(id)
-      if (!device) {
-        sendJson(response, method, 404, {
-          error: { code: 'not_found', message: 'That device no longer exists' },
-        })
-        return
-      }
-      sendJson(response, method, 200, { id: device.id })
-    } catch (cause) {
-      const failure = readControlFailure(cause)
-      if (failure) {
-        sendJson(response, method, failure.status, {
-          error: { code: failure.code, message: failure.message },
-        })
-        return
-      }
-      context.log?.('device purge failed', cause)
-      sendJson(response, method, 500, {
-        error: { code: 'device_purge_failed', message: 'Could not delete the device record' },
-      })
-    }
-    return
-  }
-
-  if (method === 'PATCH') {
-    if (!requireMutationHeader(request, response, method, true)) return
-
-    const body = await readJsonBody(request)
-    if (!body.ok) {
-      sendJson(response, method, body.status, { error: { code: body.code, message: body.message } })
-      return
-    }
-    if (!isRecord(body.value)) {
-      sendJson(response, method, 400, {
-        error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
-      })
-      return
-    }
-    const unknown = unknownFields(body.value, ['alias'])
-    if (unknown) return invalidField(response, method, unknown)
-    if (!('alias' in body.value)) return invalidField(response, method, 'alias')
-
-    const value = body.value.alias
-    if (value !== null && typeof value !== 'string') {
-      return invalidField(response, method, 'alias')
-    }
-    if (typeof value === 'string' && value.trim().length > MAX_DEVICE_ALIAS_LENGTH) {
-      sendJson(response, method, 400, {
-        error: {
-          code: 'invalid_body',
-          message: `Device aliases may be at most ${MAX_DEVICE_ALIAS_LENGTH} characters`,
-        },
-      })
-      return
-    }
-
-    const device = controls.setDeviceAlias(id, value)
-    if (!device) {
-      sendJson(response, method, 404, {
-        error: { code: 'not_found', message: 'That device no longer exists' },
-      })
-      return
-    }
-    sendJson(response, method, 200, { id: device.id, alias: device.alias })
-    return
-  }
-
-  if (method !== 'DELETE') {
-    response.setHeader('allow', 'PATCH, DELETE')
-    sendJson(response, method, 405, {
-      error: {
-        code: 'method_not_allowed',
-        message: 'Use PATCH to rename or DELETE to revoke a device',
-      },
-    })
-    return
-  }
-
-  if (!requireMutationHeader(request, response, method)) return
-  const device = controls.revokeDevice(id)
-  if (!device) {
-    sendJson(response, method, 404, {
-      error: { code: 'not_found', message: 'That device no longer exists' },
-    })
-    return
-  }
-  sendJson(response, method, 200, { id: device.id })
 }
 
 const MAX_RELAY_TOKEN_LENGTH = 4_096
@@ -2076,7 +1754,11 @@ function isRetiredLegacyPath(pathname: string): boolean {
     pathname === '/panel/api/v1/registries' ||
     pathname.startsWith('/panel/api/v1/registries/') ||
     pathname === '/panel/api/v1/store' ||
-    pathname.startsWith('/panel/api/v1/store/')
+    pathname.startsWith('/panel/api/v1/store/') ||
+    pathname === '/panel/api/v1/devices' ||
+    pathname.startsWith('/panel/api/v1/devices/') ||
+    pathname === '/panel/api/v1/harnesses/pairings' ||
+    pathname.startsWith('/panel/api/v1/harnesses/pairings/')
   )
 }
 

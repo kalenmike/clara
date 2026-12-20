@@ -3,6 +3,7 @@ import type { Hono } from 'hono'
 import { z } from 'zod'
 import {
   claraAdapterInstallManifestResponseSchema,
+  claraHarnessPairingCancelResponseSchema,
   claraHarnessPairingRequestSchema,
   claraHarnessPairingResponseSchema,
 } from '@clara/api-contract'
@@ -10,6 +11,7 @@ import { readInstallFailure } from '@clara/adapter-install'
 import { readControlFailure } from '../../panel/controls.ts'
 import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
 import { jsonResponse, responses } from '../schemas.ts'
+import { invalidBodyHook } from '../validation.ts'
 
 const adapterManifestQuery = z.object({
   registryId: z.string().trim().min(1).max(32).optional(),
@@ -67,7 +69,7 @@ export function registerHarnessRoutes(
         jsonResponse(resolver(claraHarnessPairingResponseSchema), 'Adapter pairing offer')
       ),
     }),
-    validator('json', claraHarnessPairingRequestSchema),
+    validator('json', claraHarnessPairingRequestSchema, invalidBodyHook),
     async (c) => {
       const input = c.req.valid('json')
       if (!deps.createAdapterPairing) {
@@ -86,6 +88,38 @@ export function registerHarnessRoutes(
         }
         throw cause
       }
+    }
+  )
+
+  app.delete(
+    '/v1/harness/pairings/:id',
+    describeRoute({
+      tags: ['harness'],
+      operationId: 'cancelHarnessPairing',
+      summary: 'Cancel an unused adapter pairing',
+      responses: responses(
+        jsonResponse(claraHarnessPairingCancelResponseSchema, 'Adapter pairing cancelled')
+      ),
+    }),
+    async (c) => {
+      const cancel = deps.access?.cancelAdapterPairing
+      if (!cancel) {
+        throw new ApiRequestError(
+          503,
+          'install_unavailable',
+          'Adapter setup is not available on this hub.'
+        )
+      }
+      try {
+        await cancel(c.req.param('id') ?? '')
+      } catch (cause) {
+        const failure = readInstallFailure(cause) ?? readControlFailure(cause)
+        if (failure) {
+          throw new ApiRequestError(failure.status, failure.code, failure.message)
+        }
+        throw cause
+      }
+      return c.json({ ok: true })
     }
   )
 }

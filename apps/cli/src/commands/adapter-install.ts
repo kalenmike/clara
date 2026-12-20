@@ -18,7 +18,8 @@ import { resolvePaths } from '../paths.ts'
 import { createRegistrySet } from '../registry/set.ts'
 import { detectRole } from '../state/role.ts'
 import { runRunnerStart } from './runner.ts'
-import { adapterInstallGuard } from './role-guard.ts'
+import { requireHubClient } from '../hub/api.ts'
+import { adapterInstallGuard, pairingGuard } from './role-guard.ts'
 import { assertRegistrySelection } from '../upgrades/registry.ts'
 import { dim, green } from '../ui/color.ts'
 import { formatBytes, muted, success, warn } from '../ui/index.ts'
@@ -201,16 +202,49 @@ export async function runAdapterRemove(args: readonly string[]): Promise<number>
   return 0
 }
 
-/** `clara pair adapter --harness <kind> [--transport local|relay] [--install]`. */
+/**
+ * `clara adapters pair <kind> [--harness <kind>] [--transport local|relay|docker]
+ * [--ws-url <url>] [--install] [--json]` or `--cancel <pairing-id>`.
+ */
 export async function runPairAdapter(args: readonly string[]): Promise<number> {
   const parsed = parseAdapterArgs(args)
-  const kind = requireKind(
-    parsed.options.get('--harness') ?? parsed.values[0],
-    'pair adapter --harness',
-    'clara'
-  )
-  const transport = parseTransport(parsed.options.get('--transport'))
+  const paths = resolvePaths()
+  const guard = pairingGuard(detectRole(paths), 'adapter')
+  if (guard) {
+    console.error(guard)
+    return 1
+  }
   const json = parsed.flags.has('--json')
+  const cancel = parsed.options.get('--cancel')
+  if (cancel !== undefined) {
+    if (parsed.values.length > 0) {
+      throw new Error('clara adapters pair --cancel does not accept a target')
+    }
+    if (
+      parsed.options.has('--harness') ||
+      parsed.options.has('--transport') ||
+      parsed.options.has('--ws-url') ||
+      parsed.flags.has('--install')
+    ) {
+      throw new Error(
+        '--cancel cannot be combined with --harness, --transport, --ws-url, or --install'
+      )
+    }
+    const { client } = requireHubClient()
+    const result = await client.harness.pairing.cancel({ id: cancel })
+    if (json) console.log(JSON.stringify(result, null, 2))
+    else console.log(`Cancelled adapter pairing ${cancel}.`)
+    return 0
+  }
+  if (parsed.values.length > 1) {
+    throw new Error('clara adapters pair accepts one <kind>')
+  }
+  const harness = parsed.options.get('--harness')
+  if (harness !== undefined && parsed.values[0] !== undefined && parsed.values[0] !== harness) {
+    throw new Error(`conflicting adapter kind: ${parsed.values[0]} (--harness ${harness})`)
+  }
+  const kind = requireKind(harness ?? parsed.values[0], 'pair')
+  const transport = parseTransport(parsed.options.get('--transport'))
   const spinner =
     json || !process.stdout.isTTY ? undefined : startSpinner(`Issuing a ${kind.kind} pairing code`)
   const pairing = await issueAdapterPairing(kind.kind, transport, {
@@ -232,7 +266,6 @@ export async function runPairAdapter(args: readonly string[]): Promise<number> {
   }
 
   if (!parsed.flags.has('--install')) return 0
-  const paths = resolvePaths()
   const installSpinner =
     json || !process.stdout.isTTY ? undefined : startSpinner(`Installing the ${kind.kind} adapter`)
   const record = await installAdapter(

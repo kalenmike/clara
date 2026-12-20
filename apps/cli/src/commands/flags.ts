@@ -6,6 +6,7 @@ export type Flags = {
 
 const WITH_VALUE = new Set([
   'username',
+  'token',
   'password',
   'base-url',
   'bin-dir',

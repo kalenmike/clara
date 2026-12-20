@@ -16,7 +16,7 @@ The home-side installation is the **hub**. Three names cover it:
 | Name        | Meaning                                                                                                                                                                                                                         |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Hub         | The Clara installation on the machine that runs the hub service: one hub-server process, one database, an optional panel service, and at most one relay room.                                                                   |
-| Hub service | The Node process that implements the hub (`apps/hub/server`, `clara start`, the `clara-server` container). It owns state and control and exposes a private loopback hub API host and legacy panel handlers.                     |
+| Hub service | The Node process that implements the hub (`apps/hub/server`, `clara start`, the `clara-server` container). It owns state and control and exposes a private loopback hub API host and remaining legacy panel handlers.           |
 | Hub panel   | The authenticated dashboard rendered by `@clara/panel`: served on loopback by its own optional panel service process on `127.0.0.1:8790`, and bundled at `/hub` in the web and desktop clients over the paired E2EE connection. |
 
 The Clara data model has four nested nouns. [glossary.md](../glossary.md) is the
@@ -264,17 +264,20 @@ ConnectionProvider
   head-then-error upstream keeps backing off instead of spinning.
 - The hub panel is its own optional service process with its own PID. Hub-server
   owns state and control and exposes a token-authenticated private loopback hub
-  API host (with unmigrated legacy panel handlers) on `127.0.0.1:8792`
+  API host (with remaining legacy panel handlers) on `127.0.0.1:8792`
   (`CLARA_PANEL_BACKEND_PORT`); the public panel process on `127.0.0.1:8790`
   (`CLARA_PANEL_PORT`) is a thin authenticated gateway that serves assets,
   requires a `clara_panel_login` cookie session for public `/v1/*` calls except
   the setup flow, translates it to the hub panel-auth session, forwards to the
   private host, and sets/clears the HttpOnly cookie. The hub API owns panel auth
   under `/v1/panel-auth/*`, the composite status and log reads under `/v1/status`
-  and `/v1/logs`, engine routing, and Store registry sources/catalog; the bundled
-  `/hub` calls those migrated APIs directly over E2EE with its stored login token
-  as `x-clara-panel-session`, and keeps the `/v1/hub-panel` tunnel for unmigrated
-  `/panel/api/v1/*` views. The panel provides first-run owner setup and harness
+  and `/v1/logs`, the focused live client snapshot under `/v1/clients`, paired
+  browser devices and browser pairing under `/v1/devices*`, adapter pairing
+  offers under `/v1/harness/pairings*`, engine routing, and Store registry
+  sources/catalog; the bundled `/hub` calls those migrated APIs directly over
+  E2EE with its stored login token as `x-clara-panel-session`, and keeps the
+  `/v1/hub-panel` tunnel for unmigrated `/panel/api/v1/*` views. The panel
+  provides first-run owner setup and harness
   configuration, reads allowlisted status and redacted logs (without panel auth,
   secrets, or file contents), and exposes guarded controls for the four external
   features, the Go offline control, monitoring, the client-sync gate and cadence,

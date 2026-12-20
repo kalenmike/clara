@@ -22,6 +22,7 @@ const FLAGS = new Set([
 ])
 const OPTIONS = new Set([
   '--pair',
+  '--cancel',
   '--transport',
   '--harness',
   '--version',

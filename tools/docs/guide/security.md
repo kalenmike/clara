@@ -81,9 +81,10 @@ devices use the relay.
 
 ## Device revocation
 
-The host can revoke one device or every device from the hub panel or the pairing
-command. A revoked device is rejected on its next handshake or action, and its
-live connection ends. Deleting the record permanently removes it; later connections
+The host can revoke one device or every device from the hub panel, with
+`clara devices revoke <id>` or `clara devices revoke --all` on the hub host. A
+revoked device is rejected on its next handshake or action, and its live
+connection ends and its push routes are cleared. Deleting the record permanently removes it; later connections
 are rejected as an unknown device. Forgetting or deleting a paired harness
 revokes its adapter credential and ends its live adapter connection in the same
 way.

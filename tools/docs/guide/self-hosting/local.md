@@ -55,7 +55,7 @@ Or set `CLARA_ADMIN_USERNAME` and `CLARA_ADMIN_PASSWORD` before starting the hub
 Then pair from **Clients → Pair Client** in the panel, or run:
 
 ```bash
-clara pair --no-relay
+clara clients pair --no-relay
 ```
 
 Open the link, or open `http://127.0.0.1:8080` and paste the code.

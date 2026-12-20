@@ -20,7 +20,7 @@ describe('PairingScreen', () => {
     const frame = lastFrame() ?? ''
 
     expect(frame).toContain('Pair this terminal')
-    expect(frame).toContain('clara pair hub')
+    expect(frame).toContain('clara clients pair')
     expect(frame).toContain('clara1_abc123')
     expect(frame).toContain('▌')
     expect(frame).toContain('Enter to pair')

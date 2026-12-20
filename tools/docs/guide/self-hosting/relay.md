@@ -219,12 +219,12 @@ Open **Clients → Pair Client** in the hub panel and scan the QR or open the
 link on the phone. You can also run:
 
 ```bash
-clara pair
+clara clients pair
 ```
 
 A relay code uses the public Web URL and the `wss://` endpoint. Choose **Local
-connection only** in the panel, or use `--no-relay`, to keep a direct `ws://`
-address that only works on the same machine or network.
+connection only** in the panel, or run `clara clients pair --no-relay`, to keep a
+direct `ws://` address that only works on the same machine or network.
 
 ## Failure behavior
 

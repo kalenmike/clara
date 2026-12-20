@@ -11,6 +11,7 @@ import type {
   PanelInstallTargets,
 } from '@clara/shared-types'
 import { isAdapterUpdateAvailable } from '@clara/shared-types'
+import { getPanelHubClient } from './hub-api.ts'
 import { deletePanel, getPanel, postPanel } from './panel-api.ts'
 
 /**
@@ -28,7 +29,7 @@ export async function fetchInstallInfo(
 export async function createAdapterOffer(
   input: AdapterInstallOfferInput
 ): Promise<AdapterInstallOffer> {
-  return postPanel<AdapterInstallOffer>('/panel/api/v1/install', input)
+  return getPanelHubClient().harness.pairing.create(input)
 }
 
 /** Discover the SSH hosts and Docker containers the hub machine can install into. */

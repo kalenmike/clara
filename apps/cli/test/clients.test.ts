@@ -1,15 +1,9 @@
 import { mkdtempSync, rmSync } from 'node:fs'
-import { createServer, type AddressInfo } from 'node:http'
+import { createServer, type AddressInfo, type ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  CLIENT_STATUS_TOKEN_HEADER,
-  clientStatusFile,
-  runtimeFile,
-  writeClientStatusHandoff,
-  writeRuntimeState,
-} from '@clara/runtime-state'
+import { runtimeFile, writeRuntimeState } from '@clara/runtime-state'
 import {
   CLIENT_STATUS_SCHEMA_VERSION,
   type ClientStatusConnection,
@@ -41,7 +35,9 @@ const touchedEnv = [
   'CLARA_DATA_DIR',
   'CLARA_CACHE_DIR',
   'CLARA_RUNTIME_FILE',
-  'CLARA_CLIENT_STATUS_FILE',
+  'CLARA_API_URL',
+  'CLARA_API_TOKEN',
+  'CLARA_API_TOKEN_FILE',
   'CLARA_ENGINE_URL',
   'CLARA_ORCHESTRATION_URL',
   'CLARA_ENGINE_TOKEN',
@@ -53,14 +49,17 @@ const touchedEnv = [
 function makeEnv(): NodeJS.ProcessEnv {
   const root = mkdtempSync(join(tmpdir(), 'clara-clients-'))
   roots.push(root)
-  return {
+  const env: NodeJS.ProcessEnv = {
     ...process.env,
     CLARA_CONFIG_DIR: join(root, 'config'),
     CLARA_DATA_DIR: join(root, 'data'),
     CLARA_CACHE_DIR: join(root, 'cache'),
     CLARA_RUNTIME_FILE: join(root, 'runtime.json'),
-    CLARA_CLIENT_STATUS_FILE: join(root, 'client-status.json'),
   }
+  delete env.CLARA_API_URL
+  delete env.CLARA_API_TOKEN
+  delete env.CLARA_API_TOKEN_FILE
+  return env
 }
 
 function useProcessEnv(env: NodeJS.ProcessEnv): void {
@@ -86,24 +85,14 @@ function writeLiveRuntime(env: NodeJS.ProcessEnv, state: 'running' | 'stopped' =
       mode: 'local',
       configDir: env.CLARA_CONFIG_DIR ?? '',
       dataDir: env.CLARA_DATA_DIR ?? '',
+      local: {
+        host: '127.0.0.1',
+        port: 8788,
+        url: 'http://127.0.0.1:8788/',
+        wsUrl: 'ws://127.0.0.1:8788/ws',
+      },
     },
     runtimeFile(env)
-  )
-}
-
-function writeBridgeHandoff(env: NodeJS.ProcessEnv, url: string, token = 'bridge-token'): void {
-  const port = Number(new URL(url).port)
-  writeClientStatusHandoff(
-    {
-      schema: 1,
-      pid: process.pid,
-      host: '127.0.0.1',
-      port,
-      url,
-      token,
-      startedAt: NOW_ISO,
-    },
-    clientStatusFile(env)
   )
 }
 
@@ -236,37 +225,78 @@ function reportFixture(
   }
 }
 
-async function startBridge(
-  payload: unknown,
-  options: { status?: number } = {}
+type RecordedRequest = {
+  method?: string
+  url?: string
+  authorization?: string
+  body?: string
+}
+
+async function startHubServer(
+  handler: (request: RecordedRequest, response: ServerResponse) => void
 ): Promise<{
   url: string
-  token: string
-  requests: Array<{
-    method?: string
-    url?: string
-    token?: string | string[]
-  }>
+  requests: RecordedRequest[]
   close: () => Promise<void>
 }> {
-  const requests: Array<{ method?: string; url?: string; token?: string | string[] }> = []
+  const requests: RecordedRequest[] = []
   const server = createServer((req, res) => {
-    requests.push({
-      method: req.method,
-      url: req.url,
-      token: req.headers[CLIENT_STATUS_TOKEN_HEADER],
+    const chunks: Buffer[] = []
+    req.on('data', (chunk: Buffer) => chunks.push(Buffer.from(chunk)))
+    req.on('end', () => {
+      const body = Buffer.concat(chunks).toString('utf8')
+      const recorded: RecordedRequest = {
+        method: req.method,
+        url: req.url,
+        ...(req.headers.authorization ? { authorization: req.headers.authorization } : {}),
+        ...(body ? { body } : {}),
+      }
+      requests.push(recorded)
+      handler(recorded, res)
     })
-    res.statusCode = options.status ?? 200
-    res.setHeader('content-type', 'application/json')
-    res.end(JSON.stringify(payload))
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const port = (server.address() as AddressInfo).port
   return {
     url: `http://127.0.0.1:${port}`,
-    token: 'bridge-token',
     requests,
-    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.closeAllConnections()
+        server.close(() => resolve())
+      }),
+  }
+}
+
+function startHubApi(
+  payload: unknown,
+  options: { status?: number } = {}
+): ReturnType<typeof startHubServer> {
+  return startHubServer((_request, response) => {
+    response.statusCode = options.status ?? 200
+    response.setHeader('content-type', 'application/json')
+    response.end(typeof payload === 'string' ? payload : JSON.stringify(payload))
+  })
+}
+
+function useHubApi(env: NodeJS.ProcessEnv, hub: { url: string }, token = 'hub-token'): void {
+  env.CLARA_API_URL = hub.url
+  env.CLARA_API_TOKEN = token
+}
+
+function devicePairingFixture(overrides: Record<string, unknown> = {}) {
+  return {
+    pairing: {
+      id: 'pairing-1',
+      code: 'clara-cla_pairing_code',
+      link: 'http://127.0.0.1:8790/pair#clara-cla_pairing_code',
+      wsUrl: 'ws://127.0.0.1:8788/ws',
+      room: 'local',
+      transport: 'local',
+      fingerprint: 'fp-pairing-1',
+      expiresAt: new Date(Date.now() + 180_000).toISOString(),
+      ...overrides,
+    },
   }
 }
 
@@ -352,7 +382,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('client status bridge helper', () => {
+describe('client status hub API helper', () => {
   it('reports hub_down when there is no live hub runtime', async () => {
     const env = makeEnv()
     const fetchImpl = vi.fn<typeof fetch>()
@@ -379,7 +409,7 @@ describe('client status bridge helper', () => {
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
-  it('reports unsupported when the hub is live without a live bridge handoff', async () => {
+  it('reports unreachable when the live hub runtime has no API token', async () => {
     const env = makeEnv()
     writeLiveRuntime(env)
     const fetchImpl = vi.fn<typeof fetch>()
@@ -388,23 +418,22 @@ describe('client status bridge helper', () => {
       schemaVersion: CLIENT_STATUS_SCHEMA_VERSION,
       generatedAt: NOW_ISO,
       available: false,
-      reason: 'unsupported',
+      reason: 'unreachable',
     })
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
-  it('fetches GET /v1/clients with the bridge token and converts the snapshot', async () => {
+  it('fetches GET /v1/clients with the hub bearer token and converts the snapshot', async () => {
     const env = makeEnv()
-    writeLiveRuntime(env)
-    const bridge = await startBridge(snapshotFixture())
+    const hub = await startHubApi(snapshotFixture())
     try {
-      writeBridgeHandoff(env, bridge.url, bridge.token)
+      useHubApi(env, hub)
       const report = await fetchClientStatusReport({ env, now: NOW_MS })
-      expect(bridge.requests).toHaveLength(1)
-      expect(bridge.requests[0]).toMatchObject({
+      expect(hub.requests).toHaveLength(1)
+      expect(hub.requests[0]).toMatchObject({
         method: 'GET',
         url: '/v1/clients',
-        token: bridge.token,
+        authorization: 'Bearer hub-token',
       })
       expect(report).toMatchObject({
         schemaVersion: CLIENT_STATUS_SCHEMA_VERSION,
@@ -423,19 +452,19 @@ describe('client status bridge helper', () => {
         expect(report.pairing).toHaveLength(1)
       }
     } finally {
-      await bridge.close()
+      await hub.close()
     }
   })
 
-  it('reports unreachable once for a failed bridge request without retrying', async () => {
+  it('reports unreachable once for a failed hub request without retrying', async () => {
     const env = makeEnv()
-    writeBridgeHandoff(env, 'http://127.0.0.1:1', 'bridge-token')
+    env.CLARA_API_URL = 'http://127.0.0.1:1'
+    env.CLARA_API_TOKEN = 'hub-token'
     const fetchImpl = vi.fn<typeof fetch>(async () => {
       throw new Error('connection refused')
     })
     const report = await fetchClientStatusReport({
       env,
-      hubReachable: true,
       fetchImpl,
       now: NOW_MS,
     })
@@ -450,7 +479,8 @@ describe('client status bridge helper', () => {
 
   it('reports unreachable for a non-OK response', async () => {
     const env = makeEnv()
-    writeBridgeHandoff(env, 'http://127.0.0.1:1', 'bridge-token')
+    env.CLARA_API_URL = 'http://127.0.0.1:1'
+    env.CLARA_API_TOKEN = 'hub-token'
     const fetchImpl = vi.fn<typeof fetch>(
       async () =>
         new Response('no', {
@@ -460,7 +490,6 @@ describe('client status bridge helper', () => {
     )
     const report = await fetchClientStatusReport({
       env,
-      hubReachable: true,
       fetchImpl,
       now: NOW_MS,
     })
@@ -468,7 +497,31 @@ describe('client status bridge helper', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
 
-  it('reports unreachable when the bridge times out', async () => {
+  it('reports unsupported when an older hub has no /v1/clients endpoint', async () => {
+    const env = makeEnv()
+    env.CLARA_API_URL = 'http://127.0.0.1:1'
+    env.CLARA_API_TOKEN = 'hub-token'
+    const fetchImpl = vi.fn<typeof fetch>(
+      async () =>
+        new Response(
+          JSON.stringify({ error: { code: 'not_found', message: 'Unknown API endpoint' } }),
+          {
+            status: 404,
+            headers: { 'content-type': 'application/json' },
+          }
+        )
+    )
+    const report = await fetchClientStatusReport({ env, fetchImpl, now: NOW_MS })
+    expect(report).toEqual({
+      schemaVersion: CLIENT_STATUS_SCHEMA_VERSION,
+      generatedAt: NOW_ISO,
+      available: false,
+      reason: 'unsupported',
+    })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports unreachable when the hub times out', async () => {
     const env = makeEnv()
     let requests = 0
     const server = createServer(() => {
@@ -477,11 +530,11 @@ describe('client status bridge helper', () => {
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     const port = (server.address() as AddressInfo).port
     try {
-      writeBridgeHandoff(env, `http://127.0.0.1:${port}`, 'bridge-token')
+      env.CLARA_API_URL = `http://127.0.0.1:${port}`
+      env.CLARA_API_TOKEN = 'hub-token'
       const started = Date.now()
       const report = await fetchClientStatusReport({
         env,
-        hubReachable: true,
         timeoutMs: 60,
         now: NOW_MS,
       })
@@ -536,7 +589,8 @@ describe('client status bridge helper', () => {
     ['empty generatedAt', { ...snapshotFixture(), generatedAt: '' }],
   ])('rejects malformed snapshots: %s', async (_label, payload) => {
     const env = makeEnv()
-    writeBridgeHandoff(env, 'http://127.0.0.1:1', 'bridge-token')
+    env.CLARA_API_URL = 'http://127.0.0.1:1'
+    env.CLARA_API_TOKEN = 'hub-token'
     const fetchImpl = vi.fn<typeof fetch>(
       async () =>
         new Response(JSON.stringify(payload), {
@@ -546,7 +600,6 @@ describe('client status bridge helper', () => {
     )
     const report = await fetchClientStatusReport({
       env,
-      hubReachable: true,
       fetchImpl,
       now: NOW_MS,
     })
@@ -921,10 +974,15 @@ describe('clients command and help', () => {
     expect(renderHelp()).toContain('clients')
     const help = renderHelp('clients')
     expect(help).toContain('clara clients status [--json]')
+    expect(help).toContain(
+      'clara clients pair [--no-relay] [--no-qr] [--cancel <pairing-id>] [--json]'
+    )
+    expect(help).toContain('--no-relay')
+    expect(help).toContain('--cancel <id>')
     expect(help).toContain('--json')
-    expect(help).toContain('machine-readable client status report')
     expect(renderHelp('clients', ['status'])).toBe(help)
     expect(renderClientsHelp(['status'])).toBe(help)
+    expect(renderClientsHelp(['pair'])).toBe(help)
     expect(renderClientsHelp(['nope'])).toContain('unknown clients command: nope')
   })
 
@@ -948,12 +1006,11 @@ describe('clients command and help', () => {
 
   it('emits the focused versioned ClientStatusReport JSON, not the full snapshot', async () => {
     const env = makeEnv()
+    const hub = await startHubApi(snapshotFixture())
+    useHubApi(env, hub)
     useProcessEnv(env)
-    writeLiveRuntime(env)
-    const bridge = await startBridge(snapshotFixture())
     const captured = capture()
     try {
-      writeBridgeHandoff(env, bridge.url, bridge.token)
       expect(await runClientsCommand(['status', '--json'])).toBe(0)
       const report = JSON.parse(captured.logs.join('\n')) as Record<string, unknown>
       expect(report).toMatchObject({
@@ -970,10 +1027,15 @@ describe('clients command and help', () => {
       expect(report).not.toHaveProperty('services')
       expect(report).not.toHaveProperty('summary')
       expect(report).not.toHaveProperty('engineRunners')
-      expect(bridge.requests).toHaveLength(1)
+      expect(hub.requests).toHaveLength(1)
+      expect(hub.requests[0]).toMatchObject({
+        method: 'GET',
+        url: '/v1/clients',
+        authorization: 'Bearer hub-token',
+      })
     } finally {
       captured.restore()
-      await bridge.close()
+      await hub.close()
     }
   })
 
@@ -981,6 +1043,11 @@ describe('clients command and help', () => {
     const env = makeEnv()
     useProcessEnv(env)
     const captured = capture()
+    const oldHub = await startHubApi(
+      { error: { code: 'not_found', message: 'Unknown API endpoint' } },
+      { status: 404 }
+    )
+    const brokenHub = await startHubApi({ malformed: true })
     try {
       expect(await runClientsCommand(['status', '--json'])).toBe(0)
       expect(JSON.parse(captured.logs.join('\n'))).toEqual({
@@ -995,24 +1062,31 @@ describe('clients command and help', () => {
       expect(await runClientsCommand(['status', '--json'])).toBe(0)
       expect(JSON.parse(captured.logs.join('\n'))).toMatchObject({
         available: false,
+        reason: 'unreachable',
+      })
+
+      captured.logs.length = 0
+      useHubApi(env, oldHub)
+      useProcessEnv(env)
+      expect(await runClientsCommand(['status', '--json'])).toBe(0)
+      expect(JSON.parse(captured.logs.join('\n'))).toMatchObject({
+        available: false,
         reason: 'unsupported',
       })
 
       captured.logs.length = 0
-      const bridge = await startBridge(snapshotFixture(), { status: 503 })
-      try {
-        writeBridgeHandoff(env, bridge.url, bridge.token)
-        expect(await runClientsCommand(['status', '--json'])).toBe(0)
-        const report = JSON.parse(captured.logs.join('\n')) as Record<string, unknown>
-        expect(report).toMatchObject({ available: false, reason: 'unreachable' })
-        expect(report).not.toHaveProperty('clients')
-        expect(report).not.toHaveProperty('pairedDevices')
-        expect(report).not.toHaveProperty('connectedDevices')
-      } finally {
-        await bridge.close()
-      }
+      useHubApi(env, brokenHub)
+      useProcessEnv(env)
+      expect(await runClientsCommand(['status', '--json'])).toBe(0)
+      const report = JSON.parse(captured.logs.join('\n')) as Record<string, unknown>
+      expect(report).toMatchObject({ available: false, reason: 'unreachable' })
+      expect(report).not.toHaveProperty('clients')
+      expect(report).not.toHaveProperty('pairedDevices')
+      expect(report).not.toHaveProperty('connectedDevices')
     } finally {
       captured.restore()
+      await oldHub.close()
+      await brokenHub.close()
     }
   })
 
@@ -1020,6 +1094,11 @@ describe('clients command and help', () => {
     const env = makeEnv()
     useProcessEnv(env)
     const captured = capture()
+    const oldHub = await startHubApi(
+      { error: { code: 'not_found', message: 'Unknown API endpoint' } },
+      { status: 404 }
+    )
+    const brokenHub = await startHubApi({ malformed: true })
     try {
       expect(await runClientsCommand(['status'])).toBe(0)
       expect(captured.logs.join('\n')).toContain('hub_down')
@@ -1027,26 +1106,28 @@ describe('clients command and help', () => {
       captured.logs.length = 0
       writeLiveRuntime(env)
       expect(await runClientsCommand(['status'])).toBe(0)
+      expect(captured.logs.join('\n')).toContain('unreachable')
+
+      captured.logs.length = 0
+      useHubApi(env, oldHub)
+      useProcessEnv(env)
+      expect(await runClientsCommand(['status'])).toBe(0)
       expect(captured.logs.join('\n')).toContain('unsupported')
 
       captured.logs.length = 0
-      const bridge = await startBridge({ malformed: true })
-      try {
-        writeBridgeHandoff(env, bridge.url, bridge.token)
-        expect(await runClientsCommand(['status'])).toBe(0)
-        expect(captured.logs.join('\n')).toContain('unreachable')
-      } finally {
-        await bridge.close()
-      }
+      useHubApi(env, brokenHub)
+      useProcessEnv(env)
+      expect(await runClientsCommand(['status'])).toBe(0)
+      expect(captured.logs.join('\n')).toContain('unreachable')
     } finally {
       captured.restore()
+      await oldHub.close()
+      await brokenHub.close()
     }
   })
 
-  it('prints the detailed human report from the live bridge', async () => {
+  it('prints the detailed human report from the live hub API', async () => {
     const env = makeEnv()
-    useProcessEnv(env)
-    writeLiveRuntime(env)
     const live = snapshotFixture({
       clients: [
         connection({
@@ -1056,10 +1137,11 @@ describe('clients command and help', () => {
       ],
       pairing: [pairing()],
     })
-    const bridge = await startBridge(live)
+    const hub = await startHubApi(live)
+    useHubApi(env, hub)
+    useProcessEnv(env)
     const captured = capture()
     try {
-      writeBridgeHandoff(env, bridge.url, bridge.token)
       expect(await runClientsCommand(['status'])).toBe(0)
       const output = captured.logs.join('\n')
       expect(output).toContain('2/3 connected')
@@ -1072,7 +1154,7 @@ describe('clients command and help', () => {
       expect(output).toMatch(/\d+m \d+s/)
     } finally {
       captured.restore()
-      await bridge.close()
+      await hub.close()
     }
   })
 
@@ -1103,5 +1185,122 @@ describe('clients command and help', () => {
     })
     const output = renderClientsReport(report, { now: NOW_MS })
     expect(output).toContain('Transport: local 1, relay 1, forward 1')
+  })
+})
+
+describe('clients pair command', () => {
+  it('creates a local-only browser pairing code and prints the pairing details', async () => {
+    const env = makeEnv()
+    const hub = await startHubServer((_request, response) => {
+      response.setHeader('content-type', 'application/json')
+      response.end(JSON.stringify(devicePairingFixture()))
+    })
+    useHubApi(env, hub)
+    useProcessEnv(env)
+    const captured = capture()
+    try {
+      expect(await runClientsCommand(['pair', '--no-relay', '--no-qr'])).toBe(0)
+      const output = captured.logs.join('\n')
+      expect(output).toContain('Clara pairing')
+      expect(output).toContain(`Open:        ${devicePairingFixture().pairing.link}`)
+      expect(output).toContain('Code:        clara-cla_pairing_code')
+      expect(output).toContain('Room:        local')
+      expect(output).toContain('Fingerprint: fp-pairing-1')
+      expect(output).toContain('Expires:     in 3 minute(s), one device')
+      expect(output).toContain('bypassed by --no-relay')
+      expect(hub.requests[0]).toMatchObject({
+        method: 'POST',
+        url: '/v1/devices/pairings',
+        authorization: 'Bearer hub-token',
+      })
+      expect(JSON.parse(hub.requests[0]!.body!)).toEqual({ localOnly: true })
+    } finally {
+      captured.restore()
+      await hub.close()
+    }
+  })
+
+  it('prints the pairing QR unless it does not fit the terminal', async () => {
+    const env = makeEnv()
+    const hub = await startHubApi(devicePairingFixture())
+    useHubApi(env, hub)
+    useProcessEnv(env)
+    const previousColumns = process.env.COLUMNS
+    process.env.COLUMNS = '10'
+    const captured = capture()
+    try {
+      expect(await runClientsCommand(['pair'])).toBe(0)
+      expect(captured.logs.join('\n')).toContain('QR:          skipped')
+    } finally {
+      if (previousColumns === undefined) delete process.env.COLUMNS
+      else process.env.COLUMNS = previousColumns
+      captured.restore()
+      await hub.close()
+    }
+  })
+
+  it('prints the relay pairing JSON response with --json', async () => {
+    const env = makeEnv()
+    const fixture = devicePairingFixture({ transport: 'relay', room: 'room-1' })
+    const hub = await startHubApi(fixture)
+    useHubApi(env, hub)
+    useProcessEnv(env)
+    const captured = capture()
+    try {
+      expect(await runClientsCommand(['pair', '--json'])).toBe(0)
+      expect(JSON.parse(captured.logs.join('\n'))).toEqual(fixture)
+      expect(JSON.parse(hub.requests[0]!.body!)).toEqual({ localOnly: false })
+    } finally {
+      captured.restore()
+      await hub.close()
+    }
+  })
+
+  it('cancels a pairing code in human and JSON modes', async () => {
+    const env = makeEnv()
+    const hub = await startHubApi({ ok: true })
+    useHubApi(env, hub)
+    useProcessEnv(env)
+    const captured = capture()
+    try {
+      expect(await runClientsCommand(['pair', '--cancel', 'pairing-1'])).toBe(0)
+      expect(captured.logs.join('\n')).toContain('Cancelled pairing pairing-1.')
+      expect(hub.requests[0]).toMatchObject({
+        method: 'DELETE',
+        url: '/v1/devices/pairings/pairing-1',
+        authorization: 'Bearer hub-token',
+      })
+
+      captured.logs.length = 0
+      expect(await runClientsCommand(['pair', '--cancel=pairing-1', '--json'])).toBe(0)
+      expect(JSON.parse(captured.logs.join('\n'))).toEqual({ ok: true })
+    } finally {
+      captured.restore()
+      await hub.close()
+    }
+  })
+
+  it('rejects unknown options, targets, missing cancel ids, and incompatible flags', async () => {
+    await expect(runClientsCommand(['pair', '--wat'])).rejects.toThrow('unknown option: --wat')
+    await expect(runClientsCommand(['pair', 'hub'])).rejects.toThrow(
+      'clients pair does not accept targets: hub'
+    )
+    await expect(runClientsCommand(['pair', '--cancel'])).rejects.toThrow(
+      '--cancel needs a pairing id'
+    )
+    await expect(runClientsCommand(['pair', '--cancel=--json'])).rejects.toThrow(
+      '--cancel needs a pairing id'
+    )
+    await expect(runClientsCommand(['pair', '--cancel', 'p1', '--no-qr'])).rejects.toThrow(
+      '--cancel cannot be combined with --no-relay or --no-qr'
+    )
+  })
+
+  it('requires a running hub', async () => {
+    const env = makeEnv()
+    useProcessEnv(env)
+    await expect(runClientsCommand(['pair', '--no-qr'])).rejects.toThrow(
+      'The hub is not running. Start it with `clara start hub`, then try again.'
+    )
   })
 })

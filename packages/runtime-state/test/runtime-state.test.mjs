@@ -4,27 +4,21 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   acquireRuntimeLock,
-  clearClientStatusHandoff,
   clearDeadRuntimeState,
   clearPanelBackendHandoff,
   clearPanelRegistration,
-  clientStatusFile,
-  clientStatusPath,
   isRuntimeLive,
-  liveClientStatusHandoff,
   livePanelBackendHandoff,
   livePanelRegistration,
   panelBackendFile,
   panelBackendPath,
   panelRegistrationFile,
   panelRegistrationPath,
-  readClientStatusHandoff,
   readPanelBackendHandoff,
   readPanelRegistration,
   readRuntimeState,
   runtimeFile,
   stopRuntimeState,
-  writeClientStatusHandoff,
   writePanelBackendHandoff,
   writePanelRegistration,
   writeRuntimeState,
@@ -243,61 +237,5 @@ describe('runtime state', () => {
     const third = acquireRuntimeLock(file)
     expect(third.acquired).toBe(true)
     if (third.acquired) third.release()
-  })
-})
-
-describe('client status handoff', () => {
-  it('resolves under the data directory and honors its override', () => {
-    expect(clientStatusPath('/tmp/data')).toBe('/tmp/data/client-status.json')
-    expect(clientStatusFile({ CLARA_DATA_DIR: '/tmp/data' })).toBe('/tmp/data/client-status.json')
-    expect(clientStatusFile({ CLARA_CLIENT_STATUS_FILE: '/tmp/status.json' })).toBe(
-      '/tmp/status.json'
-    )
-  })
-
-  it('writes a private handoff, validates its token, and clears stale ownership', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'clara-client-status-'))
-    dirs.push(dir)
-    const file = join(dir, 'client-status.json')
-    writeClientStatusHandoff(
-      {
-        schema: 1,
-        pid: process.pid,
-        host: '127.0.0.1',
-        port: 54323,
-        url: 'http://127.0.0.1:54323/',
-        token: 'status-token',
-        startedAt: new Date().toISOString(),
-      },
-      file
-    )
-
-    expect(statSync(file).mode & 0o777).toBe(0o600)
-    expect(readClientStatusHandoff(file)).toMatchObject({
-      pid: process.pid,
-      port: 54323,
-      token: 'status-token',
-    })
-    expect(liveClientStatusHandoff(file)?.port).toBe(54323)
-
-    clearClientStatusHandoff(process.pid + 1, file)
-    expect(existsSync(file)).toBe(true)
-    clearClientStatusHandoff(process.pid, file)
-    expect(existsSync(file)).toBe(false)
-
-    writeClientStatusHandoff(
-      {
-        schema: 1,
-        pid: deadPid(),
-        host: '127.0.0.1',
-        port: 54323,
-        url: 'http://127.0.0.1:54323/',
-        token: 'stale-token',
-        startedAt: new Date().toISOString(),
-      },
-      file
-    )
-    expect(liveClientStatusHandoff(file)).toBeUndefined()
-    expect(existsSync(file)).toBe(false)
   })
 })

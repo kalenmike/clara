@@ -24,8 +24,9 @@ thread's owner, the Location that holds the directory, an explicit
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Meta        | `GET /v1/info`, `GET /v1/harness/info`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Panel auth  | `GET /v1/panel-auth/status`, `POST, DELETE /v1/panel-auth/login`, `POST /v1/panel-auth/setup`, `POST /v1/panel-auth/password`                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Hub         | `GET /v1/status`, `GET /v1/logs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Harness     | `GET /v1/harnesses`, `POST /v1/harness/pairings`, `GET /v1/harness/adapters/:kind`                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Hub         | `GET /v1/status`, `GET /v1/logs`, `GET /v1/clients`, `GET /v1/devices`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Devices     | `POST /v1/devices/pairings`, `DELETE /v1/devices/pairings/:id`, `PATCH /v1/devices/:id`, `DELETE /v1/devices/:id`, `POST /v1/devices/:id/purge`, `POST /v1/devices/revoke-all`                                                                                                                                                                                                                                                                                                                                                                          |
+| Harness     | `GET /v1/harnesses`, `POST /v1/harness/pairings`, `DELETE /v1/harness/pairings/:id`, `GET /v1/harness/adapters/:kind`                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Activity    | `GET /v1/activity/threads?space=`, `GET /v1/activity/running-tools?spaces=`, `GET /v1/activity/running?space=` (deprecated alias)                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Cases       | `POST /v1/cases`, `GET /v1/cases?space=&status=&limit=`, `GET /v1/cases/:caseID`, `PATCH .../notes`, `POST .../plans/refresh`, `.../plans/request`, `.../close`, `.../reopen`, `.../retry`, `DELETE /v1/cases/:caseID`                                                                                                                                                                                                                                                                                                                                  |
 | Spaces      | `GET /v1/spaces`, `GET /v1/spaces/:spaceID`, `POST /v1/spaces`, `PATCH/DELETE /v1/spaces/:spaceID`, `POST .../archive`, `.../unarchive`, `.../sync`, `GET .../projects/available`, `GET /v1/harnesses`, `GET /v1/locations`                                                                                                                                                                                                                                                                                                                             |
@@ -63,42 +64,80 @@ error details. `GET /v1/logs` returns `{ generatedAt, events }`, the hub
 activity log with secrets redacted. Harness events stay on the `/v1/events`
 SSE stream.
 
+### Clients, devices, and browser pairing
+
+`GET /v1/clients` returns the focused live client snapshot: `schemaVersion: 2`,
+`generatedAt`, `activePairedDevices`, `connectedPairedDevices`, traffic
+availability, live clients, pairing attempts, and paired devices including
+revoked records. It is the canonical read for `clara clients status` and replaces
+the private loopback client-status bridge and handoff file; it is device- and
+loopback-authenticated like every other `/v1` call.
+
+`GET /v1/devices` returns `{ generatedAt, devices }`: paired browser devices with
+aliases, fingerprints, live session counts, and revoked records.
+
+Browser pairing and device management are hub API mutations:
+
+- `POST /v1/devices/pairings` creates a one-time browser pairing code, link, and
+  fingerprint. The body is optional, `{ "localOnly"?: boolean }`; `localOnly`
+  forces the hub's local endpoint.
+- `DELETE /v1/devices/pairings/:id` cancels an unused browser pairing code.
+- `PATCH /v1/devices/:id` sets or clears an alias with
+  `{ "alias": string | null }`, trimmed and capped at 64 characters.
+- `DELETE /v1/devices/:id` revokes a device, disconnects its live sessions, and
+  clears its push routes.
+- `POST /v1/devices/:id/purge` deletes a revoked device record.
+- `POST /v1/devices/revoke-all` revokes every device immediately and clears push
+  routes.
+
+Pairing codes are returned only by the authenticated creation request, never in
+a snapshot. All `/v1` routes use the existing device or loopback authentication
+and the setup gate, and pairing and device mutations require a running hub with
+no direct SQLite fallback.
+
 ### Adapter pairing
 
-`POST /v1/harness/pairings` issues a one-time adapter code plus the registry
-manifest, the one-line install command, and a `clara://adapter?code=…&kind=…`
-desktop link. The body is
-`{ "kind": "opencode|claude|pi", "method": "local" | "ssh" | "docker",
-"transport": "local" | "relay" | "docker", "wsUrl": "ws://…", "opencodeUrl":
-"http://…", "harnessPath": "/path/to/harness" }`. Every field except `kind` is
-optional. `method` describes where
-the installer runs, `transport` overrides the relay/local/Docker choice derived
-from it, and `wsUrl` sets a direct address for local or Docker transport.
-`harnessPath` optionally overrides the binary path for Claude Code
-(`--claude-path`) or Pi (`--pi-path`), and is ignored by other adapters. The hub
-resolves the manifest from the verified registry and never accepts a manifest or
-command from the panel. A browser-only or BYO user copies the command; both
-panels also use the panel install routes for hub targets: `GET
-/panel/api/v1/install/targets` returns hub SSH and Docker targets, `POST
-/panel/api/v1/install` creates the copy-path offer, `POST
-/panel/api/v1/install/jobs` starts a server-side install job, `GET
-.../jobs/:id` polls status and logs, and `DELETE .../:id` cancels. `local` runs
-on the hub machine, `docker` against Docker on the hub machine, and `ssh` from
-the hub machine with the hub user's SSH config and agent; jobs time out and are
+`POST /v1/harness/pairings` creates a one-time adapter pairing and returns the
+full offer. The body accepts `kind` (`opencode|claude|pi`), optional `method`
+(`local|ssh|docker`), `transport` (`local|relay|docker|forward`), `wsUrl`,
+`opencodeUrl`, `harnessPath`, `registryId`, and `forward` with the SSH target
+fields (`alias`, `hostname`, `user`, `port`, `remotePort`). `method` describes
+where the installer runs, `transport` overrides the relay/local/Docker choice
+derived from it, and `wsUrl` sets a direct address for local or Docker
+transport. `harnessPath` optionally overrides the binary path for Claude Code
+(`--claude-path`) or Pi (`--pi-path`) and is ignored by other adapters. The
+response has `pairing` (including `transport`, optional `installMethod`, `code`,
+`wsUrl`, `room`, `fingerprint`, `expiry`, and `createdAt`), optional `manifest`,
+`command`, `deepLink` (`clara://adapter?code=…&kind=…`), and resolved registry
+metadata. `DELETE /v1/harness/pairings/:id` cancels an unused adapter pairing
+code. The hub resolves the manifest from the verified registry and never accepts
+a manifest or command from the panel. A browser-only or BYO user copies the
+command.
+
+`GET /v1/harness/adapters/:kind` returns the registry manifest for one adapter.
+The desktop client uses it when a `clara://` link carries a code but no manifest;
+pass `?registryId=<id>` to choose one configured source, otherwise the winning
+candidate is used. Both routes are device-authenticated like every other `/v1`
+call. The hub reads the resolved registry package and never downloads the
+artifact.
+
+The panels and CLI issue adapter offers through `/v1/harness/pairings`. For hub
+targets the hub still starts server-side install jobs on the legacy panel routes
+until the next panel phase: `GET /panel/api/v1/install` (install info) and
+`GET /panel/api/v1/install/targets` return registry availability and hub SSH and
+Docker targets, `POST /panel/api/v1/install/jobs` starts a job, `GET
+.../jobs/:id` polls status and logs, and `DELETE .../:id` cancels. The old
+`POST /panel/api/v1/install` adapter-offer handler was removed; `local` runs on
+the hub machine, `docker` against Docker on the hub machine, and `ssh` from the
+hub machine with the hub user's SSH config and agent; jobs time out and are
 cancelled on hub shutdown. SSH forwards and remote commands use
 `StrictHostKeyChecking=accept-new` and batch auth, and Forward pairings derive
 `ws://127.0.0.1:<remotePort>/ws` (default remote port 8788). Dev/local registry
 sources over HTTP on loopback or a private/local network are supported.
 
-`GET /v1/harness/adapters/:kind` returns the registry manifest for one adapter.
-The desktop client uses it when a `clara://` link carries a code but no manifest.
-Both routes are device-authenticated like every other `/v1` call. The hub reads
-the resolved registry package and never downloads the artifact. Pass
-`?registryId=<id>` to choose one configured source; otherwise the winning
-candidate is used. Registry source management and the read-only package catalog
-are hub routes under `/v1/registry-sources` and `/v1/registry/catalog`; the
-panel's **Store** calls these routes directly. See
-[registry.md](../features/registry.md).
+Registry source management and the read-only package catalog are hub routes
+under `/v1/registry-sources` and `/v1/registry/catalog`; the panel's **Store**
+calls these routes directly. See [registry.md](../features/registry.md).
 
 ### Engine routing
 
@@ -445,12 +484,18 @@ token and sends it as `x-clara-panel-session` while the served panel keeps the
 remain only for unmigrated views.
 
 Migrated panel views include panel auth/login/setup/password/logout, Overview
-status and Logs events, engine routing reads/writes/catalog, and Store registry
-sources/catalog. The legacy compatibility routes `/panel/api/v1/routing*`,
+status and Logs events, the focused live client snapshot and browser pairing
+(create/cancel), device alias/revoke/purge, adapter-pairing offer create/cancel,
+engine routing reads/writes/catalog, and Store registry sources/catalog. The
+legacy compatibility routes `/panel/api/v1/routing*`,
 `/panel/api/v1/registries*`, `/panel/api/v1/store`, `/panel/api/v1/status`,
-`/panel/api/v1/login`, `/panel/api/v1/setup`, and
-`/panel/api/v1/account/password` were removed; control, access, and network
-panel routes still live under `/panel/api/v1/*` until later phases.
+`/panel/api/v1/login`, `/panel/api/v1/setup`,
+`/panel/api/v1/account/password`, `/panel/api/v1/devices*`,
+`/panel/api/v1/devices/pairings*`, `/panel/api/v1/harnesses/pairings*`, and
+`POST /panel/api/v1/install` were removed. Remaining Phase 4/5 panel routes stay
+under `/panel/api/v1/*` for now: harness test/update/forget/delete and
+offline-alerts, `GET` install info/targets and install jobs, SSH links, controls,
+config, relay, push, sync, monitoring, history, cases, and threads.
 
 ## OpenAPI and Swagger
 

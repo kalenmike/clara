@@ -39,6 +39,11 @@ link** buttons. It reports **Waiting to connect** until the device enrolls, then
 it leaves the new device in place. The guided-setup Client step shows the same
 pairing controls inline.
 
+From the hub host terminal you can also run `clara clients pair`. Add
+`--no-relay` for a local-only code, `--no-qr` to skip the QR, `--cancel <id>` to
+cancel an unused code, or `--json` for scripted output. Cancelling or creating a
+code requires a running hub.
+
 ## Open the hub panel from Clara
 
 Paired devices can open the same hub panel inside Clara Desktop. Choose **Hub**
@@ -67,7 +72,7 @@ A **relay** pairing goes through Cloudflare. Use it when the browser is on a
 phone or another network. A page loaded over HTTPS cannot open a `ws://` socket,
 so remote devices need a relay pairing. When a relay is configured, the host can
 choose **Relay** or **Local** in the Pair Client dialog, or run
-`clara pair --no-relay`, to force a local code.
+`clara clients pair --no-relay`, to force a local code.
 
 If a code does not connect, ask the host whether the hub is running and whether
 the code was local or relay. The error on the connect screen names the failing
@@ -94,7 +99,11 @@ pairing; ask for a fresh code.
   a fresh code if you still need access.
 
 The host can set a display alias for a device in the hub panel. The enrolled
-label stays visible underneath.
+label stays visible underneath. On the hub host, `clara devices list` shows
+paired browser devices, `clara devices alias <id> <name>` sets an alias (and
+`--clear` restores the enrolled label), `clara devices revoke <id>` revokes one
+device, `clara devices revoke --all` revokes every device, and
+`clara devices purge <id>` deletes a revoked record.
 
 ## What the hub can see
 

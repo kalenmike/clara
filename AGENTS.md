@@ -105,16 +105,24 @@ clara services status [--json] # Full service table
 clara services <engine|lab|panel|web> start|stop|restart|status|log # Scoped service lifecycle; scoped start enables and scoped stop disables at boot
 clara services engine routing show|set|clear # Manage engine adapter, provider, and model defaults
 clara services panel --open # Open the panel service (panel|lab|web support --open)
+clara clients status [--json] # Focused live client snapshot from GET /v1/clients
+clara clients pair [--no-relay] [--no-qr] [--cancel <pairing-id>] [--json] # Print or cancel a browser pairing code
 clara devices status [--json] # Full observed device table
+clara devices list [--json] # Paired browser devices
+clara devices alias <id> [<name> | --clear] [--json] # Set or clear a device alias
+clara devices revoke <id> [--json] # Revoke a paired browser device
+clara devices revoke --all [--json] # Revoke every paired browser device
+clara devices purge <id> [--json] # Delete a revoked device record
 clara setup         # Create the owner account, start, and optionally add a login service
 clara update        # Verify and install a signed release (--check, --rollback)
 clara adapters search|install|list|upgrade|verify|remove # Pull and manage harness adapters
 clara adapters start|stop|restart|status # Global adapter lifecycle
 clara adapters start|stop|status|log|verify <kind> # Kind-scoped adapter lifecycle
 clara adapters install <kind> --from <path> # Install a checkout adapter build
+clara adapters pair <kind> [--harness <kind>] [--transport local|relay|docker] [--ws-url <url>] [--install] [--json] # Print an adapter pairing code
+clara adapters pair --cancel <pairing-id> [--json] # Cancel an adapter pairing code
 clara registry add|list|remove|check|enable|disable|set-priority # Manage registry sources
 clara registry install [<registry>/]<provider>/<section>/<product>[@<version>] # Install from the registry
-clara pair hub      # Print a browser pairing code
 clara doctor|uninstall|version
 clara interfaces desktop install|status|uninstall # Install or manage the desktop app
 pnpm task checkout mcp install [--api] # Checkout-only MCP bridge
@@ -126,8 +134,6 @@ pnpm task checkout lab check [--target <ref>] # Validate a package target for CI
 pnpm docs           # Start the documentation site on :5176
 pnpm docs:check     # Check guide and internal doc indexes and links
 pnpm docs:typecheck # Typecheck the documentation site
-clara pair [hub] # Print a browser pairing code
-clara pair adapter --harness <name> # Print an adapter pairing code
 pnpm task checkout rebuild # Snapshot, rebuild, recover services, inspect, and verify health
 pnpm check:boundaries # Dependency graph and residual source boundary checks
 pnpm build:adapters # Build host adapter artifacts under dist/adapters for a local dev registry

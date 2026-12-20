@@ -964,6 +964,94 @@ it('creates a one-time browser pairing code and cancels it', async () => {
   }
 })
 
+it('serves access routes through the controller and revokes all stored devices immediately', async () => {
+  const removeByDevice = vi.fn()
+  const push = { setSubject: vi.fn(), removeByDevice } as unknown as PushService
+  const { controller, devices, close } = await createController(8788, { push })
+  const apiRequest = (path: string, init: RequestInit = {}) => {
+    const headers = new Headers(init.headers)
+    headers.set('authorization', 'Bearer test-token')
+    return controller.apiApp.fetch(new Request(`http://127.0.0.1${path}`, { ...init, headers }))
+  }
+  try {
+    const token = await devices.createPairingToken()
+    await devices.enrollDevice({
+      pairingTokenId: token.id,
+      deviceId: 'device-0000000000001',
+      key: generateKey(),
+      label: 'Desk',
+      transport: 'local',
+      deviceClass: 'desktop',
+    })
+    const secondToken = await devices.createPairingToken()
+    await devices.enrollDevice({
+      pairingTokenId: secondToken.id,
+      deviceId: 'device-0000000000002',
+      key: generateKey(),
+      label: 'Phone',
+      transport: 'relay',
+      deviceClass: 'mobile',
+    })
+
+    const listed = await apiRequest('/v1/devices')
+    expect(listed.status).toBe(200)
+    const devicesBody = (await listed.json()) as {
+      generatedAt: string
+      devices: Array<{ id: string; liveSessions: number; alias?: string }>
+    }
+    expect(devicesBody.generatedAt).toEqual(expect.any(String))
+    expect(devicesBody.devices).toMatchObject([
+      { id: 'device-0000000000001', label: 'Desk', transport: 'local', liveSessions: 0 },
+      { id: 'device-0000000000002', label: 'Phone', transport: 'relay', liveSessions: 0 },
+    ])
+
+    const clients = await apiRequest('/v1/clients')
+    expect(clients.status).toBe(200)
+    expect(await clients.json()).toMatchObject({
+      schemaVersion: 2,
+      activePairedDevices: 2,
+      connectedPairedDevices: 0,
+    })
+
+    const renamed = await apiRequest('/v1/devices/device-0000000000001', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ alias: '  Studio  ' }),
+    })
+    expect(renamed.status).toBe(200)
+    expect(await renamed.json()).toEqual({
+      id: 'device-0000000000001',
+      alias: 'Studio',
+    })
+
+    const revoked = await controller.revokeDevice('device-0000000000002')
+    expect(revoked?.id).toBe('device-0000000000002')
+    removeByDevice.mockClear()
+
+    const all = await apiRequest('/v1/devices/revoke-all', { method: 'POST' })
+    expect(all.status).toBe(200)
+    expect(await all.json()).toEqual({ revoked: 1 })
+    expect(controller.pairedDevices()).toBe(0)
+    expect(controller.devices()).toMatchObject([
+      { id: 'device-0000000000001', revokedAt: expect.any(Number) },
+      { id: 'device-0000000000002', revokedAt: expect.any(Number) },
+    ])
+    expect(removeByDevice).toHaveBeenCalledWith('device-0000000000001')
+    expect(removeByDevice).toHaveBeenCalledWith('device-0000000000002')
+
+    const after = await apiRequest('/v1/devices')
+    expect(after.status).toBe(200)
+    expect(await after.json()).toMatchObject({
+      devices: [
+        { id: 'device-0000000000001', revokedAt: expect.any(String) },
+        { id: 'device-0000000000002', revokedAt: expect.any(String) },
+      ],
+    })
+  } finally {
+    await close()
+  }
+})
+
 it('harness pairing follows the install transport and honours a URL override', async () => {
   const { controller, close } = await createController(8788, {
     relay: { url: 'wss://relay.example', room: 'room-1', agentToken: AGENT_TOKEN },

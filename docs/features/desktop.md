@@ -16,7 +16,7 @@ adapter install sidecar. Adapter installs run through hub-server.
 1. Run the one-line installer, download a desktop release installer, or build
    from the checkout. The installer adds the desktop app on GUI hosts.
 2. Launch Clara. The window opens on the same connect screen as the web client.
-3. Paste a browser pairing code from the hub panel (or from `clara pair`) and
+3. Paste a browser pairing code from the hub panel (or from `clara clients pair`) and
    connect.
 4. Use Clara as usual: browse Spaces and Projects, start and steer threads, answer
    approvals, and read usage. A message link opens in the system browser.

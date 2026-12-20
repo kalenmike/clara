@@ -4,7 +4,7 @@ import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import { MAX_DEVICE_ALIAS_LENGTH, type PanelDeviceInfo } from '@clara/shared-types'
 import { formatRelative, formatTimestamp, shortId } from '../lib/format.ts'
-import { deletePanel, patchPanel, postPanel } from '../lib/panel-api.ts'
+import { getPanelHubClient } from '../lib/hub-api.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { ConfirmDialog } from './confirm-dialog.tsx'
@@ -43,9 +43,7 @@ export function DevicesCard({
     setPending(device.id)
     setError(undefined)
     try {
-      await patchPanel(`/panel/api/v1/devices/${encodeURIComponent(device.id)}`, {
-        alias: draft.trim() || null,
-      })
+      await getPanelHubClient().devices.setAlias({ id: device.id, alias: draft.trim() || null })
       cancelEdit()
       onChanged()
     } catch (cause) {
@@ -59,7 +57,7 @@ export function DevicesCard({
     setPending(device.id)
     setError(undefined)
     try {
-      await deletePanel(`/panel/api/v1/devices/${encodeURIComponent(device.id)}`)
+      await getPanelHubClient().devices.revoke({ id: device.id })
       onChanged()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
@@ -73,7 +71,7 @@ export function DevicesCard({
     setPending(device.id)
     setError(undefined)
     try {
-      await postPanel(`/panel/api/v1/devices/${encodeURIComponent(device.id)}/purge`, {})
+      await getPanelHubClient().devices.purge({ id: device.id })
       onChanged()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
@@ -93,7 +91,8 @@ export function DevicesCard({
         {devices.length === 0 ? (
           <EmptyState>
             No devices are paired. Use <strong>Pair a browser</strong> above to create a one-time
-            enrollment link, or run <code className="font-mono">clara pair hub</code> on the host.
+            enrollment link, or run <code className="font-mono">clara clients pair</code> on the
+            host.
           </EmptyState>
         ) : (
           <div className="-mx-1 overflow-x-auto">

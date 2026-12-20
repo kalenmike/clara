@@ -296,6 +296,35 @@ export class RuntimeController {
       canAccess: () => this.canProxy(),
       sessionCount: () => this.localAgent.sessionCount,
       createAdapterPairing: (input) => this.createAdapterPairing(input),
+      access: {
+        clientStatus: () => ({
+          localSessions: (now) => this.localAgent.getSnapshot(now),
+          relaySessions: (now) => this.relayAgent?.getSnapshot(now) ?? [],
+          devices: () => this.devices(),
+          trafficEnabled: () => this.trafficMeter.enabled,
+        }),
+        deviceStatus: () => ({
+          devices: () => this.devices(),
+          localSessions: (now) => this.localAgent.getSnapshot(now),
+          relaySessions: (now) => this.relayAgent?.getSnapshot(now) ?? [],
+        }),
+        createDevicePairing: async (input) => {
+          const response = await this.createDevicePairing(input)
+          return { pairing: response.pairing }
+        },
+        cancelDevicePairing: (id) => this.cancelDevicePairing(id),
+        setDeviceAlias: (id, alias) => this.setDeviceAlias(id, alias),
+        revokeDevice: (id) => {
+          const device = this.revokeDevice(id)
+          return device ? { id: device.id } : undefined
+        },
+        purgeDevice: (id) => {
+          const device = this.purgeDevice(id)
+          return device ? { id: device.id } : undefined
+        },
+        revokeAllDevices: () => this.revokeAllDevices(),
+        cancelAdapterPairing: (id) => this.cancelHarnessPairing(id),
+      },
       adapterManifest: (kind, registryId) => this.adapterManifest(kind, registryId),
       routing: () => this.routing,
       registry: () => options.registry,
@@ -644,6 +673,20 @@ export class RuntimeController {
     this.dropPushRoutes(id)
     this.options.log(`device revoked (${id})`)
     return device
+  }
+
+  /**
+   * Revoke every active device, end its live sessions, and clear stored push
+   * routes without requiring a hub restart.
+   */
+  revokeAllDevices(): { revoked: number } {
+    const stored = this.options.devices.listDevices()
+    const active = stored.filter((device) => device.revokedAt === undefined)
+    const revoked = this.options.devices.revokeAllDevices()
+    for (const device of active) this.access.revoke('client', device.id)
+    for (const device of stored) this.dropPushRoutes(device.id)
+    this.options.log(`revoked ${revoked} device(s)`)
+    return { revoked }
   }
 
   /** Delete a revoked device record and any push routes still tied to it. */

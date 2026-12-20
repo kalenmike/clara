@@ -15,6 +15,7 @@ import {
 import { PanelAuth, PanelAuthError } from '../../panel/auth.ts'
 import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
 import { errorResponse, jsonResponse, responses } from '../schemas.ts'
+import { invalidBodyMessage } from '../validation.ts'
 
 const AUTH_TAG = 'panel-auth'
 const API_SOURCE = 'api'
@@ -45,27 +46,6 @@ const logoutResponses = {
 }
 
 type AuthContext = Context<{ Variables: ApiVariables }>
-
-/** Keep validation failures in the API error shape the panel already reads. */
-function invalidBodyMessage(result: {
-  success: false
-  error: readonly { message?: string; path?: readonly unknown[] }[]
-}): string {
-  const issue = result.error[0]
-  const field = issue?.path
-    ?.map((segment) => {
-      if (typeof segment === 'string' || typeof segment === 'number') return String(segment)
-      if (segment && typeof segment === 'object' && 'key' in segment) {
-        return String((segment as { key: unknown }).key)
-      }
-      return undefined
-    })
-    .filter((segment): segment is string => Boolean(segment))
-    .join('.')
-  return field
-    ? `Invalid or unknown field: ${field}`
-    : (issue?.message ?? 'The request body is invalid')
-}
 
 function requireAuth(deps: ApiDependencies): PanelAuth {
   const auth = deps.panelAuth?.()

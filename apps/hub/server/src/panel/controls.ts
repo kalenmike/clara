@@ -6,18 +6,14 @@ import {
 } from '@clara/api-contract'
 import type { ZodType } from 'zod'
 import type {
-  AdapterInstallOffer,
-  AdapterInstallOfferInput,
   PanelCasesCatalog,
   PanelCasesControl,
   PanelCasesUpdate,
   PanelConfigInfo,
   PanelConfigUpdate,
   PanelControls,
-  PanelDevicePairingMutationResponse,
   PanelFeatureName,
   PanelHarnessMutationResponse,
-  PanelHarnessPairingMutationResponse,
   PanelHarnessTestResult,
   PanelHarnessUpdateResult,
   PanelHistoryClearResponse,
@@ -56,22 +52,12 @@ export type PanelControlService = {
   updateRelay: (update: PanelRelayUpdate) => Promise<PanelRelayMutationResponse>
   clearRelay: () => Promise<PanelRelayMutationResponse>
   regenerateRelayRoom: () => Promise<PanelRelayMutationResponse>
-  createDevicePairing: (value: unknown) => Promise<PanelDevicePairingMutationResponse>
-  cancelDevicePairing: (id: string) => void
-  createHarnessPairing: (value: unknown) => Promise<PanelHarnessPairingMutationResponse>
-  createAdapterPairing: (input: AdapterInstallOfferInput) => Promise<AdapterInstallOffer>
   cancelHarnessPairing: (id: string) => Promise<void>
   testHarness: (id: string) => Promise<PanelHarnessTestResult>
   updateHarness: (id: string) => Promise<PanelHarnessUpdateResult>
   setHarnessOfflineAlerts: (id: string, enabled: boolean) => Promise<PanelHarnessMutationResponse>
   deleteHarness: (id: string) => Promise<PanelHarnessMutationResponse>
   forgetHarness: (id: string) => Promise<PanelHarnessMutationResponse>
-  revokeDevice: (id: string) => { id: string } | undefined
-  setDeviceAlias: (
-    id: string,
-    alias: string | null
-  ) => { id: string; alias: string | null } | undefined
-  purgeDevice: (id: string) => { id: string } | undefined
   /** Hub-owned SSH reverse-forward host links, when this hub supports them. */
   sshLinks?: PanelSshLinkControl
 }

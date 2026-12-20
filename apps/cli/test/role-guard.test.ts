@@ -4,8 +4,9 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { saveAdapterRecord } from '../src/adapters/state.ts'
 import { runAdapterInstall } from '../src/commands/adapter-install.ts'
+import { runAdapters } from '../src/commands/adapters.ts'
+import { runClientsCommand } from '../src/commands/clients.ts'
 import { runServiceCommand } from '../src/commands/maintenance.ts'
-import { runPair } from '../src/commands/pair.ts'
 import {
   adapterInstallGuard,
   logsGuard,
@@ -54,8 +55,9 @@ describe('adapter-host guards', () => {
     expect(stackGuard('adapter', 'start')).toContain('clara setup')
     expect(stackGuard('hub', 'start')).toBeUndefined()
     expect(logsGuard('adapter')).toContain('clara adapters log')
-    expect(pairingGuard('adapter', 'hub')).toContain('clara pair hub')
-    expect(pairingGuard('adapter', 'adapter')).toContain('clara pair adapter')
+    expect(pairingGuard('adapter', 'hub')).toContain('clara clients pair')
+    expect(pairingGuard('adapter', 'adapter')).toContain('clara adapters pair <kind>')
+    expect(adapterInstallGuard('adapter', 'opencode')).toContain('clara adapters pair opencode')
     expect(adapterInstallGuard('adapter', 'opencode')).toContain('--pair <code>')
     expect(serviceInstallGuard('adapter')).toContain('no stack login service')
     expect(runnerStartGuard('adapter')).toContain('hub host')
@@ -73,12 +75,16 @@ describe('adapter-host guards', () => {
       await expect(runStop([])).resolves.toBe(1)
       await expect(runRestart([])).resolves.toBe(1)
       await expect(runLog([])).resolves.toBe(1)
-      await expect(runPair(['hub'])).resolves.toBe(1)
-      await expect(runPair(['adapter', '--harness', 'opencode'])).resolves.toBe(1)
+      await expect(runClientsCommand(['pair', '--no-qr'])).resolves.toBe(1)
+      await expect(runClientsCommand(['pair', '--cancel', 'pairing-1'])).resolves.toBe(1)
+      await expect(runAdapters(['pair', 'opencode'])).resolves.toBe(1)
+      await expect(runAdapters(['pair', '--cancel', 'pairing-1'])).resolves.toBe(1)
       await expect(runAdapterInstall(['opencode'])).resolves.toBe(1)
       expect(runServiceCommand(['install'])).toBe(1)
       await expect(runRunnerStart([])).resolves.toBe(1)
       expect(errors.join('\n')).toContain('hub host')
+      expect(errors.join('\n')).toContain('clara clients pair')
+      expect(errors.join('\n')).toContain('clara adapters pair <kind>')
     } finally {
       spy.mockRestore()
       logs.mockRestore()
