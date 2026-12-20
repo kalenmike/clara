@@ -68,7 +68,7 @@ describe('SystemEventRow', () => {
     expect(html).not.toContain('aria-label="Expand')
   })
 
-  it('renders a question answer as user input and folds its detail', () => {
+  it('renders a collapsed question answer as a compact row and folds its detail', () => {
     const html = renderToStaticMarkup(
       <SystemEventRow
         event={event({
@@ -83,8 +83,8 @@ describe('SystemEventRow', () => {
       />
     )
 
-    expect(html).toContain('You')
-    expect(html).toContain('Questions')
+    expect(html).not.toContain('>You<')
+    expect(html).not.toContain('>Questions<')
     expect(html).toContain('Answered 2 questions.')
     expect(html).toContain('bg-primary')
     expect(html).toContain('aria-label="Expand You message"')

@@ -143,6 +143,58 @@ describe('message row layout', () => {
 
     expect(html).toMatch(/<button[^>]*class="[^"]*\bw-full\b[^"]*"/)
   })
+
+  it('shows only the icon, timestamp, and summary in a collapsed user row', () => {
+    const html = renderToStaticMarkup(
+      <MessageItem
+        message={userMessage('first line\nsecond line')}
+        streaming={false}
+        verbosity={BASE}
+        collapsed
+        onToggle={() => {}}
+      />
+    )
+
+    expect(html).not.toContain('>You<')
+    expect(html).toContain('1970-01-01T00:00:00.001Z')
+    expect(html).toContain('first line')
+  })
+
+  it('hides the model and agent in a collapsed assistant row', () => {
+    const html = renderToStaticMarkup(
+      <MessageItem
+        message={assistantMessage()}
+        streaming={false}
+        verbosity={BASE}
+        collapsed
+        modelName={() => 'GPT-5'}
+        onToggle={() => {}}
+      />
+    )
+
+    expect(html).not.toContain('>GPT-5<')
+    expect(html).not.toContain('openai/gpt-5')
+    expect(html).not.toContain('Agent build')
+    expect(html).toContain('aria-label="Expand GPT-5 message"')
+    expect(html).toContain('1970-01-01T00:00:00.002Z')
+    expect(html).toContain('Visible reply')
+  })
+
+  it('keeps the model and agent in an expanded assistant row', () => {
+    const html = renderToStaticMarkup(
+      <MessageItem
+        message={assistantMessage()}
+        streaming={false}
+        verbosity={BASE}
+        modelName={() => 'GPT-5'}
+        onToggle={() => {}}
+      />
+    )
+
+    expect(html).toContain('GPT-5')
+    expect(html).toContain('build')
+    expect(html).toContain('Visible reply')
+  })
 })
 
 describe('system notices', () => {
