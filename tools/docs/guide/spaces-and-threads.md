@@ -261,8 +261,9 @@ several, select rows with Shift-click or Shift+Enter, then press Delete or
 Backspace. A confirmation lists the count. The dialog closes as soon as you
 confirm while Clara finishes deleting in the background, then reports the
 result. Partial failures keep the failed rows selected; deleting the open thread
-returns to the Space's start view once it succeeds, leaving the open Space
-unchanged.
+returns to the Space's start view once it succeeds if you are still viewing it.
+If you have moved to another thread by then, Clara leaves you where you are. The
+open Space stays unchanged.
 
 ## Move a thread to another location
 

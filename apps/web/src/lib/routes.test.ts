@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isSpaceHomePath, spaceHomeOrChatPath, spaceHomePath } from './routes'
+import { isSpaceHomePath, isThreadPathFor, spaceHomeOrChatPath, spaceHomePath } from './routes'
 
 describe('spaceHomePath', () => {
   it('encodes the project ID', () => {
@@ -29,5 +29,23 @@ describe('isSpaceHomePath', () => {
     expect(isSpaceHomePath('/')).toBe(false)
     expect(isSpaceHomePath('/s/s_123/t/thread-1')).toBe(false)
     expect(isSpaceHomePath('/settings/spaces/s_123')).toBe(false)
+  })
+})
+
+describe('isThreadPathFor', () => {
+  it('matches the encoded thread route with or without a trailing slash', () => {
+    expect(isThreadPathFor('/s/s%2Fa%20b/t/thread-1', 's/a b', 'thread-1')).toBe(true)
+    expect(isThreadPathFor('/s/project-1/t/thread-1/', 'project-1', 'thread-1')).toBe(true)
+  })
+
+  it('rejects another thread, another Space, and non-thread routes', () => {
+    expect(isThreadPathFor('/s/project-1/t/thread-2', 'project-1', 'thread-1')).toBe(false)
+    expect(isThreadPathFor('/s/project-2/t/thread-1', 'project-1', 'thread-1')).toBe(false)
+    expect(isThreadPathFor('/s/project-1', 'project-1', 'thread-1')).toBe(false)
+    expect(isThreadPathFor('/settings', 'project-1', 'thread-1')).toBe(false)
+  })
+
+  it('treats malformed encoding as not matching', () => {
+    expect(isThreadPathFor('/s/%E0%A4%A/t/thread-1', 's/a', 'thread-1')).toBe(false)
   })
 })

@@ -33,3 +33,29 @@ export function isSpaceHomePath(pathname: string): boolean {
 export function isThreadPath(pathname: string): boolean {
   return /^\/s\/[^/]+\/t\/[^/]+\/?$/.test(pathname)
 }
+
+/** Decoded Space and thread IDs when the pathname is a thread transcript route. */
+export function threadRouteAt(pathname: string): { spaceID: string; threadID: string } | null {
+  if (!isThreadPath(pathname)) return null
+  const match = /^\/s\/([^/]+)\/t\/([^/]+)\/?$/.exec(pathname)
+  if (!match) return null
+  const spaceID = decodePathSegment(match[1])
+  const threadID = decodePathSegment(match[2])
+  if (spaceID === undefined || threadID === undefined) return null
+  return { spaceID, threadID }
+}
+
+/** True when the pathname is the transcript route for this Space and thread. */
+export function isThreadPathFor(pathname: string, spaceID: string, threadID: string): boolean {
+  const route = threadRouteAt(pathname)
+  return route?.spaceID === spaceID && route.threadID === threadID
+}
+
+function decodePathSegment(segment: string | undefined): string | undefined {
+  if (!segment) return undefined
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return undefined
+  }
+}
