@@ -30,6 +30,11 @@ export type GitBehindInput = {
   baseName?: string | null
 }
 
+export type ResolveBaseCommitInput = {
+  directory: string
+  ref?: string | null
+}
+
 type ShellCommandInput = {
   directory: string
   command: string
@@ -57,6 +62,39 @@ export async function loadGitLog(
     throw new Error(message || `git log exited with status ${result.exit}`)
   }
   return parseGitLog(result.output).slice(0, COMMIT_COUNT)
+}
+
+/**
+ * Resolve a branch or symbolic ref to the merge-base commit hash. An incoming
+ * commit hash is returned as-is without a shell call; unsafe refs are rejected
+ * before they can reach a shell command.
+ */
+export async function resolveBaseCommit(
+  gateway: OpenCodeAccess,
+  input: ResolveBaseCommitInput,
+  signal: AbortSignal
+): Promise<string | null> {
+  const ref = input.ref
+  if (!ref) return null
+  if (BASE_REF_PATTERN.test(ref)) return ref
+  if (!isSafeBranchName(ref)) return null
+  try {
+    const result = await runShell(
+      gateway,
+      {
+        directory: input.directory,
+        command: gitMergeBaseCommand(ref),
+        label: 'git merge-base',
+      },
+      signal
+    )
+    if (result.exit !== 0) return null
+    const commit = result.output.trim()
+    return BASE_REF_PATTERN.test(commit) ? commit : null
+  } catch (cause) {
+    if (signal.aborted) throw cause
+    return null
+  }
 }
 
 /** Count commits unique to HEAD since the base, or null when unavailable. */
@@ -293,6 +331,11 @@ export function gitAheadCommand(ref: string): string {
 export function gitBehindCommand(baseName: string): string {
   if (!isSafeBranchName(baseName)) throw new Error('The base branch name is not safe')
   return `git rev-list --count HEAD..${baseName}`
+}
+
+export function gitMergeBaseCommand(ref: string): string {
+  if (!isSafeBranchName(ref)) throw new Error('The base reference is not safe')
+  return `git merge-base HEAD ${ref}`
 }
 
 function isSafeBranchName(value: string): boolean {

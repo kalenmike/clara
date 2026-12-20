@@ -1,4 +1,9 @@
-import type { ClaraThreadMode, ClaraVcsBranch, ClaraVcsSummaryOutput } from '@clara/api-contract'
+import type {
+  ClaraThreadMode,
+  ClaraVcsBase,
+  ClaraVcsBranch,
+  ClaraVcsSummaryOutput,
+} from '@clara/api-contract'
 import { Hono, type Context } from 'hono'
 import {
   AdapterError as RuntimeAdapterError,
@@ -35,7 +40,13 @@ import type {
   VcsDiffInput,
 } from '@opencode/client'
 import { AdapterError } from './errors.ts'
-import { loadAheadCount, loadBehindCount, loadGitLog, loadGitSummaryDetails } from './git.ts'
+import {
+  loadAheadCount,
+  loadBehindCount,
+  loadGitLog,
+  loadGitSummaryDetails,
+  resolveBaseCommit,
+} from './git.ts'
 import {
   agentForMode,
   modeOptionsFor,
@@ -205,9 +216,7 @@ export function createAdapterApp(context: AdapterContext): Hono {
     )
   )
   app.get('/harness/v1/vcs/base', async (c) =>
-    c.json(
-      await run(c, () => client.client.vcs.base(locationInput(c), { signal: c.req.raw.signal }))
-    )
+    c.json(await run(c, () => loadNormalizedVcsBase(client, locationInput(c), c.req.raw.signal)))
   )
   app.get('/harness/v1/vcs/status', async (c) =>
     c.json(
@@ -701,7 +710,13 @@ async function loadVcsSummary(
     optionalResult(() => client.client.vcs.status(input, { signal }), signal),
     loadGitSummaryDetails(client, { directory }, signal),
   ])
-  const base = baseResult?.data ?? null
+  const base = await normalizeVcsBase(
+    client,
+    directory,
+    baseResult?.data ?? null,
+    info.branch.default,
+    signal
+  )
   const changedFiles =
     statusResult && Array.isArray(statusResult.data) ? statusResult.data.length : null
   const dirty = changedFiles === null ? null : changedFiles > 0
@@ -743,6 +758,54 @@ async function optionalResult<T>(
     if (signal.aborted) throw cause
     return null
   }
+}
+
+/**
+ * Resolve OpenCode's base to a commit hash for Clara. OpenCode can report a
+ * symbolic ref, and can fail to pick a base at all; fall back to the default
+ * branch when the reported base is absent or cannot be resolved.
+ */
+async function normalizeVcsBase(
+  client: OpenCodeAccess,
+  directory: string,
+  candidate: ClaraVcsBase | null,
+  defaultBranch: string | undefined,
+  signal: AbortSignal
+): Promise<ClaraVcsBase | null> {
+  if (candidate) {
+    const ref = await resolveBaseCommit(client, { directory, ref: candidate.ref }, signal)
+    if (ref) return { name: candidate.name, ref, source: candidate.source }
+  }
+  if (!defaultBranch) return null
+  const ref = await resolveBaseCommit(client, { directory, ref: defaultBranch }, signal)
+  return ref ? { name: defaultBranch, ref, source: 'default' } : null
+}
+
+async function loadNormalizedVcsBase(
+  client: OpenCodeAccess,
+  input: LocationInput | undefined,
+  signal: AbortSignal
+): Promise<{ location: { directory: string }; data: ClaraVcsBase | null }> {
+  const requestedDirectory = input?.location?.directory
+  const baseResult = await optionalResult(() => client.client.vcs.base(input, { signal }), signal)
+  if (baseResult) {
+    const directory = requestedDirectory ?? baseResult.location.directory
+    const data = await normalizeVcsBase(client, directory, baseResult.data, undefined, signal)
+    if (data) return { location: baseResult.location, data }
+  }
+  const infoResult = await optionalResult(() => client.client.vcs.get(input, { signal }), signal)
+  const location = infoResult?.location ??
+    baseResult?.location ?? { directory: requestedDirectory ?? '' }
+  const directory =
+    requestedDirectory ?? baseResult?.location.directory ?? infoResult?.location.directory ?? ''
+  const data = await normalizeVcsBase(
+    client,
+    directory,
+    null,
+    infoResult?.data?.branch.default,
+    signal
+  )
+  return { location, data }
 }
 
 function eventStream(

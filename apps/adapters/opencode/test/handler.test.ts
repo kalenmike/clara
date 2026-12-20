@@ -10,7 +10,12 @@ import {
   type OpenCodeBackendChange,
   type OpenCodeBackendChangeListener,
 } from '../src/opencode.ts'
-import { createFakeFetch, emptyResponse, jsonResponse } from './fake-opencode.ts'
+import {
+  createFakeFetch,
+  emptyResponse,
+  jsonResponse,
+  type CapturedRequest,
+} from './fake-opencode.ts'
 
 const INFO = {
   protocol: 3,
@@ -1235,7 +1240,7 @@ describe('adapter handler', () => {
       data: {
         provider: 'git',
         branch: { current: 'main' },
-        base: { name: 'main', ref: 'main; rm -rf /', source: 'default' },
+        base: null,
         dirty: false,
         changedFiles: 0,
         ahead: null,
@@ -1248,9 +1253,191 @@ describe('adapter handler', () => {
       (request) => request.method === 'POST' && request.url.pathname === '/api/shell'
     )
     expect(shellCreates.some((request) => request.body?.includes('main; rm -rf /'))).toBe(false)
-    expect(
-      shellCreates.some((request) => request.body?.includes(`git rev-list --count HEAD..main`))
-    ).toBe(true)
+    expect(shellCreates.some((request) => request.body?.includes(`git rev-list --count`))).toBe(
+      false
+    )
+  })
+
+  it('resolves a symbolic OpenCode base ref to a commit before counting ahead and behind', async () => {
+    const location = { directory: '/repo' }
+    const commit = 'abcdef1234567890abcdef1234567890abcdef12'
+    const shellMock = createShellController(location)
+    const { fetch, requests } = createFakeFetch((request) => {
+      if (request.url.pathname === '/api/vcs' && request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: { provider: 'git', branch: { current: 'feat/vcs', default: 'main' } },
+        })
+      }
+      if (request.url.pathname === '/api/vcs/base' && request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: { name: 'main', ref: 'refs/remotes/origin/main', source: 'default' },
+        })
+      }
+      if (request.url.pathname === '/api/vcs/status' && request.method === 'GET') {
+        return jsonResponse({ location, data: [] })
+      }
+      const shellResponse = shellMock.respond(request, (command) => {
+        if (command === 'git merge-base HEAD refs/remotes/origin/main') {
+          return { output: `${commit}\n` }
+        }
+        if (command === `git rev-list --count ${commit}..HEAD`) return { output: '4\n' }
+        if (command === 'git rev-list --count HEAD..main') return { output: '2\n' }
+        if (command.includes('__CLARA_VCS_REF__')) return { output: '' }
+        return { output: '', exit: 1 }
+      })
+      if (shellResponse) return shellResponse
+      return jsonResponse({ message: 'unexpected request' }, 500)
+    })
+    const app = createApp(fetch)
+
+    const response = await app.request('/harness/v1/vcs/summary?directory=%2Frepo')
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      location,
+      data: {
+        provider: 'git',
+        branch: { current: 'feat/vcs', default: 'main' },
+        base: { name: 'main', ref: commit, source: 'default' },
+        dirty: false,
+        changedFiles: 0,
+        ahead: 4,
+        behind: 2,
+        worktreeName: null,
+        remote: null,
+      },
+    })
+    expect(shellMock.commands).toContain('git merge-base HEAD refs/remotes/origin/main')
+    expect(shellMock.commands).toContain(`git rev-list --count ${commit}..HEAD`)
+    expect(shellMock.commands).toContain('git rev-list --count HEAD..main')
+    const shellCommands = requests
+      .filter((request) => request.method === 'POST' && request.url.pathname === '/api/shell')
+      .map((request) => (JSON.parse(request.body ?? '{}') as { command?: string }).command ?? '')
+    expect(shellCommands).toContain('git merge-base HEAD refs/remotes/origin/main')
+    expect(shellCommands).not.toContain('git rev-list --count refs/remotes/origin/main..HEAD')
+  })
+
+  it('falls back to the default branch when OpenCode cannot supply a base', async () => {
+    const location = { directory: '/repo' }
+    const commit = '1234567890abcdef1234567890abcdef12345678'
+    const shellMock = createShellController(location)
+    const { fetch } = createFakeFetch((request) => {
+      if (request.url.pathname === '/api/vcs' && request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: { provider: 'git', branch: { current: 'feat/vcs', default: 'main' } },
+        })
+      }
+      if (request.url.pathname === '/api/vcs/base' && request.method === 'GET') {
+        return jsonResponse(
+          { error: { code: 'vcs_base_unavailable', message: 'Choose a review base' } },
+          503
+        )
+      }
+      if (request.url.pathname === '/api/vcs/status' && request.method === 'GET') {
+        return jsonResponse({ location, data: [] })
+      }
+      const shellResponse = shellMock.respond(request, (command) => {
+        if (command === 'git merge-base HEAD main') return { output: `${commit}\n` }
+        if (command === `git rev-list --count ${commit}..HEAD`) return { output: '5\n' }
+        if (command === 'git rev-list --count HEAD..main') return { output: '1\n' }
+        if (command.includes('__CLARA_VCS_REF__')) return { output: '' }
+        return { output: '', exit: 1 }
+      })
+      if (shellResponse) return shellResponse
+      return jsonResponse({ message: 'unexpected request' }, 500)
+    })
+    const app = createApp(fetch)
+
+    const response = await app.request('/harness/v1/vcs/summary?directory=%2Frepo')
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      location,
+      data: {
+        provider: 'git',
+        branch: { current: 'feat/vcs', default: 'main' },
+        base: { name: 'main', ref: commit, source: 'default' },
+        dirty: false,
+        changedFiles: 0,
+        ahead: 5,
+        behind: 1,
+        worktreeName: null,
+        remote: null,
+      },
+    })
+    expect(shellMock.commands).toContain('git merge-base HEAD main')
+    expect(shellMock.commands).toContain(`git rev-list --count ${commit}..HEAD`)
+    expect(shellMock.commands).toContain('git rev-list --count HEAD..main')
+  })
+
+  it('normalizes the VCS base route to a commit hash', async () => {
+    const location = { directory: '/repo' }
+    const commit = 'fedcba9876543210fedcba9876543210fedcba98'
+    const shellMock = createShellController(location)
+    const { fetch, requests } = createFakeFetch((request) => {
+      if (request.url.pathname === '/api/vcs/base' && request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: { name: 'main', ref: 'refs/heads/main', source: 'default' },
+        })
+      }
+      const shellResponse = shellMock.respond(request, (command) => {
+        if (command === 'git merge-base HEAD refs/heads/main') return { output: `${commit}\n` }
+        return { output: '', exit: 1 }
+      })
+      if (shellResponse) return shellResponse
+      return jsonResponse({ message: 'unexpected request' }, 500)
+    })
+    const app = createApp(fetch)
+
+    const response = await app.request('/harness/v1/vcs/base?directory=%2Frepo')
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      location,
+      data: { name: 'main', ref: commit, source: 'default' },
+    })
+    expect(shellMock.commands).toEqual(['git merge-base HEAD refs/heads/main'])
+    expect(requests.some((request) => request.url.pathname === '/api/vcs')).toBe(false)
+  })
+
+  it('falls back to the default branch on the VCS base route when OpenCode fails', async () => {
+    const location = { directory: '/repo' }
+    const commit = '00112233445566778899aabbccddeeff00112233'
+    const shellMock = createShellController(location)
+    const { fetch } = createFakeFetch((request) => {
+      if (request.url.pathname === '/api/vcs/base' && request.method === 'GET') {
+        return jsonResponse(
+          { error: { code: 'vcs_base_unavailable', message: 'Choose a review base' } },
+          503
+        )
+      }
+      if (request.url.pathname === '/api/vcs' && request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: { provider: 'git', branch: { current: 'feat/vcs', default: 'main' } },
+        })
+      }
+      const shellResponse = shellMock.respond(request, (command) => {
+        if (command === 'git merge-base HEAD main') return { output: `${commit}\n` }
+        return { output: '', exit: 1 }
+      })
+      if (shellResponse) return shellResponse
+      return jsonResponse({ message: 'unexpected request' }, 500)
+    })
+    const app = createApp(fetch)
+
+    const response = await app.request('/harness/v1/vcs/base?directory=%2Frepo')
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      location,
+      data: { name: 'main', ref: commit, source: 'default' },
+    })
+    expect(shellMock.commands).toEqual(['git merge-base HEAD main'])
   })
 })
 
@@ -1378,9 +1565,9 @@ function createSwitchableAccess(fetches: {
   }
 }
 
-function shell(input: { status: 'running' | 'exited'; exit?: number }) {
+function shell(input: { id?: string; status: 'running' | 'exited'; exit?: number }) {
   return {
-    id: 'sh1',
+    id: input.id ?? 'sh1',
     status: input.status,
     command: 'git log',
     cwd: '/repo',
@@ -1389,5 +1576,54 @@ function shell(input: { status: 'running' | 'exited'; exit?: number }) {
     metadata: {},
     time: { started: 1 },
     ...(input.exit === undefined ? {} : { exit: input.exit }),
+  }
+}
+
+function createShellController(location: { directory: string }) {
+  let count = 0
+  const jobs = new Map<string, { output: string; exit: number }>()
+  const commands: string[] = []
+  return {
+    commands,
+    respond(
+      request: CapturedRequest,
+      resolve: (command: string) => { output: string; exit?: number }
+    ): Response | undefined {
+      if (request.url.pathname === '/api/shell' && request.method === 'POST') {
+        const parsed = JSON.parse(request.body ?? '{}') as { command?: string }
+        const command = parsed.command ?? ''
+        commands.push(command)
+        const id = `sh${(count += 1)}`
+        const result = resolve(command)
+        jobs.set(id, { output: result.output, exit: result.exit ?? 0 })
+        return jsonResponse({
+          location,
+          data: shell({ id, status: 'exited', exit: result.exit ?? 0 }),
+        })
+      }
+      const shellPath = /^\/api\/shell\/([^/]+)(\/output)?$/.exec(request.url.pathname)
+      if (!shellPath) return undefined
+      const id = shellPath[1] ?? ''
+      const job = jobs.get(id)
+      if (shellPath[2]) {
+        return jsonResponse({
+          location,
+          data: {
+            output: job?.output ?? '',
+            cursor: 0,
+            size: (job?.output ?? '').length,
+            truncated: false,
+          },
+        })
+      }
+      if (request.method === 'DELETE') return emptyResponse()
+      if (request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: shell({ id, status: 'exited', exit: job?.exit ?? 0 }),
+        })
+      }
+      return jsonResponse({ message: 'unexpected request' }, 500)
+    },
   }
 }

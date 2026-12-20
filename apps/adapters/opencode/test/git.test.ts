@@ -3,6 +3,7 @@ import {
   gitAheadCommand,
   gitBehindCommand,
   gitLogCommand,
+  gitMergeBaseCommand,
   gitSummaryDetailsCommand,
   parseCommitCount,
   parseGitLog,
@@ -36,6 +37,17 @@ describe('openCode adapter git helpers', () => {
     expect(() => gitBehindCommand('main//other')).toThrow()
     expect(() => gitBehindCommand('-x')).toThrow()
     expect(() => gitBehindCommand('')).toThrow()
+
+    expect(gitMergeBaseCommand('main')).toBe('git merge-base HEAD main')
+    expect(gitMergeBaseCommand('refs/remotes/origin/main')).toBe(
+      'git merge-base HEAD refs/remotes/origin/main'
+    )
+    expect(() => gitMergeBaseCommand('main; rm -rf /')).toThrow()
+    expect(() => gitMergeBaseCommand('refs/remotes/origin/../main')).toThrow()
+    expect(() => gitMergeBaseCommand('refs/remotes/origin//main')).toThrow()
+    expect(() => gitMergeBaseCommand('-x')).toThrow()
+    expect(() => gitMergeBaseCommand('HEAD^')).toThrow()
+    expect(() => gitMergeBaseCommand('')).toThrow()
   })
 
   it('parses only numeric commit counts', () => {
