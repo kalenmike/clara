@@ -22,6 +22,7 @@ import {
   type ClaraHubCasesUpdate,
 } from '@clara/api-contract'
 import { readControlFailure } from '../../panel/controls.ts'
+import { controlBodyLimit } from '../body-limit.ts'
 import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
 import { jsonResponse, responses } from '../schemas.ts'
 import { invalidBodyHook } from '../validation.ts'
@@ -52,6 +53,7 @@ export function registerControlRoutes(
       responses: responses(jsonResponse(resolver(claraHubControlsResponseSchema), 'Hub controls')),
     }),
     validator('param', z.object({ feature: claraHubFeatureNameSchema }), invalidBodyHook),
+    controlBodyLimit,
     validator('json', claraHubFeatureUpdateSchema, invalidBodyHook),
     async (c) => {
       const { feature } = c.req.valid('param')
@@ -70,6 +72,7 @@ export function registerControlRoutes(
       summary: 'Turn every hub connection off or back on',
       responses: responses(jsonResponse(resolver(claraHubControlsResponseSchema), 'Hub controls')),
     }),
+    controlBodyLimit,
     validator('json', claraHubAgentStoppedUpdateSchema, invalidBodyHook),
     async (c) => {
       const { stopped } = c.req.valid('json')
@@ -85,6 +88,7 @@ export function registerControlRoutes(
       summary: 'Enable or disable traffic monitoring',
       responses: responses(jsonResponse(resolver(claraHubControlsResponseSchema), 'Hub controls')),
     }),
+    controlBodyLimit,
     validator('json', claraHubMonitoringUpdateSchema, invalidBodyHook),
     async (c) => {
       const { enabled } = c.req.valid('json')
@@ -100,6 +104,7 @@ export function registerControlRoutes(
       summary: 'Change client settings sync and its check cadence',
       responses: responses(jsonResponse(resolver(claraHubControlsResponseSchema), 'Hub controls')),
     }),
+    controlBodyLimit,
     validator('json', claraHubSyncUpdateSchema, invalidBodyHook),
     async (c) => {
       const update = c.req.valid('json')
@@ -130,6 +135,7 @@ export function registerControlRoutes(
         jsonResponse(resolver(claraHubConfigResponseSchema), 'Hub configuration')
       ),
     }),
+    controlBodyLimit,
     validator('json', claraHubConfigUpdateSchema, invalidBodyHook),
     async (c) => {
       const update = c.req.valid('json')
@@ -148,6 +154,7 @@ export function registerControlRoutes(
         jsonResponse(resolver(claraHubRelayMutationResponseSchema), 'Hub configuration')
       ),
     }),
+    controlBodyLimit,
     validator('json', claraHubRelayUpdateSchema, invalidBodyHook),
     async (c) => {
       const update = c.req.valid('json')
@@ -226,6 +233,7 @@ export function registerControlRoutes(
       summary: 'Change retained history capture, sealing, or retention',
       responses: responses(jsonResponse(resolver(claraHubControlsResponseSchema), 'Hub controls')),
     }),
+    controlBodyLimit,
     validator('json', claraHubHistoryUpdateSchema, invalidBodyHook),
     async (c) => {
       const update = c.req.valid('json')
@@ -252,6 +260,7 @@ export function registerControlRoutes(
       summary: 'Change hub-wide Case settings',
       responses: responses(jsonResponse(resolver(claraHubCasesResponseSchema), 'Case settings')),
     }),
+    controlBodyLimit,
     validator('json', claraHubCasesUpdateSchema, invalidBodyHook),
     async (c) => {
       const source = caseSettings(deps)

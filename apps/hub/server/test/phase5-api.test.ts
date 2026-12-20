@@ -317,6 +317,13 @@ describe('Phase 5 hub control API', () => {
       400,
       'invalid_body'
     )
+    await expectError(
+      await api.fetch(
+        jsonRequest('/v1/features/local', 'PUT', { enabled: true, padding: 'x'.repeat(9_000) })
+      ),
+      413,
+      'body_too_large'
+    )
     const stopped = await api.fetch(jsonRequest('/v1/features/local', 'PUT', { enabled: true }))
     await expectError(stopped, 409, 'agent_stopped')
   })

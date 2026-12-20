@@ -10,6 +10,7 @@ import {
   claraHubCloudflareZonesResponseSchema,
 } from '@clara/api-contract'
 import { ApiRequestError, type ApiVariables } from '../../api/context.ts'
+import { controlBodyLimit } from '../../api/body-limit.ts'
 import { jsonResponse, responses } from '../../api/schemas.ts'
 import { invalidBodyHook } from '../../api/validation.ts'
 import { CloudflareError } from './cloudflare-client.ts'
@@ -33,6 +34,7 @@ export function registerCloudflareRoutes(
         jsonResponse(resolver(claraHubCloudflareAccountsResponseSchema), 'Cloudflare accounts')
       ),
     }),
+    controlBodyLimit,
     validator('json', claraHubCloudflareAccountsRequestSchema, invalidBodyHook),
     async (c) => {
       const { token } = c.req.valid('json')
@@ -56,6 +58,7 @@ export function registerCloudflareRoutes(
         jsonResponse(resolver(claraHubCloudflareZonesResponseSchema), 'Cloudflare zones')
       ),
     }),
+    controlBodyLimit,
     validator('json', claraHubCloudflareZonesRequestSchema, invalidBodyHook),
     async (c) => {
       const input = c.req.valid('json')
@@ -82,6 +85,7 @@ export function registerCloudflareRoutes(
         )
       ),
     }),
+    controlBodyLimit,
     validator('json', claraHubCloudflareDeployRequestSchema, invalidBodyHook),
     async (c) => {
       const input = c.req.valid('json')
