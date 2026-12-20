@@ -76,6 +76,8 @@ export class DeviceRunnerManager {
   private running?: Promise<void>
   private lastConsumerHeartbeat = 0
   private lastWorkspaces: string | undefined
+  /** Observed other owner and child pid, so repeated reconciles log once. */
+  private otherOwnerSignature: string | undefined
 
   constructor(options: DeviceRunnerManagerOptions) {
     const baseEnv = options.env ?? process.env
@@ -92,6 +94,7 @@ export class DeviceRunnerManager {
   start(): void {
     if (this.timer) return
     this.stopping = false
+    this.otherOwnerSignature = undefined
     this.timer = setInterval(
       () => void this.reconcile().catch((error: unknown) => this.logReconcileError(error)),
       this.intervalMs
@@ -166,6 +169,7 @@ export class DeviceRunnerManager {
     const desired = mergeRunnerDesired(consumers, readDisabled(this.env))
 
     if (consumers.length === 0) {
+      this.otherOwnerSignature = undefined
       if (this.ownsLock()) {
         await this.stopChild()
         this.releaseLock()
@@ -176,13 +180,18 @@ export class DeviceRunnerManager {
     const lock = readDeviceLock(this.env)
     if (lock && lock.owner !== this.ownerId && isAlive(lock.pid)) {
       const managed = readManagedRunner(this.env)
-      this.log(
-        managed
-          ? `another consumer owns the device runner (child pid ${managed.pid})`
-          : 'another consumer owns the device runner'
-      )
+      const signature = `${lock.owner}:${managed?.pid ?? 'none'}`
+      if (this.otherOwnerSignature !== signature) {
+        this.otherOwnerSignature = signature
+        this.log(
+          managed
+            ? `another consumer owns the device runner (child pid ${managed.pid})`
+            : 'another consumer owns the device runner'
+        )
+      }
       return
     }
+    this.otherOwnerSignature = undefined
 
     if (!this.ownsLock()) {
       const claimed = claimDeviceLock(this.env, { owner: this.ownerId, adapter: 'device' })

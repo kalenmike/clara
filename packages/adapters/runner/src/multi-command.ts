@@ -212,7 +212,9 @@ async function startMultiRunner(
         )
       })
   }, options.pollMs ?? WORKSPACES_POLL_MS)
-  timer.unref?.()
+  // Keep the poll timer referenced: with zero workspaces the child has no other
+  // ref'd handles, and unref'ing this timer would let it exit immediately
+  // instead of waiting for workspaces to appear in the file.
   return installStop(runner.id, async () => {
     clearInterval(timer)
     await applying.catch(() => {})
