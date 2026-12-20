@@ -64,7 +64,34 @@ export function MessageRow({
   onToggle?: () => void
   children: React.ReactNode
 }) {
-  const header = (
+  const compact = collapsible && collapsed
+
+  const time = (
+    <time className="text-xs text-muted-foreground" dateTime={new Date(timestamp).toISOString()}>
+      {formatDateTime(timestamp)} ({formatRelativeTime(timestamp)})
+    </time>
+  )
+
+  const caret = collapsible ? (
+    <CaretRightIcon
+      aria-hidden="true"
+      className={cn(
+        'mt-1 size-4 shrink-0 text-muted-foreground transition-transform',
+        !collapsed && 'rotate-90'
+      )}
+    />
+  ) : null
+
+  const header = compact ? (
+    <div className="flex w-full items-start gap-3">
+      {avatar}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        {time}
+        {preview ? <p className="truncate text-xs text-muted-foreground">{preview}</p> : null}
+      </div>
+      {caret}
+    </div>
+  ) : (
     <>
       <div className="flex w-full items-start gap-3">
         {avatar}
@@ -76,22 +103,9 @@ export function MessageRow({
               <span className="pointer-events-auto relative z-10">{senderAction}</span>
             ) : null}
           </div>
-          <time
-            className="text-xs text-muted-foreground"
-            dateTime={new Date(timestamp).toISOString()}
-          >
-            {formatDateTime(timestamp)} ({formatRelativeTime(timestamp)})
-          </time>
+          {time}
         </div>
-        {collapsible ? (
-          <CaretRightIcon
-            aria-hidden="true"
-            className={cn(
-              'mt-1 size-4 shrink-0 text-muted-foreground transition-transform',
-              !collapsed && 'rotate-90'
-            )}
-          />
-        ) : null}
+        {caret}
       </div>
 
       {collapsed && preview ? (
@@ -104,7 +118,8 @@ export function MessageRow({
     // A button sizes to its content even when it is a flex container, so ask
     // for the row explicitly; otherwise the header and the collapsed hover tint
     // shrink-wrap short messages.
-    'flex w-full min-w-0 flex-col gap-1.5 rounded-lg py-3 pl-2 text-left',
+    'flex w-full min-w-0 flex-col rounded-lg pl-2 text-left',
+    compact ? 'gap-1 py-2' : 'gap-1.5 py-3',
     collapsible &&
       'pr-12 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:pr-9',
     collapsible && collapsed && 'hover:bg-accent/40',
