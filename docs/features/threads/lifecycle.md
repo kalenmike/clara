@@ -74,8 +74,8 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
    select, or sheet is open. Confirming closes it immediately, then writes once
    per thread, four at a time, in the background. Partial failure keeps failed
    rows selected and names them; success focuses a surviving row. Deleting the
-   open thread returns to its Space start view after success; thread actions
-   never change the open Space.
+   open thread returns to its Space start view only if it is still on screen after
+   success; otherwise stay put. Thread actions never change the open Space.
 10. The mobile drawer keeps and clears its own selection when closed. With no
     Clear control, a normal row click, Space or search change, or completed
     action clears the selection.
