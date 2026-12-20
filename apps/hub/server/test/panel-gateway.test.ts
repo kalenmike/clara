@@ -13,7 +13,6 @@ import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
 import type { HarnessManager } from '../src/harness/manager.ts'
 import { PanelAuth } from '../src/panel/auth.ts'
-import type { PanelDataSource } from '../src/panel/runtime.ts'
 import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/database.ts'
 import { PanelUserStore } from '../src/store/panel-users.ts'
 import { startPanelStack, type PanelStack } from './support/panel-stack.ts'
@@ -42,18 +41,6 @@ const hubStatus: ClaraHubStatus = {
 const hubLogs: ClaraHubLogs = {
   generatedAt: '2026-12-20T00:00:00.000Z',
   events: [],
-}
-
-function source(): PanelDataSource {
-  return {
-    snapshot: async () => ({ apiVersion: 21 }) as never,
-    threads: async () => ({
-      generatedAt: '2026-12-20T00:00:00.000Z',
-      threads: [],
-      harnesses: [],
-      truncated: false,
-    }),
-  }
 }
 
 type GatewayOptions = {
@@ -97,7 +84,6 @@ async function startGateway(options: GatewayOptions = {}) {
   const stack = await startPanelStack({
     dir,
     backend: {
-      source: source(),
       auth,
       api,
     },
@@ -420,20 +406,12 @@ describe('public panel BFF', () => {
     expect(JSON.parse(traversal.body)).toMatchObject({ error: { code: 'invalid_path' } })
   })
 
-  it('keeps the legacy panel API proxy for unmigrated views', async () => {
+  it('returns 404 for every retired panel API path', async () => {
     const { stack } = await startGateway()
-    const loggedIn = await login(stack)
-
-    const legacy = await fetch(`${stack.url}panel/api/v1/threads`, {
-      headers: { cookie: loggedIn.cookie },
-    })
-    expect(legacy.status).toBe(200)
-    expect(await legacy.json()).toMatchObject({ threads: [], harnesses: [] })
-
-    const removed = await fetch(`${stack.url}panel/api/v1/status`, {
-      headers: { cookie: loggedIn.cookie },
-    })
-    expect(removed.status).toBe(404)
+    for (const path of ['threads', 'status', 'features', 'relay/cloudflare/deploy']) {
+      const legacy = await fetch(`${stack.url}panel/api/v1/${path}`)
+      expect(legacy.status).toBe(404)
+    }
   })
 
   it('forwards a forged session header only from the cookie jar', async () => {

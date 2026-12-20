@@ -20,10 +20,14 @@ Cloudflare forwards encrypted frames; it cannot read them.
 
 ## Deploy the Worker
 
-### From the hub panel
+### From the hub panel or CLI
 
 If your Clara build includes the optional Cloudflare deployment feature, open
-**Network → Relay → Deploy relay to Cloudflare** in the hub panel.
+**Network → Relay → Deploy relay to Cloudflare** in the hub panel, or run the
+same flow from the hub host with `clara network relay cloudflare accounts`,
+`zones`, `deploy`, and `forget`. Pass the Cloudflare token with
+`--token-stdin`; it is never printed or accepted as a command-line argument.
+Check deployment state with `clara network relay cloudflare`.
 
 1. Create a Cloudflare API token from the link in the panel. It needs
    **Workers Scripts: Edit**, **Zone: Read**, and **Zone: Workers Routes: Edit**.
@@ -148,13 +152,17 @@ the local web client with `clara services web restart` after changing it.
 ## Configure the hub
 
 Open **Network → Relay** in the hub panel and save the relay URL with the
-same hub token you set on the Worker. The hub generates a random room
-automatically and connects without a restart. The token is encrypted on this
-machine and is never shown again. Changing the room or hub token later requires
-every device to pair again.
+same hub token you set on the Worker. From the hub host you can do the same with
+`clara network relay set --url wss://relay.example --token-stdin`, passing the
+hub token on standard input. The hub generates a random room automatically and
+connects without a restart. The token is encrypted on this machine and is never
+shown again. Changing the room or hub token later requires every device to pair
+again.
 
-The room is always generated. You can replace it with **Regenerate room**, but
-you cannot type a room name.
+The room is always generated. You can replace it with **Regenerate room** (or
+`clara network relay room regenerate --yes`), but you cannot type a room name.
+`clara network relay clear --yes` clears the saved panel relay values, and
+`clara network status` shows the current relay and connection state.
 
 A relay URL saved without the hub token does not block the hub. It starts
 local-only, the Relay card marks the missing token, and saving it connects the

@@ -5,7 +5,7 @@ import { Input } from '@clara/ui/components/input'
 import type { PanelRelayTransport } from '@clara/shared-types'
 import { RELAY_TARGET_LOCK_REASON, usePanelCapabilities } from '../lib/capabilities-context.ts'
 import { formatTimestamp, sourceLabel } from '../lib/format.ts'
-import { deletePanel, postPanel } from '../lib/panel-api.ts'
+import { getPanelHubClient } from '../lib/hub-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { ConfirmDialog } from './confirm-dialog.tsx'
 import { Notice, SourceTag } from './primitives.tsx'
@@ -74,7 +74,7 @@ export function RelayEditor({
       if (Object.keys(body).length === 0) {
         throw new Error('Nothing to save')
       }
-      await postPanel('/panel/api/v1/relay', body)
+      await getPanelHubClient().relay.update(body)
       setAgentToken('')
       setNotice('Relay saved. Devices may need to pair again if the room or hub token changed.')
       onChanged()
@@ -90,7 +90,7 @@ export function RelayEditor({
     setError(undefined)
     setNotice(undefined)
     try {
-      await deletePanel('/panel/api/v1/relay')
+      await getPanelHubClient().relay.clear()
       setNotice('Panel relay values cleared.')
       onChanged()
     } catch (cause) {
@@ -106,7 +106,7 @@ export function RelayEditor({
     setError(undefined)
     setNotice(undefined)
     try {
-      await postPanel('/panel/api/v1/relay/room', {})
+      await getPanelHubClient().relay.regenerateRoom()
       setNotice('Relay room regenerated. Pair every device again.')
       onChanged()
     } catch (cause) {

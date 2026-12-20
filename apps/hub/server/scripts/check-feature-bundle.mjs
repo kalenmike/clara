@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { featureEnabled } from '../../../../tools/build/feature-flags.mjs'
 
-const ROUTE_PREFIX = '/panel/api/v1/relay/cloudflare/'
+const ROUTE_PREFIX = '/v1/relay/cloudflare'
 const CLOUDFLARE_API = 'api.cloudflare.com'
 const here = dirname(fileURLToPath(import.meta.url))
 const dist = join(here, '..', 'dist')

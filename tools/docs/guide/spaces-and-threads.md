@@ -289,7 +289,8 @@ The switch reports how many agents are working in the Space's Outbox.
 ## Keep thread history on the hub
 
 In the hub panel, open **Plugins** and turn on **Retained thread
-history**. The hub then saves messages from your threads on the hub itself.
+history** (or run `clara history set on` on the hub host). The hub then saves
+messages from your threads on the hub itself.
 Normal threads still read from their harness adapter first; while the setting is
 on, the saved copy supplies **Retained records…**, context reads, and the
 fallback transcript when an adapter is offline or cannot answer.

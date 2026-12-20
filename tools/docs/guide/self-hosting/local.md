@@ -60,9 +60,10 @@ clara clients pair --no-relay
 
 Open the link, or open `http://127.0.0.1:8080` and paste the code.
 
-After pairing, open **Threads** in the panel to monitor every running, waiting,
-and idle thread across each paired harness. Rows the hub created for automation,
-such as Case summaries, are listed too and tagged **automation**.
+After pairing, open **Threads** in the panel (or run `clara threads`) to monitor
+every running, waiting, and idle thread across each paired harness. Rows the hub
+created for automation, such as Case summaries, are listed too and tagged
+**automation**.
 
 ## Services and ports
 
@@ -70,7 +71,7 @@ such as Case summaries, are listed too and tagged **automation**.
 | ------------------- | ---------------- |
 | Web client          | `127.0.0.1:8080` |
 | Hub panel           | `127.0.0.1:8790` |
-| Hub panel backend   | `127.0.0.1:8792` |
+| Hub panel gateway   | `127.0.0.1:8792` |
 | Hub local WebSocket | `127.0.0.1:8788` |
 | Orchestration       | `127.0.0.1:8789` |
 

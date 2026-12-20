@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CloudIcon, ArrowsClockwiseIcon, TrashIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { formatRelative, formatTimestamp } from '../../lib/format.ts'
-import { postPanel } from '../../lib/panel-api.ts'
+import { getPanelHubClient } from '../../lib/hub-api.ts'
 import { usePeek } from '../../lib/peek-context.tsx'
 import { CopyButton, KeyValue, Notice } from '../../components/primitives.tsx'
 import { DeployForm } from './deploy-form.tsx'
@@ -23,7 +23,7 @@ export default function CloudflareRelaySlot({ relay, now, onChanged }: Cloudflar
     setForgetting(true)
     setError(undefined)
     try {
-      await postPanel('/panel/api/v1/relay/cloudflare/forget', {})
+      await getPanelHubClient().cloudflare.forget()
       onChanged()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))

@@ -1,7 +1,7 @@
 import { CircleNotchIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Card } from '@clara/ui/components/card'
-import { PANEL_UNAVAILABLE_MESSAGE } from '../lib/panel-api.ts'
+import { PANEL_UNAVAILABLE_MESSAGE } from '../lib/panel-errors.ts'
 
 export function PanelUnavailable({ onRetry }: { onRetry: () => void }) {
   return (

@@ -98,8 +98,6 @@ export function ThreadInfoPanel({
       [tokens?.input, 'in'],
       [tokens?.output, 'out'],
       [tokens?.reasoning, 'rsn'],
-      [tokens?.cache.read, 'cache-r'],
-      [tokens?.cache.write, 'cache-w'],
     ] as const
   ).flatMap(([value, label]) => (value ? [`${formatTokens(value)} ${label}`] : []))
   const cacheHitTotal =
@@ -108,6 +106,11 @@ export function ThreadInfoPanel({
     cacheHitTotal > 0
       ? Math.min(100, Math.round(((tokens?.cache.read ?? 0) / cacheHitTotal) * 100))
       : undefined
+  const cacheStats = [
+    ...(cacheHitPercent !== undefined ? [`${cacheHitPercent}% cache hit`] : []),
+    ...(tokens?.cache.read ? [`${formatTokens(tokens.cache.read)} cache-r`] : []),
+    ...(tokens?.cache.write ? [`${formatTokens(tokens.cache.write)} cache-w`] : []),
+  ]
 
   return (
     <div className="text-xs">
@@ -169,23 +172,13 @@ export function ThreadInfoPanel({
             {tokenStats.join(' · ')}
           </div>
         )}
-        {cacheHitPercent !== undefined && (
-          <>
-            <div
-              className="h-1.5 overflow-hidden rounded-full bg-muted"
-              role="progressbar"
-              aria-label="Cache hit rate"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={cacheHitPercent}
-            >
-              <div
-                className="h-full rounded-full bg-foreground/70 transition-all"
-                style={{ width: `${cacheHitPercent}%` }}
-              />
-            </div>
-            <div className="text-[10px] text-muted-foreground">{cacheHitPercent}% cache hit</div>
-          </>
+        {cacheStats.length > 0 && (
+          <div
+            className="truncate font-mono text-[10px] text-muted-foreground"
+            title={cacheStats.join(' · ')}
+          >
+            {cacheStats.join(' · ')}
+          </div>
         )}
       </div>
 

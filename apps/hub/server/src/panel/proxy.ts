@@ -63,7 +63,7 @@ export type PanelProxyServerOptions = {
   secureCookie?: boolean
   /** Handoff written by the hub core backend; defaults to the data dir file. */
   backendHandoffFile?: string
-  /** Registration consumed by the hub core `/v1/hub-panel` bridge. */
+  /** Registration file shared with the hub service status helpers. */
   registrationFile?: string
   version?: string
   log?: (message: string, detail?: unknown) => void
@@ -231,13 +231,10 @@ async function handleRequest(
     return
   }
 
-  if (isPanelProxyPath(pathname)) {
-    const backend = livePanelBackendHandoff(context.backendHandoffFile)
-    if (!backend) {
-      sendPanelUnavailable(response, method, 'The hub panel backend is not ready')
-      return
-    }
-    await proxyToBackend(request, response, context, url, backend)
+  if (pathname === '/panel' || pathname.startsWith('/panel/')) {
+    sendJson(response, method, 404, {
+      error: { code: 'not_found', message: 'Not found' },
+    })
     return
   }
 
@@ -303,10 +300,6 @@ async function handleRequest(
       error: { code: 'asset_failed', message: 'Could not read the panel asset' },
     })
   }
-}
-
-function isPanelProxyPath(pathname: string): boolean {
-  return pathname === '/panel' || pathname.startsWith('/panel/')
 }
 
 function isV1Path(pathname: string): boolean {

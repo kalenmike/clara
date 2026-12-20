@@ -35,7 +35,7 @@ Space and Project thread lists; there is no separate History page.
 
 ## User flow
 
-1. Open the hub panel's **Plugins → Retained thread history** and turn it on.
+1. Open the hub panel's **Plugins → Retained thread history** and turn it on, or run `clara history set on`.
 2. The hub captures new activity as threads are created and run; it does not backfill every known thread on startup. Sidebar mailbox summaries update from live events and the newest page loaded on open, while older threads without a summary wait in Inbox. A log-backed read for a thread whose first capture is pending returns a pending history marker rather than an empty conversation.
 3. Open or reload a thread. Clara requests the newest page from the adapter first and cursor-pages older messages; if the adapter is offline or fails while history is enabled, the transcript pages come from the hub log and keep working without the adapter.
 4. Browse the normal sidebar thread list for the Space. When the adapter list request fails and history is enabled, saved hub threads appear in their Space/Project with a **Saved** flag, title (override, adapter title, or first-message fallback), update time, and capture state. Opening a row goes to the normal thread chat route; while its adapter is unreachable, the transcript is read from the log. There is no separate History destination or page.
@@ -61,15 +61,15 @@ Space and Project thread lists; there is no separate History page.
 ## Out of scope
 
 - Browser-based message search across saved transcripts
-- CLI controls for the hub setting
+- Editing saved transcript files directly on disk
 
 ## Technical appendix
 
 <details>
 <summary>Routes, data, and references</summary>
 
-- Settings: `history.enabled`, `history.archiveSealDays` (default 30, 0 disables), and `history.retentionDays` (default 0, disabled), exposed through `AgentSettings.history`, `SettingsStore.getHistoryPolicy()`, and panel control `POST /panel/api/v1/history` (`enabled`, `archiveSealDays`, `retentionDays`).
-- Clear controls: panel `POST /panel/api/v1/history/clear` with an optional `{ "threadID": "..." }`, or `DELETE /panel/api/v1/history` and `DELETE /panel/api/v1/history/threads/:threadID`; hub API `DELETE /v1/history` and `DELETE /v1/history/threads/:threadID`.
+- Settings: `history.enabled`, `history.archiveSealDays` (default 30, 0 disables), and `history.retentionDays` (default 0, disabled), exposed through `AgentSettings.history`, `SettingsStore.getHistoryPolicy()`, hub API `GET/PATCH /v1/history/settings` (`enabled`, `archiveSealDays`, `retentionDays`), and CLI `clara history [set]`.
+- Clear controls: hub API `DELETE /v1/history` and `DELETE /v1/history/threads/:threadID`; CLI `clara history clear [--thread <threadID>] [--yes]`. The retired `/panel/api/v1/history*` routes return `404`.
 - Capture triggers: live harness events (thread creation, live/settle turn events, compaction, and missing or changed anchors), manual `POST /v1/history/threads/:threadID/capture` refresh, and fork seeding/priority capture. Normal startup and reconnect do not backfill or reconcile every known thread; `backfillOnStart` is internal/test-only and not exposed to users.
 - Logs: `<dataDir>/history/threads/<public thread ID>/` with manifests and append-only segments. Sealed segments may be gzip-compressed and are read without unpacking them in place.
 - Thread metadata: `clara_threads` stores the hub public ID, latest adapter title beside `title_override`, Space/Project/location/harness routing IDs, directory, harness project key, adapter timestamps, and the lightweight mailbox summary (`signals`). `history_threads` snapshots that display/routing metadata with capture state and the small fallback-title/latest-preview list projection written at capture time so saved rows survive adapter removal; neither table stores full transcripts. List reads use this metadata and on-disk manifest presence without folding logs and without writing history metadata.

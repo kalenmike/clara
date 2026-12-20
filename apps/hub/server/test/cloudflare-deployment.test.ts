@@ -13,9 +13,11 @@ import {
   deployRelay,
   validateCustomHostname,
 } from '../src/features/cloudflare-deployment/deploy.ts'
-import { createCloudflarePanelFeature } from '../src/features/cloudflare-deployment/panel-routes.ts'
 import { CloudflareDeploymentState } from '../src/features/cloudflare-deployment/state.ts'
-import type { PanelFeatureRequest } from '../src/panel/feature.ts'
+import { registerCloudflareRoutes } from '../src/features/cloudflare-deployment/hub-routes.ts'
+import { createApiApp } from '../src/api/app.ts'
+import type { ApiDependencies } from '../src/api/context.ts'
+import type { HarnessManager } from '../src/harness/manager.ts'
 import {
   forgetCloudflareToken,
   hasCloudflareToken,
@@ -883,11 +885,47 @@ describe('deployRelay health check', () => {
   })
 })
 
-describe('cloudflare deployment panel route', () => {
-  function deployRequest(body: unknown): {
-    feature: ReturnType<typeof createCloudflarePanelFeature>
-    context: PanelFeatureRequest
-    response: { status?: number; body?: unknown }
+describe('cloudflare deployment hub routes', () => {
+  function cloudflareApp(state: CloudflareDeploymentState) {
+    const deps: ApiDependencies = {
+      harness: {
+        configured: false,
+        generation: 1,
+        list: () => [],
+        listAll: () => [],
+        lastError: undefined,
+      } as unknown as HarnessManager,
+      info: { version: '0.1.0', protocol: 1 },
+      startedAt: 1000,
+      canAccess: () => true,
+      sessionCount: () => 0,
+      cloudflare: () => ({ registerRoutes: (app) => registerCloudflareRoutes(app, state) }),
+      log: () => undefined,
+    }
+    return createApiApp(deps, { token: 'secret' })
+  }
+
+  async function call(
+    app: ReturnType<typeof cloudflareApp>,
+    path: string,
+    body?: unknown,
+    method = 'POST'
+  ): Promise<{ status: number; body: unknown }> {
+    const response = await app.fetch(
+      new Request(`http://clara.local/v1/relay/cloudflare/${path}`, {
+        method,
+        headers: {
+          authorization: 'Bearer secret',
+          ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+        },
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      })
+    )
+    return { status: response.status, body: await response.json() }
+  }
+
+  function deployState(): {
+    state: CloudflareDeploymentState
     deployed: () => unknown
   } {
     let deployed: unknown
@@ -897,51 +935,44 @@ describe('cloudflare deployment panel route', () => {
         return { deployment: { available: true } }
       },
     } as unknown as CloudflareDeploymentState
-    const response: { status?: number; body?: unknown } = {}
-    const context = {
-      method: 'POST',
-      pathname: '/panel/api/v1/relay/cloudflare/deploy',
-      readJson: async () => ({ ok: true, value: body }),
-      sendJson: (status: number, payload: unknown) => {
-        response.status = status
-        response.body = payload
-      },
-      requireMutation: () => true,
-      log: () => {},
-    } as unknown as PanelFeatureRequest
-    const feature = createCloudflarePanelFeature(state)
-    return { feature, context, response, deployed: () => deployed }
+    return { state, deployed: () => deployed }
   }
 
   it('rejects a non-boolean previewUrls value', async () => {
-    const request = deployRequest({ accountId: 'a'.repeat(32), previewUrls: 'yes' })
+    const fake = deployState()
+    const response = await call(cloudflareApp(fake.state), 'deploy', {
+      accountId: 'a'.repeat(32),
+      previewUrls: 'yes',
+    })
 
-    expect(await request.feature.handleRequest(request.context)).toBe(true)
-    expect(request.response.status).toBe(400)
-    expect(request.response.body).toEqual({
+    expect(response.status).toBe(400)
+    expect(response.body).toEqual({
       error: { code: 'invalid_body', message: 'Invalid or unknown field: previewUrls' },
     })
-    expect(request.deployed()).toBeUndefined()
+    expect(fake.deployed()).toBeUndefined()
   })
 
   it('forwards a boolean previewUrls value', async () => {
-    const request = deployRequest({ accountId: 'a'.repeat(32), previewUrls: true })
+    const fake = deployState()
+    const response = await call(cloudflareApp(fake.state), 'deploy', {
+      accountId: 'a'.repeat(32),
+      previewUrls: true,
+    })
 
-    expect(await request.feature.handleRequest(request.context)).toBe(true)
-    expect(request.response.status).toBe(200)
-    expect(request.deployed()).toEqual({ accountId: 'a'.repeat(32), previewUrls: true })
+    expect(response.status).toBe(200)
+    expect(fake.deployed()).toEqual({ accountId: 'a'.repeat(32), previewUrls: true })
   })
 
   it('forwards a custom hostname and the workers.dev switch', async () => {
-    const request = deployRequest({
+    const fake = deployState()
+    const response = await call(cloudflareApp(fake.state), 'deploy', {
       accountId: 'a'.repeat(32),
       customDomain: { hostname: 'Relay.Example.com', zoneId: 'zone-1' },
       disableWorkersDev: true,
     })
 
-    expect(await request.feature.handleRequest(request.context)).toBe(true)
-    expect(request.response.status).toBe(200)
-    expect(request.deployed()).toEqual({
+    expect(response.status).toBe(200)
+    expect(fake.deployed()).toEqual({
       accountId: 'a'.repeat(32),
       customDomain: { hostname: 'relay.example.com', zoneId: 'zone-1' },
       disableWorkersDev: true,
@@ -955,14 +986,17 @@ describe('cloudflare deployment panel route', () => {
     [{ customDomain: { hostname: 'relay.example.com', zoneId: 7 } }, 'customDomain.zoneId'],
     [{ disableWorkersDev: 'yes' }, 'disableWorkersDev'],
   ])('rejects malformed deploy fields %j', async (fields, field) => {
-    const request = deployRequest({ accountId: 'a'.repeat(32), ...fields })
+    const fake = deployState()
+    const response = await call(cloudflareApp(fake.state), 'deploy', {
+      accountId: 'a'.repeat(32),
+      ...fields,
+    })
 
-    expect(await request.feature.handleRequest(request.context)).toBe(true)
-    expect(request.response.status).toBe(400)
-    expect(request.response.body).toEqual({
+    expect(response.status).toBe(400)
+    expect(response.body).toEqual({
       error: { code: 'invalid_body', message: `Invalid or unknown field: ${field}` },
     })
-    expect(request.deployed()).toBeUndefined()
+    expect(fake.deployed()).toBeUndefined()
   })
 
   it.each([
@@ -971,17 +1005,17 @@ describe('cloudflare deployment panel route', () => {
     '*.example.com',
     'relay.workers.dev',
   ])('rejects the invalid hostname %s before deploying', async (hostname) => {
-    const request = deployRequest({
+    const fake = deployState()
+    const response = await call(cloudflareApp(fake.state), 'deploy', {
       accountId: 'a'.repeat(32),
       customDomain: { hostname },
     })
 
-    expect(await request.feature.handleRequest(request.context)).toBe(true)
-    expect(request.response.status).toBe(400)
-    expect(request.response.body).toMatchObject({
+    expect(response.status).toBe(400)
+    expect(response.body).toMatchObject({
       error: { code: 'invalid_custom_domain' },
     })
-    expect(request.deployed()).toBeUndefined()
+    expect(fake.deployed()).toBeUndefined()
   })
 
   it('lists zones for the selected account', async () => {
@@ -992,24 +1026,11 @@ describe('cloudflare deployment panel route', () => {
         return [{ id: 'zone-1', name: 'example.com' }]
       },
     } as unknown as CloudflareDeploymentState
-    const response: { status?: number; body?: unknown } = {}
-    const context = {
-      method: 'POST',
-      pathname: '/panel/api/v1/relay/cloudflare/zones',
-      readJson: async () => ({
-        ok: true,
-        value: { token: 'token', accountId: 'a'.repeat(32) },
-      }),
-      sendJson: (status: number, payload: unknown) => {
-        response.status = status
-        response.body = payload
-      },
-      requireMutation: () => true,
-      log: () => {},
-    } as unknown as PanelFeatureRequest
-    const feature = createCloudflarePanelFeature(state)
+    const response = await call(cloudflareApp(state), 'zones', {
+      token: 'token',
+      accountId: 'a'.repeat(32),
+    })
 
-    expect(await feature.handleRequest(context)).toBe(true)
     expect(response).toEqual({
       status: 200,
       body: { zones: [{ id: 'zone-1', name: 'example.com' }] },

@@ -114,7 +114,7 @@ describe('ThreadInfoPanel', () => {
     expect(html).toContain('—')
   })
 
-  it('shows non-zero token stats in one compact line', () => {
+  it('shows token usage and cache stats on separate compact lines', () => {
     const html = render(
       withTokens({
         input: 232_700,
@@ -124,10 +124,11 @@ describe('ThreadInfoPanel', () => {
       })
     )
 
-    expect(html).toContain('232.7K in · 23.6K out · 25K rsn · 7.3M cache-r · 2M cache-w')
+    expect(html).toContain('title="232.7K in · 23.6K out · 25K rsn"')
+    expect(html).toContain('title="77% cache hit · 7.3M cache-r · 2M cache-w"')
   })
 
-  it('omits zero token stats from the line', () => {
+  it('omits zero token and cache stats from their lines', () => {
     const html = render(
       withTokens({
         input: 62_200,
@@ -137,13 +138,14 @@ describe('ThreadInfoPanel', () => {
       })
     )
 
-    expect(html).toContain('62.2K in · 100 out')
+    expect(html).toContain('title="62.2K in · 100 out"')
+    expect(html).toContain('title="0% cache hit"')
     expect(html).not.toContain('rsn')
     expect(html).not.toContain('cache-r')
     expect(html).not.toContain('cache-w')
   })
 
-  it('calculates cache hit rate from input and cache reads and writes', () => {
+  it('shows the cache hit rate beside cache stats without a progress bar', () => {
     const html = render(
       withTokens({
         input: 25_000,
@@ -153,12 +155,13 @@ describe('ThreadInfoPanel', () => {
       })
     )
 
-    expect(html).toContain('50% cache hit')
-    expect(html).toContain('aria-valuenow="50"')
-    expect(html).toContain('width:50%')
+    expect(html).toContain('title="50% cache hit · 50K cache-r · 25K cache-w"')
+    expect(html).not.toContain('progressbar')
+    expect(html).not.toContain('Cache hit rate')
+    expect(html).not.toContain('width:50%')
   })
 
-  it('omits the cache hit rate when no prompt tokens were reported', () => {
+  it('omits the cache line when no prompt tokens were reported', () => {
     const html = render(
       withTokens({
         input: 0,
@@ -170,6 +173,7 @@ describe('ThreadInfoPanel', () => {
 
     expect(html).not.toContain('cache hit')
     expect(html).not.toContain('cache-r')
+    expect(html).not.toContain('cache-w')
   })
 
   it('shows the harness label, version, host, install method, and transport', () => {

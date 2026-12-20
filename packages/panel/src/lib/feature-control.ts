@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { PanelControls, PanelFeatureControl, PanelFeatureName } from '@clara/shared-types'
-import { postPanel } from './panel-api.ts'
+import { getPanelHubClient } from './hub-api.ts'
 
 export function findFeature(controls: PanelControls, name: PanelFeatureName): PanelFeatureControl {
   return (
@@ -38,7 +38,8 @@ export function useFeatureControl(
   const toggle = () => {
     setPending(true)
     setError(undefined)
-    void postPanel('/panel/api/v1/features', { feature: feature.name, enabled: !feature.desired })
+    void getPanelHubClient()
+      .controls.setFeature({ feature: feature.name, enabled: !feature.desired })
       .then(onChanged)
       .catch((cause: unknown) => {
         setError(cause instanceof Error ? cause.message : String(cause))

@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import type { PanelPushStorageMutationResponse } from '@clara/shared-types'
-import { postPanel } from './panel-api.ts'
+import { getPanelHubClient } from './hub-api.ts'
 
 export type PushStorageAction = 'reload' | 'reset'
 
@@ -15,7 +14,9 @@ export function usePushStorageControl(onChanged: () => void) {
   const run = (action: PushStorageAction) => {
     setPending(action)
     setError(undefined)
-    void postPanel<PanelPushStorageMutationResponse>('/panel/api/v1/push', { action })
+    const client = getPanelHubClient()
+    const request = action === 'reset' ? client.push.resetStorage() : client.push.reloadStorage()
+    void request
       .then(onChanged)
       .catch((cause: unknown) => {
         setError(cause instanceof Error ? cause.message : String(cause))

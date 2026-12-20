@@ -53,7 +53,7 @@ adapter install sidecar. Adapter installs run through hub-server.
    hub `/v1/install` API; the app only renders the panel, and host actions run on the hub host.
 7. `clara://` is registered only for adapter links; the window is focused when
    one arrives, and a link received before the webview is ready is stored.
-8. The app is a client, not a hub host. It never starts the hub service, a panel listener, or a relay. `/hub` uses the same E2EE connection as chat: Phase 4 migrated views (including Overview, Clients, Devices, Network Services, Interfaces, Plugins orchestration, and Store) call hub `/v1` APIs directly through `@clara/api-client`, sending the stored panel login token as `x-clara-panel-session`, while unmigrated Phase 5 views keep the legacy `/v1/hub-panel` tunnel to `/panel/api/v1/*`. It holds a panel login token but neither the served panel's HttpOnly cookie nor harness credentials. The bundled panel hides its title bar under the app header, hides **Go offline** and shows **Sign out** in its place, and disables the controls that would cut its own connection while keeping the rest; see [panel/index.md](panel/index.md).
+8. The app is a client, not a hub host. It never starts the hub service, a panel listener, or a relay. `/hub` uses the same E2EE connection as chat: every panel view calls hub `/v1` APIs directly through `@clara/api-client`, sending the stored panel login token as `x-clara-panel-session`; there is no panel tunnel or `/panel/api/v1/*` dependency. It holds a panel login token but neither the served panel's HttpOnly cookie nor harness credentials. The bundled panel hides its title bar under the app header, hides **Go offline** through its host capabilities and shows **Sign out** in its place, and hides the controls that would cut its own connection while keeping the rest; see [panel/index.md](panel/index.md).
 9. The lab is a route, not a sidecar. `/lab` renders `@clara/lab`, calls `/v1/lab`, and uses hub-owned `/v1/lab/service` for status and start/restart decisions; the app runs no lab process and holds no engine token. See [orchestration/lab.md](orchestration/lab.md).
 10. Notifications are native. The shell registers `tauri-plugin-notification`;
     Web Audio keeps the per-state sounds, and a click focuses the window and
@@ -77,9 +77,9 @@ adapter install sidecar. Adapter installs run through hub-server.
 - A remote hub with no owner cannot be set up from `/hub`, because it starts no
   transport until the owner exists; create the owner on the hub first.
 - A panel login can expire while chat stays connected; the panel asks for owner
-  credentials again. When the panel service is off or unavailable, the served page
-  and `/hub` Phase 5 legacy views that still use `/panel/api/v1/*` show an explicit unavailable
-  state, while migrated views still use the hub API directly.
+  credentials again. When the panel service is off or unavailable, the served panel
+  page and its gateway are unavailable; `/hub` keeps working while the hub is up
+  because it calls the hub API directly over E2EE.
 - When the hub reports the engine service off, the sidebar **Lab** link is
   hidden and `/lab` says Lab needs the engine. A stopped or unreachable Lab says
   it must be started and offers **Start Lab** only for a local supervised Lab
@@ -128,9 +128,9 @@ adapter install sidecar. Adapter installs run through hub-server.
   asks for the live local `wsUrl` on boot and reconnect. It also invokes
   `local_hostname` via `desktopHostname()`, cached per app session with failures
   uncached, for Running's local match; browsers never read hostnames.
-- `/hub` renders `@clara/panel`; migrated views (including Phase 4 Devices, Network Services, Interfaces, Plugins orchestration, install, harness controls, and SSH links) call hub `/v1/*` directly over E2EE via
-  `@clara/api-client` with the stored panel token as `x-clara-panel-session`, and unmigrated Phase 5
-  views keep the `/v1/hub-panel` tunnel to `/panel/api/v1/*`; neither adds a listener. `/lab`
+- `/hub` renders `@clara/panel`; every view calls hub `/v1/*` directly over E2EE via
+  `@clara/api-client` with the stored panel token as `x-clara-panel-session`, and
+  neither adds a listener or a panel tunnel. `/lab`
   renders `@clara/lab` and calls `/v1/lab`, which forwards to the lab service's `/api/*`;
   hub-owned `/v1/lab/service` status and start/restart routes sit before that tunnel. Both
   routes are registered only when `CLARA_DESKTOP` is set.

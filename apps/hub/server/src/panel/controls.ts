@@ -9,58 +9,15 @@ import type {
   PanelCasesCatalog,
   PanelCasesControl,
   PanelCasesUpdate,
-  PanelConfigInfo,
-  PanelConfigUpdate,
-  PanelControls,
-  PanelFeatureName,
-  PanelHarnessMutationResponse,
-  PanelHarnessTestResult,
-  PanelHarnessUpdateResult,
-  PanelHistoryClearResponse,
-  PanelHistoryUpdate,
-  PanelPushStorage,
-  PanelRelayMutationResponse,
-  PanelRelayUpdate,
   PanelSshLinkInput,
   PanelSshLinkList,
   PanelSshLinkLogsResponse,
   PanelSshLinkResponse,
   PanelSshLinkUpdate,
-  PanelSyncUpdate,
 } from '@clara/shared-types'
 import type { HarnessManager } from '../harness/manager.ts'
 import { HarnessOfflineError, type HarnessConnection } from '../harness/types.ts'
 import type { CasesSettings } from '../store/settings.ts'
-
-/**
- * The mutation surface of the panel API. The read snapshot stays on
- * `PanelDataSource`; keeping writes behind this small interface prevents the
- * panel from reaching into controllers or the database directly.
- */
-export type PanelControlService = {
-  controls: () => PanelControls
-  setFeature: (feature: PanelFeatureName, enabled: boolean) => Promise<PanelControls>
-  setStopped: (stopped: boolean) => Promise<PanelControls>
-  setMonitoring: (enabled: boolean) => Promise<PanelControls>
-  setSync: (update: PanelSyncUpdate) => Promise<PanelControls>
-  setOrchestration: (enabled: boolean) => Promise<PanelControls>
-  setHistory: (update: boolean | PanelHistoryUpdate) => Promise<PanelControls>
-  clearHistory: (threadID?: string) => Promise<PanelHistoryClearResponse>
-  reloadPushStorage: () => PanelPushStorage
-  resetPushStorage: () => PanelPushStorage
-  updateConfig: (update: PanelConfigUpdate) => Promise<PanelConfigInfo>
-  updateRelay: (update: PanelRelayUpdate) => Promise<PanelRelayMutationResponse>
-  clearRelay: () => Promise<PanelRelayMutationResponse>
-  regenerateRelayRoom: () => Promise<PanelRelayMutationResponse>
-  cancelHarnessPairing: (id: string) => Promise<void>
-  testHarness: (id: string) => Promise<PanelHarnessTestResult>
-  updateHarness: (id: string) => Promise<PanelHarnessUpdateResult>
-  setHarnessOfflineAlerts: (id: string, enabled: boolean) => Promise<PanelHarnessMutationResponse>
-  deleteHarness: (id: string) => Promise<PanelHarnessMutationResponse>
-  forgetHarness: (id: string) => Promise<PanelHarnessMutationResponse>
-  /** Hub-owned SSH reverse-forward host links, when this hub supports them. */
-  sshLinks?: PanelSshLinkControl
-}
 
 export type PanelSshLinkLogQuery = {
   source?: 'link' | 'adapter'
@@ -68,10 +25,7 @@ export type PanelSshLinkLogQuery = {
   limit?: number
 }
 
-/**
- * The SSH host link surface exposed to the panel. Each method returns the
- * current panel shape, so the panel never reads supervisor internals directly.
- */
+/** The SSH host link surface exposed to protocol clients and tests. */
 export type PanelSshLinkControl = {
   list: () => PanelSshLinkList
   create: (input: PanelSshLinkInput) => Promise<PanelSshLinkResponse> | PanelSshLinkResponse

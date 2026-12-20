@@ -20,6 +20,7 @@ import { registerInstallRoutes } from './routes/install.ts'
 import { registerOrchestrationRoutes } from './routes/orchestration.ts'
 import { registerSshLinkRoutes } from './routes/ssh-links.ts'
 import { registerAccessRoutes } from './routes/access.ts'
+import { registerControlRoutes } from './routes/controls.ts'
 import { registerCaseRoutes } from './routes/cases.ts'
 import { registerCatalogRoutes } from './routes/catalog.ts'
 import { registerDirectoryRoutes } from './routes/directories.ts'
@@ -32,7 +33,6 @@ import { registerHubRoutes } from './routes/hub.ts'
 import { registerLabBridge } from './routes/lab.ts'
 import { registerMetaRoutes } from './routes/meta.ts'
 import { registerPanelAuthRoutes } from './routes/panel-auth.ts'
-import { registerPanelBridge } from './routes/panel.ts'
 import { registerRegistryRoutes } from './routes/registry.ts'
 import { registerRoutingRoutes } from './routes/routing.ts'
 import { registerSpaceRoutes } from './routes/spaces.ts'
@@ -116,6 +116,8 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerSshLinkRoutes(app, deps)
   registerOrchestrationRoutes(app, deps)
   registerHostRoutes(app, deps)
+  registerControlRoutes(app, deps)
+  deps.cloudflare?.()?.registerRoutes(app)
   const threadSignals = new ThreadSignalsService(deps)
   const fallbackRunning = new RunningActivityService(deps)
   registerActivityRoutes(app, deps, () => deps.running?.() ?? fallbackRunning)
@@ -131,7 +133,6 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerThemeRoutes(app, deps)
   registerRoutingRoutes(app, deps)
   registerRegistryRoutes(app, deps)
-  registerPanelBridge(app, deps)
   registerLabBridge(app, deps)
 
   let spec: Record<string, unknown> | undefined
@@ -181,6 +182,8 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
             { name: 'ssh-links', description: 'Hub-owned SSH reverse-forward host links' },
             { name: 'orchestration', description: 'Local orchestration service state' },
             { name: 'host', description: 'Host service, interface, and runner controls' },
+            { name: 'controls', description: 'Hub feature, connection, sync, and config controls' },
+            { name: 'cloudflare', description: 'Optional Cloudflare relay deployment' },
           ],
           components: {
             securitySchemes: {

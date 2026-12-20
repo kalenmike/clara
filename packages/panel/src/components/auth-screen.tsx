@@ -10,7 +10,7 @@ import {
   setupNeedsToken,
   showsUsernameField,
 } from '../lib/auth-form.ts'
-import { panelErrorMessage } from '../lib/panel-api.ts'
+import { panelErrorMessage } from '../lib/panel-errors.ts'
 import { getPanelUsername, rememberPanelUsername } from '../lib/panel-login.ts'
 import type { LoginController } from '../lib/use-login.ts'
 import { Notice } from './primitives.tsx'

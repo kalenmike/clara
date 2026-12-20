@@ -15,7 +15,7 @@ export type ValidationFailure = {
 /** Turn a validation failure into the API error shape the panel already reads. */
 export function invalidBodyMessage(result: { error: readonly ValidationIssue[] }): string {
   const issue = result.error[0]
-  const field = issue?.path
+  const path = issue?.path
     ?.map((segment) => {
       if (typeof segment === 'string' || typeof segment === 'number') return String(segment)
       if (segment && typeof segment === 'object' && 'key' in segment) {
@@ -25,11 +25,12 @@ export function invalidBodyMessage(result: { error: readonly ValidationIssue[] }
     })
     .filter((segment): segment is string => Boolean(segment))
     .join('.')
-  if (field) return `Invalid or unknown field: ${field}`
-
   const keys = issue?.keys
     ?.filter((key): key is string => typeof key === 'string' && key.length > 0)
     .join(', ')
+  const field = path && keys ? `${path}.${keys}` : path
+  if (field) return `Invalid or unknown field: ${field}`
+
   if (keys) return `Invalid or unknown field: ${keys}`
 
   if (issue?.code === 'invalid_type' && issue.message?.toLowerCase().includes('expected object')) {

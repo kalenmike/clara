@@ -30,20 +30,23 @@ effective state, and survives a hub restart.
 4. In **Network → Client sync**, turn settings sync on or off and choose the cadence at which
    paired clients check for changes. Turning it off hides the web Sync tab and rejects sync requests,
    but keeps the stored namespace and each device's category choices.
+   `clara network sync [on|off] [--interval <seconds>]` changes the same hub setting.
 5. In **Plugins**, turn **Retained thread history** on or off. It captures settled
    transcripts on the hub; normal reads use adapters first and fall back to that log
    while on, and retained-record and context views use it. Turning it off uses adapters
    only and keeps logs. Its controls set archived-days sealing age (0 disables),
    retention age in days (0 keeps history), and clear actions for all or one thread without deleting live Clara threads.
 6. Choose **Go offline** at the far right of the **Overview** header and confirm.
-   The served panel keeps that control; inside Clara it is hidden and **Sign
-   out** takes its place. External connections close, E2EE connections reset, the
-   Hub tile reads **Connections inactive**, and an offline banner explains that
-   the panel is still available. Feature switches are disabled while
+   The served panel keeps that control; inside Clara its host capabilities hide it
+   and **Sign out** takes its place, while `clara network offline --yes` can take
+   connections offline from the CLI. External connections close, E2EE connections
+   reset, the Hub tile reads **Connections inactive**, and an offline banner explains
+   that the panel is still available. Feature switches are disabled while
    connections are off.
 7. Choose **Go online** in the same place to restore every saved on/off choice,
-   including features that were off before the stop.
-8. In **Plugins**, use the **Orchestration** switch. It calls hub `GET|PUT /v1/orchestration`; the hub asks a live local supervisor (through the shared service-control mailbox) to start or stop the local engine and falls back to direct local-checkout start or stop without one, reporting an actionable unavailable message when neither exists. It saves only `orchestration.enabled` in the hub database, never rewrites `composition.json`, and leaves container and external instances alone. **Engine routing** is embedded inside **Orchestration** and appears only while orchestration is effective; it edits the workspace default with adapter, provider, and model pickers while the CLI handles per-step defaults. **Plugins** also holds **Case management** for its toggle, target, and thresholds, shown only while on; see [cases.md](../cases.md). Case management and Retained thread history still use legacy Phase 5 panel routes.
+   including features that were off before the stop. `clara network online` does
+   the same from the CLI.
+8. In **Plugins**, use the **Orchestration** switch. It calls hub `GET|PUT /v1/orchestration`; the hub asks a live local supervisor (through the shared service-control mailbox) to start or stop the local engine and falls back to direct local-checkout start or stop without one, reporting an actionable unavailable message when neither exists. It saves only `orchestration.enabled` in the hub database, never rewrites `composition.json`, and leaves container and external instances alone. **Engine routing** is embedded inside **Orchestration** and appears only while orchestration is effective; it edits the workspace default with adapter, provider, and model pickers while the CLI handles per-step defaults. **Plugins** also holds **Case management** for its toggle, target, and thresholds, shown only while on; see [cases.md](../cases.md). Every Plugins control calls hub `/v1` APIs directly; the CLI exposes `clara cases settings [set]` and `clara history [set]` for the same hub settings.
 9. Restart the hub at any time. Saved choices and the stopped-connections
    setting load before any transport starts.
 
@@ -84,8 +87,8 @@ effective state, and survives a hub restart.
 - **Started with connections off** — only the panel and database start. The log
   names the admin setting, and every transport stays off.
 - **Feature change while stopped** — the switches are disabled and the API
-  returns `409`; saved choices cannot drift. Monitoring, sync, and orchestration
-  stay editable.
+  returns `409 agent_stopped`; saved choices cannot drift. Monitoring, sync, and
+  orchestration stay editable.
 - **Local port busy** — the listener binds an ephemeral port and publishes it;
   existing local clients may need a new pairing, while relay clients are
   unaffected.
@@ -129,9 +132,9 @@ effective state, and survives a hub restart.
 - Keys: `features.opencode` (the historical harness key), `features.local`, `features.relay`,
   `features.push`, `agent.stopped` (the historical stopped-connections key),
   `monitoring.enabled`, `sync.enabled` plus `sync.intervalMs`, and `orchestration.enabled`
-- Read: `GET /v1/status` and `GET /v1/logs` (authenticated panel session); host controls use `GET /v1/services`, `POST /v1/services/:name/start|stop|restart`, `GET /v1/services/:name/logs?tail=`, `GET /v1/interfaces`, `POST /v1/interfaces/:kind/:action`, `GET /v1/runners?workspace=`, `GET /v1/runners/logs?tail=`, and `POST /v1/runners/:action`.
-- Plugins controls: orchestration `GET|PUT /v1/orchestration`; engine routing `GET|PUT /v1/routing` and `GET /v1/routing/catalog?adapterId=...`; cases `GET|POST /panel/api/v1/cases` and `GET .../cases/catalog` (legacy Phase 5; settings in [cases.md](../cases.md)); retained history `POST /panel/api/v1/history` and `POST /panel/api/v1/history/clear` (legacy).
-- Mutations: `POST /panel/api/v1/features`, `/agent` (`{ "stopped": true }`), `/monitoring`, and `/sync`, plus the Cases and history legacy routes above
+- Read: `GET /v1/status`, `GET /v1/logs`, `GET /v1/controls`, and `GET /v1/config`; host controls use `GET /v1/services`, `POST /v1/services/:name/start|stop|restart`, `GET /v1/services/:name/logs?tail=`, `GET /v1/interfaces`, `POST /v1/interfaces/:kind/:action`, `GET /v1/runners?workspace=`, `GET /v1/runners/logs?tail=`, and `POST /v1/runners/:action`.
+- Plugins controls: orchestration `GET|PUT /v1/orchestration`; engine routing `GET|PUT /v1/routing` and `GET /v1/routing/catalog?adapterId=...`; cases `GET|PATCH /v1/cases/settings` and `GET /v1/cases/catalog?adapterId=` (settings in [cases.md](../cases.md)); retained history `GET|PATCH /v1/history/settings`, `DELETE /v1/history`, and `DELETE /v1/history/threads/:threadID`.
+- Mutations: `PUT /v1/features/:feature` (`{ "enabled": boolean }`), `/v1/agent/stopped` (`{ "stopped": boolean }`), `/v1/monitoring`, and `/v1/sync` (`{ "enabled", "intervalMs" }` 5000–900000); config and relay use `PATCH /v1/config`, `PUT|DELETE /v1/relay`, and `POST /v1/relay/room`; push uses `POST /v1/push/storage/reload|reset`; optional Cloudflare uses `/v1/relay/cloudflare*`. All panel controls call these hub routes through `@clara/api-client`; CLI `clara features`, `clara network`, `clara history`, `clara cases`, and `clara threads` use the hub API only with no SQLite or config fallback, accept `--json`, confirm destructive actions, and read tokens only via `--token-stdin`. The retired `/v1/hub-panel` tunnel and every `/panel/api/v1/*` route return `404`.
 - Guards: thread, optional bridge source opt-in, `Host`, `Origin`,
   `Sec-Fetch-Site`, `content-type: application/json`, `x-clara-panel: 1`, an
   8 KB body limit, no unknown fields, and no CORS headers

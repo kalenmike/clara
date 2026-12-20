@@ -138,10 +138,8 @@ closes, and orchestration delivers run results into the origin thread.
   The hold window is `DESK_IDLE_OPTIONS_MS` (1, 5, 15, or 30 minutes; default 5)
 - Push monitor: `apps/hub/server/src/push/` keeps one `/events` stream per online
   harness and reuses the debounce, cooldown, and device-keyed routing
-- Storage: `${CLARA_CONFIG_DIR:-~/.config/clara}/subscriptions.json` (mode
-  `0600`) beside `vapid.json`; `POST /panel/api/v1/push` runs `retry` or `reset`
-- VAPID: the panel contact or `CLARA_VAPID_SUBJECT` over `https://clara.local`;
-  `CLARA_VAPID_PUBLIC_KEY` and `CLARA_VAPID_PRIVATE_KEY` override the stored pair
+- Storage: `${CLARA_CONFIG_DIR:-~/.config/clara}/subscriptions.json` (mode `0600`) beside `vapid.json`; `POST /v1/push/storage/reload|reset` and `clara network push retry|reset` reload or reset subscriptions
+- VAPID: panel contact or `CLARA_VAPID_SUBJECT` over `https://clara.local`; `CLARA_VAPID_PUBLIC_KEY`/`CLARA_VAPID_PRIVATE_KEY` override the pair; `PATCH /v1/config` (`vapidSubject`, `pairingBaseUrl`, `null` resets) sets contact and Web URL
 - Orchestration: `packages/adapters/binding/src/delivery.ts` and
   `delivery-cycle.ts`; workers are filtered by `isClaraWorkerTitle`
 - Related: [settings](settings.md), [sync](sync.md), [connection](connection.md),

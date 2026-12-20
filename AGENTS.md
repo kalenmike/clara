@@ -121,6 +121,11 @@ clara adapters start|stop|status|log|verify <kind> # Kind-scoped adapter lifecyc
 clara adapters install <kind> --from <path> # Install a checkout adapter build
 clara adapters pair <kind> [--harness <kind>] [--transport local|relay|docker] [--ws-url <url>] [--install] [--json] # Print an adapter pairing code
 clara adapters pair --cancel <pairing-id> [--json] # Cancel an adapter pairing code
+clara features [--json] | <harness|local|relay|push> <on|off> [--json] # Read or change hub feature switches via the hub API
+clara network status|offline|online|config [set]|relay [set|room regenerate|clear|cloudflare ...]|push [retry|reset]|monitoring [on|off]|traffic|sync [on|off] [--interval] [--json] # Hub connectivity, configuration, relay, push, monitoring, traffic, and sync controls
+clara history [--json] | set [on|off] [--archive-seal-days] [--retention-days] | clear [--thread <id>] [--yes] [--json] # Retained thread history settings and clearing
+clara cases settings [set] [--json] | catalog --adapter <id> [--json] # Case management settings and adapter model catalogs
+clara threads [--harness <id>] [--running] [--archived] [--search <text>] [--limit <n>] [--json] # Read-only cross-harness thread monitor
 clara registry add|list|remove|check|enable|disable|set-priority # Manage registry sources
 clara registry install [<registry>/]<provider>/<section>/<product>[@<version>] # Install from the registry
 clara doctor|uninstall|version
@@ -209,9 +214,11 @@ create a task worktree outside `../clara-worktrees` (override with
   SDK; adapters connect out over the Clara Harness Protocol.
 - A Clara **Thread** is one conversation; the harness keeps its own **harness
   session**, and the wire names the Clara object with `threadID`. Use
-  `/v1/threads` on the hub API, `/harness/v1/threads` on the adapter protocol,
-  `/panel/api/v1/threads` in the hub panel, and `/s/:spaceId/t/:threadId` in the
-  web client.
+  `/v1/threads` on the hub API, `/v1/threads/monitor` for the read-only
+  cross-harness panel monitor, `/harness/v1/threads` on the adapter protocol,
+  and `/s/:spaceId/t/:threadId` in the web client. The hub panel calls `/v1`
+  directly through `@clara/api-client`; there is no `/panel/api/v1/*` route or
+  `/v1/hub-panel` tunnel.
 - The browser connects only through the hub over the local or relay
   WebSocket, and only to the hub API under `/v1` through `@clara/api-client`.
   The adapter adds harness authentication; the browser never receives the

@@ -4,8 +4,8 @@ import { Button } from '@clara/ui/components/button'
 import type { PanelSnapshot } from '@clara/shared-types'
 import { sourceLabel } from '../../lib/format.ts'
 import { findFeature } from '../../lib/feature-control.ts'
+import { getPanelHubClient } from '../../lib/hub-api.ts'
 import type { SetupPath, SetupState } from '../../lib/onboarding.ts'
-import { postPanel } from '../../lib/panel-api.ts'
 import { usePeek } from '../../lib/peek-context.tsx'
 import { ConfigEditorRow, RelayCard } from '../overview-cards.tsx'
 import { Badge, Notice } from '../primitives.tsx'
@@ -36,7 +36,7 @@ export function ConnectionStep({
     setPending(true)
     setError(undefined)
     try {
-      await postPanel('/panel/api/v1/agent', { stopped: false })
+      await getPanelHubClient().controls.setStopped({ stopped: false })
       onChanged()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))

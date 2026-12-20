@@ -14,7 +14,6 @@ import type {
   PanelCasesCatalogModel,
   PanelCasesCatalogProvider,
   PanelCasesControl,
-  PanelCasesMutationResponse,
   PanelCasesUpdate,
   PanelHarness,
 } from '@clara/shared-types'
@@ -27,7 +26,7 @@ import {
   type CasesField,
   type CasesFormState,
 } from '../lib/case-settings.ts'
-import { getPanel, postPanel } from '../lib/panel-api.ts'
+import { getPanelHubClient } from '../lib/hub-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { Badge, CardBody, PanelCard, Notice, Toggle, type ToggleState } from './primitives.tsx'
 
@@ -112,10 +111,8 @@ export function CaseSettingsCard({
     setCatalogError(undefined)
     setCatalogLoading(true)
 
-    void getPanel<PanelCasesCatalog>(
-      `/panel/api/v1/cases/catalog?adapterId=${encodeURIComponent(form.adapterId)}`,
-      { signal: controller.signal }
-    )
+    void getPanelHubClient()
+      .cases.catalog({ adapterId: form.adapterId }, { signal: controller.signal })
       .then((next) => {
         if (!cancelled) setCatalog(next)
       })
@@ -189,10 +186,7 @@ export function CaseSettingsCard({
     setPending(true)
     setError(undefined)
     try {
-      const response = await postPanel<PanelCasesMutationResponse>(
-        '/panel/api/v1/cases',
-        patch ?? fromCasesForm(form)
-      )
+      const response = await getPanelHubClient().cases.updateSettings(patch ?? fromCasesForm(form))
       setForm(toCasesForm(response.cases))
       setAttempted(false)
       onChanged()
