@@ -143,92 +143,38 @@ afterEach(async () => {
 })
 
 describe('panel tunnel bridge', () => {
-  it('returns a login token for a tunnel login and keeps cookie-only direct login', async () => {
+  it('forwards legacy panel routes with a bearer login and keeps the cookie direct', async () => {
     const panel = await startPanel()
     const api = createApi(() => panel.endpoint)
 
     const tunneled = await api.fetch(
-      tunnel('/login', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-clara-panel': '1' },
-        body: JSON.stringify({ username: 'admin', password: 'test-password', remember: true }),
-      })
+      tunnel('/threads', { headers: { authorization: `Bearer ${panel.token}` } })
     )
     expect(tunneled.status).toBe(200)
-    const body = (await tunneled.json()) as {
-      user: { username: string }
-      loginToken?: string
-      remember?: boolean
-    }
-    expect(body.user.username).toBe('admin')
-    expect(typeof body.loginToken).toBe('string')
-    expect(body.remember).toBe(true)
     expect(tunneled.headers.get('set-cookie')).toBeNull()
 
-    const direct = await fetch(`${panel.server.url}panel/api/v1/login`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-clara-panel': '1' },
-      body: JSON.stringify({ username: 'admin', password: 'test-password' }),
+    const direct = await fetch(`${panel.server.url}panel/api/v1/threads`, {
+      headers: { cookie: `clara_panel_login=${panel.token}` },
     })
     expect(direct.status).toBe(200)
-    expect(direct.headers.get('set-cookie')).toContain('clara_panel_login=')
-    const directBody = (await direct.json()) as { loginToken?: string }
-    expect(directBody.loginToken).toBeUndefined()
   })
 
-  it('accepts a bearer login for status, password change, and logout', async () => {
+  it('rejects anonymous legacy routes and removed compatibility handlers', async () => {
     const panel = await startPanel()
     const api = createApi(() => panel.endpoint)
 
-    const status = await api.fetch(
-      tunnel('/status', { headers: { authorization: `Bearer ${panel.token}` } })
-    )
-    expect(status.status).toBe(200)
-    expect(((await status.json()) as PanelSnapshot).apiVersion).toBe(PANEL_API_VERSION)
+    const anonymous = await api.fetch(tunnel('/threads'))
+    expect(anonymous.status).toBe(401)
 
-    const changed = await api.fetch(
-      tunnel('/account/password', {
-        method: 'POST',
-        headers: {
-          authorization: `Bearer ${panel.token}`,
-          'content-type': 'application/json',
-          'x-clara-panel': '1',
-        },
-        body: JSON.stringify({
-          currentPassword: 'test-password',
-          newPassword: 'a-newer-password',
-        }),
-      })
+    const removed = await api.fetch(
+      tunnel('/login', { headers: { authorization: `Bearer ${panel.token}` } })
     )
-    expect(changed.status).toBe(200)
-    const changedBody = (await changed.json()) as { loginToken?: string }
-    expect(typeof changedBody.loginToken).toBe('string')
-    const nextToken = changedBody.loginToken as string
-    expect(changed.headers.get('set-cookie')).toBeNull()
-
-    const oldToken = await api.fetch(
-      tunnel('/status', { headers: { authorization: `Bearer ${panel.token}` } })
-    )
-    expect(oldToken.status).toBe(401)
-
-    const loggedOut = await api.fetch(
-      tunnel('/login', {
-        method: 'DELETE',
-        headers: { authorization: `Bearer ${nextToken}`, 'x-clara-panel': '1' },
-      })
-    )
-    expect(loggedOut.status).toBe(200)
-    expect(loggedOut.headers.get('set-cookie')).toBeNull()
-
-    const afterLogout = await api.fetch(
-      tunnel('/status', { headers: { authorization: `Bearer ${nextToken}` } })
-    )
-    expect(afterLogout.status).toBe(401)
+    expect(removed.status).toBe(404)
   })
 
   it('still accepts the panel login cookie on the served panel', async () => {
     const panel = await startPanel()
-    const response = await fetch(`${panel.server.url}panel/api/v1/status`, {
+    const response = await fetch(`${panel.server.url}panel/api/v1/threads`, {
       headers: { cookie: `clara_panel_login=${panel.token}` },
     })
     expect(response.status).toBe(200)
@@ -287,7 +233,7 @@ describe('panel tunnel bridge', () => {
       return registration ? { host: registration.host, port: registration.port } : undefined
     })
     const status = await live.fetch(
-      tunnel('/status', { headers: { authorization: `Bearer ${panel.token}` } })
+      tunnel('/threads', { headers: { authorization: `Bearer ${panel.token}` } })
     )
     expect(status.status).toBe(200)
 
@@ -296,7 +242,7 @@ describe('panel tunnel bridge', () => {
       const registration = livePanelRegistration(panel.registrationFile)
       return registration ? { host: registration.host, port: registration.port } : undefined
     })
-    expect((await stale.fetch(tunnel('/status'))).status).toBe(503)
+    expect((await stale.fetch(tunnel('/threads'))).status).toBe(503)
 
     const dir = tempDir()
     const file = join(dir, 'panel.json')
@@ -316,7 +262,7 @@ describe('panel tunnel bridge', () => {
       const registration = livePanelRegistration(file)
       return registration ? { host: registration.host, port: registration.port } : undefined
     })
-    const response = await dead.fetch(tunnel('/status'))
+    const response = await dead.fetch(tunnel('/threads'))
     expect(response.status).toBe(503)
     expect(((await response.json()) as { error: { code: string } }).error.code).toBe(
       'panel_unavailable'

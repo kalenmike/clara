@@ -1,6 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { Server } from 'node:http'
+import { getRequestListener } from '@hono/node-server'
 import {
   clearPanelBackendHandoff,
   PANEL_BACKEND_TOKEN_HEADER,
@@ -34,22 +35,19 @@ import {
   type PanelHistoryUpdate,
   type PanelInstallHostInput,
   type PanelMutationResponse,
-  type PanelRegistrySourceInput,
   type PanelRelayUpdate,
-  type PanelRoutingScopeType,
-  type PanelRoutingUpdate,
   type PanelSshForwardTarget,
   type PanelSshLinkInput,
   type PanelSshLinkUpdate,
   type PanelThreadsQuery,
 } from '@clara/shared-types'
 import { SERVER_VERSION } from '../version.ts'
-import { PanelAuth, PanelAuthError, type PanelAuthUser, type PanelLoginResult } from './auth.ts'
+import { TRUSTED_API_HEADER, type ApiApp } from '../api/context.ts'
+import { PanelAuth, type PanelAuthUser } from './auth.ts'
 import {
   readControlFailure,
   type PanelCaseControl,
   type PanelControlService,
-  type PanelRoutingControl,
   type PanelSshLinkLogQuery,
 } from './controls.ts'
 import { isLoopbackAddress, PANEL_SECURITY_HEADERS } from './security.ts'
@@ -57,19 +55,12 @@ import { validateLinkId, validateSshLinkCreate, validateSshLinkUpdate } from '..
 import type { PanelDataSource } from './runtime.ts'
 import type { PanelFeature } from './feature.ts'
 import type { InstallService } from './install-service.ts'
-import type { RegistryService } from '../registry/registry-service.ts'
 
-const API_PATH = '/panel/api/v1/status'
-const LOGIN_PATH = '/panel/api/v1/login'
-const SETUP_PATH = '/panel/api/v1/setup'
-const PASSWORD_PATH = '/panel/api/v1/account/password'
 const FEATURES_PATH = '/panel/api/v1/features'
 const AGENT_PATH = '/panel/api/v1/agent'
 const THREADS_PATH = '/panel/api/v1/threads'
 const CASES_PATH = '/panel/api/v1/cases'
 const CASES_CATALOG_PATH = '/panel/api/v1/cases/catalog'
-const ROUTING_PATH = '/panel/api/v1/routing'
-const ROUTING_CATALOG_PATH = '/panel/api/v1/routing/catalog'
 const MONITORING_PATH = '/panel/api/v1/monitoring'
 const SYNC_PATH = '/panel/api/v1/sync'
 const ORCHESTRATION_PATH = '/panel/api/v1/orchestration'
@@ -87,33 +78,32 @@ const INSTALL_PATH = '/panel/api/v1/install'
 const INSTALL_TARGETS_PATH = `${INSTALL_PATH}/targets`
 const INSTALL_JOBS_PATH = `${INSTALL_PATH}/jobs`
 const INSTALL_JOBS_PREFIX = `${INSTALL_JOBS_PATH}/`
-const REGISTRIES_PATH = '/panel/api/v1/registries'
-const STORE_PATH = '/panel/api/v1/store'
 const HEALTH_PATH = '/health'
 const PANEL_HEADER = 'x-clara-panel'
-const TUNNEL_HEADER = 'x-clara-panel-transport'
 const MAX_BODY_BYTES = 8 * 1024
 const FEATURE_NAMES: PanelFeatureName[] = ['opencode', 'local', 'relay', 'push']
 const LOOPBACK_BIND_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]'])
+const SETUP_ALLOWED_API_PATHS = new Set([
+  '/v1/panel-auth/status',
+  '/v1/panel-auth/login',
+  '/v1/panel-auth/setup',
+])
 
 export type PanelBackendServerOptions = {
   source: PanelDataSource
   controls?: PanelControlService
   /** Optional hub-owned Case settings and catalog, supplied when available. */
   cases?: PanelCaseControl
-  /** Optional engine routing defaults, supplied when the hub can reach the engine. */
-  routing?: PanelRoutingControl
   install?: InstallService
-  registry?: RegistryService
   feature?: PanelFeature
   auth: PanelAuth
+  /** The hub Hono API app served on `/v1/*` after launch-token validation. */
+  api?: ApiApp
   port: number
   /** The private panel channel is always loopback-only. */
   host?: string
   /** The 0600 handoff file carrying this launch's token and endpoint. */
   handoffFile?: string
-  /** Starts the hub transports after the first owner account is created. */
-  onSetupComplete?: () => Promise<void> | void
   log?: (message: string, detail?: unknown) => void
 }
 
@@ -135,6 +125,19 @@ export async function startPanelBackendServer(
   }
   const token = randomBytes(32).toString('base64url')
   const handoffFile = options.handoffFile ?? panelBackendFile(process.env)
+  const api = options.api
+  const apiListener = api
+    ? getRequestListener(async (request) => {
+        // The host validated the launch token; replace any client-supplied
+        // transport markers with our trusted internal marker.
+        const headers = new Headers(request.headers)
+        headers.delete('x-clara-agent')
+        headers.delete(TRUSTED_API_HEADER)
+        headers.delete(PANEL_BACKEND_TOKEN_HEADER)
+        headers.set(TRUSTED_API_HEADER, '1')
+        return api.fetch(new Request(request, { headers }))
+      })
+    : undefined
 
   // Cookies are host-scoped, so unrelated apps on 127.0.0.1 can share a jar
   // larger than Node's 16k default.
@@ -143,14 +146,12 @@ export async function startPanelBackendServer(
       source: options.source,
       controls: options.controls,
       cases: options.cases,
-      routing: options.routing,
       install: options.install,
-      registry: options.registry,
       feature: options.feature,
       auth: options.auth,
+      apiListener,
       host,
       token,
-      onSetupComplete: options.onSetupComplete,
       log: options.log,
     }).catch((cause) => {
       options.log?.('panel backend request failed', cause)
@@ -223,18 +224,18 @@ export async function startPanelBackendServer(
   }
 }
 
+type ApiListener = (request: IncomingMessage, response: ServerResponse) => Promise<void>
+
 type RequestContext = {
   source: PanelDataSource
   controls?: PanelControlService
   cases?: PanelCaseControl
-  routing?: PanelRoutingControl
   install?: InstallService
-  registry?: RegistryService
   feature?: PanelFeature
   auth: PanelAuth
+  apiListener?: ApiListener
   host: string
   token: string
-  onSetupComplete?: () => Promise<void> | void
   log?: (message: string, detail?: unknown) => void
 }
 
@@ -280,6 +281,35 @@ async function handleRequest(
     return
   }
 
+  if (pathname === '/v1' || pathname.startsWith('/v1/')) {
+    if (!backendTokenMatches(request, context.token)) {
+      sendJson(response, method, 401, {
+        error: {
+          code: 'backend_unauthorized',
+          message: 'The hub API backend requires its launch token',
+        },
+      })
+      return
+    }
+    if (!context.auth.configured() && !SETUP_ALLOWED_API_PATHS.has(pathname)) {
+      sendJson(response, method, 503, {
+        error: {
+          code: 'setup_required',
+          message: 'Create the hub owner account before using the hub API',
+        },
+      })
+      return
+    }
+    if (!context.apiListener) {
+      sendJson(response, method, 503, {
+        error: { code: 'api_unavailable', message: 'The hub API is not available' },
+      })
+      return
+    }
+    await context.apiListener(request, response)
+    return
+  }
+
   if (pathname === '/panel/api' || pathname.startsWith('/panel/api/')) {
     if (!backendTokenMatches(request, context.token)) {
       sendJson(response, method, 401, {
@@ -291,20 +321,10 @@ async function handleRequest(
       return
     }
 
-    if (pathname === '/panel/api') {
+    if (pathname === '/panel/api' || isRetiredLegacyPath(pathname)) {
       sendJson(response, method, 404, {
         error: { code: 'not_found', message: 'Unknown panel endpoint' },
       })
-      return
-    }
-
-    if (pathname === LOGIN_PATH) {
-      await handleLogin(request, response, context, method)
-      return
-    }
-
-    if (pathname === SETUP_PATH) {
-      await handleSetup(request, response, context, method)
       return
     }
 
@@ -348,53 +368,13 @@ async function handleRequest(
       return
     }
 
-    if (pathname === ROUTING_PATH || pathname === ROUTING_CATALOG_PATH) {
-      await handleRouting(request, response, context, method, pathname)
-      return
-    }
-
     if (pathname === THREADS_PATH) {
       await handleThreads(request, response, context, method)
       return
     }
 
-    if (pathname === STORE_PATH) {
-      await handleStore(request, response, context, method)
-      return
-    }
-
     if (pathname === INSTALL_PATH || pathname.startsWith(`${INSTALL_PATH}/`)) {
       await handleInstall(request, response, context, method, pathname)
-      return
-    }
-
-    if (pathname === REGISTRIES_PATH || pathname.startsWith(`${REGISTRIES_PATH}/`)) {
-      await handleRegistries(request, response, context, method, pathname)
-      return
-    }
-
-    if (pathname === API_PATH) {
-      if (method !== 'GET' && method !== 'HEAD') {
-        response.setHeader('allow', 'GET, HEAD')
-        sendJson(response, method, 405, {
-          error: { code: 'method_not_allowed', message: 'The status endpoint is read-only' },
-        })
-        return
-      }
-      try {
-        const snapshot = await context.source.snapshot(authInfo(user))
-        sendJson(response, method, 200, snapshot)
-      } catch (cause) {
-        context.log?.('could not build the panel snapshot', cause)
-        sendJson(response, method, 500, {
-          error: { code: 'snapshot_failed', message: 'Could not read the hub status' },
-        })
-      }
-      return
-    }
-
-    if (pathname === PASSWORD_PATH) {
-      await handlePassword(request, response, context, method, user)
       return
     }
 
@@ -442,14 +422,6 @@ async function handleRequest(
 
     if (method === 'POST') {
       await handleMutation(request, response, context, pathname)
-      return
-    }
-
-    if (method !== 'GET' && method !== 'HEAD') {
-      response.setHeader('allow', 'GET, HEAD')
-      sendJson(response, method, 405, {
-        error: { code: 'method_not_allowed', message: 'Unknown panel endpoint' },
-      })
       return
     }
 
@@ -767,418 +739,6 @@ function isCasesInteger(value: unknown, min: number, max: number): value is numb
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
 }
 
-const MAX_ROUTING_SCOPE_ID_LENGTH = 2_048
-const ROUTING_SCOPE_TYPES: PanelRoutingScopeType[] = [
-  'workspace',
-  'space',
-  'project',
-  'package',
-  'pipeline',
-  'step',
-]
-const ROUTING_UPDATE_FIELDS = [
-  'workspace',
-  'scopeType',
-  'scopeId',
-  'adapter',
-  'provider',
-  'model',
-] as const
-
-async function handleRouting(
-  request: IncomingMessage,
-  response: ServerResponse,
-  context: RequestContext,
-  method: string,
-  pathname: string
-): Promise<void> {
-  const routing = context.routing
-  if (!routing) {
-    sendJson(response, method, 503, {
-      error: {
-        code: 'routing_unavailable',
-        message: 'Engine routing is unavailable on this hub',
-      },
-    })
-    return
-  }
-
-  if (pathname === ROUTING_CATALOG_PATH) {
-    if (method !== 'GET' && method !== 'HEAD') {
-      response.setHeader('allow', 'GET, HEAD')
-      sendJson(response, method, 405, {
-        error: { code: 'method_not_allowed', message: 'The routing catalog is read-only' },
-      })
-      return
-    }
-
-    const adapterId = new URL(request.url ?? '/', 'http://localhost').searchParams
-      .get('adapterId')
-      ?.trim()
-    if (!adapterId || adapterId.length > MAX_CASES_NAME_LENGTH) {
-      sendJson(response, method, 400, {
-        error: { code: 'invalid_query', message: 'A valid adapterId is required' },
-      })
-      return
-    }
-
-    try {
-      sendJson(response, method, 200, await routing.catalog(adapterId))
-    } catch (cause) {
-      const failure = readControlFailure(cause)
-      if (failure) {
-        sendJson(response, method, failure.status, {
-          error: { code: failure.code, message: failure.message },
-        })
-        return
-      }
-      context.log?.('panel routing catalog failed', cause)
-      sendJson(response, method, 502, {
-        error: { code: 'catalog_failed', message: 'Could not load the adapter model catalog' },
-      })
-    }
-    return
-  }
-
-  if (method === 'GET' || method === 'HEAD') {
-    try {
-      sendJson(response, method, 200, await routing.read())
-    } catch (cause) {
-      const failure = readControlFailure(cause)
-      if (failure) {
-        sendJson(response, method, failure.status, {
-          error: { code: failure.code, message: failure.message },
-        })
-        return
-      }
-      context.log?.('panel routing read failed', cause)
-      sendJson(response, method, 500, {
-        error: { code: 'routing_failed', message: 'Could not read the engine routing defaults' },
-      })
-    }
-    return
-  }
-
-  if (method !== 'PUT') {
-    response.setHeader('allow', 'GET, HEAD, PUT')
-    sendJson(response, method, 405, {
-      error: { code: 'method_not_allowed', message: 'Use PUT to change the routing defaults' },
-    })
-    return
-  }
-  if (!requireMutationHeader(request, response, method, true)) return
-
-  const body = await readJsonBody(request)
-  if (!body.ok) return sendBodyFailure(response, method, body)
-  if (!isRecord(body.value)) {
-    sendJson(response, method, 400, {
-      error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
-    })
-    return
-  }
-
-  const parsed = panelRoutingUpdate(body.value)
-  if (typeof parsed === 'string') return invalidField(response, method, parsed)
-
-  try {
-    sendJson(response, method, 200, await routing.update(parsed))
-  } catch (cause) {
-    const failure = readControlFailure(cause)
-    if (failure) {
-      sendJson(response, method, failure.status, {
-        error: { code: failure.code, message: failure.message },
-      })
-      return
-    }
-    context.log?.('panel routing update failed', cause)
-    sendJson(response, method, 500, {
-      error: { code: 'routing_failed', message: 'Could not update the engine routing defaults' },
-    })
-  }
-}
-
-/** Validate the shape of a routing edit before the engine sees it. */
-function panelRoutingUpdate(value: Record<string, unknown>): PanelRoutingUpdate | string {
-  const unknown = unknownFields(value, [...ROUTING_UPDATE_FIELDS])
-  if (unknown) return unknown
-  if (!isPanelRoutingScopeType(value.scopeType)) return 'scopeType'
-
-  const update: PanelRoutingUpdate = { scopeType: value.scopeType }
-
-  if ('workspace' in value) {
-    if (
-      typeof value.workspace !== 'string' ||
-      value.workspace.length > MAX_ROUTING_SCOPE_ID_LENGTH
-    ) {
-      return 'workspace'
-    }
-    const workspace = value.workspace.trim()
-    if (workspace) update.workspace = workspace
-  }
-
-  if ('scopeId' in value) {
-    if (typeof value.scopeId !== 'string' || value.scopeId.length > MAX_ROUTING_SCOPE_ID_LENGTH) {
-      return 'scopeId'
-    }
-    const scopeId = value.scopeId.trim()
-    if (scopeId) update.scopeId = scopeId
-  }
-  if (update.scopeType !== 'workspace' && !update.scopeId) return 'scopeId'
-
-  for (const field of ['adapter', 'provider', 'model'] as const) {
-    if (!(field in value)) continue
-    const selection = value[field]
-    if (typeof selection !== 'string' || selection.length > MAX_ROUTING_SCOPE_ID_LENGTH) {
-      return field
-    }
-    update[field] = selection.trim()
-  }
-
-  return update
-}
-
-function isPanelRoutingScopeType(value: unknown): value is PanelRoutingScopeType {
-  return ROUTING_SCOPE_TYPES.includes(value as PanelRoutingScopeType)
-}
-
-async function handleLogin(
-  request: IncomingMessage,
-  response: ServerResponse,
-  context: RequestContext,
-  method: string
-): Promise<void> {
-  if (method === 'GET' || method === 'HEAD') {
-    const status = context.auth.status(loginToken(request))
-    sendJson(response, method, 200, status)
-    return
-  }
-
-  if (method === 'DELETE') {
-    const token = loginToken(request)
-    const user = context.auth.userForToken(token)
-    if (!user) {
-      sendJson(response, method, 401, {
-        error: { code: 'unauthorized', message: 'Sign in to the hub panel' },
-      })
-      return
-    }
-    if (!requireMutationHeader(request, response, method)) return
-    context.auth.logout(token)
-    sendJson(
-      response,
-      method,
-      200,
-      { ok: true },
-      { 'set-cookie': context.auth.clearCookieHeader() }
-    )
-    return
-  }
-
-  if (method !== 'POST') {
-    response.setHeader('allow', 'GET, HEAD, POST, DELETE')
-    sendJson(response, method, 405, {
-      error: { code: 'method_not_allowed', message: 'Unsupported login method' },
-    })
-    return
-  }
-
-  if (!requireMutationHeader(request, response, method, true)) return
-  const body = await readJsonBody(request)
-  if (!body.ok) {
-    sendJson(response, method, body.status, { error: { code: body.code, message: body.message } })
-    return
-  }
-  if (!isRecord(body.value)) {
-    sendJson(response, method, 400, {
-      error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
-    })
-    return
-  }
-  const unknown = unknownFields(body.value, ['username', 'password', 'remember'])
-  if (unknown) return invalidField(response, method, unknown)
-  const username = body.value.username
-  const password = body.value.password
-  const remember = body.value.remember
-  if (typeof username !== 'string' || typeof password !== 'string') {
-    return invalidField(response, method, 'username or password')
-  }
-  if (remember !== undefined && typeof remember !== 'boolean') {
-    return invalidField(response, method, 'remember')
-  }
-
-  try {
-    const result = await context.auth.login(
-      username,
-      password,
-      requestSource(request),
-      remember === true
-    )
-    sendJson(response, method, 200, loginBody(request, result), {
-      'set-cookie': context.auth.cookieHeader(result.token, result.maxAgeSeconds),
-    })
-  } catch (cause) {
-    sendAuthFailure(response, method, cause)
-  }
-}
-
-async function handleSetup(
-  request: IncomingMessage,
-  response: ServerResponse,
-  context: RequestContext,
-  method: string
-): Promise<void> {
-  if (method !== 'POST') {
-    response.setHeader('allow', 'POST')
-    sendJson(response, method, 405, {
-      error: { code: 'method_not_allowed', message: 'Use POST to set up the panel' },
-    })
-    return
-  }
-  if (!requireMutationHeader(request, response, method, true)) return
-  const body = await readJsonBody(request)
-  if (!body.ok) {
-    sendJson(response, method, body.status, { error: { code: body.code, message: body.message } })
-    return
-  }
-  if (!isRecord(body.value)) {
-    sendJson(response, method, 400, {
-      error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
-    })
-    return
-  }
-  const unknown = unknownFields(body.value, ['token', 'username', 'password', 'remember'])
-  if (unknown) return invalidField(response, method, unknown)
-  const token = body.value.token
-  const username = body.value.username
-  const password = body.value.password
-  const remember = body.value.remember
-  if (token !== undefined && typeof token !== 'string')
-    return invalidField(response, method, 'token')
-  if (typeof username !== 'string') return invalidField(response, method, 'username')
-  if (typeof password !== 'string') return invalidField(response, method, 'password')
-  if (remember !== undefined && typeof remember !== 'boolean') {
-    return invalidField(response, method, 'remember')
-  }
-
-  try {
-    const result = await context.auth.setup(
-      typeof token === 'string' ? token : undefined,
-      username,
-      password,
-      requestSource(request),
-      remember === true
-    )
-    try {
-      await context.onSetupComplete?.()
-    } catch (cause) {
-      context.log?.('the hub did not start after owner setup', cause)
-    }
-    sendJson(response, method, 200, loginBody(request, result), {
-      'set-cookie': context.auth.cookieHeader(result.token, result.maxAgeSeconds),
-    })
-  } catch (cause) {
-    sendAuthFailure(response, method, cause)
-  }
-}
-
-async function handlePassword(
-  request: IncomingMessage,
-  response: ServerResponse,
-  context: RequestContext,
-  method: string,
-  user: PanelAuthUser
-): Promise<void> {
-  if (method !== 'POST') {
-    response.setHeader('allow', 'POST')
-    sendJson(response, method, 405, {
-      error: { code: 'method_not_allowed', message: 'Use POST to change the password' },
-    })
-    return
-  }
-  if (!requireMutationHeader(request, response, method, true)) return
-  const body = await readJsonBody(request)
-  if (!body.ok) {
-    sendJson(response, method, body.status, { error: { code: body.code, message: body.message } })
-    return
-  }
-  if (!isRecord(body.value)) {
-    sendJson(response, method, 400, {
-      error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
-    })
-    return
-  }
-  const unknown = unknownFields(body.value, ['currentPassword', 'newPassword'])
-  if (unknown) return invalidField(response, method, unknown)
-  const currentPassword = body.value.currentPassword
-  const newPassword = body.value.newPassword
-  if (typeof currentPassword !== 'string') return invalidField(response, method, 'currentPassword')
-  if (typeof newPassword !== 'string') return invalidField(response, method, 'newPassword')
-
-  try {
-    const result = await context.auth.changePassword(
-      user.id,
-      currentPassword,
-      newPassword,
-      context.auth.isRemembered(loginToken(request))
-    )
-    sendJson(response, method, 200, loginBody(request, result), {
-      'set-cookie': context.auth.cookieHeader(result.token, result.maxAgeSeconds),
-    })
-  } catch (cause) {
-    sendAuthFailure(response, method, cause)
-  }
-}
-
-async function handleStore(
-  request: IncomingMessage,
-  response: ServerResponse,
-  context: RequestContext,
-  method: string
-): Promise<void> {
-  const registry = context.registry
-  if (!registry) {
-    sendJson(response, method, 503, {
-      error: { code: 'registry_unavailable', message: 'The registry service is not available' },
-    })
-    return
-  }
-
-  if (method !== 'GET' && method !== 'HEAD') {
-    response.setHeader('allow', 'GET, HEAD')
-    sendJson(response, method, 405, {
-      error: { code: 'method_not_allowed', message: 'The store is read-only' },
-    })
-    return
-  }
-
-  const refresh = booleanParam(
-    new URL(request.url ?? '/', 'http://localhost').searchParams,
-    'refresh'
-  )
-  if (refresh === 'invalid') {
-    sendJson(response, method, 400, {
-      error: { code: 'invalid_query', message: 'The refresh value must be true or false' },
-    })
-    return
-  }
-
-  try {
-    sendJson(response, method, 200, await registry.catalog(refresh === true))
-  } catch (cause) {
-    const failure = readControlFailure(cause)
-    if (failure) {
-      sendJson(response, method, failure.status, {
-        error: { code: failure.code, message: failure.message },
-      })
-      return
-    }
-    context.log?.('could not read the registry catalog', cause)
-    sendJson(response, method, 500, {
-      error: { code: 'store_failed', message: 'Could not read the registry catalog' },
-    })
-  }
-}
-
 async function handleInstall(
   request: IncomingMessage,
   response: ServerResponse,
@@ -1310,200 +870,6 @@ async function handleInstall(
       error: { code: 'install_failed', message: 'Could not create the adapter setup' },
     })
   }
-}
-
-async function handleRegistries(
-  request: IncomingMessage,
-  response: ServerResponse,
-  context: RequestContext,
-  method: string,
-  pathname: string
-): Promise<void> {
-  const registry = context.registry
-  if (!registry) {
-    sendJson(response, method, 503, {
-      error: { code: 'registry_unavailable', message: 'The registry service is not available' },
-    })
-    return
-  }
-
-  const rest = pathname.slice(REGISTRIES_PATH.length)
-  const parts = rest.split('/').filter(Boolean).map(decodeSegment)
-  if (parts.some((part) => part === undefined)) {
-    sendJson(response, method, 400, {
-      error: { code: 'bad_request', message: 'Invalid registry source id' },
-    })
-    return
-  }
-  const [id, action] = parts as string[]
-
-  try {
-    if (!id) {
-      if (method === 'GET' || method === 'HEAD') {
-        const refresh = booleanParam(
-          new URL(request.url ?? '/', 'http://localhost').searchParams,
-          'refresh'
-        )
-        if (refresh === 'invalid') {
-          sendJson(response, method, 400, {
-            error: { code: 'invalid_query', message: 'The refresh value must be true or false' },
-          })
-          return
-        }
-        sendJson(response, method, 200, await registry.sources(refresh === true))
-        return
-      }
-      if (method !== 'POST') {
-        response.setHeader('allow', 'GET, HEAD, POST')
-        sendJson(response, method, 405, {
-          error: {
-            code: 'method_not_allowed',
-            message: 'Use GET to list sources or POST to add one',
-          },
-        })
-        return
-      }
-      if (!requireMutationHeader(request, response, method, true)) return
-      const body = await readJsonBody(request)
-      if (!body.ok) return sendBodyFailure(response, method, body)
-      if (!isRecord(body.value)) {
-        return sendJson(response, method, 400, {
-          error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
-        })
-      }
-      const unknown = unknownFields(body.value, [
-        'id',
-        'url',
-        'priority',
-        'trusted',
-        'enabled',
-        'publicKey',
-      ])
-      if (unknown) return invalidField(response, method, unknown)
-      const input = registrySourceInput(body.value, true)
-      if (typeof input === 'string') return invalidField(response, method, input)
-      sendJson(response, method, 200, await registry.addSource(input as PanelRegistrySourceInput))
-      return
-    }
-
-    if (action === 'check') {
-      if (method !== 'POST') {
-        response.setHeader('allow', 'POST')
-        sendJson(response, method, 405, {
-          error: { code: 'method_not_allowed', message: 'Use POST to check a registry source' },
-        })
-        return
-      }
-      if (!requireMutationHeader(request, response, method, true)) return
-      sendJson(response, method, 200, { source: await registry.checkSource(id, true) })
-      return
-    }
-
-    if (!action && method === 'GET') {
-      const result = await registry.sources(false)
-      const source = result.sources.find((entry) => entry.id === id)
-      if (!source) {
-        sendJson(response, method, 404, {
-          error: { code: 'registry_source_not_found', message: `No registry source named ${id}` },
-        })
-        return
-      }
-      sendJson(response, method, 200, { source, path: result.path })
-      return
-    }
-
-    if (!action && (method === 'POST' || method === 'PUT' || method === 'PATCH')) {
-      if (!requireMutationHeader(request, response, method, true)) return
-      const body = await readJsonBody(request)
-      if (!body.ok) return sendBodyFailure(response, method, body)
-      if (!isRecord(body.value)) {
-        return sendJson(response, method, 400, {
-          error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
-        })
-      }
-      const unknown = unknownFields(body.value, [
-        'url',
-        'priority',
-        'trusted',
-        'enabled',
-        'publicKey',
-      ])
-      if (unknown) return invalidField(response, method, unknown)
-      const input = registrySourceInput(body.value, false)
-      if (typeof input === 'string') return invalidField(response, method, input)
-      sendJson(response, method, 200, await registry.updateSource(id, input))
-      return
-    }
-
-    if (!action && method === 'DELETE') {
-      if (!requireMutationHeader(request, response, method, false)) return
-      sendJson(response, method, 200, await registry.deleteSource(id))
-      return
-    }
-
-    sendJson(response, method, 404, {
-      error: { code: 'not_found', message: 'Unknown registry endpoint' },
-    })
-  } catch (cause) {
-    const failure = readControlFailure(cause)
-    if (failure) {
-      sendJson(response, method, failure.status, {
-        error: { code: failure.code, message: failure.message },
-      })
-      return
-    }
-    context.log?.('registry source request failed', cause)
-    sendJson(response, method, 500, {
-      error: { code: 'registry_failed', message: 'Could not update the registry sources' },
-    })
-  }
-}
-
-type RegistrySourceInput = PanelRegistrySourceInput | Partial<PanelRegistrySourceInput>
-
-/** Return the field name when a value is invalid. */
-function registrySourceInput(
-  value: Record<string, unknown>,
-  requireId: boolean
-): RegistrySourceInput | string {
-  let id: string | undefined
-  if (requireId) {
-    if (typeof value.id !== 'string' || !value.id.trim()) return 'id'
-    id = value.id.trim()
-  }
-  let url: string | undefined
-  if (requireId || value.url !== undefined) {
-    if (typeof value.url !== 'string' || !value.url.trim()) return 'url'
-    url = value.url.trim()
-  }
-  let priority: number | undefined
-  if (value.priority !== undefined) {
-    if (typeof value.priority !== 'number' || !Number.isSafeInteger(value.priority)) {
-      return 'priority'
-    }
-    priority = value.priority
-  }
-  for (const field of ['trusted', 'enabled'] as const) {
-    if (value[field] !== undefined && typeof value[field] !== 'boolean') return field
-  }
-  if (
-    value.publicKey !== undefined &&
-    value.publicKey !== null &&
-    typeof value.publicKey !== 'string'
-  ) {
-    return 'publicKey'
-  }
-  const source = {
-    ...(requireId && id ? { id } : {}),
-    ...(url !== undefined ? { url } : {}),
-    ...(priority !== undefined ? { priority } : {}),
-    ...(typeof value.trusted === 'boolean' ? { trusted: value.trusted } : {}),
-    ...(typeof value.enabled === 'boolean' ? { enabled: value.enabled } : {}),
-    ...(value.publicKey === null ? { publicKey: null } : {}),
-    ...(typeof value.publicKey === 'string' ? { publicKey: value.publicKey } : {}),
-  }
-  if (!requireId && Object.keys(source).length === 0) return 'url or a registry setting'
-  return source as RegistrySourceInput
 }
 
 async function startInstall(
@@ -2391,14 +1757,6 @@ async function handleMutation(
 ): Promise<void> {
   const method = request.method ?? 'POST'
 
-  if (pathname === API_PATH) {
-    response.setHeader('allow', 'GET, HEAD')
-    sendJson(response, method, 405, {
-      error: { code: 'method_not_allowed', message: 'The status endpoint is read-only' },
-    })
-    return
-  }
-
   const kind =
     pathname === FEATURES_PATH
       ? 'features'
@@ -2706,20 +2064,20 @@ function requireMutationHeader(
   return true
 }
 
-function sendAuthFailure(response: ServerResponse, method: string, cause: unknown): void {
-  if (cause instanceof PanelAuthError) {
-    sendJson(
-      response,
-      method,
-      cause.status,
-      { error: { code: cause.code, message: cause.message } },
-      cause.retryAfter ? { 'retry-after': String(cause.retryAfter) } : undefined
-    )
-    return
-  }
-  sendJson(response, method, 500, {
-    error: { code: 'auth_failed', message: 'Could not complete the sign-in request' },
-  })
+/** Routes migrated to /v1/panel-auth and the hub API; they are gone here. */
+function isRetiredLegacyPath(pathname: string): boolean {
+  return (
+    pathname === '/panel/api/v1/status' ||
+    pathname === '/panel/api/v1/login' ||
+    pathname === '/panel/api/v1/setup' ||
+    pathname === '/panel/api/v1/account/password' ||
+    pathname === '/panel/api/v1/routing' ||
+    pathname.startsWith('/panel/api/v1/routing/') ||
+    pathname === '/panel/api/v1/registries' ||
+    pathname.startsWith('/panel/api/v1/registries/') ||
+    pathname === '/panel/api/v1/store' ||
+    pathname.startsWith('/panel/api/v1/store/')
+  )
 }
 
 function authInfo(user: PanelAuthUser): PanelAuthInfo {
@@ -2732,27 +2090,6 @@ function loginToken(request: IncomingMessage): string | undefined {
     PanelAuth.readCookie(request.headers.cookie) ??
     PanelAuth.readBearer(request.headers.authorization)
   )
-}
-
-function tunneled(request: IncomingMessage): boolean {
-  return request.headers[TUNNEL_HEADER] === 'tunnel'
-}
-
-/**
- * A tunnel carries the login as a token because its cookie belongs to the
- * panel origin. The served panel keeps its cookie-only response.
- */
-function loginBody(
-  request: IncomingMessage,
-  result: PanelLoginResult
-): { user: PanelAuthUser; loginToken?: string; remember?: boolean } {
-  return tunneled(request)
-    ? { user: result.user, loginToken: result.token, remember: result.remember }
-    : { user: result.user }
-}
-
-function requestSource(request: IncomingMessage): string {
-  return request.socket.remoteAddress ?? 'unknown'
 }
 
 function invalidField(response: ServerResponse, method: string, field: string): void {

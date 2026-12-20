@@ -1,12 +1,14 @@
 import {
   createServer,
   request as httpRequest,
+  type IncomingHttpHeaders,
   type IncomingMessage,
   type ServerResponse,
 } from 'node:http'
 import type { Server } from 'node:http'
 import { readFileSync, realpathSync, statSync } from 'node:fs'
 import { extname, join, resolve, sep } from 'node:path'
+import { CLARA_PANEL_SESSION_HEADER } from '@clara/api-contract'
 import { PROTOCOL_VERSION } from '@clara/shared-types'
 import {
   clearPanelRegistration,
@@ -24,6 +26,10 @@ import { checkPanelRequest, PANEL_SECURITY_HEADERS } from './security.ts'
 const HEALTH_PATH = '/health'
 const ASSETS_PREFIX = '/assets/'
 const MAX_HEADER_SIZE = 64 * 1024
+const LOGIN_COOKIE = 'clara_panel_login'
+const PANEL_HEADER = 'x-clara-panel'
+const TRUSTED_HEADER = 'x-clara-panel-internal'
+const MAX_AUTH_BODY_BYTES = 64 * 1024
 
 const CONTENT_TYPES: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
@@ -53,6 +59,8 @@ export type PanelProxyServerOptions = {
   host?: string
   allowRemote?: boolean
   assetsDir?: string
+  /** Mark the panel session cookie Secure behind an HTTPS proxy. */
+  secureCookie?: boolean
   /** Handoff written by the hub core backend; defaults to the data dir file. */
   backendHandoffFile?: string
   /** Registration consumed by the hub core `/v1/hub-panel` bridge. */
@@ -75,6 +83,7 @@ type ProxyContext = {
   allowRemote: boolean
   assetsRoot: string | undefined
   indexHtml: Buffer | undefined
+  secureCookie: boolean
   backendHandoffFile: string
   version: string
   log?: (message: string, detail?: unknown) => void
@@ -95,6 +104,7 @@ export async function startPanelProxyServer(
   const registrationFile = options.registrationFile ?? panelRegistrationFile(process.env)
   const assetsRoot = resolveAssetsRoot(options.assetsDir)
   const indexHtml = readIndexHtml(assetsRoot)
+  const secureCookie = options.secureCookie ?? readBooleanEnv('CLARA_PANEL_SECURE_COOKIE')
   let port = options.port
 
   const server = createServer({ maxHeaderSize: MAX_HEADER_SIZE }, (request, response) => {
@@ -104,6 +114,7 @@ export async function startPanelProxyServer(
       allowRemote,
       assetsRoot,
       indexHtml,
+      secureCookie,
       backendHandoffFile,
       version,
       log: options.log,
@@ -230,6 +241,11 @@ async function handleRequest(
     return
   }
 
+  if (isV1Path(pathname)) {
+    await handleApiBff(request, response, context, url)
+    return
+  }
+
   if (method !== 'GET' && method !== 'HEAD') {
     response.setHeader('allow', 'GET, HEAD')
     sendJson(response, method, 405, {
@@ -293,12 +309,522 @@ function isPanelProxyPath(pathname: string): boolean {
   return pathname === '/panel' || pathname.startsWith('/panel/')
 }
 
+function isV1Path(pathname: string): boolean {
+  return pathname === '/v1' || pathname.startsWith('/v1/')
+}
+
+function validV1Path(pathname: string): boolean {
+  let decoded: string
+  try {
+    decoded = decodeURIComponent(pathname)
+  } catch {
+    return false
+  }
+  if (decoded.includes('\\') || decoded.includes('\0')) return false
+  if (decoded.split('/').some((segment) => segment === '.' || segment === '..')) return false
+  return decoded === '/v1' || decoded.startsWith('/v1/')
+}
+
+function readLoginCookie(header: string | undefined): string | undefined {
+  if (!header) return undefined
+  for (const part of header.split(';')) {
+    const index = part.indexOf('=')
+    if (index < 0) continue
+    const name = part.slice(0, index).trim()
+    if (name !== LOGIN_COOKIE) continue
+    try {
+      return decodeURIComponent(part.slice(index + 1).trim()) || undefined
+    } catch {
+      return undefined
+    }
+  }
+  return undefined
+}
+
+function serializeLoginCookie(token: string, maxAgeSeconds: number, secure: boolean): string {
+  const parts = [
+    `${LOGIN_COOKIE}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Strict',
+    `Max-Age=${Math.max(0, Math.floor(maxAgeSeconds))}`,
+  ]
+  if (maxAgeSeconds <= 0) parts.push('Expires=Thu, 01 Jan 1970 00:00:00 GMT')
+  if (secure) parts.push('Secure')
+  return parts.join('; ')
+}
+
+function requirePanelMutation(
+  request: IncomingMessage,
+  response: ServerResponse,
+  method: string
+): boolean {
+  if (request.headers[PANEL_HEADER] !== '1') {
+    sendJson(response, method, 403, {
+      error: {
+        code: 'missing_panel_header',
+        message: `Mutations require the ${PANEL_HEADER}: 1 request header`,
+      },
+    })
+    return false
+  }
+  const contentType = request.headers['content-type']
+  const hasBody =
+    request.headers['transfer-encoding'] !== undefined ||
+    (() => {
+      const length = request.headers['content-length']?.trim()
+      return length !== undefined && length !== '' && length !== '0'
+    })()
+  if ((contentType !== undefined && !isJsonContentType(contentType)) || (hasBody && !contentType)) {
+    sendJson(response, method, 415, {
+      error: { code: 'unsupported_media_type', message: 'Use content-type: application/json' },
+    })
+    return false
+  }
+  return true
+}
+
+function isJsonContentType(value: string | string[] | undefined): boolean {
+  if (typeof value !== 'string') return false
+  return value.split(';')[0]?.trim().toLowerCase() === 'application/json'
+}
+
+type BackendResponse = {
+  status: number
+  headers: IncomingHttpHeaders
+  body: Buffer
+}
+
+function requestBackend(
+  backend: PanelBackendHandoff,
+  method: string,
+  path: string,
+  headers: Record<string, string>,
+  body?: Buffer
+): Promise<BackendResponse> {
+  return new Promise((resolvePromise, reject) => {
+    const outbound: Record<string, string> = {
+      ...headers,
+      [PANEL_BACKEND_TOKEN_HEADER]: backend.token,
+    }
+    if (body) outbound['content-length'] = String(body.byteLength)
+    const upstream = httpRequest(
+      {
+        host: backend.host,
+        port: backend.port,
+        method,
+        path,
+        headers: outbound,
+      },
+      (upstreamResponse) => {
+        const chunks: Buffer[] = []
+        upstreamResponse.on('data', (chunk: Buffer) => {
+          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+        })
+        upstreamResponse.once('end', () => {
+          resolvePromise({
+            status: upstreamResponse.statusCode ?? 502,
+            headers: upstreamResponse.headers,
+            body: Buffer.concat(chunks),
+          })
+        })
+        upstreamResponse.once('error', reject)
+      }
+    )
+    upstream.once('error', reject)
+    upstream.end(body)
+  })
+}
+
+type AuthStatusBody = {
+  authenticated?: unknown
+  setupRequired?: unknown
+}
+
+async function fetchAuthStatus(
+  backend: PanelBackendHandoff,
+  session: string | undefined,
+  log?: (message: string, detail?: unknown) => void
+): Promise<AuthStatusBody | undefined> {
+  const headers: Record<string, string> = { accept: 'application/json' }
+  if (session) headers[CLARA_PANEL_SESSION_HEADER] = session
+  try {
+    const upstream = await requestBackend(backend, 'GET', '/v1/panel-auth/status', headers)
+    if (upstream.status !== 200) return undefined
+    const parsed = JSON.parse(upstream.body.toString('utf8')) as unknown
+    return isRecord(parsed) ? parsed : undefined
+  } catch (cause) {
+    log?.('panel auth status check failed', cause)
+    return undefined
+  }
+}
+
+async function readRequestBody(
+  request: IncomingMessage
+): Promise<
+  { ok: true; body: Buffer } | { ok: false; status: number; code: string; message: string }
+> {
+  const chunks: Buffer[] = []
+  let total = 0
+  let tooLarge = false
+  for await (const chunk of request) {
+    if (tooLarge) continue
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array)
+    total += buffer.byteLength
+    if (total > MAX_AUTH_BODY_BYTES) {
+      tooLarge = true
+      chunks.length = 0
+      continue
+    }
+    chunks.push(buffer)
+  }
+  if (tooLarge) {
+    return {
+      ok: false,
+      status: 413,
+      code: 'body_too_large',
+      message: `The request body may be at most ${MAX_AUTH_BODY_BYTES} bytes`,
+    }
+  }
+  return { ok: true, body: Buffer.concat(chunks) }
+}
+
+function forwardedAuthHeaders(headers: IncomingHttpHeaders): Record<string, string> | undefined {
+  const forwarded: Record<string, string> = {}
+  for (const name of ['retry-after', 'allow'] as const) {
+    const value = headers[name]
+    if (typeof value === 'string') forwarded[name] = value
+  }
+  return Object.keys(forwarded).length > 0 ? forwarded : undefined
+}
+
+function finishAuthResponse(
+  request: IncomingMessage,
+  response: ServerResponse,
+  upstream: BackendResponse,
+  options: { cookie?: string } = {}
+): void {
+  const method = request.method
+  const headers = forwardedAuthHeaders(upstream.headers)
+  if (options.cookie) {
+    response.setHeader('set-cookie', options.cookie)
+  }
+  if (method === 'HEAD') {
+    sendJson(response, method, upstream.status, {}, headers)
+    return
+  }
+  const contentType = upstream.headers['content-type']
+  let parsed: unknown
+  let json = false
+  if (upstream.body.byteLength > 0) {
+    try {
+      parsed = JSON.parse(upstream.body.toString('utf8')) as unknown
+      json = true
+    } catch {
+      // Non-JSON responses are forwarded verbatim.
+    }
+  } else {
+    json = true
+    parsed = undefined
+  }
+  if (json) {
+    if (isRecord(parsed)) {
+      delete parsed.token
+      delete parsed.maxAgeSeconds
+    }
+    sendJson(response, method, upstream.status, parsed ?? {}, headers)
+    return
+  }
+  response.statusCode = upstream.status
+  response.setHeader(
+    'content-type',
+    typeof contentType === 'string' ? contentType : 'application/octet-stream'
+  )
+  response.setHeader('cache-control', 'no-store')
+  response.setHeader('content-length', upstream.body.byteLength)
+  for (const [name, value] of Object.entries(headers ?? {})) response.setHeader(name, value)
+  response.end(upstream.body)
+}
+
+function forwardV1Headers(
+  request: IncomingMessage,
+  backend: PanelBackendHandoff,
+  session: string | undefined
+): Record<string, string | string[]> {
+  const headers: Record<string, string | string[]> = {}
+  for (const [name, value] of Object.entries(request.headers)) {
+    if (value === undefined) continue
+    if (
+      HOP_BY_HOP_HEADERS.has(name) ||
+      name === 'host' ||
+      name === 'cookie' ||
+      name === 'authorization' ||
+      name === PANEL_BACKEND_TOKEN_HEADER ||
+      name === CLARA_PANEL_SESSION_HEADER ||
+      name === 'x-clara-agent' ||
+      name === TRUSTED_HEADER
+    ) {
+      continue
+    }
+    headers[name] = value
+  }
+  if (session) headers[CLARA_PANEL_SESSION_HEADER] = session
+  headers[PANEL_BACKEND_TOKEN_HEADER] = backend.token
+  return headers
+}
+
+async function handleApiBff(
+  request: IncomingMessage,
+  response: ServerResponse,
+  context: ProxyContext,
+  url: URL
+): Promise<void> {
+  const method = request.method ?? 'GET'
+  if (!validV1Path(url.pathname)) {
+    sendJson(response, method, 400, {
+      error: { code: 'invalid_path', message: 'The panel API only serves /v1 paths' },
+    })
+    return
+  }
+  if (method !== 'GET' && method !== 'HEAD' && !requirePanelMutation(request, response, method)) {
+    return
+  }
+
+  const backend = livePanelBackendHandoff(context.backendHandoffFile)
+  if (!backend) {
+    sendPanelUnavailable(response, method, 'The hub panel backend is not ready')
+    return
+  }
+
+  const pathname = url.pathname
+  if (pathname === '/v1/panel-auth/status' && (method === 'GET' || method === 'HEAD')) {
+    const session = readLoginCookie(request.headers.cookie)
+    await proxyToBackend(request, response, context, url, backend, {
+      path: `${url.pathname}${url.search}`,
+      headers: forwardV1Headers(request, backend, session),
+      omitSetCookie: true,
+    })
+    return
+  }
+
+  if (
+    (pathname === '/v1/panel-auth/login' || pathname === '/v1/panel-auth/setup') &&
+    method === 'POST'
+  ) {
+    await forwardCredentialLogin(request, response, context, backend, url)
+    return
+  }
+
+  if (pathname === '/v1/panel-auth/password' && method === 'POST') {
+    const session = await requireVerifiedCookie(request, response, context, backend)
+    if (!session) return
+    await forwardPasswordChange(request, response, context, backend, url, session)
+    return
+  }
+
+  if (pathname === '/v1/panel-auth/login' && method === 'DELETE') {
+    const session = await requireVerifiedCookie(request, response, context, backend)
+    if (!session) return
+    await forwardLogout(request, response, context, backend, url, session)
+    return
+  }
+
+  await forwardAuthorizedV1(request, response, context, backend, url)
+}
+
+async function requireVerifiedCookie(
+  request: IncomingMessage,
+  response: ServerResponse,
+  context: ProxyContext,
+  backend: PanelBackendHandoff
+): Promise<string | undefined> {
+  const method = request.method ?? 'GET'
+  const session = readLoginCookie(request.headers.cookie)
+  if (!session) {
+    sendJson(response, method, 401, {
+      error: { code: 'unauthorized', message: 'Sign in to the hub panel' },
+    })
+    return undefined
+  }
+  const status = await fetchAuthStatus(backend, session, context.log)
+  if (!status) {
+    sendPanelUnavailable(response, method, 'The hub panel backend is not reachable')
+    return undefined
+  }
+  if (status.authenticated !== true) {
+    sendJson(response, method, 401, {
+      error: { code: 'unauthorized', message: 'Sign in to the hub panel' },
+    })
+    return undefined
+  }
+  return session
+}
+
+async function forwardCredentialLogin(
+  request: IncomingMessage,
+  response: ServerResponse,
+  context: ProxyContext,
+  backend: PanelBackendHandoff,
+  url: URL
+): Promise<void> {
+  const method = request.method ?? 'POST'
+  const payload = await readRequestBody(request)
+  if (!payload.ok) {
+    sendJson(response, method, payload.status, {
+      error: { code: payload.code, message: payload.message },
+    })
+    return
+  }
+  let upstream: BackendResponse
+  try {
+    upstream = await requestBackend(
+      backend,
+      method,
+      `${url.pathname}${url.search}`,
+      {
+        'content-type': request.headers['content-type'] ?? 'application/json',
+        accept: request.headers.accept ?? 'application/json',
+      },
+      payload.body
+    )
+  } catch (cause) {
+    context.log?.('panel auth request failed', cause)
+    sendPanelUnavailable(response, method, 'The hub panel backend is not reachable')
+    return
+  }
+  const cookie = loginCookieFromResponse(upstream, context.secureCookie)
+  finishAuthResponse(request, response, upstream, cookie ? { cookie } : {})
+}
+
+function loginCookieFromResponse(upstream: BackendResponse, secure: boolean): string | undefined {
+  if (upstream.status < 200 || upstream.status >= 300) return undefined
+  try {
+    const parsed = JSON.parse(upstream.body.toString('utf8')) as unknown
+    if (!isRecord(parsed)) return undefined
+    const { token, maxAgeSeconds } = parsed
+    if (typeof token !== 'string' || token.length === 0 || typeof maxAgeSeconds !== 'number') {
+      return undefined
+    }
+    return serializeLoginCookie(token, maxAgeSeconds, secure)
+  } catch {
+    return undefined
+  }
+}
+
+async function forwardPasswordChange(
+  request: IncomingMessage,
+  response: ServerResponse,
+  context: ProxyContext,
+  backend: PanelBackendHandoff,
+  url: URL,
+  session: string
+): Promise<void> {
+  const method = request.method ?? 'POST'
+  const payload = await readRequestBody(request)
+  if (!payload.ok) {
+    sendJson(response, method, payload.status, {
+      error: { code: payload.code, message: payload.message },
+    })
+    return
+  }
+  let upstream: BackendResponse
+  try {
+    upstream = await requestBackend(
+      backend,
+      method,
+      `${url.pathname}${url.search}`,
+      {
+        'content-type': request.headers['content-type'] ?? 'application/json',
+        accept: request.headers.accept ?? 'application/json',
+        [CLARA_PANEL_SESSION_HEADER]: session,
+      },
+      payload.body
+    )
+  } catch (cause) {
+    context.log?.('panel password change failed', cause)
+    sendPanelUnavailable(response, method, 'The hub panel backend is not reachable')
+    return
+  }
+  const cookie = loginCookieFromResponse(upstream, context.secureCookie)
+  finishAuthResponse(request, response, upstream, cookie ? { cookie } : {})
+}
+
+async function forwardLogout(
+  request: IncomingMessage,
+  response: ServerResponse,
+  context: ProxyContext,
+  backend: PanelBackendHandoff,
+  url: URL,
+  session: string
+): Promise<void> {
+  const method = request.method ?? 'DELETE'
+  let upstream: BackendResponse
+  try {
+    upstream = await requestBackend(backend, method, `${url.pathname}${url.search}`, {
+      accept: request.headers.accept ?? 'application/json',
+      [CLARA_PANEL_SESSION_HEADER]: session,
+    })
+  } catch (cause) {
+    context.log?.('panel logout failed', cause)
+    sendPanelUnavailable(response, method, 'The hub panel backend is not reachable')
+    return
+  }
+  const cookie =
+    upstream.status >= 200 && upstream.status < 300
+      ? serializeLoginCookie('', 0, context.secureCookie)
+      : undefined
+  finishAuthResponse(request, response, upstream, cookie ? { cookie } : {})
+}
+
+async function forwardAuthorizedV1(
+  request: IncomingMessage,
+  response: ServerResponse,
+  context: ProxyContext,
+  backend: PanelBackendHandoff,
+  url: URL
+): Promise<void> {
+  const method = request.method ?? 'GET'
+  const session = readLoginCookie(request.headers.cookie)
+  const status = await fetchAuthStatus(backend, session, context.log)
+  if (!status) {
+    sendPanelUnavailable(response, method, 'The hub panel backend is not reachable')
+    return
+  }
+  if (status.setupRequired === true) {
+    sendJson(response, method, 503, {
+      error: {
+        code: 'setup_required',
+        message: 'Create the hub owner account before using the hub API',
+      },
+    })
+    return
+  }
+  if (status.authenticated !== true) {
+    sendJson(response, method, 401, {
+      error: { code: 'unauthorized', message: 'Sign in to the hub panel' },
+    })
+    return
+  }
+  await proxyToBackend(request, response, context, url, backend, {
+    path: `${url.pathname}${url.search}`,
+    headers: forwardV1Headers(request, backend, session),
+    omitSetCookie: true,
+  })
+}
+
+type ProxyOptions = {
+  headers?: Record<string, string | string[]>
+  path?: string
+  omitSetCookie?: boolean
+}
+
 function proxyToBackend(
   request: IncomingMessage,
   response: ServerResponse,
   context: ProxyContext,
   url: URL,
-  backend: PanelBackendHandoff
+  backend: PanelBackendHandoff,
+  options: ProxyOptions = {}
 ): Promise<void> {
   return new Promise((resolvePromise) => {
     let settled = false
@@ -311,8 +837,8 @@ function proxyToBackend(
       host: backend.host,
       port: backend.port,
       method: request.method,
-      path: `${url.pathname}${url.search}`,
-      headers: forwardRequestHeaders(request, backend),
+      path: options.path ?? `${url.pathname}${url.search}`,
+      headers: options.headers ?? forwardRequestHeaders(request, backend),
     })
 
     upstream.once('response', (upstreamResponse) => {
@@ -327,6 +853,7 @@ function proxyToBackend(
       }
       for (const [name, value] of Object.entries(upstreamResponse.headers)) {
         if (value === undefined || HOP_BY_HOP_HEADERS.has(name)) continue
+        if (options.omitSetCookie && name === 'set-cookie') continue
         response.setHeader(name, value)
       }
       response.flushHeaders()
@@ -518,6 +1045,15 @@ function formatHost(host: string): string {
 
 function isUnspecifiedHost(host: string): boolean {
   return host === '0.0.0.0' || host === '::' || host === '[::]'
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function readBooleanEnv(name: string): boolean {
+  const value = process.env[name]?.trim().toLowerCase()
+  return value === '1' || value === 'true' || value === 'yes'
 }
 
 function isContainerized(): boolean {

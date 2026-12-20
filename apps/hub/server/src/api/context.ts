@@ -1,3 +1,4 @@
+import type { ClaraHubLogs, ClaraHubStatus } from '@clara/api-contract'
 import type {
   AdapterInstallOffer,
   AdapterInstallOfferInput,
@@ -13,7 +14,15 @@ import type { HistoryService } from '../history/service.ts'
 import type { RegistryService } from '../registry/registry-service.ts'
 import type { RoutingService } from '../routing/service.ts'
 import type { HarnessManager } from '../harness/manager.ts'
+import type { PanelAuth } from '../panel/auth.ts'
 import type { CaseRouteService } from './routes/cases.ts'
+
+/**
+ * The private loopback panel backend validates its launch token and sets this
+ * marker after stripping any client-supplied copy. Local HTTP and E2EE requests
+ * strip it too, so only the trusted internal host can authenticate with it.
+ */
+export const TRUSTED_API_HEADER = 'x-clara-panel-internal'
 
 /** The live loopback panel listener the tunnel bridge forwards to. */
 export type PanelEndpoint = {
@@ -57,6 +66,12 @@ type ThemeFileResult = {
   url: string
 }
 
+/** The hub-owned read model behind `/v1/status` and `/v1/logs`. */
+export type HubStatusSource = {
+  status: () => Promise<ClaraHubStatus>
+  logs: () => Promise<ClaraHubLogs>
+}
+
 export type ApiDependencies = {
   harness: HarnessManager
   /** Shared host sample cache used by the panel and Running. */
@@ -91,6 +106,12 @@ export type ApiDependencies = {
   registry?: () => RegistryService | undefined
   /** Resolved lazily; the hub routing service owns engine access. */
   routing?: () => RoutingService | undefined
+  /** The shared panel owner/session store used by the hub API and panel facade. */
+  panelAuth?: () => PanelAuth | undefined
+  /** Resolved lazily; the status service is built after the controller. */
+  hubStatus?: () => HubStatusSource | undefined
+  /** Starts the hub transports after the first owner account is created. */
+  onPanelSetupComplete?: () => Promise<void> | void
   log: (message: string, detail?: unknown) => void
 }
 

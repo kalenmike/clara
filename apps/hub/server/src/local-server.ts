@@ -4,7 +4,7 @@ import { getRequestListener } from '@hono/node-server'
 import { WebSocket, WebSocketServer } from 'ws'
 import type { WireFrame } from '@clara/shared-types'
 import type { Agent } from './agent.ts'
-import type { ApiApp } from './api/context.ts'
+import { TRUSTED_API_HEADER, type ApiApp } from './api/context.ts'
 import type { Connection } from './access/types.ts'
 
 export type LocalTransportOptions = {
@@ -91,6 +91,7 @@ export class LocalTransport {
     const listener = getRequestListener(async (request) => {
       const headers = new Headers(request.headers)
       headers.delete('x-clara-agent')
+      headers.delete(TRUSTED_API_HEADER)
       return this.options.api.fetch(new Request(request, { headers }))
     })
 

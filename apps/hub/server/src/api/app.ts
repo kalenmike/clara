@@ -1,11 +1,18 @@
 import { timingSafeEqual } from 'node:crypto'
 import { Hono } from 'hono'
+import { HTTPException } from 'hono/http-exception'
 import { generateSpecs } from 'hono-openapi'
 import { swaggerUI } from '@hono/swagger-ui'
 import { SERVER_VERSION } from '../version.ts'
 import { RunningActivityService } from '../activity/running.ts'
 import { ThreadSignalsService } from '../activity/thread-signals.ts'
-import { ApiRequestError, type ApiApp, type ApiDependencies, type ApiVariables } from './context.ts'
+import {
+  ApiRequestError,
+  TRUSTED_API_HEADER,
+  type ApiApp,
+  type ApiDependencies,
+  type ApiVariables,
+} from './context.ts'
 import { registerActivityRoutes } from './routes/activity.ts'
 import { registerCaseRoutes } from './routes/cases.ts'
 import { registerCatalogRoutes } from './routes/catalog.ts'
@@ -15,8 +22,10 @@ import { registerFileRoutes } from './routes/files.ts'
 import { registerGitRoutes } from './routes/git.ts'
 import { registerHarnessRoutes } from './routes/harness.ts'
 import { registerHistoryRoutes } from './routes/history.ts'
+import { registerHubRoutes } from './routes/hub.ts'
 import { registerLabBridge } from './routes/lab.ts'
 import { registerMetaRoutes } from './routes/meta.ts'
+import { registerPanelAuthRoutes } from './routes/panel-auth.ts'
 import { registerPanelBridge } from './routes/panel.ts'
 import { registerRegistryRoutes } from './routes/registry.ts'
 import { registerRoutingRoutes } from './routes/routing.ts'
@@ -27,6 +36,11 @@ import { errorResponse } from './schemas.ts'
 
 const AGENT_HEADER = 'x-clara-agent'
 const READONLY_HEADER = 'x-clara-readonly'
+const SETUP_ALLOWED_PATHS = new Set([
+  '/v1/panel-auth/status',
+  '/v1/panel-auth/login',
+  '/v1/panel-auth/setup',
+])
 
 export type ApiAppOptions = {
   /** Bearer token for the loopback HTTP listener. Empty disables local HTTP auth. */
@@ -37,7 +51,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   const app = new Hono<{ Variables: ApiVariables }>()
 
   app.use('/v1/*', async (c, next) => {
-    if (c.req.header(AGENT_HEADER) === '1') {
+    if (c.req.header(TRUSTED_API_HEADER) === '1' || c.req.header(AGENT_HEADER) === '1') {
       c.set('authenticated', true)
     } else {
       const token = bearer(c.req.header('authorization'))
@@ -61,6 +75,32 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
     await next()
   })
 
+  // Before the owner exists the API only exposes the panel sign-in/setup
+  // endpoints and health. The private host enforces this too, so it also holds
+  // before the local listener starts.
+  app.use('*', async (c, next) => {
+    const auth = deps.panelAuth?.()
+    if (
+      auth &&
+      !auth.configured() &&
+      c.req.path !== '/health' &&
+      !SETUP_ALLOWED_PATHS.has(c.req.path)
+    ) {
+      return c.json(
+        {
+          error: {
+            code: 'setup_required',
+            message: 'Create the hub owner account before using the hub API',
+          },
+        },
+        503
+      )
+    }
+    await next()
+  })
+
+  registerPanelAuthRoutes(app, deps)
+  registerHubRoutes(app, deps)
   registerMetaRoutes(app, deps)
   registerHarnessRoutes(app, deps)
   const threadSignals = new ThreadSignalsService(deps)
@@ -97,6 +137,8 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
           servers: [{ url: '/' }],
           tags: [
             { name: 'meta', description: 'Hub and harness status' },
+            { name: 'panel-auth', description: 'Hub panel owner sign-in and session state' },
+            { name: 'hub', description: 'Hub status and activity logs' },
             { name: 'harness', description: 'Paired harnesses and one-time adapter pairings' },
             { name: 'activity', description: 'Running threads across paired harnesses' },
             {
@@ -158,6 +200,13 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
           },
         },
         error.status as 400
+      )
+    }
+
+    if (error instanceof HTTPException && error.status === 400) {
+      return c.json(
+        { error: { code: 'invalid_json', message: 'The request body is not JSON' } },
+        400
       )
     }
 
