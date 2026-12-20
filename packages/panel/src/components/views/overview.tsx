@@ -49,7 +49,7 @@ export function OverviewView({
       id="overview"
       kicker="Hub"
       title="Overview"
-      description="Live state of the hub, its hosts, and the connections paired clients use."
+      description="Live state of the hub, its devices, and the connections paired clients use."
       actions={
         embedded ? (
           <Button type="button" variant="outline" onClick={onLogout}>

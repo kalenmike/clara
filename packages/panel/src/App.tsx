@@ -19,6 +19,7 @@ import { SetupModal } from './components/onboarding/setup-modal.tsx'
 import { ClientsView } from './components/views/clients.tsx'
 import { ConnectionsView } from './components/views/connections.tsx'
 import { HarnessView } from './components/views/harness.tsx'
+import { InterfacesView } from './components/views/interfaces.tsx'
 import { LogsView } from './components/views/logs.tsx'
 import { OverviewView } from './components/views/overview.tsx'
 import { PluginsView } from './components/views/plugins.tsx'
@@ -124,8 +125,16 @@ function Panel({
             <div className="panel-view-slot" hidden={tab !== 'store'}>
               <StoreView snapshot={data} now={clock} onChanged={refresh} />
             </div>
+            <div className="panel-view-slot" hidden={tab !== 'interfaces'}>
+              <InterfacesView active={tab === 'interfaces'} />
+            </div>
             <div className="panel-view-slot" hidden={tab !== 'connections'}>
-              <ConnectionsView snapshot={data} now={clock} onChanged={refresh} />
+              <ConnectionsView
+                snapshot={data}
+                now={clock}
+                onChanged={refresh}
+                active={tab === 'connections'}
+              />
             </div>
             <div className="panel-view-slot" hidden={tab !== 'plugins'}>
               <PluginsView snapshot={data} now={clock} onChanged={refresh} />

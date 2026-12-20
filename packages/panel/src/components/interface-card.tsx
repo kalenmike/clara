@@ -1,0 +1,306 @@
+import { useState, type ChangeEvent } from 'react'
+import { CircleNotchIcon, DesktopIcon, TerminalWindowIcon } from '@phosphor-icons/react'
+import { Button } from '@clara/ui/components/button'
+import { Checkbox } from '@clara/ui/components/checkbox'
+import { Input } from '@clara/ui/components/input'
+import type {
+  ClaraInterfaceAction,
+  ClaraInterfaceKind,
+  ClaraInterfaceMutationRequest,
+  ClaraInterfaceStatus,
+} from '@clara/api-contract'
+import { formatTimestamp } from '../lib/format.ts'
+import {
+  buildInterfaceRequest,
+  emptyInterfaceDraft,
+  interfaceActionLabel,
+  interfaceActionPendingLabel,
+  interfaceCliCommand,
+  interfaceKindDescription,
+  interfaceKindTitle,
+  interfaceProvenance,
+  type InterfaceOptionDraft,
+} from '../lib/interfaces.ts'
+import { usePeek } from '../lib/peek-context.tsx'
+import type { InterfaceFailure, InterfaceFeedback } from '../lib/use-interfaces.ts'
+import { ConfirmDialog } from './confirm-dialog.tsx'
+import { Badge, CardBody, CopyButton, KeyValue, Notice, PanelCard } from './primitives.tsx'
+
+export function InterfaceCard({
+  kind,
+  status,
+  pending,
+  failure,
+  feedback,
+  onMutate,
+}: {
+  kind: ClaraInterfaceKind
+  status: ClaraInterfaceStatus
+  pending?: string
+  failure?: InterfaceFailure
+  feedback?: InterfaceFeedback
+  onMutate: (
+    kind: ClaraInterfaceKind,
+    action: ClaraInterfaceAction,
+    input: ClaraInterfaceMutationRequest
+  ) => Promise<boolean>
+}) {
+  const { redact } = usePeek()
+  const [draft, setDraft] = useState<InterfaceOptionDraft>(emptyInterfaceDraft)
+  const [confirmAction, setConfirmAction] = useState<ClaraInterfaceAction>()
+  const [confirmInput, setConfirmInput] = useState<ClaraInterfaceMutationRequest>()
+  const [localError, setLocalError] = useState<string>()
+  const title = interfaceKindTitle(kind)
+  const Icon = kind === 'desktop' ? DesktopIcon : TerminalWindowIcon
+  const cardFailure = failure?.kind === kind ? failure : undefined
+  const cardFeedback = feedback?.kind === kind ? feedback : undefined
+  const activePending = confirmAction ? pending === `${kind}:${confirmAction}` : false
+
+  const field =
+    (name: 'registryId' | 'baseUrl' | 'version' | 'target' | 'binDir') =>
+    (event: ChangeEvent<HTMLInputElement>) => {
+      setDraft((current) => ({ ...current, [name]: event.target.value }))
+    }
+
+  const prepare = (action: ClaraInterfaceAction) => {
+    const result = buildInterfaceRequest(action, draft)
+    if (!result.ok) {
+      setLocalError(result.error)
+      return
+    }
+    setLocalError(undefined)
+    setConfirmInput(result.input)
+    setConfirmAction(action)
+  }
+
+  const confirm = () => {
+    if (!confirmAction || !confirmInput) return
+    void onMutate(kind, confirmAction, confirmInput).finally(() => {
+      setConfirmAction(undefined)
+      setConfirmInput(undefined)
+    })
+  }
+
+  const pendingFor = (action: ClaraInterfaceAction) => pending === `${kind}:${action}`
+  const cliHint = cardFailure?.hint
+  const installPreview = buildInterfaceRequest('install', draft)
+  const previewCommand = installPreview.ok
+    ? interfaceCliCommand(kind, 'install', installPreview.input)
+    : `clara interfaces ${kind} install`
+
+  return (
+    <PanelCard
+      title={title}
+      description={interfaceKindDescription(kind)}
+      icon={<Icon className="size-4" aria-hidden="true" />}
+      action={
+        status.installed ? (
+          <Badge tone="success">{status.version ? `v${status.version}` : 'Installed'}</Badge>
+        ) : (
+          <Badge tone="neutral">Not installed</Badge>
+        )
+      }
+      notice={
+        cardFailure || localError || cardFeedback ? (
+          <div className="space-y-2 px-4 pt-3">
+            {cardFeedback ? <Notice tone="success">{redact(cardFeedback.message)}</Notice> : null}
+            {localError ? <Notice tone="danger">{redact(localError)}</Notice> : null}
+            {cardFailure ? (
+              <Notice tone="danger" title="Interface action failed">
+                <div className="break-words">{redact(cardFailure.message)}</div>
+                {cliHint ? (
+                  <div className="mt-2 space-y-1">
+                    <div className="text-[11px]">Run this command on the hub host instead:</div>
+                    <div className="flex items-start gap-2">
+                      <code className="min-w-0 flex-1 break-all rounded bg-muted px-1.5 py-1 font-mono text-[10px] text-foreground">
+                        {redact(cliHint)}
+                      </code>
+                      <CopyButton value={cliHint} label="Copy" />
+                    </div>
+                  </div>
+                ) : null}
+              </Notice>
+            ) : null}
+          </div>
+        ) : null
+      }
+    >
+      <CardBody>
+        <div className="min-w-0">
+          <KeyValue label="Installed">{status.installed ? 'Yes' : 'No'}</KeyValue>
+          <KeyValue label="Version" mono>
+            {status.version ? `v${status.version}` : '—'}
+          </KeyValue>
+          <KeyValue label="Platform" mono>
+            {status.platform ?? '—'}
+          </KeyValue>
+          <KeyValue label="Path" mono title={status.path}>
+            {status.path ? redact(status.path) : '—'}
+          </KeyValue>
+          {kind === 'tui' ? (
+            <KeyValue label="Link" mono title={status.link}>
+              {status.link ? redact(status.link) : '—'}
+            </KeyValue>
+          ) : null}
+          <KeyValue label="Installed at">{formatTimestamp(status.installedAt)}</KeyValue>
+          <KeyValue label="Provenance" mono title={status.registryUrl}>
+            {redact(interfaceProvenance(status))}
+          </KeyValue>
+        </div>
+
+        <div className="mt-3 rounded-md border border-border bg-muted/20 p-2.5">
+          <h3 className="text-[11px] font-semibold text-foreground">Action options</h3>
+          <p className="mt-0.5 text-[10px] text-muted-foreground">
+            Registry and base URL are mutually exclusive. Install accepts version, target, bin dir,
+            and optional. Upgrade accepts registry or base URL and bin dir. Uninstall accepts purge.
+          </p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <OptionInput
+              label="Registry"
+              value={draft.registryId}
+              onChange={field('registryId')}
+              placeholder="official"
+            />
+            <OptionInput
+              label="Base URL"
+              value={draft.baseUrl}
+              onChange={field('baseUrl')}
+              placeholder="https://registry.example/v1"
+            />
+            <OptionInput
+              label="Version"
+              value={draft.version}
+              onChange={field('version')}
+              placeholder="1.2.3"
+            />
+            <OptionInput
+              label="Target"
+              value={draft.target}
+              onChange={field('target')}
+              placeholder="linux-x64"
+            />
+            <OptionInput
+              label="Bin directory"
+              value={draft.binDir}
+              onChange={field('binDir')}
+              placeholder="/home/you/.local/bin"
+            />
+          </div>
+          <div className="mt-2 flex flex-wrap gap-3">
+            <label className="flex items-center gap-2 text-[11px]">
+              <Checkbox
+                checked={draft.optional}
+                onCheckedChange={(checked) =>
+                  setDraft((current) => ({ ...current, optional: checked === true }))
+                }
+                disabled={pendingFor('install')}
+                aria-label="Skip install when no build exists"
+              />
+              Optional install
+            </label>
+            <label className="flex items-center gap-2 text-[11px]">
+              <Checkbox
+                checked={draft.purge}
+                onCheckedChange={(checked) =>
+                  setDraft((current) => ({ ...current, purge: checked === true }))
+                }
+                disabled={pendingFor('uninstall')}
+                aria-label="Purge pairing and cached data on uninstall"
+              />
+              Purge on uninstall
+            </label>
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {(['install', 'upgrade', 'uninstall'] as const).map((action) => (
+            <Button
+              key={action}
+              type="button"
+              variant={action === 'uninstall' ? 'destructive' : 'outline'}
+              size="xs"
+              onClick={() => prepare(action)}
+              disabled={pending !== undefined}
+            >
+              {pendingFor(action) ? (
+                <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
+              ) : null}
+              {interfaceActionLabel(action)}
+            </Button>
+          ))}
+          <span className="ml-auto break-all font-mono text-[10px] text-muted-foreground">
+            {redact(previewCommand)}
+          </span>
+        </div>
+      </CardBody>
+
+      <ConfirmDialog
+        open={confirmAction !== undefined}
+        title={confirmAction ? `${interfaceActionLabel(confirmAction)} ${title}?` : ''}
+        description={
+          confirmAction && confirmInput
+            ? confirmDescription(title, confirmAction, confirmInput)
+            : ''
+        }
+        confirmLabel={confirmAction ? interfaceActionLabel(confirmAction) : 'Confirm'}
+        pendingLabel={confirmAction ? interfaceActionPendingLabel(confirmAction) : 'Working…'}
+        pending={activePending}
+        danger={confirmAction === 'uninstall'}
+        onOpenChange={(open) => {
+          if (!open && !activePending) {
+            setConfirmAction(undefined)
+            setConfirmInput(undefined)
+          }
+        }}
+        onConfirm={confirm}
+      />
+    </PanelCard>
+  )
+}
+
+function OptionInput({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string
+  value: string
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void
+  placeholder: string
+}) {
+  return (
+    <label className="grid gap-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+      {label}
+      <Input
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        aria-label={label}
+        className="h-7 text-xs"
+      />
+    </label>
+  )
+}
+
+function confirmDescription(
+  title: string,
+  action: ClaraInterfaceAction,
+  input: ClaraInterfaceMutationRequest
+): string {
+  if (action === 'install') {
+    const parts = [
+      input.registryId ? `from ${input.registryId}` : input.baseUrl ? `from ${input.baseUrl}` : '',
+      input.version ? `version ${input.version}` : '',
+      input.target ? `target ${input.target}` : '',
+      input.binDir ? `bin directory ${input.binDir}` : '',
+    ].filter(Boolean)
+    return `Install ${title} on the hub machine${parts.length > 0 ? ` ${parts.join(', ')}` : ''}.`
+  }
+  if (action === 'upgrade') {
+    return `Upgrade ${title} to the newest published version on the hub machine.`
+  }
+  return `Uninstall ${title} from the hub machine${
+    input.purge ? ' and remove its pairing and cached app data' : ''
+  }.`
+}

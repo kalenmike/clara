@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { PanelSshLink } from '@clara/shared-types'
-import { configurePanelApi, type PanelApiRequest } from './panel-api.ts'
+import { configurePanelHubClient } from './hub-api.ts'
 import {
   closeSshLink,
   deleteSshLink,
@@ -94,14 +94,37 @@ describe('ssh link labels and helpers', () => {
 })
 
 describe('ssh link requests', () => {
-  afterEach(() => configurePanelApi(null))
+  afterEach(() => configurePanelHubClient(null))
+
+  function record(handler?: (request: Request) => Response) {
+    const requests: Array<{
+      method: string
+      url: string
+      headers: Headers
+      signal?: AbortSignal | null
+      body?: string
+    }> = []
+    configurePanelHubClient({
+      baseUrl: 'http://panel.test',
+      fetch: async (input, init) => {
+        const request = new Request(input, init)
+        requests.push({
+          method: request.method,
+          url: request.url,
+          headers: request.headers,
+          signal: init?.signal,
+          ...(typeof init?.body === 'string' ? { body: init.body } : {}),
+        })
+        return handler ? handler(request) : json({})
+      },
+    })
+    return requests
+  }
 
   it('lists, controls, and removes links', async () => {
-    const requests: PanelApiRequest[] = []
-    configurePanelApi(async (request) => {
-      requests.push(request)
+    const requests = record((request) => {
       if (request.method === 'GET') return json({ links: [link()] })
-      if (request.method === 'DELETE') return new Response(null, { status: 204 })
+      if (request.method === 'DELETE') return json({ ok: true })
       return json({ link: link() })
     })
 
@@ -114,30 +137,30 @@ describe('ssh link requests', () => {
     await stopSshLinkAdapter('link/1', 'harness/1')
     await deleteSshLink('link/1')
 
-    expect(requests.map((request) => `${request.method} ${request.path}`)).toEqual([
-      'GET /panel/api/v1/ssh-links',
-      'POST /panel/api/v1/ssh-links/link%2F1/open',
-      'POST /panel/api/v1/ssh-links/link%2F1/close',
-      'POST /panel/api/v1/ssh-links/link%2F1/refresh',
-      'POST /panel/api/v1/ssh-links/link%2F1/adapters/harness%2F1/start',
-      'POST /panel/api/v1/ssh-links/link%2F1/adapters/harness%2F1/stop',
-      'DELETE /panel/api/v1/ssh-links/link%2F1',
-    ])
+    expect(requests.map((request) => `${request.method} ${new URL(request.url).pathname}`)).toEqual(
+      [
+        'GET /v1/ssh-links',
+        'POST /v1/ssh-links/link%2F1/open',
+        'POST /v1/ssh-links/link%2F1/close',
+        'POST /v1/ssh-links/link%2F1/refresh',
+        'POST /v1/ssh-links/link%2F1/adapters/harness%2F1/start',
+        'POST /v1/ssh-links/link%2F1/adapters/harness%2F1/stop',
+        'DELETE /v1/ssh-links/link%2F1',
+      ]
+    )
     expect(requests[0]?.signal).toBe(controller.signal)
-    expect(JSON.parse(requests[1]?.body ?? '{}')).toEqual({})
-    expect(requests[1]?.headers['x-clara-panel']).toBe('1')
+    expect(requests[1]?.body).toBeUndefined()
+    expect(requests[1]?.headers.get('x-clara-panel')).toBe('1')
   })
 
   it('reads link and adapter logs with a query', async () => {
-    const requests: PanelApiRequest[] = []
-    configurePanelApi(async (request) => {
-      requests.push(request)
-      return json({
+    const requests = record(() =>
+      json({
         linkId: 'link-1',
         entries: [{ at: new Date(0).toISOString(), source: 'link', line: 'up' }],
         truncated: false,
       })
-    })
+    )
 
     const controller = new AbortController()
     await fetchSshLinkLogs('link/1')
@@ -148,9 +171,14 @@ describe('ssh link requests', () => {
       signal: controller.signal,
     })
 
-    expect(requests.map((request) => request.path)).toEqual([
-      '/panel/api/v1/ssh-links/link%2F1/logs',
-      '/panel/api/v1/ssh-links/link%2F1/logs?source=adapter&harnessId=harness%2F1&limit=50',
+    expect(
+      requests.map((request) => {
+        const url = new URL(request.url)
+        return `${url.pathname}${url.search}`
+      })
+    ).toEqual([
+      '/v1/ssh-links/link%2F1/logs',
+      '/v1/ssh-links/link%2F1/logs?source=adapter&harnessId=harness%2F1&limit=50',
     ])
     expect(requests[1]?.signal).toBe(controller.signal)
   })

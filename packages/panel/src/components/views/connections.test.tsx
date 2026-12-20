@@ -143,6 +143,7 @@ describe('ConnectionsView', () => {
     expect(html).toContain('Relay')
     expect(html).toContain('Push')
     expect(html).toContain('Client sync')
+    expect(html).toContain('Services')
     expect(html).toContain('Traffic')
     expect(html).toContain('Storage')
     expect(html).toContain(

@@ -32,7 +32,6 @@ import {
   supportedPlatforms,
 } from './install.ts'
 import { configurePanelHubClient } from './hub-api.ts'
-import { configurePanelApi } from './panel-api.ts'
 
 const manifest = (version: string, source: string): PanelInstallManifest => ({
   schemaVersion: 1,
@@ -146,22 +145,26 @@ const info: PanelInstallInfo = {
 describe('install panel helpers', () => {
   afterEach(() => {
     configurePanelHubClient(null)
-    configurePanelApi(null)
   })
 
   it('reads the registry, asking for a fresh check when the user asks', async () => {
     const paths: string[] = []
-    configurePanelApi(async (request) => {
-      paths.push(request.path)
-      return new Response(JSON.stringify(info), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      })
+    configurePanelHubClient({
+      baseUrl: 'http://panel.test',
+      fetch: async (input, init) => {
+        const request = new Request(input, init)
+        const url = new URL(request.url)
+        paths.push(`${url.pathname}${url.search}`)
+        return new Response(JSON.stringify(info), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      },
     })
 
     await fetchInstallInfo()
     await fetchInstallInfo({ refresh: true })
-    expect(paths).toEqual(['/panel/api/v1/install', '/panel/api/v1/install?refresh=true'])
+    expect(paths).toEqual(['/v1/install', '/v1/install?refresh=true'])
   })
 
   it('creates an adapter offer through the hub pairing route', async () => {
@@ -240,25 +243,31 @@ describe('install panel helpers', () => {
         status,
         headers: { 'content-type': 'application/json' },
       })
-    configurePanelApi(async (request) => {
-      requests.push({
-        method: request.method,
-        path: request.path,
-        ...(request.body !== undefined ? { body: request.body } : {}),
-      })
-      if (request.method === 'GET' && request.path === '/panel/api/v1/install/targets') {
-        return json(targets)
-      }
-      if (request.method === 'POST' && request.path === '/panel/api/v1/install/jobs') {
-        return json(job, 201)
-      }
-      if (request.method === 'GET' && request.path === '/panel/api/v1/install/jobs/job-1') {
-        return json({ ...job, state: 'succeeded' })
-      }
-      if (request.method === 'DELETE' && request.path === '/panel/api/v1/install/jobs/job-1') {
-        return json({ ok: true })
-      }
-      return new Response(null, { status: 404 })
+    configurePanelHubClient({
+      baseUrl: 'http://panel.test',
+      fetch: async (input, init) => {
+        const request = new Request(input, init)
+        const url = new URL(request.url)
+        const path = url.pathname
+        requests.push({
+          method: request.method,
+          path,
+          ...(typeof init?.body === 'string' ? { body: init.body } : {}),
+        })
+        if (request.method === 'GET' && path === '/v1/install/targets') {
+          return json(targets)
+        }
+        if (request.method === 'POST' && path === '/v1/install/jobs') {
+          return json(job, 201)
+        }
+        if (request.method === 'GET' && path === '/v1/install/jobs/job-1') {
+          return json({ ...job, state: 'succeeded' })
+        }
+        if (request.method === 'DELETE' && path === '/v1/install/jobs/job-1') {
+          return json({ ok: true })
+        }
+        return new Response(null, { status: 404 })
+      },
     })
 
     await expect(fetchInstallTargets()).resolves.toEqual(targets)
@@ -272,10 +281,10 @@ describe('install panel helpers', () => {
     await expect(fetchInstallJob('job-1')).resolves.toMatchObject({ state: 'succeeded' })
     await expect(cancelInstallJob('job-1')).resolves.toBeUndefined()
     expect(requests.map((request) => `${request.method} ${request.path}`)).toEqual([
-      'GET /panel/api/v1/install/targets',
-      'POST /panel/api/v1/install/jobs',
-      'GET /panel/api/v1/install/jobs/job-1',
-      'DELETE /panel/api/v1/install/jobs/job-1',
+      'GET /v1/install/targets',
+      'POST /v1/install/jobs',
+      'GET /v1/install/jobs/job-1',
+      'DELETE /v1/install/jobs/job-1',
     ])
     expect(JSON.parse(requests[1]?.body ?? '')).toEqual(input)
   })

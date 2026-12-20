@@ -1,4 +1,5 @@
 import {
+  DesktopIcon,
   PlugsConnectedIcon,
   PuzzlePieceIcon,
   SquaresFourIcon,
@@ -22,6 +23,7 @@ export type PanelTab =
   | 'connections'
   | 'clients'
   | 'store'
+  | 'interfaces'
   | 'logs'
   | 'plugins'
   | 'settings'
@@ -56,12 +58,12 @@ export const PANEL_TABS: PanelTabMeta[] = [
   },
   {
     id: 'harness',
-    label: 'Hosts',
+    label: 'Devices',
     icon: PlugsConnectedIcon,
-    kicker: 'Hosts',
-    title: 'Hosts',
+    kicker: 'Devices',
+    title: 'Devices',
     description:
-      'Live adapter sessions, paired harnesses, and the harness servers this hub proxies.',
+      'Live adapter sessions, paired harnesses, devices, and the hub runner on this machine.',
     primary: true,
     group: 'main',
   },
@@ -119,6 +121,16 @@ export const PANEL_TABS: PanelTabMeta[] = [
     group: 'workspace',
   },
   {
+    id: 'interfaces',
+    label: 'Interfaces',
+    icon: DesktopIcon,
+    kicker: 'Surfaces',
+    title: 'Interfaces',
+    description: 'Desktop and terminal interfaces installed on the hub machine.',
+    primary: true,
+    group: 'workspace',
+  },
+  {
     id: 'threads',
     label: 'Threads',
     icon: ListChecksIcon,
@@ -145,12 +157,14 @@ const TAB_BY_ID = new Map(PANEL_TABS.map((tab) => [tab.id, tab]))
 
 /**
  * Old hash links from removed or renamed views. Activity and Notifications now
- * live in Logs, Traffic lives in Network, and Harness is presented as Hosts.
+ * live in Logs, Traffic lives in Network, and Harness is presented as Devices
+ * while keeping both the `#harness` and `#hosts` links working.
  */
 const TAB_ALIASES: Record<string, PanelTab> = {
   notifications: 'logs',
   activity: 'logs',
   traffic: 'connections',
+  hosts: 'harness',
 }
 
 export function panelTabMeta(tab: PanelTab): PanelTabMeta {

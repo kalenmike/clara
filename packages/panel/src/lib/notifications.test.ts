@@ -311,7 +311,7 @@ describe('buildNotifications', () => {
       id: 'harness-unreachable:harness-a',
       tone: 'warning',
       target: 'harness',
-      action: 'Open hosts',
+      action: 'Open devices',
       title: 'OpenCode is unreachable on Studio',
     })
     expect(item?.detail).toContain('connected to the hub')

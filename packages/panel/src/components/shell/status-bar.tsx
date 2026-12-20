@@ -70,7 +70,7 @@ export function StatusBar({
         />
         <StatusItem
           tone={harness.tone}
-          label={`Hosts · ${harness.status}`}
+          label={`Devices · ${harness.status}`}
           title={redact(harness.detail)}
           onClick={() => onSelect('harness')}
         />

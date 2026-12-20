@@ -18,7 +18,7 @@ type SshLinkAction = () => Promise<{ link: PanelSshLink }>
 
 /**
  * Owns the SSH host link list and its lifecycle actions. The list is refreshed
- * on demand and polled modestly only while the Hosts view is visible.
+ * on demand and polled modestly only while the Devices view is visible.
  */
 export function useSshLinks({ active }: { active: boolean }) {
   const [links, setLinks] = useState<PanelSshLink[]>()

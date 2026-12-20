@@ -20,6 +20,8 @@ describe('panelTabFromHash', () => {
     expect(panelTabFromHash('#notifications')).toBe('logs')
     expect(panelTabFromHash('#activity')).toBe('logs')
     expect(panelTabFromHash('#traffic')).toBe('connections')
+    expect(panelTabFromHash('#hosts')).toBe('harness')
+    expect(panelTabFromHash('#harness')).toBe('harness')
   })
 
   it('falls back to the overview for unknown or empty hashes', () => {
@@ -59,6 +61,7 @@ describe('panel tab metadata', () => {
       'logs',
       'plugins',
       'store',
+      'interfaces',
       'threads',
     ])
   })
@@ -74,7 +77,20 @@ describe('panel tab metadata', () => {
       'workspace',
       'workspace',
       'workspace',
+      'workspace',
     ])
+  })
+
+  it('presents the harness tab as Devices and keeps the interfaces workspace tab', () => {
+    const devices = panelTabMeta('harness')
+    expect(devices.label).toBe('Devices')
+    expect(devices.title).toBe('Devices')
+    expect(devices.kicker).toBe('Devices')
+    expect(panelTabMeta('interfaces')).toMatchObject({
+      label: 'Interfaces',
+      title: 'Interfaces',
+      group: 'workspace',
+    })
   })
 
   it('gives every tab a label, title, and description', () => {
