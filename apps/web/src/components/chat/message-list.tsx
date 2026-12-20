@@ -61,6 +61,7 @@ export function MessageList({
   canFork,
   actionsDisabled,
   modelName,
+  directory,
   findTarget,
   onVisibleRowKeyChange,
   onRevealMessage,
@@ -94,6 +95,8 @@ export function MessageList({
   actionsDisabled: boolean
   /** Resolve a message's model reference to its catalog display name. */
   modelName?: (model: ClaraModelRef) => string
+  /** The thread directory used to shorten tool paths in collapsed summaries. */
+  directory?: string
   /** The active find result, if the transcript should reveal it. */
   findTarget?: { messageID: string; matchID: string } | null
   /** Report the row crossing the top edge so find can start near the reader. */
@@ -567,6 +570,7 @@ export function MessageList({
                     }
                     undoPending={undoPending}
                     modelName={modelName}
+                    directory={directory}
                     actions={
                       canActOnMessage(entry.message)
                         ? {

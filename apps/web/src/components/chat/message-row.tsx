@@ -1,4 +1,5 @@
 import { Avatar, AvatarFallback } from '@clara/ui/components/avatar'
+import { Badge } from '@clara/ui/components/badge'
 import {
   Collapsible,
   CollapsibleContent,
@@ -42,6 +43,7 @@ export function MessageRow({
   pending = false,
   collapsed,
   preview,
+  summaryPrefix,
   collapsible = true,
   actions,
   onToggle,
@@ -58,13 +60,15 @@ export function MessageRow({
   pending?: boolean
   collapsed: boolean
   preview: string
+  /** Category or attribution shown before the compact summary while folded. */
+  summaryPrefix?: React.ReactNode
   /** Static rows keep their preview visible without a fold control. */
   collapsible?: boolean
   actions?: MessageItemActions
   onToggle?: () => void
   children: React.ReactNode
 }) {
-  const compact = collapsible && collapsed
+  const compact = collapsed
 
   const time = (
     <time className="text-xs text-muted-foreground" dateTime={new Date(timestamp).toISOString()}>
@@ -87,7 +91,12 @@ export function MessageRow({
       {avatar}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {time}
-        {preview ? <p className="truncate text-xs text-muted-foreground">{preview}</p> : null}
+        {summaryPrefix || preview ? (
+          <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            {summaryPrefix}
+            {preview ? <span className="min-w-0 truncate">{preview}</span> : null}
+          </p>
+        ) : null}
       </div>
       {caret}
     </div>
@@ -172,6 +181,19 @@ export function MessageRow({
         {actions ? <MessageActions {...actions} /> : null}
       </article>
     </Collapsible>
+  )
+}
+
+/** A compact label chip shown in a message header or collapsed summary. */
+export function MessageChip({ children, title }: { children: React.ReactNode; title?: string }) {
+  return (
+    <Badge
+      variant="secondary"
+      className="h-4 max-w-40 shrink-0 gap-1 px-1.5 text-[10px] font-normal text-muted-foreground"
+      title={title}
+    >
+      {children}
+    </Badge>
   )
 }
 

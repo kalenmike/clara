@@ -15,14 +15,17 @@ function event(overrides: Partial<SystemEvent> = {}): SystemEvent {
 }
 
 describe('SystemEventRow', () => {
-  it('renders the category as the sender with the message as a preview', () => {
+  it('prefixes the summary with the category and message', () => {
     const html = renderToStaticMarkup(<SystemEventRow event={event()} />)
 
     expect(html).toContain('Navigation')
     expect(html).toContain('Location changed to /workspace/clara')
+    expect(html.indexOf('Navigation')).toBeLessThan(
+      html.indexOf('Location changed to /workspace/clara')
+    )
   })
 
-  it('uses the message row chrome instead of dividers or a chip', () => {
+  it('uses the message row chrome instead of dividers', () => {
     const html = renderToStaticMarkup(<SystemEventRow event={event()} />)
 
     expect(html).not.toContain('h-px')
@@ -46,7 +49,7 @@ describe('SystemEventRow', () => {
     expect(html).not.toContain('Wait for the plan handoff.')
   })
 
-  it('renders a confirmation as user input with a category chip', () => {
+  it('prefixes a confirmation summary with its category chip instead of You', () => {
     const html = renderToStaticMarkup(
       <SystemEventRow
         event={event({
@@ -60,15 +63,16 @@ describe('SystemEventRow', () => {
       />
     )
 
-    expect(html).toContain('You')
+    expect(html).not.toContain('>You<')
     expect(html).toContain('Confirmation')
     expect(html).toContain('Confirmed. Start Work')
+    expect(html.indexOf('Confirmation')).toBeLessThan(html.indexOf('Confirmed. Start Work'))
     expect(html).toContain('bg-primary')
     expect(html).not.toContain('User confirmed. Starting work.')
     expect(html).not.toContain('aria-label="Expand')
   })
 
-  it('renders a collapsed question answer as a compact row and folds its detail', () => {
+  it('renders a collapsed question answer with its chip prefix and folds its detail', () => {
     const html = renderToStaticMarkup(
       <SystemEventRow
         event={event({
@@ -84,7 +88,8 @@ describe('SystemEventRow', () => {
     )
 
     expect(html).not.toContain('>You<')
-    expect(html).not.toContain('>Questions<')
+    expect(html).toContain('Questions')
+    expect(html.indexOf('Questions')).toBeLessThan(html.indexOf('Answered 2 questions.'))
     expect(html).toContain('Answered 2 questions.')
     expect(html).toContain('bg-primary')
     expect(html).toContain('aria-label="Expand You message"')
