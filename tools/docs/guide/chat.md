@@ -13,7 +13,10 @@ decision. You can read at your own pace; a running thread keeps filling in.
 
 Each message is full width with a fold control. An expanded message shows the
 sender, timestamp, and content; a collapsed message stays compact with just the
-icon, timestamp, and a one-line summary. Prompts
+icon, timestamp, and a one-line summary. Collapsed system rows lead the summary
+with their category chip, automation prompts with **Automation**, and a reply
+that used tools lists each call with its path or command—paths trimmed from the
+start when long, commands from the end. Prompts
 and replies render as Markdown, and single line breaks in prompts are preserved.
 Wide tables scroll horizontally inside the message instead of squeezing their
 columns.

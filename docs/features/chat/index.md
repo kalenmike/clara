@@ -67,13 +67,13 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    **Skill**, **Model**, **Agent**, **Compaction**) and preview the first line. Question
    answers and confirmation handoffs use the **You** row with a **Questions** or
    **Confirmation** chip, previewing **Answered N questions.** or **Confirmed. Start Work**.
-4. The newest prompt or reply starts expanded and earlier replies start
-   collapsed. An assistant step does not count as a reply until it has text or
-   fails, so the prompt stays expanded while the agent thinks. A collapsed
-   row shows the avatar, timestamp, and one summary line (prompt first line,
-   assistant text, or shell command) without the sender header; an expanded
-   row keeps its sender, model, agent chip, and timestamp. Collapse state is
-   per open thread; fold-all folds every message or reopens them all.
+4. The newest prompt or reply starts expanded and earlier replies start collapsed. An
+   assistant step does not count as a reply until it has text or fails, so the prompt stays
+   expanded while the agent thinks. A collapsed row shows the avatar, timestamp, and one
+   summary line without the sender header; system and automation rows prefix it with their
+   chip, and a tool reply lists every call like `grep(path), shell(command)` with
+   session-relative paths, trimming long paths from the start and commands from the end.
+   Expanded rows keep their header; collapse state is per open thread and fold-all folds or reopens every message.
 5. The composer header's **Verbosity** menu independently switches **Activity**
    and **Debug**. Prompts, replies, provider errors, approvals, question answers,
    and Clara plan or confirmation rows are always shown. **Activity** adds
@@ -105,7 +105,7 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
 - **Running thread opened mid-run** — the stop button appears from the active map and clears when the run ends.
 - **History changed** — compaction or a rollback clears cached pages and reloads
   the newest page; a staged rollback also hides its boundary and everything after it.
-- **No preview text** — a collapsed row falls back to its first tool name or attachment count.
+- **No preview text** — a collapsed row falls back to its tool calls or attachment count.
 - **Streaming while collapsed** — a folded message stays folded as text streams in.
 - **Narrow viewport** — the thread header keeps the drawer button, title, menus,
   and right-side controls; the mark and health dot move to the drawer, and stop stays pinned.
