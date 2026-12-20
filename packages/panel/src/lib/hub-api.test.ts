@@ -102,6 +102,50 @@ describe('panel hub client', () => {
     expect(recorded.requests[0]?.credentials).toBe('same-origin')
   })
 
+  it('routes migrated device and harness pairing mutations through the hub API', async () => {
+    const recorded = recordingFetch(() => json({ ok: true }))
+    const client = createPanelHubClient({
+      baseUrl: 'http://panel.test',
+      fetch: recorded.fetch,
+    })
+    const pairingInput = {
+      kind: 'opencode',
+      method: 'local' as const,
+      transport: 'local' as const,
+      registryId: 'official',
+    }
+
+    await client.devices.createPairing({ localOnly: true })
+    await client.devices.cancelPairing({ pairingId: 'pairing-1' })
+    await client.devices.setAlias({ id: 'device-1', alias: 'Desk phone' })
+    await client.devices.revoke({ id: 'device-1' })
+    await client.devices.purge({ id: 'device-1' })
+    await client.harness.pairing.create(pairingInput)
+    await client.harness.pairing.cancel({ id: 'pairing-1' })
+
+    expect(recorded.requests.map((request) => `${request.method} ${request.url}`)).toEqual([
+      'POST http://panel.test/v1/devices/pairings',
+      'DELETE http://panel.test/v1/devices/pairings/pairing-1',
+      'PATCH http://panel.test/v1/devices/device-1',
+      'DELETE http://panel.test/v1/devices/device-1',
+      'POST http://panel.test/v1/devices/device-1/purge',
+      'POST http://panel.test/v1/harness/pairings',
+      'DELETE http://panel.test/v1/harness/pairings/pairing-1',
+    ])
+    expect(recorded.requests.map((request) => request.headers.get(PANEL_MUTATION_HEADER))).toEqual([
+      '1',
+      '1',
+      '1',
+      '1',
+      '1',
+      '1',
+      '1',
+    ])
+    expect(recorded.requests[0]?.body).toBe(JSON.stringify({ localOnly: true }))
+    expect(recorded.requests[2]?.body).toBe(JSON.stringify({ alias: 'Desk phone' }))
+    expect(recorded.requests[5]?.body).toBe(JSON.stringify(pairingInput))
+  })
+
   it('installs a configured client and resets to the served default', async () => {
     const configured = recordingFetch(() => json({ generatedAt: 'now', events: [] }))
     configurePanelHubClient({ baseUrl: 'http://clara.api', fetch: configured.fetch })

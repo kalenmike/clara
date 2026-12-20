@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type {
-  PanelDevicePairing,
-  PanelDevicePairingMutationResponse,
-  PanelSnapshot,
-} from '@clara/shared-types'
+import type { PanelDevicePairing, PanelSnapshot } from '@clara/shared-types'
 import { findBrowserPairingConnection, type BrowserPairingConnection } from './browser-pairing.ts'
 import {
   canStartPairing,
@@ -12,7 +8,7 @@ import {
   type PairingTransport,
 } from './client-pairing.ts'
 import { findFeature } from './feature-control.ts'
-import { deletePanel, postPanel } from './panel-api.ts'
+import { getPanelHubClient } from './hub-api.ts'
 
 const DEFAULT_TRANSPORTS: PairingTransport[] = ['relay', 'local']
 type PairingPending = 'create' | 'close'
@@ -117,9 +113,9 @@ export function useClientPairing({
     () => () => {
       const id = pendingPairingRef.current
       if (!id) return
-      void deletePanel(`/panel/api/v1/devices/pairings/${encodeURIComponent(id)}`).catch(
-        () => undefined
-      )
+      void getPanelHubClient()
+        .devices.cancelPairing({ pairingId: id })
+        .catch(() => undefined)
     },
     []
   )
@@ -145,10 +141,9 @@ export function useClientPairing({
     setError(undefined)
     const issued = Date.now()
     try {
-      const result = await postPanel<PanelDevicePairingMutationResponse>(
-        '/panel/api/v1/devices/pairings',
-        { localOnly: useLocalOnly }
-      )
+      const result = await getPanelHubClient().devices.createPairing({
+        localOnly: useLocalOnly,
+      })
       setIssuedAt(issued)
       setPairing(result.pairing)
       setConnection(undefined)
@@ -165,7 +160,7 @@ export function useClientPairing({
     setPending('close')
     setError(undefined)
     try {
-      await deletePanel(`/panel/api/v1/devices/pairings/${encodeURIComponent(pairing.id)}`)
+      await getPanelHubClient().devices.cancelPairing({ pairingId: pairing.id })
       onChanged()
       return true
     } catch (cause) {

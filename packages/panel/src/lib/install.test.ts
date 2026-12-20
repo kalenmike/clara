@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type {
   AdapterInstallJob,
   AdapterInstallJobInput,
+  AdapterInstallOffer,
+  AdapterInstallOfferInput,
   PanelInstallInfo,
   PanelInstallManifest,
   PanelInstallRegistryCandidate,
@@ -13,6 +15,7 @@ import {
   adapterRepairCommand,
   adapterUpdate,
   cancelInstallJob,
+  createAdapterOffer,
   fetchInstallInfo,
   fetchInstallJob,
   fetchInstallTargets,
@@ -28,6 +31,7 @@ import {
   startInstallJob,
   supportedPlatforms,
 } from './install.ts'
+import { configurePanelHubClient } from './hub-api.ts'
 import { configurePanelApi } from './panel-api.ts'
 
 const manifest = (version: string, source: string): PanelInstallManifest => ({
@@ -140,7 +144,10 @@ const info: PanelInstallInfo = {
 }
 
 describe('install panel helpers', () => {
-  afterEach(() => configurePanelApi(null))
+  afterEach(() => {
+    configurePanelHubClient(null)
+    configurePanelApi(null)
+  })
 
   it('reads the registry, asking for a fresh check when the user asks', async () => {
     const paths: string[] = []
@@ -155,6 +162,62 @@ describe('install panel helpers', () => {
     await fetchInstallInfo()
     await fetchInstallInfo({ refresh: true })
     expect(paths).toEqual(['/panel/api/v1/install', '/panel/api/v1/install?refresh=true'])
+  })
+
+  it('creates an adapter offer through the hub pairing route', async () => {
+    const offer: AdapterInstallOffer = {
+      pairing: {
+        id: 'pairing-1',
+        kind: 'opencode',
+        label: 'OpenCode',
+        code: 'pair-code',
+        transport: 'relay',
+        installMethod: 'docker',
+        wsUrl: 'ws://127.0.0.1:8788/ws',
+        room: 'room',
+        fingerprint: 'fingerprint',
+        expiresAt: '2026-12-06T10:00:00.000Z',
+        createdAt: '2026-12-06T09:00:00.000Z',
+      },
+      manifest: manifest('0.1.0', 'https://official.example/v1'),
+      command: 'curl -fsSL https://official.example/v1/opencode/manifest.json/install.sh | sh',
+      deepLink: 'clara://install?code=pair-code',
+      registryId: 'official',
+      provider: 'clara',
+      sourceUrl: 'https://official.example/v1',
+    }
+    const requests: Array<{ method: string; url: string; body?: string }> = []
+    configurePanelHubClient({
+      baseUrl: 'http://panel.test',
+      fetch: async (input, init) => {
+        const request = new Request(input, init)
+        requests.push({
+          method: request.method,
+          url: request.url,
+          ...(typeof init?.body === 'string' ? { body: init.body } : {}),
+        })
+        return new Response(JSON.stringify(offer), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      },
+    })
+    const input: AdapterInstallOfferInput = {
+      kind: 'opencode',
+      method: 'docker',
+      transport: 'relay',
+      wsUrl: 'ws://127.0.0.1:8788/ws',
+      opencodeUrl: 'http://127.0.0.1:4096',
+      harnessPath: '/usr/local/bin/opencode',
+      registryId: 'official',
+      forward: { alias: 'build', remotePort: 8788 },
+    }
+
+    await expect(createAdapterOffer(input)).resolves.toEqual(offer)
+    expect(requests).toHaveLength(1)
+    expect(requests[0]?.method).toBe('POST')
+    expect(requests[0]?.url).toBe('http://panel.test/v1/harness/pairings')
+    expect(JSON.parse(requests[0]?.body ?? '')).toEqual(input)
   })
 
   it('reads install targets and manages install jobs through the hub', async () => {

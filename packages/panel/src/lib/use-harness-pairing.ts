@@ -48,7 +48,7 @@ import {
   registryError,
 } from './install.ts'
 import { findFeature } from './feature-control.ts'
-import { deletePanel } from './panel-api.ts'
+import { getPanelHubClient } from './hub-api.ts'
 import { usePanelRuntime } from './runtime-context.ts'
 import { fetchSshLinks } from './ssh-links.ts'
 
@@ -607,7 +607,7 @@ export function useHarnessPairing({
     setPending('close')
     setError(undefined)
     try {
-      await deletePanel(`/panel/api/v1/harnesses/pairings/${encodeURIComponent(pairing.id)}`)
+      await getPanelHubClient().harness.pairing.cancel({ id: pairing.id })
       onChangedRef.current()
       return true
     } catch (cause) {
