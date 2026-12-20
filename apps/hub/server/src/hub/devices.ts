@@ -22,7 +22,7 @@ export function liveSessionsByDevice(
   return live
 }
 
-export function toClaraHubDeviceInfo(device: DeviceInfo, liveSessions: number): ClaraHubDeviceInfo {
+function toClaraHubDeviceInfo(device: DeviceInfo, liveSessions: number): ClaraHubDeviceInfo {
   return {
     id: device.id,
     label: device.label,
