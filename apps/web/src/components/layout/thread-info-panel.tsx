@@ -92,7 +92,12 @@ export function ThreadInfoPanel({
     ? latest.tokens!.input + latest.tokens!.cache.read + latest.tokens!.cache.write
     : tokens?.input
   const limit = model?.limit.context
+  const maxOutput = model?.limit.output
   const percent = contextPercent(contextTokens, limit)
+  const modelProvider = thread?.model?.providerID ?? model?.providerID
+  const modelID = thread?.model?.id ?? 'default'
+  const modelVariation = thread?.model?.variant ?? 'default'
+  const modelLine = [modelProvider ?? '—', modelID, modelVariation].join(' · ')
   const tokenStats = (
     [
       [tokens?.input, 'in'],
@@ -115,8 +120,13 @@ export function ThreadInfoPanel({
   return (
     <div className="text-xs">
       <div className="space-y-1">
-        <div className="flex items-center gap-1.5 font-medium">
-          <ChartBarIcon className="size-3.5 text-muted-foreground" /> Thread info
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 font-medium">
+            <ChartBarIcon className="size-3.5 text-muted-foreground" /> Thread info
+          </div>
+          <Badge variant="outline" className="text-[10px]">
+            {thread?.agent ?? 'build'}
+          </Badge>
         </div>
         <p className="truncate text-[10px] text-muted-foreground">{thread?.id ?? 'loading'}</p>
       </div>
@@ -128,11 +138,16 @@ export function ThreadInfoPanel({
           <span className="flex items-center gap-1.5 text-muted-foreground">
             <ChatsIcon className="size-3.5" /> Context
           </span>
-          <span className="font-mono text-[10px]">
-            {formatTokens(contextTokens)} / {limit ? formatTokens(limit) : '—'}
-          </span>
+          <span className="font-mono text-[10px]">{percent}% used</span>
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+        <div
+          className="h-1.5 overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+          aria-label="Context usage"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+        >
           <div
             className={cn(
               'h-full rounded-full bg-foreground/70 transition-all',
@@ -141,9 +156,14 @@ export function ThreadInfoPanel({
             style={{ width: `${Math.max(2, percent)}%` }}
           />
         </div>
-        <div className="flex justify-between text-[10px] text-muted-foreground">
-          <span>{percent}% used</span>
-          <span>{formatTokens(latest?.tokens?.output)} output</span>
+        <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground">
+          <span className="truncate">{maxOutput ? formatTokens(maxOutput) : '—'} max output</span>
+          <span className="shrink-0">
+            {formatTokens(contextTokens)} / {limit ? formatTokens(limit) : '—'}
+          </span>
+        </div>
+        <div className="truncate font-mono text-[10px] text-muted-foreground" title={modelLine}>
+          {modelLine}
         </div>
       </div>
 
@@ -220,35 +240,6 @@ export function ThreadInfoPanel({
               : '—'
           }
         />
-      </div>
-
-      <Separator className="my-3" />
-
-      <div className="space-y-2">
-        <div className="text-muted-foreground">Model</div>
-        <div className="flex flex-wrap gap-1">
-          <Badge variant="secondary" className="text-[10px]">
-            {thread?.model?.id ?? 'default'}
-          </Badge>
-          {thread?.model?.variant && (
-            <Badge variant="outline" className="text-[10px]">
-              {thread.model.variant}
-            </Badge>
-          )}
-          <Badge variant="outline" className="text-[10px]">
-            {thread?.agent ?? 'build'}
-          </Badge>
-        </div>
-        {model && (
-          <div className="grid grid-cols-2 gap-1 text-[10px] text-muted-foreground">
-            <span>provider</span>
-            <span className="truncate text-right font-mono">{model.providerID}</span>
-            <span>context</span>
-            <span className="text-right font-mono">{formatTokens(model.limit.context)}</span>
-            <span>max output</span>
-            <span className="text-right font-mono">{formatTokens(model.limit.output)}</span>
-          </div>
-        )}
       </div>
 
       <Separator className="my-3" />
