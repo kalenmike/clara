@@ -6,7 +6,6 @@ import { failure, success, warn } from '../ui/index.ts'
 export type InterfaceCliKind = 'desktop' | 'tui'
 export type InterfaceCliAction = 'install' | 'upgrade' | 'status' | 'uninstall'
 
-
 export async function runHubInterfaceCommand(
   kind: InterfaceCliKind,
   action: InterfaceCliAction,
