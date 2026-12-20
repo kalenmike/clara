@@ -34,7 +34,7 @@ export function PairingScreen(props: PairingScreenProps) {
         <Text bold color={COLORS.brand}>
           Pair this terminal
         </Text>
-        <Text dimColor>Run `clara pair hub` in another terminal,</Text>
+        <Text dimColor>Run `clara clients pair` in another terminal,</Text>
         <Text dimColor>then paste the pairing code below.</Text>
         <Box
           marginTop={1}
