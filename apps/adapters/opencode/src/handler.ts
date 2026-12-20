@@ -753,77 +753,160 @@ function eventStream(
   const encoder = new TextEncoder()
   const controller = new AbortController()
   let closed = false
+  let terminal = false
   let started = false
   let lastCommentAt = 0
   let keepalive: ReturnType<typeof setInterval> | undefined
+  let unsubscribeBackend: (() => void) | undefined
+  let closeTarget: (() => void) | undefined
+  let errorTarget: ((cause: unknown) => void) | undefined
+  let cleanedUp = false
+  let backendChanged = false
 
-  const abort = () => controller.abort()
+  const cleanup = () => {
+    if (cleanedUp) return
+    cleanedUp = true
+    if (!controller.signal.aborted) controller.abort()
+    if (keepalive) {
+      clearInterval(keepalive)
+      keepalive = undefined
+    }
+    requestSignal.removeEventListener('abort', abort)
+    const unsubscribe = unsubscribeBackend
+    unsubscribeBackend = undefined
+    if (unsubscribe) {
+      try {
+        unsubscribe()
+      } catch {
+        // Listener removal should not throw while the stream is tearing down.
+      }
+    }
+  }
+
+  const closeDownstream = () => {
+    if (terminal) return
+    terminal = true
+    closed = true
+    try {
+      closeTarget?.()
+    } catch {
+      // The consumer may already have cancelled or closed the stream.
+    }
+  }
+
+  const errorDownstream = (cause: unknown) => {
+    if (terminal) return
+    terminal = true
+    closed = true
+    try {
+      errorTarget?.(cause)
+    } catch {
+      // The consumer may already have cancelled or closed the stream.
+    }
+  }
+
+  const handleBackendChange = () => {
+    if (terminal) return
+    backendChanged = true
+    closed = true
+    cleanup()
+    closeDownstream()
+  }
+
+  const abort = () => {
+    cleanup()
+    closeDownstream()
+  }
+
   if (requestSignal.aborted) controller.abort()
   else requestSignal.addEventListener('abort', abort, { once: true })
 
   const stream = new ReadableStream<Uint8Array>({
     async start(target) {
-      const send = (text: string) => {
-        if (closed) return
+      closeTarget = () => target.close()
+      errorTarget = (cause) => target.error(cause)
+      const send = (text: string): boolean => {
+        if (closed) return false
         try {
           target.enqueue(encoder.encode(text))
+          return true
         } catch {
           closed = true
+          return false
         }
       }
       // Comments are only proof of a live subscription once upstream reports
       // activity. Sending one at start would tell the hub a dead harness is up.
       const markStarted = () => {
-        if (started) return
+        if (started || closed) return
         started = true
         lastCommentAt = Date.now()
         send(':\n\n')
       }
       const comment = () => {
-        if (!started) return
+        if (!started || closed) return
         const now = Date.now()
         if (now - lastCommentAt < KEEPALIVE_MS) return
         lastCommentAt = now
         send(':\n\n')
       }
-      const cleanup = () => {
-        if (keepalive) {
-          clearInterval(keepalive)
-          keepalive = undefined
-        }
-        requestSignal.removeEventListener('abort', abort)
-      }
 
-      keepalive = setInterval(comment, KEEPALIVE_MS)
-      keepalive.unref?.()
       try {
+        if (requestSignal.aborted || controller.signal.aborted) {
+          closed = true
+          closeDownstream()
+          return
+        }
+        // Subscribe before starting the upstream stream so a backend switch
+        // between snapshots cannot slip through unnoticed.
+        unsubscribeBackend = gateway.onBackendChange(handleBackendChange)
+        if (closed || backendChanged || controller.signal.aborted) {
+          closeDownstream()
+          return
+        }
+
+        keepalive = setInterval(comment, KEEPALIVE_MS)
+        keepalive.unref?.()
         for await (const event of gateway.client.event.subscribe({
           signal: controller.signal,
           onActivity: markStarted,
         })) {
+          if (closed || backendChanged || controller.signal.aborted) break
           markStarted()
+          if (closed) break
           const mode = await resolveMode?.(event)
+          // A switch while resolving the mode must not leak an old-backend
+          // event into the closing stream.
+          if (closed || backendChanged || controller.signal.aborted) break
           const mapped = toHarnessEvent(event, mode)
-          send(`data: ${JSON.stringify(mapped)}\n\n`)
+          if (!send(`data: ${JSON.stringify(mapped)}\n\n`)) break
           const threadID =
             mapped.data && typeof mapped.data === 'object'
               ? (mapped.data as { threadID?: unknown }).threadID
               : undefined
           if (mode && mapped.type === 'thread.agent.selected' && typeof threadID === 'string') {
-            send(
+            const reported = send(
               `data: ${JSON.stringify({
                 type: 'thread.mode.selected',
                 created: Date.now(),
                 data: { threadID, mode },
               })}\n\n`
             )
+            if (!reported) break
           }
         }
-        if (!closed) target.close()
+        if (!terminal) closeDownstream()
       } catch (cause) {
-        if (!closed) {
-          if (controller.signal.aborted) target.close()
-          else target.error(toAdapterError(cause))
+        if (!terminal) {
+          if (controller.signal.aborted || backendChanged) {
+            closeDownstream()
+          } else {
+            try {
+              errorDownstream(toAdapterError(cause))
+            } catch {
+              closeDownstream()
+            }
+          }
         }
       } finally {
         closed = true
@@ -832,10 +915,8 @@ function eventStream(
     },
     cancel() {
       closed = true
-      if (keepalive) clearInterval(keepalive)
-      keepalive = undefined
-      controller.abort()
-      requestSignal.removeEventListener('abort', abort)
+      terminal = true
+      cleanup()
     },
   })
 

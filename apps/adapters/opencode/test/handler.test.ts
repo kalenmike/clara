@@ -3,7 +3,13 @@ import { mkdirSync, mkdtempSync, realpathSync, statSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { createAdapterApp } from '../src/handler.ts'
-import { OpenCodeGateway } from '../src/opencode.ts'
+import {
+  OpenCodeGateway,
+  type OpenCodeAccess,
+  type OpenCodeBackend,
+  type OpenCodeBackendChange,
+  type OpenCodeBackendChangeListener,
+} from '../src/opencode.ts'
 import { createFakeFetch, emptyResponse, jsonResponse } from './fake-opencode.ts'
 
 const INFO = {
@@ -688,6 +694,114 @@ describe('adapter handler', () => {
     }
   })
 
+  it('ends the event stream on the old backend and reconnects on the new one', async () => {
+    const configured = createEventBackend()
+    const managed = createEventBackend()
+    const switchable = createSwitchableAccess({
+      configured: configured.fetch,
+      managed: managed.fetch,
+    })
+    const app = createAdapterApp({ opencode: switchable.access, info: INFO })
+    const controller = new AbortController()
+    const decoder = new TextDecoder()
+
+    const response = await app.request('/harness/v1/events', { signal: controller.signal })
+    expect(response.headers.get('content-type')).toBe('text/event-stream')
+    const reader = response.body?.getReader()
+    if (!reader) throw new Error('Expected an event stream')
+
+    await configured.started
+    expect(configured.requests).toHaveLength(1)
+    expect(configured.requests[0]?.url.pathname).toBe('/api/event')
+    expect(switchable.listeners).toBe(1)
+
+    const first = { id: 'e1', created: 1, type: 'thread.idle', data: { threadID: 's1' } }
+    configured.send(first)
+    expect(decoder.decode((await reader.read()).value)).toBe(':\n\n')
+    expect(decoder.decode((await reader.read()).value)).toBe(`data: ${JSON.stringify(first)}\n\n`)
+
+    switchable.switchToManaged()
+
+    await vi.waitFor(() => expect(configured.signal?.aborted).toBe(true))
+    await expect(reader.read()).resolves.toEqual({ done: true, value: undefined })
+    expect(switchable.listeners).toBe(0)
+    expect(managed.requests).toHaveLength(0)
+
+    const reconnectController = new AbortController()
+    const reconnected = await app.request('/harness/v1/events', {
+      signal: reconnectController.signal,
+    })
+    const reconnectReader = reconnected.body?.getReader()
+    if (!reconnectReader) throw new Error('Expected an event stream')
+
+    await managed.started
+    expect(managed.requests).toHaveLength(1)
+    expect(configured.requests).toHaveLength(1)
+    expect(switchable.listeners).toBe(1)
+
+    const second = { id: 'e2', created: 2, type: 'thread.idle', data: { threadID: 's2' } }
+    managed.send(second)
+    expect(decoder.decode((await reconnectReader.read()).value)).toBe(':\n\n')
+    expect(decoder.decode((await reconnectReader.read()).value)).toBe(
+      `data: ${JSON.stringify(second)}\n\n`
+    )
+
+    reconnectController.abort()
+    await vi.waitFor(() => expect(managed.signal?.aborted).toBe(true))
+    await reconnectReader.cancel().catch(() => undefined)
+    await vi.waitFor(() => expect(switchable.listeners).toBe(0))
+  })
+
+  it('unsubscribes the backend change listener when the stream is cancelled or closed', async () => {
+    const configured = createEventBackend()
+    const managed = createEventBackend()
+    const switchable = createSwitchableAccess({
+      configured: configured.fetch,
+      managed: managed.fetch,
+    })
+    const app = createAdapterApp({ opencode: switchable.access, info: INFO })
+    const controller = new AbortController()
+
+    const response = await app.request('/harness/v1/events', { signal: controller.signal })
+    const reader = response.body?.getReader()
+    if (!reader) throw new Error('Expected an event stream')
+
+    await configured.started
+    expect(switchable.listeners).toBe(1)
+
+    await reader.cancel()
+    await vi.waitFor(() => expect(configured.signal?.aborted).toBe(true))
+    await vi.waitFor(() => expect(switchable.listeners).toBe(0))
+    expect(switchable.unsubscribeCalls).toBe(1)
+
+    // Switching after teardown must not reach the removed listener or open a new
+    // upstream connection.
+    switchable.switchToManaged()
+    expect(managed.requests).toHaveLength(0)
+    expect(switchable.listeners).toBe(0)
+    expect(switchable.unsubscribeCalls).toBe(1)
+
+    const upstream = createEventBackend()
+    const closing = createSwitchableAccess({
+      configured: upstream.fetch,
+      managed: managed.fetch,
+    })
+    const closingApp = createAdapterApp({ opencode: closing.access, info: INFO })
+    const closingController = new AbortController()
+    const closingResponse = await closingApp.request('/harness/v1/events', {
+      signal: closingController.signal,
+    })
+    const closingReader = closingResponse.body?.getReader()
+    if (!closingReader) throw new Error('Expected an event stream')
+
+    await upstream.started
+    expect(closing.listeners).toBe(1)
+    upstream.close()
+    await expect(closingReader.read()).resolves.toEqual({ done: true, value: undefined })
+    await vi.waitFor(() => expect(closing.listeners).toBe(0))
+    expect(closing.unsubscribeCalls).toBe(1)
+  })
+
   it('runs git log through the SDK shell methods and cleans up', async () => {
     const record = [
       'abc1234',
@@ -1145,6 +1259,123 @@ function createApp(fetch: typeof globalThis.fetch) {
     opencode: new OpenCodeGateway({ url: 'http://opencode.test', fetch }),
     info: INFO,
   })
+}
+
+function createEventBackend() {
+  const encoder = new TextEncoder()
+  let signal: AbortSignal | undefined
+  let streamController: ReadableStreamDefaultController<Uint8Array> | undefined
+  let resolveStarted!: () => void
+  const started = new Promise<void>((resolve) => {
+    resolveStarted = resolve
+  })
+  const { fetch, requests } = createFakeFetch((request) => {
+    signal = request.signal
+    return new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          streamController = controller
+          resolveStarted()
+          request.signal?.addEventListener(
+            'abort',
+            () => {
+              try {
+                controller.error(new Error('Aborted'))
+              } catch {
+                // The stream may already be closed.
+              }
+            },
+            { once: true }
+          )
+        },
+      }),
+      { status: 200, headers: { 'content-type': 'text/event-stream' } }
+    )
+  })
+  return {
+    fetch,
+    requests,
+    get signal() {
+      return signal
+    },
+    started,
+    send(event: unknown) {
+      streamController?.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`))
+    },
+    close() {
+      try {
+        streamController?.close()
+      } catch {
+        // The stream may already be closed.
+      }
+    },
+  }
+}
+
+function createSwitchableAccess(fetches: {
+  configured: typeof globalThis.fetch
+  managed: typeof globalThis.fetch
+}) {
+  const configuredBackend: OpenCodeBackend = {
+    mode: 'configured',
+    url: 'http://configured.test',
+  }
+  const managedBackend: OpenCodeBackend = {
+    mode: 'managed',
+    url: 'http://managed.test',
+    pid: 42,
+  }
+  const configured = new OpenCodeGateway({
+    url: configuredBackend.url,
+    fetch: fetches.configured,
+    mode: configuredBackend.mode,
+  })
+  const managed = new OpenCodeGateway({
+    url: managedBackend.url,
+    fetch: fetches.managed,
+    mode: managedBackend.mode,
+    ...(managedBackend.pid === undefined ? {} : { pid: managedBackend.pid }),
+  })
+  const listeners = new Set<OpenCodeBackendChangeListener>()
+  let active = configured
+  let generation = 1
+  let unsubscribeCalls = 0
+  const access: OpenCodeAccess = {
+    get client() {
+      return active.client
+    },
+    get activeBackend() {
+      return active === configured ? configuredBackend : managedBackend
+    },
+    onBackendChange(listener) {
+      listeners.add(listener)
+      return () => {
+        unsubscribeCalls += 1
+        listeners.delete(listener)
+      }
+    },
+    probe: (timeoutMs, options) => active.probe(timeoutMs, options),
+    reload: (timeoutMs) => active.reload(timeoutMs),
+  }
+  return {
+    access,
+    get listeners() {
+      return listeners.size
+    },
+    get unsubscribeCalls() {
+      return unsubscribeCalls
+    },
+    switchToManaged() {
+      if (active === managed) return
+      active = managed
+      const change: OpenCodeBackendChange = {
+        generation: (generation += 1),
+        previous: configuredBackend,
+        current: managedBackend,
+      }
+      for (const listener of [...listeners]) listener(change)
+    },
+  }
 }
 
 function shell(input: { status: 'running' | 'exited'; exit?: number }) {

@@ -24,6 +24,7 @@ export type ManagedServerOptions = {
 
 export type ManagedServerEndpoint = {
   url: string
+  pid?: number
   username: string
   password: string
   gateway: OpenCodeGateway
@@ -44,9 +45,13 @@ export class ManagedOpenCodeServer {
     this.options = options
   }
 
-  currentGateway(): OpenCodeGateway | undefined {
+  currentEndpoint(): ManagedServerEndpoint | undefined {
     if (!this.child || this.child.exitCode !== null || !this.endpoint) return undefined
-    return this.endpoint.gateway
+    return this.endpoint
+  }
+
+  currentGateway(): OpenCodeGateway | undefined {
+    return this.currentEndpoint()?.gateway
   }
 
   async start(): Promise<ManagedServerEndpoint> {
@@ -110,6 +115,7 @@ export class ManagedOpenCodeServer {
     }
     this.child = child
     this.endpoint = undefined
+    const pid = child.pid
 
     return new Promise<ManagedServerEndpoint>((resolve, reject) => {
       let settled = false
@@ -161,12 +167,20 @@ export class ManagedOpenCodeServer {
           url,
           username: 'opencode',
           password: candidatePassword,
+          mode: 'managed',
+          ...(pid !== undefined ? { pid } : {}),
           ...(this.options.fetch ? { fetch: this.options.fetch } : {}),
         })
         const probe = await gateway.probe(Math.min(1_000, remaining))
         if (settled) return
         if (probe.ok) {
-          succeed({ url, username: 'opencode', password: candidatePassword, gateway })
+          succeed({
+            url,
+            ...(pid !== undefined ? { pid } : {}),
+            username: 'opencode',
+            password: candidatePassword,
+            gateway,
+          })
           return
         }
         if (probe.code === 'auth' && parsedPassword === undefined && Date.now() < deadline) {

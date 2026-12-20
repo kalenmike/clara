@@ -285,7 +285,9 @@ The adapter prefers a reachable OpenCode server from the optional URL,
 installed `opencode` command (or the configured binary path) and starts a
 private local server on loopback. If a configured server is later unreachable,
 the adapter logs the reason and switches to the local server; that fallback
-stays active until the adapter restarts. If neither a server nor a binary is
+stays active until the adapter restarts. The adapter log states whether the
+active server is the configured server or the private local server, and live
+updates reconnect when that choice changes. If neither a server nor a binary is
 found, the installer asks for the OpenCode URL, username, and password, then
 retests before saving. Any OpenCode version is attempted, but the adapter logs
 that support is experimental when the reported version is outside the tested

@@ -3,6 +3,7 @@ import { PassThrough } from 'node:stream'
 import type { ChildProcess, spawn } from 'node:child_process'
 import { describe, expect, it, vi } from 'vitest'
 import { createOpenCodeService, type OpenCodeServiceOptions } from '../src/connection.ts'
+import type { OpenCodeBackendChange } from '../src/opencode.ts'
 import { jsonResponse } from './fake-opencode.ts'
 
 const SERVER_LINE = 'server listening on http://127.0.0.1:4567'
@@ -10,6 +11,7 @@ const SERVER_LINE = 'server listening on http://127.0.0.1:4567'
 class FakeChild extends EventEmitter {
   readonly stdout = new PassThrough()
   readonly stderr = new PassThrough()
+  pid: number | undefined
   exitCode: number | null = null
   signalCode: NodeJS.Signals | null = null
   readonly killSignals: (NodeJS.Signals | undefined)[] = []
@@ -50,6 +52,7 @@ function fakeSpawn(
   ) => {
     const child = new FakeChild()
     const index = children.length
+    child.pid = 1000 + index
     children.push(child)
     calls.push({
       command,
@@ -121,7 +124,10 @@ describe('OpenCodeService', () => {
     expect(probe).toMatchObject({ ok: true, version: '2.1.1' })
     expect(calls).toHaveLength(0)
     expect(children).toHaveLength(0)
-    expect(logs).toEqual([])
+    expect(logs).toEqual([
+      'OpenCode connection: configured server http://primary.test (OpenCode 2.1.1)',
+    ])
+    expect(service.activeBackend).toEqual({ mode: 'configured', url: 'http://primary.test' })
     await service.close()
   })
 
@@ -142,6 +148,7 @@ describe('OpenCodeService', () => {
     expect(first.ok).toBe(true)
     expect(second.ok).toBe(true)
     expect(logs).toEqual([
+      'OpenCode connection: configured server http://primary.test (OpenCode 2.5.1)',
       'OpenCode 2.5.1 is experimental; this adapter was only tested on OpenCode 2.1.x.',
     ])
     await service.close()
@@ -174,9 +181,100 @@ describe('OpenCodeService', () => {
     expect(primary).toHaveBeenCalledTimes(1)
     expect(logs).toHaveLength(1)
     expect(logs[0]).toContain('OpenCode server http://primary.test is unreachable (unreachable:')
-    expect(logs[0]).toContain('falling back to local OpenCode /fake/opencode.')
+    expect(logs[0]).toContain(
+      'falling back from configured server http://primary.test to managed server (pid 1000) at http://127.0.0.1:4567.'
+    )
     await service.close()
     expect(children[0]?.killSignals).toEqual(['SIGTERM'])
+  })
+
+  it('notifies once when falling back to a managed server and logs the managed backend', async () => {
+    const primary = primaryUnreachable()
+    const managed = managedFetch()
+    const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : String(input))
+      if (url.hostname === 'primary.test') return primary(input, init)
+      return managed(input, init)
+    })
+    const { spawn } = fakeSpawn()
+    const logs: string[] = []
+    const changes: OpenCodeBackendChange[] = []
+    const service = createOpenCodeService(
+      { url: 'http://primary.test', opencodePath: '/fake/opencode' },
+      options(spawn, fetch, { log: (message) => logs.push(message) })
+    )
+    const unsubscribe = service.onBackendChange((change) => changes.push(change))
+
+    const first = await service.probe(500)
+    const second = await service.probe(500)
+
+    expect(first).toMatchObject({ ok: true, version: '2.1.1' })
+    expect(second.ok).toBe(true)
+    expect(changes).toEqual([
+      {
+        generation: 2,
+        previous: { mode: 'configured', url: 'http://primary.test' },
+        current: { mode: 'managed', url: 'http://127.0.0.1:4567', pid: 1000 },
+      },
+    ])
+    expect(service.activeBackend).toEqual({
+      mode: 'managed',
+      url: 'http://127.0.0.1:4567',
+      pid: 1000,
+    })
+    expect(logs).toEqual([
+      'OpenCode server http://primary.test is unreachable (unreachable: Transport: fetch failed); ' +
+        'falling back from configured server http://primary.test to managed server ' +
+        '(pid 1000) at http://127.0.0.1:4567.',
+    ])
+    unsubscribe()
+    await service.close()
+  })
+
+  it('does not re-notify or re-log when routine probes keep the same backend', async () => {
+    const fetch = vi.fn(async () =>
+      jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+    )
+    const { spawn } = fakeSpawn()
+    const logs: string[] = []
+    const changes: OpenCodeBackendChange[] = []
+    const service = createOpenCodeService(
+      { url: 'http://primary.test' },
+      options(spawn, fetch, { log: (message) => logs.push(message) })
+    )
+    service.onBackendChange((change) => changes.push(change))
+
+    expect((await service.probe(500)).ok).toBe(true)
+    expect((await service.probe(500)).ok).toBe(true)
+    expect((await service.probe(500)).ok).toBe(true)
+
+    expect(changes).toEqual([])
+    expect(logs).toEqual([
+      'OpenCode connection: configured server http://primary.test (OpenCode 2.1.1)',
+    ])
+    await service.close()
+  })
+
+  it('ignores subscriber failures and stops notifying after unsubscribe', async () => {
+    const fetch = managedFetch()
+    const { spawn } = fakeSpawn()
+    const logs: string[] = []
+    const changes: OpenCodeBackendChange[] = []
+    const service = createOpenCodeService(
+      { opencodePath: '/fake/opencode' },
+      options(spawn, fetch, { log: (message) => logs.push(message) })
+    )
+    service.onBackendChange(() => {
+      throw new Error('listener exploded')
+    })
+    const unsubscribe = service.onBackendChange((change) => changes.push(change))
+
+    expect((await service.probe(500)).ok).toBe(true)
+    expect(changes).toHaveLength(1)
+    expect(logs).toContain('OpenCode backend change listener failed: listener exploded')
+
+    unsubscribe()
+    await service.close()
   })
 
   it('uses a password printed by the local server when it differs from the env value', async () => {
@@ -274,7 +372,20 @@ describe('OpenCodeService', () => {
 
     expect(probe).toMatchObject({ ok: true, version: '2.1.1' })
     expect(calls).toHaveLength(1)
-    expect(logs).toEqual([])
+    expect(logs).toEqual([
+      'OpenCode connection: managed server (pid 1000) at http://127.0.0.1:4567',
+    ])
+    expect(service.activeBackend).toEqual({
+      mode: 'managed',
+      url: 'http://127.0.0.1:4567',
+      pid: 1000,
+    })
+
+    expect((await service.probe(500)).ok).toBe(true)
+    expect(calls).toHaveLength(1)
+    expect(logs).toEqual([
+      'OpenCode connection: managed server (pid 1000) at http://127.0.0.1:4567',
+    ])
     await service.close()
   })
 
@@ -294,6 +405,7 @@ describe('OpenCodeService', () => {
     const fetch = managedFetch()
     const { spawn, children, calls } = fakeSpawn()
     const logs: string[] = []
+    const changes: OpenCodeBackendChange[] = []
     const service = createOpenCodeService(
       { opencodePath: '/fake/opencode' },
       options(spawn, fetch, {
@@ -301,14 +413,38 @@ describe('OpenCodeService', () => {
         log: (message) => logs.push(message),
       })
     )
+    service.onBackendChange((change) => changes.push(change))
 
     await service.probe(500)
     expect(calls).toHaveLength(1)
+    expect(changes).toEqual([
+      {
+        generation: 1,
+        previous: undefined,
+        current: { mode: 'managed', url: 'http://127.0.0.1:4567', pid: 1000 },
+      },
+    ])
     children[0]?.crash(1)
     await waitFor(() => calls.length === 2)
     expect(logs).toContain('Local OpenCode server exited (exit 1); restarting.')
 
-    await waitFor(async () => (await service.probe(500)).ok)
+    await waitFor(() => changes.length === 2)
+    expect(changes[1]).toEqual({
+      generation: 2,
+      previous: { mode: 'managed', url: 'http://127.0.0.1:4567', pid: 1000 },
+      current: { mode: 'managed', url: 'http://127.0.0.1:4567', pid: 1001 },
+    })
+    expect(logs).toContain(
+      'OpenCode connection: managed server (pid 1000) at http://127.0.0.1:4567'
+    )
+    expect(logs).toContain(
+      'OpenCode connection: managed server restarted (pid 1001) at http://127.0.0.1:4567'
+    )
+    expect(service.activeBackend).toEqual({
+      mode: 'managed',
+      url: 'http://127.0.0.1:4567',
+      pid: 1001,
+    })
     await service.close()
   })
 
