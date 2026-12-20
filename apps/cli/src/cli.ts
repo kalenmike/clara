@@ -15,6 +15,11 @@ import { runAdapters, renderAdaptersHelp } from './commands/adapters.ts'
 import { renderClientsHelp, runClientsCommand } from './commands/clients.ts'
 import { renderDevicesHelp, runDevicesCommand } from './commands/devices.ts'
 import { runInterfacesCommand, renderInterfacesHelp } from './commands/interfaces.ts'
+import { renderCasesHelp, runCasesCommand } from './commands/cases.ts'
+import { renderFeaturesHelp, runFeaturesCommand } from './commands/features.ts'
+import { renderHistoryHelp, runHistoryCommand } from './commands/history.ts'
+import { renderNetworkHelp, runNetworkCommand } from './commands/network.ts'
+import { renderThreadsHelp, runThreadsCommand } from './commands/threads.ts'
 import { renderRegistryHelp, runRegistryCommand } from './commands/registry.ts'
 import { renderInstallHelp } from './commands/install.ts'
 import { runRunnerCommand, renderRunnersHelp } from './commands/runner.ts'
@@ -301,6 +306,58 @@ const SUBSYSTEM_COMMANDS: Command[] = [
     ],
     help: renderRunnersHelp,
     run: runRunnerCommand,
+  },
+  {
+    name: 'features',
+    group: 'subsystem',
+    summary: 'Read or change the hub feature switches',
+    usage: '[--json] | <harness|local|relay|push> <on|off> [--json]',
+    options: [{ flags: '--json', description: 'machine-readable output' }],
+    help: renderFeaturesHelp,
+    run: runFeaturesCommand,
+  },
+  {
+    name: 'network',
+    group: 'subsystem',
+    summary: 'Control hub connectivity, configuration, and traffic',
+    usage: 'status|offline|online|config|relay|push|monitoring|traffic|sync [options]',
+    options: [
+      { flags: '--json', description: 'machine-readable output' },
+      { flags: '--yes', description: 'confirm a destructive action without prompting' },
+      { flags: '--token-stdin', description: 'read a secret token from stdin' },
+    ],
+    help: renderNetworkHelp,
+    run: runNetworkCommand,
+  },
+  {
+    name: 'history',
+    group: 'subsystem',
+    summary: 'Manage retained thread history settings and clearing',
+    usage: '[--json] | set [on|off] [options] | clear [--thread <id>] [--yes] [--json]',
+    options: [
+      { flags: '--yes', description: 'do not ask for confirmation' },
+      { flags: '--json', description: 'machine-readable output' },
+    ],
+    help: renderHistoryHelp,
+    run: runHistoryCommand,
+  },
+  {
+    name: 'cases',
+    group: 'subsystem',
+    summary: 'Read and change Case management settings and catalogs',
+    usage: 'settings [--json] | settings set [on|off] [options] | catalog --adapter <id> [--json]',
+    options: [{ flags: '--json', description: 'machine-readable output' }],
+    help: renderCasesHelp,
+    run: runCasesCommand,
+  },
+  {
+    name: 'threads',
+    group: 'subsystem',
+    summary: 'Show the read-only cross-harness thread monitor',
+    usage: '[--harness <id>] [--running] [--archived] [--search <text>] [--limit <n>] [--json]',
+    options: [{ flags: '--json', description: 'machine-readable output' }],
+    help: renderThreadsHelp,
+    run: runThreadsCommand,
   },
 ]
 
