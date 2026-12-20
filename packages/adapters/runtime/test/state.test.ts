@@ -1,6 +1,6 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { HARNESS_PROTOCOL_VERSION } from '@clara/harness-protocol'
 import { adapterPaths } from '../src/paths.ts'
@@ -83,5 +83,27 @@ describe('adapter live state', () => {
     writeState(path, sample())
     removeState(path)
     expect(readState(path)).toBeUndefined()
+  })
+
+  it('uses a unique temporary file instead of a shared fixed path', () => {
+    const path = adapterPaths('opencode', { CLARA_ADAPTER_DATA_DIR: dataDir() }).statePath
+    mkdirSync(dirname(path), { recursive: true })
+    mkdirSync(`${path}.tmp`)
+    const state = sample()
+    writeState(path, state)
+    expect(readState(path)).toEqual(state)
+    expect(existsSync(`${path}.tmp`)).toBe(true)
+    expect(
+      readdirSync(dirname(path)).filter(
+        (name) => name.endsWith('.tmp') && name !== basename(`${path}.tmp`)
+      )
+    ).toEqual([])
+  })
+
+  it('cleans up the temporary file when the atomic rename fails', () => {
+    const path = adapterPaths('opencode', { CLARA_ADAPTER_DATA_DIR: dataDir() }).statePath
+    mkdirSync(path, { recursive: true })
+    expect(() => writeState(path, sample())).toThrow()
+    expect(readdirSync(dirname(path))).toEqual([basename(path)])
   })
 })
