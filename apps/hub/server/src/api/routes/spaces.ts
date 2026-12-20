@@ -40,7 +40,12 @@ import {
   syncSpace,
 } from '../space-service.ts'
 import { emptyResponse, jsonResponse, responses, statusResponses } from '../schemas.ts'
-import { optionalBooleanQuery, optionalPositiveIntQuery } from '../query.ts'
+import {
+  optionalBooleanQuery,
+  optionalNonnegativeIntQuery,
+  optionalPositiveIntQuery,
+} from '../query.ts'
+import { invalidQueryHook } from '../validation.ts'
 import { connectionLookup, toAvailableProject, toClaraSpace } from '../../spaces/present.ts'
 
 const directoryQuery = z.object({
@@ -559,7 +564,7 @@ export function registerSpaceRoutes(
         jsonResponse(resolver(claraVcsGetOutputSchema), 'Repository information')
       ),
     }),
-    validator('query', directoryQuery),
+    validator('query', directoryQuery, invalidQueryHook),
     async (c) => {
       const { directory, harnessID } = c.req.valid('query')
       const result = await forwardScopedDto(
@@ -585,7 +590,7 @@ export function registerSpaceRoutes(
       summary: 'Read a VCS summary for a location',
       responses: responses(jsonResponse(resolver(claraVcsSummaryOutputSchema), 'VCS summary')),
     }),
-    validator('query', directoryQuery),
+    validator('query', directoryQuery, invalidQueryHook),
     async (c) => {
       const { directory, harnessID } = c.req.valid('query')
       const result = await forwardScopedDto(
@@ -611,7 +616,7 @@ export function registerSpaceRoutes(
       summary: 'Read the branch base for a location',
       responses: responses(jsonResponse(resolver(claraVcsBaseOutputSchema), 'Branch base')),
     }),
-    validator('query', directoryQuery),
+    validator('query', directoryQuery, invalidQueryHook),
     async (c) => {
       const { directory, harnessID } = c.req.valid('query')
       const result = await forwardScopedDto(
@@ -639,7 +644,7 @@ export function registerSpaceRoutes(
         jsonResponse(resolver(claraVcsStatusOutputSchema), 'Working-tree changes')
       ),
     }),
-    validator('query', directoryQuery),
+    validator('query', directoryQuery, invalidQueryHook),
     async (c) => {
       const { directory, harnessID } = c.req.valid('query')
       const result = await forwardScopedDto(
@@ -672,8 +677,9 @@ export function registerSpaceRoutes(
         harnessID: z.string().min(1).optional(),
         mode: z.enum(['working', 'branch', 'committed']),
         base: z.string().optional(),
-        context: optionalPositiveIntQuery,
-      })
+        context: optionalNonnegativeIntQuery,
+      }),
+      invalidQueryHook
     ),
     async (c) => {
       const { directory, harnessID, mode, base, context } = c.req.valid('query')
@@ -681,7 +687,7 @@ export function registerSpaceRoutes(
         deps,
         resolveHarnessForDirectory(deps, directory, harnessID),
         {
-          method: 'POST',
+          method: 'GET',
           path: '/vcs/diff',
           search: locationQuery(directory, { mode, base, context }),
         },

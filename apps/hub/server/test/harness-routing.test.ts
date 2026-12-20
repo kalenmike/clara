@@ -29,7 +29,7 @@ function json(value: unknown, status = 200): Response {
 }
 
 function createTestApi() {
-  const calls: Array<{ harnessID: string; path: string; search?: string }> = []
+  const calls: Array<{ harnessID: string; method: string; path: string; search?: string }> = []
   const connections = [connection('harness-a', true), connection('harness-b', false)]
   const listeners = new Set<(frame: HarnessEvent) => void>()
 
@@ -59,9 +59,9 @@ function createTestApi() {
     } as unknown as SpaceStore,
     requestFor: async (
       harnessID: string,
-      input: { path: string; search?: string }
+      input: { method: string; path: string; search?: string }
     ): Promise<Response> => {
-      calls.push({ harnessID, path: input.path, search: input.search })
+      calls.push({ harnessID, method: input.method, path: input.path, search: input.search })
       if (input.path === '/commands') {
         return json({ location: { directory: '/repo/demo' }, data: [{ name: 'test' }] })
       }
@@ -83,6 +83,9 @@ function createTestApi() {
             body: '',
           },
         ])
+      }
+      if (input.path === '/vcs/diff') {
+        return json({ location: { directory: '/repo/demo' }, data: [] })
       }
       return json({ error: { code: 'not_found', message: 'not found' } }, 404)
     },
@@ -291,6 +294,48 @@ describe('harness-scoped routes', () => {
     expect(calls.at(-1)).toMatchObject({ harnessID: 'harness-a', path: '/git/log' })
     expect(calls.at(-1)?.search).toContain('base=abc1234')
     expect(calls.at(-1)?.search).not.toContain('harnessID')
+  })
+
+  it('forwards branch diffs as GET with context 0', async () => {
+    const { api, calls } = createTestApi()
+
+    const response = await api.fetch(
+      request(
+        '/v1/vcs/diff?directory=/repo/demo&harnessID=harness-a&mode=branch&base=main&context=0'
+      )
+    )
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ location: { directory: '/repo/demo' }, data: [] })
+    const call = calls.at(-1)
+    expect(call).toMatchObject({ method: 'GET', path: '/vcs/diff' })
+    const search = new URLSearchParams(call?.search ?? '')
+    expect(search.get('directory')).toBe('/repo/demo')
+    expect(search.get('mode')).toBe('branch')
+    expect(search.get('base')).toBe('main')
+    expect(search.get('context')).toBe('0')
+  })
+
+  it('returns an invalid_query error for malformed git log queries', async () => {
+    const { api, calls } = createTestApi()
+
+    const response = await api.fetch(request('/v1/git/log?directory=/repo/demo&base=not-a-hash'))
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({
+      error: { code: 'invalid_query', message: expect.any(String) },
+    })
+    expect(calls).toHaveLength(0)
+  })
+
+  it('rejects an invalid diff context with invalid_query', async () => {
+    const { api } = createTestApi()
+
+    const response = await api.fetch(
+      request('/v1/vcs/diff?directory=/repo/demo&harnessID=harness-a&mode=branch&context=-1')
+    )
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({
+      error: { code: 'invalid_query', message: expect.any(String) },
+    })
   })
 })
 

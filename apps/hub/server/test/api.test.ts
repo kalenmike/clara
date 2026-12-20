@@ -262,6 +262,37 @@ describe('hub API', () => {
     ])
   })
 
+  it('forwards a branch VCS diff as GET with context 0', async () => {
+    const requests: Array<{ method: string; path: string; search?: string }> = []
+    const harness = fakeHarness()
+    ;(
+      harness as unknown as {
+        request: (action: { method: string; path: string; search?: string }) => Promise<Response>
+      }
+    ).request = async (action) => {
+      requests.push(action)
+      if (action.path === '/vcs/diff') {
+        return json({ location: { directory: '/repo/demo' }, data: [] })
+      }
+      return json({ error: { code: 'not_found', message: 'not found' } }, 404)
+    }
+    const api = createTestApi(harness)
+    const response = await api.fetch(
+      request(
+        '/v1/vcs/diff?directory=/repo/demo&harnessID=harness-a&mode=branch&base=main&context=0',
+        {
+          headers: { authorization: 'Bearer secret' },
+        }
+      )
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ location: { directory: '/repo/demo' }, data: [] })
+    const call = requests.at(-1)
+    expect(call).toMatchObject({ method: 'GET', path: '/vcs/diff' })
+    expect(new URLSearchParams(call?.search ?? '').get('context')).toBe('0')
+  })
+
   it('accepts the trusted agent header from the WebSocket bridge', async () => {
     const api = createTestApi()
     const response = await api.fetch(

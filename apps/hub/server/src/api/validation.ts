@@ -12,9 +12,7 @@ export type ValidationFailure = {
   error: readonly ValidationIssue[]
 }
 
-/** Turn a validation failure into the API error shape the panel already reads. */
-export function invalidBodyMessage(result: { error: readonly ValidationIssue[] }): string {
-  const issue = result.error[0]
+function validationField(issue: ValidationIssue | undefined): string | undefined {
   const path = issue?.path
     ?.map((segment) => {
       if (typeof segment === 'string' || typeof segment === 'number') return String(segment)
@@ -29,14 +27,42 @@ export function invalidBodyMessage(result: { error: readonly ValidationIssue[] }
     ?.filter((key): key is string => typeof key === 'string' && key.length > 0)
     .join(', ')
   const field = path && keys ? `${path}.${keys}` : path
-  if (field) return `Invalid or unknown field: ${field}`
+  return field || keys || undefined
+}
 
-  if (keys) return `Invalid or unknown field: ${keys}`
+/** Turn a validation failure into the API error shape the panel already reads. */
+export function invalidBodyMessage(result: { error: readonly ValidationIssue[] }): string {
+  const issue = result.error[0]
+  const field = validationField(issue)
+  if (field) return `Invalid or unknown field: ${field}`
 
   if (issue?.code === 'invalid_type' && issue.message?.toLowerCase().includes('expected object')) {
     return 'The request body must be a JSON object'
   }
   return issue?.message ?? 'The request body is invalid'
+}
+
+/** Turn a query validation failure into a readable API error message. */
+function invalidQueryMessage(result: { error: readonly ValidationIssue[] }): string {
+  const issue = result.error[0]
+  const field = validationField(issue)
+  const detail = issue?.message
+  if (field && detail) return `Invalid query parameter "${field}": ${detail}`
+  if (field) return `Invalid query parameter: ${field}`
+  if (detail) return `Invalid query: ${detail}`
+  return 'The query parameters are invalid'
+}
+
+/** Reusable `validator(..., hook)` callback that keeps 400 query errors in the API shape. */
+export function invalidQueryHook(
+  result: { success: true } | ValidationFailure,
+  c: Context
+): Response | undefined {
+  if (result.success) return undefined
+  return c.json(
+    { error: { code: 'invalid_query', message: invalidQueryMessage(result) } },
+    400 as const
+  )
 }
 
 /** Reusable `validator(..., hook)` callback that keeps 400 errors in the API shape. */

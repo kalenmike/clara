@@ -5,6 +5,7 @@ import { gitCommitSchema, gitLogQuerySchema } from '@clara/api-contract'
 import type { ApiDependencies, ApiVariables } from '../context.ts'
 import { loadGitLog } from '../git.ts'
 import { jsonResponse, responses } from '../schemas.ts'
+import { invalidQueryHook } from '../validation.ts'
 
 export function registerGitRoutes(
   app: Hono<{ Variables: ApiVariables }>,
@@ -18,7 +19,7 @@ export function registerGitRoutes(
       summary: 'Read commits on a branch since a base commit',
       responses: responses(jsonResponse(resolver(z.array(gitCommitSchema)), 'Commits')),
     }),
-    validator('query', gitLogQuerySchema),
+    validator('query', gitLogQuerySchema, invalidQueryHook),
     async (c) => {
       const query = c.req.valid('query')
       const commits = await loadGitLog(deps, query, c.req.raw.signal)
