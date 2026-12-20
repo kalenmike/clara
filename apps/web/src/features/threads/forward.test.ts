@@ -3,6 +3,7 @@ import type { ClaraThreadMessageAssistant, ClaraThreadMessageUser } from '@clara
 import {
   canForwardMessage,
   forwardFiles,
+  forwardPayload,
   forwardText,
   forwardTitle,
   forwardTitleFromText,
@@ -143,5 +144,52 @@ describe('forwardTitleFromText', () => {
 
   it('shortens long selections like a draft title', () => {
     expect(forwardTitleFromText('## ' + 'a'.repeat(80))).toBe(`${'a'.repeat(50)}…`)
+  })
+})
+
+describe('forwardPayload', () => {
+  it('carries the whole message text, files, and derived title', () => {
+    const payload = forwardPayload(
+      user('user-1', 'hello', 1, [
+        {
+          data: 'aGVsbG8=',
+          mime: 'text/plain',
+          source: { type: 'inline' },
+          name: 'hello.txt',
+        },
+      ])
+    )
+
+    expect(payload).toEqual({
+      text: 'hello',
+      files: [{ uri: 'data:text/plain;base64,aGVsbG8=', name: 'hello.txt' }],
+      title: 'hello',
+    })
+  })
+
+  it('replaces the message with a selected slice and drops its files', () => {
+    const payload = forwardPayload(
+      user('user-1', 'hello', 1, [
+        {
+          data: 'aGVsbG8=',
+          mime: 'text/plain',
+          source: { type: 'inline' },
+          name: 'hello.txt',
+        },
+      ]),
+      '## Selected slice\n\nOnly this.'
+    )
+
+    expect(payload).toEqual({
+      text: '## Selected slice\n\nOnly this.',
+      files: [],
+      title: 'Selected slice',
+    })
+  })
+
+  it('throws when there is nothing to forward', () => {
+    expect(() => forwardPayload(assistant('assistant-1', []))).toThrow(
+      'This message has nothing to forward'
+    )
   })
 })

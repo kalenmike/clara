@@ -291,6 +291,10 @@ export type ClaraThreadCreateInput = {
   readonly harnessID?: string
   /** Hub-owned routing hint for the Space the new thread belongs to. */
   readonly spaceID?: string
+  /** Hub-owned routing hint for the Clara Project; stripped before the adapter sees it. */
+  readonly projectID?: string
+  /** Hub-owned routing hint for a Clara Location under the project; stripped before the adapter sees it. */
+  readonly locationID?: string
   /** Hub-owned Case link; validated by the hub and never sent to the adapter. */
   readonly caseID?: string
   readonly location?: { readonly directory: string } | null

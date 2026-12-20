@@ -5,10 +5,28 @@ import type {
   ClaraThreadModeKind,
 } from '@clara/api-contract'
 import type { ClaraDatabase } from '../store/database.ts'
-import type { SpaceStore } from '../spaces/store.ts'
+import type { ProjectLocationState, ProjectState, SpaceStore } from '../spaces/store.ts'
 
 /** A harness thread after Clara metadata and its public ID are applied. */
-export type OverlaidThread = ClaraThread & { publicID?: string }
+export type OverlaidThread = ClaraThread & { publicID?: string; locationID?: string }
+
+/** Hub-owned Clara home explicitly chosen when a thread is created. */
+export type ThreadHomeHint = {
+  spaceID?: string
+  projectID: string
+  locationID?: string
+}
+
+/** One explicitly homed thread row used to augment scoped lists. */
+export type HomedThreadRow = {
+  publicID: string
+  harnessID: string
+  threadID: string
+  spaceID?: string
+  projectID?: string
+  locationID?: string
+  harnessProjectID?: string
+}
 
 export type ClaraThreadState = {
   titleOverride?: string
@@ -297,10 +315,54 @@ export class HarnessMetadataStore {
     }
   }
 
+  /** Explicitly homed threads in a Clara scope, for scoped list augmentation. */
+  homedThreads(scope: { spaceID?: string; projectID?: string }): HomedThreadRow[] {
+    if (!scope.projectID && !scope.spaceID) return []
+    const rows = (
+      scope.projectID
+        ? this.db
+            .prepare(
+              `SELECT id, harness_id, thread_id, space_id, project_id, location_id,
+                      harness_project_id
+                 FROM clara_threads
+                WHERE project_id = ? AND id IS NOT NULL
+                ORDER BY id ASC`
+            )
+            .all(scope.projectID)
+        : this.db
+            .prepare(
+              `SELECT id, harness_id, thread_id, space_id, project_id, location_id,
+                      harness_project_id
+                 FROM clara_threads
+                WHERE space_id = ? AND project_id IS NOT NULL AND id IS NOT NULL
+                ORDER BY id ASC`
+            )
+            .all(scope.spaceID)
+    ) as Array<{
+      id: string
+      harness_id: string
+      thread_id: string
+      space_id: string | null
+      project_id: string | null
+      location_id: string | null
+      harness_project_id: string | null
+    }>
+    return rows.map((row) => ({
+      publicID: row.id,
+      harnessID: row.harness_id,
+      threadID: row.thread_id,
+      ...(row.space_id ? { spaceID: row.space_id } : {}),
+      ...(row.project_id ? { projectID: row.project_id } : {}),
+      ...(row.location_id ? { locationID: row.location_id } : {}),
+      ...(row.harness_project_id ? { harnessProjectID: row.harness_project_id } : {}),
+    }))
+  }
+
   overlayThread(
     harnessId: string,
     thread: ClaraThread,
-    scope?: { spaceID?: string; projectID?: string }
+    scope?: { spaceID?: string; projectID?: string },
+    hint?: ThreadHomeHint
   ): OverlaidThread {
     const state = this.thread(harnessId, thread.id)
     // The harness and the hub both track the newest viewed idle watermark.
@@ -311,51 +373,106 @@ export class HarnessMetadataStore {
     const linkedProjectID =
       harnessProjectID && harnessProjectID !== 'global' ? harnessProjectID : undefined
     const scopedProject = scope?.projectID ? this.spaces.projectState(scope.projectID) : undefined
-    const spaceID = scopedProject?.spaceID ?? scope?.spaceID
-    const knownHarnessProject = linkedProjectID
-      ? this.spaces.linkForHarnessProject(harnessId, linkedProjectID, spaceID)
+    const requestedSpaceID = scopedProject?.spaceID ?? scope?.spaceID
+    const storedHome = this.spaces.threadLocation(harnessId, thread.id)
+    const storedHomeProject = storedHome?.projectID
+      ? this.spaces.projectState(storedHome.projectID)
       : undefined
-    const home = linkedProjectID ? this.spaces.threadLocation(harnessId, thread.id) : undefined
-    const homeProject = home?.projectID ? this.spaces.projectState(home.projectID) : undefined
-    const homeLocation = home?.locationID ? this.spaces.location(home.locationID) : undefined
-    let project = linkedProjectID
-      ? this.spaces.projectForHarnessProject(harnessId, linkedProjectID, spaceID)
+    const storedHomeLocation = storedHome?.locationID
+      ? this.spaces.location(storedHome.locationID)
       : undefined
-    let location = linkedProjectID
-      ? this.spaces.locationForHarnessProject(harnessId, linkedProjectID, spaceID)
-      : undefined
-    if (!spaceID && linkedProjectID) {
-      // Without a requested space, keep a thread in the Clara home it already
-      // has instead of moving it to whichever duplicate link sorts first.
-      if (homeProject) project = homeProject
-      if (homeLocation) location = homeLocation
-    }
-    if (!knownHarnessProject && linkedProjectID) {
-      // A harness can re-key a project after a VCS change and move every session
-      // to the new record. Claim the observed record on the thread's existing
-      // Clara home so the next list includes it; fall back to the location with
-      // the same directory when the thread has no home yet.
+    let project: ProjectState | undefined
+    let location: ProjectLocationState | undefined
+    const hintProject = hint?.projectID ? this.spaces.projectState(hint.projectID) : undefined
+    if (hintProject) {
+      // A hub-owned create hint binds the thread even when the harness reports
+      // a global, unlinked, re-keyed, or worktree record.
+      project = hintProject
+      const hintedLocation = hint?.locationID ? this.spaces.location(hint.locationID) : undefined
       if (
-        homeProject &&
-        homeLocation &&
-        homeLocation.harnessID === harnessId &&
-        (!spaceID || homeProject.spaceID === spaceID)
+        hintedLocation &&
+        hintedLocation.projectID === hintProject.id &&
+        hintedLocation.harnessID === harnessId
       ) {
+        location = hintedLocation
+      } else {
+        location = this.locationForProjectHarness(hintProject.id, harnessId, canonical)
+      }
+      if (linkedProjectID && location) {
+        // Never steal a harness record already owned by another Clara project
+        // in this space; claimHarnessProject leaves that owner untouched.
+        this.spaces.claimHarnessProject({
+          harnessID: harnessId,
+          harnessProjectID: linkedProjectID,
+          spaceID: hintProject.spaceID,
+          projectID: hintProject.id,
+          locationID: location.id,
+        })
+      }
+    } else {
+      const spaceID = requestedSpaceID
+      const knownHarnessProject = linkedProjectID
+        ? this.spaces.linkForHarnessProject(harnessId, linkedProjectID, spaceID)
+        : undefined
+      const home = linkedProjectID ? storedHome : undefined
+      const homeProject = home?.projectID ? this.spaces.projectState(home.projectID) : undefined
+      const homeLocation = home?.locationID ? this.spaces.location(home.locationID) : undefined
+      project = linkedProjectID
+        ? this.spaces.projectForHarnessProject(harnessId, linkedProjectID, spaceID)
+        : undefined
+      location = linkedProjectID
+        ? this.spaces.locationForHarnessProject(harnessId, linkedProjectID, spaceID)
+        : undefined
+      if (!spaceID && linkedProjectID) {
+        // Without a requested space, keep a thread in the Clara home it already
+        // has instead of moving it to whichever duplicate link sorts first.
+        if (homeProject) project = homeProject
+        if (homeLocation) location = homeLocation
+      }
+      if (!knownHarnessProject && linkedProjectID) {
+        // A harness can re-key a project after a VCS change and move every session
+        // to the new record. Claim the observed record on the thread's existing
+        // Clara home so the next list includes it; fall back to the location with
+        // the same directory when the thread has no home yet.
         if (
-          this.spaces.claimHarnessProject({
-            harnessID: harnessId,
-            harnessProjectID: linkedProjectID,
-            spaceID: homeProject.spaceID,
-            projectID: homeProject.id,
-            locationID: homeLocation.id,
-          })
+          homeProject &&
+          homeLocation &&
+          homeLocation.harnessID === harnessId &&
+          (!spaceID || homeProject.spaceID === spaceID)
         ) {
-          project = homeProject
-          location = homeLocation
+          if (
+            this.spaces.claimHarnessProject({
+              harnessID: harnessId,
+              harnessProjectID: linkedProjectID,
+              spaceID: homeProject.spaceID,
+              projectID: homeProject.id,
+              locationID: homeLocation.id,
+            })
+          ) {
+            project = homeProject
+            location = homeLocation
+          }
+        } else if (canonical) {
+          location = this.spaces.linkMatchingLocation(
+            harnessId,
+            linkedProjectID,
+            canonical,
+            spaceID
+          )
+          project = location ? this.spaces.projectState(location.projectID) : undefined
         }
-      } else if (canonical) {
-        location = this.spaces.linkMatchingLocation(harnessId, linkedProjectID, canonical, spaceID)
-        project = location ? this.spaces.projectState(location.projectID) : undefined
+      }
+      // Keep a thread on its explicitly stored Clara home when the harness
+      // reports no project (global/missing) or the observed record cannot be
+      // claimed because another Clara project owns it.
+      if (!project && storedHomeProject) {
+        const matchesScope =
+          (!scope?.projectID || scope.projectID === storedHomeProject.id) &&
+          (!scope?.spaceID || scope.spaceID === storedHomeProject.spaceID)
+        if (matchesScope) {
+          project = storedHomeProject
+          location = storedHomeLocation
+        }
       }
     }
     if (project) {
@@ -392,11 +509,36 @@ export class HarnessMetadataStore {
       harnessID: harnessId,
       publicID,
       ...(project ? { spaceID: project.spaceID, projectID: project.id } : {}),
+      ...(location ? { locationID: location.id } : {}),
       ...(state.titleOverride ? { title: state.titleOverride } : {}),
       ...(state.signals ? { signals: state.signals } : {}),
       time,
       metadata,
     }
+  }
+
+  /** Pick the project location for the harness, preferring a directory match. */
+  private locationForProjectHarness(
+    projectID: string,
+    harnessID: string,
+    directory?: string
+  ): ProjectLocationState | undefined {
+    const locations = this.spaces
+      .locations(projectID)
+      .filter((location) => location.harnessID === harnessID)
+    if (locations.length === 0) return undefined
+    if (directory) {
+      const match = locations.find(
+        (location) => location.directory === directory || location.canonical === directory
+      )
+      if (match) return match
+    }
+    const project = this.spaces.projectState(projectID)
+    if (project?.defaultLocationID) {
+      const preferred = locations.find((location) => location.id === project.defaultLocationID)
+      if (preferred) return preferred
+    }
+    return locations[0]
   }
 
   /** Lightweight mailbox summary for sidebar grouping; never reads messages. */

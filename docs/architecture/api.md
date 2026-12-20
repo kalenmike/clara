@@ -200,7 +200,13 @@ chooses the first paired or most recently used adapter.
 or Project list ignores it because that list always fans out; see below.
 `POST /v1/threads` accepts an optional `harnessID` and otherwise resolves the
 parent thread or a unique directory Location. If none of those name a harness,
-it fails with `harness_required`.
+it fails with `harness_required`. It also accepts hub-owned `projectID` and
+`locationID` hints for forwarded threads: the hub validates that the Location
+belongs to the Project in the same Space and on the chosen harness, strips both
+fields before forwarding, and binds the created thread to that Clara home even
+when the harness reports `global` or an unlinked worktree record. Scoped Thread
+lists include those explicitly homed threads even when the harness project
+record is not linked.
 
 `PATCH /v1/threads/:threadID` with `archived` mirrors the state onto every
 non-fork sub-agent thread below it, for both archive and reopen. The hub reads

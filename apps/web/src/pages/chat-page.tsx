@@ -29,6 +29,7 @@ import { DraftStartPanel } from '@/components/chat/draft-start-panel'
 import { DraftThreadView } from '@/components/chat/draft-thread-view'
 import { EmptyThreadView } from '@/components/chat/empty-thread-view'
 import { FindHighlightProvider } from '@/components/chat/find-highlight'
+import { ForwardProjectDialog } from '@/components/chat/forward-project-dialog'
 import {
   HistoryConversationFallback,
   HistoryStateNotice,
@@ -414,9 +415,16 @@ function ChatPageContent() {
     thread,
     spaceID: spaceId,
   })
-  const { mutate: forwardMessage, isPending: forwardPending } = useForwardMessage({
+  const {
+    requestForward,
+    confirmForward,
+    cancelForward,
+    pendingChoice: forwardChoice,
+    isPending: forwardPending,
+  } = useForwardMessage({
     thread,
     spaceID: spaceId,
+    space: space ?? null,
   })
   const serverMessageIDs = useMemo(
     () => new Set(snapshot.messages.map((message) => message.id)),
@@ -435,8 +443,8 @@ function ChatPageContent() {
     [forkThread, snapshot.messages]
   )
   const handleForwardMessage = useCallback(
-    (message: ClaraThreadMessage, text?: string) => forwardMessage({ message, text }),
-    [forwardMessage]
+    (message: ClaraThreadMessage, text?: string) => requestForward({ message, text }),
+    [requestForward]
   )
   const handleAddSelection = useCallback(
     (text: string) => {
@@ -1013,6 +1021,17 @@ function ChatPageContent() {
       )}
 
       <RetainedRecordsPanel threadID={threadId} open={recordsOpen} onOpenChange={setRecordsOpen} />
+
+      <ForwardProjectDialog
+        open={forwardChoice !== null}
+        projects={forwardChoice?.projects ?? []}
+        initialProjectID={forwardChoice?.initialProjectID}
+        pending={forwardPending}
+        onOpenChange={(open) => {
+          if (!open) cancelForward()
+        }}
+        onConfirm={confirmForward}
+      />
 
       <Dialog
         open={pendingEdit !== null}
