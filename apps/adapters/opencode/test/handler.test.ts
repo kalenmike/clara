@@ -723,7 +723,7 @@ describe('adapter handler', () => {
     })
     const app = createApp(fetch)
 
-    const response = await app.request('/harness/v1/git/log?directory=%2Frepo&since=1')
+    const response = await app.request('/harness/v1/git/log?directory=%2Frepo&base=abc1234')
 
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual([
@@ -742,7 +742,7 @@ describe('adapter handler', () => {
       'GET /api/shell/sh1/output',
       'DELETE /api/shell/sh1',
     ])
-    expect(requests[0]?.body).toContain('git log')
+    expect(requests[0]?.body).toContain('git log abc1234..HEAD -n 10')
   })
 
   it('cleans up the shell even when git log fails', async () => {
@@ -764,7 +764,7 @@ describe('adapter handler', () => {
     })
     const app = createApp(fetch)
 
-    const response = await app.request('/harness/v1/git/log?directory=%2Frepo&since=1')
+    const response = await app.request('/harness/v1/git/log?directory=%2Frepo&base=abc1234')
 
     expect(response.status).toBe(500)
     expect(requests.some((request) => request.method === 'DELETE')).toBe(true)
@@ -791,7 +791,7 @@ describe('adapter handler', () => {
     ])
   })
 
-  it('summarizes a clean repository with base and ahead count through the shell', async () => {
+  it('summarizes a clean repository with base and ahead/behind counts through the shell', async () => {
     const location = { directory: '/repo' }
     const base = {
       name: 'main',
@@ -845,6 +845,7 @@ describe('adapter handler', () => {
         dirty: false,
         changedFiles: 0,
         ahead: 3,
+        behind: 3,
         worktreeName: null,
         remote: null,
       },
@@ -857,6 +858,9 @@ describe('adapter handler', () => {
         request.body?.includes(`git rev-list --count ${base.ref}..HEAD`)
       )
     ).toBe(true)
+    expect(
+      shellCreates.some((request) => request.body?.includes('git rev-list --count HEAD..main'))
+    ).toBe(true)
     expect(shellCreates.some((request) => request.body?.includes('__CLARA_VCS_REF__'))).toBe(true)
     expect(
       requests.some(
@@ -865,7 +869,7 @@ describe('adapter handler', () => {
     ).toBe(true)
   })
 
-  it('returns a dirty summary with null ahead when there is no base', async () => {
+  it('returns a dirty summary with null ahead and behind when there is no base', async () => {
     const location = { directory: '/repo' }
     const { fetch, requests } = createFakeFetch((request) => {
       if (request.url.pathname === '/api/vcs' && request.method === 'GET') {
@@ -911,6 +915,7 @@ describe('adapter handler', () => {
         dirty: true,
         changedFiles: 1,
         ahead: null,
+        behind: null,
         worktreeName: null,
         remote: null,
       },
@@ -1004,6 +1009,7 @@ describe('adapter handler', () => {
         dirty: true,
         changedFiles: 1,
         ahead: 2,
+        behind: 2,
         worktreeName: 'wt-name',
         remote: {
           name: 'origin',
@@ -1065,6 +1071,7 @@ describe('adapter handler', () => {
         dirty: null,
         changedFiles: null,
         ahead: null,
+        behind: null,
         worktreeName: null,
         remote: null,
       },
@@ -1072,7 +1079,7 @@ describe('adapter handler', () => {
     expect(requests.some((request) => request.method === 'DELETE')).toBe(true)
   })
 
-  it('does not run the shell for a non-hex base ref', async () => {
+  it('does not embed a non-hex base ref in a shell command', async () => {
     const location = { directory: '/repo' }
     const { fetch, requests } = createFakeFetch((request) => {
       if (request.url.pathname === '/api/vcs' && request.method === 'GET') {
@@ -1118,15 +1125,18 @@ describe('adapter handler', () => {
         dirty: false,
         changedFiles: 0,
         ahead: null,
+        behind: null,
         worktreeName: null,
         remote: null,
       },
     })
+    const shellCreates = requests.filter(
+      (request) => request.method === 'POST' && request.url.pathname === '/api/shell'
+    )
+    expect(shellCreates.some((request) => request.body?.includes('main; rm -rf /'))).toBe(false)
     expect(
-      requests.some(
-        (request) => request.method === 'POST' && request.body?.includes('git rev-list') === true
-      )
-    ).toBe(false)
+      shellCreates.some((request) => request.body?.includes(`git rev-list --count HEAD..main`))
+    ).toBe(true)
   })
 })
 

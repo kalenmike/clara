@@ -25,6 +25,7 @@ const GIT_LOG_FORMAT = '%H%x1f%an%x1f%ae%x1f%aI%x1f%s%x1f%b%x1e'
 const FIELD_SEPARATOR = '\x1f'
 const RECORD_SEPARATOR = '\x1e'
 const HASH_PATTERN = /^[0-9a-f]{7,40}$/
+const BASE_REF_PATTERN = /^[0-9a-f]{4,64}$/i
 
 type GitResult = {
   ok: boolean
@@ -127,8 +128,9 @@ export async function vcsSummary(directory: string): Promise<ClaraVcsSummaryOutp
   ])
   const base = baseOutput.data
   const changedFiles = status.ok ? statusEntryCount(status.stdout) : null
-  const [ahead, remote] = await Promise.all([
+  const [ahead, behind, remote] = await Promise.all([
     base && HASH_PATTERN.test(base.ref) ? aheadCount(directory, base.ref) : null,
+    base ? behindCount(directory, base.name) : null,
     primaryRemote(directory, info.data.branch.current),
   ])
   return {
@@ -140,6 +142,7 @@ export async function vcsSummary(directory: string): Promise<ClaraVcsSummaryOutp
       dirty: changedFiles === null ? null : changedFiles > 0,
       changedFiles,
       ahead,
+      behind,
       worktreeName,
       remote,
     },
@@ -223,12 +226,21 @@ function statusEntryCount(value: string): number {
 }
 
 async function aheadCount(directory: string, ref: string): Promise<number | null> {
-  const result = await git(directory, ['rev-list', '--count', `${ref}..HEAD`])
+  return revListCount(directory, `${ref}..HEAD`)
+}
+
+async function behindCount(directory: string, baseBranch: string): Promise<number | null> {
+  if (!baseBranch) return null
+  return revListCount(directory, `HEAD..${baseBranch}`)
+}
+
+async function revListCount(directory: string, range: string): Promise<number | null> {
+  const result = await git(directory, ['rev-list', '--count', range])
   if (!result.ok) return null
   const value = result.stdout.trim()
   if (!/^\d+$/.test(value)) return null
-  const ahead = Number(value)
-  return Number.isSafeInteger(ahead) ? ahead : null
+  const count = Number(value)
+  return Number.isSafeInteger(count) ? count : null
 }
 
 export async function vcsStatus(directory: string): Promise<ClaraVcsStatusOutput> {
@@ -293,20 +305,13 @@ export async function vcsDiff(
   }
 }
 
-export async function gitLog(
-  directory: string,
-  input: { since: number; until?: number }
-): Promise<GitCommit[]> {
-  if (!Number.isFinite(input.since)) {
-    throw new AdapterError(400, 'invalid_request', 'A thread start timestamp is required')
+export async function gitLog(directory: string, input: { base: string }): Promise<GitCommit[]> {
+  if (!BASE_REF_PATTERN.test(input.base)) {
+    throw new AdapterError(400, 'invalid_request', 'A base commit hash is required')
   }
-  const since = new Date(input.since).toISOString()
   const args = [
     'log',
-    `--since=${since}`,
-    ...(input.until !== undefined && Number.isFinite(input.until)
-      ? [`--until=${new Date(input.until).toISOString()}`]
-      : []),
+    `${input.base}..HEAD`,
     '-n',
     String(COMMIT_COUNT),
     `--format=${GIT_LOG_FORMAT}`,

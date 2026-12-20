@@ -15,7 +15,7 @@ export function registerGitRoutes(
     describeRoute({
       tags: ['git'],
       operationId: 'getGitLog',
-      summary: 'Read recent commits in a directory window',
+      summary: 'Read commits on a branch since a base commit',
       responses: responses(jsonResponse(resolver(z.array(gitCommitSchema)), 'Commits')),
     }),
     validator('query', gitLogQuerySchema),

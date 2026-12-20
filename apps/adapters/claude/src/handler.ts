@@ -296,8 +296,7 @@ export function createAdapterApp(context: AdapterContext): Hono {
   app.get('/harness/v1/git/log', async (c) =>
     c.json(
       await gitLog(requiredDirectory(c), {
-        since: Number(c.req.query('since')),
-        ...(c.req.query('until') ? { until: Number(c.req.query('until')) } : {}),
+        base: c.req.query('base') ?? '',
       })
     )
   )

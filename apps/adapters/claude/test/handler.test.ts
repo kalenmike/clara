@@ -103,10 +103,39 @@ describe('Claude adapter handler', () => {
         dirty: false,
         changedFiles: 0,
         ahead: 0,
+        behind: 0,
         worktreeName: null,
         remote: null,
       },
     })
+  })
+
+  it('returns commits on the branch since the base commit', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'clara-claude-git-log-'))
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: directory })
+    git('init', '-b', 'main')
+    git('config', 'user.email', 'test@example.com')
+    git('config', 'user.name', 'Test')
+    writeFileSync(join(directory, 'readme.md'), 'first\n')
+    git('add', 'readme.md')
+    git('commit', '-m', 'initial commit')
+    const base = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: directory }).toString().trim()
+    writeFileSync(join(directory, 'readme.md'), 'second\n')
+    git('commit', '-am', 'second commit')
+
+    const { app } = fixture()
+    const response = await app.request(
+      `/harness/v1/git/log?directory=${encodeURIComponent(directory)}&base=${base}`
+    )
+    expect(response.status).toBe(200)
+    const commits = (await response.json()) as Array<{ subject: string }>
+    expect(commits.map((commit) => commit.subject)).toEqual(['second commit'])
+
+    const invalid = await app.request(
+      `/harness/v1/git/log?directory=${encodeURIComponent(directory)}&base=${encodeURIComponent('main; rm -rf /')}`
+    )
+    expect(invalid.status).toBe(400)
+    expect(await invalid.json()).toMatchObject({ error: { code: 'invalid_request' } })
   })
 
   it('creates and lists a thread through the harness routes', async () => {

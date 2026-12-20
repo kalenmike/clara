@@ -16,6 +16,7 @@ import {
   claraVcsSummaryOutputSchema,
   claraVcsSummarySchema,
   gitCommitSchema,
+  gitLogQuerySchema,
 } from '../src/index.ts'
 
 const project = {
@@ -254,6 +255,7 @@ describe('api contract', () => {
       dirty: true,
       changedFiles: 2,
       ahead: 2,
+      behind: 1,
       worktreeName: 'feature-wt',
       remote: {
         name: 'origin',
@@ -269,12 +271,15 @@ describe('api contract', () => {
         dirty: null,
         changedFiles: null,
         ahead: null,
+        behind: null,
         worktreeName: null,
         remote: null,
         extra: 'kept',
       }).success
     ).toBe(true)
     expect(claraVcsSummarySchema.safeParse({ ...summary, ahead: -1 }).success).toBe(false)
+    expect(claraVcsSummarySchema.safeParse({ ...summary, behind: -1 }).success).toBe(false)
+    expect(claraVcsSummarySchema.safeParse({ ...summary, behind: undefined }).success).toBe(false)
     expect(claraVcsSummarySchema.safeParse({ ...summary, changedFiles: -1 }).success).toBe(false)
     expect(claraVcsSummarySchema.safeParse({ ...summary, dirty: 'yes' }).success).toBe(false)
     expect(
@@ -413,7 +418,20 @@ describe('api contract', () => {
     expect(parsed.success).toBe(true)
   })
 
-  it('validates Git commits and errors', () => {
+  it('validates Git log base refs and errors', () => {
+    expect(gitLogQuerySchema.safeParse({ directory: '/repo', base: 'abc1234' }).success).toBe(true)
+    expect(gitLogQuerySchema.safeParse({ directory: '/repo', base: 'a'.repeat(64) }).success).toBe(
+      true
+    )
+    expect(
+      gitLogQuerySchema.safeParse({ directory: '/repo', harnessID: 'h1', base: 'abcd' }).success
+    ).toBe(true)
+    expect(gitLogQuerySchema.safeParse({ directory: '/repo', base: 'abc' }).success).toBe(false)
+    expect(
+      gitLogQuerySchema.safeParse({ directory: '/repo', base: 'main; rm -rf /' }).success
+    ).toBe(false)
+    expect(gitLogQuerySchema.safeParse({ directory: '/repo', base: 'HEAD^' }).success).toBe(false)
+    expect(gitLogQuerySchema.safeParse({ directory: '/repo', since: 1 }).success).toBe(false)
     expect(
       gitCommitSchema.safeParse({
         hash: 'abc1234',

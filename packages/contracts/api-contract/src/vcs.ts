@@ -69,6 +69,7 @@ export const claraVcsSummarySchema = passthroughObject({
   dirty: z.boolean().nullable(),
   changedFiles: z.number().int().nonnegative().nullable().optional(),
   ahead: z.number().int().nonnegative().nullable(),
+  behind: z.number().int().nonnegative().nullable(),
   worktreeName: z.string().nullable().optional(),
   remote: claraVcsRemoteSchema.nullable().optional(),
 }).meta({ id: 'ClaraVcsSummary' })

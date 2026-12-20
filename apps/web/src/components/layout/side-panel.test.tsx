@@ -1,8 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
 import { SidePanel } from '@/components/layout/side-panel'
+
+const gitProps = vi.hoisted(() => ({
+  current: undefined as Record<string, unknown> | undefined,
+}))
 
 vi.mock('@/components/layout/side-panel-width', () => ({
   useSidePanelWidthState: () => ({
@@ -25,7 +29,10 @@ vi.mock('@/components/layout/thread-info-dock', () => ({
 }))
 
 vi.mock('@/components/layout/thread-git-section', () => ({
-  ThreadGitSection: () => <section aria-label="Git">Git content</section>,
+  ThreadGitSection: (props: Record<string, unknown>) => {
+    gitProps.current = props
+    return <section aria-label="Git">Git content</section>
+  },
 }))
 
 vi.mock('@/components/layout/subagent-dock', () => ({
@@ -70,6 +77,10 @@ function render(tab: 'files' | 'terminal' = 'files') {
 }
 
 describe('SidePanel', () => {
+  beforeEach(() => {
+    gitProps.current = undefined
+  })
+
   it('keeps only the Files and Terminal tabs', () => {
     const html = render()
 
@@ -77,6 +88,13 @@ describe('SidePanel', () => {
     expect(html).toContain('>Terminal</button>')
     expect(html).not.toContain('>Info</button>')
     expect(html).toContain('Files content')
+  })
+
+  it('passes only the thread directory and harness to the Git dock', () => {
+    render()
+
+    expect(gitProps.current).toMatchObject({ directory: '/work/repo', harnessID: 'harness-1' })
+    expect(gitProps.current).not.toHaveProperty('commitWindow')
   })
 
   it('pins Thread info, Git, Sub-agents, and Plan below the tab content, in order', () => {

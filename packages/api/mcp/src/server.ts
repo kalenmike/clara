@@ -344,12 +344,10 @@ export function createClaraApiServer(backend: ClaraApiReadBackend, version = '0.
   server.registerTool(
     'clara_git_log',
     {
-      description:
-        'Read up to ten commits in a directory between two epoch-millisecond timestamps.',
+      description: 'Read up to ten commits on a branch since a base commit.',
       inputSchema: {
         directory: z.string().min(1),
-        since: z.number().int().nonnegative(),
-        until: z.number().int().nonnegative().optional(),
+        base: z.string().regex(/^[0-9a-f]{4,64}$/i, 'Expected a commit hash'),
       },
     },
     async (args) => text(await backend.gitLog(args))
