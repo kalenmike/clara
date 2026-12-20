@@ -66,9 +66,8 @@ These are server thread totals, so older history pages do not reduce them. The
 right panel's Info tab has the same detail with message counts, timing, model
 limits, a Version Control summary, and the harness's name, kind, and host
 details. Version Control names the provider (or says no version control exists)
-and shows the primary remote when one is configured, current branch or detached
-commit, base branch, worktree, clean or changed state, and commits ahead of the
-base.
+and shows a clean or changed status icon, current branch or detached commit,
+base branch, worktree, commits ahead, and the primary remote when configured.
 
 ## Actual or estimated cost
 
