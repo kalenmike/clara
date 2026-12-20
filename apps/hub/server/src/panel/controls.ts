@@ -25,10 +25,6 @@ import type {
   PanelPushStorage,
   PanelRelayMutationResponse,
   PanelRelayUpdate,
-  PanelRoutingCatalog,
-  PanelRoutingControl as PanelRoutingSettings,
-  PanelRoutingScopeType,
-  PanelRoutingUpdate,
   PanelSshLinkInput,
   PanelSshLinkList,
   PanelSshLinkLogsResponse,
@@ -127,22 +123,6 @@ export type PanelCaseControl = {
   update: (update: PanelCasesUpdate) => Promise<PanelCasesControl>
   /** Load the provider/model catalog for one adapter, on demand. */
   catalog: (adapterId: string) => Promise<PanelCasesCatalog>
-}
-
-/**
- * The engine routing surface. The hub owns the engine token, so the panel
- * server never talks to the engine directly. A hub whose engine is unavailable
- * still exposes this surface; each call reports the failure as a control error.
- */
-export type PanelRoutingControl = {
-  /** Read the workspace defaults and every scoped override. */
-  read: () => Promise<PanelRoutingSettings>
-  /** Persist one scope selection; an empty selection clears the row. */
-  update: (update: PanelRoutingUpdate) => Promise<PanelRoutingSettings>
-  /** Load the provider/model catalog for one online harness kind. */
-  catalog: (adapterId: string) => Promise<PanelRoutingCatalog>
-  /** Clear one scope, or the workspace row when no id is given. */
-  clear: (scopeType: PanelRoutingScopeType, scopeId?: string) => Promise<PanelRoutingSettings>
 }
 
 type PanelCaseSettingsReader = {

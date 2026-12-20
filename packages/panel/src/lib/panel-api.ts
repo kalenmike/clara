@@ -101,10 +101,11 @@ export async function postPanel<T = void>(path: string, body: unknown): Promise<
   return request<T>('POST', path, body)
 }
 
-export async function putPanel<T = void>(path: string, body: unknown): Promise<T> {
-  return request<T>('PUT', path, body)
-}
-
+/**
+ * The panel's legacy PUT helper was only used by engine routing, which now
+ * calls the hub API directly. POST, PATCH, and DELETE remain for the
+ * unmigrated panel controls.
+ */
 export async function patchPanel<T = void>(path: string, body: unknown): Promise<T> {
   return request<T>('PATCH', path, body)
 }
