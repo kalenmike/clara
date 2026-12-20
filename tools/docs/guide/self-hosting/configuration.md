@@ -57,7 +57,7 @@ relay or its room can require adapters and devices to pair again.
 ## Connect a harness
 
 1. Start the hub and open the panel.
-2. Open **Hosts** and choose **Pair Harness**. Pick a harness card and a
+2. Open **Devices** and choose **Pair Harness**. Pick a harness card and a
    **Target**: Local shows **Hub machine** and Docker containers on the hub
    machine; Remote shows **BYO Network** for a manual command, SSH hosts
    configured on the hub machine's `~/.ssh/config`, hub SSH links, and manual
@@ -83,9 +83,9 @@ relay or its room can require adapters and devices to pair again.
    the traffic columns until the adapter connects, then shows **Requests** and
    **Data transfer**. Use the refresh icon under **Last seen** to run a health
    check and the settings icon to review the adapter and set **Warn when
-   offline**. **Hosts** shows the host with its CPU, memory, and disk bars once
+   offline**. **Devices** shows the host with its CPU, memory, and disk bars once
    an adapter on it is online. When an adapter on that host was paired over
-   Forward, the Host card also carries the shared reverse forward with **Start
+   Forward, the Devices card also carries the shared reverse forward with **Start
    forward** and **Stop forward** controls.
 
 Every paired adapter is independent. Re-pairing keeps the adapter identity and
@@ -140,7 +140,7 @@ configured Ed25519 public key must carry valid signatures, and a source without
 one is reported as unsigned. See [Install the Clara command](../get-clara.md#registry-sources)
 for the commands.
 
-Adapter install actions are always offered from **Hosts**. The hub resolves each
+Adapter install actions are always offered from **Devices**. The hub resolves each
 adapter manifest from the verified registry and runs validated install jobs for
 hub-machine, Docker, and SSH targets; it never accepts a manifest or shell
 command from the panel and never runs the adapter process itself. Local

@@ -61,7 +61,7 @@ connection crypto is in [E2EE](e2ee.md). The browser-side client transport is in
   outdated adapter in **Logs** and counts it on the Logs rail badge. The web
   client shows a compact **Adapter outdated** prompt only when the open Space has
   a linked project location on that harness, and **Fix** opens the panel's
-  Logs view, which links to **Hosts**. The panel's **Update**
+  Logs view, which links to **Devices**. The panel's **Update**
   action upgrades a connected adapter when its recorded registry source
   publishes a newer release; otherwise the operator runs
   `clara adapters <kind> upgrade` on that harness machine (the compatibility

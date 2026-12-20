@@ -118,9 +118,11 @@ saved; your system password manager can save it for you.
 The panel shows hub health, paired harnesses, threads, clients, network
 transports and traffic, logs, the store, and settings in the same views as the
 hub host's own page. The app header replaces the panel's own title bar. Adapter
-installation works from the Hosts view and runs through the hub server, with
+installation works from the Devices view and runs through the hub server, with
 the same Hub machine, Docker, SSH, and copy-command targets as a browser panel.
-A `clara://adapter` link opens that view with the code ready.
+The **Interfaces** view manages Desktop and Terminal installs on the hub host,
+and **Network → Services** controls optional host services. A `clara://adapter`
+link opens the Devices view with the code ready.
 
 A few controls belong only to the hub host: **Go offline**, the local
 connection switch that carries this app, and relay target or room changes.

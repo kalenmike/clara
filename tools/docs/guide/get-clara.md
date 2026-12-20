@@ -118,8 +118,10 @@ to resolve one by coordinate, for example
 `clara adapters install <kind>` and `clara interfaces tui install` remain
 available, and the same source resolution applies to `clara update`,
 `clara upgrade`, and interface upgrades. The hub panel's **Store** manages the same source list and shows a
-read-only catalog of available packages, and **Settings → Appearance → Browse
-themes** reads verified themes through the hub.
+read-only catalog of available packages, **Interfaces** manages Desktop and
+Terminal installs on the hub host with Install, Upgrade, Uninstall, provenance,
+and exact CLI hints, and **Settings → Appearance → Browse themes** reads
+verified themes through the hub.
 
 ## Everyday commands
 
@@ -140,6 +142,10 @@ clara doctor             # paths, versions, ports, and login service
 clara services panel start --open # start and open the hub panel
 clara services web --open # open the web client in a browser
 ```
+
+`clara services`, `clara interfaces`, and `clara runners` use the running hub's
+host APIs when the hub is up; when hub-server is down they fall back to local
+CLI behavior, and actions that require a hub report a clear hub-down error.
 
 `clara status` prints a compact overview of what is active: a hub-server header,
 **SERVICES**, **CLIENTS**, **DEVICES**, and **ADAPTERS** sections, and a
@@ -326,7 +332,9 @@ and starts once the engine becomes reachable; your saved intent is kept.
 brings it back. `restart` restarts the hub consumer. `status` shows the hub
 control, managers, the device child, live consumers, desired and disabled
 workspaces, the runner lock, and the log path; add `--json` for scripts. `log`
-follows the device runner log.
+follows the device runner log. The hub panel's **Devices → Hub runner** card
+shows the same consumer and workspaces and offers Start, Stop, Restart,
+per-workspace Stop, and a bounded log tail.
 
 The runner serves the hub and every adapter on the machine. Stopping an adapter
 releases only its consumer: the runner keeps running while the hub or another

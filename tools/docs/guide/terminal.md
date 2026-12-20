@@ -26,7 +26,9 @@ install, resolves the newest build for this platform, and only installs when it
 is newer; it accepts `--registry <id>`, `--base-url <url>`, and `--json`.
 `clara interfaces tui status` shows the installed version, and
 `clara interfaces tui uninstall` removes it. Pass `--version <v>` to pin a
-release.
+release. In the hub panel, the **Interfaces** view on the hub host shows the
+terminal's installed version and provenance and offers Install, Upgrade, and
+Uninstall with exact CLI hints when a host command is unavailable.
 
 From a Clara checkout, run the source client directly:
 

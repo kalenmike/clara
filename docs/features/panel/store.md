@@ -35,8 +35,8 @@ available without installing anything from the panel.
    row when a newer version is available than the current one.
 7. Use **Refresh** to re-check enabled sources and rebuild the catalog. A source
    that cannot be reached keeps its last verified catalog and is marked stale.
-8. Install from the surface that owns it: adapters from **Hosts** pairing,
-   interfaces, themes, and core from the CLI or **Settings**. Store never runs an
+8. Install from the surface that owns it: adapters from **Devices** pairing,
+   interfaces from **Interfaces**, themes, and core from the CLI or **Settings**. Store never runs an
    install.
 
 ## Core business rules
@@ -55,9 +55,10 @@ available without installing anything from the panel.
    running hub; adapters compare each kind with the newest paired adapter.
    Interfaces, themes, and plugins usually report no installed version, so they
    show **—** and never carry an update badge.
-5. **Store manages registry sources; Hosts manages adapters.** Adapter install
-   actions are always offered from **Hosts** pairing. Store is not an install
-   view and never gates or starts an adapter.
+5. **Store manages registry sources; Devices manages adapters.** Adapter install
+   actions are always offered from **Devices** pairing, and **Interfaces** manages
+   desktop and terminal installs. Store is not an install view and never gates or
+   starts an adapter.
 
 ## Edge cases
 

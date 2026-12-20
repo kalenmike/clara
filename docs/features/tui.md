@@ -123,7 +123,7 @@ reaches every harness through the hub and a paired adapter.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Entry: `pnpm tui` (`tsx`), `pnpm tui:build` (`tsup`), `pnpm tui:binary` (`bun build --compile`), and `pnpm tui:test`; `pnpm task tui` manages the checkout binary; `clara interfaces tui install` pulls the registry release and `clara interfaces tui upgrade` updates an existing install when a newer build exists, recording registry provenance.
+- Entry: `pnpm tui` (`tsx`), `pnpm tui:build` (`tsup`), `pnpm tui:binary` (`bun build --compile`), and `pnpm tui:test`; `pnpm task tui` manages the checkout binary; `clara interfaces tui install` pulls the registry release and `clara interfaces tui upgrade` updates an existing install when a newer build exists, recording registry provenance; the CLI uses hub `/v1/interfaces` while a local hub runs and falls back to the local installer when it is down.
 - Connection: `connectClara` and `createFileDeviceStore` from `@clara/sdk/node`; transport comes from the paired room, not `relayStatus`.
 - Streams: one `superviseHarnessStream` per `onlineHarnessIDs`; all events go to
   `chatStore`.

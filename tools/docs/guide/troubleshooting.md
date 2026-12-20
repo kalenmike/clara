@@ -211,7 +211,7 @@ harnesses; a failed lookup for one harness does not empty the list.
 
 Clara updated the hub or web client but an adapter on another machine is still on
 an older contract. The hub panel's **Logs** view lists every outdated
-adapter and its rail badge shows the count; the **Hosts** view shows the row with
+adapter and its rail badge shows the count; the **Devices** view shows the row with
 an **Outdated** badge and a line such as `protocol 1 · needs 2`. The web client
 shows a short **Adapter outdated** banner with **Fix** only when the current
 Space has a linked location on that harness. Threads, Projects, or harness
@@ -283,6 +283,15 @@ supervisor is running and this hub has no local engine it can start. Run
 `clara services engine start` on the host, or start the Clara stack there with
 `clara start`, then refresh the panel. Container or externally managed engines
 are started and stopped where they were installed.
+
+## The panel cannot run a host action
+
+If **Network → Services**, **Devices → Hub runner**, or **Interfaces** reports
+that the `clara` command is unavailable, the hub host has no `clara` executable
+the hub can call. Run the matching `clara services`, `clara interfaces`, or
+`clara runners` command on the hub host, or install the packaged command there.
+A standalone `clara-server` can use `CLARA_CLI_COMMAND` or the `clara` command
+on `PATH`; when that command is missing, run the matching command on the host.
 
 ## A service keeps restarting
 

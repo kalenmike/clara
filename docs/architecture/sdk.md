@@ -79,7 +79,7 @@ clara.control.fetch('/v1/hub-panel/…')
 The bundled hub panel calls migrated hub `/v1` APIs (such as `/v1/status` and
 `/v1/logs`) through `@clara/api-client` over `control.fetch`, sending the stored
 panel login token as `x-clara-panel-session`; the `/v1/hub-panel` example remains
-the legacy tunnel for unmigrated `/panel/api/v1/*` views.
+the legacy tunnel for unmigrated Phase 5 `/panel/api/v1/*` views.
 
 The resource namespaces are typed aliases over `@clara/api-client`
 (`spaces = client.space`, `threads = client.thread`, and so on). A Space owns

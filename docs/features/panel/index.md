@@ -8,9 +8,9 @@ sidebar_position: 1
 
 ## Summary
 
-The hub panel is the authenticated control surface served by its own optional panel service process. Hub-server owns state and control and exposes a private, token-authenticated loopback API host; the public panel process is a thin authenticated gateway that serves static assets and forwards `/v1` requests after checking its cookie session. It uses the Clara Lab workbench layout when served directly; inside Clara Web and Desktop, the app header takes the title bar's place. It shows live state, transports, clients, adapters, registry packages, threads, push, configuration, storage, and traffic without exposing secrets. Every paired harness is a peer; a request naming neither a thread nor a Project must name its harness.
+The hub panel is the authenticated control surface served by its own optional panel service process. Hub-server owns state and control and exposes a private, token-authenticated loopback API host; the public panel process is a thin authenticated gateway that serves static assets and forwards `/v1` requests after checking its cookie session. It uses the Clara Lab workbench layout when served directly; inside Clara Web and Desktop, the app header takes the title bar's place. It shows live state, transports, clients, devices, adapters, host services and interfaces, registry packages, threads, push, configuration, storage, and traffic without exposing secrets. Every paired harness is a peer; a request naming neither a thread nor a Project must name its harness.
 
-It is also the setup surface for the owner account, browser pairing, adapters, and registry sources, serving only a local setup screen until the owner exists. The UI is `@clara/panel`, so `/hub` mounts the same views over the paired E2EE connection; migrated views call hub `/v1` APIs directly with the stored panel token as `x-clara-panel-session`, while remaining unmigrated views use the `/v1/hub-panel` tunnel. The served page stays first-run and emergency. When the panel service is off or unavailable, the served page and views that still depend on the panel service show an explicit unavailable state.
+It is also the setup surface for the owner account, browser pairing, adapters, and registry sources, serving only a local setup screen until the owner exists. The UI is `@clara/panel`, so `/hub` mounts the same views over the paired E2EE connection. Phase 4 views — Overview, Clients, Devices, Network Services, Interfaces, Plugins orchestration, and Store — call hub `/v1` APIs directly with the stored panel token as `x-clara-panel-session`; the remaining Phase 5 views use the `/v1/hub-panel` tunnel to `/panel/api/v1/*` legacy handlers. The panel never spawns processes: services, interfaces, runner actions, installs, harness controls, and SSH links go through hub APIs. The served page stays first-run and emergency. When the panel service is off or unavailable, the served page and views that still depend on the panel service show an explicit unavailable state.
 
 ## User flow
 
@@ -36,23 +36,9 @@ It is also the setup surface for the owner account, browser pairing, adapters, a
    previews and five recent events. Preview cards put **View all** bottom right
    and connection cards put **Pair** top right; tiles open their view. **Go
    offline** sits at the far right of the served panel, **Sign out** inside Clara.
-7. The rail holds **Home**, **Hosts**, **Clients** | **Network**, **Logs** |
-   **Plugins**, **Store**, **Threads**, with **Settings** in the footer; a
-   separator follows **Clients** and **Logs**. **Plugins** sits in the workspace
-   group before **Store**. Views are hash links and keep scroll. Every card is
-   always expanded: headers are not clickable and there is no caret. **Reveal
-   sensitive data** in Settings unmasks ids, fingerprints, paths, endpoints, and
-   connection ids for the tab; **Sign out** sits on the title bar and **Refresh**
-   first in the status bar. In Clara, **Hub** shows the same views at `/hub` with
-   the app header replacing the title bar, disabling tunnel-cutting controls,
-   and polling every five seconds; **Fix** opens `/hub#notifications` (now **Logs**).
-8. Open **Plugins** to manage **Orchestration** (with **Engine routing** embedded
-   inside it and shown only while orchestration is effective), **Case
-   management**, and **Retained thread history**. **Network** keeps the local
-   transport, relay, push, client sync, traffic, and storage cards.
-9. Open **Store** to manage registry sources and read the verified catalog: one
-   winning row per coordinate across core, interfaces, adapters, themes, and
-   plugins, with filters, search, versions, and update badges. Adapters install from **Hosts**.
+7. The rail holds **Home**, **Devices**, **Clients** | **Network**, **Logs** | **Plugins**, **Store**, **Interfaces**, **Threads**, with **Settings** in the footer; a separator follows **Clients** and **Logs**. **Devices** is the renamed Hosts view, and `#harness` and `#hosts` both open it. **Plugins** sits before **Store**, and **Interfaces** sits near **Store** in the workspace group. Views are hash links and keep scroll. Every card is always expanded: headers are not clickable and there is no caret. **Reveal sensitive data** in Settings unmasks ids, fingerprints, paths, endpoints, and connection ids for the tab; **Sign out** sits on the title bar and **Refresh** first in the status bar. In Clara, **Hub** shows the same views at `/hub` with the app header replacing the title bar, disabling tunnel-cutting controls, and polling every five seconds; **Fix** opens `/hub#notifications` (now **Logs**).
+8. Open **Plugins** to manage **Orchestration** (with **Engine routing** embedded inside it and shown only while orchestration is effective), **Case management**, and **Retained thread history**; the Orchestration toggle calls the hub `/v1/orchestration` API, while Case management and Retained thread history still use legacy Phase 5 panel routes. **Network** keeps the local transport, relay, push, client sync, traffic, and storage cards plus the **Services** card for hub, engine, Lab, panel, and web status, start/stop/restart, open links, and a bounded log tail. **Devices** holds **Pair Harness**, **Harness Adapters**, the **Devices** cards with reverse-forward controls, and the **Hub runner** card (engine/hub state, workspaces, start/stop/restart, logs); **Interfaces** manages desktop and terminal interfaces on the hub machine with provenance, paths, install/upgrade/uninstall, and exact CLI hints when the host action is unavailable.
+9. Open **Store** to manage registry sources and read the verified catalog: one winning row per coordinate across core, interfaces, adapters, themes, and plugins, with filters, search, versions, and update badges. Adapters install from **Devices**.
 
 ## Core business rules
 
@@ -126,22 +112,21 @@ It is also the setup surface for the owner account, browser pairing, adapters, a
 
 - Public panel listener `127.0.0.1:8790` (`CLARA_PANEL_PORT`, `CLARA_PANEL_BIND_HOST`,
   `CLARA_PANEL_ALLOW_REMOTE=1`) is a thin authenticated gateway; the private loopback hub
-  API host (and legacy panel handlers) listens on `127.0.0.1:8792` (`CLARA_PANEL_BACKEND_PORT`).
+  API host (with remaining Phase 5 legacy panel handlers) listens on `127.0.0.1:8792` (`CLARA_PANEL_BACKEND_PORT`).
 - Hub panel auth lives at `GET /v1/panel-auth/status`, `POST, DELETE /v1/panel-auth/login`,
   `POST /v1/panel-auth/setup`, and `POST /v1/panel-auth/password`; sessions travel as
   `x-clara-panel-session`, and login/setup/password return `{ user, token, maxAgeSeconds, remember }`.
   The gateway checks/sets/clears the `clara_panel_login` HttpOnly cookie, translates it to the hub session, forwards to the private host, and strips raw tokens/max age.
-- Status/logs are `GET /v1/status` and `GET /v1/logs`; the focused client snapshot is `GET /v1/clients`; browser pairing and devices use `/v1/devices*` and `/v1/devices/pairings*`; adapter pairing offers use `/v1/harness/pairings*`; routing uses `GET|PUT /v1/routing` and `GET /v1/routing/catalog?adapterId=...`; Store uses `/v1/registry-sources` and `/v1/registry/catalog?refresh=true`. Removed legacy routes: `/panel/api/v1/routing*`, `/registries*`, `/store`, `/status`, `/login`, `/setup`, `/account/password`, `/devices*`, `/devices/pairings*`, `/harnesses/pairings*`, and `POST /panel/api/v1/install`.
-- Remaining panel mutations (features, agent stop, orchestration, monitoring, sync, config,
-  relay, relay room, cases, history) and harness management, install info/targets/jobs,
-  SSH links, transport, and storage routes stay under `/panel/api/v1/*` until later
-  phases; see [access.md](access.md) and [network.md](network.md). Mutations send
+- Status/logs are `GET /v1/status` and `GET /v1/logs`; the focused client snapshot is `GET /v1/clients`; browser pairing and devices use `/v1/devices*` and `/v1/devices/pairings*`; adapter pairing offers use `/v1/harness/pairings*`; adapter install uses `/v1/install*`; harness controls use `/v1/harnesses/:id/*`; SSH links use `/v1/ssh-links*`; orchestration uses `GET|PUT /v1/orchestration`; host controls use `/v1/services*`, `/v1/interfaces*`, and `/v1/runners*`; routing uses `GET|PUT /v1/routing` and `GET /v1/routing/catalog?adapterId=...`; Store uses `/v1/registry-sources` and `/v1/registry/catalog?refresh=true`. Removed legacy routes: `/panel/api/v1/routing*`, `/registries*`, `/store`, `/status`, `/login`, `/setup`, `/account/password`, `/devices*`, `/harnesses*`, `/install*`, `/ssh-links*`, and `/orchestration`; all return `404`.
+- Remaining Phase 5 panel mutations (features, agent stop, monitoring, sync, config,
+  relay, relay room, push, cases, history, threads) stay under `/panel/api/v1/*` for Phase 5;
+  see [access.md](access.md) and [network.md](network.md). Mutations send
   `x-clara-panel: 1`; bodies cap at 8 KB, reject unknown fields, and send no CORS.
-- Bundled panel `/hub` renders `packages/panel`; migrated views (including Overview
-  and Clients pairing/device actions) call hub `/v1/*` over E2EE via
+- Bundled panel `/hub` renders `packages/panel`; migrated views (including Overview,
+  Clients, Devices, Network Services, Interfaces, Plugins orchestration, and Store) call hub `/v1/*` over E2EE via
   `@clara/api-client` with the stored panel token as `x-clara-panel-session`, while
-  `/v1/hub-panel` tunnels only unmigrated views. The panel process serves the assets; hub-server registers the private host handoff.
-- Old links still work: `#notifications` and `#activity` open **Logs**, `#traffic` opens **Network**, and `#harness` opens **Hosts**.
+  `/v1/hub-panel` tunnels only unmigrated Phase 5 views. Host actions run only on the hub host through allowlisted `clara` CLI commands; the panel never spawns processes. The panel process serves the assets; hub-server registers the private host handoff.
+- Old links still work: `#notifications` and `#activity` open **Logs**, `#traffic` opens **Network**, and `#harness` or `#hosts` opens **Devices**.
 - Related: [controls.md](controls.md), [access.md](access.md), [store.md](store.md), [network.md](network.md), [hub-service.md](../hub-service.md), [capabilities.md](../capabilities.md), [overview.md](../../architecture/overview.md), [relay.md](../../architecture/relay.md)
 
 </details>

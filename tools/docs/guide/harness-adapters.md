@@ -32,7 +32,7 @@ clara registry install clara/adapters/opencode --registry dev
 
 ## Pair an adapter
 
-1. Open the hub panel's **Hosts** view and choose **Pair Harness**.
+1. Open the hub panel's **Devices** view and choose **Pair Harness**.
 2. Pick the harness card: OpenCode, Claude Code, or Pi. No harness is selected
    by default. Then choose a **Target** in the filterable Local/Remote list. The
    target list comes from the hub machine, not from the browser or desktop
@@ -54,7 +54,7 @@ clara registry install clara/adapters/opencode --registry dev
    machine's SSH connection and has a remote-port field (default 8788).
    Entering SSH details manually creates a host link on first use; later
    pairings to the same host reuse that link and its forwarding port. The link
-   and its Start/Stop controls appear under **Hosts**. Keys and passphrases stay
+   and its Start/Stop controls appear under **Devices**. Keys and passphrases stay
    on the hub machine; the hub uses its SSH config and agent in batch mode, with
    no password prompt, and accepts a new host key on first connection while
    rejecting a changed key.
@@ -126,7 +126,7 @@ that the host is reachable and your SSH key or agent is unlocked on the hub
 machine, then choose **Start forward** on the host link when it is shown or
 retry the pairing; a failed forward keeps retrying while it is desired up.
 
-The forward appears inside the host’s **Hosts** card. **Start forward** opens
+The forward appears inside the host’s **Devices** card. **Start forward** opens
 the forward, waits for it to become ready, and then starts every adapter
 attached to that link; **Stop forward** stops those adapters and then closes the
 forward. Stopping one adapter from the host card leaves the forward open, which
@@ -184,7 +184,7 @@ version when a harness needs an older release. See
 
 ### Which host is this harness on?
 
-Each adapter reports the machine it runs on. The **Hosts** cards group
+Each adapter reports the machine it runs on. The **Devices** cards group
 adapters by host and mark each as **local**, **SSH**, or **Docker**; the adapter
 settings show the same connection type, and the new-thread directory
 picker shows the hostname beside the harness name. An adapter inside a container
@@ -405,19 +405,22 @@ always runs on the harness that owns its Location.
   request says the path matches more than one harness. Pick the Location you
   mean, and label the Locations clearly.
 
-## Hosts
+## Devices
 
-The **Hosts** view has a **Hosts** card for each host with an adapter. A card names
+The **Devices** view has a **Devices** card for each host with an adapter. A card names
 the host and its connection type — **local**, **SSH**, or **Docker** — shows CPU,
 memory, and disk bars, and lists the adapter logos on that host. When an adapter
 on that host was paired over Forward, the card also holds the shared reverse
 forward with its state, target, remote port, **Start forward** and **Stop
 forward** controls, logs, and per-adapter controls. A forgotten adapter keeps
-its row in **Harness Adapters** but adds no **Hosts** card. Every card stays
-expanded.
+its row in **Harness Adapters** but adds no **Devices** card. Every card stays
+expanded. The view also has a **Hub runner** card for the shared device runner:
+engine and hub state, managers, consumers, engine registrations, desired and
+disabled workspaces, **Start**, **Stop**, **Restart**, per-workspace **Stop
+workspace**, and a bounded runner log tail.
 
 A host with no online adapter reads **Offline**. If an adapter on the host is
-online but no resource sample is available, the stats read **Error**. Hosts are
+online but no resource sample is available, the stats read **Error**. Devices are
 sorted online first, then error, then offline. Samples describe the machine or
 container that runs the adapter, and they do not measure the disk where your
 Project directories live.
@@ -451,7 +454,7 @@ registrations.
 
 ## Update an adapter
 
-When a newer version of that adapter is published, **Hosts → Harness
+When a newer version of that adapter is published, **Devices → Harness
 Adapters** shows an **Update** button on the adapter's second row beside the
 installed and published versions. Other adapters are unaffected; each kind
 releases independently. The adapter downloads the release from the registry

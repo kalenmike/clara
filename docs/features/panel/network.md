@@ -8,20 +8,18 @@ sidebar_position: 5
 
 ## Summary
 
-The **Network** view configures how clients and adapters reach the hub and stay
-in step. It owns the local listener, direct-access mode, the relay target and
-room, Cloudflare deployment, Web Push, settings sync, traffic, and storage
-health. **Plugins** sits before **Store** in the rail's workspace group and owns
-orchestration, engine routing, case management, and retained thread history.
-SSH reverse forwards are created by **Forward** pairings and controlled inside
-their **Hosts** cards. Registry sources and the verified package catalog live in
-[Store](store.md).
+The **Network** view configures how clients and adapters reach the hub and stay in step, and
+shows the local host **Services** card. It owns the local listener, direct-access mode, the
+relay target and room, Cloudflare deployment, Web Push, settings sync, traffic, and storage
+health. **Plugins** sits before **Store** in the rail's workspace group and owns orchestration,
+engine routing, case management, and retained thread history; **Interfaces** sits near **Store**
+and manages desktop and terminal installs on the hub host. SSH reverse forwards are created by
+**Forward** pairings and controlled inside their **Devices** cards. Registry sources and the
+verified package catalog live in [Store](store.md).
 
 ## User flow
 
-1. In **Network**, the **Local transport** switch controls the WebSocket browsers
-   and adapters pair with. The card shows the URL, host and port, desired and
-   effective state, socket connections, and E2EE connections.
+1. In **Network**, the **Services** card lists the hub service and optional engine, Lab, panel, and web services with state, desired, endpoint, version, protocol, process, Start/Stop/Restart for optional services, Open links, and a bounded log tail. The **Local transport** switch controls the WebSocket browsers and adapters pair with; the card shows the URL, host and port, desired and effective state, socket connections, and E2EE connections.
 2. **Listen on** chooses **This machine only**, **This machine and local Docker
    containers**, **All interfaces**, or **Custom address**. Save direct access to
    rebind only that listener; the card lists the resulting loopback, Docker, and
@@ -60,10 +58,7 @@ their **Hosts** cards. Registry sources and the verified package catalog live in
 11. **Storage** lists files with health, readable and writable state, mode,
     bytes, schema, and sync counts; it never shows contents.
 
-Registry sources and the read-only package catalog live in **Store** in the
-rail's workspace group. **Plugins** sits before **Store** and carries
-orchestration, engine routing, case management, and retained thread history;
-Network carries no registry or adapter-setup card.
+Registry sources and the read-only package catalog live in **Store**; **Plugins** sits before **Store** and carries orchestration, engine routing, case management, and retained thread history. Network carries no registry or adapter-setup card; the transport, push, sync, traffic, and storage controls here remain legacy Phase 5 panel routes while the **Services** card uses hub APIs.
 
 ## Core business rules
 
@@ -90,6 +85,9 @@ Network carries no registry or adapter-setup card.
    schema, and permissions, never contents. Errors outrank warnings.
 7. **Limits compose as two layers.** The relay keeps its room and per-grant
    limits; the hub applies one per-identity budget on every transport.
+8. **Host controls go through the hub.** The **Services** card calls hub `/v1/services*`
+   routes, and the hub runs allowlisted `clara` CLI commands with bounded logs and timeouts;
+   the panel never spawns a process, and a missing CLI reports `host_command_unavailable`.
 
 ## Edge cases
 
@@ -132,8 +130,9 @@ Network carries no registry or adapter-setup card.
 <details>
 <summary>Routes, data, and references</summary>
 
+- Services and host controls: `GET /v1/services`, `POST /v1/services/:name/start|stop|restart`, `GET /v1/services/:name/logs?tail=`; `GET /v1/interfaces`, `POST /v1/interfaces/:kind/:action`; `GET /v1/runners?workspace=`, `GET /v1/runners/logs?tail=`, `POST /v1/runners/:action`. The Network Services card, Devices Hub runner card, and Interfaces view call these hub APIs; host execution is allowlisted CLI on the hub host, and the panel never spawns processes. Errors include `host_actions_unavailable`, `host_command_unavailable`, `host_action_failed`, `host_action_timeout`, `service_log_not_found`, and `runner_log_not_found`.
 - Local transport appears in hub `GET /v1/status`; direct access is saved
-  with `POST /panel/api/v1/config` using `localAccess` and `localBindHost`.
+  with `POST /panel/api/v1/config` using `localAccess` and `localBindHost` (legacy Phase 5).
 - Relay target: `POST /panel/api/v1/relay` takes `url` and `agentToken`; omit the token to
   keep it, and `room` is rejected. `POST /panel/api/v1/relay/room` regenerates;
   `DELETE /panel/api/v1/relay` clears panel values.
@@ -142,7 +141,8 @@ Network carries no registry or adapter-setup card.
 - Push: `POST /panel/api/v1/push` reloads or resets storage. VAPID contact and Web URL
   use `POST /panel/api/v1/config` with `vapidSubject` or `pairingBaseUrl`;
   `null` restores the default.
-- Monitoring: `POST /panel/api/v1/monitoring` with `{ "enabled": false }`.
+- Monitoring: `POST /panel/api/v1/monitoring` with `{ "enabled": false }`. These legacy
+  routes stay in Phase 5; the Services card is Phase 4.
 - Environment: `CLARA_LOCAL_ACCESS`, `CLARA_RELAY_URL`, `CLARA_RELAY_ROOM`, `CLARA_AGENT_TOKEN`, `CLARA_PAIRING_BASE_URL`, `CLARA_VAPID_SUBJECT`, `CLARA_ACCESS_LIMITS`.
 - Settings files: `server.json` (Web URL and relay URL/room), `vapid.json` (VAPID contact), and encrypted `relay-credentials.json` (relay token).
 - Related: [index.md](index.md), [controls.md](controls.md), [access.md](access.md), [store.md](store.md), [ssh-host-links.md](../ssh-host-links.md), [hub-service.md](../hub-service.md), [relay.md](../../architecture/relay.md), [overview.md](../../architecture/overview.md)

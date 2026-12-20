@@ -70,6 +70,18 @@ open the link in Clara Desktop. The adapter and theme packages come from registr
 sources; manage them in the panel's **Store** or with `clara registry`, and
 browse the verified catalog there.
 
+From the panel, **Network → Services** lists the hub service and optional
+engine, Lab, panel, and web services on the hub host with state, endpoint,
+version, protocol, Start/Stop/Restart, Open links, and a bounded log tail.
+**Devices → Hub runner** shows and controls the shared device runner.
+**Interfaces** installs, upgrades, or uninstalls Clara Desktop and the terminal
+client on the hub host, shows their version, path, and provenance, and falls
+back to exact CLI hints when a host command is unavailable. The panel calls hub
+APIs for these controls and never spawns processes. The packaged command routes
+`clara services`, `clara interfaces`, and `clara runners` through those hub APIs
+while the hub runs; when hub-server is down they fall back to local behavior,
+and actions that require a hub report a clear hub-down error.
+
 For an unattended install, set `CLARA_ADMIN_USERNAME` and
 `CLARA_ADMIN_PASSWORD` or `CLARA_ADMIN_PASSWORD_FILE` before starting the hub.
 

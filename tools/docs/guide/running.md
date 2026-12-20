@@ -33,7 +33,7 @@ machines to show.
   unavailable, remote devices still appear with a notice.
 
 Each row shows its Space and Project inline so you can tell where the work
-belongs. Each device section uses the same host card as **Hosts** in the hub
+belongs. Each device section uses the same host card as **Devices** in the hub
 panel: machine name, connection type, CPU, memory, and disk bars, or **Error**
 when an online adapter has not reported a sample yet. Devices with no online
 adapter are not shown.

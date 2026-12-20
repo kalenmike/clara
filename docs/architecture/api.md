@@ -47,6 +47,23 @@ thread's owner, the Location that holds the directory, an explicit
 | Themes      | `GET /v1/themes`, `GET /v1/themes/:registryId/:provider/:product/:version/:file`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Lab         | `GET /v1/lab/service`, `POST /v1/lab/service/start`, `POST /v1/lab/service/restart`, `ALL /v1/lab/*` (lab service status/control and authenticated bridge to the lab service next to the engine)                                                                                                                                                                                                                                                                                                                                                        |
 
+| Area          | Endpoints                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| Orchestration | `GET /v1/orchestration`, `PUT /v1/orchestration` (`{ enabled }`) returns `{ orchestration }` |
+| Install       | `GET /v1/install?refresh=`, `GET /v1/install/targets`, `POST /v1/install/jobs`               |
+|               | `GET /v1/install/jobs/:id`, `DELETE /v1/install/jobs/:id` (returns `{ ok: true }`)           |
+| Harness       | `POST /v1/harnesses/:id/test`, `/update`, `/offline-alerts` (`{ enabled }`), `/forget`       |
+|               | `DELETE /v1/harnesses/:id` (permanent delete of a forgotten record)                          |
+| SSH links     | `GET,POST /v1/ssh-links`, `GET,PATCH,DELETE /v1/ssh-links/:id`                               |
+|               | `POST /v1/ssh-links/:id/open/close/refresh`                                                  |
+|               | `POST /v1/ssh-links/:id/adapters/:harnessId/start/stop`                                      |
+|               | `GET /v1/ssh-links/:id/logs?source=link/adapter&harnessId=&limit=`                           |
+| Host          | `GET /v1/services`, `POST /v1/services/:name/start/stop/restart`                             |
+|               | `GET /v1/services/:name/logs?tail=`, `GET /v1/interfaces`                                    |
+|               | `POST /v1/interfaces/:kind/:action` (desktop, tui install/upgrade/uninstall)                 |
+|               | `GET /v1/runners?workspace=`, `GET /v1/runners/logs?tail=`                                   |
+|               | `POST /v1/runners/:action` (start/stop/restart, optional `{ workspace }`)                    |
+
 `GET /v1/events` streams one harness and requires `?harnessID=`. A client that
 needs every harness opens one stream per online harness. The wire payloads are typed as the Clara `ClaraEvent` union from
 `@clara/api-contract`; adapters translate their harness events into that union.
@@ -122,18 +139,116 @@ call. The hub reads the resolved registry package and never downloads the
 artifact.
 
 The panels and CLI issue adapter offers through `/v1/harness/pairings`. For hub
-targets the hub still starts server-side install jobs on the legacy panel routes
-until the next panel phase: `GET /panel/api/v1/install` (install info) and
-`GET /panel/api/v1/install/targets` return registry availability and hub SSH and
-Docker targets, `POST /panel/api/v1/install/jobs` starts a job, `GET
-.../jobs/:id` polls status and logs, and `DELETE .../:id` cancels. The old
-`POST /panel/api/v1/install` adapter-offer handler was removed; `local` runs on
-the hub machine, `docker` against Docker on the hub machine, and `ssh` from the
-hub machine with the hub user's SSH config and agent; jobs time out and are
-cancelled on hub shutdown. SSH forwards and remote commands use
-`StrictHostKeyChecking=accept-new` and batch auth, and Forward pairings derive
-`ws://127.0.0.1:<remotePort>/ws` (default remote port 8788). Dev/local registry
-sources over HTTP on loopback or a private/local network are supported.
+targets the hub starts server-side install jobs through the hub API:
+`GET /v1/install` returns registry availability and resolved manifests, with
+`?refresh=true|false` forcing or skipping a fresh registry read (any other value
+returns `400 invalid_query`); `GET /v1/install/targets` lists the hub machine's
+SSH hosts and Docker containers; `POST /v1/install/jobs` starts a validated
+install job; `GET /v1/install/jobs/:id` polls status and logs; and
+`DELETE /v1/install/jobs/:id` cancels a running job and returns `{ ok: true }`.
+The hub resolves the manifest from the verified registry and rejects
+panel-supplied manifests, commands, paths, or keys; a failed job start cancels
+the pairing code. `local` runs on the hub machine, `docker` against Docker on
+the hub machine, and `ssh` from the hub machine with the hub user's SSH config
+and agent; jobs time out and are cancelled on hub shutdown. SSH forwards and
+remote commands use `StrictHostKeyChecking=accept-new` and batch auth, and
+Forward pairings derive `ws://127.0.0.1:<remotePort>/ws` (default remote port
+8788). Dev/local registry sources over HTTP on loopback or a private/local
+network are supported. The retired `/panel/api/v1/install*` handlers return
+`404`.
+
+### Harness controls
+
+`POST /v1/harnesses/:id/test` probes one paired harness through its adapter and
+returns `{ ok, code, message?, version?, status?, latencyMs, checkedAt }`.
+`POST /v1/harnesses/:id/update` asks the adapter to update itself from its
+recorded registry source and returns `{ from, to }`.
+`POST /v1/harnesses/:id/offline-alerts` requires a strict `{ enabled: boolean }`
+body and sets **Warn when offline**. `POST /v1/harnesses/:id/forget` revokes the
+adapter credential, ends its live connection, and keeps its identity and Clara
+metadata; `DELETE /v1/harnesses/:id` permanently deletes a forgotten record.
+Mutation routes return `{ harnesses, harness }`. Unknown ids return
+`404 harness_not_found`; a missing control service returns
+`503 controls_unavailable`, and an invalid body returns `400 invalid_body`. The
+panel **Devices** view calls these routes; the retired
+`/panel/api/v1/harnesses*` handlers return `404`.
+
+### Orchestration control
+
+`GET /v1/orchestration` returns `{ orchestration }` with the local service
+state (`desired`, `effective`, `state`, `url`, optional `pid` and `error`).
+`PUT /v1/orchestration` requires a strict `{ enabled: boolean }` body and
+starts or stops the local engine through the runtime controller: a live local
+`clara` supervisor is asked over the shared service-control mailbox, otherwise
+a local checkout engine starts or stops directly. Container-managed and
+external engines report `409 orchestrator_container` or
+`orchestrator_external` and are left alone. The switch persists only
+`orchestration.enabled` in the hub database and never rewrites
+`composition.json`. Control failures map to `409` or `503` with an
+`orchestrator_*` code; `503 controls_unavailable` means the control surface is
+absent. The panel **Plugins** switch calls these routes directly; the retired
+`/panel/api/v1/orchestration` handler returns `404`.
+
+### SSH host links
+
+Hub-owned SSH reverse-forward links live under `/v1/ssh-links` and replace the
+retired `/panel/api/v1/ssh-links*` handlers, which return `404`.
+`GET|POST /v1/ssh-links` lists and creates links; `GET|PATCH|DELETE /v1/ssh-links/:id`
+reads, edits, and removes one; `POST /v1/ssh-links/:id/open/close/refresh` drives
+the forward; `POST /v1/ssh-links/:id/adapters/:harnessId/start/stop` controls one
+attached adapter; and `GET /v1/ssh-links/:id/logs?source=link/adapter&harnessId=&limit=`
+returns bounded log entries (`limit` 1–500; an invalid source, limit, or
+`harnessId` returns `400 invalid_query`). Unknown links return
+`404 ssh_link_not_found`; a missing service returns `503 ssh_links_unavailable`.
+`open` and ensure paths wait for readiness before starting attached adapters and
+error on failure. The panel **Devices** view calls these routes; see
+[ssh host links](../features/ssh-host-links.md).
+
+### Host services, interfaces, and runners
+
+Host-local controls are hub routes backed by an allowlisted `clara` CLI
+execution service: the hub spawns the CLI with fixed argument vectors and no
+shell, passes `CLARA_CONFIG_DIR`, `CLARA_DATA_DIR`, and
+`CLARA_HOST_ACTION_LOCAL=1` so the delegated process stays on the local path
+and does not call back into the hub, caps captured output at 256 KB, and
+enforces a 30-second read timeout and a 5-minute mutation timeout, terminating
+the child with `SIGTERM` then `SIGKILL`.
+
+- `GET /v1/services` returns the host service snapshot (`schemaVersion`,
+  `generatedAt`, `version`, `role`, `hub`, and `services`).
+  `POST /v1/services/:name/start/stop/restart` controls `engine`, `lab`,
+  `panel`, or `web` and returns the fresh snapshot; `hub` is not a control
+  target and is rejected. `GET /v1/services/:name/logs?tail=` returns a bounded
+  tail (1–500 lines, default 200, 256 KB window) of
+  `<dataDir>/logs/<name>.log`.
+- `GET /v1/interfaces` reads installed desktop and terminal interface records;
+  `POST /v1/interfaces/:kind/:action` runs `install`, `upgrade`, or `uninstall`
+  for `desktop` or `tui` with a strict body validated per action:
+  `registryId` and `baseUrl` are mutually exclusive, install accepts `version`,
+  `target`, `binDir`, and `optional`, upgrade accepts `registryId`/`baseUrl` and
+  `binDir` and rejects `version`/`target`/`optional`, and uninstall accepts only
+  `purge`. The response is `{ kind, action, interfaces }`.
+- `GET /v1/runners?workspace=` returns the hub runner report (`engine`, `hub`,
+  `managers`, `device`, `runners`); `POST /v1/runners/:action` starts, stops,
+  or restarts the hub consumer with optional `{ workspace }` (strict body);
+  `GET /v1/runners/logs?tail=` returns a bounded tail of
+  `<dataDir>/runner-managed/runner.log`.
+
+Errors: missing log files return `404 service_log_not_found` or
+`runner_log_not_found`; an absent host-action service returns
+`503 host_actions_unavailable`; a missing or non-executable `clara` command
+returns `503 host_command_unavailable`; output that is not the expected JSON
+returns `502 host_action_invalid`; failed commands return
+`502 host_action_failed` with the cleaned last error line; timeouts return
+`504 host_action_timeout`; invalid query or body values return `400 invalid_query`
+or `invalid_body`. In the packaged command, `clara services`, `clara interfaces`,
+and `clara runners` use these hub routes whenever a local hub is running and fall
+back to local CLI behavior only when the hub is definitively down; hub-required
+mutations report a clear hub-down error with no SQLite or state fallback. A
+hub wired without the host-action service returns `503 host_actions_unavailable`;
+a standalone `clara-server` resolves `CLARA_CLI_COMMAND` or `clara` on PATH.
+The panel's Network **Services** card, **Devices → Hub runner** card, and
+**Interfaces** view call these routes; the panel never spawns processes.
 
 Registry source management and the read-only package catalog are hub routes
 under `/v1/registry-sources` and `/v1/registry/catalog`; the panel's **Store**
@@ -449,6 +564,13 @@ client cannot bypass the bearer token by forging it.
 The API rejects non-GET methods when the read-only header is present. The
 read-only MCP uses that header for every call.
 
+Every Phase 4 route uses the same device or loopback authentication and setup
+gate. Host-action routes execute only on the hub host, whether the caller is a
+local tool, the served panel, or a remote `/hub` client; the panel gateway
+applies its mutation guard to `/v1/*` mutations as well. Mutations that require
+a running hub report a clear hub-down error rather than falling back to
+SQLite or local state.
+
 ### Panel authentication
 
 The hub API owns panel owner authentication: `GET /v1/panel-auth/status`
@@ -475,27 +597,29 @@ handoff and internal trusted auth), and sets or clears the `HttpOnly` cookie on
 sign-in, setup, password change, and logout. Auth responses from the served
 gateway strip the raw `token` and `maxAgeSeconds` fields.
 
-The private `127.0.0.1:8792` host still serves unmigrated legacy
+The private `127.0.0.1:8792` host still serves the remaining Phase 5 legacy
 `/panel/api/v1/*` handlers and works during first-run setup before transports
 start. The bundled `/hub` route calls migrated hub `/v1` APIs directly over the
 paired E2EE connection through `@clara/api-client`; it stores the panel login
 token and sends it as `x-clara-panel-session` while the served panel keeps the
 `HttpOnly` cookie. The legacy `/v1/hub-panel` tunnel and `/panel/api/v1/*`
-remain only for unmigrated views.
+remain only for the unmigrated Phase 5 views.
 
 Migrated panel views include panel auth/login/setup/password/logout, Overview
 status and Logs events, the focused live client snapshot and browser pairing
 (create/cancel), device alias/revoke/purge, adapter-pairing offer create/cancel,
-engine routing reads/writes/catalog, and Store registry sources/catalog. The
-legacy compatibility routes `/panel/api/v1/routing*`,
-`/panel/api/v1/registries*`, `/panel/api/v1/store`, `/panel/api/v1/status`,
-`/panel/api/v1/login`, `/panel/api/v1/setup`,
-`/panel/api/v1/account/password`, `/panel/api/v1/devices*`,
-`/panel/api/v1/devices/pairings*`, `/panel/api/v1/harnesses/pairings*`, and
-`POST /panel/api/v1/install` were removed. Remaining Phase 4/5 panel routes stay
-under `/panel/api/v1/*` for now: harness test/update/forget/delete and
-offline-alerts, `GET` install info/targets and install jobs, SSH links, controls,
-config, relay, push, sync, monitoring, history, cases, and threads.
+adapter install info/targets/jobs, harness test/update/offline-alerts/forget and
+delete, SSH host links, orchestration control, engine routing reads/writes and
+catalog, Store registry sources/catalog, the Network Services card, the Devices
+view's adapters and Hub runner, and the Interfaces view. The legacy
+compatibility routes `/panel/api/v1/routing*`, `/panel/api/v1/registries*`,
+`/panel/api/v1/store`, `/panel/api/v1/status`, `/panel/api/v1/login`,
+`/panel/api/v1/setup`, `/panel/api/v1/account/password`,
+`/panel/api/v1/devices*`, `/panel/api/v1/harnesses*`,
+`/panel/api/v1/install*`, `/panel/api/v1/ssh-links*`, and
+`/panel/api/v1/orchestration` return `404`. Remaining Phase 5 panel routes stay
+under `/panel/api/v1/*`: features, agent, monitoring, sync, config, relay and
+Cloudflare, push, history, cases, threads, and the `/v1/hub-panel` tunnel.
 
 ## OpenAPI and Swagger
 
@@ -530,6 +654,9 @@ for await (const event of client.event.subscribe()) {
 ```
 
 `ClaraApiError` carries `status`, `code`, `message`, and `details`.
+`@clara/api-client` exposes typed methods for the Phase 4 orchestration, install,
+harness-control, SSH-link, host service, interface, and runner routes; the
+request and response DTOs and zod schemas live in `@clara/api-contract`.
 
 ## Errors
 
@@ -546,14 +673,22 @@ Errors use one envelope:
 
 Common codes are `unauthorized`, `read_only`, `setup_required`, `disabled`,
 `harness_unconfigured`, `harness_offline`, `harness_auth`, `harness_missing`,
-`harness_ambiguous`, `upstream_error`, `upstream_invalid`, `project_unmapped`,
-`space_exists`, `project_exists`, `project_conflict`, `invalid_project`,
-`lab_unavailable`, `lab_control_unavailable`, `lab_control_failed`,
-`invalid_path`, `case_not_found`, `case_busy`,
+`harness_ambiguous`, `harness_not_found`, `upstream_error`, `upstream_invalid`,
+`project_unmapped`, `space_exists`, `project_exists`, `project_conflict`,
+`invalid_project`, `lab_unavailable`, `lab_control_unavailable`,
+`lab_control_failed`, `invalid_path`, `case_not_found`, `case_busy`,
 `case_partial_failure`, `cases_unavailable`, `invalid_step`, `thread_not_linked`,
-and `not_found`.
-`harness_ambiguous` includes the candidate
-`harnessIDs` in `details` so a caller can retry with an explicit scope.
+`not_found`, `invalid_query`, `invalid_body`, `install_unavailable`,
+`controls_unavailable`, `ssh_links_unavailable`, `ssh_link_not_found`,
+`host_actions_unavailable`, `host_command_unavailable`, `host_action_failed`,
+`host_action_timeout`, `host_action_invalid`, `service_log_not_found`,
+`runner_log_not_found`, `orchestrator_container`, `orchestrator_external`,
+`orchestrator_unavailable`, `orchestrator_unhealthy`, `orchestrator_unresponsive`,
+`orchestrator_port_busy`, and `orchestrator_stop_failed`. Install validation
+errors include `invalid_kind`, `invalid_method`, `invalid_pairing_code`,
+`invalid_ssh_target`, `invalid_container`, `invalid_opencode_url`, and
+`invalid_field`. `harness_ambiguous` includes the candidate `harnessIDs` in
+`details` so a caller can retry with an explicit scope.
 
 ## Read-only MCP
 

@@ -18,7 +18,7 @@ installed adapters and bounded logs for the forward and adapters.
 
 ## User flow
 
-1. In **Hosts → Pair Harness**, choose **Forward** and enter the SSH config alias or hostname,
+1. In **Devices → Pair Harness**, choose **Forward** and enter the SSH config alias or hostname,
    optional user and SSH port, and the remote port adapters dial (default 8788); hub SSH hosts come
    from the hub machine's `~/.ssh/config`. The first pairing creates the host link; later forward
    pairings for the same target reuse that link and remote port. Before issuing a pairing code or
@@ -26,7 +26,7 @@ installed adapters and bounded logs for the forward and adapters.
    established, the panel shows an explicit error and creates no pairing or install. Relay and
    Direct pairings over SSH never create a link. SSH installs run from the hub machine against the
    same validated SSH target with the hub user's SSH config and agent.
-2. The host link appears inside the matching **Hosts** card once an adapter on that host is attached
+2. The host link appears inside the matching **Devices** card once an adapter on that host is attached
    through its pairing fingerprint. **Start forward** opens the reverse forward, shows
    **Connecting** until ready, then starts every attached adapter; **Stop forward** stops those
    adapters first, then closes the forward.
@@ -72,8 +72,8 @@ installed adapters and bounded logs for the forward and adapters.
    SSH authenticates and sshd confirms the remote forward. Keys and passphrases are never stored by
    the hub or sent from the panel.
 7. **Logs are bounded and private.** Link logs use an in-memory ring; adapter log tails are capped
-   and cached with fetch time. They are available only through the authenticated hub panel API, not
-   the browser thread API.
+   and cached with fetch time. They are available only through the authenticated hub
+   `/v1/ssh-links` API (used by the hub panel), not the browser thread API.
 
 ## Edge cases
 
@@ -113,25 +113,21 @@ installed adapters and bounded logs for the forward and adapters.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Panel API: `GET|POST /panel/api/v1/ssh-links`, `PATCH|DELETE
-/panel/api/v1/ssh-links/:id`, `POST .../:id/open|close|refresh`,
-  `POST .../:id/adapters/:harnessId/start|stop`, and `GET
-.../:id/logs?source=link|adapter&harnessId=...&limit=...`; `open` and ensure paths wait for
-  readiness before starting attached adapters and error on failure.
+- Hub API: `GET|POST /v1/ssh-links`, `GET|PATCH|DELETE /v1/ssh-links/:id`, `POST /v1/ssh-links/:id/open|close|refresh`, `POST /v1/ssh-links/:id/adapters/:harnessId/start|stop`, and `GET /v1/ssh-links/:id/logs?source=link|adapter&harnessId=...&limit=...` (limit 1–500). `open` and ensure paths wait for readiness before starting attached adapters and error on failure. Unknown links return `404 ssh_link_not_found`; a missing service returns `503 ssh_links_unavailable`; invalid query values return `400 invalid_query`. The panel **Devices** view calls these routes; the retired `/panel/api/v1/ssh-links*` handlers return `404`.
 - Pairing: `POST /v1/harness/pairings` with `transport: "forward"` takes the SSH target in
   `forward` (`alias` or `hostname`, optional `user`, `port`, and `remotePort`, default 8788),
   reuses or creates the host link, waits for the forward to become ready, and derives
   `ws://127.0.0.1:<remotePort>/ws`. If readiness fails, it returns an explicit error and
   creates no pairing or install. The pairing records `forward` as the connection transport;
-  `DELETE /v1/harness/pairings/:id` cancels an unused code. The old
-  `POST /panel/api/v1/install` adapter-offer handler was removed.
-- SSH installs: legacy `GET /panel/api/v1/install/targets` lists hub SSH hosts from the hub
-  machine's `~/.ssh/config`; `POST /panel/api/v1/install/jobs` runs a validated SSH installer
-  with the hub user's SSH config and agent, and the hub resolves the manifest from the verified
-  registry. Those install routes remain until Phase 4.
-  Relay or Direct SSH installs create no host link. Forward pairings wait for the forward to be
-  ready before issuing a code or starting an SSH install job, creating neither on failure. Jobs
-  stream logs, can be cancelled, time out, and are cancelled on hub shutdown.
+  `DELETE /v1/harness/pairings/:id` cancels an unused code. The retired `/panel/api/v1/install*`
+  and `/panel/api/v1/ssh-links*` routes return `404`.
+- SSH installs: hub `GET /v1/install/targets` lists hub SSH hosts from the hub machine's
+  `~/.ssh/config`; `POST /v1/install/jobs` runs a validated SSH installer with the hub user's
+  SSH config and agent, and the hub resolves the manifest from the verified registry;
+  `GET|DELETE /v1/install/jobs/:id` reads and cancels the job (`{ ok: true }`). Relay or Direct
+  SSH installs create no host link. Forward pairings wait for the forward to be ready before
+  issuing a code or starting an SSH install job, creating neither on failure. Jobs stream logs,
+  can be cancelled, time out, and are cancelled on hub shutdown.
 - Persistence: `ssh-links.json` in the hub config directory stores targets, remote ports, desired
   state, and pairing fingerprints; process, connecting readiness, and error state are runtime
   observations. The database pairing row records the chosen connection transport.

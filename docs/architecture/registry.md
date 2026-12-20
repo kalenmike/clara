@@ -300,8 +300,11 @@ does, and maps verified documents to Clara DTOs:
 - `/v1/registry-sources` lists, adds, updates, deletes, and checks sources;
 - `/v1/registry/catalog?refresh=true` returns the read-only verified package
   catalog across core, interfaces, adapters, themes, and plugins;
-- `POST /v1/harness/pairings` resolves adapter manifests for pairing offers, and
-  the legacy `GET /panel/api/v1/install` install-info route remains until Phase 4;
+- `POST /v1/harness/pairings` resolves adapter manifests for pairing offers;
+  `GET /v1/install?refresh=` returns install info and resolved manifests,
+  `GET /v1/install/targets` lists hub SSH and Docker targets, and
+  `/v1/install/jobs` starts, reads, and cancels hub-side install jobs; the old
+  `/panel/api/v1/install*` routes return `404`;
 - `/v1/harness/adapters/:kind?registryId=` returns one adapter manifest;
 - `/v1/themes` returns the verified theme catalog;
 - `/v1/themes/:registryId/:provider/:product/:version/:file` returns one
