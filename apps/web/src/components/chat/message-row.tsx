@@ -72,7 +72,8 @@ export function MessageRow({
 
   const time = (
     <time className="text-xs text-muted-foreground" dateTime={new Date(timestamp).toISOString()}>
-      {formatDateTime(timestamp)} ({formatRelativeTime(timestamp)})
+      {formatDateTime(timestamp)} ·{' '}
+      <span className="text-foreground/80">{formatRelativeTime(timestamp)}</span>
     </time>
   )
 
