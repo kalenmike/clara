@@ -27,11 +27,13 @@ import { Input } from '@clara/ui/components/input'
 import { Separator } from '@clara/ui/components/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { DeleteThreadDialog } from '@/components/threads/delete-thread-dialog'
+import { MoveThreadDialog } from '@/components/chat/move-thread-dialog'
 import { ThreadCaseLink } from '@/components/chat/thread-case-link'
 import { ThreadParentLink } from '@/components/chat/thread-parent-link'
 import { useCompactThread } from '@/features/chat/use-chat'
 import { useChatToolsSlot } from '@/features/chat/composer-header-slot'
 import { useCasesEnabled } from '@/features/cases/use-cases'
+import { useSpace } from '@/features/spaces/use-spaces'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
 import {
@@ -50,6 +52,7 @@ import {
   CaretUpDownIcon,
   CopyIcon,
   DotsThreeOutlineIcon,
+  FolderOpenIcon,
   MagnifyingGlassIcon,
   PencilIcon,
   TrashIcon,
@@ -96,9 +99,11 @@ export function ChatHeader({
   onSetVerbosity: (level: VerbosityLevel, enabled: boolean) => void
 }) {
   const [renameOpen, setRenameOpen] = useState(false)
+  const [moveOpen, setMoveOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<ClaraThread | null>(null)
   const [title, setTitle] = useState(thread?.title ?? '')
   const moreActionsRef = useRef<HTMLButtonElement>(null)
+  const spaceQuery = useSpace(spaceID)
   const compact = useCompactThread(thread?.id ?? '')
   const rename = useRenameThread(thread?.id ?? '')
   const archive = useArchiveThread(thread?.id ?? '')
@@ -243,6 +248,11 @@ export function ChatHeader({
         <DropdownMenuItem onSelect={copyID}>
           <CopyIcon className="size-3.5" /> Copy thread ID
         </DropdownMenuItem>
+        {thread && (
+          <DropdownMenuItem onSelect={() => setMoveOpen(true)}>
+            <FolderOpenIcon className="size-3.5" /> Move location…
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={onFork} disabled={forkPending}>
           <GitForkIcon className="size-3.5" /> Fork thread
         </DropdownMenuItem>
@@ -356,6 +366,14 @@ export function ChatHeader({
               </DialogFooter>
             </DialogContent>
           </Dialog>
+
+          <MoveThreadDialog
+            open={moveOpen}
+            thread={thread ?? null}
+            space={spaceQuery.space}
+            loading={spaceQuery.isLoading}
+            onOpenChange={setMoveOpen}
+          />
 
           <DeleteThreadDialog
             open={deleteTarget != null}

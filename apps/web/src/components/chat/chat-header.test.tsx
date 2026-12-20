@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import type { ClaraThread } from '@clara/api-contract'
 import { ChatHeader } from '@/components/chat/chat-header'
 
 const state = vi.hoisted(() => ({
@@ -55,8 +56,16 @@ vi.mock('@/features/threads/use-threads', () => ({
   useSnoozeThread: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 
+vi.mock('@/features/spaces/use-spaces', () => ({
+  useSpace: () => ({ space: null, isLoading: false }),
+}))
+
 vi.mock('@/components/threads/delete-thread-dialog', () => ({
   DeleteThreadDialog: () => null,
+}))
+
+vi.mock('@/components/chat/move-thread-dialog', () => ({
+  MoveThreadDialog: () => null,
 }))
 
 vi.mock('@/components/chat/thread-parent-link', () => ({
@@ -82,10 +91,22 @@ vi.mock('@clara/ui/components/dropdown-menu', () => {
   }
 })
 
-function render() {
+const thread = {
+  id: 'thread-1',
+  title: 'Fix the build',
+  harnessID: 'harness-1',
+  projectID: 'project-1',
+  harnessProjectID: 'harness-project-1',
+  cost: 0,
+  tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+  time: { created: 1, updated: 2 },
+  location: { directory: '/work/app' },
+} satisfies ClaraThread
+
+function render(activeThread: ClaraThread | undefined = undefined) {
   return renderToStaticMarkup(
     <ChatHeader
-      thread={undefined}
+      thread={activeThread}
       spaceID="space-1"
       infoOpen={state.docked}
       onToggleInfo={vi.fn()}
@@ -141,5 +162,23 @@ describe('ChatHeader', () => {
     expect(portal(html, 'mobile')).toContain('More actions')
     expect(portal(html, 'mobile')).toContain('Toggle side panel')
     expect(portal(html, 'panel')).toBe('')
+  })
+
+  it('offers Move location… in the thread actions menu', () => {
+    state.desktop = true
+    state.docked = true
+    state.panelActionsNode = 'panel'
+    const html = render(thread)
+
+    expect(portal(html, 'header')).toContain('Move location…')
+  })
+
+  it('does not offer Move location… without a thread', () => {
+    state.desktop = true
+    state.docked = true
+    state.panelActionsNode = 'panel'
+    const html = render()
+
+    expect(portal(html, 'header')).not.toContain('Move location…')
   })
 })
