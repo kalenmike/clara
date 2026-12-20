@@ -60,12 +60,75 @@ export function ThreadVcsSection({
     <div className="space-y-2">
       <Heading label={providerLabel(summary.provider)} />
       <div className="space-y-1 text-[10px]">
+        <SummaryLine summary={summary} />
         <RemoteLines remote={summary.remote} />
-        <BranchLine summary={summary} />
-        <StatusLine summary={summary} />
       </div>
     </div>
   )
+}
+
+function SummaryLine({ summary }: { summary: ClaraVcsSummary }) {
+  const branch = summary.branch
+  const head = branch.current
+    ? branch.current
+    : branch.detached
+      ? `detached @${branch.detached}`
+      : 'no branch'
+  const base = summary.base?.name ?? branch.default
+  const worktree = summary.worktreeName
+  const commits =
+    summary.ahead !== null && summary.ahead > 0
+      ? `+${formatCount(summary.ahead)} ${summary.ahead === 1 ? 'commit' : 'commits'}`
+      : '—'
+  const title = [base ? `${head} ← ${base}` : head, worktree, commits].filter(Boolean).join(' · ')
+
+  return (
+    <div className="flex min-w-0 items-center gap-1.5" title={title}>
+      <StatusIcon summary={summary} />
+      <div className="truncate font-mono">
+        <span>{head}</span>
+        {base && <span className="text-muted-foreground"> ← {base}</span>}
+        {worktree && (
+          <>
+            <span className="text-muted-foreground"> · </span>
+            <span>{worktree}</span>
+          </>
+        )}
+        <span className="text-muted-foreground"> · </span>
+        <span>{commits}</span>
+      </div>
+    </div>
+  )
+}
+
+function StatusIcon({ summary }: { summary: ClaraVcsSummary }) {
+  if (summary.dirty === false) {
+    return (
+      <span
+        role="img"
+        aria-label="Clean"
+        title="Clean"
+        className="inline-flex shrink-0 text-emerald-600 dark:text-emerald-400"
+      >
+        <CheckIcon className="size-3" aria-hidden />
+      </span>
+    )
+  }
+  if (summary.dirty === true) {
+    const changed = summary.changedFiles
+    const label = changed && changed > 0 ? `${formatCount(changed)} dirty` : 'Dirty'
+    return (
+      <span
+        role="img"
+        aria-label={label}
+        title={label}
+        className="inline-flex shrink-0 text-destructive"
+      >
+        <XIcon className="size-3" aria-hidden />
+      </span>
+    )
+  }
+  return null
 }
 
 function RemoteLines({ remote }: { remote: ClaraVcsSummary['remote'] }) {
@@ -83,64 +146,12 @@ function RemoteLines({ remote }: { remote: ClaraVcsSummary['remote'] }) {
 
 function RemoteLine({ label, url }: { label?: string; url: string }) {
   return (
-    <div className="flex min-w-0 items-center gap-1.5" title={label ? `${label} ${url}` : url}>
-      {label && <span className="w-7 shrink-0 text-muted-foreground">{label}</span>}
+    <div
+      className="flex min-w-0 items-center gap-1.5 text-muted-foreground"
+      title={label ? `${label} ${url}` : url}
+    >
+      {label && <span className="w-7 shrink-0">{label}</span>}
       <span className="truncate font-mono">{url}</span>
-    </div>
-  )
-}
-
-function BranchLine({ summary }: { summary: ClaraVcsSummary }) {
-  const branch = summary.branch
-  const head = branch.current
-    ? branch.current
-    : branch.detached
-      ? `detached @${branch.detached}`
-      : 'no branch'
-  const base = summary.base?.name ?? branch.default
-  const relation = base ? `${head} ← ${base}` : head
-  const text = summary.worktreeName ? `${relation} · ${summary.worktreeName}` : relation
-  return (
-    <div className="truncate font-mono" title={text}>
-      {text}
-    </div>
-  )
-}
-
-function StatusLine({ summary }: { summary: ClaraVcsSummary }) {
-  const hasHead = Boolean(summary.branch.current || summary.branch.detached)
-  const commits =
-    summary.ahead === null
-      ? hasHead
-        ? '—'
-        : 'no commits'
-      : summary.ahead === 0
-        ? 'no commits'
-        : `+${formatCount(summary.ahead)} ${summary.ahead === 1 ? 'commit' : 'commits'}`
-  const changed = summary.changedFiles
-
-  return (
-    <div className="flex min-w-0 items-center gap-1.5">
-      {summary.dirty === true ? (
-        <span className="inline-flex items-center gap-1">
-          <XIcon className="size-3 shrink-0 text-destructive" aria-hidden />
-          <span>{changed && changed > 0 ? `${formatCount(changed)} dirty` : 'dirty'}</span>
-        </span>
-      ) : summary.dirty === false ? (
-        <span className="inline-flex items-center gap-1">
-          <CheckIcon
-            className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400"
-            aria-hidden
-          />
-          <span>Clean</span>
-        </span>
-      ) : (
-        <span className="text-muted-foreground">—</span>
-      )}
-      <span className="text-muted-foreground" aria-hidden>
-        ·
-      </span>
-      <span className="truncate text-muted-foreground">{commits}</span>
     </div>
   )
 }
