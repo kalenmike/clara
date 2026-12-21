@@ -251,6 +251,36 @@ describe('adapter update checks', () => {
     expect(current.available).toBe(false)
   })
 
+  it('repairs a legacy product-path recorded registry', async () => {
+    const base = tempDir()
+    const root = join(base, 'opencode', '0.1.0')
+    mkdirSync(root, { recursive: true })
+    const registryBase = 'https://registry.test/v1'
+    provenance(root, {
+      version: '0.1.0',
+      registryUrl: `${registryBase}/providers/clara/adapters/opencode`,
+      installedAt: '2026-11-16T16:00:00.000Z',
+    })
+    const registry = registryFixture({
+      base: registryBase,
+      version: '0.1.1',
+      publishedAt: '2026-11-16T23:00:00.000Z',
+    })
+
+    const result = await checkAdapterUpdate({
+      kind: 'opencode',
+      label: 'OpenCode',
+      version: '0.1.0',
+      paths: paths(base),
+      containerized: false,
+      root,
+      platform: 'linux-x64',
+      fetchImpl: registry.fetch,
+    })
+    expect(result.available).toBe(true)
+    expect(result.registryUrl).toBe(registryBase)
+  })
+
   it('reports a missing recorded source clearly', async () => {
     const base = tempDir()
     const root = join(base, 'opencode', '0.1.0')

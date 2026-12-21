@@ -299,10 +299,33 @@ async function resolveAdapterRelease(
   return { candidate, source, provider, section }
 }
 
+/**
+ * Older installers derived the registry base from the installer URL with one
+ * segment too few stripped and recorded the product directory instead, e.g.
+ * `<base>/providers/clara/adapters/claude`. Recover the base before normalizing
+ * so the recorded v1 product path never becomes `<product>/v1`.
+ */
+function recordedRegistryUrl(value: string): string {
+  try {
+    const url = new URL(value.trim())
+    const segments = url.pathname.split('/')
+    const providers = segments.indexOf('providers')
+    if (providers > 0) {
+      url.pathname = segments.slice(0, providers).join('/') || '/'
+      url.search = ''
+      url.hash = ''
+      return url.toString().replace(/\/+$/, '')
+    }
+  } catch {
+    // Let normalizeRegistryBaseUrl report the invalid URL.
+  }
+  return value
+}
+
 /** Trust the recorded source, verifying the official signature when baked in. */
 function recordedRegistrySource(provenance: AdapterInstallProvenance): RegistrySource {
   const url = normalizeRegistryBaseUrl(
-    provenance.registryUrl ?? '',
+    recordedRegistryUrl(provenance.registryUrl ?? ''),
     'recorded adapter registry URL'
   )
   const configured = provenance.registryId?.trim()
