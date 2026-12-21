@@ -26,6 +26,7 @@ import {
   adapterLogPath,
   claudePaths,
   loadIdentity,
+  readConfig,
   removeConfig,
   removeIdentity,
   writeConfig,
@@ -131,7 +132,10 @@ export async function installClaude(options: InstallOptions): Promise<InstallRes
     ...(options.reusePairing ? { reuse: true } : {}),
   })
 
-  const claude = await resolveClaudeConfigFromOptions(options)
+  const claude = await resolveClaudeConfigFromOptions(
+    options,
+    options.reusePairing ? readConfig()?.claude : undefined
+  )
   const identity = loadIdentity()
   const probe = await new AgentSdkGateway(claude).probe(3_000)
   if (!probe.ok && probe.code !== 'auth') {
@@ -303,8 +307,12 @@ export async function resolveClaudeConfig(args: string[]): Promise<ClaudeConfig>
   return resolveClaudeConfigFromOptions(parseInstallOptions(args))
 }
 
-async function resolveClaudeConfigFromOptions(options: InstallOptions): Promise<ClaudeConfig> {
-  const configuredPath = options.claudePath ?? process.env.CLAUDE_CODE_PATH?.trim()
+export async function resolveClaudeConfigFromOptions(
+  options: InstallOptions,
+  existing?: ClaudeConfig
+): Promise<ClaudeConfig> {
+  const configuredPath =
+    options.claudePath ?? (process.env.CLAUDE_CODE_PATH?.trim() || existing?.claudePath)
   const installation = detectClaudeInstallation(configuredPath)
   let resolvedPath = configuredPath
   let version = installation ? await readClaudeVersion(installation.binary, 3_000) : undefined
@@ -330,13 +338,14 @@ async function resolveClaudeConfigFromOptions(options: InstallOptions): Promise<
     resolvedPath ?? (installation?.source === 'path' ? installation.binary : undefined)
 
   return {
+    ...existing,
     ...(systemPath ? { claudePath: systemPath } : {}),
     ...(options.baseUrl ? { baseUrl: options.baseUrl } : {}),
     ...(options.provider ? { provider: options.provider } : {}),
     ...(options.model ? { model: options.model } : {}),
     ...(options.agent ? { agent: options.agent } : {}),
     ...(options.permissionMode ? { permissionMode: options.permissionMode } : {}),
-    permissionPrompts: 'host',
+    permissionPrompts: existing?.permissionPrompts ?? 'host',
     ...(options.maxTurns ? { maxTurns: options.maxTurns } : {}),
     ...(options.maxBudgetUsd ? { maxBudgetUsd: options.maxBudgetUsd } : {}),
     ...(options.concurrency ? { concurrency: options.concurrency } : {}),
