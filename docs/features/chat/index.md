@@ -75,7 +75,7 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    session-relative paths, trimming long paths from the start and commands from the end.
    Expanded rows keep their header; collapse state is per open thread and fold-all folds or reopens every message.
 5. The composer header's **Verbosity** menu independently switches **Activity**
-   and **Debug**. Prompts, replies, provider errors, approvals, question answers,
+   and **Debug**, closing after each choice. Prompts, replies, provider errors, approvals, question answers,
    and Clara plan or confirmation rows are always shown. **Activity** adds
    reasoning, tool calls, shell commands, and skills. **Debug** adds navigation,
    model and agent switches, compaction, reminders, and untagged notices. The

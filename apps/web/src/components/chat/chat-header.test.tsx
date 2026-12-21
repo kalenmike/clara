@@ -3,11 +3,18 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { ClaraThread } from '@clara/api-contract'
 import { ChatHeader } from '@/components/chat/chat-header'
+import type { VerbosityLevel } from '@/features/chat/verbosity'
+
+type CheckboxItemProps = {
+  onCheckedChange?: (checked: boolean) => void
+  onSelect?: (event: { preventDefault: () => void }) => void
+}
 
 const state = vi.hoisted(() => ({
   desktop: true,
   docked: true,
   panelActionsNode: 'panel' as string | null,
+  checkboxItems: [] as CheckboxItemProps[],
 }))
 
 vi.mock('react-dom', async (importOriginal) => {
@@ -41,7 +48,7 @@ vi.mock('@/features/chat/use-chat', () => ({
 }))
 
 vi.mock('@/features/chat/composer-header-slot', () => ({
-  useChatToolsSlot: () => ({ node: null }),
+  useChatToolsSlot: () => ({ node: 'tools' }),
 }))
 
 vi.mock('@/features/cases/use-cases', () => ({
@@ -80,11 +87,19 @@ vi.mock('@clara/ui/components/tooltip', () => ({
 
 vi.mock('@clara/ui/components/dropdown-menu', () => {
   const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>
+  const DropdownMenuCheckboxItem = ({
+    children,
+    onCheckedChange,
+    onSelect,
+  }: CheckboxItemProps & { children?: ReactNode }) => {
+    state.checkboxItems.push({ onCheckedChange, onSelect })
+    return <>{children}</>
+  }
   return {
     DropdownMenu: Pass,
     DropdownMenuTrigger: Pass,
     DropdownMenuContent: Pass,
-    DropdownMenuCheckboxItem: Pass,
+    DropdownMenuCheckboxItem,
     DropdownMenuItem: Pass,
     DropdownMenuLabel: Pass,
     DropdownMenuSeparator: () => null,
@@ -103,7 +118,10 @@ const thread = {
   location: { directory: '/work/app' },
 } satisfies ClaraThread
 
-function render(activeThread: ClaraThread | undefined = undefined) {
+function render(
+  activeThread: ClaraThread | undefined = undefined,
+  onSetVerbosity: (level: VerbosityLevel, enabled: boolean) => void = vi.fn()
+) {
   return renderToStaticMarkup(
     <ChatHeader
       thread={activeThread}
@@ -119,7 +137,7 @@ function render(activeThread: ClaraThread | undefined = undefined) {
       canToggleAll
       onToggleAll={vi.fn()}
       verbosity={{ activity: false, debug: false }}
-      onSetVerbosity={vi.fn()}
+      onSetVerbosity={onSetVerbosity}
     />
   )
 }
@@ -180,5 +198,23 @@ describe('ChatHeader', () => {
     const html = render()
 
     expect(portal(html, 'header')).not.toContain('Move location…')
+  })
+
+  it('closes the verbosity menu after toggling a level', () => {
+    state.desktop = true
+    state.docked = true
+    state.panelActionsNode = 'panel'
+    state.checkboxItems = []
+    const onSetVerbosity = vi.fn()
+    render(undefined, onSetVerbosity)
+
+    expect(state.checkboxItems).toHaveLength(2)
+    const [activity] = state.checkboxItems
+    expect(activity).toBeDefined()
+    const event = { preventDefault: vi.fn() }
+    activity?.onSelect?.(event)
+    expect(event.preventDefault).not.toHaveBeenCalled()
+    activity?.onCheckedChange?.(true)
+    expect(onSetVerbosity).toHaveBeenCalledWith('activity' satisfies VerbosityLevel, true)
   })
 })

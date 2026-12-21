@@ -189,7 +189,6 @@ export function ChatHeader({
               key={option.id}
               checked={verbosity[option.id]}
               onCheckedChange={(checked) => onSetVerbosity(option.id, checked === true)}
-              onSelect={(event) => event.preventDefault()}
             >
               <span className="flex min-w-0 flex-col">
                 <span>{option.label}</span>

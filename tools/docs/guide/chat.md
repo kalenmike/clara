@@ -59,7 +59,8 @@ moves to another folder, a **Navigation** row names the new folder at the
 Use the **Verbosity** control in the composer header to choose how much extra
 detail the thread shows. Prompts, replies, provider errors, approvals, question
 answers, and plan or confirmation notices always appear; two extra levels can be
-turned on independently:
+turned on independently. The menu closes after each choice, so open **Verbosity**
+again to change the other level:
 
 - **Activity** adds the agent's thinking, tool calls and their results, shell
   commands, and skill notices. Tool cards expand to show input, output,
