@@ -17,6 +17,7 @@ import {
   claraThreadRetractResultSchema,
   claraThreadSchema,
   claraThreadSignalsResponseSchema,
+  type ClaraPermissionRequestListOutput,
   type ClaraThread,
   type ClaraThreadsHarnessStatus,
   type ClaraThreadsResponse,
@@ -1472,9 +1473,10 @@ export function registerThreadRoutes(
     ),
     async (c) => {
       const { directory, harnessID } = c.req.valid('query')
+      const resolvedHarnessID = resolveHarnessForDirectory(deps, directory, harnessID)
       const result = await forwardScopedDto(
         deps,
-        resolveHarnessForDirectory(deps, directory, harnessID),
+        resolvedHarnessID,
         {
           method: 'GET',
           path: '/permissions',
@@ -1483,7 +1485,7 @@ export function registerThreadRoutes(
         c.req.raw.signal,
         parseClaraPermissionRequests
       )
-      return c.json(result)
+      return c.json(remapPermissionRequests(deps, resolvedHarnessID, result))
     }
   )
 
@@ -2047,6 +2049,22 @@ function remapActiveThreads(
     remapped[deps.harness.metadata.ensureThread(harnessID, threadID)] = state
   }
   return remapped
+}
+
+/** Rewrite pending permission requests to public thread IDs without mutating the DTO. */
+function remapPermissionRequests(
+  deps: ApiDependencies,
+  harnessID: string,
+  result: ClaraPermissionRequestListOutput
+): ClaraPermissionRequestListOutput {
+  return {
+    ...result,
+    data: result.data.map((request) => ({
+      ...request,
+      threadID: deps.harness.metadata.ensureThread(harnessID, request.threadID),
+      harnessThreadID: request.threadID,
+    })),
+  }
 }
 
 type LogHistoryRead = Extract<HistoryReadResult, { enabled: true }>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraThread } from '@clara/api-contract'
+import type { ClaraPermissionRequest, ClaraThread } from '@clara/api-contract'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
 import { decodeMergedThreadCursor } from '../src/api/thread-pages.ts'
@@ -43,6 +43,7 @@ type FixtureOptions = {
   links?: Record<string, Array<[harnessID: string, harnessProjectID: string]>>
   threads?: Record<string, ClaraThread[]>
   children?: Record<string, ClaraThread[]>
+  permissions?: Record<string, ClaraPermissionRequest[]>
   failingChildren?: string[]
   failing?: Array<[harnessID: string, harnessProjectID: string]>
   workspaces?: Array<{ harnessID: string; directory: string }>
@@ -111,6 +112,7 @@ function fixture(options: FixtureOptions = {}): Fixture {
   const links = options.links ?? {}
   const threads = options.threads ?? {}
   const children = options.children ?? {}
+  const permissions = options.permissions ?? {}
   const failingChildren = new Set(options.failingChildren ?? [])
   const failing = new Set(
     (options.failing ?? []).map(([harnessID, projectID]) => `${harnessID}:${projectID}`)
@@ -232,6 +234,7 @@ function fixture(options: FixtureOptions = {}): Fixture {
         findThread,
         threads,
         children,
+        permissions,
         failingChildren,
         failing
       )
@@ -248,6 +251,7 @@ function respond(
   findThread: (harnessID: string, threadID: string) => ClaraThread | undefined,
   threads: Record<string, ClaraThread[]>,
   children: Record<string, ClaraThread[]>,
+  permissions: Record<string, ClaraPermissionRequest[]>,
   failingChildren: Set<string>,
   failing: Set<string>
 ): Response {
@@ -296,7 +300,10 @@ function respond(
   }
   if (input.path === '/permissions') {
     const directory = search.get('directory') ?? '/repo/demo'
-    return json({ location: { directory }, data: [] })
+    return json({ location: { directory }, data: permissions[harnessID] ?? [] })
+  }
+  if (/^\/threads\/[^/]+\/permissions\/[^/]+\/reply$/.test(input.path) && input.method === 'POST') {
+    return new Response(null, { status: 204 })
   }
   if (input.path === '/locations') {
     const directory = search.get('directory') ?? ''
@@ -758,6 +765,45 @@ describe('multi-harness threads and projects', () => {
     expect(response.status).toBe(200)
     expect(fake.requests[0]?.harnessID).toBe('harness-b')
     expect(fake.requests[0]?.path).toBe('/permissions')
+  })
+
+  it('returns pending permissions with public thread IDs and preserves harness thread IDs', async () => {
+    const permission: ClaraPermissionRequest = {
+      id: 'perm-1',
+      threadID: 's-b',
+      action: 'bash',
+      resources: ['pnpm test'],
+    }
+    const fake = fixture({ permissions: { 'harness-b': [permission] } })
+    const api = createTestApi(fake.harness)
+
+    const response = await api.fetch(request('/v1/permissions?harnessID=harness-b'))
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as {
+      data: Array<ClaraPermissionRequest & { harnessThreadID?: string }>
+    }
+    expect(body.data).toHaveLength(1)
+    expect(body.data[0]).toMatchObject({
+      id: 'perm-1',
+      threadID: publicThreadID('harness-b', 's-b'),
+      harnessThreadID: 's-b',
+      action: 'bash',
+      resources: ['pnpm test'],
+    })
+    expect(body.data[0]?.threadID).not.toBe('s-b')
+
+    const reply = await api.fetch(
+      post(`/v1/threads/${threadPath('harness-b', 's-b')}/permissions/perm-1/reply`, {
+        decision: 'once',
+      })
+    )
+    expect(reply.status).toBe(204)
+    expect(fake.requests.at(-1)).toMatchObject({
+      harnessID: 'harness-b',
+      method: 'POST',
+      path: '/threads/s-b/permissions/perm-1/reply',
+      body: { decision: 'once' },
+    })
   })
 
   it('routes a parentID list through the parent thread harness', async () => {
