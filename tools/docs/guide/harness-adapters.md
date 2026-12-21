@@ -493,6 +493,12 @@ reuses the saved pairing, so no new code or `clara` command is needed on the
 harness machine. A container-backed adapter can try the update in place; if the
 container cannot restart it, rebuild the image.
 
+An update or reinstall with the saved pairing keeps the adapter's existing
+configuration, including the Claude Code binary path, so it still works when
+the service manager does not put your user binary directory on `PATH`.
+Clara also repairs older install records that named the adapter's registry
+directory instead of the registry root, without requiring another pairing code.
+
 Development builds carry a commit hash such as `0.1.0-dev+8809f65`. Clara uses
 the release publish time, not the hash, to decide which build is newer.
 

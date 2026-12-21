@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { parseInstallOptions } from '../src/install.ts'
+import { parseInstallOptions, resolveClaudeConfigFromOptions } from '../src/install.ts'
+import type { ClaudeConfig } from '../src/config.ts'
 
 describe('Claude install options', () => {
   it('reads harness flags', () => {
@@ -68,5 +69,46 @@ describe('Claude install options', () => {
 
   it('requires a provider id with a provider name', () => {
     expect(() => parseInstallOptions(['--provider-name', 'Ollama'])).toThrow(/provider-id/)
+  })
+
+  it('keeps saved config when reusing an existing install', async () => {
+    const existing: ClaudeConfig = {
+      claudePath: '/saved/bin/claude',
+      baseUrl: 'http://localhost:11434',
+      provider: { id: 'ollama', name: 'Ollama' },
+      model: 'saved-model',
+      agent: 'reviewer',
+      permissionMode: 'plan',
+      permissionPrompts: 'none',
+      maxTurns: 12,
+      additionalDirectories: ['/work'],
+      allowDangerouslySkipPermissions: true,
+    }
+    const resolved = await resolveClaudeConfigFromOptions({ reusePairing: true }, existing)
+    expect(resolved).toMatchObject(existing)
+  })
+
+  it('applies explicit install options over saved config without dropping the rest', async () => {
+    const existing: ClaudeConfig = {
+      claudePath: '/saved/bin/claude',
+      model: 'saved-model',
+      additionalDirectories: ['/work'],
+      permissionPrompts: 'none',
+    }
+    const resolved = await resolveClaudeConfigFromOptions(
+      {
+        claudePath: '/new/bin/claude',
+        model: 'new-model',
+        provider: { id: 'ollama' },
+      },
+      existing
+    )
+    expect(resolved).toEqual({
+      claudePath: '/new/bin/claude',
+      model: 'new-model',
+      provider: { id: 'ollama' },
+      additionalDirectories: ['/work'],
+      permissionPrompts: 'none',
+    })
   })
 })
