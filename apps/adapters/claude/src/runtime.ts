@@ -1124,7 +1124,7 @@ function permissionResources(toolName: string, input: Record<string, unknown>): 
   const found = candidates.filter(
     (value): value is string => typeof value === 'string' && value.length > 0
   )
-  if (found.length > 0) return found.map(truncate)
+  if (found.length > 0) return found.map((value) => truncate(value))
   return [toolName]
 }
 

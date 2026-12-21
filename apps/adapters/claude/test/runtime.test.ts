@@ -193,6 +193,8 @@ describe('Claude runtime', () => {
     await runtime.prompt(threadId, { text: 'Run it' })
     const asked = await waitFor(received, 'permission.asked')
     if (asked.type !== 'permission.asked') throw new Error('missing permission event')
+    expect(asked.data.resources).toEqual(['ls'])
+    expect(asked.data.resources.join('\n')).not.toContain('[truncated')
     await runtime.replyPermission(threadId, asked.data.id, 'once')
     await waitFor(received, 'thread.idle')
 
