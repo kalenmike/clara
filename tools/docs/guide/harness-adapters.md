@@ -437,7 +437,9 @@ A host with no online adapter reads **Offline**. If an adapter on the host is
 online but no resource sample is available, the stats read **Error**. Devices are
 sorted online first, then error, then offline. Samples describe the machine or
 container that runs the adapter, and they do not measure the disk where your
-Project directories live.
+Project directories live. When the adapter runs in a container, memory follows
+the container's visible memory and cgroup limit rather than the bare host's
+physical total.
 
 ## Verify native access
 
