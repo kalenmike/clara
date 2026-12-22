@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import type { CpuInfo } from 'node:os'
 import { createHostMetrics, type HostMetricsDeps } from '../src/host.ts'
 import type { CgroupSnapshot } from '../src/cgroup.ts'
+import type { HostMemorySnapshot } from '../src/meminfo.ts'
 
 function cpu(user: number, idle: number): CpuInfo {
   return {
@@ -15,6 +16,7 @@ function cpu(user: number, idle: number): CpuInfo {
 type Deps = {
   setCpus: (cpus: CpuInfo[]) => void
   setCgroup: (value: CgroupSnapshot | undefined) => void
+  setMeminfo: (value: HostMemorySnapshot | undefined) => void
   setNow: (value: number) => void
 }
 
@@ -24,6 +26,7 @@ function fakeDeps(overrides: Partial<HostMetricsDeps> = {}): {
 } {
   let cpus = [cpu(0, 1_000)]
   let cgroup: CgroupSnapshot | undefined
+  let meminfo: HostMemorySnapshot | undefined
   let now = 1_000
 
   const deps: HostMetricsDeps = {
@@ -33,6 +36,7 @@ function fakeDeps(overrides: Partial<HostMetricsDeps> = {}): {
     cpus: () => cpus,
     totalmem: () => 16 * 1024 ** 3,
     freemem: () => 4 * 1024 ** 3,
+    meminfo: async () => meminfo,
     loadavg: () => [1.234, 0.5, 0.25],
     statfs: async () => ({ bsize: 1024, blocks: 100, bavail: 50 }),
     stat: async () => ({ dev: 1 }),
@@ -49,6 +53,9 @@ function fakeDeps(overrides: Partial<HostMetricsDeps> = {}): {
       },
       setCgroup: (value) => {
         cgroup = value
+      },
+      setMeminfo: (value) => {
+        meminfo = value
       },
       setNow: (value) => {
         now = value
@@ -79,6 +86,33 @@ describe('createHostMetrics', () => {
     expect(second.memory.usedPercent).toBe(75)
     expect(second.memory.source).toBe('host')
     expect(second.sampledAt).toBe(new Date(3_000).toISOString())
+  })
+
+  it('prefers the Linux /proc/meminfo view over os memory totals', async () => {
+    const { deps, controls } = fakeDeps({
+      totalmem: () => 251 * 1024 ** 3,
+      freemem: () => 12 * 1024 ** 3,
+    })
+    controls.setMeminfo({ totalBytes: 24 * 1024 ** 3, freeBytes: 12 * 1024 ** 3 })
+    const metrics = createHostMetrics({ roots: [], deps })
+    await metrics.refresh()
+
+    const sample = await metrics.sample()
+    expect(sample.memory.totalBytes).toBe(24 * 1024 ** 3)
+    expect(sample.memory.freeBytes).toBe(12 * 1024 ** 3)
+    expect(sample.memory.usedPercent).toBe(50)
+    expect(sample.memory.source).toBe('host')
+  })
+
+  it('uses os memory outside Linux even when /proc/meminfo is available', async () => {
+    const { deps, controls } = fakeDeps({ platform: () => 'darwin' })
+    controls.setMeminfo({ totalBytes: 24 * 1024 ** 3, freeBytes: 12 * 1024 ** 3 })
+    const metrics = createHostMetrics({ roots: [], deps })
+    await metrics.refresh()
+
+    const sample = await metrics.sample()
+    expect(sample.memory.totalBytes).toBe(16 * 1024 ** 3)
+    expect(sample.memory.freeBytes).toBe(4 * 1024 ** 3)
   })
 
   it('uses cgroup v2 limits for CPU and memory', async () => {
