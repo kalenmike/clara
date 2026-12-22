@@ -11,8 +11,19 @@ export type CgroupReader = (path: string) => Promise<string>
 
 const CGROUP_ROOT = '/sys/fs/cgroup'
 
+type CgroupRow = {
+  dir: string
+  memoryMax?: string
+  memoryCurrent?: string
+  cpuMax?: string
+  cpuStat?: string
+}
+
 /**
- * Read the cgroup v2 memory and CPU limits that apply to this process. The
+ * Read the cgroup v2 memory and CPU limits that apply to this process. Limits
+ * can live on any ancestor cgroup, so walk from the process's cgroup up to the
+ * visible unified root and use the tightest finite limit found. Memory usage is
+ * reported as the working set, excluding reclaimable inactive file cache. The
  * reader is injectable so tests can describe a container without touching the
  * host's cgroup tree. Returns undefined on cgroup v1, non-Linux, or when no
  * limit files are readable.
@@ -25,29 +36,52 @@ export async function readCgroupV2(
 
   const relative = cgroupV2Path(table)
   if (relative === undefined) return undefined
-  const dir = join(CGROUP_ROOT, relative)
-
-  const [memoryMax, memoryCurrent, cpuMax, cpuStat] = await Promise.all([
-    readOptional(read, join(dir, 'memory.max')),
-    readOptional(read, join(dir, 'memory.current')),
-    readOptional(read, join(dir, 'cpu.max')),
-    readOptional(read, join(dir, 'cpu.stat')),
-  ])
+  const rows = await Promise.all(
+    cgroupAncestors(relative).map(async (dir): Promise<CgroupRow> => {
+      const [memoryMax, memoryCurrent, cpuMax, cpuStat] = await Promise.all([
+        readOptional(read, join(dir, 'memory.max')),
+        readOptional(read, join(dir, 'memory.current')),
+        readOptional(read, join(dir, 'cpu.max')),
+        readOptional(read, join(dir, 'cpu.stat')),
+      ])
+      return { dir, memoryMax, memoryCurrent, cpuMax, cpuStat }
+    })
+  )
 
   const snapshot: CgroupSnapshot = {}
-  const limitBytes = positiveNumber(memoryMax)
-  const usedBytes = numberOrUndefined(memoryCurrent)
-  if (limitBytes !== undefined && usedBytes !== undefined) {
-    snapshot.memory = { limitBytes, usedBytes }
+
+  let memoryLimit: { dir: string; limitBytes: number; currentBytes: number } | undefined
+  for (const row of rows) {
+    const limitBytes = positiveNumber(row.memoryMax)
+    const currentBytes = nonNegativeNumber(row.memoryCurrent)
+    if (limitBytes === undefined || currentBytes === undefined) continue
+    if (memoryLimit === undefined || limitBytes < memoryLimit.limitBytes) {
+      memoryLimit = { dir: row.dir, limitBytes, currentBytes }
+    }
+  }
+  if (memoryLimit) {
+    const stat = await readOptional(read, join(memoryLimit.dir, 'memory.stat'))
+    const inactiveFile = memoryStatBytes(stat, 'inactive_file') ?? 0
+    snapshot.memory = {
+      limitBytes: memoryLimit.limitBytes,
+      usedBytes: Math.max(0, memoryLimit.currentBytes - inactiveFile),
+    }
   }
 
-  const quotaCores = cpuQuotaCores(cpuMax)
-  const usageUsec = cpuUsageUsec(cpuStat)
-  if (quotaCores !== undefined || usageUsec !== undefined) {
-    snapshot.cpu = {
-      ...(quotaCores !== undefined ? { quotaCores } : {}),
-      ...(usageUsec !== undefined ? { usageUsec } : {}),
+  let cpuLimit: { quotaCores: number; usageUsec: number } | undefined
+  for (const row of rows) {
+    const quotaCores = cpuQuotaCores(row.cpuMax)
+    const usageUsec = cpuUsageUsec(row.cpuStat)
+    if (quotaCores === undefined || usageUsec === undefined) continue
+    if (cpuLimit === undefined || quotaCores < cpuLimit.quotaCores) {
+      cpuLimit = { quotaCores, usageUsec }
     }
+  }
+  if (cpuLimit) {
+    snapshot.cpu = cpuLimit
+  } else {
+    const leafUsage = cpuUsageUsec(rows[0]?.cpuStat)
+    if (leafUsage !== undefined) snapshot.cpu = { usageUsec: leafUsage }
   }
 
   return snapshot.memory || snapshot.cpu ? snapshot : undefined
@@ -67,6 +101,16 @@ function cgroupV2Path(table: string): string | undefined {
   return undefined
 }
 
+/** Cgroup directories from the process's leaf cgroup up to the unified root. */
+function cgroupAncestors(relative: string): string[] {
+  const segments = relative ? relative.split('/') : []
+  const dirs: string[] = []
+  for (let depth = segments.length; depth >= 0; depth -= 1) {
+    dirs.push(join(CGROUP_ROOT, ...segments.slice(0, depth)))
+  }
+  return dirs
+}
+
 async function readOptional(read: CgroupReader, path: string): Promise<string | undefined> {
   try {
     return await read(path)
@@ -79,6 +123,11 @@ async function readOptional(read: CgroupReader, path: string): Promise<string | 
 function positiveNumber(value: string | undefined): number | undefined {
   const parsed = numberOrUndefined(value)
   return parsed !== undefined && parsed > 0 ? parsed : undefined
+}
+
+function nonNegativeNumber(value: string | undefined): number | undefined {
+  const parsed = numberOrUndefined(value)
+  return parsed !== undefined && parsed >= 0 ? parsed : undefined
 }
 
 function numberOrUndefined(value: string | undefined): number | undefined {
@@ -108,6 +157,18 @@ function cpuUsageUsec(value: string | undefined): number | undefined {
   for (const line of value.split('\n')) {
     const [name, amount] = line.trim().split(/\s+/)
     if (name !== 'usage_usec' || amount === undefined) continue
+    const parsed = Number(amount)
+    if (Number.isFinite(parsed) && parsed >= 0) return parsed
+  }
+  return undefined
+}
+
+/** `memory.stat` reports byte counters such as `inactive_file`. */
+function memoryStatBytes(value: string | undefined, key: string): number | undefined {
+  if (value === undefined) return undefined
+  for (const line of value.split('\n')) {
+    const [name, amount] = line.trim().split(/\s+/)
+    if (name !== key || amount === undefined) continue
     const parsed = Number(amount)
     if (Number.isFinite(parsed) && parsed >= 0) return parsed
   }

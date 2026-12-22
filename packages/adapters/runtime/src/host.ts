@@ -16,6 +16,7 @@ import type {
   HostResourceMetrics,
 } from '@clara/shared-types'
 import { readCgroupV2, type CgroupSnapshot } from './cgroup.ts'
+import { readLinuxMemory, type HostMemorySnapshot } from './meminfo.ts'
 
 /** One directory whose filesystem is relevant to the adapter. */
 export type HostRoot = {
@@ -37,6 +38,7 @@ export type HostMetricsDeps = {
   cpus: () => CpuInfo[]
   totalmem: () => number
   freemem: () => number
+  meminfo: () => Promise<HostMemorySnapshot | undefined>
   loadavg: () => number[]
   statfs: (path: string) => Promise<StatFsInfo>
   stat: (path: string) => Promise<{ dev: number | bigint }>
@@ -77,6 +79,7 @@ const defaults: HostMetricsDeps = {
   cpus: () => osCpus(),
   totalmem: () => osTotalmem(),
   freemem: () => osFreemem(),
+  meminfo: () => readLinuxMemory(),
   loadavg: () => osLoadavg(),
   statfs: async (path) => {
     const value = await statfs(path)
@@ -122,7 +125,7 @@ export function createHostMetrics(options: HostMetricsOptions): HostMetrics {
     }
 
     const cpu = readCpu(cgroup, at)
-    const memory = readMemory(cgroup)
+    const memory = await readMemory(cgroup)
     latest = { at, cpu, memory }
   }
 
@@ -173,11 +176,9 @@ export function createHostMetrics(options: HostMetricsOptions): HostMetrics {
     }
   }
 
-  function readMemory(
+  async function readMemory(
     cgroup: CgroupSnapshot | undefined
-  ): Omit<HostMemoryMetrics, 'processRssBytes'> {
-    const hostTotal = deps.totalmem()
-    const hostFree = deps.freemem()
+  ): Promise<Omit<HostMemoryMetrics, 'processRssBytes'>> {
     const limited = cgroup?.memory
     if (limited && limited.limitBytes > 0) {
       const free = Math.max(0, limited.limitBytes - limited.usedBytes)
@@ -186,9 +187,30 @@ export function createHostMetrics(options: HostMetricsOptions): HostMetrics {
         freeBytes: free,
         usedPercent: percentUsed(free, limited.limitBytes),
         source: 'cgroup',
-        hostTotalBytes: hostTotal,
+        hostTotalBytes: deps.totalmem(),
       }
     }
+
+    if (deps.platform() === 'linux') {
+      let linux: HostMemorySnapshot | undefined
+      try {
+        linux = await deps.meminfo()
+      } catch {
+        linux = undefined
+      }
+      if (linux && linux.totalBytes > 0) {
+        const freeBytes = clamp(linux.freeBytes, 0, linux.totalBytes)
+        return {
+          totalBytes: linux.totalBytes,
+          freeBytes,
+          usedPercent: percentUsed(freeBytes, linux.totalBytes),
+          source: 'host',
+        }
+      }
+    }
+
+    const hostTotal = deps.totalmem()
+    const hostFree = deps.freemem()
     return {
       totalBytes: hostTotal,
       freeBytes: hostFree,
