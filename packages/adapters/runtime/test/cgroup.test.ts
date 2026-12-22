@@ -46,6 +46,65 @@ describe('readCgroupV2', () => {
     expect(snapshot).toEqual({ cpu: { usageUsec: 42 } })
   })
 
+  it('uses a finite memory limit from an ancestor cgroup and subtracts inactive_file', async () => {
+    const snapshot = await readCgroupV2(
+      reader({
+        '/proc/self/cgroup': '0::/user.slice/session-1.scope\n',
+        [`${ROOT}/user.slice/session-1.scope/memory.max`]: 'max\n',
+        [`${ROOT}/user.slice/session-1.scope/memory.current`]: '1024\n',
+        [`${ROOT}/user.slice/memory.max`]: 'max\n',
+        [`${ROOT}/user.slice/memory.current`]: '2048\n',
+        [`${ROOT}/memory.max`]: '4294967296\n',
+        [`${ROOT}/memory.current`]: '3221225472\n',
+        [`${ROOT}/memory.stat`]:
+          'anon 1000000\nfile 2000000\ninactive_file 1073741824\nslab_reclaimable 4096\n',
+      })
+    )
+
+    expect(snapshot).toEqual({
+      memory: {
+        limitBytes: 4_294_967_296,
+        usedBytes: 2_147_483_648,
+      },
+    })
+  })
+
+  it('picks the tightest memory limit across the cgroup hierarchy', async () => {
+    const snapshot = await readCgroupV2(
+      reader({
+        '/proc/self/cgroup': '0::/user.slice/session-1.scope\n',
+        [`${ROOT}/user.slice/session-1.scope/memory.max`]: '8589934592\n',
+        [`${ROOT}/user.slice/session-1.scope/memory.current`]: '6442450944\n',
+        [`${ROOT}/user.slice/memory.max`]: '4294967296\n',
+        [`${ROOT}/user.slice/memory.current`]: '3221225472\n',
+        [`${ROOT}/user.slice/memory.stat`]: 'inactive_file 1073741824\n',
+        [`${ROOT}/memory.max`]: 'max\n',
+        [`${ROOT}/memory.current`]: '1024\n',
+      })
+    )
+
+    expect(snapshot?.memory).toEqual({
+      limitBytes: 4_294_967_296,
+      usedBytes: 2_147_483_648,
+    })
+  })
+
+  it('uses a CPU quota from an ancestor cgroup with that cgroup usage', async () => {
+    const snapshot = await readCgroupV2(
+      reader({
+        '/proc/self/cgroup': '0::/user.slice/session-1.scope\n',
+        [`${ROOT}/user.slice/session-1.scope/cpu.max`]: 'max 100000\n',
+        [`${ROOT}/user.slice/session-1.scope/cpu.stat`]: 'usage_usec 10\n',
+        [`${ROOT}/user.slice/cpu.max`]: '200000 100000\n',
+        [`${ROOT}/user.slice/cpu.stat`]: 'usage_usec 5000\n',
+        [`${ROOT}/cpu.max`]: 'max 100000\n',
+        [`${ROOT}/cpu.stat`]: 'usage_usec 999999\n',
+      })
+    )
+
+    expect(snapshot).toEqual({ cpu: { quotaCores: 2, usageUsec: 5_000 } })
+  })
+
   it('returns undefined without a cgroup v2 entry', async () => {
     const snapshot = await readCgroupV2(
       reader({
