@@ -175,6 +175,11 @@ function runPrompt(id, message) {
     timestamp: new Date().toISOString(),
     message: assistant,
   })
+  if (process.env.FAKE_PI_LINK) {
+    // Stand in for a `pnpm task session start` run by the bash tool.
+    writeFileSync(process.env.FAKE_PI_LINK, `${process.env.CLARA_THREAD_ID}\n`)
+    send({ type: 'tool_execution_end', toolCallId: 'tool-1', result: { content: [] } })
+  }
   lastAssistant = assistant
   send({ type: 'turn_end', message: assistant, toolResults: [] })
   isStreaming = false

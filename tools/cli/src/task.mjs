@@ -3,6 +3,7 @@
 //
 //   pnpm task session start my-change
 //   pnpm task session list
+//   pnpm task session attach my-change
 //   pnpm task session close my-change
 //   pnpm task checkout rebuild status --json
 //   pnpm task checkout mcp status
@@ -43,6 +44,7 @@ import {
   gitOutput,
   headShort,
   isDirty,
+  linkThread,
   managedWorktrees,
   primaryBranch,
   pruneWorktrees,
@@ -92,6 +94,14 @@ function startSession(args) {
     fail(`Could not create the worktree at ${path}.`)
   }
 
+  // Link before the install, so a failed install still leaves the thread linked.
+  let linked = false
+  try {
+    linked = linkThread(path)
+  } catch (error) {
+    console.warn(`Could not link the worktree to this thread: ${error.message}`)
+  }
+
   if (!values['no-install']) {
     const code = runPnpm(['install', '--frozen-lockfile', '--prefer-offline'], {
       cwd: path,
@@ -106,6 +116,7 @@ function startSession(args) {
   console.log(`  branch: ${branch}`)
   console.log(`  base:   ${baseCommit}`)
   console.log(`  path:   ${path}`)
+  if (linked) console.log('  thread: linked to this Clara thread')
   if (values['no-install']) {
     console.log('  deps:   not installed (--no-install)')
   }
@@ -143,6 +154,25 @@ function listSessions() {
       `${row.name.padEnd(nameWidth)}  ${(row.branch ?? '-').padEnd(branchWidth)}  ${row.state.padEnd(6)}  ${row.path}`
     )
   }
+  return 0
+}
+
+function attachSession(args) {
+  const { positionals } = parseTaskArgs(args, {})
+  if (positionals.length > 1) fail('Expected at most one task name.', 2)
+
+  const context = readContext()
+  const target = selectWorktree(
+    context.worktrees,
+    context.root,
+    context.primary.path,
+    positionals[0]
+  )
+  if (!existsSync(target.path)) fail(`The worktree directory is missing: ${target.path}`)
+  if (!linkThread(target.path)) {
+    fail('CLARA_THREAD_ID is not set. Run this from a Claude Code or Pi thread in Clara.')
+  }
+  console.log(`Linked ${target.path} to this Clara thread.`)
   return 0
 }
 
@@ -403,6 +433,18 @@ const workflows = [
         name: 'list',
         summary: 'List task worktrees',
         run: listSessions,
+      },
+      {
+        name: 'attach',
+        summary: 'Link an existing task worktree to the current Clara thread',
+        usage: '[name]',
+        options: [
+          {
+            flags: '<name>',
+            description: 'Required when several task worktrees exist',
+          },
+        ],
+        run: attachSession,
       },
       {
         name: 'close',

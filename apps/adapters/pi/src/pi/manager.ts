@@ -1,5 +1,5 @@
 import { statSync } from 'node:fs'
-import { AdapterError } from '@clara/adapter-runtime'
+import { AdapterError, THREAD_ID_ENV } from '@clara/adapter-runtime'
 import type { PiConfig } from '../config.ts'
 import { piProcessEnv } from '../discover.ts'
 import { PiRpcClient, type PiRpcRecord, type PiState, type PiUiRequest } from './client.ts'
@@ -124,7 +124,7 @@ export class PiProcessManager {
     const client = await PiRpcClient.start({
       binary,
       cwd,
-      env: piProcessEnv(this.options.config),
+      env: { ...piProcessEnv(this.options.config), [THREAD_ID_ENV]: target.sessionID },
       ...(target.existing ? { sessionFile: target.path } : { sessionId: target.sessionID }),
       ...(target.name ? { name: target.name } : {}),
       trust: this.options.config.trust ?? 'inherit',

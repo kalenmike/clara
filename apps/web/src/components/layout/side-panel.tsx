@@ -8,6 +8,7 @@ import { ThreadPlanDock } from '@/components/layout/thread-plan-dock'
 import { SubagentDock } from '@/components/layout/subagent-dock'
 import { ToolCallsDock } from '@/components/layout/tool-calls-dock'
 import type { ToolCallTarget } from '@/features/chat/tool-calls'
+import { threadGitDirectory } from '@/features/git/thread-git-directory'
 import { Button } from '@clara/ui/components/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import type { ChatSnapshot } from '@clara/sdk'
@@ -132,7 +133,7 @@ export function SidePanel({
             />
             <PlanUsageDock thread={thread} />
             <ThreadGitSection
-              directory={thread?.location.directory}
+              directory={thread && threadGitDirectory(thread)}
               harnessID={thread?.harnessID}
               openRequest={gitOpenRequest}
             />

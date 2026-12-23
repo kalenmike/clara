@@ -286,7 +286,10 @@ the thread was created and updated.
 only when it has something to list, so a clean branch with no commits, or a
 directory without a repository, shows neither. Both open
 into a fixed-height scrollable area of about ten lines and show the branch,
-base, commits ahead or behind, worktree, and remote. **Changes** compares the
+base, commits ahead or behind, worktree, and remote. It follows the worktree
+a thread is working in and returns to the thread's directory when that worktree
+is removed. Claude Code and Pi threads need the worktree to be linked to the
+thread, which Claude Code's own worktree tool does for you. **Changes** compares the
 base branch with your working tree, and **Commits** lists up to ten commits
 since the base branch. Files are read-only: Clara opens text files up to a size
 limit, shows a note when a file is truncated, and refuses binary files. Nothing
