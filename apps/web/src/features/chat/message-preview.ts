@@ -25,42 +25,63 @@ const TOOL_ARGUMENTS: readonly { key: string; kind: 'command' | 'path' | 'text' 
   { key: 'name', kind: 'text' },
 ]
 
+/** The one-line summary of a collapsed message. */
+export interface MessagePreview {
+  text: string
+  /** Prose renders as Markdown; tool calls, errors, and counts stay literal. */
+  markdown: boolean
+}
+
+/** A code fence or a horizontal rule, which has no text of its own to show. */
+const MARKER_LINE = /^\s*(?:`{3,}[^`]*|~{3,}.*|([-*_])[ \t]*(?:\1[ \t]*){2,})$/
+
 /** The first non-empty line, used for a collapsed message preview. */
 export function firstLine(text: string): string {
   const line = text.split('\n').find((value) => value.trim().length > 0)
   return line?.trim() ?? ''
 }
 
-export function userPreview(message: ClaraThreadMessageUser): string {
-  const text = firstLine(message.text)
-  if (text) return text
+/** The first line of Markdown prose that renders as visible text. */
+function firstProseLine(text: string): string {
+  return firstLine(
+    text
+      .split('\n')
+      .filter((line) => !MARKER_LINE.test(line))
+      .join('\n')
+  )
+}
+
+export function userPreview(message: ClaraThreadMessageUser): MessagePreview {
+  const text = firstProseLine(message.text)
+  if (text) return { text, markdown: true }
   const files = message.files?.length ?? 0
-  if (files > 0) return `${files} attachment${files === 1 ? '' : 's'}`
-  return ''
+  return {
+    text: files > 0 ? `${files} attachment${files === 1 ? '' : 's'}` : '',
+    markdown: false,
+  }
 }
 
 export function assistantPreview(
   message: ClaraThreadMessageAssistant,
   verbosity: Verbosity,
   directory?: string
-): string {
+): MessagePreview {
   let text = ''
   let reasoning = ''
   const toolCalls: string[] = []
   for (const part of message.content) {
     if (part.type === 'text') {
-      if (!text) text = firstLine(part.text)
+      if (!text) text = firstProseLine(part.text)
     } else if (part.type === 'tool') {
       if (verbosity.activity) toolCalls.push(toolCallPreview(part, directory))
     } else if (verbosity.activity && !reasoning) {
-      reasoning = firstLine(part.text)
+      reasoning = firstProseLine(part.text)
     }
   }
-  if (text) return text
-  if (toolCalls.length > 0) return toolCalls.join(', ')
-  if (reasoning) return reasoning
-  if (message.error) return firstLine(message.error.message)
-  return ''
+  if (text) return { text, markdown: true }
+  if (toolCalls.length > 0) return { text: toolCalls.join(', '), markdown: false }
+  if (reasoning) return { text: reasoning, markdown: true }
+  return { text: message.error ? firstLine(message.error.message) : '', markdown: false }
 }
 
 /** One tool call with its path or command argument shortened for the summary. */

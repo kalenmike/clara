@@ -166,6 +166,59 @@ describe('message row layout', () => {
     expect(html.indexOf('first line')).toBeLessThan(html.indexOf('>You<'))
   })
 
+  it.each(['user', 'assistant'] as const)(
+    'renders inline Markdown in a collapsed %s summary',
+    (type) => {
+      const text = '## **Fixed** the `parser`, see [docs](https://example.com)'
+      const html = renderMarkup(
+        <MessageItem
+          message={
+            type === 'user'
+              ? userMessage(text)
+              : { ...assistantMessage(), content: [{ type: 'text', text }] }
+          }
+          streaming={false}
+          verbosity={BASE}
+          collapsed
+          onToggle={() => {}}
+        />
+      )
+
+      expect(html).toContain('<strong>Fixed</strong> the <code')
+      expect(html).toContain('>parser</code>, see docs</p>')
+      expect(html).not.toMatch(/<h2|<a |##|\*\*/)
+    }
+  )
+
+  it('keeps Markdown characters in a collapsed tool call literal', () => {
+    const html = renderMarkup(
+      <MessageItem
+        message={{
+          ...assistantMessage(),
+          content: [
+            {
+              id: 'tool-1',
+              type: 'tool',
+              name: 'glob',
+              state: {
+                status: 'completed',
+                input: { pattern: '**/*.ts, **/*.tsx' },
+                content: [{ type: 'text', text: 'ok' }],
+              },
+              time: { created: 3 },
+            },
+          ],
+        }}
+        streaming={false}
+        verbosity={ACTIVITY_ON}
+        collapsed
+        onToggle={() => {}}
+      />
+    )
+
+    expect(html).toContain('glob(**/*.ts, **/*.tsx)')
+  })
+
   it('keeps the model but not the agent under a collapsed assistant row', () => {
     const html = renderMarkup(
       <MessageItem

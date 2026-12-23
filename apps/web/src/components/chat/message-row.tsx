@@ -49,7 +49,7 @@ export function MessageRow({
   /** A prompt this client sent that the agent has not picked up yet. */
   pending?: boolean
   collapsed: boolean
-  preview: string
+  preview: React.ReactNode
   /** Static rows keep their preview visible without a fold control. */
   collapsible?: boolean
   actions?: MessageItemActions

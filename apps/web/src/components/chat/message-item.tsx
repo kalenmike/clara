@@ -12,7 +12,7 @@ import { Button } from '@clara/ui/components/button'
 import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
 import { HighlightedText } from '@/components/chat/highlighted-text'
 import { useFindHighlight, useFindReveal, useSegmentRanges } from '@/components/chat/find-highlight'
-import { Markdown } from '@/components/chat/markdown'
+import { InlineMarkdown, Markdown } from '@/components/chat/markdown'
 import { MarkdownSelectionProvider } from '@/components/chat/markdown-selection'
 import type { MessageItemActions } from '@/components/chat/message-actions'
 import { MessageRow } from '@/components/chat/message-row'
@@ -20,7 +20,12 @@ import { SystemRow } from '@/components/chat/system-event-row'
 import { ToolCard } from '@/components/chat/tool-card'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
-import { assistantPreview, firstLine, userPreview } from '@/features/chat/message-preview'
+import {
+  assistantPreview,
+  firstLine,
+  userPreview,
+  type MessagePreview,
+} from '@/features/chat/message-preview'
 import { assistantHasContent, assistantHasFailed } from '@/features/chat/message-visibility'
 import { TOOL_TONE_CLASSES } from '@/features/chat/tool-tone'
 import { useUndoWindow } from '@/features/chat/undo-window'
@@ -166,6 +171,10 @@ export function MessageItem({
   }
 }
 
+function renderPreview({ text, markdown }: MessagePreview): React.ReactNode {
+  return text && markdown ? <InlineMarkdown>{text}</InlineMarkdown> : text
+}
+
 function UserMessage({
   message,
   pending,
@@ -210,7 +219,7 @@ function UserMessage({
       timestamp={message.time.created}
       pending={pending}
       collapsed={collapsed}
-      preview={userPreview(message)}
+      preview={renderPreview(userPreview(message))}
       actions={actions}
       onToggle={onToggle}
     >
@@ -309,7 +318,7 @@ function AssistantMessage({
       details={[message.agent, usage]}
       timestamp={message.time.created}
       collapsed={collapsed && !assistantHasFailed(message)}
-      preview={assistantPreview(message, verbosity, directory)}
+      preview={renderPreview(assistantPreview(message, verbosity, directory))}
       actions={actions}
       onToggle={onToggle}
     >
