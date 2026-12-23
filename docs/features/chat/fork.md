@@ -6,7 +6,7 @@ Forking branches a thread without disturbing the original. Clara can fork the
 whole conversation, fork from a specific message, or forward one message into a
 new draft with the composer tab prefilled. A long reply can also be handled one
 section at a time: **Select part** turns rendered markdown into pickable blocks,
-and the floating bar can copy the slice, forward it into a new draft, or append
+and the selection bar can copy the slice, forward it into a new draft, or append
 it to the thread's open composer. The source thread keeps running throughout.
 
 ## User flow
@@ -28,9 +28,9 @@ it to the thread's open composer. The source thread keeps running throughout.
    heading section that a click would take. Click a heading for its whole
    section, click a block for just that block, or Shift-click another block to
    extend the range.
-5. The floating bar shows the section path and length. **Expand** walks up one
-   level, from a block to its subsection, its section, and then the whole part of
-   the reply; **Reduce** steps back through those expansions. **Copy** puts the
+5. The selection bar, centered above the messages, shows the section path and
+   length. **Expand** walks up from a block to its subsection, its section, and
+   the whole part of the reply; **Reduce** steps back. **Copy** puts the
    slice on the clipboard, **Forward selection** creates a new draft in the
    chosen active Project, and the add button appends the slice to this thread's
    composer after any text already there. The close button or Escape leaves the
@@ -137,7 +137,7 @@ it to the thread's open composer. The source thread keeps running throughout.
   and `use-forward-message.ts` open the selector when several Projects exist
 - Selection: `src/features/chat/markdown-blocks.ts` builds heading sections;
   `src/components/chat/markdown-selection.tsx` owns hover, click, Copy, Add,
-  Reduce, Expand, Escape, and the floating bar
+  Reduce, Expand, Escape, and the bar, portaled into a slot in `chat-page.tsx`
 - Adding to the composer calls `openComposer({ text, append: true })`;
   `appendDraftText` in `src/features/chat/composer-tabs.ts` joins the slice
 - Fork titles come from the server; `forwardTitleFromText` in

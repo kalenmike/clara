@@ -71,8 +71,8 @@ The web client, hub panel, and Clara Lab draw icons from Phosphor Icons
 the old 24px default, and marks icons decorative by default. Override `weight`,
 `size`, or `aria-hidden` on an icon only when that icon is a real exception.
 Both `components.json` files declare `"iconLibrary": "phosphor"`, so
-`pnpm dlx shadcn@latest add <component>` emits Phosphor imports. Brand marks and
-avatars stay hand-drawn SVG; the lab's hand-drawn `Icon` set uses the same 1px
+`pnpm dlx shadcn@latest add <component>` emits Phosphor imports. Brand marks
+stay hand-drawn SVG; the lab's hand-drawn `Icon` set uses the same 1px
 stroke.
 
 ## Patterns

@@ -73,7 +73,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    expanded while the agent thinks. A collapsed row shows one summary line above a
    lowercase sender and short time (`you · 2m`). One tool call reads like `grep(path)`,
    with a clipped session-relative path or command; several sum by verb in their expanded colors, like `Thinking, grep, shell ×3`.
-   Collapse state is per open thread and fold-all folds or reopens every message.
+   Prose summaries render inline Markdown with links as plain text; tool calls and errors stay literal. Collapse state is per open thread and fold-all folds or reopens every message.
 5. The composer header's **Verbosity** menu independently switches **Activity**
    and **Debug**, closing after each choice. Prompts, replies, provider errors, approvals, question answers,
    and Clara plan or confirmation rows are always shown. **Activity** adds

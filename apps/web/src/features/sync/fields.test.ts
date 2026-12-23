@@ -188,28 +188,26 @@ describe('theme sync fields', () => {
 })
 
 describe('user profile sync field', () => {
-  it('round-trips the color and avatar with the Theme category', () => {
+  it('round-trips the color with the Theme category', () => {
     storage.clear()
-    saveUserProfile({ color: '#7c3aed', avatar: 'fox' })
+    saveUserProfile({ color: '#7c3aed' })
 
     const field = buildSyncFields().theme.find((item) => item.key === USER_PROFILE_KEY)
     expect(field).toBeDefined()
     expect(JSON.parse(field!.read() as string)).toEqual({
       version: 1,
       color: '#7c3aed',
-      avatar: 'fox',
     })
 
-    expect(field!.apply('{"version":1,"color":"#0891b2","avatar":"owl"}')).toBe(true)
-    expect(readUserProfile()).toEqual({ color: '#0891b2', avatar: 'owl' })
+    expect(field!.apply('{"version":1,"color":"#0891b2"}')).toBe(true)
+    expect(readUserProfile()).toEqual({ color: '#0891b2' })
   })
 
   it('rejects malformed profile values', () => {
     storage.clear()
     const field = buildSyncFields().theme.find((item) => item.key === USER_PROFILE_KEY)
 
-    expect(field!.apply('{"version":1,"color":"red","avatar":"owl"}')).toBe(false)
-    expect(field!.apply('{"version":1,"color":"#000000","avatar":"dragon"}')).toBe(false)
+    expect(field!.apply('{"version":1,"color":"red"}')).toBe(false)
     expect(field!.apply('not-json')).toBe(false)
   })
 })

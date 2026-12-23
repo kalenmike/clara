@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraThreadMessageAssistantTool } from '@clara/api-contract'
-import { assistantPreview, toolCallPreview } from '@/features/chat/message-preview'
+import { assistantPreview, toolCallPreview, userPreview } from '@/features/chat/message-preview'
 import type { Verbosity } from '@/features/chat/verbosity'
 
 const ACTIVITY_ON: Verbosity = { activity: true, debug: false }
@@ -88,11 +88,14 @@ describe('assistantPreview', () => {
       '/home/jet/Projects/clara'
     )
 
-    expect(preview).toEqual([
-      { verb: 'Thinking', count: 1 },
-      { verb: 'grep', count: 2 },
-      { verb: 'shell', count: 1 },
-    ])
+    expect(preview).toEqual({
+      kind: 'verbs',
+      verbs: [
+        { verb: 'Thinking', count: 1 },
+        { verb: 'grep', count: 2 },
+        { verb: 'shell', count: 1 },
+      ],
+    })
   })
 
   it('keeps the argument of a single tool call', () => {
@@ -111,7 +114,7 @@ describe('assistantPreview', () => {
       ACTIVITY_ON
     )
 
-    expect(preview).toBe('shell(git status --short)')
+    expect(preview).toEqual({ kind: 'text', text: 'shell(git status --short)' })
   })
 
   it('keeps tool calls behind Activity', () => {
@@ -128,7 +131,7 @@ describe('assistantPreview', () => {
       '/home/jet/Projects/clara'
     )
 
-    expect(preview).toBe('')
+    expect(preview).toEqual({ kind: 'text', text: '' })
   })
 
   it('prefers text over tool calls in the same reply', () => {
@@ -148,6 +151,21 @@ describe('assistantPreview', () => {
       '/home/jet/Projects/clara'
     )
 
-    expect(preview).toBe('Found the file')
+    expect(preview).toEqual({ kind: 'markdown', text: 'Found the file' })
+  })
+})
+
+describe('userPreview', () => {
+  it.each([
+    ['```ts\nconst a = 1\n```', 'const a = 1'],
+    ['---\n\n**Done**', '**Done**'],
+    ['* * *\nNext', 'Next'],
+    ['**Bold** start\nmore', '**Bold** start'],
+    ['- item', '- item'],
+  ])('skips lines that render no text in %j', (text, expected) => {
+    expect(userPreview({ id: 'user-1', type: 'user', time: { created: 1 }, text })).toEqual({
+      kind: 'markdown',
+      text: expected,
+    })
   })
 })

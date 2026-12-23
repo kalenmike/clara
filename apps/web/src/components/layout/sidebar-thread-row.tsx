@@ -9,7 +9,7 @@ import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { threadModeOf } from '@/features/chat/thread-mode'
 import type { ThreadBatchAction } from '@/features/threads/thread-menu'
 import type { ThreadStatusKind } from '@/features/threads/thread-status'
-import { formatRelativeTime } from '@/lib/format'
+import { formatCompactAge } from '@/lib/format'
 import { isDesktop } from '@/lib/runtime'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -125,7 +125,7 @@ export function SidebarThreadRow({
               <span aria-hidden="true">·</span>
             </>
           )}
-          <span className="shrink-0">{formatRelativeTime(thread.time.updated)}</span>
+          <span className="shrink-0">{formatCompactAge(thread.time.updated)}</span>
           {saved && (
             <>
               <span aria-hidden="true">·</span>

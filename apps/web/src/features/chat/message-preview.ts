@@ -28,24 +28,45 @@ const TOOL_ARGUMENTS: readonly { key: string; kind: 'command' | 'path' | 'text' 
   { key: 'name', kind: 'text' },
 ]
 
+/** One kind of activity in a reply and how many times it happened. */
+export interface VerbCount {
+  verb: string
+  count: number
+}
+
+/**
+ * The one-line summary of a collapsed message. Prose is Markdown; a tool call,
+ * error, or count is literal text; several tool calls are verb counts.
+ */
+export type MessagePreview =
+  | { kind: 'markdown'; text: string }
+  | { kind: 'text'; text: string }
+  | { kind: 'verbs'; verbs: readonly VerbCount[] }
+
+/** A code fence or a horizontal rule, which has no text of its own to show. */
+const MARKER_LINE = /^\s*(?:`{3,}[^`]*|~{3,}.*|([-*_])[ \t]*(?:\1[ \t]*){2,})$/
+
 /** The first non-empty line, used for a collapsed message preview. */
 export function firstLine(text: string): string {
   const line = text.split('\n').find((value) => value.trim().length > 0)
   return line?.trim() ?? ''
 }
 
-export function userPreview(message: ClaraThreadMessageUser): string {
-  const text = firstLine(message.text)
-  if (text) return text
-  const files = message.files?.length ?? 0
-  if (files > 0) return `${files} attachment${files === 1 ? '' : 's'}`
-  return ''
+/** The first line of Markdown prose that renders as visible text. */
+function firstProseLine(text: string): string {
+  return firstLine(
+    text
+      .split('\n')
+      .filter((line) => !MARKER_LINE.test(line))
+      .join('\n')
+  )
 }
 
-/** One kind of activity in a reply and how many times it happened. */
-export interface VerbCount {
-  verb: string
-  count: number
+export function userPreview(message: ClaraThreadMessageUser): MessagePreview {
+  const text = firstProseLine(message.text)
+  if (text) return { kind: 'markdown', text }
+  const files = message.files?.length ?? 0
+  return { kind: 'text', text: files > 0 ? `${files} attachment${files === 1 ? '' : 's'}` : '' }
 }
 
 /**
@@ -57,7 +78,7 @@ export function assistantPreview(
   message: ClaraThreadMessageAssistant,
   verbosity: Verbosity,
   directory?: string
-): string | readonly VerbCount[] {
+): MessagePreview {
   let text = ''
   let reasoning = ''
   const tools: ClaraThreadMessageAssistantTool[] = []
@@ -65,22 +86,22 @@ export function assistantPreview(
   const countVerb = (verb: string) => verbs.set(verb, (verbs.get(verb) ?? 0) + 1)
   for (const part of message.content) {
     if (part.type === 'text') {
-      if (!text) text = firstLine(part.text)
+      if (!text) text = firstProseLine(part.text)
     } else if (part.type === 'tool') {
       if (!verbosity.activity) continue
       tools.push(part)
       countVerb(part.name)
     } else if (verbosity.activity && part.text.trim()) {
-      if (!reasoning) reasoning = firstLine(part.text)
+      if (!reasoning) reasoning = firstProseLine(part.text)
       countVerb(THINKING_VERB)
     }
   }
-  if (text) return text
-  if (tools.length > 1) return Array.from(verbs, ([verb, count]) => ({ verb, count }))
-  if (tools[0]) return toolCallPreview(tools[0], directory)
-  if (reasoning) return reasoning
-  if (message.error) return firstLine(message.error.message)
-  return ''
+  if (text) return { kind: 'markdown', text }
+  if (tools.length > 1)
+    return { kind: 'verbs', verbs: Array.from(verbs, ([verb, count]) => ({ verb, count })) }
+  if (tools[0]) return { kind: 'text', text: toolCallPreview(tools[0], directory) }
+  if (reasoning) return { kind: 'markdown', text: reasoning }
+  return { kind: 'text', text: message.error ? firstLine(message.error.message) : '' }
 }
 
 /** One tool call with its path or command argument shortened for the summary. */
