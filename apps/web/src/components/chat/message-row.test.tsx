@@ -47,6 +47,13 @@ describe('MessageRow rail', () => {
     expect(order).toEqual([...order].sort((a, b) => a - b))
   })
 
+  it.each([true, false])('anchors to the bottom-right corner when collapsed is %s', (collapsed) => {
+    const html = renderRow({ actions, collapsed, onToggle: () => {} })
+
+    expect(html).toContain('absolute right-2 bottom-2')
+    expect(html).not.toContain('sticky')
+  })
+
   it('shows the fold control alone on a row without actions', () => {
     const html = renderRow({ collapsed: false, onToggle: () => {} })
 
