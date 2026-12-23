@@ -64,8 +64,16 @@ type Row = {
   labels: string
 }
 
-async function startRegistry(rows: () => Row[]): Promise<{ url: string; server: Server }> {
+async function startRegistry(
+  rows: () => Row[],
+  reachable: () => boolean = () => true
+): Promise<{ url: string; server: Server }> {
   const server = createServer((request, response) => {
+    if (!reachable()) {
+      response.statusCode = 503
+      response.end('{}')
+      return
+    }
     if (request.method === 'GET' && (request.url ?? '').startsWith('/v1/adapters')) {
       response.setHeader('content-type', 'application/json')
       response.end(JSON.stringify(rows()))
@@ -200,6 +208,143 @@ describe('runner control', () => {
 })
 
 describe('AdapterRunnerConsumer', () => {
+  it('does not register without an engine token', async () => {
+    const root = tempRoot()
+    const env = envFor(join(root, 'clara'), 'http://127.0.0.1:1')
+    const { url, server } = await startRegistry(() => [harnessRow('/work/hosted')])
+    env.CLARA_ENGINE_URL = url
+    delete env.CLARA_ENGINE_TOKEN
+    delete env.CLARA_ORCHESTRATION_TOKEN
+    delete env.CLARA_ENGINE_TOKEN_FILE
+    delete env.CLARA_ORCHESTRATION_TOKEN_FILE
+    const paths = adapterPaths(join(root, 'adapter'))
+    writeRunnerControl(paths, {
+      auto: true,
+      workspaces: [{ path: '/work/explicit' }],
+    })
+    const spawned = { pids: [] }
+    const consumer = consumerFor(join(root, 'adapter'), env, spawned)
+
+    try {
+      await consumer.reconcile()
+      expect(consumer.status().device.consumers).toEqual([])
+      expect(spawned.pids).toEqual([])
+    } finally {
+      await consumer.stop()
+      server.close()
+    }
+  })
+
+  it('gates the consumer on engine reachability across reconciles', async () => {
+    const root = tempRoot()
+    const env = envFor(join(root, 'clara'), 'http://127.0.0.1:1')
+    let online = false
+    const { url, server } = await startRegistry(
+      () => [harnessRow('/work/hosted')],
+      () => online
+    )
+    env.CLARA_ENGINE_URL = url
+    const paths = adapterPaths(join(root, 'adapter'))
+    writeRunnerControl(paths, { auto: true, workspaces: [] })
+    const spawned = { pids: [] }
+    const consumer = consumerFor(join(root, 'adapter'), env, spawned)
+
+    try {
+      await consumer.reconcile()
+      expect(consumer.status().device.consumers).toEqual([])
+      expect(consumer.status().device.childRunning).toBe(false)
+
+      online = true
+      await consumer.reconcile()
+      expect(consumer.status().device.consumers.map((entry) => entry.workspaces)).toEqual([
+        [{ path: resolve('/work/hosted') }],
+      ])
+      expect(consumer.status().device.childRunning).toBe(true)
+
+      online = false
+      await consumer.reconcile()
+      expect(consumer.status().device.consumers).toEqual([])
+      expect(consumer.status().device.childRunning).toBe(false)
+      expect(readManagedRunner(env)).toBeUndefined()
+
+      online = true
+      await consumer.reconcile()
+      expect(consumer.status().device.consumers.map((entry) => entry.id)).toEqual([
+        `adapter:opencode:${process.pid}`,
+      ])
+    } finally {
+      await consumer.stop()
+      server.close()
+    }
+  })
+
+  it('does not register when the engine is reachable but nothing is desired', async () => {
+    const root = tempRoot()
+    const env = envFor(join(root, 'clara'), 'http://127.0.0.1:1')
+    const rows: Row[] = []
+    const { url, server } = await startRegistry(() => rows)
+    env.CLARA_ENGINE_URL = url
+    const paths = adapterPaths(join(root, 'adapter'))
+    writeRunnerControl(paths, { auto: true, workspaces: [] })
+    const spawned = { pids: [] }
+    const consumer = consumerFor(join(root, 'adapter'), env, spawned)
+
+    try {
+      await consumer.reconcile()
+      expect(consumer.status().device.consumers).toEqual([])
+      expect(spawned.pids).toEqual([])
+
+      rows.push(harnessRow('/work/hosted'))
+      await consumer.reconcile()
+      expect(consumer.status().device.consumers).toHaveLength(1)
+
+      rows.length = 0
+      await consumer.reconcile()
+      expect(consumer.status().device.consumers).toEqual([])
+      expect(consumer.status().device.childRunning).toBe(false)
+    } finally {
+      await consumer.stop()
+      server.close()
+    }
+  })
+
+  it('gates explicit workspaces on engine reachability', async () => {
+    const root = tempRoot()
+    const env = envFor(join(root, 'clara'), 'http://127.0.0.1:1')
+    let online = false
+    const { url, server } = await startRegistry(
+      () => [],
+      () => online
+    )
+    env.CLARA_ENGINE_URL = url
+    const paths = adapterPaths(join(root, 'adapter'))
+    writeRunnerControl(paths, {
+      auto: false,
+      workspaces: [{ path: '/work/explicit' }],
+    })
+    const spawned = { pids: [] }
+    const consumer = consumerFor(join(root, 'adapter'), env, spawned)
+
+    try {
+      await consumer.reconcile()
+      expect(consumer.status().device.consumers).toEqual([])
+      expect(spawned.pids).toEqual([])
+
+      online = true
+      await consumer.reconcile()
+      expect(consumer.status().device.consumers[0]?.workspaces).toEqual([
+        { path: resolve('/work/explicit') },
+      ])
+
+      online = false
+      await consumer.reconcile()
+      expect(consumer.status().device.consumers).toEqual([])
+    } finally {
+      await consumer.stop()
+      server.close()
+    }
+  })
+
   it('registers live harness workspaces for this machine plus explicit, minus disabled', async () => {
     const root = tempRoot()
     const env = envFor(join(root, 'clara'), 'http://127.0.0.1:1')
