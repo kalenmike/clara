@@ -51,9 +51,9 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    **Snoozed** holds `metadata.snoozed` threads, and **Archived** holds threads with
    a server `archived` timestamp; archived wins. Title text, including legacy
    `[DONE]`, never moves a thread; archiving also archives non-fork descendants.
-3. Search matches titles and opens every collapsible section without overwriting
-   saved collapse state, while Inbox stays expanded. Counts stay visible, except
-   an empty Inbox hides its count.
+3. Search filters loaded active and archived threads by title on each keystroke, then asks the server after a 200 ms pause, cancelling older requests, and adds what it finds. The list never returns to placeholders; the search icon spins until the server answers.
+   It opens every collapsible section without overwriting saved collapse state, while Inbox stays expanded.
+   Counts stay visible, except an empty Inbox hides its count.
 4. Monitor Inbox targets the newest Inbox thread by update time, independent of
    the sidebar search. It jumps when turned on, after Done, Send, Build, or a
    draft save, and when a thread enters the Inbox while the start view is open.
@@ -100,7 +100,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 - **Filter edge** — the last Project cannot be unchecked; **Show all** clears it;
   removed IDs are pruned, and no matches offers **Show all projects**; a Project group with no threads is hidden, Inbox returns to **Nothing to review**, and a collapsed group keeps its state per Space and section.
 - **Open Space outside the selection** — added automatically; full drops the first.
-- **No threads or search misses** — the list says so and keeps the query.
+- **No threads or search misses** — the list says so and keeps the query. A search with no loaded match reads **Searching…** until the server answers; if it fails, loaded matches stay beside the refresh notice.
 - **Monitoring or refresh trouble** — the switch, view, and last list stay put.
 - **Thread without a mailbox summary** — it stays in Inbox until opened or a live
   event writes its summary, with no message fetch on load. Non-fork children never
@@ -124,7 +124,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 
 - Routes: see the [routing table](../../architecture/overview.md#routing).
 - List: `client.thread.list({ space, project, search, archived, limit })`; active
-  reads 50 and archived pages read 20 with a cursor and **Load more**.
+  reads 50 and archived pages read 20 with a cursor and **Load more**. Search merges both sources in `src/features/threads/thread-search.ts`.
 - Mailbox signals arrive inline as optional `signals`, persisted and updated from
   turn/form events, prompts, and the newest opened message page. Grouping makes no
   message request; missing signals keep the Inbox fallback. `GET /v1/threads/signals`
