@@ -22,6 +22,8 @@ describe('Claude install options', () => {
         '3.5',
         '--concurrency',
         '4',
+        '--idle-timeout',
+        '30',
         '--additional-directory',
         '/work',
         '--additional-directory',
@@ -43,12 +45,21 @@ describe('Claude install options', () => {
       maxTurns: 12,
       maxBudgetUsd: 3.5,
       concurrency: 4,
+      idleTimeoutMinutes: 30,
       additionalDirectories: ['/work', '/data'],
     })
   })
 
   it('rejects an unknown permission mode', () => {
     expect(() => parseInstallOptions(['--permission-mode', 'yolo'])).toThrow(/permission-mode/)
+  })
+
+  it('rejects an invalid idle timeout', () => {
+    for (const value of ['0', '-5', 'abc', 'Infinity']) {
+      expect(() => parseInstallOptions(['--idle-timeout', value])).toThrow(
+        '--idle-timeout must be a positive number'
+      )
+    }
   })
 
   it('reads an endpoint and provider override', () => {
@@ -81,6 +92,7 @@ describe('Claude install options', () => {
       permissionMode: 'plan',
       permissionPrompts: 'none',
       maxTurns: 12,
+      idleTimeoutMinutes: 20,
       additionalDirectories: ['/work'],
       allowDangerouslySkipPermissions: true,
     }

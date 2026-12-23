@@ -42,6 +42,8 @@ export type ClaudeConfig = {
   maxBudgetUsd?: number
   /** Concurrent active threads. Defaults to 2. */
   concurrency?: number
+  /** Keep an idle Claude Code process alive for this many minutes. Defaults to 15. */
+  idleTimeoutMinutes?: number
   additionalDirectories?: string[]
   allowDangerouslySkipPermissions?: boolean
 }
