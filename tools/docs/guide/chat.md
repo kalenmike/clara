@@ -18,7 +18,8 @@ own messages have a left border in your profile color.
 
 Select the muted line, or the arrow that appears when you hover a message, to
 fold or open it. A collapsed message shows a one-line summary
-above just the sender and a short time, such as `you · 2m`.
+above just the sender and a short time, such as `you · 2m`. The summary keeps
+bold, italic, and code styling, and shows links as plain text.
 A reply that used one tool shows the call with its path or command, with paths
 trimmed from the start when long and commands from the end. A reply that used
 several lists just what it did, such as `Thinking, shell, edit`, in the same
@@ -236,8 +237,8 @@ shows its fork and forward actions and the fold arrow in a bar at its
 bottom-right corner while you hover it. The bar is in the same place whether the
 message is collapsed or expanded. On a phone, the same actions live in the
 message's overflow menu. **Select part** on a long reply lets you pick one
-paragraph, list, code block, table, quote, or heading section. The floating bar
-then copies the slice, forwards it into a new thread, or adds it to the current
+paragraph, list, code block, table, quote, or heading section. The bar above
+the thread then copies the slice, forwards it into a new thread, or adds it to the current
 composer after any text already there. When more than one Project in the Space
 is active, forwarding asks which Project to start the new thread in; with one
 active Project it uses it automatically. Fork and forward stay available while the

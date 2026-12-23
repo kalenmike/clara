@@ -229,3 +229,23 @@ export function Markdown({
     </div>
   )
 }
+
+const INLINE_ELEMENTS = ['strong', 'em', 'del', 'code']
+
+/**
+ * One line of Markdown as inline text, for a collapsed message summary. Emphasis
+ * and code keep their style; block markers drop away and links become plain text,
+ * since the summary sits over the control that opens the message.
+ */
+export function InlineMarkdown({ children }: { children: string }) {
+  return (
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
+      allowedElements={INLINE_ELEMENTS}
+      unwrapDisallowed
+      components={components}
+    >
+      {children}
+    </ReactMarkdown>
+  )
+}
