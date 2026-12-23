@@ -994,6 +994,7 @@ export class ClaudeRuntime {
           threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           id: event.toolID,
+          name: event.name,
           input: event.input as Record<string, ClaraJsonValue>,
           executed: !active.deniedTools.has(event.toolID),
           ...(active.deniedTools.has(event.toolID)
@@ -1134,6 +1135,7 @@ export class ClaudeRuntime {
           threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           id: block.id,
+          name: block.name,
           input: block.input as Record<string, ClaraJsonValue>,
           executed: !active.deniedTools.has(block.id),
         })

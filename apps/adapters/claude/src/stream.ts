@@ -161,6 +161,7 @@ export class ClaudeStreamTranslator {
           type: 'tool-called',
           assistantMessageID,
           toolID: block.id,
+          name: block.name,
           input: recordOf(block.input),
         })
       }

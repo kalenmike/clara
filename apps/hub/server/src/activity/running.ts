@@ -287,7 +287,7 @@ export class RunningActivityService {
         const data = event.data
         const key = toolKey(harnessID, data.threadID, data.assistantMessageID, data.id)
         const existing = this.tools.get(key)
-        const described = describeTool(existing?.name ?? '', data.input)
+        const described = describeTool(existing?.name || data.name || '', data.input)
         const receivedAt = Date.now()
         this.tools.set(key, {
           key,
@@ -296,7 +296,7 @@ export class RunningActivityService {
           assistantMessageID: data.assistantMessageID,
           id: data.id,
           ...described,
-          name: existing?.name || described.name || '',
+          name: existing?.name || data.name || described.name || '',
           inputKnown: true,
           startedAt: existing?.startedAt ?? event.created,
           updatedAt: receivedAt,

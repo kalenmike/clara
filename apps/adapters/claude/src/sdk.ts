@@ -167,6 +167,7 @@ export type ClaudeTurnEvent =
       type: 'tool-called'
       assistantMessageID: string
       toolID: string
+      name: string
       input: Record<string, unknown>
     }
   | {

@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ClaraEvent } from '@clara/api-contract'
+import type {
+  ClaraEvent,
+  ClaraThreadMessage,
+  ClaraThreadMessageAssistant,
+} from '@clara/api-contract'
 import { chatStore } from '../src/chat/store.ts'
 
 const THREAD = 'ses_status'
@@ -193,5 +197,61 @@ describe('chatStore delivered prompts', () => {
     chatStore.deliverUser(THREAD, item)
 
     expect(chatStore.getSnapshot(THREAD).sent).toHaveLength(1)
+  })
+})
+
+describe('chatStore live tool calls', () => {
+  const step = (type: string, data: Record<string, unknown> = {}) =>
+    chatStore.dispatch(event(type, { threadID: THREAD, assistantMessageID: 'msg_1', ...data }))
+  const saved = (content: ClaraThreadMessageAssistant['content']): ClaraThreadMessage[] => [
+    {
+      id: 'msg_1',
+      type: 'assistant',
+      agent: 'build',
+      model: { id: 'model', providerID: 'provider' },
+      time: { created: 1, completed: 2 },
+      content,
+    },
+  ]
+  const toolNames = () =>
+    chatStore
+      .getSnapshot(THREAD)
+      .messages.flatMap((message) => (message.type === 'assistant' ? message.content : []))
+      .flatMap((part) => (part.type === 'tool' ? [part.name] : []))
+
+  function startWrite() {
+    step('thread.step.started', { agent: 'build', model: {}, started: 1 })
+    step('thread.tool.input.started', { id: 'tool_1', name: 'Write' })
+  }
+
+  it('keeps a streaming call when a refetch returns an older transcript', () => {
+    chatStore.hydrate(THREAD, [], null)
+    startWrite()
+    chatStore.hydrate(THREAD, saved([{ type: 'text', text: 'Writing it' }]), null)
+    step('thread.tool.called', { id: 'tool_1', input: { file_path: 'a.ts' }, executed: true })
+
+    expect(toolNames()).toEqual(['Write'])
+  })
+
+  it('keeps an unsaved live message when the first page arrives', () => {
+    startWrite()
+    chatStore.hydrate(THREAD, [], null)
+
+    expect(toolNames()).toEqual(['Write'])
+  })
+
+  it('trusts the transcript once the run is idle', () => {
+    chatStore.hydrate(THREAD, [], null)
+    startWrite()
+    step('thread.idle')
+    chatStore.hydrate(THREAD, saved([{ type: 'text', text: 'Stopped' }]), null)
+
+    expect(toolNames()).toEqual([])
+  })
+
+  it('names a call whose start it never saw', () => {
+    step('thread.tool.called', { id: 'tool_1', name: 'Write', input: {}, executed: true })
+
+    expect(toolNames()).toEqual(['Write'])
   })
 })
