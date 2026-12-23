@@ -196,6 +196,26 @@ describe('HarnessDevicesList', () => {
     expect(html.match(/data-slot="card"/g)).toHaveLength(1)
   })
 
+  it('lists a hub that runs alone with its runner and the pairing hint', () => {
+    const html = renderToStaticMarkup(
+      <PeekProvider secrets={[]}>
+        <HarnessDevicesList
+          harnesses={[]}
+          clients={[]}
+          enabled
+          sshLinks={sshLinks}
+          hub={{ hostname: 'goose' }}
+          now={NOW}
+          onChanged={() => undefined}
+        />
+      </PeekProvider>
+    )
+    expect(html).toContain('Runner on goose')
+    expect(html).toContain('>Hub<')
+    expect(html).toContain('No harness adapter is paired yet.')
+    expect(html).toContain('data-status="online"')
+  })
+
   it('draws each adapter as a mini card with version, transport, and state', () => {
     const html = renderCard([
       harness({

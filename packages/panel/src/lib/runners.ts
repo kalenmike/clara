@@ -1,28 +1,14 @@
-import type {
-  ClaraRunnerAction,
-  ClaraRunnerLogsResponse,
-  ClaraRunnerReport,
-} from '@clara/api-contract'
-import { getPanelHubClient } from './hub-api.ts'
+import type { ClaraRunnerEngine } from '@clara/api-contract'
 
-type RunnerTone = 'success' | 'warning' | 'neutral'
+type RunnerTone = 'success' | 'warning'
 
-export function runnerEngineState(report: ClaraRunnerReport): {
+export function runnerEngineState(engine: ClaraRunnerEngine): {
   label: string
   tone: RunnerTone
 } {
-  return report.engine.reachable
+  return engine.reachable
     ? { label: 'Reachable', tone: 'success' }
     : { label: 'Unreachable', tone: 'warning' }
-}
-
-export function runnerHubState(report: ClaraRunnerReport): {
-  label: string
-  tone: RunnerTone
-} {
-  return report.hub.enabled
-    ? { label: 'Enabled', tone: 'success' }
-    : { label: 'Disabled', tone: 'neutral' }
 }
 
 export function runnerWorkspacePaths(
@@ -49,33 +35,4 @@ export function epochTime(ms: number | undefined): string | undefined {
   const date = new Date(ms)
   if (Number.isNaN(date.getTime())) return undefined
   return date.toISOString()
-}
-
-export async function fetchRunnerStatus(
-  options: { workspace?: string; signal?: AbortSignal } = {}
-): Promise<ClaraRunnerReport> {
-  return getPanelHubClient().runners.status(
-    options.workspace ? { workspace: options.workspace } : undefined,
-    options.signal ? { signal: options.signal } : undefined
-  )
-}
-
-export async function runRunnerAction(
-  action: ClaraRunnerAction,
-  workspace?: string
-): Promise<ClaraRunnerReport> {
-  return getPanelHubClient().runners.action({
-    action,
-    ...(workspace ? { workspace } : {}),
-  })
-}
-
-export async function fetchRunnerLogs(
-  tail = 200,
-  options: { signal?: AbortSignal } = {}
-): Promise<ClaraRunnerLogsResponse> {
-  return getPanelHubClient().runners.logs(
-    { tail },
-    options.signal ? { signal: options.signal } : undefined
-  )
 }

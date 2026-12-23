@@ -62,8 +62,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     icon: PlugsConnectedIcon,
     kicker: 'Devices',
     title: 'Devices',
-    description:
-      'Live adapter sessions, paired harnesses, devices, and the hub runner on this machine.',
+    description: 'The hub machine and paired devices, with their live adapters and script runners.',
     primary: true,
     group: 'main',
   },

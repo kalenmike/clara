@@ -43,6 +43,7 @@ function render(
         device={target}
         loading={false}
         now={NOW}
+        onDetails={() => undefined}
         onReload={() => undefined}
         onAction={() => undefined}
         {...(status ? { status } : {})}
@@ -89,5 +90,18 @@ describe('DeviceRunnerCardView', () => {
   it('shows progress while an action runs', () => {
     const html = render(device(), { state: 'running', enabled: true, workspaces: [] }, 'stop')
     expect(html).toContain('Stopping…')
+  })
+
+  it('opens details on every runner but blocks Start and Stop on the hub machine', () => {
+    const hub = { ...device(), hub: { hostname: 'build-box' } }
+    const running = render(hub, { state: 'running', enabled: true, pid: 42, workspaces: [] })
+    expect(running).toContain('Runner details for build-box')
+    expect(running).toMatch(/<button[^>]*disabled[^>]*>Stop<\/button>/)
+    expect(running).toContain('clara runners stop')
+    expect(running).not.toContain('Stop the runner on build-box')
+
+    const other = render(device(), { state: 'running', enabled: true, workspaces: [] })
+    expect(other).toContain('Runner details for build-box')
+    expect(other).toContain('Stop the runner on build-box')
   })
 })

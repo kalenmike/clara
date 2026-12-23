@@ -1,41 +1,116 @@
-import { ArrowClockwiseIcon, CircleNotchIcon, HardDrivesIcon } from '@phosphor-icons/react'
+import { useEffect, useState } from 'react'
+import {
+  ArrowClockwiseIcon,
+  CircleNotchIcon,
+  DotsThreeIcon,
+  HardDrivesIcon,
+} from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import type { ClaraHarnessRunnerAction, ClaraHarnessRunnerStatus } from '@clara/api-contract'
 import { deviceRunnerTargets, deviceRunnerView } from '../lib/device-runner.ts'
 import { formatRelative, formatTimestamp } from '../lib/format.ts'
 import type { HarnessDevice } from '../lib/harness-devices.ts'
 import { usePeek } from '../lib/peek-context.tsx'
+import {
+  runnerDetailsStatus,
+  type RunnerCaches,
+  type RunnerDetails,
+} from '../lib/runner-details.ts'
 import { epochTime } from '../lib/runners.ts'
 import { useDeviceRunner } from '../lib/use-device-runner.ts'
+import { useRunnerDetails } from '../lib/use-runner-details.ts'
 import { Badge } from './primitives.tsx'
+import { RunnerDialog } from './runner-dialog.tsx'
 
 /**
  * The script runner on one device, sized like an adapter mini card so it sits
- * last in the device's row. The hub's own runner keeps its separate card.
+ * last in the device's row. Everything beyond a glance lives in the details
+ * modal behind the ellipsis, which fetches only when it opens.
  */
 export function DeviceRunnerCard({
   device,
+  caches,
   active,
   now,
 }: {
   device: HarnessDevice
+  caches: RunnerCaches
   active: boolean
   now: number
 }) {
   const targetIds = deviceRunnerTargets(device).map((harness) => harness.id)
   const runner = useDeviceRunner({ targetIds, active })
+  const report = useRunnerDetails(device, caches)
+  const [open, setOpen] = useState(false)
+  // A hub with no online adapter has no small status route, so its card reads
+  // the cached report instead of a poll.
+  const fromReport = device.hub !== undefined && targetIds.length === 0
+  const { loadDetails } = report
+
+  useEffect(() => {
+    if (active && fromReport) loadDetails()
+  }, [active, fromReport, loadDetails])
+
+  const { value, error: reportError } = report.details
+  const status = fromReport ? reportStatus(value, reportError) : runner.status
+
+  const refresh = () => {
+    if (fromReport) loadDetails({ force: true })
+    else runner.reload()
+  }
+
   return (
-    <DeviceRunnerCardView
-      device={device}
-      status={runner.status}
-      loading={runner.loading}
-      error={runner.error}
-      pending={runner.pending}
-      now={now}
-      onReload={runner.reload}
-      onAction={(action) => void runner.action(action)}
-    />
+    <>
+      <DeviceRunnerCardView
+        device={device}
+        status={status}
+        loading={fromReport ? report.details.loading : runner.loading}
+        error={fromReport && reportError !== undefined ? errorMessage(reportError) : runner.error}
+        pending={runner.pending}
+        now={now}
+        onReload={refresh}
+        onDetails={() => {
+          setOpen(true)
+          loadDetails()
+        }}
+        onAction={(action) => {
+          void runner.action(action).then((done) => {
+            if (done) report.invalidate()
+          })
+        }}
+      />
+      <RunnerDialog
+        open={open}
+        device={device}
+        status={status}
+        report={report}
+        now={now}
+        onClose={() => setOpen(false)}
+        onRefresh={() => {
+          loadDetails({ force: true })
+          if (!fromReport) runner.reload()
+        }}
+        onStopWorkspace={(path) => {
+          void report.stopWorkspace(path).then((done) => {
+            if (done && !fromReport) runner.reload()
+          })
+        }}
+      />
+    </>
   )
+}
+
+function reportStatus(
+  details: RunnerDetails | undefined,
+  error: unknown
+): ClaraHarnessRunnerStatus | undefined {
+  if (details) return runnerDetailsStatus(details)
+  if (error === undefined) return undefined
+  return { state: 'unavailable', enabled: false, workspaces: [] }
+}
+
+function errorMessage(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
 }
 
 export function DeviceRunnerCardView({
@@ -46,6 +121,7 @@ export function DeviceRunnerCardView({
   pending,
   now,
   onReload,
+  onDetails,
   onAction,
 }: {
   device: HarnessDevice
@@ -55,11 +131,12 @@ export function DeviceRunnerCardView({
   pending?: ClaraHarnessRunnerAction
   now: number
   onReload: () => void
+  onDetails: () => void
   onAction: (action: ClaraHarnessRunnerAction) => void
 }) {
   const { redact } = usePeek()
   const view = deviceRunnerView(device, status)
-  const online = deviceRunnerTargets(device).length > 0
+  const online = device.hub !== undefined || deviceRunnerTargets(device).length > 0
   const workspaces = status?.workspaces ?? []
   const started = epochTime(status?.startedAt)
   const owner = status?.owner
@@ -85,6 +162,17 @@ export function DeviceRunnerCardView({
             </span>
           </div>
         </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          className="-mr-1 -mt-0.5 shrink-0 text-muted-foreground"
+          aria-label={`Runner details for ${device.hostname}`}
+          title="Runner details"
+          onClick={onDetails}
+        >
+          <DotsThreeIcon className="size-4" weight="bold" aria-hidden="true" />
+        </Button>
       </div>
 
       <div
@@ -132,7 +220,8 @@ export function DeviceRunnerCardView({
         hostname={device.hostname}
         kind={kind}
         action={view.action}
-        hint={view.hint}
+        hint={view.blocked ?? view.hint}
+        running={status?.state === 'running'}
         pending={pending}
         onAction={onAction}
       />
@@ -145,6 +234,7 @@ function RunnerButton({
   kind,
   action,
   hint,
+  running,
   pending,
   onAction,
 }: {
@@ -152,6 +242,7 @@ function RunnerButton({
   kind: string
   action?: ClaraHarnessRunnerAction
   hint?: string
+  running: boolean
   pending?: ClaraHarnessRunnerAction
   onAction: (action: ClaraHarnessRunnerAction) => void
 }) {
@@ -171,7 +262,7 @@ function RunnerButton({
         title={hint ?? `Run "clara-adapter-${kind} runner start|stop" on the machine that runs it.`}
       >
         <Button type="button" variant="outline" size="xs" className="w-full" disabled>
-          Start
+          {running ? 'Stop' : 'Start'}
         </Button>
       </span>
     )

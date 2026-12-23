@@ -3,8 +3,9 @@ import type { PanelClientInfo, PanelHarness, PanelSshLink } from '@clara/shared-
 import { Card } from '@clara/ui/components/card'
 import { HostResourceDevice } from '@clara/ui/patterns/host-resources'
 import { harnessAdapterRows, type HarnessAdapterRow } from '../lib/harness-adapters.ts'
-import { groupHarnessDevices, type HarnessDevice } from '../lib/harness-devices.ts'
+import { groupHarnessDevices, type HarnessDevice, type HubHost } from '../lib/harness-devices.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
+import { createRunnerCaches } from '../lib/runner-details.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { useHarnessAdapters } from '../lib/use-harness-adapters.ts'
 import type { SshLinksState } from '../lib/use-ssh-links.ts'
@@ -14,13 +15,13 @@ import { DeviceRunnerCard } from './device-runner-card.tsx'
 import { HarnessAdapterDialog } from './harness-adapter-dialog.tsx'
 import { HarnessAdapterConfirms, HarnessAdapterNotices } from './harness-adapter-notices.tsx'
 import { HostForward } from './host-forward.tsx'
-import { EmptyState, Notice } from './primitives.tsx'
+import { Badge, EmptyState, Notice } from './primitives.tsx'
 
 /**
  * Every machine or container running a paired adapter, each in its own
  * full-width card: any reverse forward the hub keeps to it, its resources, and
  * a mini card for each adapter on it, ending with the device's runner card.
- * Forgotten adapters have no live device, so they collect at the bottom where
+ * The hub's own machine is always listed, with or without adapters. Forgotten adapters have no live device, so they collect at the bottom where
  * they can still be deleted.
  */
 export function HarnessDevicesList({
@@ -28,6 +29,7 @@ export function HarnessDevicesList({
   clients,
   enabled,
   sshLinks,
+  hub,
   active = false,
   now,
   onChanged,
@@ -36,6 +38,8 @@ export function HarnessDevicesList({
   clients: PanelClientInfo[]
   enabled: boolean
   sshLinks: SshLinksState
+  /** The machine that runs the hub. */
+  hub?: HubHost
   /** Poll each device runner only while the Devices tab is showing. */
   active?: boolean
   now: number
@@ -43,11 +47,13 @@ export function HarnessDevicesList({
 }) {
   const { masked, redact } = usePeek()
   const adapters = useHarnessAdapters({ harnesses, enabled, onChanged })
+  // Held here so a closed runner modal keeps what it already fetched.
+  const [runnerCaches] = useState(createRunnerCaches)
   const [dialogId, setDialogId] = useState<string>()
   const [forgetId, setForgetId] = useState<string>()
   const [deleteId, setDeleteId] = useState<string>()
 
-  const devices = groupHarnessDevices(harnesses, sshLinks.links ?? [])
+  const devices = groupHarnessDevices(harnesses, sshLinks.links ?? [], hub)
   const rows = harnessAdapterRows(harnesses, clients)
   const rowById = new Map(rows.map((row) => [row.harness.id, row]))
   const forgotten = rows.filter((row) => row.forgotten)
@@ -58,7 +64,10 @@ export function HarnessDevicesList({
   const deleteHarness = harnesses.find((item) => item.id === deleteId)
 
   const renderCards = (cardRows: HarnessAdapterRow[], trailing?: ReactNode) => (
-    <ul className="mt-3 flex flex-wrap gap-2" aria-label="Adapters">
+    <ul
+      className="mt-3 flex flex-wrap gap-2"
+      aria-label={cardRows.length > 0 ? 'Adapters' : 'Runner'}
+    >
       {cardRows.map((row) => (
         <AdapterMiniCard
           key={row.harness.id}
@@ -86,14 +95,15 @@ export function HarnessDevicesList({
       {sshLinks.error ? <Notice tone="danger">{redact(sshLinks.error)}</Notice> : null}
       <HarnessAdapterNotices adapters={adapters} />
 
-      {devices.length === 0 && forgotten.length === 0 ? (
+      {!harnesses.some((item) => !item.forgottenAt) && forgotten.length === 0 ? (
         <DeviceCard>
           <EmptyState>
             No harness adapter is paired yet. Use Pair Harness, then install the adapter on the
             machine that runs it. Each device appears here with its adapters.
           </EmptyState>
         </DeviceCard>
-      ) : (
+      ) : null}
+      {devices.length > 0 || forgotten.length > 0 ? (
         <ul className="grid grid-cols-1 gap-3" aria-label="Devices">
           {devices.map((device) => (
             <DeviceRow
@@ -108,7 +118,7 @@ export function HarnessDevicesList({
                   const row = rowById.get(item.id)
                   return row ? [row] : []
                 }),
-                <DeviceRunnerCard device={device} active={active} now={now} />
+                <DeviceRunnerCard device={device} caches={runnerCaches} active={active} now={now} />
               )}
             </DeviceRow>
           ))}
@@ -121,7 +131,7 @@ export function HarnessDevicesList({
             </li>
           ) : null}
         </ul>
-      )}
+      ) : null}
 
       <HarnessAdapterDialog
         open={dialogRow != null}
@@ -177,6 +187,7 @@ function DeviceRow({
           now={now}
           masked={masked}
           mask={PEEK_MASK}
+          badge={device.hub ? <Badge tone="info">Hub</Badge> : null}
           header={device.forwards.map((link) => (
             <HostForward
               key={link.id}
