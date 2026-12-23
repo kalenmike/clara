@@ -105,6 +105,8 @@ type PendingPermission = {
   threadID: string
   directory: string
   requestID: string
+  /** Identifies the confirmation so an always reply can skip its repeats. */
+  approvalKey: string
   timer: NodeJS.Timeout
 }
 
@@ -129,6 +131,8 @@ export class PiRuntime {
   private readonly turns = new Map<string, ActiveTurn>()
   private readonly pendingPermissions = new Map<string, PendingPermission>()
   private readonly pendingForms = new Map<string, PendingForm>()
+  /** Extension confirmations the user answered with always, per thread. */
+  private readonly alwaysApproved = new Map<string, Set<string>>()
   private closed = false
 
   constructor(config: PiConfig, binary: string, threads: ThreadService, bus: EventBus) {
@@ -368,6 +372,11 @@ export class PiRuntime {
       })
       if (message) this.logger.error('extension confirmation rejected', message)
       return
+    }
+    if (decision === 'always') {
+      const approved = this.alwaysApproved.get(threadID) ?? new Set<string>()
+      approved.add(pending.approvalKey)
+      this.alwaysApproved.set(threadID, approved)
     }
     this.handleFor(threadID)?.client.respond({ id: pending.requestID, confirmed: true })
   }
@@ -1023,6 +1032,13 @@ export class PiRuntime {
     if (method === 'confirm') {
       const title = typeof request.title === 'string' ? request.title : 'Confirm'
       const message = typeof request.message === 'string' ? request.message : ''
+      // Pi has no native "don't ask again", so the adapter remembers an always
+      // reply for the same confirmation within the thread.
+      const approvalKey = `${title}\n${message}`
+      if (this.alwaysApproved.get(handle.sessionID)?.has(approvalKey)) {
+        handle.client.respond({ id: request.id, confirmed: true })
+        return
+      }
       const requestID = `pi-ui-${request.id}`
       const permission: ClaraPermissionRequest = {
         id: requestID,
@@ -1047,6 +1063,7 @@ export class PiRuntime {
         threadID: handle.sessionID,
         directory: handle.cwd,
         requestID: request.id,
+        approvalKey,
         timer,
       })
       this.emit('permission.asked', permission)
