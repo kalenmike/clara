@@ -141,6 +141,14 @@ errors the caller's stream when an adapter disconnects.
   digest, and restart. It returns `202` before the supervisor stops the old
   process. The adapter refuses containers, local checkout builds, and installs
   with no recorded registry source.
+- `/runner` is adapter maintenance for the device runner. `GET` returns
+  `{ running, enabled, auto, pid?, startedAt?, workspaces, consumers, owner?, log }`
+  for the machine's one runner child as this adapter sees it. `POST /runner/start`
+  turns automatic discovery back on and publishes the adapter's consumer;
+  `POST /runner/stop` clears the adapter's control (`auto: false`, no explicit
+  workspaces), releases its consumer, and stops the child only when no other
+  consumer on the machine still wants it. An adapter without the route answers
+  `404`, which the hub reports as `unsupported`.
 - `/projects` is the harness project list and update; `POST /projects/:id/archive`,
   `.../unarchive`, and `DELETE /projects/:id` are capability-gated. These are
   harness project records, identified by `harnessProjectID`, not Clara Projects.

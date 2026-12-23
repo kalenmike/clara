@@ -55,6 +55,7 @@ thread's owner, the Location that holds the directory, an explicit
 | Install       | `GET /v1/install?refresh=`, `GET /v1/install/targets`, `POST /v1/install/jobs`               |
 |               | `GET /v1/install/jobs/:id`, `DELETE /v1/install/jobs/:id` (returns `{ ok: true }`)           |
 | Harness       | `POST /v1/harnesses/:id/test`, `/update`, `/offline-alerts` (`{ enabled }`), `/forget`       |
+|               | `GET /v1/harnesses/:id/runner`, `POST /v1/harnesses/:id/runner/:action` (start/stop)         |
 |               | `DELETE /v1/harnesses/:id` (permanent delete of a forgotten record)                          |
 | SSH links     | `GET,POST /v1/ssh-links`, `GET,PATCH,DELETE /v1/ssh-links/:id`                               |
 |               | `POST /v1/ssh-links/:id/open/close/refresh`                                                  |
@@ -249,7 +250,16 @@ adapter credential, ends its live connection, and keeps its identity and Clara
 metadata; `DELETE /v1/harnesses/:id` permanently deletes a forgotten record.
 Mutation routes return `{ harnesses, harness }`. Unknown ids return
 `404 harness_not_found`; a missing control service returns
-`503 controls_unavailable`, and an invalid body returns `400 invalid_body`. The
+`503 controls_unavailable`, and an invalid body returns `400 invalid_body`.
+`GET /v1/harnesses/:id/runner` reads the device runner through that adapter's
+`/harness/v1/runner` route and returns `{ state, enabled, auto?, pid?,
+startedAt?, workspaces, consumers?, owner?, message? }`, where `state` is
+`running`, `idle` (enabled with no child yet), `stopped`, `unsupported` (the
+adapter has no runner route), or `unavailable` (offline, timed out, or failed).
+It never fails for an offline or old adapter. `POST
+/v1/harnesses/:id/runner/start|stop` forwards the action and returns the same
+shape; an offline adapter returns `409 harness_offline`, an old adapter
+`409 runner_unsupported`, and an unknown action `400 bad_request`. The
 panel **Devices** view calls these routes; the retired
 `/panel/api/v1/harnesses*` handlers return `404`.
 

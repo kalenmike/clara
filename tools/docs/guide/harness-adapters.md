@@ -431,7 +431,14 @@ the host and its connection type — **local**, **SSH**, or **Docker** — shows
 memory, and disk bars, and lists the adapter logos on that host. When an adapter
 on that host was paired over Forward, the card also holds the shared reverse
 forward with its state, target, remote port, **Start forward** and **Stop
-forward** controls, logs, and per-adapter controls. A forgotten adapter keeps
+forward** controls, logs, and per-adapter controls. The last card on each device
+is its **Runner**: whether the device's script runner is **Running**, **Idle**
+(on, waiting for a workspace), **Shared** (another service such as the hub keeps it
+up), or **Stopped**, with its workspaces, start time, and a **Start** or
+**Stop** button. Stop releases the runner for every adapter on that device.
+When no adapter on the device is online, or an adapter is too old to control
+its runner from the panel, the button is disabled and its tooltip says what to
+run or update instead. A forgotten adapter keeps
 its row in **Harness Adapters** but adds no **Devices** card. Every card stays
 expanded. The view also has a **Hub runner** card for the shared device runner:
 engine and hub state, managers, consumers, engine registrations, desired and
