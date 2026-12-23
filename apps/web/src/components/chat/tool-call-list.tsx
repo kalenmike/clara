@@ -45,11 +45,11 @@ export function ToolCallList({
 
   return (
     <div className="relative border-b">
-      {/* The header's drop shadow, shown while calls are scrolled beneath it. */}
+      {/* A hairline and faint shadow under the header while calls are scrolled beneath it. */}
       <div
         aria-hidden
         className={cn(
-          'pointer-events-none absolute inset-x-0 top-0 z-10 h-3 border-t bg-gradient-to-b from-black/15 to-transparent transition-opacity motion-reduce:transition-none dark:from-black/50',
+          'pointer-events-none absolute inset-x-0 top-0 z-10 h-1.5 border-t border-border/60 bg-gradient-to-b from-black/4 to-transparent transition-opacity duration-200 motion-reduce:transition-none dark:from-black/20',
           scrolled ? 'opacity-100' : 'opacity-0'
         )}
       />
