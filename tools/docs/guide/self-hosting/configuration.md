@@ -79,14 +79,17 @@ relay or its room can require adapters and devices to pair again.
    own machine's SSH config, SSH agent, and Docker socket; keys and passphrases
    stay on the hub machine. Choose **BYO Network** or copy the command to run it
    yourself on the harness machine.
-4. The adapter connects out to the hub. **Harness Adapters** shows **Offline** in
-   the traffic columns until the adapter connects, then shows **Requests** and
-   **Data transfer**. Use the refresh icon under **Last seen** to run a health
-   check and the settings icon to review the adapter and set **Warn when
-   offline**. **Devices** shows the host with its CPU, memory, and disk bars once
-   an adapter on it is online. When an adapter on that host was paired over
-   Forward, the Devices card also carries the shared reverse forward with **Start
-   forward** and **Stop forward** controls.
+4. The adapter connects out to the hub. **Devices** shows the host with its CPU,
+   memory, and disk bars once an adapter on it is online, and a small card for
+   each adapter on it. The card shows **Offline** until the adapter connects,
+   then its data transfer. Use the refresh icon beside **Last seen** to run a
+   health check and the **⋯** button to review the adapter and set **Warn when
+   offline**. When an adapter on that host was paired over Forward, the host
+   also shows the shared reverse forward with **Start forward** and **Stop
+   forward** controls, and the adapter card's **Start** button opens the forward
+   for you when it is off. Adapters that are not on a forward are started and
+   stopped on their own machine with `clara adapters start` or `clara adapters
+stop`.
 
 Every paired adapter is independent. Re-pairing keeps the adapter identity and
 Clara thread metadata.

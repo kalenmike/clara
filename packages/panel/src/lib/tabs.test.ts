@@ -12,7 +12,7 @@ describe('panelTabFromHash', () => {
     expect(panelTabFromHash('#logs')).toBe('logs')
     expect(panelTabFromHash('clients')).toBe('clients')
     expect(panelTabFromHash('#threads')).toBe('threads')
-    expect(panelTabFromHash('#harness')).toBe('harness')
+    expect(panelTabFromHash('#devices')).toBe('devices')
     expect(panelTabFromHash('#plugins')).toBe('plugins')
   })
 
@@ -20,8 +20,8 @@ describe('panelTabFromHash', () => {
     expect(panelTabFromHash('#notifications')).toBe('logs')
     expect(panelTabFromHash('#activity')).toBe('logs')
     expect(panelTabFromHash('#traffic')).toBe('connections')
-    expect(panelTabFromHash('#hosts')).toBe('harness')
-    expect(panelTabFromHash('#harness')).toBe('harness')
+    expect(panelTabFromHash('#hosts')).toBe('devices')
+    expect(panelTabFromHash('#harness')).toBe('devices')
   })
 
   it('falls back to the overview for unknown or empty hashes', () => {
@@ -31,7 +31,7 @@ describe('panelTabFromHash', () => {
   })
 
   it('ignores trailing path or query segments', () => {
-    expect(panelTabFromHash('#harness/extra')).toBe('harness')
+    expect(panelTabFromHash('#devices/extra')).toBe('devices')
     expect(panelTabFromHash('#settings?tab=sync')).toBe('settings')
   })
 
@@ -55,7 +55,7 @@ describe('panel tab metadata', () => {
   it('keeps the grouped rail order stable', () => {
     expect(PANEL_TABS.filter((tab) => tab.primary).map((tab) => tab.id)).toEqual([
       'overview',
-      'harness',
+      'devices',
       'clients',
       'connections',
       'logs',
@@ -82,7 +82,7 @@ describe('panel tab metadata', () => {
   })
 
   it('presents the harness tab as Devices and keeps the interfaces workspace tab', () => {
-    const devices = panelTabMeta('harness')
+    const devices = panelTabMeta('devices')
     expect(devices.label).toBe('Devices')
     expect(devices.title).toBe('Devices')
     expect(devices.kicker).toBe('Devices')

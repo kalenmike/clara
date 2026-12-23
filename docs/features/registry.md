@@ -25,8 +25,8 @@ The official source keeps every published version, so a coordinate may pin
    preview a theme, and import it. A shadowed theme is shown but not importable.
 7. With **Theme** sync on, imported themes and the selection reach other paired
    devices.
-8. Open an adapter's row in **Devices → Harness Adapters** to update from the
-   source it recorded at install time.
+8. Use **Update** on an adapter's card in **Devices** to update from the source
+   it recorded at install time.
 
 ## Core business rules
 

@@ -67,7 +67,7 @@ export function harnessHealth(
   harness: PanelHarnessState,
   harnesses: readonly HarnessHealthInput[] = []
 ): HealthItem {
-  const base = { key: 'harness', label: 'Harness', tab: 'harness' } as const
+  const base = { key: 'harness', label: 'Harness', tab: 'devices' } as const
 
   if (harness.paired === 0) {
     return { ...base, tone: 'warn', status: 'Not configured', detail: 'Add a harness adapter' }

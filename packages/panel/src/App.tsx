@@ -76,7 +76,7 @@ function Panel({
   const onboarding = useOnboarding(data)
 
   useEffect(() => {
-    if (initialPairingCode) setTab('harness')
+    if (initialPairingCode) setTab('devices')
   }, [initialPairingCode, setTab])
 
   return (
@@ -107,12 +107,12 @@ function Panel({
                 onLogout={() => void login.logout()}
               />
             </div>
-            <div className="panel-view-slot" hidden={tab !== 'harness'}>
+            <div className="panel-view-slot" hidden={tab !== 'devices'}>
               <HarnessView
                 snapshot={data}
                 now={clock}
                 onChanged={refresh}
-                active={tab === 'harness'}
+                active={tab === 'devices'}
                 {...(initialPairingCode ? { initialPairingCode } : {})}
               />
             </div>

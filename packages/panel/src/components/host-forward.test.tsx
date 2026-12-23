@@ -29,8 +29,6 @@ function render(value: PanelSshLink): string {
         onClose={() => undefined}
         onRefresh={() => undefined}
         onRemove={() => undefined}
-        onStartAdapter={() => undefined}
-        onStopAdapter={() => undefined}
       />
     </PeekProvider>
   )

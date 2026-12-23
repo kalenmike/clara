@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import type { HostResourceMetrics, PanelHarness } from '@clara/shared-types'
+import type { HostResourceMetrics, PanelHarness, PanelSshLink } from '@clara/shared-types'
 import { HostResourceDevice } from '@clara/ui/patterns/host-resources'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { PeekProvider } from '../lib/peek-context.tsx'
@@ -73,16 +73,39 @@ function sample(overrides: Partial<HostResourceMetrics> = {}): HostResourceMetri
   }
 }
 
-function renderCard(harnesses: PanelHarness[]): string {
+function renderCard(harnesses: PanelHarness[], links: PanelSshLink[] = []): string {
   return renderToStaticMarkup(
     <PeekProvider secrets={[]}>
-      <HarnessDevicesCard harnesses={harnesses} sshLinks={sshLinks} now={NOW} />
+      <HarnessDevicesCard
+        harnesses={harnesses}
+        clients={[]}
+        enabled
+        sshLinks={{ ...sshLinks, links }}
+        now={NOW}
+        onChanged={() => undefined}
+      />
     </PeekProvider>
   )
 }
 
+function sshLink(overrides: Partial<PanelSshLink> = {}): PanelSshLink {
+  return {
+    id: 'link-1',
+    name: 'Build host',
+    alias: 'build-box',
+    remotePort: 8788,
+    desired: 'down',
+    state: 'stopped',
+    reachable: false,
+    adapters: [],
+    createdAt: '2026-12-06T00:00:00.000Z',
+    updatedAt: '2026-12-06T00:00:00.000Z',
+    ...overrides,
+  }
+}
+
 describe('HarnessDevicesCard', () => {
-  it('renders host identity, resource bars, adapter marks, and masked disk paths', () => {
+  it('renders host identity, resource bars, adapter cards, and masked disk paths', () => {
     const html = renderCard([
       harness({
         harnessId: 'one',
@@ -101,7 +124,10 @@ describe('HarnessDevicesCard', () => {
     expect(html).toContain('Load 1.2 · 0.9 · 0.5')
     expect(html).toContain('Host memory 16 GB')
     expect(html).toContain('bg-status-warning')
-    expect(html).toContain('OpenCode · opencode')
+    expect(html).toContain('OpenCode adapter')
+    expect(html).toContain('1 device online')
+    expect(html).toContain('1 adapter online')
+    expect(html).toContain('Settings for OpenCode')
     expect(html).toContain(PEEK_MASK)
     expect(html).not.toContain('/srv/data')
   })
@@ -117,7 +143,9 @@ describe('HarnessDevicesCard', () => {
     ])
     expect(offline).toContain('Offline')
     expect(offline).toContain('No adapter on this host is connected.')
-    expect(offline).not.toContain('role="progressbar"')
+    expect(offline).not.toContain('aria-label="CPU')
+    expect(offline).toContain('0 devices online')
+    expect(offline).toContain('0 adapters online')
 
     const error = renderCard([
       harness({
@@ -127,7 +155,84 @@ describe('HarnessDevicesCard', () => {
     ])
     expect(error).toContain('Error')
     expect(error).toContain('An adapter is online but has not reported a resource sample.')
-    expect(error).not.toContain('role="progressbar"')
+    expect(error).not.toContain('aria-label="CPU')
+  })
+
+  it('draws each adapter as a mini card with version, transport, and state', () => {
+    const html = renderCard([
+      harness({
+        harnessId: 'one',
+        harnessVersion: '2.1.1',
+        adapterVersion: '0.4.0',
+        transport: 'relay',
+        online: false,
+        lastSeenAt: '2026-12-06T09:58:30.000Z',
+        host: { hostname: 'build-box', installMethod: 'ssh' },
+      }),
+    ])
+
+    expect(html).toContain('OpenCode · 2.1.1')
+    expect(html).toContain('relay · v0.4.0')
+    expect(html).toContain('Offline')
+    expect(html).toContain('Last seen · ')
+    expect(html).toContain('clara adapters start opencode')
+  })
+
+  it('drives an adapter on a reverse forward and starts the forward with it', () => {
+    const one = harness({
+      harnessId: 'one',
+      online: false,
+      transport: 'forward',
+      host: { hostname: 'build-box', installMethod: 'ssh' },
+    })
+    const stopped = renderCard(
+      [one],
+      [
+        sshLink({
+          adapters: [
+            {
+              harnessId: 'one',
+              kind: 'opencode',
+              label: 'OpenCode',
+              state: 'stopped',
+              online: false,
+            },
+          ],
+        }),
+      ]
+    )
+    expect(stopped).toContain('Reverse forward')
+    expect(stopped).toContain('aria-label="Start OpenCode"')
+    expect(stopped).toContain('Start the reverse forward, then start this adapter.')
+
+    const running = renderCard(
+      [{ ...one, online: true }],
+      [
+        sshLink({
+          desired: 'up',
+          state: 'running',
+          reachable: true,
+          adapters: [
+            {
+              harnessId: 'one',
+              kind: 'opencode',
+              label: 'OpenCode',
+              state: 'running',
+              online: true,
+            },
+          ],
+        }),
+      ]
+    )
+    expect(running).toContain('aria-label="Stop OpenCode"')
+  })
+
+  it('keeps forgotten adapters in their own section', () => {
+    const html = renderCard([
+      harness({ harnessId: 'gone', online: false, forgottenAt: '2026-12-06T09:00:00.000Z' }),
+    ])
+    expect(html).toContain('Forgotten')
+    expect(html).not.toContain('No harness adapter is paired yet')
   })
 })
 

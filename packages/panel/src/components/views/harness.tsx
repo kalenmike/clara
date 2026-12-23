@@ -4,7 +4,6 @@ import { Button } from '@clara/ui/components/button'
 import { findFeature } from '../../lib/feature-control.ts'
 import { usePeek } from '../../lib/peek-context.tsx'
 import { useSshLinks } from '../../lib/use-ssh-links.ts'
-import { HarnessAdaptersCard } from '../harness-adapters-card.tsx'
 import { HarnessDevicesCard } from '../harness-devices-card.tsx'
 import { HarnessPairDialog } from '../harness-pair-dialog.tsx'
 import { HubRunnerCard } from '../hub-runner-card.tsx'
@@ -28,7 +27,6 @@ export function HarnessView({
   const sshLinks = useSshLinks({ active })
   const [pairingOpen, setPairingOpen] = useState(Boolean(initialPairingCode))
   const [pairingCode, setPairingCode] = useState(initialPairingCode)
-  const [highlightedHarnessId, setHighlightedHarnessId] = useState<string>()
   const feature = findFeature(snapshot.controls, 'opencode')
   const adapterClients = snapshot.clients.filter((client) => client.kind === 'adapter')
   const notice = snapshot.harness.error
@@ -44,7 +42,7 @@ export function HarnessView({
       id="devices"
       kicker={`Devices · ${snapshot.harness.online} of ${snapshot.harness.paired} online`}
       title="Devices"
-      description="Paired harness adapters, the devices they run on, and the hub runner on this machine."
+      description="The devices running each paired harness adapter, and the hub runner on this machine."
       actions={
         <Button type="button" onClick={() => setPairingOpen(true)}>
           Pair Harness
@@ -57,21 +55,13 @@ export function HarnessView({
         </div>
       ) : null}
       <div className="space-y-3">
-        <HarnessAdaptersCard
+        <HarnessDevicesCard
           harnesses={snapshot.harnesses}
           clients={adapterClients}
           enabled={feature.desired}
-          onChanged={onChanged}
-          now={now}
-          highlightedHarnessId={highlightedHarnessId}
-          onHoverHarness={(id) => setHighlightedHarnessId(id)}
-        />
-        <HarnessDevicesCard
-          harnesses={snapshot.harnesses}
           sshLinks={sshLinks}
           now={now}
-          highlightedHarnessId={highlightedHarnessId}
-          onHoverHarness={(id) => setHighlightedHarnessId(id)}
+          onChanged={onChanged}
         />
         <HubRunnerCard active={active} now={now} onChanged={onChanged} />
       </div>

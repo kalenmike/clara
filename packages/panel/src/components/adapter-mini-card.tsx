@@ -1,0 +1,271 @@
+import {
+  ArrowClockwiseIcon,
+  ArrowsClockwiseIcon,
+  CircleNotchIcon,
+  DotsThreeIcon,
+} from '@phosphor-icons/react'
+import { Button } from '@clara/ui/components/button'
+import type { PanelHarness, PanelInstallInfo } from '@clara/shared-types'
+import { formatMegabytes, formatRelative, formatTimestamp } from '../lib/format.ts'
+import {
+  adapterConnectionState,
+  harnessTransportLabel,
+  type HarnessAdapterRow,
+} from '../lib/harness-adapters.ts'
+import { harnessState } from '../lib/harness-state.ts'
+import { adapterUpdate } from '../lib/install.ts'
+import { usePeek } from '../lib/peek-context.tsx'
+import { AdapterLifecycleButton, type AdapterForward } from './adapter-lifecycle-button.tsx'
+import { HarnessLogo } from './harness-logo.tsx'
+import { Badge } from './primitives.tsx'
+
+const TRANSFER_MISSING =
+  'Traffic counters are unavailable while traffic monitoring is off or the adapter is offline.'
+
+export type AdapterMiniCardActions = {
+  onSettings: (id: string) => void
+  onTest: (connection: PanelHarness) => void
+  onUpdate: (connection: PanelHarness, to: string) => void
+  onStart: (forward: AdapterForward) => void
+  onStop: (forward: AdapterForward) => void
+}
+
+/**
+ * One paired adapter as a fixed-width card, so several sit side by side under
+ * the device that runs them. The card carries identity, live traffic, last
+ * sighting, and the lifecycle button; everything else lives in the settings
+ * dialog behind the ellipsis.
+ */
+export function AdapterMiniCard({
+  row,
+  forward,
+  enabled,
+  installInfo,
+  pending,
+  forwardPending,
+  updating,
+  now,
+  onSettings,
+  onTest,
+  onUpdate,
+  onStart,
+  onStop,
+}: {
+  row: HarnessAdapterRow
+  forward?: AdapterForward
+  enabled: boolean
+  installInfo?: PanelInstallInfo
+  /** Pending action from the adapter hook (`test:<id>`, `update:<id>`, …). */
+  pending?: string
+  /** Pending action from the SSH link hook (`start:<link>:<harness>`, …). */
+  forwardPending?: string
+  updating: boolean
+  now: number
+} & AdapterMiniCardActions) {
+  const { redact } = usePeek()
+  const { harness, forgotten } = row
+  const name = harness.label?.trim() || harness.kind
+  const title = `${name}${harness.harnessVersion ? ` · ${harness.harnessVersion}` : ''}`
+  const transport = harnessTransportLabel(row.transport)
+  const adapterVersion = harness.adapterVersion ? `v${harness.adapterVersion}` : 'version unknown'
+  const connectionState = adapterConnectionState(harness)
+  const status = harnessState(harness, enabled)
+  const published = adapterUpdate(installInfo, harness)
+  const latest = published.latest
+  const updateAvailable =
+    enabled &&
+    installInfo?.available === true &&
+    harness.online &&
+    !forgotten &&
+    published.available
+  const busy = pending !== undefined || updating
+  const testing = pending === `test:${harness.id}`
+  const total =
+    row.bytesIn !== undefined && row.bytesOut !== undefined ? row.bytesIn + row.bytesOut : undefined
+
+  return (
+    <li
+      className={`flex w-[17rem] shrink-0 flex-col gap-2 rounded-md border border-border bg-muted/20 p-2.5 text-xs ${
+        forgotten ? 'text-muted-foreground' : ''
+      }`}
+      aria-label={`${name} adapter`}
+    >
+      <div className="flex items-start gap-2">
+        <HarnessLogo kind={harness.kind} className="mt-0.5 size-5 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <span className="block truncate font-medium" title={title}>
+            {title}
+          </span>
+          <div
+            className="mt-0.5 flex min-w-0 items-center gap-1.5"
+            title={`${transport} · ${adapterVersion}`}
+          >
+            <Badge
+              tone={
+                row.transport === 'local'
+                  ? 'info'
+                  : row.transport === 'forward'
+                    ? 'success'
+                    : 'neutral'
+              }
+            >
+              {transport}
+            </Badge>
+            <span className="truncate font-mono text-[10px] text-muted-foreground">
+              {adapterVersion}
+            </span>
+          </div>
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          className="-mr-1 -mt-0.5 shrink-0 text-muted-foreground"
+          aria-label={`Settings for ${name}`}
+          title="Adapter settings"
+          onClick={() => onSettings(harness.id)}
+        >
+          <DotsThreeIcon className="size-4" weight="bold" aria-hidden="true" />
+        </Button>
+      </div>
+
+      {!forgotten && (harness.outdated || updating || (updateAvailable && latest)) ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {harness.outdated ? <Badge tone="warning">Outdated</Badge> : null}
+          {updating ? (
+            <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+              <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
+              Updating…
+            </span>
+          ) : updateAvailable && latest ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              className="h-5 px-1.5 text-[10px] text-muted-foreground hover:text-foreground"
+              onClick={() => onUpdate(harness, latest)}
+              disabled={busy}
+            >
+              <ArrowsClockwiseIcon className="size-3" aria-hidden="true" />
+              Update to v{latest}
+            </Button>
+          ) : (
+            <span className="truncate font-mono text-[10px] text-amber-700 dark:text-amber-300">
+              {`clara adapters upgrade ${harness.kind}`}
+            </span>
+          )}
+        </div>
+      ) : null}
+
+      {connectionState === 'online' ? (
+        <div
+          className="space-y-1"
+          title={row.requests !== undefined ? `${row.requests} requests` : undefined}
+        >
+          <TransferBar label="IN" bytes={row.bytesIn} total={total} />
+          <TransferBar label="OUT" bytes={row.bytesOut} total={total} />
+        </div>
+      ) : (
+        <div className="flex h-[2.125rem] items-center justify-center rounded bg-muted/40">
+          <Badge tone={connectionState === 'error' ? 'warning' : 'neutral'}>
+            {connectionState === 'error'
+              ? 'Error'
+              : connectionState === 'forgotten'
+                ? 'Forgotten'
+                : 'Offline'}
+          </Badge>
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+        <span
+          className="truncate"
+          title={row.lastSeenAt ? formatTimestamp(row.lastSeenAt) : undefined}
+        >
+          Last seen · {row.lastSeenAt ? formatRelative(row.lastSeenAt, now) : 'Never'}
+        </span>
+        {!forgotten ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className="shrink-0 text-muted-foreground"
+            title={
+              status.key === 'unreachable'
+                ? 'Retry the harness check'
+                : 'Test the harness connection'
+            }
+            aria-label={
+              status.key === 'unreachable'
+                ? `Retry the harness check for ${name}`
+                : `Test the harness connection for ${name}`
+            }
+            onClick={() => onTest(harness)}
+            disabled={busy}
+          >
+            {testing ? (
+              <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
+            ) : (
+              <ArrowClockwiseIcon className="size-3" aria-hidden="true" />
+            )}
+          </Button>
+        ) : null}
+      </div>
+
+      {forward?.adapter.error ? (
+        <p className="text-[10px] text-red-700 dark:text-red-300">
+          {redact(forward.adapter.error)}
+        </p>
+      ) : null}
+
+      {!forgotten ? (
+        <AdapterLifecycleButton
+          harness={harness}
+          name={name}
+          forward={forward}
+          pending={forwardPending}
+          onStart={onStart}
+          onStop={onStop}
+        />
+      ) : null}
+    </li>
+  )
+}
+
+function TransferBar({
+  label,
+  bytes,
+  total,
+}: {
+  label: 'IN' | 'OUT'
+  bytes?: number
+  total?: number
+}) {
+  const available = bytes !== undefined && total !== undefined
+  const percent =
+    bytes !== undefined && total !== undefined && total > 0
+      ? Math.min(100, Math.max(0, (bytes / total) * 100))
+      : 0
+  const text = bytes !== undefined && total !== undefined ? formatMegabytes(bytes) : '—'
+  const tone = label === 'IN' ? 'bg-sky-500' : 'bg-emerald-500'
+
+  return (
+    <div className="flex items-center gap-2" title={available ? undefined : TRANSFER_MISSING}>
+      <span className="w-6 shrink-0 font-mono text-[9px] uppercase tracking-wide text-muted-foreground">
+        {label}
+      </span>
+      <div
+        className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+        aria-label={`${label} data transfer`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(percent)}
+        aria-valuetext={available ? text : 'Not available'}
+      >
+        <div className={`h-full rounded-full ${tone}`} style={{ width: `${percent}%` }} />
+      </div>
+      <span className="w-14 shrink-0 text-right font-mono text-[10px] tabular-nums">{text}</span>
+    </div>
+  )
+}
