@@ -22,13 +22,15 @@ export class ClaraNotConnectedError extends Error {
   }
 }
 
-/** A paired device is saved here, but this runtime cannot decode its record or key. */
-export class ClaraStoredDeviceError extends Error {
-  constructor() {
+/** The browser engine refuses to open the database that holds the paired device. */
+export class ClaraDeviceStoreError extends Error {
+  constructor(cause?: unknown) {
     super(
-      'This device has a saved pairing, but this version of the app cannot read it. ' +
-        'Pair again, or go back to the version of Clara that last connected.'
+      'This version of the app cannot open the pairing data saved on this device. ' +
+        'A newer version may have saved it. Go back to the version that last connected, ' +
+        'or install a newer one; pairing again here will not work.',
+      { cause }
     )
-    this.name = 'ClaraStoredDeviceError'
+    this.name = 'ClaraDeviceStoreError'
   }
 }

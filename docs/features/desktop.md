@@ -67,8 +67,9 @@ adapter install sidecar. Adapter installs run through hub-server.
   and Windows installers need their own hosts. AppImage bundling sets
   `NO_STRIP` and extract-and-run so linuxdeploy survives without FUSE.
 - The AppImage bundles its own WebKit, while a checkout install uses the
-  system's. An older WebKit may not read a pairing a newer one saved; the app
-  then says so above the pair form instead of looking unpaired.
+  system's. An older WebKit cannot open the pairing database a newer one has
+  used; the app says so above the pair form, and a build that uses the newer
+  WebKit still connects with the existing pairing.
 - Installers are unsigned, so the operating system may warn on first launch.
 - There is no service worker, so the PWA install prompt, update banner, and
   cache-recovery action do not appear; Settings reports updates as installed
