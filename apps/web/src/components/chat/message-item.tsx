@@ -27,6 +27,7 @@ import {
   THINKING_VERB,
   userPreview,
   type MessagePreview,
+  type VerbCount,
 } from '@/features/chat/message-preview'
 import { assistantHasContent, assistantHasFailed } from '@/features/chat/message-visibility'
 import { TOOL_TONE_CLASSES, toolTone } from '@/features/chat/tool-tone'
@@ -177,7 +178,17 @@ export function MessageItem({
 function renderPreview(preview: MessagePreview): React.ReactNode {
   switch (preview.kind) {
     case 'markdown':
-      return <InlineMarkdown>{preview.text}</InlineMarkdown>
+      if (!preview.verbs) return <InlineMarkdown>{preview.text}</InlineMarkdown>
+      return (
+        <>
+          <span className="block truncate">
+            <InlineMarkdown>{preview.text}</InlineMarkdown>
+          </span>
+          <span className="block truncate text-xs leading-5">
+            <ActivityVerbs verbs={preview.verbs} />
+          </span>
+        </>
+      )
     case 'verbs':
       return <ActivityVerbs verbs={preview.verbs} />
     case 'text':
@@ -419,11 +430,13 @@ function AssistantMessage({
 }
 
 /** What a collapsed reply did, in the colors its expanded activity uses. */
-function ActivityVerbs({ verbs }: { verbs: readonly string[] }) {
-  return verbs.map((verb, index) => (
-    <Fragment key={index}>
+function ActivityVerbs({ verbs }: { verbs: readonly VerbCount[] }) {
+  return verbs.map(({ verb, count }, index) => (
+    <Fragment key={verb}>
       {index > 0 ? ', ' : null}
-      <span className={TOOL_TONE_CLASSES[toolTone(verb)]}>{verb}</span>
+      <span className={TOOL_TONE_CLASSES[toolTone(verb)]}>
+        {count > 1 ? `${verb} ×${count}` : verb}
+      </span>
     </Fragment>
   ))
 }

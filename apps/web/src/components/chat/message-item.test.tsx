@@ -276,7 +276,7 @@ describe('message row layout', () => {
     expect(html).not.toContain('border-primary')
   })
 
-  it('lists the colored verbs of several tool calls in a collapsed reply', () => {
+  it('sums several tool calls by colored verb in a collapsed reply', () => {
     const message: ClaraThreadMessageAssistant = {
       ...assistantMessage(),
       content: [
@@ -305,6 +305,17 @@ describe('message row layout', () => {
           },
           time: { created: 4 },
         },
+        {
+          id: 'tool-shell-2',
+          type: 'tool',
+          name: 'shell',
+          state: {
+            status: 'completed',
+            input: { command: 'git status' },
+            content: [{ type: 'text', text: 'ok' }],
+          },
+          time: { created: 5 },
+        },
       ],
     }
     const html = renderMarkup(
@@ -319,10 +330,26 @@ describe('message row layout', () => {
     )
 
     expect(html).toContain(
-      `<span class="${TOOL_TONE_CLASSES.look}">grep</span>, <span class="${TOOL_TONE_CLASSES.command}">shell</span>`
+      `<span class="${TOOL_TONE_CLASSES.look}">grep</span>, <span class="${TOOL_TONE_CLASSES.command}">shell ×2</span>`
     )
     expect(html).not.toContain('capabilities.md')
     expect(html).not.toContain('git status')
+
+    const withText = renderMarkup(
+      <MessageItem
+        message={{
+          ...message,
+          content: [{ type: 'text', text: 'Checking the tree' }, ...message.content],
+        }}
+        streaming={false}
+        verbosity={ACTIVITY_ON}
+        collapsed
+        onToggle={() => {}}
+      />
+    )
+
+    expect(withText.indexOf('Checking the tree')).toBeGreaterThan(-1)
+    expect(withText.indexOf('Checking the tree')).toBeLessThan(withText.indexOf('shell ×2'))
   })
 })
 
