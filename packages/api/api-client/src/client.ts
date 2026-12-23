@@ -17,6 +17,7 @@ import type {
   ClaraHarnessOfflineAlertsRequest,
   ClaraHarnessTestResult,
   ClaraHarnessUpdateResult,
+  ClaraHarnessRunnerStatus,
   ClaraInstallInfo,
   ClaraInstallTargets,
   ClaraInterfaceMutationResponse,
@@ -473,6 +474,18 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
         request<ClaraHarnessUpdateResult>(
           'POST',
           `/v1/harnesses/${encodeURIComponent(input.id)}/update`,
+          { options: requestOptions }
+        ),
+      runner: (input, requestOptions) =>
+        request<ClaraHarnessRunnerStatus>(
+          'GET',
+          `/v1/harnesses/${encodeURIComponent(input.id)}/runner`,
+          { options: requestOptions }
+        ),
+      runnerAction: (input, requestOptions) =>
+        request<ClaraHarnessRunnerStatus>(
+          'POST',
+          `/v1/harnesses/${encodeURIComponent(input.id)}/runner/${encodeURIComponent(input.action)}`,
           { options: requestOptions }
         ),
       setOfflineAlerts: (input, requestOptions) =>

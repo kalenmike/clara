@@ -40,3 +40,30 @@ export const claraHarnessUpdateResultSchema = z
   .meta({ id: 'ClaraHarnessUpdateResult' })
 
 export type ClaraHarnessUpdateResult = z.infer<typeof claraHarnessUpdateResultSchema>
+
+/**
+ * The device runner on the machine that runs one adapter, as that adapter
+ * reports it. `unsupported` marks an adapter without the runner route;
+ * `unavailable` covers an offline adapter or a failed read.
+ */
+export const claraHarnessRunnerStatusSchema = z
+  .object({
+    state: z.enum(['running', 'idle', 'stopped', 'unsupported', 'unavailable']),
+    /** True while the adapter asks for a runner. */
+    enabled: z.boolean(),
+    auto: z.boolean().optional(),
+    pid: z.number().int().optional(),
+    /** Epoch milliseconds when the runner child started. */
+    startedAt: z.number().optional(),
+    workspaces: z.array(z.string()),
+    consumers: z.number().int().optional(),
+    owner: z.string().optional(),
+    message: z.string().optional(),
+  })
+  .meta({ id: 'ClaraHarnessRunnerStatus' })
+
+export type ClaraHarnessRunnerStatus = z.infer<typeof claraHarnessRunnerStatusSchema>
+
+export const claraHarnessRunnerActionSchema = z.enum(['start', 'stop'])
+
+export type ClaraHarnessRunnerAction = z.infer<typeof claraHarnessRunnerActionSchema>

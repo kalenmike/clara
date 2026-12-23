@@ -196,6 +196,18 @@ function harnessControl(calls: string[]): HarnessControlSource {
       calls.push(`update:${id}`)
       return update
     },
+    harnessRunner: async (id) => {
+      calls.push(`runner:${id}`)
+      return { state: 'running', enabled: true, pid: 42, workspaces: ['/work/app'] }
+    },
+    harnessRunnerAction: async (id, action) => {
+      calls.push(`runner:${id}:${action}`)
+      return {
+        state: action === 'stop' ? 'stopped' : 'running',
+        enabled: action === 'start',
+        workspaces: [],
+      }
+    },
     setHarnessOfflineAlerts: async (id, enabled) => {
       calls.push(`alerts:${id}:${enabled}`)
       return mutation()
@@ -392,6 +404,17 @@ describe('Phase 4 install, harness, and orchestration hub APIs', () => {
     expect(updated.status).toBe(200)
     expect(await updated.json()).toEqual({ from: '0.1.0', to: '0.2.0' })
 
+    const runner = await app.fetch(request('/v1/harnesses/h1/runner'))
+    expect(runner.status).toBe(200)
+    expect(await runner.json()).toMatchObject({ state: 'running', pid: 42 })
+
+    const stopped = await app.fetch(jsonRequest('/v1/harnesses/h1/runner/stop', 'POST'))
+    expect(stopped.status).toBe(200)
+    expect(await stopped.json()).toMatchObject({ state: 'stopped', enabled: false })
+
+    const badAction = await app.fetch(jsonRequest('/v1/harnesses/h1/runner/restart', 'POST'))
+    expect(badAction.status).toBe(400)
+
     const alerts = await app.fetch(
       jsonRequest('/v1/harnesses/h1/offline-alerts', 'POST', { enabled: false })
     )
@@ -416,6 +439,8 @@ describe('Phase 4 install, harness, and orchestration hub APIs', () => {
     expect(calls).toEqual([
       'test:h1',
       'update:h1',
+      'runner:h1',
+      'runner:h1:stop',
       'alerts:h1:false',
       'forget:h1',
       'delete:h1',
