@@ -1,5 +1,6 @@
 import { hostname } from 'node:os'
 import type {
+  ClaraBackgroundWork,
   ClaraEvent,
   ClaraJsonValue,
   ClaraPermissionRequest,
@@ -17,6 +18,7 @@ import {
   forwardDtoTo,
   parseClaraPermissionRequests,
   parseClaraThread,
+  parseClaraThreadBackground,
   parseClaraThreadActive,
   parseClaraThreadMessagesResponse,
 } from '../api/dto.ts'
@@ -47,6 +49,15 @@ type StoredTool = {
   inputKnown: boolean
   startedAt: number
   updatedAt: number
+}
+
+type StoredBackground = {
+  key: string
+  harnessID: string
+  threadID: string
+  work: ClaraBackgroundWork
+  /** Hub receive time, used to keep live events newer than a snapshot. */
+  receivedAt: number
 }
 
 type SnapshotTool = {
@@ -105,6 +116,8 @@ export type RunningToolsOptions = {
 export class RunningActivityService {
   private readonly deps: ApiDependencies
   private readonly tools = new Map<string, StoredTool>()
+  /** Background work outlives its turn, so Thread lifecycle events never clear it. */
+  private readonly background = new Map<string, StoredBackground>()
   private readonly threads = new Map<string, ClaraThread>()
   private readonly threadStates = new Map<string, ThreadState>()
   private readonly permissions = new Map<string, PermissionState>()
@@ -158,6 +171,9 @@ export class RunningActivityService {
     const candidates = [...this.tools.values()].filter((tool) =>
       onlineHarnessIDs.has(tool.harnessID)
     )
+    const backgroundCandidates = [...this.background.values()].filter((entry) =>
+      onlineHarnessIDs.has(entry.harnessID)
+    )
     const runningThreadStates = [...this.threadStates.values()].filter(
       (state) => state.running && onlineHarnessIDs.has(state.harnessID)
     )
@@ -166,6 +182,10 @@ export class RunningActivityService {
         ...candidates.map((tool) => ({
           harnessID: tool.harnessID,
           threadID: tool.threadID,
+        })),
+        ...backgroundCandidates.map((entry) => ({
+          harnessID: entry.harnessID,
+          threadID: entry.threadID,
         })),
         ...runningThreadStates.map((state) => ({
           harnessID: state.harnessID,
@@ -195,6 +215,12 @@ export class RunningActivityService {
         startedAt: tool.startedAt,
         updatedAt: tool.updatedAt,
       })
+    }
+    for (const entry of backgroundCandidates) {
+      const thread = this.threads.get(threadKey(entry.harnessID, entry.threadID))
+      if (!thread) continue
+      if (spaceIDs && (!thread.spaceID || !spaceIDs.has(thread.spaceID))) continue
+      data.push(backgroundRow(entry, thread))
     }
     data.sort(compareRunningTools)
 
@@ -319,6 +345,23 @@ export class RunningActivityService {
         return
       }
 
+      case 'thread.background.started':
+      case 'thread.background.updated': {
+        const { threadID, work } = event.data
+        if (work.status !== 'running') {
+          this.background.delete(backgroundKey(harnessID, threadID, work.id))
+          return
+        }
+        this.setBackground(harnessID, threadID, work, Date.now())
+        return
+      }
+
+      case 'thread.background.ended': {
+        const { threadID, work } = event.data
+        this.background.delete(backgroundKey(harnessID, threadID, work.id))
+        return
+      }
+
       case 'thread.execution.started': {
         this.setThreadRunning(harnessID, event.data.threadID, true, ++this.revision)
         return
@@ -334,6 +377,7 @@ export class RunningActivityService {
 
       case 'thread.deleted': {
         this.clearThread(harnessID, event.data.threadID)
+        this.clearBackground(harnessID, event.data.threadID)
         this.threads.delete(threadKey(harnessID, event.data.threadID))
         return
       }
@@ -408,6 +452,24 @@ export class RunningActivityService {
     return {
       ...(tool.command ? { command: tool.command } : {}),
       ...(tool.summary ? { description: tool.summary } : {}),
+    }
+  }
+
+  private setBackground(
+    harnessID: string,
+    threadID: string,
+    work: ClaraBackgroundWork,
+    receivedAt: number
+  ): void {
+    const key = backgroundKey(harnessID, threadID, work.id)
+    this.background.set(key, { key, harnessID, threadID, work, receivedAt })
+  }
+
+  private clearBackground(harnessID: string, threadID: string): void {
+    for (const [key, entry] of this.background) {
+      if (entry.harnessID === harnessID && entry.threadID === threadID) {
+        this.background.delete(key)
+      }
     }
   }
 
@@ -583,10 +645,24 @@ export class RunningActivityService {
       () => undefined
     )
 
+    const backgroundPromise = supportsBackground(connection)
+      ? forwardDtoTo(
+          this.deps,
+          harnessID,
+          { method: 'GET', path: '/threads/background' },
+          signal,
+          parseClaraThreadBackground
+        ).then(
+          (result) => result.data,
+          () => undefined
+        )
+      : Promise.resolve(undefined)
+
     const threadSnapshots = await Promise.all(
       activeIDs.map((threadID) => this.snapshotThread(connection, threadID, signal))
     )
     const permissions = await permissionsPromise
+    const background = await backgroundPromise
 
     const activeThreadKeys = new Set(activeIDs.map((threadID) => threadKey(harnessID, threadID)))
     for (const [key, tool] of this.tools) {
@@ -614,6 +690,8 @@ export class RunningActivityService {
     }
 
     if (permissions) this.reconcilePermissions(harnessID, permissions, snapshotRevision)
+    if (background) this.reconcileBackground(harnessID, background, startedAt)
+    else if (!supportsBackground(connection)) this.dropHarnessBackground(harnessID)
     this.reconcileRunningThreads(harnessID, activeThreadKeys, excludedThreadKeys, snapshotRevision)
 
     this.syncStatus.set(harnessID, {
@@ -710,6 +788,34 @@ export class RunningActivityService {
     }
   }
 
+  private reconcileBackground(
+    harnessID: string,
+    entries: readonly { threadID: string; work: ClaraBackgroundWork }[],
+    snapshotStartedAt: number
+  ): void {
+    const current = new Set<string>()
+    for (const { threadID, work } of entries) {
+      if (work.status !== 'running') continue
+      const key = backgroundKey(harnessID, threadID, work.id)
+      current.add(key)
+      const existing = this.background.get(key)
+      if (existing && existing.receivedAt > snapshotStartedAt) continue
+      this.setBackground(harnessID, threadID, work, snapshotStartedAt)
+    }
+    for (const [key, entry] of this.background) {
+      if (entry.harnessID !== harnessID || current.has(key)) continue
+      if (entry.receivedAt > snapshotStartedAt) continue
+      this.background.delete(key)
+    }
+  }
+
+  /** An adapter that stops advertising background work cannot leave stale rows. */
+  private dropHarnessBackground(harnessID: string): void {
+    for (const [key, entry] of this.background) {
+      if (entry.harnessID === harnessID) this.background.delete(key)
+    }
+  }
+
   private reconcilePermissions(
     harnessID: string,
     permissions: readonly ClaraPermissionRequest[],
@@ -801,6 +907,30 @@ export class RunningActivityService {
         }
       })
     )
+  }
+}
+
+/** True when the adapter can list running background work for snapshots. */
+function supportsBackground(connection: HarnessConnection): boolean {
+  return connection.capabilities.background === true
+}
+
+function backgroundRow(entry: StoredBackground, thread: ClaraThread): ClaraRunningTool {
+  const work = entry.work
+  const command = work.kind === 'command' ? work.command : undefined
+  const summary = work.summary ?? work.description
+  return {
+    id: work.id,
+    harnessID: entry.harnessID,
+    thread,
+    name: work.name || (work.kind === 'command' ? 'shell' : work.kind),
+    kind: work.kind === 'command' && command ? 'command' : 'tool',
+    status: 'running',
+    ...(command ? { command } : {}),
+    ...(summary ? { summary: summarize(summary) } : {}),
+    startedAt: work.time.started,
+    updatedAt: work.time.updated ?? entry.receivedAt,
+    background: true,
   }
 }
 
@@ -913,6 +1043,10 @@ function toolKey(
   id: string
 ): string {
   return `${harnessID}\0${threadID}\0${assistantMessageID}\0${id}`
+}
+
+function backgroundKey(harnessID: string, threadID: string, id: string): string {
+  return `${harnessID}\0${threadID}\0background\0${id}`
 }
 
 function permissionKey(harnessID: string, requestID: string): string {

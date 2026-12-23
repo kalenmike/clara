@@ -16,6 +16,7 @@ import {
   claraReferenceListOutputSchema,
   claraServerInfoSchema,
   claraThreadActiveOutputSchema,
+  claraThreadBackgroundResponseSchema,
   claraThreadInboxCompactionSchema,
   claraThreadInboxInfoSchema,
   claraThreadInboxSyntheticSchema,
@@ -76,6 +77,10 @@ export const parseClaraThreadMessagesResponse = parser(
   'message page'
 )
 export const parseClaraThreadActive = parser(claraThreadActiveOutputSchema, 'active thread map')
+export const parseClaraThreadBackground = parser(
+  claraThreadBackgroundResponseSchema,
+  'background work list'
+)
 export const parseClaraThreadInboxUser = parser(claraThreadInboxUserSchema, 'queued prompt')
 export const parseClaraThreadInboxSynthetic = parser(
   claraThreadInboxSyntheticSchema,
