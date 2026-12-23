@@ -733,6 +733,20 @@ export class HistoryService {
     return cleared
   }
 
+  /**
+   * Clear several threads' saved history. `failed` counts threads whose files
+   * could not be removed yet; their tombstones finish the delete on next start.
+   */
+  async clearThreads(threadIDs: readonly string[]): Promise<{ cleared: number; failed: number }> {
+    let cleared = 0
+    let failed = 0
+    for (const threadID of threadIDs) {
+      if (await this.clearThread(threadID)) cleared += 1
+      else if (this.threadKnown(threadID)) failed += 1
+    }
+    return { cleared, failed }
+  }
+
   /** Clear every saved transcript and metadata row, leaving live threads alone. */
   async clearAll(): Promise<number> {
     this.clearPending()

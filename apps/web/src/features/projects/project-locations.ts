@@ -186,8 +186,24 @@ export function uniqueLocationDirectories(
   })
 }
 
-/** The directory title shown in the New thread menu. */
-export function directoryDisplayName(directory: LocationDirectory): string {
+/**
+ * The directory title shown in the New thread menu. A custom Project name wins
+ * when the Project has one directory; with several, each row keeps its own
+ * Location label or folder so the rows stay distinct.
+ */
+export function directoryDisplayName(
+  directory: LocationDirectory,
+  projects: readonly ClaraProject[] = []
+): string {
+  const project = projects.find((item) => item.id === directory.preferred.projectID)
+  const name = project?.name?.trim()
+  if (
+    name &&
+    uniqueLocationDirectories(project?.locations ?? [], null, { includeUnlinked: true }).length ===
+      1
+  ) {
+    return name
+  }
   const label = directory.locations
     .map((location) => location.label?.trim())
     .find((value): value is string => Boolean(value))
@@ -352,16 +368,16 @@ export function locationHarnessLabels(
 }
 
 /**
- * The name shown for a project: a Location label when one was set at add time,
- * then the Project name, then its first location folder.
+ * The name shown for a project: its custom name, then a Location label, then
+ * its first location folder.
  */
 export function projectLabel(project: ClaraProject): string {
+  const name = project.name?.trim()
+  if (name) return name
   const label = project.locations
     .map((location) => location.label?.trim())
     .find((value): value is string => Boolean(value))
   if (label) return label
-  const name = project.name?.trim()
-  if (name) return name
   const location = project.locations[0]
   const directory = location?.canonical ?? location?.directory ?? project.canonical
   return pathBasename(directory) || directory || 'Untitled project'

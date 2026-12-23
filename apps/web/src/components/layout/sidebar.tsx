@@ -1177,6 +1177,7 @@ export function SidebarContent({
         />
         <NewThreadMenu
           directories={directoryRows}
+          projects={shownProjects}
           noun="thread"
           disabled={!selectedSpace || shownProjects.length === 0}
           pending={createPending}
