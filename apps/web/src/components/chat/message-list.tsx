@@ -603,7 +603,8 @@ export function MessageList({
                 data-index={item.index}
                 ref={virtualizer.measureElement}
                 className={cn(
-                  'absolute left-0 top-0 w-full',
+                  // Hold a readable line length for prose and code, centered.
+                  'absolute inset-x-0 top-0 mx-auto w-full max-w-3xl',
                   !isLast && 'border-b border-border/60 dark:border-white/15'
                 )}
                 style={{ top: item.start }}

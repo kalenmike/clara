@@ -11,13 +11,17 @@ decision. You can read at your own pace; a running thread keeps filling in.
 
 ## Read the thread
 
-Each message is full width with a fold control. An expanded message shows the
-sender, timestamp, and content; a collapsed message stays compact with just the
-icon, timestamp, and a one-line summary. Collapsed system rows lead the summary
-with their category chip, automation prompts with **Automation**, and a reply
-that used tools lists each call with its path or command—paths trimmed from the
-start when long, commands from the end. Prompts
-and replies render as Markdown, and single line breaks in prompts are preserved.
+Messages sit in a centered column that keeps lines readable on a large monitor.
+Under each one, a muted line names the sender and how long ago it was sent;
+replies add the agent and token usage. Hover the time to see the full date. Your
+own messages have a left border in your profile color.
+
+Select the muted line, or the arrow that appears when you hover a message, to
+fold or open it. A collapsed message shows a one-line summary
+above just the sender and a short time, such as `you · 2m`.
+A reply that used tools lists each call with its path or command, with paths
+trimmed from the start when long and commands from the end. Prompts and replies
+render as Markdown, and single line breaks in prompts are preserved.
 Wide tables scroll horizontally inside the message instead of squeezing their
 columns.
 Older messages start collapsed so the newest reply is visible. A chat opens at
@@ -31,7 +35,7 @@ open beside the thread on a wide screen, a divider continues its edge up through
 the header so the ellipsis menu stays with the thread column while the panel
 toggle remains at the header's right edge above the panel.
 When Case management is on and the thread is linked to a Case, a small Case icon
-beside the title opens that Case. The agent's avatar is that harness's own mark.
+beside the title opens that Case.
 On a phone the thread header drops the Clara logo and
 stream-health dot; the health dot moves into the navigation drawer beside its
 logo, while the thread controls stay at the right of the header. The status bar
@@ -47,10 +51,9 @@ newest output or the top of the loaded history.
 System notices use the same layout as messages, with a category where the
 sender name usually sits: **Announcement**, **Navigation**, **Plan**, **Skill**,
 **Model**, **Agent**, or **Compaction**. Question answers and confirmation
-handoffs are things you chose, so they use the normal **You** row with a
-category chip beside the name: **Questions** or **Confirmation**. Your chosen
-profile picture and color appear on your rows; set them in **Settings →
-Appearance**. When a thread
+handoffs are things you chose, so they use the normal **You** row; an expanded one
+adds its category beside the name: **Questions** or **Confirmation**. Your profile color
+marks the left edge of your rows; set it in **Settings → Appearance**. When a thread
 moves to another folder, a **Navigation** row names the new folder at the
 **Debug** level. Each row shows its first line and expands to the full text.
 
@@ -63,8 +66,10 @@ turned on independently. The menu closes after each choice, so open **Verbosity*
 again to change the other level:
 
 - **Activity** adds the agent's thinking, tool calls and their results, shell
-  commands, and skill notices. Tool cards expand to show input, output,
-  duration, and status.
+  commands, and skill notices. Each tool call is a small line like **Thinking**, with
+  its status and time at the right; it expands to show input and output. Name colors hint at what a
+  call can do: warm for commands and edits, cool for reading, searching, the web,
+  and thinking.
 - **Debug** adds navigation between folders, model and agent switches, context
   compaction, and system reminders.
 
@@ -102,7 +107,7 @@ prompts and replies, code blocks, assistant error messages and hints, and, when
 **Activity** is on, reasoning, tool details, and shell commands and output.
 System notices, timestamps, sender, model, and tool headers, attachments, agent
 badges, and content hidden at the current verbosity are not searched. Folded
-messages and tool cards open automatically when a match lands in them.
+messages and tool calls open automatically when a match lands in them.
 
 Clara searches earlier messages while you wait without moving your place in the
 conversation. Until older pages finish loading, the bar shows a partial count
@@ -165,7 +170,7 @@ While a run is active:
 - A prompt the agent has not received yet gently pulses in the thread.
 - Before the first reply, **Save as draft** stores the prompt without starting.
 - For the first 30 seconds after you send the newest prompt, **Undo** appears
-  beside **You** on that row. Choosing it cancels a queued send or rolls the
+  after the time under that message. Choosing it cancels a queued send or rolls the
   conversation back and returns the text and files to the composer.
 
 ## Stop a run
@@ -207,9 +212,9 @@ adjustment. Start work is hidden while a question is waiting.
 ## Fork and forward
 
 The thread header can fork the whole thread. Each user or assistant message
-has fork and forward actions in a vertical rail at its right edge. On a long
-message the rail stays pinned below the header until the message ends, so you
-never have to scroll back up to reach it. On a phone, the same actions live in
+shows its fork and forward actions and the fold arrow in a bar at its top-right
+corner while you hover it. On a long message the bar stays pinned below the
+header until the message ends, so you never have to scroll back up to reach it. On a phone, the same actions live in
 the message's overflow menu. **Select part** on a long reply lets you pick one
 paragraph, list, code block, table, quote, or heading section. The floating bar
 then copies the slice, forwards it into a new thread, or adds it to the current

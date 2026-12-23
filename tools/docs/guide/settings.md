@@ -88,7 +88,8 @@ cards, and dialogs look and behave the same across surfaces.
 
 Your chat profile sits at the top of Appearance. Pick a color and one of five
 character avatars: Astronaut, Robot, Fox, Cat, or Owl. **Theme color** follows
-the selected palette; a custom color applies to your avatar only. The choice is
+the selected palette; a custom color marks the left edge of your messages and
+fills your profile picture. The picture itself is not shown in chat. The choice is
 stored on this device and travels with **Theme** in **Settings → Sync**.
 
 ## Spaces
