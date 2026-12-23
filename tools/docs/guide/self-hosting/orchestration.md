@@ -105,9 +105,10 @@ grace period, so an adapter crash does not leave an orphaned runner.
 To see which runners the engine can dispatch scripts to, run
 `clara runners status` on the hub host or
 `clara-adapter-<kind> runner status` on the harness machine; adapter `verify`
-also fails when the workspace you verify has no live runner. The hub panel's
-**Devices → Hub runner** card shows the same consumer, workspaces, engine
-registrations, and log, with Start, Stop, Restart, and per-workspace Stop.
+also fails when the workspace you verify has no live runner. In the
+hub panel, the **⋯** button on any device's **Runner** card shows the same
+consumers, workspaces, engine registrations, and log, with **Stop workspace** for
+each path.
 
 A run remembers the machine that started it. Its script steps only run on that
 machine: a runner on another machine does not pick them up, even when the same

@@ -76,7 +76,9 @@ browse the verified catalog there.
 From the panel, **Network → Services** lists the hub service and optional
 engine, Lab, panel, and web services on the hub host with state, endpoint,
 version, protocol, Start/Stop/Restart, Open links, and a bounded log tail.
-**Devices → Hub runner** shows and controls the shared device runner.
+**Devices** lists the hub machine with a **Runner** card for its shared device
+runner; start and stop that runner with `clara runners start` and
+`clara runners stop`.
 **Interfaces** installs, upgrades, or uninstalls Clara Desktop and the terminal
 client on the hub host, shows their version, path, and provenance, and falls
 back to exact CLI hints when a host command is unavailable. The panel calls hub

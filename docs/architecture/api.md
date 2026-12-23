@@ -56,6 +56,8 @@ thread's owner, the Location that holds the directory, an explicit
 |               | `GET /v1/install/jobs/:id`, `DELETE /v1/install/jobs/:id` (returns `{ ok: true }`)           |
 | Harness       | `POST /v1/harnesses/:id/test`, `/update`, `/offline-alerts` (`{ enabled }`), `/forget`       |
 |               | `GET /v1/harnesses/:id/runner`, `POST /v1/harnesses/:id/runner/:action` (start/stop)         |
+|               | `GET /v1/harnesses/:id/runner/details`, `GET /v1/harnesses/:id/runner/logs?tail=`            |
+|               | `POST /v1/harnesses/:id/runner/workspaces/stop` (`{ workspace }`)                            |
 |               | `DELETE /v1/harnesses/:id` (permanent delete of a forgotten record)                          |
 | SSH links     | `GET,POST /v1/ssh-links`, `GET,PATCH,DELETE /v1/ssh-links/:id`                               |
 |               | `POST /v1/ssh-links/:id/open/close/refresh`                                                  |
@@ -259,7 +261,13 @@ adapter has no runner route), or `unavailable` (offline, timed out, or failed).
 It never fails for an offline or old adapter. `POST
 /v1/harnesses/:id/runner/start|stop` forwards the action and returns the same
 shape; an offline adapter returns `409 harness_offline`, an old adapter
-`409 runner_unsupported`, and an unknown action `400 bad_request`. The
+`409 runner_unsupported`, and an unknown action `400 bad_request`.
+`GET /v1/harnesses/:id/runner/details` returns the full report
+(`{ machine, engine, device, runners }`), `GET /v1/harnesses/:id/runner/logs?tail=`
+a bounded log tail, and `POST /v1/harnesses/:id/runner/workspaces/stop` with
+`{ workspace }` stops one workspace and returns the fresh report. These fail with
+the same `409` codes, `504 runner_timeout`, or `502 runner_invalid` for a report
+the hub cannot read; callers fetch them on demand instead of polling. The
 panel **Devices** view calls these routes; the retired
 `/panel/api/v1/harnesses*` handlers return `404`.
 
@@ -337,7 +345,7 @@ back to local CLI behavior only when the hub is definitively down; hub-required
 mutations report a clear hub-down error with no SQLite or state fallback. A
 hub wired without the host-action service returns `503 host_actions_unavailable`;
 a standalone `clara-server` resolves `CLARA_CLI_COMMAND` or `clara` on PATH.
-The panel's Network **Services** card, **Devices → Hub runner** card, and
+The panel's Network **Services** card, **Devices** runner modal, and
 **Interfaces** view call these routes; the panel never spawns processes.
 
 Registry source management and the read-only package catalog are hub routes
