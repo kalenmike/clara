@@ -28,14 +28,21 @@ const TOOL_ARGUMENTS: readonly { key: string; kind: 'command' | 'path' | 'text' 
   { key: 'name', kind: 'text' },
 ]
 
+/** One kind of activity in a reply and how many times it happened. */
+export interface VerbCount {
+  verb: string
+  count: number
+}
+
 /**
- * The one-line summary of a collapsed message. Prose is Markdown; a tool call,
- * error, or count is literal text; several tool calls are a list of verbs.
+ * The summary of a collapsed message. Prose is Markdown; a tool call,
+ * error, or count is literal text; several tool calls are verb counts.
+ * Prose that came with tool calls carries their counts too.
  */
 export type MessagePreview =
-  | { kind: 'markdown'; text: string }
+  | { kind: 'markdown'; text: string; verbs?: readonly VerbCount[] }
   | { kind: 'text'; text: string }
-  | { kind: 'verbs'; verbs: readonly string[] }
+  | { kind: 'verbs'; verbs: readonly VerbCount[] }
 
 /** A code fence or a horizontal rule, which has no text of its own to show. */
 const MARKER_LINE = /^\s*(?:`{3,}[^`]*|~{3,}.*|([-*_])[ \t]*(?:\1[ \t]*){2,})$/
@@ -65,8 +72,9 @@ export function userPreview(message: ClaraThreadMessageUser): MessagePreview {
 
 /**
  * The collapsed summary of a reply. A reply without text that made several tool
- * calls returns the verb of each activity in order, since their arguments run
- * together on one line. Everything else is a single line of text.
+ * calls returns how often it used each verb, since their arguments run together
+ * on one line. A reply with text keeps its first line and adds those counts, so
+ * its calls are not hidden. Everything else is a single line of text.
  */
 export function assistantPreview(
   message: ClaraThreadMessageAssistant,
@@ -76,21 +84,23 @@ export function assistantPreview(
   let text = ''
   let reasoning = ''
   const tools: ClaraThreadMessageAssistantTool[] = []
-  const verbs: string[] = []
+  const verbs = new Map<string, number>()
+  const countVerb = (verb: string) => verbs.set(verb, (verbs.get(verb) ?? 0) + 1)
   for (const part of message.content) {
     if (part.type === 'text') {
       if (!text) text = firstProseLine(part.text)
     } else if (part.type === 'tool') {
       if (!verbosity.activity) continue
       tools.push(part)
-      verbs.push(part.name)
+      countVerb(part.name)
     } else if (verbosity.activity && part.text.trim()) {
       if (!reasoning) reasoning = firstProseLine(part.text)
-      verbs.push(THINKING_VERB)
+      countVerb(THINKING_VERB)
     }
   }
-  if (text) return { kind: 'markdown', text }
-  if (tools.length > 1) return { kind: 'verbs', verbs }
+  const counts = Array.from(verbs, ([verb, count]) => ({ verb, count }))
+  if (text) return { kind: 'markdown', text, ...(tools.length > 0 ? { verbs: counts } : {}) }
+  if (tools.length > 1) return { kind: 'verbs', verbs: counts }
   if (tools[0]) return { kind: 'text', text: toolCallPreview(tools[0], directory) }
   if (reasoning) return { kind: 'markdown', text: reasoning }
   return { kind: 'text', text: message.error ? firstLine(message.error.message) : '' }

@@ -72,7 +72,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    assistant step does not count as a reply until it has text or fails, so the prompt stays
    expanded while the agent thinks. A collapsed row shows one summary line above a
    lowercase sender and short time (`you · 2m`). One tool call reads like `grep(path)`,
-   with a clipped session-relative path or command; several list only verbs in their expanded colors, like `Thinking, grep, shell`.
+   with a clipped session-relative path or command; several sum by verb in their expanded colors, like `Thinking, grep, shell ×3`, on a second line when the reply has text.
    Prose summaries render inline Markdown with links as plain text; tool calls and errors stay literal. Collapse state is per open thread and fold-all folds or reopens every message.
 5. The composer header's **Verbosity** menu independently switches **Activity**
    and **Debug**, closing after each choice. Prompts, replies, provider errors, approvals, question answers,
@@ -84,12 +84,12 @@ row sits in a centered, width-limited column above a muted sender and time line.
    An expanded tool call uses a view for its tool: highlighted code for commands, a numbered file for reads, a diff for edits and
    writes, a checklist for todos, and labeled text for searches, web calls, and delegations. Anything unrecognized shows input JSON.
 6. Token and cost details sit in the muted line under the content, following the
-   **Cost display** setting. While **Activity** is off, the next visible reply
-   absorbs hidden steps and shows one combined footer. A live turn that ends on
-   hidden work keeps only three typing dots, even when system rows split the
-   steps. The status bar shows the active run's thinking, tokens, cost, tools,
-   and turns, then **Idle**, **Waiting on you**, or **Waiting on subagents** while
-   a child run is active. Whole-thread totals stay in the [thread panel](../thread-panel.md).
+   **Cost display** setting. **In** is the whole prompt, with its cached share.
+   While **Activity** is off, the next visible reply absorbs hidden steps and shows
+   one combined footer. A live turn that ends on hidden work keeps only three typing
+   dots, even when system rows split the steps. The status bar shows the active
+   run's thinking, tokens, cost, tools, and turns, then **Idle**, **Waiting on
+   you**, or **Waiting on subagents** while a child run is active. Whole-thread totals stay in the [thread panel](../thread-panel.md).
 7. **Find in thread** stays local: the query never leaves the browser and there is no index.
    It matches conversation bodies at the current verbosity, including folded and **Activity**
    content; older pages buffer without moving the view, and an open file has its own [Find in file](../thread-panel.md).

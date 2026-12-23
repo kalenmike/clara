@@ -5,7 +5,8 @@
 Settings groups every Clara preference into eight sections: Appearance, Spaces,
 Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On screens
 wider than a phone they form a left sidebar beside the cards; on a phone the
-same list becomes a section menu. A device-local simplify switch keeps the
+same list becomes a section menu. A search field above the sections finds any
+setting by name. A device-local simplify switch keeps the
 common controls in view and hides the detail rows that most people leave alone.
 
 ## User flow
@@ -23,13 +24,16 @@ common controls in view and hides the detail rows that most people leave alone.
    keyboard reference, and **Advanced** for the server connection and app build.
    On larger screens the sections sit in a left sidebar beside the cards; on a
    phone that sidebar becomes a section menu.
-4. Press the filter icon in the header to open **Filter settings**.
-5. **Simplify settings** is on by default. Turn it off to see the full page.
-6. With it on, the Notifications card shows one Inbox sounds switch instead of
+4. Type in **Search settings** above the sections to find a section or a setting
+   inside one. Matches replace the cards; choose one, or press Enter for the
+   first, to jump to that control. Escape or the clear button ends the search.
+5. Press the filter icon in the header to open **Filter settings**.
+6. **Simplify settings** is on by default. Turn it off to see the full page.
+7. With it on, the Notifications card shows one Inbox sounds switch instead of
    the four-state breakdown and volume slider, the Server card shows only
    Reconnect and Disconnect, and the App card shows only the version, update
    state, and cache reset.
-7. Reload Clara or open it later; the same simplify choice is restored. The Sync
+8. Reload Clara or open it later; the same simplify choice is restored. The Sync
    section is hidden when the hub admin disables settings sync, and the
    Shortcuts section is hidden on touch-first devices.
 
@@ -70,6 +74,10 @@ common controls in view and hides the detail rows that most people leave alone.
    opens the selected Space's detail directly. See [spaces](threads/spaces.md).
 10. **Appearance** hosts the registry theme gallery; it filters by source and
     provider and imports a custom theme, including shadowed-aware rules. See [theme](theme.md).
+11. Search matches every typed word against a setting's text, related words, and
+    section name. It covers Space names, installed themes, and shortcuts, but
+    not individual models, and skips settings this device does not show.
+    Opening a result hidden by Simplify settings turns simplification off.
 
 ## Edge cases
 
@@ -122,6 +130,9 @@ common controls in view and hides the detail rows that most people leave alone.
 - Cost display storage: `clara.costDisplay` (`actual` or `estimated`; missing
   means `actual`), module in `src/features/cost/cost-display.ts`
 - Cost estimation: `src/features/cost/estimate.ts`
+- Sections and icons: `src/features/settings/sections.ts`
+- Search: `src/features/settings/search.ts` holds the index; add an entry, with
+  the control's DOM id as its `anchor`, for each new setting
 - Filter control: `src/components/settings/settings-filter.tsx`
 - Page and sections: `src/pages/settings-page.tsx`; the section list is a
   vertical `Tabs` list from `sm` up, and a dropdown below `sm`

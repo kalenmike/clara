@@ -22,8 +22,9 @@ above just the sender and a short time, such as `you · 2m`. The summary keeps
 bold, italic, and code styling, and shows links as plain text.
 A reply that used one tool shows the call with its path or command, with paths
 trimmed from the start when long and commands from the end. A reply that used
-several lists just what it did, such as `Thinking, shell, edit`, in the same
-colors as the expanded calls. Prompts and replies
+several counts each kind instead, such as `Thinking, shell ×3, edit`, in the same
+colors as the expanded calls. When a reply has both text and tool calls, the
+counts sit on a second line under the text. Prompts and replies
 render as Markdown, and single line breaks in prompts are preserved.
 Wide tables scroll horizontally inside the message instead of squeezing their
 columns.
@@ -76,6 +77,11 @@ again to change the other level:
   and thinking.
 - **Debug** adds navigation between folders, model and agent switches, context
   compaction, and system reminders.
+
+The token line reads like `77.3K in (95% cached) · 2.3K out`. **In** is the whole
+prompt sent to the model, and the percentage is the part served from the prompt
+cache. A line that covers several steps adds up the prompt of each one, so it can
+be larger than the context window.
 
 Token and cost totals from hidden steps roll into the next visible reply, so
 turning **Activity** off does not lose usage. Hiding steps never changes what

@@ -45,7 +45,7 @@ export function ServerCard({ simplified }: { simplified: boolean }) {
   }
 
   return (
-    <Card>
+    <Card id="setting-server">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
           <HardDrivesIcon className="size-4" /> Server

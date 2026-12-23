@@ -66,7 +66,7 @@ describe('toolCallPreview', () => {
 })
 
 describe('assistantPreview', () => {
-  it('lists only the verbs, in order, when the reply made several calls', () => {
+  it('sums the calls by verb when the reply made several', () => {
     const preview = assistantPreview(
       {
         id: 'assistant-1',
@@ -85,6 +85,7 @@ describe('assistantPreview', () => {
             'tool-1'
           ),
           tool('shell', { command: 'git status --short' }, 'tool-2'),
+          tool('grep', { pattern: 'fold' }, 'tool-3'),
         ],
         time: { created: 1 },
       },
@@ -92,7 +93,14 @@ describe('assistantPreview', () => {
       '/home/jet/Projects/clara'
     )
 
-    expect(preview).toEqual({ kind: 'verbs', verbs: ['Thinking', 'grep', 'shell'] })
+    expect(preview).toEqual({
+      kind: 'verbs',
+      verbs: [
+        { verb: 'Thinking', count: 1 },
+        { verb: 'grep', count: 2 },
+        { verb: 'shell', count: 1 },
+      ],
+    })
   })
 
   it('keeps the argument of a single tool call', () => {
@@ -131,7 +139,7 @@ describe('assistantPreview', () => {
     expect(preview).toEqual({ kind: 'text', text: '' })
   })
 
-  it('prefers text over tool calls in the same reply', () => {
+  it('adds the verb counts to a reply that also has text', () => {
     const preview = assistantPreview(
       {
         id: 'assistant-3',
@@ -146,6 +154,26 @@ describe('assistantPreview', () => {
       },
       ACTIVITY_ON,
       '/home/jet/Projects/clara'
+    )
+
+    expect(preview).toEqual({
+      kind: 'markdown',
+      text: 'Found the file',
+      verbs: [{ verb: 'grep', count: 1 }],
+    })
+  })
+
+  it('leaves the verbs off a reply with text while Activity is off', () => {
+    const preview = assistantPreview(
+      {
+        id: 'assistant-5',
+        type: 'assistant',
+        agent: 'build',
+        model: { id: 'gpt-5', providerID: 'openai' },
+        content: [{ type: 'text', text: 'Found the file' }, tool('grep', { path: 'README.md' })],
+        time: { created: 1 },
+      },
+      BASE
     )
 
     expect(preview).toEqual({ kind: 'markdown', text: 'Found the file' })

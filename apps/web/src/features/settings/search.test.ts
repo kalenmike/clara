@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest'
+import {
+  buildSettingsIndex,
+  searchSettings,
+  type SettingsSearchContext,
+} from '@/features/settings/search'
+import { SETTINGS_SECTIONS } from '@/features/settings/sections'
+
+const context: SettingsSearchContext = {
+  isTouchDevice: false,
+  desktopAlerts: true,
+  isDesktop: false,
+  installed: false,
+  themeNames: ['Clara', 'Tokyo Night'],
+  spaces: [{ id: 'space-1', name: 'Café' }],
+}
+
+function find(query: string, overrides: Partial<SettingsSearchContext> = {}) {
+  const index = buildSettingsIndex({ ...context, ...overrides })
+  return searchSettings(query, SETTINGS_SECTIONS, index).flatMap((group) =>
+    group.entries.map((entry) => entry.id)
+  )
+}
+
+describe('settings search', () => {
+  it('returns nothing for a blank query', () => {
+    expect(find('   ')).toEqual([])
+  })
+
+  it('lists a whole section when its name matches', () => {
+    expect(find('advanced')).toEqual(['server', 'app', 'clear-cache'])
+  })
+
+  it('finds a setting by title, related word, and out-of-order words', () => {
+    expect(find('hold phone')).toEqual(['hold-phone-alerts'])
+    expect(find('palette')).toContain('color-theme')
+    expect(find('display COST')).toEqual(['cost-display', 'sync:preferences'])
+  })
+
+  it('finds themes and Spaces, ignoring accents', () => {
+    expect(find('tokyo')).toEqual(['color-theme'])
+    expect(find('cafe')).toEqual(['space:space-1'])
+  })
+
+  it('leaves out sections and settings this device does not show', () => {
+    const touch = { isTouchDevice: true, desktopAlerts: false }
+    expect(find('desktop notifications', touch)).toEqual([])
+    expect(find('hold phone', touch)).toEqual([])
+    expect(find('push', { isDesktop: true })).not.toContain('push-notifications')
+    expect(find('clear cached', { installed: true })).toEqual([])
+
+    const withoutSync = SETTINGS_SECTIONS.filter((section) => section.value !== 'sync')
+    const groups = searchSettings('sync', withoutSync, buildSettingsIndex(context))
+    expect(groups.map((group) => group.section.value)).not.toContain('sync')
+  })
+
+  it('keeps entry ids unique', () => {
+    const ids = buildSettingsIndex(context).map((entry) => entry.id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+})

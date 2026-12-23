@@ -57,7 +57,7 @@ export function ModeCard() {
   const selected = CHOICES.find((choice) => choice.value === settings.choice) ?? CHOICES[0]
 
   return (
-    <Card>
+    <Card id="setting-default-mode">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
           <ThreadModeIcon kind="plan" className="size-4" /> Default mode

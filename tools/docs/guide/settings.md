@@ -13,6 +13,15 @@ Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On larger
 screens they form a left sidebar beside the settings; on a phone they become a
 section menu.
 
+## Search settings
+
+Type in **Search settings** above the sections to find a section or any setting
+inside one, including your Spaces, installed themes, and shortcuts. Choose a
+result, or press Enter for the first, to jump to that setting. Press Escape to
+clear the search. If **Simplify settings** hides a result, opening it turns
+simplification off. Individual models are not searched; browse them under
+**Models**.
+
 ## Simplify settings
 
 The filter icon in the header opens **Simplify settings**, which is on by
