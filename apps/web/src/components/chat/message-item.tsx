@@ -12,7 +12,7 @@ import { Button } from '@clara/ui/components/button'
 import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
 import { HighlightedText } from '@/components/chat/highlighted-text'
 import { useFindHighlight, useFindReveal, useSegmentRanges } from '@/components/chat/find-highlight'
-import { Markdown } from '@/components/chat/markdown'
+import { InlineMarkdown, Markdown } from '@/components/chat/markdown'
 import { MarkdownSelectionProvider } from '@/components/chat/markdown-selection'
 import type { MessageItemActions } from '@/components/chat/message-actions'
 import { MessageRow } from '@/components/chat/message-row'
@@ -25,6 +25,7 @@ import {
   firstLine,
   THINKING_VERB,
   userPreview,
+  type MessagePreview,
 } from '@/features/chat/message-preview'
 import { assistantHasContent, assistantHasFailed } from '@/features/chat/message-visibility'
 import { TOOL_TONE_CLASSES, toolTone } from '@/features/chat/tool-tone'
@@ -171,6 +172,17 @@ export function MessageItem({
   }
 }
 
+function renderPreview(preview: MessagePreview): React.ReactNode {
+  switch (preview.kind) {
+    case 'markdown':
+      return <InlineMarkdown>{preview.text}</InlineMarkdown>
+    case 'verbs':
+      return <ActivityVerbs verbs={preview.verbs} />
+    case 'text':
+      return preview.text
+  }
+}
+
 function UserMessage({
   message,
   pending,
@@ -215,7 +227,7 @@ function UserMessage({
       timestamp={message.time.created}
       pending={pending}
       collapsed={collapsed}
-      preview={userPreview(message)}
+      preview={renderPreview(userPreview(message))}
       actions={actions}
       onToggle={onToggle}
     >
@@ -307,7 +319,6 @@ function AssistantMessage({
     .filter(Boolean)
     .join(' · ')
   const usage = usageSummary ? formatUsageSummary(usageSummary) : ownUsage
-  const preview = assistantPreview(message, verbosity, directory)
 
   return (
     <MessageRow
@@ -315,7 +326,7 @@ function AssistantMessage({
       details={[message.agent, usage]}
       timestamp={message.time.created}
       collapsed={collapsed && !assistantHasFailed(message)}
-      preview={typeof preview === 'string' ? preview : <ActivityVerbs verbs={preview} />}
+      preview={renderPreview(assistantPreview(message, verbosity, directory))}
       actions={actions}
       onToggle={onToggle}
     >
