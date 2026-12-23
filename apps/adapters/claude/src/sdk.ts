@@ -60,6 +60,7 @@ import {
   type ClaudeObservedModelLimit,
 } from './model-limits.ts'
 import { ClaudeStreamTranslator, usageOf } from './stream.ts'
+import { actPermissionMode } from './mode.ts'
 
 export type ClaudeSessionInfo = {
   sessionId: string
@@ -568,7 +569,8 @@ export class AgentSdkGateway implements ClaudeGateway {
       cwd: request.directory,
       includePartialMessages: true,
       permissionPrompts: this.config.permissionPrompts ?? 'host',
-      permissionMode: request.permissionMode ?? this.config.permissionMode ?? 'default',
+      permissionMode:
+        request.permissionMode ?? this.config.permissionMode ?? actPermissionMode(this.config),
       abortController: abort,
       canUseTool: this.permissionHandler(request.onPermission),
       env: {

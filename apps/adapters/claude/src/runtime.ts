@@ -18,7 +18,7 @@ import type {
 } from '@clara/api-contract'
 import type { ClaudeConfig, ClaudePermissionMode } from './config.ts'
 import { AdapterError } from './errors.ts'
-import { modeOptionsFor, permissionModeFor, threadModeFor } from './mode.ts'
+import { actPermissionMode, modeOptionsFor, permissionModeFor, threadModeFor } from './mode.ts'
 import type { EventBus } from './events.ts'
 import type { ClaudeProvider } from './provider.ts'
 import type {
@@ -192,7 +192,7 @@ export class ClaudeRuntime {
     ) {
       return id
     }
-    return this.config.permissionMode ?? 'default'
+    return this.config.permissionMode ?? actPermissionMode(this.config)
   }
 
   async prompt(threadId: string, input: PromptInput): Promise<ClaraThreadInboxUser> {

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { actPermissionMode, modeOptionsFor, permissionModeFor, threadModeFor } from '../src/mode.ts'
 
 describe('Claude thread modes', () => {
-  it('marks the default write mode as Act', () => {
-    expect(actPermissionMode({})).toBe('default')
-    expect(actPermissionMode({ permissionMode: 'plan' })).toBe('default')
+  it('runs Act in auto mode unless a write mode is configured', () => {
+    expect(actPermissionMode({})).toBe('auto')
+    expect(actPermissionMode({ permissionMode: 'plan' })).toBe('auto')
     expect(actPermissionMode({ permissionMode: 'acceptEdits' })).toBe('acceptEdits')
   })
 
@@ -12,9 +12,10 @@ describe('Claude thread modes', () => {
     const options = modeOptionsFor({})
     expect(options.slice(0, 2)).toEqual([
       { id: 'plan', label: 'Plan', kind: 'plan' },
-      { id: 'default', label: 'Act', kind: 'act' },
+      { id: 'auto', label: 'Act', kind: 'act' },
     ])
-    expect(options.map((option) => option.id)).toContain('auto')
+    expect(options.map((option) => option.id)).toContain('default')
+    expect(options.filter((option) => option.id === 'auto')).toHaveLength(1)
     expect(options.map((option) => option.id)).not.toContain('bypassPermissions')
   })
 
@@ -26,7 +27,8 @@ describe('Claude thread modes', () => {
 
   it('reports the current mode from the stored permission mode', () => {
     expect(threadModeFor('plan', {}).kind).toBe('plan')
-    expect(threadModeFor('auto', {}).label).toBe('Auto')
+    expect(threadModeFor('auto', {}).kind).toBe('act')
+    expect(threadModeFor('default', {}).label).toBe('Default')
     expect(threadModeFor(undefined, { permissionMode: 'plan' }).kind).toBe('plan')
     expect(threadModeFor('acceptEdits', {}).kind).toBe('custom')
   })
