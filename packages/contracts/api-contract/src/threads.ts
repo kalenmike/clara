@@ -242,6 +242,11 @@ export const claraThreadSchema = passthroughObject({
   permissions: z.array(claraPermissionRuleSchema).optional(),
   revert: claraThreadRevertSchema.optional(),
   location: claraLocationRefSchema,
+  /**
+   * The linked Git worktree the agent is working in, when the harness itself
+   * stays in `location`. Only Git views follow it.
+   */
+  worktree: passthroughObject({ directory: z.string() }).optional(),
 }).meta({ id: 'ClaraThread' })
 
 /** Per-harness result for a project-scoped thread list. */

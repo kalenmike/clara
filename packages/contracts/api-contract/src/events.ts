@@ -124,6 +124,14 @@ export const claraEventSchema = z
       })
     ),
     event(
+      'thread.worktree.changed',
+      passthroughObject({
+        ...threadIDShape,
+        /** `null` when the thread works in its own directory again. */
+        worktree: passthroughObject({ directory: z.string() }).nullable(),
+      })
+    ),
+    event(
       'thread.renamed',
       passthroughObject({
         ...threadIDShape,
