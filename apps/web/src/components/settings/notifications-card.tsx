@@ -35,10 +35,13 @@ import { useNotificationPermission } from '@/features/notifications/use-notifica
 import { useNotificationSettings } from '@/features/notifications/use-notification-settings'
 import { playAttentionSound, playDoneSound } from '@/features/notifications/sounds'
 import { DESK_IDLE_OPTIONS_MS, simplifiedInboxSoundPatch } from '@/features/notifications/settings'
+import { soundAnchor } from '@/features/settings/search'
 import { useClaraPush } from '@clara/sdk-react'
 import { isDesktop } from '@/lib/runtime'
 import {
   BellIcon,
+  DeviceMobileIcon,
+  MonitorIcon,
   PaperPlaneTiltIcon,
   SparkleIcon,
   SpeakerHighIcon,
@@ -95,7 +98,7 @@ export function NotificationsCard({
           Inbox alerts, system notifications, and sound preferences.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-5">
         {showDesktop && (
           <>
             <DesktopNotificationsSetting permission={permission} setPermission={setPermission} />
@@ -117,12 +120,12 @@ export function NotificationsCard({
           </>
         )}
 
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
+        <div id="setting-inbox-sounds" className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
             {settings.sounds ? (
-              <SpeakerHighIcon className="size-4" />
+              <SpeakerHighIcon className="size-4 shrink-0 text-muted-foreground" />
             ) : (
-              <BellSlashIcon className="size-4" />
+              <BellSlashIcon className="size-4 shrink-0 text-muted-foreground" />
             )}
             <div>
               <div className="text-sm">Inbox notification sounds</div>
@@ -139,7 +142,7 @@ export function NotificationsCard({
         </div>
 
         {!simplified && (
-          <div className="flex items-center gap-3 pl-6">
+          <div id="setting-sound-volume" className="flex items-center gap-3 pl-7">
             <SpeakerHighIcon className="size-3.5 shrink-0 text-muted-foreground" />
             <Slider
               value={[Math.round(settings.volume * 100)]}
@@ -158,7 +161,11 @@ export function NotificationsCard({
             {ATTENTION_KINDS.map((kind) => {
               const Icon = KIND_ICONS[kind]
               return (
-                <div key={kind} className="flex items-center gap-2 rounded-md px-1 py-1.5">
+                <div
+                  key={kind}
+                  id={soundAnchor(kind)}
+                  className="flex items-center gap-3 rounded-md px-2 py-2"
+                >
                   <Icon className="size-3.5 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
                     <div className="text-xs font-medium">{ATTENTION_LABELS[kind]}</div>
@@ -192,12 +199,12 @@ export function NotificationsCard({
 
         <Separator />
 
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
+        <div id="setting-ui-sounds" className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
             {settings.uiSounds ? (
-              <SparkleIcon className="size-4" />
+              <SparkleIcon className="size-4 shrink-0 text-muted-foreground" />
             ) : (
-              <SpeakerSlashIcon className="size-4" />
+              <SpeakerSlashIcon className="size-4 shrink-0 text-muted-foreground" />
             )}
             <div>
               <div className="text-sm">UI sounds</div>
@@ -286,8 +293,9 @@ function DesktopNotificationsSetting({
 
   return (
     <>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
+      <div id="setting-desktop-notifications" className="flex items-start justify-between gap-4">
+        <MonitorIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+        <div className="-ml-1 min-w-0 flex-1">
           <div className="text-sm">Desktop notifications</div>
           <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
         </div>
@@ -300,7 +308,7 @@ function DesktopNotificationsSetting({
       </div>
 
       {desktopEnabled && (
-        <div className="pl-6">
+        <div className="pl-7">
           <Button
             type="button"
             variant="outline"
@@ -337,11 +345,10 @@ function PushNotificationsSetting({
 
   return (
     <>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 text-sm">
-            <PaperPlaneTiltIcon className="size-3.5 text-muted-foreground" /> Push notifications
-          </div>
+      <div id="setting-push-notifications" className="flex items-start justify-between gap-4">
+        <PaperPlaneTiltIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+        <div className="-ml-1 min-w-0 flex-1">
+          <div className="text-sm">Push notifications</div>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {push.reason ?? 'Receive alerts when Clara is closed or in the background.'}
           </p>
@@ -356,7 +363,7 @@ function PushNotificationsSetting({
       </div>
 
       {push.enabled && (
-        <div className="flex flex-wrap items-center gap-2 pl-6">
+        <div className="flex flex-wrap items-center gap-2 pl-7">
           <Button
             type="button"
             variant="outline"
@@ -381,8 +388,9 @@ function HoldPhoneAlertsSetting() {
   const { settings, update } = useNotificationSettings()
 
   return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="min-w-0">
+    <div id="setting-hold-phone-alerts" className="flex items-start justify-between gap-4">
+      <DeviceMobileIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+      <div className="-ml-1 min-w-0 flex-1">
         <div className="text-sm">Hold phone alerts</div>
         <p className="mt-0.5 text-xs text-muted-foreground">
           Stop mobile pushes while this window is visible and you have been active.

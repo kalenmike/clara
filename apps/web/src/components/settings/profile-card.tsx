@@ -19,7 +19,7 @@ export function ProfileCard() {
   const profile = useUserProfile()
 
   return (
-    <Card>
+    <Card id="setting-profile">
       <CardHeader>
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1.5">
