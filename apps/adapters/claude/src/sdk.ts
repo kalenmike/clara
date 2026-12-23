@@ -60,7 +60,7 @@ import {
   mergeObservedModelLimits,
   type ClaudeObservedModelLimit,
 } from './model-limits.ts'
-import { ClaudeStreamTranslator, usageOf } from './stream.ts'
+import { ClaudeStreamTranslator, modelUsageOf, usageOf } from './stream.ts'
 import { actPermissionMode } from './mode.ts'
 
 export type ClaudeSessionInfo = {
@@ -1097,13 +1097,7 @@ export class AgentSdkGateway implements ClaudeGateway {
     const usage = usageOf(message.usage)
     const modelUsage: Record<string, ClaudeUsage> = {}
     for (const [model, value] of Object.entries(message.modelUsage)) {
-      modelUsage[model] = {
-        input: value.inputTokens,
-        output: value.outputTokens,
-        reasoning: value.thinkingTokens ?? 0,
-        cacheRead: value.cacheReadInputTokens ?? 0,
-        cacheWrite: value.cacheCreationInputTokens ?? 0,
-      }
+      modelUsage[model] = modelUsageOf(value)
     }
     const modelLimits = extractObservedModelLimits(message.modelUsage)
     this.observeModelLimits(modelLimits)
