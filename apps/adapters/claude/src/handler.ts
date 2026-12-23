@@ -103,7 +103,9 @@ export function createAdapterApp(context: AdapterContext): Hono {
     return c.body(null, 204)
   })
   app.delete('/harness/v1/threads/:threadID', async (c) => {
-    await context.threads.remove(c.req.param('threadID'))
+    const threadID = c.req.param('threadID')
+    context.runtime.closeThread(threadID)
+    await context.threads.remove(threadID)
     return c.body(null, 204)
   })
   app.post('/harness/v1/threads/:threadID/fork', async (c) => {
@@ -115,7 +117,9 @@ export function createAdapterApp(context: AdapterContext): Hono {
     if (!body.directory) {
       throw new AdapterError(400, 'invalid_request', 'A target directory is required')
     }
-    await context.threads.move(c.req.param('threadID'), body.directory)
+    const threadID = c.req.param('threadID')
+    await context.threads.move(threadID, body.directory)
+    context.runtime.invalidateThread(threadID)
     return c.body(null, 204)
   })
   app.post('/harness/v1/threads/:threadID/view', (c) => c.body(null, 204))

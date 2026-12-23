@@ -25,7 +25,7 @@ import type {
   ClaudeGateway,
   ClaudePermissionDecision,
   ClaudePermissionRequest,
-  ClaudeTurn,
+  ClaudeSession,
   ClaudeTurnEvent,
   ClaudeUsage,
 } from './sdk.ts'
@@ -89,7 +89,7 @@ type ActiveTurn = {
   permissionMode?: ClaudePermissionMode
   synthetic: boolean
   compact: boolean
-  turn?: ClaudeTurn
+  session?: ClaudeSession
   assistantMessageID?: string
   nextOrdinal: Map<string, number>
   ordinals: Map<string, number>
@@ -127,6 +127,15 @@ type PendingPermission = {
   resolve: (decision: ClaudePermissionDecision) => void
 }
 
+type LiveSession = {
+  session: ClaudeSession
+  directory: string
+  agent: string
+  model?: string
+  permissionMode?: ClaudePermissionMode
+  idleTimer?: ReturnType<typeof setTimeout>
+}
+
 type Deferred<T> = {
   promise: Promise<T>
   resolve: (value: T) => void
@@ -151,6 +160,7 @@ export class ClaudeRuntime {
   private readonly bus: EventBus
   private readonly config: ClaudeConfig
   private readonly activeTurns = new Map<string, ActiveTurn>()
+  private readonly sessions = new Map<string, LiveSession>()
   private readonly pending = new Map<string, PendingPermission>()
   private readonly pendingForms = new Map<string, PendingForm>()
   private readonly lastFinish = new Map<
@@ -214,11 +224,11 @@ export class ClaudeRuntime {
 
     const active = this.activeTurns.get(threadId)
     if (active) {
-      if (delivery === 'queue' || !active.turn || active.synthetic) {
+      if (delivery === 'queue' || !active.session || active.synthetic || active.finished) {
         active.queue.push({ item, input: turnInput })
         this.emit('thread.inbox.enqueued', { threadID: threadId, inboxID: item.id, item })
       } else {
-        active.turn.push({
+        active.session.send({
           text: turnInput.text,
           files: turnInput.files,
           priority: 'next',
@@ -316,9 +326,9 @@ export class ClaudeRuntime {
 
   async interrupt(threadId: string): Promise<{ interrupted: boolean }> {
     const active = this.activeTurns.get(threadId)
-    if (!active?.turn) return { interrupted: false }
+    if (!active?.session) return { interrupted: false }
     active.interrupted = true
-    await active.turn.interrupt()
+    await active.session.interrupt()
     return { interrupted: true }
   }
 
@@ -327,10 +337,15 @@ export class ClaudeRuntime {
     const directory = thread.location.directory
     if (!directory) throw new AdapterError(400, 'invalid_request', 'The thread has no directory')
     this.threads.setSelection(threadId, { directory, model })
+    const live = this.sessions.get(threadId)
+    if (live) {
+      live.model = model.id
+      await live.session.setModel(model.id)
+    }
     const active = this.activeTurns.get(threadId)
-    if (active?.turn) {
-      await active.turn.setModel(model.id)
+    if (active) {
       active.model = model.id
+      for (const queued of active.queue) queued.input.model = model.id
     }
     this.emit('thread.model.selected', {
       threadID: threadId,
@@ -344,6 +359,13 @@ export class ClaudeRuntime {
     const directory = thread.location.directory
     if (!directory) throw new AdapterError(400, 'invalid_request', 'The thread has no directory')
     this.threads.setSelection(threadId, { directory, agent })
+    const active = this.activeTurns.get(threadId)
+    if (active) {
+      for (const queued of active.queue) queued.input.agent = agent
+    } else {
+      const live = this.sessions.get(threadId)
+      if (live) this.dropSession(threadId, live.session)
+    }
     this.emit('thread.agent.selected', {
       threadID: threadId,
       agent,
@@ -369,10 +391,15 @@ export class ClaudeRuntime {
     if (!directory) throw new AdapterError(400, 'invalid_request', 'The thread has no directory')
     const permissionMode = permissionModeFor(input, this.config)
     this.threads.setSelection(threadId, { directory, permissionMode })
+    const live = this.sessions.get(threadId)
+    if (live) {
+      live.permissionMode = permissionMode
+      await live.session.setPermissionMode(permissionMode)
+    }
     const active = this.activeTurns.get(threadId)
     if (active) {
-      await active.turn?.setPermissionMode(permissionMode)
       active.permissionMode = permissionMode
+      for (const queued of active.queue) queued.input.permissionMode = permissionMode
     }
     const mode = threadModeFor(permissionMode, this.config)
     this.emit('thread.mode.selected', { threadID: threadId, mode })
@@ -380,15 +407,20 @@ export class ClaudeRuntime {
   }
 
   /** A mode reported by the harness wins over the last requested mode. */
-  private observedPermissionMode(active: ActiveTurn, mode: ClaudePermissionMode): void {
-    if (active.permissionMode === mode) return
-    active.permissionMode = mode
-    this.threads.setSelection(active.threadId, {
-      directory: active.directory,
-      permissionMode: mode,
-    })
+  private observedPermissionMode(threadId: string, mode: ClaudePermissionMode): void {
+    const live = this.sessions.get(threadId)
+    if (live) live.permissionMode = mode
+    const active = this.activeTurns.get(threadId)
+    if (active) {
+      if (active.permissionMode === mode) return
+      active.permissionMode = mode
+      for (const queued of active.queue) queued.input.permissionMode = mode
+    }
+    const directory = active?.directory ?? live?.directory
+    if (!directory) return
+    this.threads.setSelection(threadId, { directory, permissionMode: mode })
     this.emit('thread.mode.selected', {
-      threadID: active.threadId,
+      threadID: threadId,
       mode: threadModeFor(mode, this.config),
     })
   }
@@ -513,12 +545,142 @@ export class ClaudeRuntime {
       pending.resolve({ behavior: 'deny', message: 'The adapter is shutting down' })
     }
     this.pending.clear()
-    for (const active of this.activeTurns.values()) {
-      active.finished = true
-      active.turn?.close()
-      active.done.resolve()
-    }
+    const active = [...this.activeTurns.values()]
     this.activeTurns.clear()
+    const sessions = [...this.sessions.values()]
+    this.sessions.clear()
+    for (const live of sessions) {
+      this.clearIdleTimer(live)
+      live.session.close()
+    }
+    for (const turn of active) {
+      turn.finished = true
+      turn.done.resolve()
+    }
+  }
+
+  /** Stop a live session when its thread is deleted. */
+  closeThread(threadId: string): void {
+    const live = this.sessions.get(threadId)
+    if (live) this.dropSession(threadId, live.session)
+    const active = this.activeTurns.get(threadId)
+    if (!active || active.finished) return
+    active.queue.length = 0
+    this.fail(active, new Error('The thread was deleted'))
+  }
+
+  /** A moved thread keeps its live turn, then reopens in the new directory. */
+  invalidateThread(threadId: string): void {
+    if (this.activeTurns.has(threadId)) return
+    const live = this.sessions.get(threadId)
+    if (live) this.dropSession(threadId, live.session)
+  }
+
+  private clearIdleTimer(live: LiveSession): void {
+    if (!live.idleTimer) return
+    clearTimeout(live.idleTimer)
+    live.idleTimer = undefined
+  }
+
+  private scheduleIdle(threadId: string, live: LiveSession): void {
+    this.clearIdleTimer(live)
+    const configured = this.config.idleTimeoutMinutes
+    const minutes =
+      configured !== undefined && Number.isFinite(configured) ? Math.max(1, configured) : 15
+    const timer = setTimeout(() => {
+      if (this.sessions.get(threadId) !== live) return
+      if (this.activeTurns.has(threadId)) return
+      this.dropSession(threadId, live.session)
+    }, minutes * 60_000)
+    timer.unref?.()
+    live.idleTimer = timer
+  }
+
+  private dropSession(threadId: string, session: ClaudeSession): void {
+    const live = this.sessions.get(threadId)
+    if (!live || live.session !== session) return
+    this.clearIdleTimer(live)
+    this.sessions.delete(threadId)
+    session.close()
+  }
+
+  private handleSessionExit(threadId: string, session: ClaudeSession): void {
+    const live = this.sessions.get(threadId)
+    if (!live || live.session !== session) return
+    this.clearIdleTimer(live)
+    this.sessions.delete(threadId)
+    const active = this.activeTurns.get(threadId)
+    if (active && !active.finished && !active.synthetic && !this.closed) {
+      this.fail(active, new Error('Claude Code session ended'))
+    }
+  }
+
+  private async ensureSession(
+    threadId: string,
+    directory: string,
+    input: TurnInput
+  ): Promise<LiveSession> {
+    const existing = this.sessions.get(threadId)
+    if (existing) {
+      if (existing.directory === directory && existing.agent === input.agent) {
+        this.clearIdleTimer(existing)
+        return existing
+      }
+      this.dropSession(threadId, existing.session)
+    }
+
+    const state: { session?: ClaudeSession; exited: boolean } = { exited: false }
+    const session = await this.claude.openSession({
+      sessionId: threadId,
+      directory,
+      ...(input.model ? { model: input.model } : {}),
+      agent: input.agent,
+      ...(input.permissionMode ? { permissionMode: input.permissionMode } : {}),
+      onEvent: (event) => this.onEventFor(threadId, event),
+      onPermission: (request) => this.onPermissionFor(threadId, request),
+      onPermissionMode: (mode) => this.observedPermissionMode(threadId, mode),
+      onStderr: (chunk) => {
+        this.logger.debug(chunk.trimEnd())
+      },
+      onExit: () => {
+        state.exited = true
+        if (state.session) this.handleSessionExit(threadId, state.session)
+      },
+    })
+    state.session = session
+    if (state.exited) {
+      session.close()
+      throw new AdapterError(500, 'claude_error', 'Claude Code ended before the prompt started')
+    }
+    const live: LiveSession = {
+      session,
+      directory,
+      agent: input.agent,
+      ...(input.model ? { model: input.model } : {}),
+      ...(input.permissionMode ? { permissionMode: input.permissionMode } : {}),
+    }
+    this.sessions.set(threadId, live)
+    return live
+  }
+
+  private onEventFor(threadId: string, event: ClaudeTurnEvent): void {
+    const active = this.activeTurns.get(threadId)
+    if (!active) return
+    this.onEvent(active, event)
+  }
+
+  private onPermissionFor(
+    threadId: string,
+    request: ClaudePermissionRequest
+  ): Promise<ClaudePermissionDecision> {
+    const active = this.activeTurns.get(threadId)
+    if (!active || active.finished) {
+      return Promise.resolve({
+        behavior: 'deny',
+        message: 'The run ended before the request was answered',
+      })
+    }
+    return this.onPermission(active, request)
   }
 
   private async start(
@@ -570,48 +732,65 @@ export class ClaudeRuntime {
       this.emit('thread.compaction.started', { threadID: threadId, reason: 'manual' })
     }
 
+    let live: LiveSession | undefined
     try {
-      const turn = await this.claude.startTurn({
-        sessionId: threadId,
-        directory,
-        text: input.text,
-        ...(input.files.length > 0 ? { files: input.files } : {}),
-        ...(input.model ? { model: input.model } : {}),
-        agent: input.agent,
-        ...(input.permissionMode ? { permissionMode: input.permissionMode } : {}),
-        synthetic: input.synthetic,
-        ...(item.type === 'user' ? { userMessageID: String(item.id) } : {}),
-        signal: new AbortController().signal,
-        onEvent: (event) => this.onEvent(active, event),
-        onPermission: (request) => this.onPermission(active, request),
-        onPermissionMode: (mode) => this.observedPermissionMode(active, mode),
-        onStderr: (chunk) => {
-          this.logger.debug(chunk.trimEnd())
-        },
-      })
-      active.turn = turn
-      if (active.permissionMode && active.permissionMode !== input.permissionMode) {
-        await turn.setPermissionMode(active.permissionMode)
-      }
-      if (active.finished) turn.close()
-      if (active.synthetic) {
-        const timer = setTimeout(() => {
-          active.turn?.close()
-          active.done.resolve()
-        }, 750)
-        timer.unref?.()
+      live = await this.ensureSession(threadId, directory, input)
+      if (active.finished) {
+        if (this.sessions.get(threadId) === live) this.dropSession(threadId, live.session)
+      } else {
+        active.session = live.session
+        if (active.model && live.model !== active.model) {
+          await live.session.setModel(active.model)
+          live.model = active.model
+        }
+        if (active.permissionMode && live.permissionMode !== active.permissionMode) {
+          await live.session.setPermissionMode(active.permissionMode)
+          live.permissionMode = active.permissionMode
+        }
+        if (active.finished) {
+          if (this.sessions.get(threadId) === live) this.dropSession(threadId, live.session)
+        } else {
+          this.clearIdleTimer(live)
+          live.session.send({
+            text: input.text,
+            ...(input.files.length > 0 ? { files: input.files } : {}),
+            ...(input.synthetic ? { synthetic: true } : {}),
+            ...(item.type === 'user' ? { userMessageID: String(item.id) } : {}),
+          })
+          if (active.synthetic) {
+            const timer = setTimeout(() => {
+              if (active.finished) return
+              active.finished = true
+              active.done.resolve()
+            }, 750)
+            timer.unref?.()
+          }
+        }
       }
     } catch (cause) {
+      if (live && this.sessions.get(threadId) === live) {
+        this.dropSession(threadId, live.session)
+      }
       this.fail(active, cause)
     }
 
     await active.done.promise
-    this.activeTurns.delete(threadId)
+    if (this.activeTurns.get(threadId) === active) this.activeTurns.delete(threadId)
     this.lastFinish.delete(threadId)
     this.cancelPermissions(active)
+    // The SDK's maxTurns and maxBudgetUsd counters span one query process, so
+    // reopen between prompts when a per-prompt cap is configured.
+    if (!active.synthetic && (this.config.maxTurns || this.config.maxBudgetUsd)) {
+      const capped = this.sessions.get(threadId)
+      if (capped) this.dropSession(threadId, capped.session)
+    }
     const next = this.closed ? undefined : active.queue.shift()
     if (next) {
-      void this.start(threadId, directory, next.input, next.item)
+      const nextDirectory = this.threads.directoryFor(threadId) ?? directory
+      void this.start(threadId, nextDirectory, next.input, next.item)
+    } else {
+      const current = this.sessions.get(threadId)
+      if (current) this.scheduleIdle(threadId, current)
     }
   }
 
@@ -620,7 +799,7 @@ export class ClaudeRuntime {
       this.finish(active, event)
       return
     }
-    if (active.synthetic) return
+    if (active.finished || active.synthetic) return
 
     switch (event.type) {
       case 'init':
@@ -949,7 +1128,6 @@ export class ClaudeRuntime {
     }
     this.emit('thread.idle', { threadID: active.threadId })
     this.emit('thread.status', { threadID: active.threadId, status: { type: 'idle' } })
-    active.turn?.close()
     active.done.resolve()
   }
 

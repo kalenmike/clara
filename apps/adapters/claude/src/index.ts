@@ -97,6 +97,7 @@ Install options:
   --max-turns <n>                Maximum agent turns per prompt
   --max-budget <usd>             Maximum spend per prompt
   --concurrency <n>              Concurrent active threads (default 2)
+  --idle-timeout <minutes>       Keep idle Claude Code processes for this long (default 15)
   --additional-directory <path>  Extra directory Claude may access (repeatable)
   --skip-auth-check              Do not warn when the machine is signed out
   --no-service                   Write config without installing a user service

@@ -1,42 +1,46 @@
+import type { ClaudePermissionMode } from '../src/config.ts'
 import type {
   ClaudeCatalog,
-  ClaudeSteerInput,
-  ClaudeTurnEvent,
   ClaudeGateway,
+  ClaudeSendInput,
+  ClaudeSession,
   ClaudeSessionInfo,
   ClaudeSessionMessage,
-  ClaudeTurn,
-  ClaudeTurnRequest,
+  ClaudeSessionRequest,
+  ClaudeTurnEvent,
 } from '../src/sdk.ts'
 import type { ClaudeProvider } from '../src/provider.ts'
 
 export type Script = (
-  request: ClaudeTurnRequest,
-  emit: (event: ClaudeTurnEvent) => void
+  request: ClaudeSessionRequest,
+  emit: (event: ClaudeTurnEvent) => void,
+  input: ClaudeSendInput
 ) => void | Promise<void>
+
+type FakeSession = {
+  request: ClaudeSessionRequest
+  closed: boolean
+}
 
 export class FakeClaudeGateway implements ClaudeGateway {
   sessions: ClaudeSessionInfo[] = []
   messages: ClaudeSessionMessage[] = []
-  turns: ClaudeTurnRequest[] = []
-  pushes: ClaudeSteerInput[] = []
+  opened: ClaudeSessionRequest[] = []
+  sends: { sessionId: string; input: ClaudeSendInput }[] = []
+  closedSessions: string[] = []
+  interrupts: string[] = []
+  models: { sessionId: string; model?: string }[] = []
+  permissionModes: { sessionId: string; mode: ClaudePermissionMode }[] = []
   forkInputs: {
     sessionId: string
     input?: { directory?: string; upToMessageId?: string; title?: string }
   }[] = []
   projectsDirectory?: string
   script?: Script
+  interruptScript?: Script
   providerValue: ClaudeProvider = { id: 'anthropic', name: 'Anthropic' }
   defaultModelValue?: string
-  turn: ClaudeTurn = {
-    push: (input) => {
-      this.pushes.push(input)
-    },
-    interrupt: async () => {},
-    setModel: async () => {},
-    setPermissionMode: async () => {},
-    close: () => {},
-  }
+  private readonly live = new Map<string, FakeSession>()
 
   async probe() {
     return { ok: true, latencyMs: 1, code: 'ok', version: '2.1.325' }
@@ -86,14 +90,59 @@ export class FakeClaudeGateway implements ClaudeGateway {
 
   async deleteSession() {}
 
-  async startTurn(request: ClaudeTurnRequest) {
-    this.turns.push(request)
-    if (this.script) {
-      void Promise.resolve()
-        .then(() => this.script?.(request, request.onEvent))
-        .catch(() => {})
+  async openSession(request: ClaudeSessionRequest): Promise<ClaudeSession> {
+    this.opened.push(request)
+    const state: FakeSession = { request, closed: false }
+    this.live.set(request.sessionId, state)
+    const emit = (event: ClaudeTurnEvent) => {
+      if (!state.closed) request.onEvent(event)
     }
-    return this.turn
+    return {
+      send: (input) => {
+        if (state.closed) return
+        this.sends.push({ sessionId: request.sessionId, input })
+        if (this.script) {
+          void Promise.resolve()
+            .then(() => this.script?.(request, emit, input))
+            .catch(() => {})
+        }
+      },
+      interrupt: async () => {
+        if (state.closed) return
+        this.interrupts.push(request.sessionId)
+        if (this.interruptScript) {
+          await Promise.resolve(this.interruptScript(request, emit, { text: '' })).catch(() => {})
+        }
+      },
+      setModel: async (model) => {
+        this.models.push({ sessionId: request.sessionId, model })
+      },
+      setPermissionMode: async (mode) => {
+        this.permissionModes.push({ sessionId: request.sessionId, mode })
+      },
+      close: () => {
+        if (state.closed) return
+        state.closed = true
+        if (this.live.get(request.sessionId) === state) this.live.delete(request.sessionId)
+        this.closedSessions.push(request.sessionId)
+        request.onExit?.()
+      },
+    }
+  }
+
+  /** Simulate an SDK process exit while a session is live. */
+  exitSession(sessionId: string, error?: string): boolean {
+    const state = this.live.get(sessionId)
+    if (!state) return false
+    state.closed = true
+    this.live.delete(sessionId)
+    if (error) state.request.onEvent({ type: 'error', message: error, fatal: true })
+    state.request.onExit?.()
+    return true
+  }
+
+  activeSessions(): string[] {
+    return [...this.live.keys()]
   }
 
   async catalog(): Promise<ClaudeCatalog> {

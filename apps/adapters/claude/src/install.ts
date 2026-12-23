@@ -67,6 +67,7 @@ export type InstallOptions = {
   maxTurns?: number
   maxBudgetUsd?: number
   concurrency?: number
+  idleTimeoutMinutes?: number
   additionalDirectories?: string[]
 }
 
@@ -88,6 +89,14 @@ export function parseInstallOptions(args: string[]): InstallOptions {
   const maxTurns = argValue(args, '--max-turns')
   const maxBudgetUsd = argValue(args, '--max-budget')
   const concurrency = argValue(args, '--concurrency')
+  const idleTimeout = argValue(args, '--idle-timeout')
+  const idleTimeoutMinutes = idleTimeout === undefined ? undefined : Number(idleTimeout)
+  if (
+    idleTimeoutMinutes !== undefined &&
+    (!Number.isFinite(idleTimeoutMinutes) || idleTimeoutMinutes <= 0)
+  ) {
+    throw new Error('--idle-timeout must be a positive number')
+  }
   const providerId = argValue(args, '--provider-id')?.trim()
   const providerName = argValue(args, '--provider-name')?.trim()
   if (providerName && !providerId) {
@@ -116,6 +125,7 @@ export function parseInstallOptions(args: string[]): InstallOptions {
     ...(maxTurns ? { maxTurns: Number(maxTurns) } : {}),
     ...(maxBudgetUsd ? { maxBudgetUsd: Number(maxBudgetUsd) } : {}),
     ...(concurrency ? { concurrency: Number(concurrency) } : {}),
+    ...(idleTimeoutMinutes ? { idleTimeoutMinutes } : {}),
     additionalDirectories: args.flatMap((arg, index) =>
       arg === '--additional-directory' && args[index + 1] ? [args[index + 1]!] : []
     ),
@@ -349,6 +359,7 @@ export async function resolveClaudeConfigFromOptions(
     ...(options.maxTurns ? { maxTurns: options.maxTurns } : {}),
     ...(options.maxBudgetUsd ? { maxBudgetUsd: options.maxBudgetUsd } : {}),
     ...(options.concurrency ? { concurrency: options.concurrency } : {}),
+    ...(options.idleTimeoutMinutes ? { idleTimeoutMinutes: options.idleTimeoutMinutes } : {}),
     ...(options.additionalDirectories && options.additionalDirectories.length > 0
       ? { additionalDirectories: options.additionalDirectories }
       : {}),

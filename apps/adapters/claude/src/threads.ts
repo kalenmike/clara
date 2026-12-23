@@ -144,6 +144,11 @@ export class ThreadService {
     return { data: page, cursor: { previous: null, next } }
   }
 
+  /** The stored (canonical) directory for a thread, if it has a record. */
+  directoryFor(threadId: string): string | undefined {
+    return this.store.get(threadId)?.directory
+  }
+
   async get(threadId: string, directory?: string): Promise<ClaraThread> {
     const record = await this.lookup(threadId, directory)
     if (!record) throw notFound(threadId)

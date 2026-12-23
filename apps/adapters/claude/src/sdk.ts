@@ -226,38 +226,36 @@ export type ClaudePermissionDecision =
     }
   | { behavior: 'deny'; message: string }
 
-export type ClaudeTurnRequest = {
+export type ClaudeSessionRequest = {
   sessionId: string
   directory: string
-  text: string
-  files?: string[]
   model?: string
   agent?: string
   permissionMode?: ClaudePermissionMode
-  synthetic?: boolean
-  /** Clara inbox ID, so the transcript user entry keeps the same identity. */
-  userMessageID?: string
-  signal: AbortSignal
+  signal?: AbortSignal
   onEvent: (event: ClaudeTurnEvent) => void
   onPermission: (request: ClaudePermissionRequest) => Promise<ClaudePermissionDecision>
   onPermissionMode?: (mode: ClaudePermissionMode) => void
   onStderr?: (chunk: string) => void
+  /** The SDK query exited, either from close() or unexpectedly. */
+  onExit?: () => void
 }
 
-export type ClaudeSteerInput = {
+export type ClaudeSendInput = {
   text: string
   files?: string[]
   priority?: 'now' | 'next' | 'later'
-  /** Clara inbox ID, so a steered prompt keeps the same identity. */
+  synthetic?: boolean
+  /** Clara inbox ID, so the transcript user entry keeps the same identity. */
   userMessageID?: string
 }
 
-export interface ClaudeTurn {
-  push(input: ClaudeSteerInput): void
+export interface ClaudeSession {
+  send(input: ClaudeSendInput): void
   interrupt(): Promise<void>
   setModel(model?: string): Promise<void>
   setPermissionMode(mode: ClaudePermissionMode): Promise<void>
-  /** Stop accepting input and let the CLI exit after its current work. */
+  /** Close the streaming input and terminate the Claude Code process. */
   close(): void
 }
 
@@ -313,7 +311,7 @@ export interface ClaudeGateway {
   ): Promise<string>
   renameSession(sessionId: string, title: string, directory?: string): Promise<void>
   deleteSession(sessionId: string, directory?: string): Promise<void>
-  startTurn(request: ClaudeTurnRequest): Promise<ClaudeTurn>
+  openSession(request: ClaudeSessionRequest): Promise<ClaudeSession>
   catalog(directory: string): Promise<ClaudeCatalog>
   lastInit(): ClaudeCatalog | undefined
 }
@@ -379,7 +377,6 @@ export class AgentSdkGateway implements ClaudeGateway {
   private providerValue?: ClaudeProvider
   private defaultModelValue?: string
   private endpointValue?: ClaudeEndpoint
-  private readonly translators = new WeakMap<ClaudeTurnRequest, ClaudeStreamTranslator>()
 
   constructor(config: ClaudeConfig) {
     this.config = config
@@ -553,7 +550,7 @@ export class AgentSdkGateway implements ClaudeGateway {
     }
   }
 
-  async startTurn(request: ClaudeTurnRequest): Promise<ClaudeTurn> {
+  async openSession(request: ClaudeSessionRequest): Promise<ClaudeSession> {
     const installation = this.installation()
     const endpoint = this.endpoint()
     const existing = await this.getSessionInfo(request.sessionId, request.directory).catch(
@@ -561,9 +558,10 @@ export class AgentSdkGateway implements ClaudeGateway {
     )
     const queue = new MessageQueue<SDKUserMessage>()
     const abort = new AbortController()
-    const unlink = linkAbort(request.signal, abort)
+    const unlink = request.signal ? linkAbort(request.signal, abort) : () => {}
+    const translator = new ClaudeStreamTranslator()
     let interrupted = false
-    let sawResult = false
+    let awaitingResult = false
     let closed = false
 
     const options: Parameters<typeof query>[0]['options'] = {
@@ -572,7 +570,7 @@ export class AgentSdkGateway implements ClaudeGateway {
       permissionPrompts: this.config.permissionPrompts ?? 'host',
       permissionMode: request.permissionMode ?? this.config.permissionMode ?? 'default',
       abortController: abort,
-      canUseTool: this.permissionHandler(request),
+      canUseTool: this.permissionHandler(request.onPermission),
       env: {
         ...process.env,
         CLAUDE_AGENT_SDK_CLIENT_APP: 'clara-adapter-claude/0.1.0',
@@ -602,18 +600,23 @@ export class AgentSdkGateway implements ClaudeGateway {
       closed = true
       queue.close()
       unlink()
+      try {
+        live.close()
+      } catch {
+        // The SDK query is already closed.
+      }
     }
-
-    if (!request.synthetic) queue.push(makeUserMessage(request, 'next'))
-    else queue.push(makeUserMessage(request, 'next', true))
 
     void (async () => {
       try {
         for await (const message of live) {
-          if (message.type === 'result') sawResult = true
-          this.translate(message, request, () => interrupted)
+          if (message.type === 'result') {
+            awaitingResult = false
+            interrupted = false
+          }
+          this.translate(message, request, translator, () => interrupted)
         }
-        if (!sawResult && !request.synthetic && !interrupted) {
+        if (!closed && !interrupted && awaitingResult) {
           request.onEvent({
             type: 'error',
             message: 'Claude Code ended without a result',
@@ -621,20 +624,26 @@ export class AgentSdkGateway implements ClaudeGateway {
           })
         }
       } catch (cause) {
-        if (!isAbortError(cause)) {
+        if (!closed && !isAbortError(cause)) {
           request.onEvent({ type: 'error', message: messageOf(cause), fatal: true })
         }
       } finally {
         finish()
+        request.onExit?.()
       }
     })()
 
     return {
-      push: (input) => {
+      send: (input) => {
         if (closed) return
-        queue.push(makeUserMessage(input, input.priority ?? 'next'))
+        queue.push(makeUserMessage(input, input.priority ?? 'next', input.synthetic === true))
+        if (!input.synthetic) {
+          awaitingResult = true
+          interrupted = false
+        }
       },
       interrupt: async () => {
+        if (closed) return
         interrupted = true
         try {
           await live.interrupt()
@@ -643,6 +652,7 @@ export class AgentSdkGateway implements ClaudeGateway {
         }
       },
       setModel: async (model) => {
+        if (closed) return
         try {
           await live.setModel(model)
         } catch (cause) {
@@ -650,6 +660,7 @@ export class AgentSdkGateway implements ClaudeGateway {
         }
       },
       setPermissionMode: async (mode) => {
+        if (closed) return
         try {
           await live.setPermissionMode(mode)
         } catch (cause) {
@@ -813,7 +824,7 @@ export class AgentSdkGateway implements ClaudeGateway {
     }
   }
 
-  private permissionHandler(request: ClaudeTurnRequest): CanUseTool {
+  private permissionHandler(onPermission: ClaudeSessionRequest['onPermission']): CanUseTool {
     return async (toolName, input, options) => {
       if ((this.config.permissionPrompts ?? 'host') === 'none') {
         return {
@@ -822,7 +833,7 @@ export class AgentSdkGateway implements ClaudeGateway {
         } satisfies PermissionResult
       }
       const decision = await raceAbort(
-        request.onPermission({
+        onPermission({
           id: randomUUID(),
           toolName,
           input,
@@ -848,7 +859,12 @@ export class AgentSdkGateway implements ClaudeGateway {
     }
   }
 
-  private translate(message: SDKMessage, request: ClaudeTurnRequest, interrupted: () => boolean) {
+  private translate(
+    message: SDKMessage,
+    request: ClaudeSessionRequest,
+    translator: ClaudeStreamTranslator,
+    interrupted: () => boolean
+  ) {
     switch (message.type) {
       case 'system':
         if (message.subtype === 'init') {
@@ -904,11 +920,11 @@ export class AgentSdkGateway implements ClaudeGateway {
         return
 
       case 'stream_event':
-        this.emit(request, this.translator(request).streamEvent(message))
+        this.emit(request, translator.streamEvent(message))
         return
 
       case 'assistant':
-        this.emit(request, this.translator(request).assistant(message, interrupted()))
+        this.emit(request, translator.assistant(message, interrupted()))
         return
 
       case 'user':
@@ -924,20 +940,11 @@ export class AgentSdkGateway implements ClaudeGateway {
     }
   }
 
-  private translator(request: ClaudeTurnRequest): ClaudeStreamTranslator {
-    let translator = this.translators.get(request)
-    if (!translator) {
-      translator = new ClaudeStreamTranslator()
-      this.translators.set(request, translator)
-    }
-    return translator
-  }
-
-  private emit(request: ClaudeTurnRequest, events: ClaudeTurnEvent[]): void {
+  private emit(request: ClaudeSessionRequest, events: ClaudeTurnEvent[]): void {
     for (const event of events) request.onEvent(event)
   }
 
-  private translateToolResults(message: SDKUserMessage, request: ClaudeTurnRequest) {
+  private translateToolResults(message: SDKUserMessage, request: ClaudeSessionRequest) {
     if (message.parent_tool_use_id) return
     const content = message.message.content
     if (typeof content === 'string') return
@@ -952,7 +959,11 @@ export class AgentSdkGateway implements ClaudeGateway {
     }
   }
 
-  private translateResult(message: SDKResultMessage, request: ClaudeTurnRequest, aborted: boolean) {
+  private translateResult(
+    message: SDKResultMessage,
+    request: ClaudeSessionRequest,
+    aborted: boolean
+  ) {
     const usage = usageOf(message.usage)
     const modelUsage: Record<string, ClaudeUsage> = {}
     for (const [model, value] of Object.entries(message.modelUsage)) {
@@ -1006,7 +1017,7 @@ export class AgentSdkGateway implements ClaudeGateway {
 }
 
 function makeUserMessage(
-  request: { text: string; files?: string[]; sessionId?: string; userMessageID?: string },
+  request: { text: string; files?: string[]; userMessageID?: string },
   priority: 'now' | 'next' | 'later',
   synthetic = false
 ): SDKUserMessage {

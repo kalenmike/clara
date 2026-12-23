@@ -103,7 +103,7 @@ describe('Claude runtime', () => {
     expect(delivered).toMatchObject({
       data: { inboxID: prompt.id, item: { id: prompt.id, type: 'user', payload: { text: 'Hi' } } },
     })
-    expect(gateway.turns[0]?.userMessageID).toBe(prompt.id)
+    expect(gateway.sends[0]?.input.userMessageID).toBe(prompt.id)
     expect((await threads.get(threadId)).cost).toBe(0.01)
   })
 
@@ -153,7 +153,7 @@ describe('Claude runtime', () => {
     await runtime.prompt(threadId, { text: 'Hi' })
     await waitFor(received, 'thread.idle')
 
-    expect(gateway.turns[0]?.model).toBe('gemma4:26b')
+    expect(gateway.opened[0]?.model).toBe('gemma4:26b')
     const step = received.find((event) => event.type === 'thread.step.started')
     expect(step).toMatchObject({
       data: { model: { id: 'gemma4:26b', providerID: 'ollama' } },
