@@ -55,9 +55,10 @@ its delegated sub-agents are still running. In Clara Desktop, right-click a read
 Inbox or Outbox row and choose **Mark as unread** to fill its mark again until
 you open the thread.
 
-The Spaces list repeats those attention hues beside each inactive Space. When
-several threads in that Space need the same attention, the number appears before
-the icon; a single thread shows only the icon.
+The Spaces list shows the same mark beside each inactive Space, including its
+filled and hollow forms. When threads in that Space differ, a question comes
+first, then unread work, then a running agent, then work you have already seen. A
+Space with nothing to report shows no mark.
 
 On a computer, hover a row to preview its state, harness, provider, model, agent
 or variant, current branch, working folder, and cost. The preview also carries

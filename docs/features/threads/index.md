@@ -80,10 +80,10 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    mark fills the status mark until the thread is opened; a multi-row menu offers
    **Snooze N**, **Archive N**, and **Delete N** after confirmation, and a browser
    keeps the native link menu.
-8. The sidebar keeps at most five Spaces and always includes the open one; at
-   five the selector disables other rows, and opening an outside Space drops the
-   first other one. Inactive Spaces show thread-row marks plus a spinner. Drag
-   or use `Alt+ArrowUp`/`Alt+ArrowDown` to reorder without switching;
+8. The sidebar keeps at most five Spaces, always including the open one; at five
+   the selector disables other rows, and opening an outside Space drops the first
+   other one. Inactive Spaces show one row mark: question, unread, running, then
+   seen. Drag or use `Alt+ArrowUp`/`Alt+ArrowDown` to reorder without switching;
    `Alt+1` through `Alt+5` open a slot in that order.
 9. The project filter lists every Project in the open Space and starts checked.
    No stored filter shows all; the last checked Project cannot be unchecked and
