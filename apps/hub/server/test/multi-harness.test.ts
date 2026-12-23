@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ClaraPermissionRequest, ClaraThread } from '@clara/api-contract'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
@@ -9,6 +9,7 @@ import {
   type HarnessConnection,
   type HarnessRequestInput,
 } from '../src/harness/types.ts'
+import { archiveThreads, finishThreadArchive } from '../src/threads/archive.ts'
 import type { SpaceStore, ProjectLocationState } from '../src/spaces/store.ts'
 
 type LinkRow = {
@@ -45,6 +46,8 @@ type FixtureOptions = {
   children?: Record<string, ClaraThread[]>
   permissions?: Record<string, ClaraPermissionRequest[]>
   failingChildren?: string[]
+  /** Status a harness answers when one thread is patched. */
+  patchStatus?: Record<string, number>
   failing?: Array<[harnessID: string, harnessProjectID: string]>
   workspaces?: Array<{ harnessID: string; directory: string }>
 }
@@ -197,6 +200,12 @@ function fixture(options: FixtureOptions = {}): Fixture {
       setSignals: () => undefined,
       setArchived: (harnessID: string, threadID: string, archived: boolean) =>
         metadata.archived.push([harnessID, threadID, archived]),
+      thread: (harnessID: string, threadID: string) => {
+        const last = metadata.archived.findLast(
+          (call) => call[0] === harnessID && call[1] === threadID
+        )
+        return { metadata: {}, ...(last?.[2] ? { archivedAt: 1 } : {}) }
+      },
       setSnoozed: (harnessID: string, threadID: string, snoozed: boolean) =>
         metadata.snoozed.push([harnessID, threadID, snoozed]),
       setViewed: (harnessID: string, threadID: string, idle?: number) =>
@@ -227,6 +236,10 @@ function fixture(options: FixtureOptions = {}): Fixture {
       })
       const connection = connections.find((item) => item.harnessId === harnessID)
       if (!connection?.online) throw new HarnessOfflineError()
+      const patchStatus = options.patchStatus?.[input.path.replace('/threads/', '')]
+      if (input.method === 'PATCH' && patchStatus) {
+        return json({ error: { code: 'patch_failed', message: 'patch failed' } }, patchStatus)
+      }
       return respond(
         harnessID,
         input,
@@ -608,6 +621,101 @@ describe('multi-harness threads and projects', () => {
     expect(response.status).toBe(204)
     expect(fake.metadata.archived).toEqual([['harness-b', 's-b', true]])
     expect(fake.metadata.archived).not.toContainEqual(['harness-b', 'c1', true])
+  })
+
+  it('archives a batch across harnesses, then mirrors sub-agents', async () => {
+    const fake = fixture({ children: { 's-b': [child('c1', 's-b', 'project-b', 11)] } })
+    const api = createTestApi(fake.harness)
+    const ids = [publicThreadID('harness-a', 's-a'), publicThreadID('harness-b', 's-b')]
+
+    const response = await api.fetch(
+      post('/v1/threads/archive', { jobID: 'job-1', threadIDs: [...ids, ids[0]] })
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ jobID: 'job-1', failed: [] })
+    expect(fake.metadata.archived).toHaveLength(3)
+    expect(fake.metadata.archived).toEqual(
+      expect.arrayContaining([
+        ['harness-a', 's-a', true],
+        ['harness-b', 's-b', true],
+        ['harness-b', 'c1', true],
+      ])
+    )
+    await vi.waitFor(() =>
+      expect(
+        fake.requests.filter((item) => item.method === 'PATCH').map((item) => item.path)
+      ).toEqual(expect.arrayContaining(['/threads/s-a', '/threads/s-b', '/threads/c1']))
+    )
+  })
+
+  it('reports only the threads a batch could not archive', async () => {
+    const fake = fixture({ offline: ['harness-b'], patchStatus: { rejected: 500, gone: 404 } })
+    const api = createTestApi(fake.harness)
+    const failed = [
+      'unknown',
+      publicThreadID('harness-b', 'offline'),
+      publicThreadID('harness-a', 'rejected'),
+    ]
+
+    const response = await api.fetch(
+      post('/v1/threads/archive', {
+        jobID: 'job-2',
+        threadIDs: [
+          publicThreadID('harness-a', 'good'),
+          ...failed,
+          publicThreadID('harness-a', 'gone'),
+        ],
+      })
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ jobID: 'job-2', failed })
+    expect(fake.metadata.archived.map((call) => call[1]).sort()).toEqual(['gone', 'good'])
+  })
+
+  it('reports unfinished threads as failed once the job deadline passes', async () => {
+    const fake = fixture()
+    const logs: string[] = []
+
+    const trees = await archiveThreads(
+      { harness: fake.harness, log: (message) => logs.push(message) },
+      [{ publicID: 'p1', harnessID: 'harness-a', harnessThreadID: 's-a' }],
+      AbortSignal.abort()
+    )
+
+    expect(trees).toEqual([])
+    expect(fake.requests).toEqual([])
+    expect(fake.metadata.archived).toEqual([])
+    expect(logs).toEqual(['could not archive thread p1'])
+  })
+
+  it('leaves a thread alone when it was reopened before the follow-up ran', async () => {
+    const fake = fixture()
+    const deps = { harness: fake.harness, log: () => undefined }
+    const notify = vi.fn(async () => undefined)
+    const tree = {
+      publicID: 'p1',
+      harnessID: 'harness-a',
+      harnessThreadID: 's-a',
+      descendants: [child('c1', 's-a', 'project-a', 1)],
+    }
+
+    await finishThreadArchive(deps, [tree], notify)
+    expect(notify).not.toHaveBeenCalled()
+    expect(fake.requests).toEqual([])
+
+    fake.harness.metadata.setArchived('harness-a', 's-a', true)
+    fake.harness.metadata.setArchived('harness-a', 'c1', true)
+    await finishThreadArchive(deps, [tree], notify)
+    expect(notify).toHaveBeenCalledOnce()
+    expect(fake.requests.map((item) => item.path)).toEqual(['/threads/c1'])
+  })
+
+  it('rejects an empty archive batch', async () => {
+    const api = createTestApi(fixture().harness)
+    const response = await api.fetch(post('/v1/threads/archive', { jobID: 'job-3', threadIDs: [] }))
+    expect(response.status).toBe(400)
   })
 
   it('keeps the unread marker in the hub instead of forwarding it', async () => {

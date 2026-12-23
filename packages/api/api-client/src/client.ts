@@ -106,6 +106,7 @@ import type {
   ClaraThreadMode,
   ClaraThreadModes,
   ClaraThreadRetractResult,
+  ClaraThreadArchiveResponse,
   ClaraThreadSignalsResponse,
   ClaraThreadsResponse,
   ClaraSkillListOutput,
@@ -934,6 +935,11 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           options: requestOptions,
         })
       },
+      archiveMany: (input, requestOptions) =>
+        request<ClaraThreadArchiveResponse>('POST', '/v1/threads/archive', {
+          body: input,
+          options: requestOptions,
+        }),
       remove: (input, requestOptions) =>
         request<void>('DELETE', `/v1/threads/${encodeURIComponent(input.threadID)}`, {
           options: requestOptions,

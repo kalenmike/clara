@@ -5,6 +5,8 @@ import {
   claraFormSchema,
   claraPermissionRequestListOutputSchema,
   claraThreadActiveOutputSchema,
+  claraThreadArchiveInputSchema,
+  claraThreadArchiveResponseSchema,
   claraThreadInboxCompactionSchema,
   claraThreadInboxInfoSchema,
   claraThreadInboxSyntheticSchema,
@@ -35,7 +37,10 @@ import {
 } from '../../activity/thread-signals.ts'
 import {
   applyArchiveState,
+  archiveThreads,
   collectArchiveDescendants,
+  finishThreadArchive,
+  type ArchiveTarget,
   type ThreadArchiveDeps,
 } from '../../threads/archive.ts'
 import {
@@ -96,6 +101,9 @@ const threadPermissionParam = z.object({
   threadID: z.string().min(1),
   requestID: z.string().min(1),
 })
+
+/** Answer before the relay client gives up on a response at 30 seconds. */
+const ARCHIVE_JOB_TIMEOUT_MS = 20_000
 
 const createBody = z
   .object({
@@ -555,6 +563,58 @@ export function registerThreadRoutes(
         // batch reads fresh signals instead of risking a stale form state.
         data: await signals.load(requests),
       })
+    }
+  )
+
+  app.post(
+    '/v1/threads/archive',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'archiveThreads',
+      summary: 'Archive many threads at once',
+      description:
+        'Archives each thread independently and returns the IDs that failed, with the ' +
+        'request `jobID`. A partial failure is still a 200 response. Threads not finished ' +
+        'within 20 seconds are reported as failed. Sub-agent threads and Cases follow ' +
+        'after the response.',
+      responses: responses(
+        jsonResponse(resolver(claraThreadArchiveResponseSchema), 'Archive result')
+      ),
+    }),
+    validator('json', claraThreadArchiveInputSchema),
+    async (c) => {
+      if (!deps.canAccess()) {
+        throw new ApiRequestError(403, 'disabled', 'Harness access is disabled by an admin setting')
+      }
+      const { jobID, threadIDs } = c.req.valid('json')
+      const requested = [...new Set(threadIDs)]
+      const archiveDeps: ThreadArchiveDeps = {
+        harness: deps.harness,
+        log: (message, detail) => deps.log(`archive job ${jobID}: ${message}`, detail),
+      }
+      const targets: ArchiveTarget[] = []
+      for (const threadID of requested) {
+        try {
+          targets.push(resolveThreadTarget(deps, threadID))
+        } catch (cause) {
+          archiveDeps.log(`could not archive thread ${threadID}`, cause)
+        }
+      }
+
+      // The job outlives a dropped connection, so it keeps its own deadline
+      // instead of the request signal.
+      const trees = await archiveThreads(
+        archiveDeps,
+        targets,
+        AbortSignal.timeout(ARCHIVE_JOB_TIMEOUT_MS)
+      )
+      for (const tree of trees) deps.history?.()?.recordThreadDisplay(tree.publicID)
+      void finishThreadArchive(archiveDeps, trees, async (target) => {
+        await getCaseService()?.notifyThreadArchived(target.harnessID, target.harnessThreadID, true)
+      })
+
+      const archived = new Set(trees.map((tree) => tree.publicID))
+      return c.json({ jobID, failed: requested.filter((threadID) => !archived.has(threadID)) })
     }
   )
 

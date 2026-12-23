@@ -97,6 +97,8 @@ import type {
   ClaraThreadMode,
   ClaraThreadModes,
   ClaraThreadRetractResult,
+  ClaraThreadArchiveInput,
+  ClaraThreadArchiveResponse,
   ClaraThreadSignalsResponse,
   ClaraThreadsResponse,
   ClaraSkillListOutput,
@@ -976,6 +978,11 @@ export type ClaraClient = {
     get: (input: { threadID: string }, options?: RequestOptions) => Promise<ClaraThread>
     create: (input?: ClaraThreadCreateInput, options?: RequestOptions) => Promise<ClaraThread>
     update: (input: ClaraThreadUpdateInput, options?: RequestOptions) => Promise<void>
+    /** Archive many threads in one request; the response names the ones that failed. */
+    archiveMany: (
+      input: ClaraThreadArchiveInput,
+      options?: RequestOptions
+    ) => Promise<ClaraThreadArchiveResponse>
     remove: (input: { threadID: string }, options?: RequestOptions) => Promise<void>
     fork: (input: ClaraThreadForkInput, options?: RequestOptions) => Promise<ClaraThread>
     move: (input: ClaraThreadMoveInput, options?: RequestOptions) => Promise<void>

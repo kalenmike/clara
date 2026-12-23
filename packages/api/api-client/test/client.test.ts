@@ -76,6 +76,23 @@ describe('Clara API client', () => {
     expect(url.searchParams.get('threads')).toBe('s/1@10,s2@20')
   })
 
+  it('archives many threads in one request', async () => {
+    const fake = fakeFetch(() => json({ jobID: 'job-1', failed: ['t2'] }))
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await expect(
+      client.thread.archiveMany({ jobID: 'job-1', threadIDs: ['t1', 't2'] })
+    ).resolves.toEqual({ jobID: 'job-1', failed: ['t2'] })
+
+    expect(fake.requests).toHaveLength(1)
+    expect(fake.requests[0]?.method).toBe('POST')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/threads/archive')
+    expect(JSON.parse(fake.requests[0]?.body ?? '{}')).toEqual({
+      jobID: 'job-1',
+      threadIDs: ['t1', 't2'],
+    })
+  })
+
   it('lists captured history threads and requests superseded messages explicitly', async () => {
     const fake = fakeFetch((request) =>
       request.url.includes('/v1/history/threads')
