@@ -34,7 +34,8 @@ export type MessageItemActions = {
 /**
  * The hover controls in a message's top-right corner: its actions, then the
  * fold caret. They float over the message rather than taking a column, so the
- * reply keeps its full width. The rail is sticky inside a box that spans this
+ * reply keeps its full width, and straddle the top edge so they clear the first
+ * line. The rail is sticky inside a box that spans this
  * message only: it stays just below the page header while the message scrolls,
  * then travels out with its bottom edge.
  *
@@ -54,8 +55,8 @@ export function MessageRail({
   if (!actions && !onToggle) return null
 
   return (
-    <div className="pointer-events-none absolute inset-y-1 right-2 z-10 hidden sm:right-4 md:block">
-      <div className="sticky top-2 flex items-center gap-px rounded-lg bg-background/95 opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover/row:pointer-events-auto group-hover/row:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100">
+    <div className="pointer-events-none absolute -top-5 bottom-0 right-2 z-10 hidden sm:right-4 md:block">
+      <div className="sticky top-2 flex items-center gap-px rounded-lg border border-border/60 bg-background/95 opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover/row:pointer-events-auto group-hover/row:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100">
         {actions ? <RailActions {...actions} /> : null}
         {actions && onToggle ? (
           <Separator orientation="vertical" className="mx-0.5 my-1.5" />
@@ -176,7 +177,7 @@ export function MessageActionMenu({
   const forwardDisabled = disabled || !canForward
 
   return (
-    <div className="absolute top-1 right-2 z-10 md:hidden sm:right-4">
+    <div className="absolute right-2 bottom-0 z-10 md:hidden sm:right-4">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

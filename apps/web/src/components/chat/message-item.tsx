@@ -19,7 +19,7 @@ import { useFindHighlight, useFindReveal, useSegmentRanges } from '@/components/
 import { Markdown } from '@/components/chat/markdown'
 import { MarkdownSelectionProvider } from '@/components/chat/markdown-selection'
 import type { MessageItemActions } from '@/components/chat/message-actions'
-import { MessageAvatar, MessageChip, MessageRow } from '@/components/chat/message-row'
+import { MessageRow } from '@/components/chat/message-row'
 import { SystemRow } from '@/components/chat/system-event-row'
 import { ToolCard } from '@/components/chat/tool-card'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
@@ -194,10 +194,9 @@ function UserMessage({
 
   return (
     <MessageRow
-      avatar={<MessageAvatar role={automation ? 'automation' : 'user'} />}
       sender={automation ? 'Automation' : 'You'}
-      summaryPrefix={automation ? <MessageChip>Automation</MessageChip> : undefined}
-      senderAction={
+      fromUser={!automation}
+      footerAction={
         showUndo ? (
           <Button
             type="button"
@@ -309,29 +308,11 @@ function AssistantMessage({
     .join(' · ')
   const usage = usageSummary ? formatUsageSummary(usageSummary) : ownUsage
 
-  // A visible question-only step can still be waiting for text. Keep usage
-  // inline so streaming token counts do not add and remove a footer row, which
-  // would jolt the scroll position.
-  const inlineUsage = thinking && !verbosity.activity && !usageSummary ? usage : ''
-
   return (
     <MessageRow
-      avatar={<MessageAvatar role="agent" />}
       sender={modelName?.(message.model) ?? message.model.id}
-      senderSuffix={
-        message.agent ? (
-          <Badge
-            variant="secondary"
-            className="h-4 shrink-0 gap-1 px-1.5 text-[10px] font-normal text-muted-foreground"
-            title={`Agent ${message.agent}`}
-          >
-            <RobotIcon className="size-3" />
-            {message.agent}
-          </Badge>
-        ) : undefined
-      }
+      details={[message.agent, usage]}
       timestamp={message.time.created}
-      meta={inlineUsage ? '' : usage}
       collapsed={collapsed && !assistantHasFailed(message)}
       preview={assistantPreview(message, verbosity, directory)}
       actions={actions}
@@ -369,7 +350,6 @@ function AssistantMessage({
         <div className="flex items-center gap-2 py-1 text-xs text-muted-foreground">
           <span className="size-1.5 animate-pulse rounded-full bg-foreground/50" />
           <span>Thinking…</span>
-          {inlineUsage ? <span>{inlineUsage}</span> : null}
         </div>
       )}
 
@@ -504,7 +484,6 @@ function ShellMessage({
 
   return (
     <MessageRow
-      avatar={<MessageAvatar role="agent" />}
       sender="Shell"
       timestamp={message.time.created}
       collapsed={collapsed}

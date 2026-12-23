@@ -191,7 +191,6 @@ function ChatPageContent() {
     targetLocation?.harnessHost,
     targetLocation?.harnessKind,
   ])
-  const harnessKind = harness?.kind || targetLocation?.harnessKind
   const canRetract = harnessSupports(harness, 'threads.retract')
   useMarkThreadViewed(thread)
   const snapshot = useChatSnapshot(threadId ?? '')
@@ -791,7 +790,7 @@ function ChatPageContent() {
   }
 
   return (
-    <HarnessScopeProvider harnessID={harnessID} kind={harnessKind}>
+    <HarnessScopeProvider harnessID={harnessID}>
       <ThreadDock
         aside={
           activeThread && infoOpen && isDesktop ? (

@@ -9,31 +9,30 @@ import {
   ArrowsClockwiseIcon,
 } from '@phosphor-icons/react'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
-import { Avatar, AvatarFallback } from '@clara/ui/components/avatar'
-import { MessageAvatar, MessageChip, MessageRow } from '@/components/chat/message-row'
+import { MessageRow } from '@/components/chat/message-row'
 import { firstLine } from '@/features/chat/message-preview'
 import type { SystemEvent, SystemEventKind } from '@/features/chat/system-events'
 import { cn } from '@clara/ui/lib/utils'
 
-/** The tinted avatar background used by a system row. */
+/** The tint of a system row's category icon. */
 export type SystemTone = 'info' | 'success' | 'warning' | 'accent' | 'muted'
 
 const TONE_CLASSES: Record<SystemTone, string> = {
-  info: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-  success: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  warning: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  accent: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
-  muted: 'bg-muted text-muted-foreground',
+  info: 'text-sky-600 dark:text-sky-400',
+  success: 'text-emerald-600 dark:text-emerald-400',
+  warning: 'text-amber-600 dark:text-amber-400',
+  accent: 'text-violet-600 dark:text-violet-400',
+  muted: 'text-muted-foreground',
 }
 
 /**
  * A system row is a part of the transcript that did not come from a person
- * typing. It shares the message row's avatar, header, timestamp, preview, and
- * fold behavior, but shows a category instead of a sender.
+ * typing. It shares the message row's footer line, preview, and fold behavior,
+ * but shows a category instead of a sender.
  */
 export function SystemRow({
   title,
-  icon,
+  icon: Icon,
   tone,
   time,
   message,
@@ -53,12 +52,16 @@ export function SystemRow({
 
   return (
     <MessageRow
-      avatar={<SystemAvatar icon={icon} tone={tone} />}
       sender={title}
+      senderIcon={
+        <Icon
+          aria-hidden="true"
+          className={cn('mr-1 inline size-3 align-[-2px]', TONE_CLASSES[tone])}
+        />
+      }
       timestamp={time}
       collapsed={!hasMore || !open}
       preview={preview}
-      summaryPrefix={<MessageChip title={title}>{title}</MessageChip>}
       collapsible={hasMore}
       onToggle={() => setOpen((value) => !value)}
     >
@@ -87,45 +90,27 @@ export function SystemEventRow({ event }: { event: SystemEvent }) {
 
 /**
  * A user-input event is something the person did, such as answering a question
- * or confirming a handoff. It keeps the user avatar and sender, with the event
- * category as a chip so it is not mistaken for a typed prompt.
+ * or confirming a handoff. It keeps the user's color and sender, and names the
+ * event category so it is not mistaken for a typed prompt.
  */
 function UserEventRow({ event }: { event: SystemEvent }) {
   const [open, setOpen] = useState(false)
-  const Icon = iconFor(event.kind)
   const preview = event.preview ?? firstLine(event.message)
   const hasMore = Boolean(event.detail)
-  const chip = (
-    <MessageChip title={event.title}>
-      <Icon className="size-3" aria-hidden="true" />
-      {event.title}
-    </MessageChip>
-  )
 
   return (
     <MessageRow
-      avatar={<MessageAvatar role="user" />}
       sender="You"
-      senderSuffix={chip}
+      details={[event.title]}
+      fromUser
       timestamp={event.time}
       collapsed={!hasMore || !open}
       preview={preview}
-      summaryPrefix={chip}
       collapsible={hasMore}
       onToggle={() => setOpen((value) => !value)}
     >
       {event.detail ? <p className="break-words whitespace-pre-wrap">{event.detail}</p> : null}
     </MessageRow>
-  )
-}
-
-function SystemAvatar({ icon: Icon, tone }: { icon: PhosphorIcon; tone: SystemTone }) {
-  return (
-    <Avatar aria-hidden="true" className="size-9">
-      <AvatarFallback className={cn('font-medium', TONE_CLASSES[tone])}>
-        <Icon className="size-4" aria-hidden="true" />
-      </AvatarFallback>
-    </Avatar>
   )
 }
 

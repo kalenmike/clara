@@ -11,15 +11,16 @@ decision. You can read at your own pace; a running thread keeps filling in.
 
 ## Read the thread
 
-Each message is full width with a fold control. An expanded message shows the
-sender, timestamp, and content; a collapsed message stays compact with just the
-icon, timestamp, and a one-line summary. Collapsed system rows lead the summary
-with their category chip, automation prompts with **Automation**, and a reply
-that used tools lists each call with its path or command—paths trimmed from the
-start when long, commands from the end. Prompts
-and replies render as Markdown, and single line breaks in prompts are preserved.
-Times are relative, such as **5 minutes ago**; hover one to see the full date and
-time.
+Messages sit in a centered column that keeps lines readable on a large monitor.
+Under each one, a muted line names the sender and how long ago it was sent;
+replies add the agent and token usage. Hover the time to see the full date. Your
+own messages have a left border in your profile color.
+
+Select the muted line, or the arrow that appears when you hover a message, to
+fold or open it. A collapsed message keeps that line under a one-line summary.
+A reply that used tools lists each call with its path or command, with paths
+trimmed from the start when long and commands from the end. Prompts and replies
+render as Markdown, and single line breaks in prompts are preserved.
 Wide tables scroll horizontally inside the message instead of squeezing their
 columns.
 Older messages start collapsed so the newest reply is visible. A chat opens at
@@ -33,7 +34,7 @@ open beside the thread on a wide screen, a divider continues its edge up through
 the header so the ellipsis menu stays with the thread column while the panel
 toggle remains at the header's right edge above the panel.
 When Case management is on and the thread is linked to a Case, a small Case icon
-beside the title opens that Case. The agent's avatar is that harness's own mark.
+beside the title opens that Case.
 On a phone the thread header drops the Clara logo and
 stream-health dot; the health dot moves into the navigation drawer beside its
 logo, while the thread controls stay at the right of the header. The status bar
@@ -50,9 +51,8 @@ System notices use the same layout as messages, with a category where the
 sender name usually sits: **Announcement**, **Navigation**, **Plan**, **Skill**,
 **Model**, **Agent**, or **Compaction**. Question answers and confirmation
 handoffs are things you chose, so they use the normal **You** row with a
-category chip beside the name: **Questions** or **Confirmation**. Your chosen
-profile picture and color appear on your rows; set them in **Settings →
-Appearance**. When a thread
+category beside the name: **Questions** or **Confirmation**. Your profile color
+marks the left edge of your rows; set it in **Settings → Appearance**. When a thread
 moves to another folder, a **Navigation** row names the new folder at the
 **Debug** level. Each row shows its first line and expands to the full text.
 
@@ -167,7 +167,7 @@ While a run is active:
 - A prompt the agent has not received yet gently pulses in the thread.
 - Before the first reply, **Save as draft** stores the prompt without starting.
 - For the first 30 seconds after you send the newest prompt, **Undo** appears
-  beside **You** on that row. Choosing it cancels a queued send or rolls the
+  after the time under that message. Choosing it cancels a queued send or rolls the
   conversation back and returns the text and files to the composer.
 
 ## Stop a run

@@ -113,8 +113,8 @@ work becomes the first prompt for the working agent.
 
 ## Automation
 
-Messages created by Clara or orchestration are labelled **Automation** with a Zap
-avatar. They are still part of the conversation, but they were not typed by a
+Messages created by Clara or orchestration are labelled **Automation** and have
+no colored border. They are still part of the conversation, but they were not typed by a
 person.
 
 ## Next steps

@@ -78,7 +78,7 @@ function renderUserUndo(created: number, metadata?: ClaraThreadMessageUser['meta
 }
 
 describe('user message undo', () => {
-  it('offers Undo beside You for a just-sent prompt', () => {
+  it('offers Undo for a just-sent prompt', () => {
     const html = renderUserUndo(Date.now())
 
     expect(html).toContain('>You<')
@@ -135,7 +135,7 @@ describe('message row layout', () => {
     expect(html).toContain('clara-pending-message')
   })
 
-  it('spans the row with its collapse trigger, not the message text', () => {
+  it('covers the whole line with its collapse trigger, not the message text', () => {
     const html = renderMarkup(
       <MessageItem
         message={userMessage('short')}
@@ -146,10 +146,10 @@ describe('message row layout', () => {
       />
     )
 
-    expect(html).toMatch(/<button[^>]*class="[^"]*\bw-full\b[^"]*"/)
+    expect(html).toMatch(/<button[^>]*class="[^"]*\babsolute\b[^"]*"/)
   })
 
-  it('shows only the icon, timestamp, and summary in a collapsed user row', () => {
+  it('shows the summary above the sender and time in a collapsed user row', () => {
     const html = renderMarkup(
       <MessageItem
         message={userMessage('first line\nsecond line')}
@@ -160,14 +160,13 @@ describe('message row layout', () => {
       />
     )
 
-    expect(html).not.toContain('>You<')
     expect(html).toContain('1970-01-01T00:00:00.001Z')
-    expect(html).not.toContain(' · ')
-    expect(html).not.toContain(') (')
-    expect(html).toContain('first line')
+    expect(html).not.toContain('second line')
+    expect(html.indexOf('first line')).toBeGreaterThan(-1)
+    expect(html.indexOf('first line')).toBeLessThan(html.indexOf('>You<'))
   })
 
-  it('hides the model and agent in a collapsed assistant row', () => {
+  it('keeps the model and agent under a collapsed assistant row', () => {
     const html = renderMarkup(
       <MessageItem
         message={assistantMessage()}
@@ -179,9 +178,9 @@ describe('message row layout', () => {
       />
     )
 
-    expect(html).not.toContain('>GPT-5<')
+    expect(html).toContain('>GPT-5<')
+    expect(html).toContain(' · build')
     expect(html).not.toContain('openai/gpt-5')
-    expect(html).not.toContain('Agent build')
     expect(html).toContain('aria-label="Expand GPT-5 message"')
     expect(html).toContain('1970-01-01T00:00:00.002Z')
     expect(html).toContain('Visible reply')
@@ -203,7 +202,7 @@ describe('message row layout', () => {
     expect(html).toContain('Visible reply')
   })
 
-  it('prefixes a collapsed automation summary with its chip instead of You', () => {
+  it('names Automation instead of You under a collapsed automation summary', () => {
     const html = renderMarkup(
       <MessageItem
         message={{
@@ -220,7 +219,7 @@ describe('message row layout', () => {
     expect(html).not.toContain('>You<')
     expect(html).toContain('Automation')
     expect(html).toContain('Automated check')
-    expect(html.indexOf('Automation')).toBeLessThan(html.indexOf('Automated check'))
+    expect(html).not.toContain('border-primary')
   })
 
   it('lists every tool call with a session-relative path in a collapsed reply', () => {
@@ -293,7 +292,7 @@ describe('system notices', () => {
 })
 
 describe('model names', () => {
-  it('shows the catalog model name in the assistant header', () => {
+  it('shows the catalog model name in the assistant footer', () => {
     const html = renderMarkup(
       <MessageItem
         message={assistantMessage()}
@@ -307,7 +306,7 @@ describe('model names', () => {
     expect(html).not.toContain('openai/gpt-5')
   })
 
-  it('keeps the model id in the assistant header when no catalog name is available', () => {
+  it('keeps the model id in the assistant footer when no catalog name is available', () => {
     const html = renderMarkup(
       <MessageItem message={assistantMessage()} streaming={false} verbosity={BASE} />
     )

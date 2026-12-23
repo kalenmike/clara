@@ -56,18 +56,13 @@ export function ProfileCard() {
 
 function ProfilePreview({ profile }: { profile: UserProfile }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border bg-muted/30 p-3">
-      <UserAvatar
-        avatar={profile.avatar}
-        color={profile.color}
-        className="size-10"
-        artClassName="size-5"
-      />
-      <div className="min-w-0">
-        <div className="text-sm font-medium">You</div>
-        <p className="text-xs text-muted-foreground">
-          This is how your messages and confirmations look.
-        </p>
+    <div className="rounded-lg border bg-muted/30 p-3">
+      <div
+        className="border-l-[3px] border-primary pl-3"
+        style={profile.color ? { borderLeftColor: profile.color } : undefined}
+      >
+        <p className="text-sm">This is how your messages and confirmations look.</p>
+        <p className="text-[11px] leading-5 text-muted-foreground">You</p>
       </div>
     </div>
   )
@@ -116,8 +111,8 @@ function ProfileColorPicker({ color }: { color: string | null }) {
         <CustomColorInput color={color} presetSelected={presetSelected} />
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Theme color follows the selected palette. A custom color applies to your avatar only, with a
-        text color chosen for contrast.
+        Theme color follows the selected palette. A custom color marks the left edge of your
+        messages and fills your profile picture.
       </p>
     </div>
   )
