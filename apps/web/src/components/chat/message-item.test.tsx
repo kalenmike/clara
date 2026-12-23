@@ -334,6 +334,22 @@ describe('message row layout', () => {
     )
     expect(html).not.toContain('capabilities.md')
     expect(html).not.toContain('git status')
+
+    const withText = renderMarkup(
+      <MessageItem
+        message={{
+          ...message,
+          content: [{ type: 'text', text: 'Checking the tree' }, ...message.content],
+        }}
+        streaming={false}
+        verbosity={ACTIVITY_ON}
+        collapsed
+        onToggle={() => {}}
+      />
+    )
+
+    expect(withText.indexOf('Checking the tree')).toBeGreaterThan(-1)
+    expect(withText.indexOf('Checking the tree')).toBeLessThan(withText.indexOf('shell ×2'))
   })
 })
 

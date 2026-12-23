@@ -35,11 +35,12 @@ export interface VerbCount {
 }
 
 /**
- * The one-line summary of a collapsed message. Prose is Markdown; a tool call,
+ * The summary of a collapsed message. Prose is Markdown; a tool call,
  * error, or count is literal text; several tool calls are verb counts.
+ * Prose that came with tool calls carries their counts too.
  */
 export type MessagePreview =
-  | { kind: 'markdown'; text: string }
+  | { kind: 'markdown'; text: string; verbs?: readonly VerbCount[] }
   | { kind: 'text'; text: string }
   | { kind: 'verbs'; verbs: readonly VerbCount[] }
 
@@ -72,7 +73,8 @@ export function userPreview(message: ClaraThreadMessageUser): MessagePreview {
 /**
  * The collapsed summary of a reply. A reply without text that made several tool
  * calls returns how often it used each verb, since their arguments run together
- * on one line. Everything else is a single line of text.
+ * on one line. A reply with text keeps its first line and adds those counts, so
+ * its calls are not hidden. Everything else is a single line of text.
  */
 export function assistantPreview(
   message: ClaraThreadMessageAssistant,
@@ -96,9 +98,9 @@ export function assistantPreview(
       countVerb(THINKING_VERB)
     }
   }
-  if (text) return { kind: 'markdown', text }
-  if (tools.length > 1)
-    return { kind: 'verbs', verbs: Array.from(verbs, ([verb, count]) => ({ verb, count })) }
+  const counts = Array.from(verbs, ([verb, count]) => ({ verb, count }))
+  if (text) return { kind: 'markdown', text, ...(tools.length > 0 ? { verbs: counts } : {}) }
+  if (tools.length > 1) return { kind: 'verbs', verbs: counts }
   if (tools[0]) return { kind: 'text', text: toolCallPreview(tools[0], directory) }
   if (reasoning) return { kind: 'markdown', text: reasoning }
   return { kind: 'text', text: message.error ? firstLine(message.error.message) : '' }

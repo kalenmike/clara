@@ -176,7 +176,17 @@ export function MessageItem({
 function renderPreview(preview: MessagePreview): React.ReactNode {
   switch (preview.kind) {
     case 'markdown':
-      return <InlineMarkdown>{preview.text}</InlineMarkdown>
+      if (!preview.verbs) return <InlineMarkdown>{preview.text}</InlineMarkdown>
+      return (
+        <>
+          <span className="block truncate">
+            <InlineMarkdown>{preview.text}</InlineMarkdown>
+          </span>
+          <span className="block truncate text-xs leading-5">
+            <ActivityVerbs verbs={preview.verbs} />
+          </span>
+        </>
+      )
     case 'verbs':
       return <ActivityVerbs verbs={preview.verbs} />
     case 'text':
