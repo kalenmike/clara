@@ -218,13 +218,13 @@ describe('buildTranscriptSegments', () => {
 
     expect(segments.map((segment) => segment.id)).toEqual([
       'a3:tool:stream:input',
-      'a3:tool:broken:input',
+      'a3:tool:broken:detail:0',
       'a3:tool:broken:error',
       'a3:tool:empty:content:0',
     ])
     expect(segments.map((segment) => segment.text)).toEqual([
       '{"command":"ls',
-      '{\n  "path": "secret.txt"\n}',
+      'secret.txt',
       'permission denied',
       'only result',
     ])

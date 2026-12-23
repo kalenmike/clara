@@ -63,3 +63,18 @@ describe('HighlightedText', () => {
     expect(ranges).toEqual(snapshot)
   })
 })
+
+describe('HighlightedText with syntax tokens', () => {
+  it('keeps one mark when a match crosses token edges', () => {
+    const html = renderToStaticMarkup(
+      <HighlightedText
+        text="const value"
+        ranges={[{ id: 'm', start: 3, end: 8 }]}
+        tokens={[{ start: 0, end: 5, className: 'code-keyword' }]}
+      />
+    )
+    expect(html.match(/<mark/g)).toHaveLength(1)
+    expect(html).toContain('<span class="code-keyword">con</span><mark')
+    expect(html).toContain('<span class="code-keyword">st</span> va</mark>lue')
+  })
+})

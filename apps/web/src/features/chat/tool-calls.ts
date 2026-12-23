@@ -4,11 +4,11 @@ import type {
   ClaraThreadMessageAssistantTool,
   ClaraThreadMessageShell,
 } from '@clara/api-contract'
+import { toolArgumentText } from '@/features/chat/message-preview'
 import type { TimelineItem } from '@/features/chat/timeline'
+import { COMMAND_TOOLS, normalizeToolName } from '@/features/chat/tool-tone'
 
 const MAX_CALLS = 300
-
-const SHELL_TOOLS = new Set(['bash', 'shell', 'terminal'])
 
 type ToolCallStatus = 'preparing' | 'running' | 'completed' | 'error' | 'timeout' | 'killed'
 
@@ -79,9 +79,9 @@ function shellCall(message: ClaraThreadMessageShell): ToolCall {
 function toolCall(messageID: string, tool: ClaraThreadMessageAssistantTool): ToolCall {
   const input = tool.state.status === 'streaming' ? {} : tool.state.input
   const command = inputString(input, 'command')
-  const summary = command ?? toolSummary(input)
+  const summary = command ?? toolArgumentText(tool)
   const description = inputString(input, 'description')
-  const isCommand = command !== undefined || SHELL_TOOLS.has(tool.name)
+  const isCommand = command !== undefined || COMMAND_TOOLS.has(normalizeToolName(tool.name))
 
   return {
     id: `tool:${messageID}:${tool.id}`,
@@ -101,16 +101,6 @@ function toolCall(messageID: string, tool: ClaraThreadMessageAssistantTool): Too
 function inputString(input: Record<string, ClaraJsonValue>, key: string): string | undefined {
   const value = input[key]
   return typeof value === 'string' && value.trim().length > 0 ? value : undefined
-}
-
-function toolSummary(input: Record<string, ClaraJsonValue>): string | undefined {
-  for (const key of ['path', 'filePath', 'pattern', 'query', 'url', 'description']) {
-    const value = inputString(input, key)
-    if (value) return value
-  }
-  return Object.values(input).find(
-    (value): value is string => typeof value === 'string' && value.trim().length > 0
-  )
 }
 
 function exitCode(metadata: Record<string, ClaraJsonValue> | undefined): number | undefined {

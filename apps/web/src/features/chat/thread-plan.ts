@@ -1,4 +1,4 @@
-export { findPlanTodos } from '@clara/api-contract'
+export { findPlanTodos, parsePlanTodos } from '@clara/api-contract'
 
 export type {
   ClaraPlanTodo as PlanTodo,

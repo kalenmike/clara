@@ -1,81 +1,25 @@
 import { useEffect, useState } from 'react'
 
-import type { ClaraThreadMessageAssistantTool, ClaraToolContent } from '@clara/api-contract'
+import type { ClaraThreadMessageAssistantTool } from '@clara/api-contract'
 import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
-import { useFindHighlight, useFindReveal, useSegmentRanges } from '@/components/chat/find-highlight'
-import { HighlightedText } from '@/components/chat/highlighted-text'
-import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
+import { useFindHighlight, useFindReveal } from '@/components/chat/find-highlight'
+import { ToolCallBody } from '@/components/chat/tool-views/tool-call-body'
+import { toolArgumentText } from '@/features/chat/message-preview'
 import { TOOL_TONE_CLASSES, toolTone } from '@/features/chat/tool-tone'
 import { formatDuration } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import { WarningCircleIcon, CheckIcon, SpinnerIcon } from '@phosphor-icons/react'
 
-function ToolContentEntry({
-  messageID,
-  toolID,
-  item,
-  index,
-}: {
-  messageID: string
-  toolID: string
-  item: ClaraToolContent
-  index: number
-}) {
-  const segmentID = transcriptSegmentIDs.toolContent(messageID, toolID, index)
-  const ranges = useSegmentRanges(segmentID)
-
-  if (item.type === 'text') {
-    return (
-      <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/50 p-2 font-mono text-[11px] leading-relaxed">
-        <HighlightedText text={item.text} ranges={ranges} segmentID={segmentID} />
-      </pre>
-    )
-  }
-
-  return (
-    <a
-      href={item.uri}
-      target="_blank"
-      rel="noreferrer"
-      className="block truncate rounded-md border px-2 py-1 text-[11px] underline"
-    >
-      <HighlightedText text={item.name ?? item.uri} ranges={ranges} segmentID={segmentID} />
-    </a>
-  )
-}
-
-function ToolContent({
-  messageID,
-  toolID,
-  content,
-}: {
-  messageID: string
-  toolID: string
-  content: ClaraToolContent[] | undefined
-}) {
-  if (!content?.length) return null
-  return (
-    <div className="space-y-2">
-      {content.map((item, index) => (
-        <ToolContentEntry
-          key={index}
-          messageID={messageID}
-          toolID={toolID}
-          item={item}
-          index={index}
-        />
-      ))}
-    </div>
-  )
-}
-
 export function ToolCard({
   tool,
   messageID,
+  directory,
   revealed = false,
 }: {
   tool: ClaraThreadMessageAssistantTool
   messageID: string
+  /** The thread directory used to shorten the path in the header. */
+  directory?: string
   /** Selected in the Tool Calls list, so open it. */
   revealed?: boolean
 }) {
@@ -85,10 +29,6 @@ export function ToolCard({
   const reveal = useFindHighlight()?.reveal ?? null
   const revealMatchID = reveal?.matchID ?? null
   const revealSegmentID = reveal?.segmentID ?? null
-  const inputSegmentID = transcriptSegmentIDs.toolInput(messageID, tool.id)
-  const inputRanges = useSegmentRanges(inputSegmentID)
-  const errorSegmentID = transcriptSegmentIDs.toolError(messageID, tool.id)
-  const errorRanges = useSegmentRanges(errorSegmentID)
 
   useEffect(() => {
     if (revealActive) setOpen(true)
@@ -103,9 +43,6 @@ export function ToolCard({
     ? formatDuration(tool.time.created, tool.time.completed)
     : undefined
 
-  const input =
-    tool.state.status === 'streaming' ? tool.state.input : JSON.stringify(tool.state.input, null, 2)
-
   return (
     <ActivityDisclosure
       open={open}
@@ -118,9 +55,7 @@ export function ToolCard({
             {tool.name}
           </span>
           <span className="min-w-0 flex-1 truncate text-muted-foreground/60">
-            {typeof tool.state.input === 'object' && tool.state.input !== null
-              ? summarizeInput(tool.state.input as Record<string, unknown>)
-              : ''}
+            {toolArgumentText(tool, directory)}
           </span>
           <StatusIcon status={status} />
           {/* A steady width keeps the status icons in one column. */}
@@ -130,38 +65,7 @@ export function ToolCard({
         </>
       }
     >
-      <div className="space-y-3 py-1">
-        {input && input !== '{}' && (
-          <div>
-            <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-              Input
-            </div>
-            <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/50 p-2 font-mono text-[11px]">
-              <HighlightedText text={input} ranges={inputRanges} segmentID={inputSegmentID} />
-            </pre>
-          </div>
-        )}
-
-        {tool.state.status === 'completed' && (
-          <ToolContent messageID={messageID} toolID={tool.id} content={tool.state.content} />
-        )}
-
-        {tool.state.status === 'error' && (
-          <div className="rounded-md border border-destructive/30 bg-destructive/5 p-2 text-[11px] text-destructive">
-            <HighlightedText
-              text={tool.state.error.message}
-              ranges={errorRanges}
-              segmentID={errorSegmentID}
-            />
-          </div>
-        )}
-
-        {tool.state.status === 'running' && (
-          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <SpinnerIcon className="size-3 animate-spin" /> Running…
-          </div>
-        )}
-      </div>
+      <ToolCallBody tool={tool} messageID={messageID} />
     </ActivityDisclosure>
   )
 }
@@ -193,13 +97,4 @@ function StatusIcon({ status }: { status: ClaraThreadMessageAssistantTool['state
       className="size-3 shrink-0 animate-spin [animation-duration:2s] motion-reduce:animate-none"
     />
   )
-}
-
-function summarizeInput(input: Record<string, unknown>): string {
-  for (const key of ['command', 'path', 'pattern', 'query', 'url', 'description']) {
-    const value = input[key]
-    if (typeof value === 'string' && value.length > 0) return value
-  }
-  const first = Object.values(input)[0]
-  return typeof first === 'string' ? first : ''
 }

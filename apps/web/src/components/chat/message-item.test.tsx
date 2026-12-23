@@ -498,7 +498,6 @@ describe('message find highlights', () => {
 
   it('highlights error tool input and error text with tool segment ids', () => {
     const input = { path: 'README.md' }
-    const inputText = JSON.stringify(input, null, 2)
     const message: ClaraThreadMessageAssistant = {
       ...assistantMessage(),
       id: 'assistant-tool',
@@ -517,7 +516,10 @@ describe('message find highlights', () => {
       ],
     }
     const ranges = new Map<string, readonly FindHighlightRange[]>([
-      ['assistant-tool:tool:tool-1:input', [findRange(inputText, 'README.md', 'tool-input', true)]],
+      [
+        'assistant-tool:tool:tool-1:detail:0',
+        [findRange(input.path, 'README.md', 'tool-input', true)],
+      ],
       ['assistant-tool:tool:tool-1:error', [findRange('Missing file', 'Missing', 'tool-error')]],
     ])
 
@@ -527,7 +529,7 @@ describe('message find highlights', () => {
     })
 
     expect(html).toContain(
-      '<mark data-find-match="tool-input" data-find-segment="assistant-tool:tool:tool-1:input" data-find-current="true">README.md</mark>'
+      '<mark data-find-match="tool-input" data-find-segment="assistant-tool:tool:tool-1:detail:0" data-find-current="true">README.md</mark>'
     )
     expect(html).toContain(
       '<mark data-find-match="tool-error" data-find-segment="assistant-tool:tool:tool-1:error" data-find-current="false">Missing</mark>'

@@ -81,6 +81,8 @@ row sits in a centered, width-limited column above a muted sender and time line.
    model and agent switches, compaction, reminders, and untagged notices. The
    choice persists locally and syncs with **Preferences**. Pending approvals
    always stay visible; their **Agent's thinking** block follows **Activity**. Failed turns stay visible.
+   An expanded tool call uses a view for its tool: highlighted code for commands, a numbered file for reads, a diff for edits and
+   writes, a checklist for todos, and labeled text for searches, web calls, and delegations. Anything unrecognized shows input JSON.
 6. Token and cost details sit in the muted line under the content, following the
    **Cost display** setting. While **Activity** is off, the next visible reply
    absorbs hidden steps and shows one combined footer. A live turn that ends on
@@ -94,17 +96,14 @@ row sits in a centered, width-limited column above a muted sender and time line.
 
 ## Edge cases
 
-- **Provider failure** — a turn that fails at the provider shows its structured
-  error, HTTP status, and a plain-language next step instead of a blank reply,
-  even while **Activity** is off. The error stays attached after a reload.
-- **Stream disconnect** — the header health indicator becomes **Retry**, the
-  provider reconnects with backoff, and missed queries refetch.
+- **Provider failure** — a failed turn shows its structured error, HTTP status, and a plain-language
+  next step, even while **Activity** is off. The error stays attached after a reload.
+- **Stream disconnect** — the health indicator becomes **Retry**, the provider reconnects, and missed queries refetch.
 - **Thread missing** — a "Thread not found" state returns to the Space view in Settings.
 - **Empty draft** — the New message view replaces the message list; the composer
   stays open and the send menu offers **Delete empty draft**.
 - **Running thread opened mid-run** — the stop button appears from the active map and clears when the run ends.
-- **History changed** — compaction or a rollback clears cached pages and reloads
-  the newest page; a staged rollback also hides its boundary and everything after it.
+- **History changed** — compaction or a rollback reloads the newest page; a staged rollback hides its boundary and what follows.
 - **No preview text** — a collapsed row falls back to its tool calls or attachment count.
 - **Streaming while collapsed** — a folded message stays folded as text streams in.
 - **Narrow viewport** — the thread header keeps the drawer button, title, menus,
@@ -115,12 +114,13 @@ row sits in a centered, width-limited column above a muted sender and time line.
 
 ## Out of scope
 
-- Diff review, revert, or snapshot browsing
+- Repository diff review, revert, or snapshot browsing
 - Todos, worktrees, interactive PTY threads, or MCP management
 - Server-side message search, search indexes, or searching across threads
 
 ## Known gaps
 
+- Adapters do not send replaced content, so a write shows every line as added; only OpenCode edits have line numbers.
 - `idle` system messages are hidden to reduce noise; double-press navigation
   gestures are pointer-only, so keyboard activation performs a single step.
 
@@ -130,8 +130,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
 <summary>Routes, data, and references</summary>
 
 - Route: `/s/:spaceId/t/:threadId`; start views `/` and `/s/:spaceId`
-- History: `message.list` loads the newest 100 in reverse; older pages use the
-  cursor form and merge by ID into `chatStore`
+- History: `message.list` loads the newest 100 in reverse; older cursor pages merge by ID into `chatStore`
 - Stream: `client.event.subscribe()` through `EventProvider`
 - Send: `client.thread.prompt({ threadID, text, files, delivery })`
 - Store: `chat-store.ts`; timeline rows come from `timeline.ts`
@@ -140,6 +139,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
 - Collapse: `src/hooks/use-collapsed-messages.ts`; the all-messages button is in
   `chat-header.tsx` and portals into `composer-header-slot.tsx`
 - Verbosity: `verbosity.ts`, `use-verbosity.ts`, `message-visibility.ts`, `usage-summary.ts`, and `hidden-activity-row.tsx`
+- Tool calls: `tool-view.ts` and `tool-diff.ts` feed both `tool-views/` and find; `components/code/` loads the highlighter
 - Status bar: `thread-status-bar.tsx` with `mode-quick-switch.tsx`; active mode,
   live turn summary, waiting state, stop control, and the `mode-pill.tsx` composer pill.
 - Find: `use-thread-find.ts`, `transcript-search.ts`, `markdown-find.ts`, and `thread-find-bar.tsx`

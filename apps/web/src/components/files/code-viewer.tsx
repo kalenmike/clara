@@ -12,40 +12,12 @@ import {
   lineNumbers,
 } from '@codemirror/view'
 import { defaultKeymap, indentWithTab } from '@codemirror/commands'
-import { HighlightStyle, LanguageDescription, syntaxHighlighting } from '@codemirror/language'
+import { LanguageDescription, syntaxHighlighting } from '@codemirror/language'
 import { languages } from '@codemirror/language-data'
-import { tags as t } from '@lezer/highlight'
+import { codeHighlighter } from '@/components/code/code-highlight'
 import type { FileFindQuery } from '@/features/files/use-file-find'
 import { applyFileFind, fileFindField } from '@/components/files/code-find'
 import { cn } from '@clara/ui/lib/utils'
-
-const LIGHT_HIGHLIGHT = HighlightStyle.define([
-  { tag: [t.keyword, t.operatorKeyword, t.modifier], color: '#7c3aed' },
-  { tag: [t.string, t.special(t.string)], color: '#047857' },
-  { tag: [t.number, t.bool, t.null], color: '#b45309' },
-  { tag: t.comment, color: '#64748b', fontStyle: 'italic' },
-  { tag: [t.typeName, t.className, t.namespace], color: '#0e7490' },
-  { tag: t.function(t.variableName), color: '#a16207' },
-  { tag: [t.propertyName, t.attributeName], color: '#1d4ed8' },
-  { tag: t.tagName, color: '#be123c' },
-  { tag: t.heading, fontWeight: '600' },
-  { tag: [t.link, t.url], color: '#1d4ed8', textDecoration: 'underline' },
-  { tag: t.invalid, color: '#dc2626' },
-])
-
-const DARK_HIGHLIGHT = HighlightStyle.define([
-  { tag: [t.keyword, t.operatorKeyword, t.modifier], color: '#c4b5fd' },
-  { tag: [t.string, t.special(t.string)], color: '#6ee7b7' },
-  { tag: [t.number, t.bool, t.null], color: '#fbbf24' },
-  { tag: t.comment, color: '#94a3b8', fontStyle: 'italic' },
-  { tag: [t.typeName, t.className, t.namespace], color: '#67e8f9' },
-  { tag: t.function(t.variableName), color: '#fde047' },
-  { tag: [t.propertyName, t.attributeName], color: '#93c5fd' },
-  { tag: t.tagName, color: '#fda4af' },
-  { tag: t.heading, fontWeight: '600' },
-  { tag: [t.link, t.url], color: '#93c5fd', textDecoration: 'underline' },
-  { tag: t.invalid, color: '#fca5a5' },
-])
 
 /**
  * Read-only source view. It is loaded only when a file is opened, and the
@@ -124,7 +96,7 @@ export default function CodeViewer({
         language.of([]),
         wrap ? EditorView.lineWrapping : [],
         theme,
-        syntaxHighlighting(dark ? DARK_HIGHLIGHT : LIGHT_HIGHLIGHT),
+        syntaxHighlighting(codeHighlighter),
         fileFindField,
       ],
     })
