@@ -2,7 +2,7 @@ import type { Hono } from 'hono'
 import type { AdapterRunnerControl, AdapterRunnerStatus } from './runner-consumer.ts'
 
 /** The device runner as one adapter sees it, served at `/harness/v1/runner`. */
-export type AdapterRunnerReport = {
+type AdapterRunnerReport = {
   /** True while the machine's runner child is alive. */
   running: boolean
   /** True while this adapter asks for a runner (automatic discovery or explicit workspaces). */
@@ -30,7 +30,7 @@ export type AdapterRunnerHandle = {
   stopIdle(): Promise<number | undefined>
 }
 
-export function adapterRunnerReport(handle: AdapterRunnerHandle): AdapterRunnerReport {
+function adapterRunnerReport(handle: AdapterRunnerHandle): AdapterRunnerReport {
   const { control, device, log } = handle.status()
   const startedAt = device.childRunning ? handle.managedStartedAt() : undefined
   return {
@@ -47,7 +47,7 @@ export function adapterRunnerReport(handle: AdapterRunnerHandle): AdapterRunnerR
 }
 
 /** Turn automatic discovery back on and publish this adapter's consumer. */
-export async function startAdapterRunner(handle: AdapterRunnerHandle): Promise<void> {
+async function startAdapterRunner(handle: AdapterRunnerHandle): Promise<void> {
   handle.writeControl({ ...handle.readControl(), auto: true })
   await handle.reconcile()
 }
@@ -56,7 +56,7 @@ export async function startAdapterRunner(handle: AdapterRunnerHandle): Promise<v
  * Drop this adapter's request for a runner. The child stops once no other
  * consumer on the machine still wants it.
  */
-export async function stopAdapterRunner(handle: AdapterRunnerHandle): Promise<void> {
+async function stopAdapterRunner(handle: AdapterRunnerHandle): Promise<void> {
   handle.writeControl({ ...handle.readControl(), auto: false, workspaces: [] })
   await handle.reconcile()
   await handle.stopIdle()
