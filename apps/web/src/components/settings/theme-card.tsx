@@ -16,7 +16,7 @@ import { ThemeGalleryDialog } from './theme-gallery-dialog'
 import { ThemeModePicker } from './theme-mode-picker'
 import { ThemeOptionGrid } from './theme-option-grid'
 import { ThemeRemoveDialog } from './theme-remove-dialog'
-import { PaletteIcon, StorefrontIcon, UploadIcon } from '@phosphor-icons/react'
+import { PaletteIcon, StorefrontIcon, SwatchesIcon, UploadIcon } from '@phosphor-icons/react'
 
 export function ThemeCard() {
   const { theme, setTheme } = useColorTheme()
@@ -40,9 +40,11 @@ export function ThemeCard() {
 
         <Separator />
 
-        <div className="space-y-2">
+        <div id="setting-color-theme" className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-medium">Color theme</div>
+            <div className="flex items-center gap-2 text-xs font-medium">
+              <SwatchesIcon className="size-3.5 text-muted-foreground" /> Color theme
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => setGalleryOpen(true)}>
                 <StorefrontIcon className="size-3.5" />

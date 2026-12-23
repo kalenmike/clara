@@ -133,7 +133,7 @@ export function ModelsCard() {
   }
 
   return (
-    <Card>
+    <Card id="setting-models">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
           <CpuIcon className="size-4" /> Models
