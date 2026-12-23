@@ -10,6 +10,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { GitChangesPanel, GitCommitsPanel } from '@/components/layout/git-panel'
 import { ThreadVcsSection } from '@/components/layout/thread-vcs-section'
 import { useHarnessScope } from '@/features/harness/harness-scope'
+import { useVcsSummary } from '@/features/git/use-git'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { cn } from '@clara/ui/lib/utils'
 import {
@@ -21,8 +22,9 @@ import {
 
 /**
  * One collapsible Git dock for the thread directory. The summary stays above
- * the collapsed-by-default Changes and Commits sub-accordions; a shortcut
- * request expands Git and Changes without mounting the inactive view.
+ * the collapsed-by-default Changes and Commits sub-accordions, which render only
+ * when the repository has something to list; a shortcut request expands Git and
+ * Changes without mounting the inactive view.
  */
 export function ThreadGitSection({
   directory,
@@ -40,6 +42,12 @@ export function ThreadGitSection({
   const queryClient = useQueryClient()
   const scope = useHarnessScope()
   const target = harnessID ?? scope
+  const summaryQuery = useVcsSummary(directory, harnessID)
+  const summary = directory && !summaryQuery.isError ? summaryQuery.data : undefined
+  const showCommits = (summary?.ahead ?? 0) > 0
+  // Changes diffs against the base, so commits ahead count. An unknown dirty
+  // state keeps the view reachable for its own error and Retry.
+  const showChanges = Boolean(summary) && (summary?.dirty !== false || showCommits)
   const sectionRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -96,44 +104,48 @@ export function ThreadGitSection({
                 <span className="sr-only">Refresh git</span>
               </Button>
             </div>
-            <div className="space-y-1 border-t pt-2">
-              <Collapsible open={changesOpen} onOpenChange={setChangesOpen}>
-                <CollapsibleTrigger className="flex w-full items-center gap-1.5 py-1 text-[11px] font-medium transition-colors hover:text-foreground">
-                  <CaretRightIcon
-                    className={cn(
-                      'size-3 shrink-0 text-muted-foreground transition-transform',
-                      changesOpen && 'rotate-90'
+            {showChanges && (
+              <div className="space-y-1 border-t pt-2">
+                <Collapsible open={changesOpen} onOpenChange={setChangesOpen}>
+                  <CollapsibleTrigger className="flex w-full items-center gap-1.5 py-1 text-[11px] font-medium transition-colors hover:text-foreground">
+                    <CaretRightIcon
+                      className={cn(
+                        'size-3 shrink-0 text-muted-foreground transition-transform',
+                        changesOpen && 'rotate-90'
+                      )}
+                    />
+                    <span>Changes</span>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    {changesOpen && (
+                      <div className="h-40 overflow-y-auto pt-1 pr-1 [scrollbar-width:thin]">
+                        <GitChangesPanel directory={directory} harnessID={harnessID} />
+                      </div>
                     )}
-                  />
-                  <span>Changes</span>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  {changesOpen && (
-                    <div className="h-40 overflow-y-auto pt-1 pr-1 [scrollbar-width:thin]">
-                      <GitChangesPanel directory={directory} harnessID={harnessID} />
-                    </div>
-                  )}
-                </CollapsibleContent>
-              </Collapsible>
-              <Collapsible open={commitsOpen} onOpenChange={setCommitsOpen}>
-                <CollapsibleTrigger className="flex w-full items-center gap-1.5 py-1 text-[11px] font-medium transition-colors hover:text-foreground">
-                  <CaretRightIcon
-                    className={cn(
-                      'size-3 shrink-0 text-muted-foreground transition-transform',
-                      commitsOpen && 'rotate-90'
-                    )}
-                  />
-                  <span>Commits</span>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  {commitsOpen && (
-                    <div className="h-40 overflow-y-auto pt-1 pr-1 [scrollbar-width:thin]">
-                      <GitCommitsPanel directory={directory} harnessID={harnessID} />
-                    </div>
-                  )}
-                </CollapsibleContent>
-              </Collapsible>
-            </div>
+                  </CollapsibleContent>
+                </Collapsible>
+                {showCommits && (
+                  <Collapsible open={commitsOpen} onOpenChange={setCommitsOpen}>
+                    <CollapsibleTrigger className="flex w-full items-center gap-1.5 py-1 text-[11px] font-medium transition-colors hover:text-foreground">
+                      <CaretRightIcon
+                        className={cn(
+                          'size-3 shrink-0 text-muted-foreground transition-transform',
+                          commitsOpen && 'rotate-90'
+                        )}
+                      />
+                      <span>Commits</span>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                      {commitsOpen && (
+                        <div className="h-40 overflow-y-auto pt-1 pr-1 [scrollbar-width:thin]">
+                          <GitCommitsPanel directory={directory} harnessID={harnessID} />
+                        </div>
+                      )}
+                    </CollapsibleContent>
+                  </Collapsible>
+                )}
+              </div>
+            )}
           </div>
         </CollapsibleContent>
       </Collapsible>
