@@ -18,6 +18,7 @@ import type { MessageItemActions } from '@/components/chat/message-actions'
 import { MessageRow } from '@/components/chat/message-row'
 import { SystemRow } from '@/components/chat/system-event-row'
 import { ToolCard } from '@/components/chat/tool-card'
+import { useCodeTokens } from '@/components/code/use-code-tokens'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
 import {
@@ -30,6 +31,7 @@ import {
 } from '@/features/chat/message-preview'
 import { assistantHasContent, assistantHasFailed } from '@/features/chat/message-visibility'
 import { TOOL_TONE_CLASSES, toolTone } from '@/features/chat/tool-tone'
+import { stripAnsi } from '@/features/chat/tool-view'
 import { useUndoWindow } from '@/features/chat/undo-window'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { formatUsageSummary, type UsageSummary } from '@/features/chat/usage-summary'
@@ -414,6 +416,7 @@ function AssistantMessage({
                   key={`tool-${part.id}-${index}`}
                   tool={part}
                   messageID={message.id}
+                  directory={directory}
                   revealed={part.id === revealToolID}
                 />
               )
@@ -509,7 +512,8 @@ function ShellMessage({
   const outputSegmentID = transcriptSegmentIDs.shellOutput(message.id)
   const commandRanges = useSegmentRanges(commandSegmentID)
   const outputRanges = useSegmentRanges(outputSegmentID)
-  const output = message.output?.output
+  const commandTokens = useCodeTokens(message.command, { name: 'bash' })
+  const output = stripAnsi(message.output?.output ?? '')
 
   return (
     <MessageRow
@@ -520,18 +524,19 @@ function ShellMessage({
       onToggle={onToggle}
     >
       <div className="overflow-hidden rounded-lg border bg-card">
-        <div className="flex items-center gap-2 border-b px-3 py-1.5 text-[11px]">
-          <TerminalIcon className="size-3.5 text-muted-foreground" />
-          <span className="font-mono">
+        <div className="flex items-start gap-2 border-b px-3 py-1.5 text-[11px]">
+          <TerminalIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 font-mono break-words whitespace-pre-wrap">
             <HighlightedText
               text={message.command}
               ranges={commandRanges}
               segmentID={commandSegmentID}
+              tokens={commandTokens}
             />
           </span>
           <span className="ml-auto text-muted-foreground">{message.status}</span>
         </div>
-        {output && (
+        {output.trim() && (
           <pre className="max-h-64 overflow-auto whitespace-pre-wrap p-2 font-mono text-[11px]">
             <HighlightedText text={output} ranges={outputRanges} segmentID={outputSegmentID} />
           </pre>

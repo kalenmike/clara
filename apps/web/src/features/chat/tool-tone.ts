@@ -4,6 +4,9 @@
  */
 export type ToolTone = 'command' | 'change' | 'reach' | 'look' | 'think' | 'neutral'
 
+/** Tools that run a shell command, by normalized name. */
+export const COMMAND_TOOLS: ReadonlySet<string> = new Set(['bash', 'shell', 'terminal'])
+
 const TOOLS: Record<Exclude<ToolTone, 'neutral'>, readonly string[]> = {
   command: ['bash', 'shell', 'terminal', 'killshell', 'killbash', 'monitor'],
   change: ['write', 'edit', 'multiedit', 'notebookedit', 'patch', 'applypatch'],
@@ -19,10 +22,15 @@ const TONE_BY_TOOL = new Map(
 )
 
 /** Harnesses spell the same tool differently, such as `Bash` and `bash`. */
-export function toolTone(name: string): ToolTone {
+export function normalizeToolName(name: string): string {
   const lower = name.toLowerCase()
-  if (lower.startsWith('mcp__')) return 'reach'
-  return TONE_BY_TOOL.get(lower.replace(/[_-]/g, '')) ?? 'neutral'
+  return lower.startsWith('mcp__') ? lower : lower.replace(/[_-]/g, '')
+}
+
+export function toolTone(name: string): ToolTone {
+  const normalized = normalizeToolName(name)
+  if (normalized.startsWith('mcp__')) return 'reach'
+  return TONE_BY_TOOL.get(normalized) ?? 'neutral'
 }
 
 /** Theme accents mixed into the muted text color, so the names stay quiet. */

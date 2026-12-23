@@ -1,0 +1,191 @@
+import { useMemo, useState } from 'react'
+
+import { useSegmentRanges } from '@/components/chat/find-highlight'
+import { HighlightedText } from '@/components/chat/highlighted-text'
+import type { CodeToken } from '@/components/code/code-highlight'
+import { useCodeTokens } from '@/components/code/use-code-tokens'
+import type { ToolDiff, ToolDiffLine } from '@/features/chat/tool-diff'
+import { formatCount } from '@/lib/format'
+import { Button } from '@clara/ui/components/button'
+import { cn } from '@clara/ui/lib/utils'
+
+/** Each line is several elements, so a long diff starts with its first part. */
+const INITIAL_LINES = 300
+
+const LINE_CLASSES: Record<ToolDiffLine['kind'], string> = {
+  context: '',
+  added: 'bg-emerald-500/10',
+  removed: 'bg-rose-500/10',
+  gap: '',
+}
+
+const SIGNS: Record<ToolDiffLine['kind'], string> = {
+  context: ' ',
+  added: '+',
+  removed: '-',
+  gap: ' ',
+}
+
+/** A unified diff of one tool call's change. */
+export function ToolDiffView({
+  diff,
+  filename,
+  segmentID,
+}: {
+  diff: ToolDiff
+  filename: string
+  segmentID: string
+}) {
+  const ranges = useSegmentRanges(segmentID)
+  const tokens = useDiffTokens(diff, filename)
+  const [showAll, setShowAll] = useState(false)
+
+  if (diff.lines.length === 0) {
+    return <p className="text-muted-foreground/60">No lines</p>
+  }
+
+  const firstHidden = diff.lines[INITIAL_LINES]
+  const matchHidden = firstHidden && ranges.some((range) => range.end > firstHidden.start)
+  const lines = showAll || matchHidden ? diff.lines : diff.lines.slice(0, INITIAL_LINES)
+  const hidden = diff.lines.length - lines.length
+  const numbered = diff.lines.some((line) => line.number !== undefined)
+
+  return (
+    <div className="space-y-1">
+      <div className="font-mono text-[10px]">
+        <span className="text-emerald-600 dark:text-emerald-400">
+          +{formatCount(diff.additions)}
+        </span>{' '}
+        <span className="text-rose-600 dark:text-rose-400">−{formatCount(diff.deletions)}</span>
+      </div>
+      <div className="max-h-72 overflow-auto rounded-md bg-muted/50 font-mono text-[11px] leading-relaxed">
+        <div className="w-max min-w-full py-1">
+          {lines.map((line, index) => {
+            if (line.kind === 'gap') {
+              return (
+                <div key={index} className="px-2 text-muted-foreground/60 select-none">
+                  {line.text || '⋯'}
+                </div>
+              )
+            }
+            const end = line.start + line.text.length
+            return (
+              <div key={index} className={cn('flex', LINE_CLASSES[line.kind])}>
+                {numbered && (
+                  <span className="w-10 shrink-0 pr-1 text-right text-muted-foreground/60 select-none">
+                    {line.number}
+                  </span>
+                )}
+                <span className="w-5 shrink-0 text-center text-muted-foreground select-none">
+                  {SIGNS[line.kind]}
+                </span>
+                <span className="pr-2 whitespace-pre text-foreground">
+                  {line.text ? (
+                    <HighlightedText
+                      text={line.text}
+                      ranges={ranges
+                        .filter((range) => range.start < end && range.end > line.start)
+                        .map((range) => ({
+                          ...range,
+                          start: range.start - line.start,
+                          end: range.end - line.start,
+                        }))}
+                      segmentID={segmentID}
+                      tokens={tokens[index]}
+                    />
+                  ) : (
+                    ' '
+                  )}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+      {hidden > 0 && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          className="text-[11px] text-muted-foreground max-md:h-11"
+          onClick={() => setShowAll(true)}
+        >
+          Show all {formatCount(diff.lines.length)} lines
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Tokens per diff line. The old and new sides are parsed apart, since mixing
+ * removed and added lines would not be valid code.
+ */
+function useDiffTokens(
+  diff: ToolDiff,
+  filename: string
+): readonly (readonly CodeToken[] | undefined)[] {
+  const before = useMemo(() => sideText(diff, 'added'), [diff])
+  const after = useMemo(() => sideText(diff, 'removed'), [diff])
+  const beforeTokens = useCodeTokens(before, { filename })
+  const afterTokens = useCodeTokens(after, { filename })
+
+  return useMemo(
+    () => placeTokens(diff, tokensByLine(before, beforeTokens), tokensByLine(after, afterTokens)),
+    [after, afterTokens, before, beforeTokens, diff]
+  )
+}
+
+function placeTokens(diff: ToolDiff, before: CodeToken[][], after: CodeToken[][]) {
+  const result: (CodeToken[] | undefined)[] = []
+  let beforeLine = 0
+  let afterLine = 0
+  for (const line of diff.lines) {
+    if (line.kind === 'gap') {
+      result.push(undefined)
+    } else if (line.kind === 'removed') {
+      result.push(before[beforeLine])
+      beforeLine += 1
+    } else {
+      result.push(after[afterLine])
+      afterLine += 1
+      if (line.kind === 'context') beforeLine += 1
+    }
+  }
+  return result
+}
+
+function sideText(diff: ToolDiff, excluded: 'added' | 'removed'): string {
+  return diff.lines
+    .filter((line) => line.kind !== 'gap' && line.kind !== excluded)
+    .map((line) => line.text)
+    .join('\n')
+}
+
+/** Split tokens at line ends, with offsets counted from each line's start. */
+function tokensByLine(text: string, tokens: readonly CodeToken[]): CodeToken[][] {
+  if (tokens.length === 0) return []
+  const result: CodeToken[][] = []
+  let start = 0
+  let index = 0
+  for (const line of text.split('\n')) {
+    const end = start + line.length
+    const own: CodeToken[] = []
+    while (index < tokens.length && tokens[index].start < end) {
+      const token = tokens[index]
+      if (token.end > start) {
+        own.push({
+          start: Math.max(token.start, start) - start,
+          end: Math.min(token.end, end) - start,
+          className: token.className,
+        })
+      }
+      // A token that runs past this line also belongs to the next one.
+      if (token.end > end) break
+      index += 1
+    }
+    result.push(own)
+    start = end + 1
+  }
+  return result
+}
