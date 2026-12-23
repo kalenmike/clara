@@ -42,7 +42,7 @@ export function HarnessView({
       id="devices"
       kicker={`Devices · ${snapshot.harness.online} of ${snapshot.harness.paired} online`}
       title="Devices"
-      description="The devices running each paired harness adapter, and the hub runner on this machine."
+      description="The devices running each paired harness adapter with their runners, and the hub runner on this machine."
       actions={
         <Button type="button" onClick={() => setPairingOpen(true)}>
           Pair Harness
@@ -60,6 +60,7 @@ export function HarnessView({
           clients={adapterClients}
           enabled={feature.desired}
           sshLinks={sshLinks}
+          active={active}
           now={now}
           onChanged={onChanged}
         />

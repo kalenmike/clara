@@ -10,6 +10,7 @@ import { useHarnessAdapters } from '../lib/use-harness-adapters.ts'
 import type { SshLinksState } from '../lib/use-ssh-links.ts'
 import type { AdapterForward } from './adapter-lifecycle-button.tsx'
 import { AdapterMiniCard } from './adapter-mini-card.tsx'
+import { DeviceRunnerCard } from './device-runner-card.tsx'
 import { HarnessAdapterDialog } from './harness-adapter-dialog.tsx'
 import { HarnessAdapterConfirms, HarnessAdapterNotices } from './harness-adapter-notices.tsx'
 import { HostForward } from './host-forward.tsx'
@@ -26,6 +27,7 @@ export function HarnessDevicesCard({
   clients,
   enabled,
   sshLinks,
+  active = false,
   now,
   onChanged,
 }: {
@@ -33,6 +35,8 @@ export function HarnessDevicesCard({
   clients: PanelClientInfo[]
   enabled: boolean
   sshLinks: SshLinksState
+  /** Poll each device runner only while the Devices tab is showing. */
+  active?: boolean
   now: number
   onChanged: () => void
 }) {
@@ -54,7 +58,7 @@ export function HarnessDevicesCard({
   const forgetHarness = harnesses.find((item) => item.id === forgetId)
   const deleteHarness = harnesses.find((item) => item.id === deleteId)
 
-  const renderCards = (cardRows: HarnessAdapterRow[]) => (
+  const renderCards = (cardRows: HarnessAdapterRow[], trailing?: ReactNode) => (
     <ul className="mt-3 flex flex-wrap gap-2" aria-label="Adapters">
       {cardRows.map((row) => (
         <AdapterMiniCard
@@ -74,13 +78,14 @@ export function HarnessDevicesCard({
           onStop={({ link, adapter }) => void sshLinks.stopAdapter(link, adapter.harnessId)}
         />
       ))}
+      {trailing}
     </ul>
   )
 
   return (
     <PanelCard
       title="Devices"
-      description="Machines running each adapter, their resources, and the adapters on them"
+      description="Machines running each adapter, their resources, the adapters on them, and their runner"
       icon={<DevicesIcon className="size-4" aria-hidden="true" />}
       action={
         <span className="inline-flex items-center gap-1">
@@ -116,7 +121,8 @@ export function HarnessDevicesCard({
                   device.harnesses.flatMap((item) => {
                     const row = rowById.get(item.id)
                     return row ? [row] : []
-                  })
+                  }),
+                  <DeviceRunnerCard device={device} active={active} now={now} />
                 )}
               </DeviceRow>
             ))}

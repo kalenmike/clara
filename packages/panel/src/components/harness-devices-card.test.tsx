@@ -140,6 +140,10 @@ describe('HarnessDevicesCard', () => {
     expect(html).toContain('1 device online')
     expect(html).toContain('1 adapter online')
     expect(html).toContain('Settings for OpenCode')
+    expect(html).toContain('Runner on build-box')
+    expect(html.lastIndexOf('Runner on build-box')).toBeGreaterThan(
+      html.lastIndexOf('OpenCode adapter')
+    )
     expect(html).toContain(PEEK_MASK)
     expect(html).not.toContain('/srv/data')
   })
