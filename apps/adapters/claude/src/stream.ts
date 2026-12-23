@@ -20,6 +20,8 @@ type StreamBlock =
 export class ClaudeStreamTranslator {
   private assistantMessageID?: string
   private readonly blocks = new Map<number, StreamBlock>()
+  /** Raw API usage for the current response, merged across stream frames. */
+  private usage: Record<string, unknown> = {}
 
   streamEvent(message: SDKPartialAssistantMessage): ClaudeTurnEvent[] {
     const event = message.event
@@ -28,6 +30,7 @@ export class ClaudeStreamTranslator {
       const assistantMessageID = event.message.id || message.uuid
       this.assistantMessageID = assistantMessageID
       this.blocks.clear()
+      this.usage = { ...recordOf(event.message.usage) }
       return [
         {
           type: 'message-start',
@@ -35,13 +38,26 @@ export class ClaudeStreamTranslator {
           model: event.message.model,
           ...(message.user_message_uuid ? { userMessageID: message.user_message_uuid } : {}),
         },
+        { type: 'usage', assistantMessageID, usage: usageOf(this.usage) },
       ]
+    }
+
+    if (event.type === 'message_delta') {
+      const assistantMessageID = this.assistantMessageID
+      if (!assistantMessageID) return []
+      // message_delta usage is cumulative for this response; null fields are
+      // omitted by the API, so only overwrite the ones it reports.
+      for (const [key, value] of Object.entries(recordOf(event.usage))) {
+        if (typeof value === 'number') this.usage[key] = value
+      }
+      return [{ type: 'usage', assistantMessageID, usage: usageOf(this.usage) }]
     }
 
     if (event.type === 'message_stop') {
       const events = this.closeBlocks()
       this.assistantMessageID = undefined
       this.blocks.clear()
+      this.usage = {}
       return events
     }
 

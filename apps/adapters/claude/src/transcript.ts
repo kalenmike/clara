@@ -120,22 +120,24 @@ export function transcriptUsage(entries: TranscriptEntry[]): TranscriptUsage {
     }
   }
 
-  const tokens = emptyTokens()
+  // Claude Code writes one transcript entry per content block, each repeating
+  // the response's usage, so count every API message ID once (last wins).
+  const perMessage = new Map<string, ClaraTokenUsage>()
   let model: string | undefined
-  for (const entry of entries) {
-    if (entry.type !== 'assistant') continue
+  entries.forEach((entry, index) => {
+    if (entry.type !== 'assistant') return
     const message = entry.message as RawMessage | undefined
-    if (!message) continue
-    const usage = message.usage
-    if (usage) {
-      const next = usageTokens(usage)
-      tokens.input += next.input
-      tokens.output += next.output
-      tokens.reasoning += next.reasoning
-      tokens.cache.read += next.cache.read
-      tokens.cache.write += next.cache.write
-    }
+    if (!message) return
+    if (message.usage) perMessage.set(message.id || `entry:${index}`, usageTokens(message.usage))
     if (typeof message.model === 'string') model = message.model
+  })
+  const tokens = emptyTokens()
+  for (const next of perMessage.values()) {
+    tokens.input += next.input
+    tokens.output += next.output
+    tokens.reasoning += next.reasoning
+    tokens.cache.read += next.cache.read
+    tokens.cache.write += next.cache.write
   }
   return { cost: 0, tokens, ...(model ? { model } : {}) }
 }
