@@ -52,6 +52,8 @@ Each row shows:
 - The Thread that owns it — choose the title to open that Thread
 - The harness running it, and a **Subagent** chip when the call belongs to a
   subagent
+- A **Background** chip when the agent started the work in the background and
+  moved on, such as a dev server or a subagent left running
 
 Approvals pause a call. Those calls appear under **Waiting for you** instead of
 the running list, follow the selected machine scope (when more than one device
@@ -67,9 +69,12 @@ immediately.
 ## What Clara can see
 
 Running shows tool calls and threads the harness reports, not every process on
-the machine. A command that starts a detached server can disappear from the list
-when the tool call itself finishes while the server keeps running. A subagent
-appears only when its harness reports it as a Clara Thread. Clara also cannot
+the machine. Work the agent runs in the background stays listed with a
+**Background** chip until it ends, even after its Thread goes idle; Claude Code
+reports its background commands and subagents this way. A command that detaches
+a server on its own can still disappear from the list when the tool call itself
+finishes while the server keeps running. A subagent appears as a Thread only when
+its harness reports it as a Clara Thread. Clara also cannot
 stop one command from this page; open its Thread to use the run controls.
 
 Rows from an offline harness are not shown. If a harness is online but Clara
