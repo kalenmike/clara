@@ -34,9 +34,14 @@ import { TOOL_TONE_CLASSES, toolTone } from '@/features/chat/tool-tone'
 import { stripAnsi } from '@/features/chat/tool-view'
 import { useUndoWindow } from '@/features/chat/undo-window'
 import type { Verbosity } from '@/features/chat/verbosity'
-import { formatUsageSummary, type UsageSummary } from '@/features/chat/usage-summary'
+import {
+  formatTokenUsage,
+  formatUsageSummary,
+  summarizeSteps,
+  type UsageSummary,
+} from '@/features/chat/usage-summary'
 import type { DisplayCost } from '@/features/cost/estimate'
-import { formatCost, formatTokens } from '@/lib/format'
+import { formatCost } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import {
   RobotIcon,
@@ -324,9 +329,7 @@ function AssistantMessage({
   const costValue = displayCost ? displayCost.value : message.cost
   const costEstimated = displayCost?.estimated ?? false
   const ownUsage = [
-    message.tokens
-      ? `${formatTokens(message.tokens.input)} in · ${formatTokens(message.tokens.output)} out`
-      : null,
+    message.tokens ? formatTokenUsage(summarizeSteps([message])) : null,
     costValue ? formatCost(costValue, { estimated: costEstimated }) : null,
   ]
     .filter(Boolean)

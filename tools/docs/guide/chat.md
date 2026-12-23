@@ -78,6 +78,11 @@ again to change the other level:
 - **Debug** adds navigation between folders, model and agent switches, context
   compaction, and system reminders.
 
+The token line reads like `77.3K in (95% cached) · 2.3K out`. **In** is the whole
+prompt sent to the model, and the percentage is the part served from the prompt
+cache. A line that covers several steps adds up the prompt of each one, so it can
+be larger than the context window.
+
 Token and cost totals from hidden steps roll into the next visible reply, so
 turning **Activity** off does not lose usage. Hiding steps never changes what
 history is fetched: scrolling up keeps loading earlier pages until a visible

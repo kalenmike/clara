@@ -100,6 +100,7 @@ describe('ThreadStatusBar', () => {
     const html = render(true, {
       chars: 812,
       input: 1_800,
+      cacheRead: 0,
       output: 720,
       cost: 0.007,
       costEstimated: false,

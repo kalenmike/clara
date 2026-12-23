@@ -84,12 +84,12 @@ row sits in a centered, width-limited column above a muted sender and time line.
    An expanded tool call uses a view for its tool: highlighted code for commands, a numbered file for reads, a diff for edits and
    writes, a checklist for todos, and labeled text for searches, web calls, and delegations. Anything unrecognized shows input JSON.
 6. Token and cost details sit in the muted line under the content, following the
-   **Cost display** setting. While **Activity** is off, the next visible reply
-   absorbs hidden steps and shows one combined footer. A live turn that ends on
-   hidden work keeps only three typing dots, even when system rows split the
-   steps. The status bar shows the active run's thinking, tokens, cost, tools,
-   and turns, then **Idle**, **Waiting on you**, or **Waiting on subagents** while
-   a child run is active. Whole-thread totals stay in the [thread panel](../thread-panel.md).
+   **Cost display** setting. **In** is the whole prompt, with its cached share.
+   While **Activity** is off, the next visible reply absorbs hidden steps and shows
+   one combined footer. A live turn that ends on hidden work keeps only three typing
+   dots, even when system rows split the steps. The status bar shows the active
+   run's thinking, tokens, cost, tools, and turns, then **Idle**, **Waiting on
+   you**, or **Waiting on subagents** while a child run is active. Whole-thread totals stay in the [thread panel](../thread-panel.md).
 7. **Find in thread** stays local: the query never leaves the browser and there is no index.
    It matches conversation bodies at the current verbosity, including folded and **Activity**
    content; older pages buffer without moving the view, and an open file has its own [Find in file](../thread-panel.md).
