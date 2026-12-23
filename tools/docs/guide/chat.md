@@ -67,8 +67,9 @@ again to change the other level:
 
 - **Activity** adds the agent's thinking, tool calls and their results, shell
   commands, and skill notices. Each tool call is a small line like **Thinking**, with
-  its status and time at the right; it expands to show input, output,
-  duration, and status.
+  its status and time at the right; it expands to show input and output. Name colors hint at what a
+  call can do: warm for commands and edits, cool for reading, searching, the web,
+  and thinking.
 - **Debug** adds navigation between folders, model and agent switches, context
   compaction, and system reminders.
 

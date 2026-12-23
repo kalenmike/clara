@@ -5,38 +5,10 @@ import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
 import { useFindHighlight, useFindReveal, useSegmentRanges } from '@/components/chat/find-highlight'
 import { HighlightedText } from '@/components/chat/highlighted-text'
 import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
+import { TOOL_TONE_CLASSES, toolTone } from '@/features/chat/tool-tone'
 import { formatDuration } from '@/lib/format'
-import {
-  WarningCircleIcon,
-  CheckIcon,
-  SpinnerIcon,
-  FileTextIcon,
-  GlobeIcon,
-  MagnifyingGlassIcon,
-  TerminalIcon,
-  WrenchIcon,
-} from '@phosphor-icons/react'
-
-function toolIcon(name: string) {
-  switch (name) {
-    case 'shell':
-    case 'bash':
-      return TerminalIcon
-    case 'read':
-    case 'write':
-    case 'edit':
-    case 'patch':
-      return FileTextIcon
-    case 'grep':
-    case 'glob':
-      return MagnifyingGlassIcon
-    case 'webfetch':
-    case 'websearch':
-      return GlobeIcon
-    default:
-      return WrenchIcon
-  }
-}
+import { cn } from '@clara/ui/lib/utils'
+import { WarningCircleIcon, CheckIcon, SpinnerIcon } from '@phosphor-icons/react'
 
 function ToolContentEntry({
   messageID,
@@ -126,7 +98,6 @@ export function ToolCard({
     if (revealed) setOpen(true)
   }, [revealed])
 
-  const Icon = toolIcon(tool.name)
   const status = tool.state.status
   const duration = tool.time.completed
     ? formatDuration(tool.time.created, tool.time.completed)
@@ -143,8 +114,9 @@ export function ToolCard({
       className="w-full"
       label={
         <>
-          <Icon className="size-3 shrink-0" />
-          <span className="shrink-0">{tool.name}</span>
+          <span className={cn('shrink-0', TOOL_TONE_CLASSES[toolTone(tool.name)])}>
+            {tool.name}
+          </span>
           <span className="min-w-0 flex-1 truncate text-muted-foreground/60">
             {typeof tool.state.input === 'object' && tool.state.input !== null
               ? summarizeInput(tool.state.input as Record<string, unknown>)

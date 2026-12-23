@@ -22,6 +22,7 @@ import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
 import { assistantPreview, firstLine, userPreview } from '@/features/chat/message-preview'
 import { assistantHasContent, assistantHasFailed } from '@/features/chat/message-visibility'
+import { TOOL_TONE_CLASSES } from '@/features/chat/tool-tone'
 import { useUndoWindow } from '@/features/chat/undo-window'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { formatUsageSummary, type UsageSummary } from '@/features/chat/usage-summary'
@@ -30,7 +31,6 @@ import { formatCost, formatTokens } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import {
   RobotIcon,
-  BrainIcon,
   WarningCircleIcon,
   FileTextIcon,
   InfoIcon,
@@ -424,8 +424,7 @@ function ReasoningPart({
       onOpenChange={setOpen}
       label={
         <>
-          <BrainIcon className="size-3" />
-          Thinking
+          <span className={TOOL_TONE_CLASSES.think}>Thinking</span>
           <span className="text-muted-foreground/60">({text.length.toLocaleString()} chars)</span>
         </>
       }
