@@ -87,16 +87,20 @@ shows only how long ago the thread changed.
   calls, commands, and system reminders.
 - The composer docks to the bottom right. It carries the prompt, slash commands,
   mentions, attachments, and model and agent pickers.
-- The right panel has Files and Terminal tabs and collapsible Thread info, Git,
-  Sub-agents, and Plan docks. Thread info carries the thread ID, directory,
-  context usage, harness, cost, and activity. Git's summary sits above its
-  Changes and Commits tabs: a clean or changed icon, current branch or detached
-  commit with its base branch, a behind count when the base is ahead, the
-  worktree with commits ahead or no commits, and the primary remote URLs when
-  configured. Changes always compares the base branch with the working tree,
-  and Commits lists up to ten commits since the base branch. The Plan dock
-  follows the agent's todo list, and the Terminal tab keeps each command's
-  output folded until you select the command.
+- The right panel has Info and Files tabs, with collapsible Thread info, Git,
+  and Tool Calls accordions on Info and Sub-agents and Plan docks pinned below
+  both tabs. Every accordion remembers whether it is open. Thread info orders
+  Harness, Activity, Context, Cost, and Metadata; Metadata holds the Thread ID,
+  directory, harness ID, parent, and created and updated times. Git's summary
+  sits above collapsed Changes and Commits sub-accordions, each scrolling in a
+  ten-line height: a clean or changed icon, current branch or detached commit
+  with its base branch, a behind count when the base is ahead, the worktree with
+  commits ahead or no commits, and the primary remote URLs when configured.
+  Changes always compares the base branch with the working tree, and Commits
+  lists up to ten commits since the base branch. Tool Calls shows the pair
+  terminal with each command's output folded until you select it. The Plan dock
+  follows the agent's todo list. Markdown files opened from Files render as
+  formatted Markdown.
 
 ## Plan and Act
 

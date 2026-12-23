@@ -163,5 +163,5 @@ the oldest slot that is not active. The active Space cannot be removed.
 - **No colors** — the terminal app respects `NO_COLOR` and still works without
   color.
 
-Message editing, forks, attachments, and the Git and terminal side panels are
-available in the web client but not in the terminal app.
+Message editing, forks, attachments, and the Git and Tool Calls side-panel views
+are available in the web client but not in the terminal app.
