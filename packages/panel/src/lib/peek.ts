@@ -9,15 +9,15 @@ const MIN_SECRET_LENGTH = 4
 export type PeekPreference = 'masked' | 'shown'
 
 /**
- * The panel starts masked so opening it during a screen share never shows a
- * path, room, fingerprint, or endpoint by accident. The choice lasts for the
- * tab; a new tab starts masked again.
+ * The panel shows sensitive values by default. The owner can mask them, for
+ * example before a screen share, and the choice persists across tabs and
+ * reloads in `localStorage`.
  */
 export function readPeekPreference(storage: Pick<Storage, 'getItem'> | undefined): PeekPreference {
   try {
-    return storage?.getItem(PEEK_STORAGE_KEY) === 'shown' ? 'shown' : 'masked'
+    return storage?.getItem(PEEK_STORAGE_KEY) === 'masked' ? 'masked' : 'shown'
   } catch {
-    return 'masked'
+    return 'shown'
   }
 }
 
