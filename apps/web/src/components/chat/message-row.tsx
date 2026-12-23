@@ -78,7 +78,7 @@ export function MessageRow({
         >
           {collapsible ? (
             <CollapsibleContent>
-              <div className="pb-2 text-sm leading-relaxed">{children}</div>
+              <div className="pb-3 text-sm leading-relaxed">{children}</div>
             </CollapsibleContent>
           ) : null}
 
@@ -107,7 +107,7 @@ export function MessageRow({
             >
               <div className="min-w-0 flex-1">
                 {collapsed && preview ? (
-                  <p className="truncate text-sm text-foreground/80">{preview}</p>
+                  <p className="truncate pb-1.5 text-sm text-foreground/80">{preview}</p>
                 ) : null}
                 <div className="text-[11px] leading-5 break-words text-muted-foreground">
                   {senderIcon}
