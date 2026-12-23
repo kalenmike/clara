@@ -40,4 +40,6 @@ export const CLAUDE_CAPABILITIES = {
   events: true,
   maintenance: { update: true },
   host: { metrics: true },
+  /** Reports subscription plan usage at `/harness/v1/usage`. */
+  usage: true,
 }
