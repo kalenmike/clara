@@ -63,14 +63,25 @@ export function assistantPreview(
   return ''
 }
 
+/** The argument that best names a call: its command, path, query, or first text. */
+export function toolArgumentText(
+  tool: ClaraThreadMessageAssistantTool,
+  directory?: string
+): string | undefined {
+  const argument = toolArgument(tool)
+  if (!argument) return undefined
+  if (argument.kind !== 'path') return firstLine(argument.text)
+  const path = relativeToDirectory(directory, argument.text)
+  // A search of the whole thread directory is better named by its pattern.
+  const pattern = tool.state.status === 'streaming' ? undefined : tool.state.input.pattern
+  return path === '.' && typeof pattern === 'string' && pattern.trim() ? firstLine(pattern) : path
+}
+
 /** One tool call with its path or command argument shortened for the summary. */
 export function toolCallPreview(tool: ClaraThreadMessageAssistantTool, directory?: string): string {
   const argument = toolArgument(tool)
   if (!argument) return tool.name
-  const text =
-    argument.kind === 'path'
-      ? relativeToDirectory(directory, argument.text)
-      : firstLine(argument.text)
+  const text = toolArgumentText(tool, directory)
   if (!text) return tool.name
   const clipped =
     argument.kind === 'path' ? clipStart(text, MAX_TOOL_ARGUMENT) : clipEnd(text, MAX_TOOL_ARGUMENT)

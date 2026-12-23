@@ -37,6 +37,11 @@ describe('toolCallPreview', () => {
     ).toBe('grep(docs/features/capabilities.md)')
   })
 
+  it('names a search of the whole directory by its pattern', () => {
+    const search = tool('Grep', { pattern: 'toolView', path: '/repo' })
+    expect(toolCallPreview(search, '/repo')).toBe('Grep(toolView)')
+  })
+
   it('keeps the end of a long path', () => {
     const path = `/home/jet/Projects/clara/${'deep/'.repeat(20)}capabilities.md`
     const preview = toolCallPreview(tool('read', { filePath: path }), '/home/jet/Projects/clara')
