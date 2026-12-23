@@ -250,7 +250,9 @@ lists the Thread ID, directory, harness ID, parent thread when present, and when
 the thread was created and updated.
 
 **Git** is a collapsible accordion at the top of Info. Its summary sits above
-**Changes** and **Commits** sub-accordions, which start collapsed. Both open
+**Changes** and **Commits** sub-accordions, which start collapsed. Each appears
+only when it has something to list, so a clean branch with no commits, or a
+directory without a repository, shows neither. Both open
 into a fixed-height scrollable area of about ten lines and show the branch,
 base, commits ahead or behind, worktree, and remote. **Changes** compares the
 base branch with your working tree, and **Commits** lists up to ten commits

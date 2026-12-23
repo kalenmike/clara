@@ -97,7 +97,8 @@ shows only how long ago the thread changed.
   with its base branch, a behind count when the base is ahead, the worktree with
   commits ahead or no commits, and the primary remote URLs when configured.
   Changes always compares the base branch with the working tree, and Commits
-  lists up to ten commits since the base branch. Tool Calls shows the pair
+  lists up to ten commits since the base branch. Each appears only when it has
+  something to list. Tool Calls shows the pair
   terminal with each command's output folded until you select it. The Plan dock
   follows the agent's todo list. Markdown files opened from Files render as
   formatted Markdown.
