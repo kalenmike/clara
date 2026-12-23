@@ -63,6 +63,8 @@ type Row = {
   heartbeat_at: string
   capabilities: string
   labels: string
+  platform: string | null
+  version: string | null
 }
 
 async function startRegistry(
@@ -99,6 +101,8 @@ function harnessRow(workspace: string, options: Partial<Row> = {}): Row {
     heartbeat_at: new Date().toISOString(),
     capabilities: '["agent"]',
     labels: '[]',
+    platform: null,
+    version: null,
     ...options,
   }
 }
