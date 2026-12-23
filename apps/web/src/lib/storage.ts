@@ -374,16 +374,53 @@ export function saveTheme(theme: ThemeMode): void {
   window.localStorage.setItem(THEME_KEY, theme)
 }
 
-export type SidePanelTab = 'files' | 'terminal'
+export type SidePanelTab = 'info' | 'files'
 
 export function readSidePanelTab(): SidePanelTab {
   const value = window.localStorage.getItem('clara.sidePanelTab')
-  // Info and Git are pinned docks now, so legacy tab values return to Files.
-  return value === 'terminal' ? 'terminal' : 'files'
+  // Files is the only non-Info tab; legacy terminal and git values now live in Info.
+  return value === 'files' ? 'files' : 'info'
 }
 
 export function saveSidePanelTab(tab: SidePanelTab): void {
   window.localStorage.setItem('clara.sidePanelTab', tab)
+}
+
+export type SidePanelAccordion =
+  'threadInfo' | 'git' | 'toolCalls' | 'gitChanges' | 'gitCommits' | 'subagents' | 'plan'
+
+const SIDE_PANEL_ACCORDIONS_KEY = 'clara.sidePanelAccordions'
+const SIDE_PANEL_ACCORDIONS_DEFAULT: Record<SidePanelAccordion, boolean> = {
+  threadInfo: true,
+  git: true,
+  toolCalls: true,
+  gitChanges: false,
+  gitCommits: false,
+  subagents: true,
+  plan: true,
+}
+
+/** Open state for the side panel accordions, shared across threads. */
+export function readSidePanelAccordions(): Record<SidePanelAccordion, boolean> {
+  if (typeof window === 'undefined') return { ...SIDE_PANEL_ACCORDIONS_DEFAULT }
+  const raw = window.localStorage.getItem(SIDE_PANEL_ACCORDIONS_KEY)
+  if (!raw) return { ...SIDE_PANEL_ACCORDIONS_DEFAULT }
+  try {
+    const stored = JSON.parse(raw) as Partial<Record<SidePanelAccordion, unknown>>
+    const next = { ...SIDE_PANEL_ACCORDIONS_DEFAULT }
+    for (const key of Object.keys(next) as SidePanelAccordion[]) {
+      const value = stored[key]
+      if (typeof value === 'boolean') next[key] = value
+    }
+    return next
+  } catch {
+    return { ...SIDE_PANEL_ACCORDIONS_DEFAULT }
+  }
+}
+
+export function saveSidePanelAccordions(accordions: Record<SidePanelAccordion, boolean>): void {
+  if (typeof window === 'undefined') return
+  window.localStorage.setItem(SIDE_PANEL_ACCORDIONS_KEY, JSON.stringify(accordions))
 }
 
 export const MONITOR_INBOX_KEY = 'clara.monitorInbox'

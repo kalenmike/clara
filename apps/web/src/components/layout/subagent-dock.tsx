@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import type { ClaraThread } from '@clara/api-contract'
 import {
   Collapsible,
@@ -11,11 +11,12 @@ import { subagentThreads } from '@/features/threads/thread-subagents'
 import { useActiveThreads } from '@/features/threads/use-threads'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useSubagentThreads } from '@/features/threads/use-subagent-threads'
+import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { RobotIcon, CaretRightIcon, SpinnerIcon } from '@phosphor-icons/react'
 
 /**
- * The open thread's delegated runs. A dock rather than a tab: it stays visible
- * over the Files and Terminal views, and every row opens its child thread.
+ * The open thread's delegated runs. A dock pinned below both Info and Files,
+ * and every row opens its child thread.
  */
 export function SubagentDock({
   thread,
@@ -24,7 +25,7 @@ export function SubagentDock({
   thread: ClaraThread | undefined
   spaceID: string | undefined
 }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = usePersistentAccordion('subagents')
   const childrenQuery = useSubagentThreads(thread?.id)
   const activeQuery = useActiveThreads()
 

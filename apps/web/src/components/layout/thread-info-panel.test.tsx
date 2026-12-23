@@ -86,14 +86,26 @@ describe('ThreadInfoPanel', () => {
     context.data = []
   })
 
-  it('orders the info sections and keeps the directory under the thread ID', () => {
+  it('orders Harness, Activity, Context, Cost, and Metadata with IDs under Metadata', () => {
     const html = render(SNAPSHOT, {
       kind: 'opencode',
       version: '2.1.5',
       host: { hostname: 'build-box' },
     })
 
-    const order = ['thread-1', '/work/repo', 'Context', 'OpenCode · 2.1.5', 'Cost', 'Activity']
+    const order = [
+      'OpenCode · 2.1.5',
+      'Activity',
+      'Context',
+      'Cost',
+      'Metadata',
+      'Thread ID',
+      'thread-1',
+      'Directory',
+      '/work/repo',
+      'Harness ID',
+      'harness-1',
+    ]
     const positions = order.map((text) => html.indexOf(text))
     expect(positions.every((position) => position >= 0)).toBe(true)
     expect(positions).toEqual([...positions].sort((left, right) => left - right))
@@ -113,15 +125,16 @@ describe('ThreadInfoPanel', () => {
     expect(html).toContain('anthropic · claude-sonnet-4-5-20250929 · default')
   })
 
-  it('puts the model line at the bottom of the harness section, not Context', () => {
+  it('puts the model line at the bottom of the Harness section before Activity and Context', () => {
     const html = render(SNAPSHOT, { kind: 'claude' })
 
     expect(html.indexOf('Claude Code')).toBeLessThan(
       html.indexOf('anthropic · claude-sonnet-4-5-20250929 · default')
     )
-    expect(html.indexOf('62.2K / 200K')).toBeLessThan(
-      html.indexOf('anthropic · claude-sonnet-4-5-20250929 · default')
+    expect(html.indexOf('anthropic · claude-sonnet-4-5-20250929 · default')).toBeLessThan(
+      html.indexOf('Activity')
     )
+    expect(html.indexOf('Activity')).toBeLessThan(html.indexOf('62.2K / 200K'))
   })
 
   it('shows turn, tool, active, and duration activity from thread messages', () => {
@@ -173,9 +186,10 @@ describe('ThreadInfoPanel', () => {
     )
 
     expect(html).toContain('2 turns · 2 tool calls · 1 tool context')
-    expect(html).toContain('7.0s active · 3.5s average')
-    expect(html).toContain('thread duration')
-    expect(html).toContain('12.0s')
+    expect(html).toContain('7.0s active')
+    expect(html).toContain('3.5s average · 12.0s wall clock')
+    expect(html).not.toContain('thread duration')
+    expect(html.indexOf('Metadata')).toBeLessThan(html.indexOf('created'))
     expect(html).toContain(`title="${formatDateTime(600_000)}"`)
     expect(html).toContain(`title="${formatDateTime(900_000)}"`)
   })

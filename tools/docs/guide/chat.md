@@ -221,30 +221,56 @@ without interrupting the current run.
 
 ## Browse files
 
-The thread panel's **Files** tab has two views. **Tree** shows the thread's
-directory and loads each directory as you expand it; the search box finds a file
-anywhere below that directory. Selecting a file replaces the conversation with a
-read-only source view, and **Back to conversation** returns to the live chat with
-your draft untouched. With a file open, **Find in file** or `Ctrl+F`/`Command+F`
-highlights matches in the loaded text with the same bar controls as Find in a
-thread.
+The thread panel has two tabs: **Info** and **Files**. **Files** shows the
+thread's directory and loads each directory as you expand it; the search box
+finds a file anywhere below that directory. Selecting a file replaces the
+conversation with a read-only view, and **Back to conversation** returns to the
+live chat with your draft untouched. Markdown files (`.md` and `.markdown`)
+render as formatted Markdown, including headings, lists, emphasis, links, and
+tables. Other text files open in the source viewer, where **Find in file** or
+`Ctrl+F`/`Command+F` highlights matches in the loaded text with the same bar
+controls as Find in a thread.
 
-**Git** is a separate collapsible dock pinned below **Thread info**. Its summary
-sits above **Changes** and **Commits** tabs and shows the branch, base, commits
-ahead or behind, worktree, and remote. **Changes** compares the base branch with
-your working tree, and **Commits** lists up to ten commits since the base
-branch. Files are read-only: Clara opens text files up to a size limit, shows a
-note when a file is truncated, and refuses binary files. Nothing is saved from
-the browser.
+## The Info tab
+
+**Info** is the default tab. Its top holds three collapsible accordions:
+**Thread info**, **Git**, and **Tool Calls**. **Sub-agents** and **Plan** stay
+pinned below the tabs on both Info and Files. Every accordion collapses from
+its header and remembers whether it was open or closed across threads and when
+the panel is closed and reopened.
+
+**Thread info** orders its sections as Harness, Activity, Context, Cost, and
+Metadata. Harness shows the harness label, version, host, install method,
+connection transport, and the model's provider, id, and variant. Activity shows
+the turn, tool-call, and tool-context counts, with active time beside the
+header and average turn time beside thread wall-clock duration. Context shows
+the percentage used, progress bar, model max output, and current and limit
+tokens. Cost shows the amount and non-zero token and cache totals. Metadata
+lists the Thread ID, directory, harness ID, parent thread when present, and when
+the thread was created and updated.
+
+**Git** is a collapsible accordion at the top of Info. Its summary sits above
+**Changes** and **Commits** sub-accordions, which start collapsed. Both open
+into a fixed-height scrollable area of about ten lines and show the branch,
+base, commits ahead or behind, worktree, and remote. **Changes** compares the
+base branch with your working tree, and **Commits** lists up to ten commits
+since the base branch. Files are read-only: Clara opens text files up to a size
+limit, shows a note when a file is truncated, and refuses binary files. Nothing
+is saved from the browser.
+
+**Tool Calls** is the collapsible accordion below Git on Info. It shows the
+read-only pair terminal log with folded command output and **Jump to live** to
+resume following after scrolling up.
 
 ## Sub-agents
 
 When an agent delegates work, the child runs appear in the **Sub-agents** dock
-below **Git** and above **Plan** in the right panel, whichever tab is open.
-Thread info, Git, Sub-agents, and Plan all collapse from their headers; the
-Sub-agents and Plan counts stay visible while collapsed. Opening Thread info or
-Git shows its whole content without a scrollbar of its own; the dock area below
-the tabs scrolls as one when the sections exceed the available height. Each
+pinned below the tabs and above **Plan** on both Info and Files. The top
+accordions only appear on Info, while Sub-agents and Plan stay visible on both
+tabs. Thread info, Git, Tool Calls, Sub-agents, and Plan all collapse from
+their headers; the Sub-agents and Plan counts stay visible while collapsed.
+The Info tab scrolls its top accordions together, and the bounded bottom dock
+stack scrolls Sub-agents and Plan together. Each
 row carries the same status mark as the sidebar. Select a row to open that run's transcript;
 an arrow beside the child run's title returns to its parent thread. When the
 parent has settled, the status bar names the running count; select it

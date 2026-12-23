@@ -63,26 +63,32 @@ The bar just below a chat's header shows:
 - How long ago the thread started.
 
 These are server thread totals, so older history pages do not reduce them. The
-right panel's Thread info dock starts with the thread ID and directory, then a
-Context section with the percentage used, a progress bar, the model's max output,
-and current and limit tokens. The Harness section carries its label, version, host,
-install method, and connection transport, followed by the model's provider, id,
-and variant. Cost shows only non-zero token totals, followed by a cache line with
-the cache-hit rate and cache read/write totals; the hit rate compares cache reads
-with input and cache writes. Activity counts user-prompt turns, tool calls, and
-tool results, then reports active time, average turn time, thread wall-clock
-duration, and how long ago the thread was created and updated.
+right panel's **Info** tab shows Thread info with its sections ordered Harness,
+Activity, Context, Cost, then Metadata. Harness carries the harness label,
+version, host, install method, and connection transport, followed by the
+model's provider, id, and variant. Activity shows the active time beside its
+header, counts user-prompt turns, tool calls, and tool results, then reports
+average turn time beside thread wall-clock duration. Context shows the
+percentage used, a progress bar, the model's max output, and current and limit
+tokens. Cost shows only non-zero token totals, followed by a cache line with
+the cache-hit rate and cache read/write totals; the hit rate compares cache
+reads with input and cache writes. Metadata at the bottom lists the Thread ID,
+directory, harness ID, parent thread when present, and how long ago the thread
+was created and updated.
 
-Below Thread info, the collapsible Git dock opens expanded with a summary above
-its **Changes** and **Commits** tabs. The summary shows a clean or changed icon,
-the current branch or detached commit and its base branch, `↓N behind` when the
-base has commits you do not, the linked worktree name with `no commits` or
-`+N commits` ahead, and the primary remote URLs when configured. It says
-**No version control exists.** when there is no repository and offers **Retry**
-when it cannot be read. **Changes** always compares the base branch with your
-working tree, including staged, unstaged, and untracked files. **Commits** lists
-up to ten commits since the base branch, or says the history is unavailable when
-no base is known.
+The Info tab also holds the collapsible **Git** and **Tool Calls** accordions.
+Git opens expanded with a summary above its **Changes** and **Commits**
+sub-accordions, which start collapsed and each scroll within a ten-line height.
+The summary shows a clean or changed icon, the current branch or detached
+commit and its base branch, `↓N behind` when the base has commits you do not,
+the linked worktree name with `no commits` or `+N commits` ahead, and the
+primary remote URLs when configured. It says **No version control exists.**
+when there is no repository and offers **Retry** when it cannot be read.
+**Changes** always compares the base branch with your working tree, including
+staged, unstaged, and untracked files. **Commits** lists up to ten commits
+since the base branch, or says the history is unavailable when no base is
+known. Tool Calls shows the pair terminal and keeps each command's output
+folded until selected.
 
 ## Actual or estimated cost
 

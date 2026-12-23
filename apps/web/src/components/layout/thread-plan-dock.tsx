@@ -1,4 +1,3 @@
-import { useMemo, useState } from 'react'
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { ThreadPlan } from '@/components/layout/thread-plan'
 import {
@@ -9,6 +8,8 @@ import {
 import { cn } from '@clara/ui/lib/utils'
 import { findPlanTodos } from '@/features/chat/thread-plan'
 import { useThreadContext } from '@/features/chat/use-thread-context'
+import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
+import { useMemo } from 'react'
 import { CaretRightIcon, ListChecksIcon } from '@phosphor-icons/react'
 
 export function ThreadPlanDock({
@@ -22,7 +23,7 @@ export function ThreadPlanDock({
   draft: boolean
   busy: boolean
 }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = usePersistentAccordion('plan')
   const threadID = thread?.id ?? ''
   const contextQuery = useThreadContext(threadID, Boolean(thread))
   const forkedAt = thread?.fork ? thread.time.created : undefined

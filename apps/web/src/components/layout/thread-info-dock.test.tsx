@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraThread } from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
 import { ThreadInfoDock } from '@/components/layout/thread-info-dock'
@@ -25,6 +25,10 @@ const SNAPSHOT: ChatSnapshot = {
   hasOlder: false,
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
 describe('ThreadInfoDock', () => {
   it('renders an open Thread info accordion by default', () => {
     const html = renderToStaticMarkup(<ThreadInfoDock thread={THREAD} snapshot={SNAPSHOT} />)
@@ -33,6 +37,19 @@ describe('ThreadInfoDock', () => {
     expect(html).toContain('aria-expanded="true"')
     expect(html).toContain('>Thread info</span>')
     expect(html).toContain('Thread info content')
+  })
+
+  it('respects a stored closed state', () => {
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (key: string) =>
+          key === 'clara.sidePanelAccordions' ? JSON.stringify({ threadInfo: false }) : null,
+      },
+    })
+    const html = renderToStaticMarkup(<ThreadInfoDock thread={THREAD} snapshot={SNAPSHOT} />)
+
+    expect(html).toContain('aria-expanded="false"')
+    expect(html).not.toContain('Thread info content')
   })
 
   it('renders its content without an inner height cap or scroll container', () => {

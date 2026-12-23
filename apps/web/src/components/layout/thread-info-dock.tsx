@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import type { ClaraThread } from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
 import {
@@ -7,12 +7,13 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { ThreadInfoPanel, type ThreadHarnessInfo } from '@/components/layout/thread-info-panel'
+import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { cn } from '@clara/ui/lib/utils'
 import { CaretRightIcon, ChartBarIcon } from '@phosphor-icons/react'
 
 /**
- * Collapsible Thread info dock pinned above Git. The accordion starts open;
- * a shortcut request expands it and scrolls it into view.
+ * Collapsible Thread info dock at the top of Info. A shortcut request expands
+ * it and scrolls it into view.
  */
 export function ThreadInfoDock({
   thread,
@@ -25,7 +26,7 @@ export function ThreadInfoDock({
   harness?: ThreadHarnessInfo
   openRequest?: number
 }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = usePersistentAccordion('threadInfo')
   const sectionRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -35,7 +36,7 @@ export function ThreadInfoDock({
       sectionRef.current?.scrollIntoView({ block: 'nearest' })
     })
     return () => window.cancelAnimationFrame(frame)
-  }, [openRequest])
+  }, [openRequest, setOpen])
 
   return (
     <section ref={sectionRef} aria-label="Thread info" className="shrink-0 border-t">

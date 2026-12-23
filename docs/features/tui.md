@@ -115,7 +115,7 @@ reaches every harness through the hub and a paired adapter.
 
 - Message editing, retract, fork, forward, undo, attachments, and image uploads
 - Conditional form `when` rules and custom answers for option fields
-- Browsing archived threads, search, diff, Git, terminal side panels, and custom themes
+- Browsing archived threads, search, diff, Git and Tool Calls side-panel views, and custom themes
 - Packaging the terminal inside the `clara` Bun binary instead of the separate `clara-tui`
 
 ## Technical appendix

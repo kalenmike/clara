@@ -31,7 +31,7 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    A prompt sent while the agent works stays pending until the agent receives it.
 4. Assistant text streams in. Choose **Activity** or **Debug** in the composer
    header's Verbosity menu to see reasoning, tool calls, shell commands, and
-   notices. The **Terminal** tab in the right panel watches commands separately.
+   notices. The **Tool Calls** accordion on the right panel's Info tab watches commands separately.
 5. Tool calls appear as cards that expand to show input, output, duration, and status when **Activity** is on.
 6. Use the stop button to interrupt a run, or to confirm a recursive stop while
    waiting on sub-agents. Sending steers the agent; the send menu queues the prompt.

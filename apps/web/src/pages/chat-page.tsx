@@ -370,6 +370,7 @@ function ChatPageContent() {
   const [panelTab, setPanelTab] = useState<SidePanelTab>(readSidePanelTab)
   const [infoOpenRequest, setInfoOpenRequest] = useState(0)
   const [gitOpenRequest, setGitOpenRequest] = useState(0)
+  const [toolCallsOpenRequest, setToolCallsOpenRequest] = useState(0)
   const openFilePath = searchParams.get('file') ?? undefined
   const isDesktop = useMediaQuery('(min-width: 1280px)')
   useReportDockedSidePanel(thread != null && infoOpen && isDesktop)
@@ -663,11 +664,13 @@ function ChatPageContent() {
   }, [])
 
   const openThreadInfo = useCallback(() => {
+    setPanelTab('info')
     setInfoOpenRequest((request) => request + 1)
     setInfoOpen(true)
   }, [])
 
   const openGitPanel = useCallback(() => {
+    setPanelTab('info')
     setGitOpenRequest((request) => request + 1)
     setInfoOpen(true)
   }, [])
@@ -699,13 +702,10 @@ function ChatPageContent() {
   }, [searchParams, threadId, setSearchParams])
 
   const toggleTerminal = useCallback(() => {
-    if (infoOpen && panelTab === 'terminal') {
-      setInfoOpen(false)
-      return
-    }
-    setPanelTab('terminal')
+    setPanelTab('info')
+    setToolCallsOpenRequest((request) => request + 1)
     setInfoOpen(true)
-  }, [infoOpen, panelTab])
+  }, [])
 
   const currentModel = resolveCatalogModel(
     (modelsQuery.data ?? []).filter((model) => isModelVisible(model, visibility)),
@@ -792,6 +792,7 @@ function ChatPageContent() {
               onTabChange={setPanelTab}
               infoOpenRequest={infoOpenRequest}
               gitOpenRequest={gitOpenRequest}
+              toolCallsOpenRequest={toolCallsOpenRequest}
               selectedFile={openFilePath}
               onOpenFile={openFile}
             />
@@ -999,7 +1000,7 @@ function ChatPageContent() {
           >
             <SheetTitle className="sr-only">Thread panel</SheetTitle>
             <SheetDescription className="sr-only">
-              Thread info, plan, cost, files, git changes, and the pair terminal
+              Thread info, plan, cost, files, git changes, and tool calls
             </SheetDescription>
             <SidePanel
               thread={activeThread}
@@ -1013,6 +1014,7 @@ function ChatPageContent() {
               onTabChange={setPanelTab}
               infoOpenRequest={infoOpenRequest}
               gitOpenRequest={gitOpenRequest}
+              toolCallsOpenRequest={toolCallsOpenRequest}
               selectedFile={openFilePath}
               onOpenFile={openFile}
               onClose={() => setInfoOpen(false)}

@@ -9,9 +9,15 @@ import type { ChatSnapshot } from '@clara/sdk'
 import { useThreadContext } from '@/features/chat/use-thread-context'
 import { useThreadCost } from '@/features/cost/use-thread-cost'
 import { resolveCatalogModel } from '@/features/models/model-resolution'
-import { contextPercent, formatCost, formatTokens } from '@/lib/format'
+import {
+  contextPercent,
+  formatCost,
+  formatDateTime,
+  formatRelativeTime,
+  formatTokens,
+} from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
-import { HardDrivesIcon, CoinsIcon, ChatsIcon } from '@phosphor-icons/react'
+import { HardDrivesIcon, CoinsIcon, ChatsIcon, InfoIcon } from '@phosphor-icons/react'
 
 export type ThreadHarnessInfo = {
   kind?: string
@@ -85,118 +91,149 @@ export function ThreadInfoPanel({
 
   return (
     <div className="text-xs">
-      <div className="space-y-1">
-        <p className="truncate text-[10px] text-muted-foreground">{thread?.id ?? 'loading'}</p>
-        <p
-          className="truncate text-[10px] text-muted-foreground"
-          title={thread?.location.directory}
-        >
-          <span className="text-foreground/60">dir </span>
-          <span className="font-mono">{thread?.location.directory ?? '—'}</span>
-        </p>
-        {thread?.parentID && (
-          <p className="truncate text-[10px] text-muted-foreground" title={thread.parentID}>
-            <span className="text-foreground/60">parent </span>
-            <span className="font-mono">{thread.parentID}</span>
-          </p>
-        )}
-      </div>
-
-      <Separator className="my-3" />
-
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-muted-foreground">
-            <ChatsIcon className="size-3.5" /> Context
-          </span>
-          <span className="font-mono text-[10px]">{percent}% used</span>
-        </div>
-        <div
-          className="h-1.5 overflow-hidden rounded-full bg-muted"
-          role="progressbar"
-          aria-label="Context usage"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={percent}
-        >
-          <div
-            className={cn(
-              'h-full rounded-full bg-foreground/70 transition-all',
-              percent > 85 && 'bg-destructive'
-            )}
-            style={{ width: `${Math.max(2, percent)}%` }}
-          />
-        </div>
-        <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground">
-          <span className="truncate">{maxOutput ? formatTokens(maxOutput) : '—'} max output</span>
-          <span className="shrink-0">
-            {formatTokens(contextTokens)} / {limit ? formatTokens(limit) : '—'}
-          </span>
-        </div>
-      </div>
-
-      <Separator className="my-3" />
-
-      <div className="space-y-1">
-        <div className="flex items-center gap-1.5 text-muted-foreground">
-          <HardDrivesIcon className="size-3.5 shrink-0" />
-          <span className="truncate" title={harnessHeader}>
-            {harnessHeader}
-          </span>
-        </div>
-        {harnessDetail && (
-          <p className="truncate text-[10px] text-muted-foreground" title={harnessDetail}>
-            {harnessDetail}
+        <div className="space-y-1">
+          <div className="flex items-center gap-1.5 text-muted-foreground">
+            <HardDrivesIcon className="size-3.5 shrink-0" />
+            <span className="truncate" title={harnessHeader}>
+              {harnessHeader}
+            </span>
+          </div>
+          {harnessDetail && (
+            <p className="truncate text-[10px] text-muted-foreground" title={harnessDetail}>
+              {harnessDetail}
+            </p>
+          )}
+          <p className="truncate font-mono text-[10px] text-muted-foreground" title={modelLine}>
+            {modelLine}
           </p>
-        )}
-        <p className="truncate font-mono text-[10px] text-muted-foreground" title={modelLine}>
-          {modelLine}
-        </p>
-      </div>
-
-      <Separator className="my-3" />
-
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-muted-foreground">
-            <CoinsIcon className="size-3.5" /> Cost
-            {displayCost.estimated && (
-              <span className="rounded bg-muted px-1 text-[9px] uppercase">est.</span>
-            )}
-          </span>
-          <span
-            className="font-mono"
-            title={displayCost.estimated ? 'Estimated from model prices' : undefined}
-          >
-            {formatCost(displayCost.value, { estimated: displayCost.estimated })}
-          </span>
         </div>
-        {tokenStats.length > 0 && (
-          <div
-            className="truncate font-mono text-[10px] text-muted-foreground"
-            title={tokenStats.join(' · ')}
-          >
-            {tokenStats.join(' · ')}
+
+        <Separator className="my-3" />
+
+        <ThreadActivitySection
+          messages={contextQuery.data ?? []}
+          running={snapshot.status.type !== 'idle'}
+        />
+
+        <Separator className="my-3" />
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <ChatsIcon className="size-3.5" /> Context
+            </span>
+            <span className="font-mono text-[10px]">{percent}% used</span>
           </div>
-        )}
-        {cacheStats.length > 0 && (
           <div
-            className="truncate font-mono text-[10px] text-muted-foreground"
-            title={cacheStats.join(' · ')}
+            className="h-1.5 overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            aria-label="Context usage"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
           >
-            {cacheStats.join(' · ')}
+            <div
+              className={cn(
+                'h-full rounded-full bg-foreground/70 transition-all',
+                percent > 85 && 'bg-destructive'
+              )}
+              style={{ width: `${Math.max(2, percent)}%` }}
+            />
           </div>
-        )}
+          <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground">
+            <span className="truncate">{maxOutput ? formatTokens(maxOutput) : '—'} max output</span>
+            <span className="shrink-0">
+              {formatTokens(contextTokens)} / {limit ? formatTokens(limit) : '—'}
+            </span>
+          </div>
+        </div>
+
+        <Separator className="my-3" />
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <CoinsIcon className="size-3.5" /> Cost
+              {displayCost.estimated && (
+                <span className="rounded bg-muted px-1 text-[9px] uppercase">est.</span>
+              )}
+            </span>
+            <span
+              className="font-mono"
+              title={displayCost.estimated ? 'Estimated from model prices' : undefined}
+            >
+              {formatCost(displayCost.value, { estimated: displayCost.estimated })}
+            </span>
+          </div>
+          {tokenStats.length > 0 && (
+            <div
+              className="truncate font-mono text-[10px] text-muted-foreground"
+              title={tokenStats.join(' · ')}
+            >
+              {tokenStats.join(' · ')}
+            </div>
+          )}
+          {cacheStats.length > 0 && (
+            <div
+              className="truncate font-mono text-[10px] text-muted-foreground"
+              title={cacheStats.join(' · ')}
+            >
+              {cacheStats.join(' · ')}
+            </div>
+          )}
+        </div>
+
+        <Separator className="my-3" />
+
+        <div className="space-y-1">
+          <div className="flex items-center gap-1.5 text-muted-foreground">
+            <InfoIcon className="size-3.5" /> Metadata
+          </div>
+          <MetadataRow label="Thread ID" value={thread?.id} mono />
+          <MetadataRow label="Directory" value={thread?.location.directory} mono />
+          <MetadataRow label="Harness ID" value={thread?.harnessID} mono />
+          {thread?.parentID && <MetadataRow label="Parent" value={thread.parentID} mono />}
+          <p className="flex flex-wrap items-center gap-x-1 pt-1 text-[10px] text-muted-foreground">
+            <span>
+              created{' '}
+              <span title={formatDateTime(thread?.time.created)} className="text-foreground/80">
+                {formatRelativeTime(thread?.time.created)}
+              </span>
+            </span>
+            <span>·</span>
+            <span>
+              updated{' '}
+              <span title={formatDateTime(thread?.time.updated)} className="text-foreground/80">
+                {formatRelativeTime(thread?.time.updated)}
+              </span>
+            </span>
+          </p>
+        </div>
       </div>
+    </div>
+  )
+}
 
-      <Separator className="my-3" />
-
-      <ThreadActivitySection
-        messages={contextQuery.data ?? []}
-        running={snapshot.status.type !== 'idle'}
-        created={thread?.time.created}
-        updated={thread?.time.updated}
-      />
+function MetadataRow({
+  label,
+  value,
+  mono,
+}: {
+  label: string
+  value: string | undefined
+  mono?: boolean
+}) {
+  const text = value?.trim() || '—'
+  return (
+    <div className="flex items-baseline justify-between gap-2 text-[10px]">
+      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <span
+        className={cn('min-w-0 truncate text-foreground/80', mono && 'font-mono')}
+        title={value}
+      >
+        {text}
+      </span>
     </div>
   )
 }

@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Button } from '@clara/ui/components/button'
+import { Markdown } from '@/components/chat/markdown'
 import { FindBar } from '@/components/find/find-bar'
 import { useFileRead } from '@/features/files/use-files'
 import { fileFindStatusText, useFileFind } from '@/features/files/use-file-find'
@@ -44,10 +45,11 @@ export function FileViewer({
   const file = useFileRead(directory, path)
   const [wrap, setWrap] = useState(false)
   const data = file.data
+  const markdown = isMarkdownFile(path)
   const content =
     !file.isPending && !file.isError && data && !data.binary ? data.content : undefined
-  const canFind = content !== undefined
-  const find = useFileFind({ fileKey: path, content })
+  const canFind = content !== undefined && !markdown
+  const find = useFileFind({ fileKey: path, content: canFind ? content : undefined })
   const { open, query, setQuery, matches, currentIndex, focusRequest, openFind, closeFind } = find
   const findOpenerRef = useRef<HTMLElement | null>(null)
 
@@ -131,7 +133,7 @@ export function FileViewer({
             <span className="sr-only">Find in file</span>
           </Button>
         )}
-        {data && !data.binary && (
+        {data && !data.binary && !markdown && (
           <Button
             variant={wrap ? 'secondary' : 'ghost'}
             size="icon-sm"
@@ -209,20 +211,26 @@ export function FileViewer({
                 onClose={handleCloseFind}
               />
             )}
-            <Suspense
-              fallback={
-                <Centered>
-                  <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading editor…
-                </Centered>
-              }
-            >
-              <CodeViewer
-                filename={path}
-                value={data?.content ?? ''}
-                wrap={wrap}
-                find={viewerFind}
-              />
-            </Suspense>
+            {markdown ? (
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+                <Markdown className="text-sm">{content ?? ''}</Markdown>
+              </div>
+            ) : (
+              <Suspense
+                fallback={
+                  <Centered>
+                    <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading editor…
+                  </Centered>
+                }
+              >
+                <CodeViewer
+                  filename={path}
+                  value={data?.content ?? ''}
+                  wrap={wrap}
+                  find={viewerFind}
+                />
+              </Suspense>
+            )}
           </div>
         </div>
       )}
@@ -236,6 +244,10 @@ function Centered({ children }: { children: ReactNode }) {
       {children}
     </div>
   )
+}
+
+function isMarkdownFile(path: string): boolean {
+  return /\.(?:md|markdown)$/i.test(path)
 }
 
 function formatBytes(bytes: number): string {

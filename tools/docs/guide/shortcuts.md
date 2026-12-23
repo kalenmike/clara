@@ -14,20 +14,20 @@ typing in a text field, except where noted.
 Press `ctrl+x` with focus outside a text field. Clara waits two seconds for the
 next key.
 
-| Key     | Action                                      |
-| ------- | ------------------------------------------- |
-| `n`     | New thread and focus its composer tab       |
-| `l`     | Space thread list                           |
-| `s`     | Open the right panel and expand Thread info |
-| `f`     | Open the Files tab on its tree              |
-| `g`     | Open the right panel on Git's Changes tab   |
-| `` ` `` | Open the pair terminal                      |
-| `m`     | Model picker (restores the composer)        |
-| `a`     | Agent picker (restores the composer)        |
-| `c`     | Compact the context                         |
-| `y`     | Copy the last reply                         |
-| `h`     | Fold or open every message                  |
-| `t`     | Toggle light and dark mode                  |
+| Key     | Action                                                |
+| ------- | ----------------------------------------------------- |
+| `n`     | New thread and focus its composer tab                 |
+| `l`     | Space thread list                                     |
+| `s`     | Open the right panel on Info and expand Thread info   |
+| `f`     | Open the Files tab on its tree                        |
+| `g`     | Open the right panel on Info and expand Git's Changes |
+| `` ` `` | Open Info and expand Tool Calls                       |
+| `m`     | Model picker (restores the composer)                  |
+| `a`     | Agent picker (restores the composer)                  |
+| `c`     | Compact the context                                   |
+| `y`     | Copy the last reply                                   |
+| `h`     | Fold or open every message                            |
+| `t`     | Toggle light and dark mode                            |
 
 The leader expires silently after two seconds. An unknown key resets it.
 
@@ -58,8 +58,8 @@ wait while a dialog or menu is open.
 may intercept combinations such as `ctrl+t` or `Alt+1..5` depending on platform
 and focus.
 
-The open conversation owns `Ctrl+F` (or `Command+F` on a Mac), and an open file
-in the viewer owns it while the file replaces the conversation. It works while
+The open conversation owns `Ctrl+F` (or `Command+F` on a Mac), and an open source
+file in the viewer owns it while the file replaces the conversation. It works while
 the composer has focus and pressing it again refocuses and selects the existing
 query. It yields to open dialogs, the terminal, and menus or other overlays, and
 outside a conversation or open file it leaves your browser's own Find. See
