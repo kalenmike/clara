@@ -243,6 +243,73 @@ body {
   border-radius: 0.375rem;
 }
 
+/* Syntax colors for the file viewer and tool calls. Classes: `code-highlight.ts`. */
+.code-keyword {
+  color: #7c3aed;
+}
+.code-string {
+  color: #047857;
+}
+.code-number {
+  color: #b45309;
+}
+.code-comment {
+  color: #64748b;
+  font-style: italic;
+}
+.code-type {
+  color: #0e7490;
+}
+.code-function {
+  color: #a16207;
+}
+.code-property {
+  color: #1d4ed8;
+}
+.code-tag {
+  color: #be123c;
+}
+.code-link {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+.code-invalid {
+  color: #dc2626;
+}
+.code-heading {
+  font-weight: 600;
+}
+.dark .code-keyword {
+  color: #c4b5fd;
+}
+.dark .code-string {
+  color: #6ee7b7;
+}
+.dark .code-number {
+  color: #fbbf24;
+}
+.dark .code-comment {
+  color: #94a3b8;
+}
+.dark .code-type {
+  color: #67e8f9;
+}
+.dark .code-function {
+  color: #fde047;
+}
+.dark .code-property {
+  color: #93c5fd;
+}
+.dark .code-tag {
+  color: #fda4af;
+}
+.dark .code-link {
+  color: #93c5fd;
+}
+.dark .code-invalid {
+  color: #fca5a5;
+}
+
 /* Find-in-thread marks. The current match also carries an underline so color
  * is never the only way to tell it apart from the other matches. */
 [data-find-match] {
