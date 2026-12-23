@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { PlugsIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { cn } from '../lib/utils'
 import { StatusBadge, type StatusTone } from './status-badge'
 
@@ -79,6 +78,7 @@ export function HostResourceDevice({
   mask = DEFAULT_MASK,
   formatDiskPath,
   formatSampleAge,
+  header,
   children,
 }: {
   hostname: string
@@ -94,6 +94,8 @@ export function HostResourceDevice({
   formatDiskPath?: (disk: HostDiskMetrics) => string
   /** Override the header's sample-age title built from `sampledAt` and `now`. */
   formatSampleAge?: (sampledAt: string, now: number) => string
+  /** Surface-specific rows rendered right below the name, above the resources. */
+  header?: ReactNode
   /** Surface-specific rows rendered below the resource section. */
   children?: ReactNode
 }) {
@@ -109,10 +111,13 @@ export function HostResourceDevice({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2" title={sampleAge}>
+        <StatusDot status={status} />
         <span className="text-sm font-medium break-all">{hostname}</span>
         <StatusBadge tone="neutral">{connectionType}</StatusBadge>
         {container ? <StatusBadge tone="info">container</StatusBadge> : null}
       </div>
+
+      {header}
 
       {status === 'online' && resources ? (
         <HostResourceStats
@@ -121,9 +126,7 @@ export function HostResourceDevice({
           mask={mask}
           formatDiskPath={formatDiskPath}
         />
-      ) : (
-        <HostResourceFailure status={status === 'offline' ? 'offline' : 'error'} />
-      )}
+      ) : null}
 
       {children}
     </>
@@ -152,7 +155,10 @@ function HostResourceStats({
       : undefined
 
   return (
-    <div className="mt-2 space-y-1.5 py-2">
+    <div
+      className="mt-2 w-full max-w-[34.5rem] space-y-1.5 rounded-md border border-border bg-muted/20 p-2.5"
+      aria-label="Resources"
+    >
       <UsageRow
         label="CPU"
         detail={coresLabel(resources)}
@@ -261,27 +267,25 @@ function UsageRow({
   )
 }
 
-function HostResourceFailure({ status }: { status: 'offline' | 'error' }) {
-  const offline = status === 'offline'
+const STATUS_DOT: Record<HostResourceStatus, { tone: string; label: string }> = {
+  online: { tone: 'bg-status-success', label: 'Online' },
+  error: {
+    tone: 'bg-status-warning',
+    label: 'Error: an adapter is online but has not reported a resource sample',
+  },
+  offline: { tone: 'bg-status-danger', label: 'Offline: no adapter on this host is connected' },
+}
+
+function StatusDot({ status }: { status: HostResourceStatus }) {
+  const { tone, label } = STATUS_DOT[status]
   return (
-    <div className="mt-2 inline-flex w-fit max-w-full items-start gap-2 rounded-md border border-border bg-muted/40 px-2 py-2">
-      {offline ? (
-        <PlugsIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-      ) : (
-        <WarningCircleIcon
-          className="mt-0.5 size-3.5 shrink-0 text-status-warning"
-          aria-hidden="true"
-        />
-      )}
-      <div className="min-w-0 text-[11px] leading-5">
-        <span className="font-medium text-foreground">{offline ? 'Offline' : 'Error'}</span>{' '}
-        <span className="text-muted-foreground">
-          {offline
-            ? 'No adapter on this host is connected.'
-            : 'An adapter is online but has not reported a resource sample.'}
-        </span>
-      </div>
-    </div>
+    <span
+      className={cn('inline-block size-2 shrink-0 rounded-full', tone)}
+      role="img"
+      aria-label={label}
+      title={label}
+      data-status={status}
+    />
   )
 }
 
