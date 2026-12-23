@@ -28,10 +28,11 @@ commands on the local machine.
    update. Choose a Thread title to open it in Chat.
 5. Any running subagent carries a **Subagent** chip, even when its parent is not
    running. Forks have a parent ID but are not subagents and stay unlabelled.
-6. Paused approvals appear under **Waiting for you** in Commands and All tools,
+6. Background work carries a **Background** chip, even after its Thread idles.
+7. Paused approvals appear under **Waiting for you** in Commands and All tools,
    filtered to machine scope and naming the device when more than one is shown.
    They never appear in Threads and never count on the sidebar badge.
-7. Live events keep the page current; **Refresh** reconciles with harnesses now.
+8. Live events keep the page current; **Refresh** reconciles with harnesses now.
 
 ## Core business rules
 
@@ -52,15 +53,17 @@ commands on the local machine.
    and hidden automation Threads are omitted. In-memory maps reconcile with
    active threads and the newest assistant messages every ten seconds; Refresh
    bypasses the interval. No history is stored.
-5. **Threads do not depend on tool calls.** A thinking or streaming Thread
+5. **Background work outlives its turn.** Only its end event, Thread deletion,
+   going offline, or a snapshot without it removes the row.
+6. **Threads do not depend on tool calls.** A thinking or streaming Thread
    appears without a running tool. Running subagents are Clara Threads with a
    parent relationship and appear without their parent. A harness that does not
    report a child run as a Thread cannot contribute a row for it.
-6. **Offline rows disappear; uncertain online rows stay last known.** Offline
+7. **Offline rows disappear; uncertain online rows stay last known.** Offline
    harnesses contribute no rows. An online harness whose snapshot fails keeps
    last-known rows, warns that data may be incomplete, and never contributes to
    the badge.
-7. **Approvals pause a call and its Thread.** A pending permission puts the call
+8. **Approvals pause a call and its Thread.** A pending permission puts the call
    under **Waiting for you** in Commands and All tools and removes its Thread
    from Threads. Answering lets the next snapshot or event restore running work.
 
@@ -130,11 +133,12 @@ commands on the local machine.
   `HarnessEventHub`, tracks running Thread IDs from `/threads/active`, and
   removes waiting Threads on pending permissions, forms, or terminal lifecycle
   events.
-- Events: `thread.tool.*`, `thread.shell.*`, `thread.idle`,
-  `thread.execution.*`, `permission.asked/replied`, and
+- Events: `thread.tool.*`, `thread.shell.*`, `thread.background.*`,
+  `thread.idle`, `thread.execution.*`, `permission.asked/replied`, and
   `form.created/replied/cancelled`.
 - Snapshot reads: `/threads/active`, `/threads/:id`,
-  `/threads/:id/messages?type=assistant&order=desc&limit=20`, and `/permissions`.
+  `/threads/:id/messages?type=assistant&order=desc&limit=20`, `/permissions`,
+  and `/threads/background` with the `background` capability.
 - Web helpers: `src/features/running/running-tools.ts`,
   `use-running-tools.ts`, and rows in `src/components/running/`. Subagent
   classification uses `isSubagentThread` so forks stay unlabelled.

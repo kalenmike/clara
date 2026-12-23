@@ -1,5 +1,6 @@
 export * from './access.ts'
 export * from './activity.ts'
+export * from './background.ts'
 export * from './cases.ts'
 export * from './controls.ts'
 export * from './errors.ts'
