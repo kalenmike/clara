@@ -9,8 +9,9 @@ import {
   readWorkspacesFile,
   runMultiRunnerCommand,
 } from '../src/multi-command.ts'
+import { readManagedRunner, writeManagedRunner, type RunnerConsumer } from '../src/device.ts'
 import type { MultiRunner, MultiRunnerConfig } from '../src/multi.ts'
-import type { RunnerWorkspace } from '../src/types.ts'
+import type { RunnerLogger, RunnerWorkspace } from '../src/types.ts'
 
 const roots: string[] = []
 
@@ -275,4 +276,374 @@ describe('runMultiRunnerCommand zero workspaces', () => {
       if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL')
     }
   }, 10_000)
+})
+
+type SelfReapRecord = {
+  started: boolean
+  stopped: boolean
+  stopCalls: number
+  active: number
+  activeAtStop?: number
+  workspaces: RunnerWorkspace[]
+  setWorkspacesCalls: RunnerWorkspace[][]
+}
+
+function selfReapMultiRunner(record: SelfReapRecord): (config: MultiRunnerConfig) => MultiRunner {
+  return (config) => {
+    record.workspaces = [...(config.workspaces ?? [])]
+    const id = config.id ?? 'fake-runner'
+    return {
+      id,
+      async start() {
+        record.started = true
+      },
+      async stop() {
+        record.stopCalls += 1
+        record.stopped = true
+        record.activeAtStop = record.active
+      },
+      async setWorkspaces(workspaces) {
+        record.setWorkspacesCalls.push([...workspaces])
+        record.workspaces = [...workspaces]
+      },
+      status() {
+        return {
+          id,
+          runnerId: id,
+          workspaces: record.workspaces.map((entry) => ({
+            workspace: entry.path,
+            registered: record.started && !record.stopped,
+            active: 0,
+            completed: 0,
+            failed: 0,
+          })),
+          active: record.active,
+          completed: 0,
+          failed: 0,
+        }
+      },
+    }
+  }
+}
+
+function manualClock(start = 1_000_000): {
+  now: () => number
+  advance: (ms: number) => void
+} {
+  let current = start
+  return {
+    now: () => current,
+    advance: (ms: number) => {
+      current += ms
+    },
+  }
+}
+
+function consumer(id: string): RunnerConsumer {
+  return {
+    id,
+    kind: id === 'hub' ? 'hub' : 'adapter',
+    pid: process.pid,
+    machine: 'host',
+    workspaces: [{ path: '/work/one' }],
+    labels: [],
+    capabilities: ['script'],
+    updatedAt: 1_000_000,
+  }
+}
+
+describe('runMultiRunnerCommand device consumer self-reap', () => {
+  function setup(
+    options: {
+      consumers?: () => readonly RunnerConsumer[]
+      record?: SelfReapRecord
+      clock?: ReturnType<typeof manualClock>
+      pollMs?: number
+      graceMs?: number
+      drainMs?: number
+      logger?: RunnerLogger
+    } = {}
+  ) {
+    const file = tempFile(JSON.stringify({ workspaces: [{ path: '/work/one' }] }))
+    const env = {
+      CLARA_ENGINE_URL: 'http://127.0.0.1:1',
+      CLARA_ENGINE_TOKEN: 'secret',
+      CLARA_DATA_DIR: tempDir(),
+    }
+    const record: SelfReapRecord = options.record ?? {
+      started: false,
+      stopped: false,
+      stopCalls: 0,
+      active: 0,
+      workspaces: [],
+      setWorkspacesCalls: [],
+    }
+    const clock = options.clock ?? manualClock()
+    const exits: number[] = []
+    let checks = 0
+    let stopSignal: (() => void) | undefined
+    const running = runMultiRunnerCommand(['--workspaces-file', file], {
+      name: 'self-reap',
+      env,
+      logger: options.logger ?? quiet,
+      createMultiRunner: selfReapMultiRunner(record),
+      readWorkspaces: () => [{ path: '/work/one' }],
+      liveConsumers: () => {
+        checks += 1
+        return options.consumers?.() ?? []
+      },
+      now: clock.now,
+      pollMs: options.pollMs ?? 10,
+      noConsumerGraceMs: options.graceMs ?? 50,
+      drainMs: options.drainMs ?? 100,
+      onSignal: (_signal, handler) => {
+        stopSignal = handler
+      },
+      exit: (code) => {
+        exits.push(code)
+      },
+    })
+    return {
+      env,
+      record,
+      clock,
+      exits,
+      running,
+      checks: () => checks,
+      stopSignal: () => stopSignal,
+    }
+  }
+
+  it('exits after grace when there are no consumers and clears the managed pid record', async () => {
+    const logger = { info: () => {}, warn: () => {}, error: () => {} }
+    const harness = setup({ logger })
+    writeManagedRunner(harness.env, {
+      pid: process.pid,
+      workspaces: ['/work/one'],
+      startedAt: 1,
+    })
+
+    await waitFor(() => harness.checks() >= 1)
+    expect(harness.exits).toEqual([])
+    expect(harness.record.stopped).toBe(false)
+
+    harness.clock.advance(51)
+    await waitFor(() => harness.exits.length > 0)
+    await harness.running
+
+    expect(harness.exits).toEqual([0])
+    expect(harness.record.stopped).toBe(true)
+    expect(harness.record.setWorkspacesCalls.at(-1)).toEqual([])
+    expect(readManagedRunner(harness.env)).toBeUndefined()
+    expect(harness.stopSignal()).toBeTypeOf('function')
+  })
+
+  it('leaves a managed pid record that points at another process', async () => {
+    const harness = setup()
+    writeManagedRunner(harness.env, {
+      pid: 2_000_000_000,
+      workspaces: ['/work/one'],
+      startedAt: 1,
+    })
+
+    await waitFor(() => harness.checks() >= 1)
+    harness.clock.advance(51)
+    await waitFor(() => harness.exits.length > 0)
+    await harness.running
+
+    expect(readManagedRunner(harness.env)?.pid).toBe(2_000_000_000)
+  })
+
+  it('stays alive while a live consumer exists', async () => {
+    const consumers: RunnerConsumer[] = [consumer('adapter:primary')]
+    const harness = setup({ consumers: () => consumers })
+
+    await waitFor(() => harness.checks() >= 3)
+    harness.clock.advance(5_000)
+    await waitFor(() => harness.checks() >= 6)
+
+    expect(harness.exits).toEqual([])
+    expect(harness.record.stopped).toBe(false)
+
+    harness.stopSignal()?.()
+    await harness.running
+    expect(harness.exits).toEqual([0])
+    expect(harness.record.stopped).toBe(true)
+  })
+
+  it('stays alive when the primary consumer dies but another consumer remains', async () => {
+    let consumers: RunnerConsumer[] = [consumer('adapter:primary')]
+    const harness = setup({ consumers: () => consumers })
+
+    await waitFor(() => harness.checks() >= 1)
+    consumers = [consumer('hub')]
+    await waitFor(() => harness.checks() >= 2)
+    harness.clock.advance(5_000)
+    await waitFor(() => harness.checks() >= 4)
+
+    expect(harness.exits).toEqual([])
+    expect(harness.record.stopped).toBe(false)
+
+    harness.stopSignal()?.()
+    await harness.running
+  })
+
+  it('starts the grace period when the last consumer disappears', async () => {
+    let consumers: RunnerConsumer[] = [consumer('hub')]
+    const harness = setup({ consumers: () => consumers })
+
+    await waitFor(() => harness.checks() >= 1)
+    harness.clock.advance(5_000)
+    await waitFor(() => harness.checks() >= 2)
+    expect(harness.exits).toEqual([])
+
+    consumers = []
+    await waitFor(() => harness.checks() >= 3)
+    expect(harness.exits).toEqual([])
+
+    harness.clock.advance(51)
+    await waitFor(() => harness.exits.length > 0)
+    await harness.running
+    expect(harness.exits).toEqual([0])
+    expect(harness.record.stopped).toBe(true)
+  })
+
+  it('cancels the pending exit when a live consumer returns during grace', async () => {
+    let consumers: RunnerConsumer[] = []
+    const harness = setup({ consumers: () => consumers })
+
+    await waitFor(() => harness.checks() >= 1)
+    consumers = [consumer('hub')]
+    await waitFor(() => harness.checks() >= 2)
+    harness.clock.advance(5_000)
+    await waitFor(() => harness.checks() >= 4)
+
+    expect(harness.exits).toEqual([])
+    expect(harness.record.stopped).toBe(false)
+
+    harness.stopSignal()?.()
+    await harness.running
+    expect(harness.exits).toEqual([0])
+  })
+
+  it('drains in-flight work after grace and stops the multi runner only once drained', async () => {
+    const record: SelfReapRecord = {
+      started: false,
+      stopped: false,
+      stopCalls: 0,
+      active: 1,
+      workspaces: [],
+      setWorkspacesCalls: [],
+    }
+    const harness = setup({ record, drainMs: 500 })
+
+    await waitFor(() => harness.checks() >= 1)
+    harness.clock.advance(51)
+    await waitFor(() => record.setWorkspacesCalls.some((list) => list.length === 0))
+
+    expect(harness.exits).toEqual([])
+    expect(record.stopped).toBe(false)
+
+    record.active = 0
+    await waitFor(() => harness.exits.length > 0)
+    await harness.running
+    expect(harness.exits).toEqual([0])
+    expect(record.stopCalls).toBe(1)
+    expect(record.activeAtStop).toBe(0)
+  })
+
+  it('bounds the drain wait when in-flight work never finishes', async () => {
+    const warnings: string[] = []
+    const logger = {
+      info: () => {},
+      warn: (message: string) => {
+        warnings.push(message)
+      },
+      error: () => {},
+    }
+    const record: SelfReapRecord = {
+      started: false,
+      stopped: false,
+      stopCalls: 0,
+      active: 1,
+      workspaces: [],
+      setWorkspacesCalls: [],
+    }
+    const harness = setup({ record, drainMs: 40, logger })
+
+    await waitFor(() => harness.checks() >= 1)
+    harness.clock.advance(51)
+    await waitFor(() => harness.exits.length > 0)
+    await harness.running
+
+    expect(harness.exits).toEqual([0])
+    expect(record.stopped).toBe(true)
+    expect(record.activeAtStop).toBe(1)
+    expect(warnings.some((message) => message.includes('drain timeout'))).toBe(true)
+  })
+
+  it('does not self-reap a legacy single-workspace runner', async () => {
+    const record = { started: false, stopped: false }
+    const exits: number[] = []
+    let checks = 0
+    let stopSignal: (() => void) | undefined
+    const running = runMultiRunnerCommand(['--workspace', '/work/one'], {
+      name: 'single',
+      env: {
+        CLARA_ENGINE_URL: 'http://127.0.0.1:1',
+        CLARA_ENGINE_TOKEN: 'secret',
+        CLARA_DATA_DIR: tempDir(),
+      },
+      logger: quiet,
+      createRunner: (config) => ({
+        id: config.id ?? 'single',
+        workspace: config.workspace,
+        async start() {
+          record.started = true
+        },
+        async stop() {
+          record.stopped = true
+        },
+        async execute() {},
+        async once() {
+          return 0
+        },
+        status() {
+          return {
+            id: config.id ?? 'single',
+            workspace: config.workspace,
+            registered: false,
+            active: 0,
+            completed: 0,
+            failed: 0,
+          }
+        },
+      }),
+      liveConsumers: () => {
+        checks += 1
+        return []
+      },
+      pollMs: 10,
+      noConsumerGraceMs: 0,
+      onSignal: (_signal, handler) => {
+        stopSignal = handler
+      },
+      exit: (code) => {
+        exits.push(code)
+      },
+    })
+
+    await flush()
+    await new Promise((done) => setTimeout(done, 40))
+
+    expect(record.started).toBe(true)
+    expect(checks).toBe(0)
+    expect(exits).toEqual([])
+    expect(record.stopped).toBe(false)
+
+    stopSignal?.()
+    await running
+    expect(exits).toEqual([0])
+    expect(record.stopped).toBe(true)
+  })
 })

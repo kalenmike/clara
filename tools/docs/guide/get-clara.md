@@ -350,7 +350,12 @@ The runner serves the hub and every adapter on the machine. Stopping an adapter
 releases only its consumer: the runner keeps running while the hub or another
 adapter still needs it, and stops with the last one. The reverse holds too, so
 releasing the hub consumer leaves the runner up for any adapter that is still
-registered.
+registered. An adapter also releases its consumer while the engine is
+unavailable or it has no workspace to serve, and registers again when the
+engine returns; an explicit adapter `runner stop` stays off until
+`runner start`. If the last consumer disappears because an adapter crashed, the
+runner notices after a short grace period, finishes in-flight work within a
+bounded wait, and exits.
 
 An existing single-workspace setup carries over on first use: the old runner
 process is stopped, and the workspace it saved becomes an explicit hub

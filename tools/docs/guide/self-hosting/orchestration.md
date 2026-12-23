@@ -96,7 +96,11 @@ runner. Starting or stopping the engine from the hub panel starts or releases
 the hub runner automatically when the stack supervisor or the detached manager
 is running; the panel does not spawn a runner itself. `start` uses the running
 supervisor, or a detached manager when none is up, and `--foreground` keeps the
-manager in the terminal.
+manager in the terminal. Adapters follow the same engine-health gate: they
+release their consumer while the engine is unavailable or has no workspace for
+them and register again when it returns. When the last consumer disappears, the
+runner finishes in-flight work within a bounded wait and exits after a short
+grace period, so an adapter crash does not leave an orphaned runner.
 
 To see which runners the engine can dispatch scripts to, run
 `clara runners status` on the hub host or

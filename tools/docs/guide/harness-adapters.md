@@ -463,8 +463,12 @@ runners do serve. Adapters on the same machine share one device runner.
 `clara-adapter-<kind> runner start|stop` controls that adapter's consumer of the
 runner: `start --workspace <path>` asks it to serve one workspace, `start` with
 no workspace turns automatic discovery back on, and `stop` without a workspace
-releases the adapter's consumer. A stopped adapter does not stop the runner
-while the hub or another adapter still needs it.
+releases the adapter's consumer. The consumer also releases while the engine is
+unavailable or it has no workspace to serve and returns automatically when both
+are back; an explicit stop stays off until `runner start`. A stopped adapter
+does not stop the runner while the hub or another adapter still needs it, and a
+runner whose last consumer disappears exits by itself after a short grace
+period and bounded drain of in-flight work.
 `clara runners status` and `clara-adapter-<kind> runner status` list the
 registrations.
 

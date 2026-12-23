@@ -25,9 +25,11 @@ import {
 import { selfCommand, selfEntry } from './service.ts'
 import type { AdapterPaths } from './types.ts'
 
-export type { AdapterRunnerControl, RunnerDesired } from './runner-legacy.ts'
+export type { AdapterRunnerControl } from './runner-legacy.ts'
 
 const REFRESH_MS = 10_000
+
+type EngineProbe = { reachable: false } | { reachable: true; harness: RunnerDesired[] }
 
 export type AdapterRunnerConsumerOptions = {
   /** Adapter kind; it names the consumer and competes with peers for the runner. */
@@ -163,33 +165,41 @@ export class AdapterRunnerConsumer {
     if (this.stopping) return
 
     const control = this.readControl()
-    const harness = control.auto ? await this.hostedHarnessWorkspaces() : []
+    const probe = await this.probeEngine()
+    if (!probe.reachable) {
+      await this.release()
+      return
+    }
+
+    const harness = control.auto ? probe.harness : []
     const desired = withoutDisabled(
       mergeDesired(harness, control.workspaces),
       readDisabled(this.env)
     )
-
-    if (control.auto || desired.length > 0) {
-      const consumer: RunnerConsumer = {
-        id: this.consumerId,
-        kind: 'adapter',
-        name: this.name,
-        pid: process.pid,
-        machine: hostname(),
-        workspaces: desired,
-        labels: [],
-        capabilities: ['script'],
-        updatedAt: Date.now(),
-      }
-      await this.manager.registerConsumer(consumer)
-      this.registered = true
+    if (desired.length === 0) {
+      await this.release()
       return
     }
 
-    if (this.registered) {
-      this.registered = false
-      await this.manager.releaseConsumer(this.consumerId)
+    const consumer: RunnerConsumer = {
+      id: this.consumerId,
+      kind: 'adapter',
+      name: this.name,
+      pid: process.pid,
+      machine: hostname(),
+      workspaces: desired,
+      labels: [],
+      capabilities: ['script'],
+      updatedAt: Date.now(),
     }
+    await this.manager.registerConsumer(consumer)
+    this.registered = true
+  }
+
+  private async release(): Promise<void> {
+    if (!this.registered) return
+    this.registered = false
+    await this.manager.releaseConsumer(this.consumerId)
   }
 
   private bootstrap(): Promise<AdapterRunnerControl> {
@@ -211,9 +221,9 @@ export class AdapterRunnerConsumer {
     return control
   }
 
-  private async hostedHarnessWorkspaces(): Promise<RunnerDesired[]> {
+  private async probeEngine(): Promise<EngineProbe> {
     const token = engineToken(this.env)
-    if (!token) return []
+    if (!token) return { reachable: false }
     try {
       const client = new RunnerClient({ url: engineURL(this.env), token, timeoutMs: 3_000 })
       const rows = await client.adapters()
@@ -226,9 +236,9 @@ export class AdapterRunnerConsumer {
         if (!Number.isFinite(heartbeat) || now - heartbeat > RUNNER_STALE_MS) continue
         seen.set(resolve(row.workspace), { path: row.workspace })
       }
-      return [...seen.values()]
+      return { reachable: true, harness: [...seen.values()] }
     } catch {
-      return []
+      return { reachable: false }
     }
   }
 
