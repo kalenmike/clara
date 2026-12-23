@@ -97,6 +97,8 @@ export const claraRunningToolSchema = passthroughObject({
   summary: z.string().optional(),
   startedAt: z.number(),
   updatedAt: z.number(),
+  /** The call returned control to the model and keeps running in the background. */
+  background: z.boolean().optional(),
 }).meta({ id: 'ClaraRunningTool' })
 
 /** One actively running Thread. Threads waiting on input or approval are omitted. */
