@@ -3,6 +3,8 @@ import { describeRoute, resolver, validator } from 'hono-openapi'
 import {
   claraHarnessMutationResponseSchema,
   claraHarnessOfflineAlertsRequestSchema,
+  claraHarnessRunnerActionSchema,
+  claraHarnessRunnerStatusSchema,
   claraHarnessTestResultSchema,
   claraHarnessUpdateResultSchema,
 } from '@clara/api-contract'
@@ -51,6 +53,42 @@ export function registerHarnessControlRoutes(
     async (c) => {
       const id = harnessId(c.req.param('id'))
       return c.json(await control().updateHarness(id))
+    }
+  )
+
+  app.get(
+    '/v1/harnesses/:id/runner',
+    describeRoute({
+      tags: [HARNESS_TAG],
+      operationId: 'getHarnessRunner',
+      summary: 'Read the device runner on the machine that runs one adapter',
+      responses: responses(
+        jsonResponse(resolver(claraHarnessRunnerStatusSchema), 'Device runner status')
+      ),
+    }),
+    async (c) => {
+      const id = harnessId(c.req.param('id'))
+      return c.json(await control().harnessRunner(id))
+    }
+  )
+
+  app.post(
+    '/v1/harnesses/:id/runner/:action',
+    describeRoute({
+      tags: [HARNESS_TAG],
+      operationId: 'controlHarnessRunner',
+      summary: 'Start or stop the device runner request of one adapter',
+      responses: responses(
+        jsonResponse(resolver(claraHarnessRunnerStatusSchema), 'Device runner status')
+      ),
+    }),
+    async (c) => {
+      const id = harnessId(c.req.param('id'))
+      const action = claraHarnessRunnerActionSchema.safeParse(c.req.param('action'))
+      if (!action.success) {
+        throw new ApiRequestError(400, 'bad_request', 'The runner action must be start or stop')
+      }
+      return c.json(await control().harnessRunnerAction(id, action.data))
     }
   )
 

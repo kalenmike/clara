@@ -120,6 +120,8 @@ import type {
   ClaraHarnessOfflineAlertsRequest,
   ClaraHarnessTestResult,
   ClaraHarnessUpdateResult,
+  ClaraHarnessRunnerAction,
+  ClaraHarnessRunnerStatus,
   ClaraInstallInfo,
   ClaraInstallTargets,
   ClaraInterfaceAction,
@@ -773,6 +775,16 @@ export type ClaraClient = {
       input: { readonly id: string },
       options?: RequestOptions
     ) => Promise<ClaraHarnessUpdateResult>
+    /** Read the device runner on the machine that runs one adapter. */
+    runner: (
+      input: { readonly id: string },
+      options?: RequestOptions
+    ) => Promise<ClaraHarnessRunnerStatus>
+    /** Ask one adapter to start or stop its device runner request. */
+    runnerAction: (
+      input: { readonly id: string; readonly action: ClaraHarnessRunnerAction },
+      options?: RequestOptions
+    ) => Promise<ClaraHarnessRunnerStatus>
     setOfflineAlerts: (
       input: { readonly id: string } & ClaraHarnessOfflineAlertsRequest,
       options?: RequestOptions

@@ -10,6 +10,7 @@ import { useHarnessAdapters } from '../lib/use-harness-adapters.ts'
 import type { SshLinksState } from '../lib/use-ssh-links.ts'
 import type { AdapterForward } from './adapter-lifecycle-button.tsx'
 import { AdapterMiniCard } from './adapter-mini-card.tsx'
+import { DeviceRunnerCard } from './device-runner-card.tsx'
 import { HarnessAdapterDialog } from './harness-adapter-dialog.tsx'
 import { HarnessAdapterConfirms, HarnessAdapterNotices } from './harness-adapter-notices.tsx'
 import { HostForward } from './host-forward.tsx'
@@ -18,7 +19,7 @@ import { EmptyState, Notice } from './primitives.tsx'
 /**
  * Every machine or container running a paired adapter, each in its own
  * full-width card: any reverse forward the hub keeps to it, its resources, and
- * a mini card for each adapter on it.
+ * a mini card for each adapter on it, ending with the device's runner card.
  * Forgotten adapters have no live device, so they collect at the bottom where
  * they can still be deleted.
  */
@@ -27,6 +28,7 @@ export function HarnessDevicesList({
   clients,
   enabled,
   sshLinks,
+  active = false,
   now,
   onChanged,
 }: {
@@ -34,6 +36,8 @@ export function HarnessDevicesList({
   clients: PanelClientInfo[]
   enabled: boolean
   sshLinks: SshLinksState
+  /** Poll each device runner only while the Devices tab is showing. */
+  active?: boolean
   now: number
   onChanged: () => void
 }) {
@@ -53,7 +57,7 @@ export function HarnessDevicesList({
   const forgetHarness = harnesses.find((item) => item.id === forgetId)
   const deleteHarness = harnesses.find((item) => item.id === deleteId)
 
-  const renderCards = (cardRows: HarnessAdapterRow[]) => (
+  const renderCards = (cardRows: HarnessAdapterRow[], trailing?: ReactNode) => (
     <ul className="mt-3 flex flex-wrap gap-2" aria-label="Adapters">
       {cardRows.map((row) => (
         <AdapterMiniCard
@@ -73,6 +77,7 @@ export function HarnessDevicesList({
           onStop={({ link, adapter }) => void sshLinks.stopAdapter(link, adapter.harnessId)}
         />
       ))}
+      {trailing}
     </ul>
   )
 
@@ -102,7 +107,8 @@ export function HarnessDevicesList({
                 device.harnesses.flatMap((item) => {
                   const row = rowById.get(item.id)
                   return row ? [row] : []
-                })
+                }),
+                <DeviceRunnerCard device={device} active={active} now={now} />
               )}
             </DeviceRow>
           ))}

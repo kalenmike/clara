@@ -20,6 +20,8 @@ import type {
   ClaraThreadMonitorResponse,
   ClaraHubLogs,
   ClaraHubStatus,
+  ClaraHarnessRunnerAction,
+  ClaraHarnessRunnerStatus,
 } from '@clara/api-contract'
 import type { Hono } from 'hono'
 import type {
@@ -121,6 +123,11 @@ export type AccessDependencies = {
 export type HarnessControlSource = {
   testHarness: (id: string) => Promise<PanelHarnessTestResult>
   updateHarness: (id: string) => Promise<PanelHarnessUpdateResult>
+  harnessRunner: (id: string) => Promise<ClaraHarnessRunnerStatus>
+  harnessRunnerAction: (
+    id: string,
+    action: ClaraHarnessRunnerAction
+  ) => Promise<ClaraHarnessRunnerStatus>
   setHarnessOfflineAlerts: (id: string, enabled: boolean) => Promise<PanelHarnessMutationResponse>
   forgetHarness: (id: string) => Promise<PanelHarnessMutationResponse>
   deleteHarness: (id: string) => Promise<PanelHarnessMutationResponse>

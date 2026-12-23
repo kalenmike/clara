@@ -75,6 +75,7 @@ export function HarnessView({
           clients={adapterClients}
           enabled={feature.desired}
           sshLinks={sshLinks}
+          active={active}
           now={now}
           onChanged={onChanged}
         />

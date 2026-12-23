@@ -435,7 +435,14 @@ status dot in front: green when online, orange on an error, red when offline.
 When an adapter on that host was paired over Forward, the shared reverse forward
 comes next, with its state, target, remote port, a **Start forward** / **Stop
 forward** button, a **Logs** heading you can expand, and a **⋯** menu. CPU,
-memory, and disk bars follow in a compact card, then the adapters on that host. A forgotten adapter adds no
+memory, and disk bars follow in a compact card, then the adapters on that host.
+The last card on each device is its **Runner**: whether the device's script
+runner is **Running**, **Idle** (on, waiting for a workspace), **Shared** (another
+service such as the hub keeps it up), or **Stopped**, with its workspaces, start
+time, and a **Start** or **Stop** button. Stop releases the runner for every
+adapter on that device. When no adapter on the device is online, or an adapter
+is too old to control its runner from the panel, the button is disabled and its
+tooltip says what to run or update instead. A forgotten adapter adds no
 host card; it appears in a **Forgotten** card at the end of the list instead. Every card stays
 expanded. The view also has a **Hub runner** card for the shared device runner:
 engine and hub state, managers, consumers, engine registrations, desired and

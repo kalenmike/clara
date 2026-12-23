@@ -10,6 +10,7 @@ import {
   engineToken,
   engineURL,
   readDisabled,
+  readManagedRunner,
   stopIdleDeviceRunner,
   type DeviceRunnerManagerOptions,
   type DeviceRunnerStatus,
@@ -158,6 +159,16 @@ export class AdapterRunnerConsumer {
 
   writeControl(control: AdapterRunnerControl): void {
     writeRunnerControl(this.paths, control)
+  }
+
+  /** When the machine's runner child started, if one is recorded. */
+  managedStartedAt(): number | undefined {
+    return readManagedRunner(this.env)?.startedAt
+  }
+
+  /** Stop the runner child when no consumer on the machine still wants it. */
+  stopIdle(): Promise<number | undefined> {
+    return stopIdleDeviceRunner(this.env)
   }
 
   private async reconcileOnce(): Promise<void> {
