@@ -9,11 +9,7 @@ import type {
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
+import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
 import { HighlightedText } from '@/components/chat/highlighted-text'
 import { useFindHighlight, useFindReveal, useSegmentRanges } from '@/components/chat/find-highlight'
 import { Markdown } from '@/components/chat/markdown'
@@ -35,7 +31,6 @@ import { cn } from '@clara/ui/lib/utils'
 import {
   RobotIcon,
   BrainIcon,
-  CaretRightIcon,
   WarningCircleIcon,
   FileTextIcon,
   InfoIcon,
@@ -424,26 +419,21 @@ function ReasoningPart({
   }, [revealActive, revealMatchID, revealSegmentID, segmentPrefix])
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="my-1">
-      <CollapsibleTrigger asChild>
-        <button
-          type="button"
-          className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <CaretRightIcon className={cn('size-3 transition-transform', open && 'rotate-90')} />
+    <ActivityDisclosure
+      open={open}
+      onOpenChange={setOpen}
+      label={
+        <>
           <BrainIcon className="size-3" />
           Thinking
           <span className="text-muted-foreground/60">({text.length.toLocaleString()} chars)</span>
-        </button>
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <div className="ml-5 border-l pl-3 text-[11px] leading-relaxed text-muted-foreground">
-          <Markdown className="text-xs" segmentPrefix={segmentPrefix}>
-            {text}
-          </Markdown>
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+        </>
+      }
+    >
+      <Markdown className="text-xs" segmentPrefix={segmentPrefix}>
+        {text}
+      </Markdown>
+    </ActivityDisclosure>
   )
 }
 

@@ -66,7 +66,8 @@ turned on independently. The menu closes after each choice, so open **Verbosity*
 again to change the other level:
 
 - **Activity** adds the agent's thinking, tool calls and their results, shell
-  commands, and skill notices. Tool cards expand to show input, output,
+  commands, and skill notices. Each tool call is a small line like **Thinking**, with
+  its status and time at the right; it expands to show input, output,
   duration, and status.
 - **Debug** adds navigation between folders, model and agent switches, context
   compaction, and system reminders.
@@ -105,7 +106,7 @@ prompts and replies, code blocks, assistant error messages and hints, and, when
 **Activity** is on, reasoning, tool details, and shell commands and output.
 System notices, timestamps, sender, model, and tool headers, attachments, agent
 badges, and content hidden at the current verbosity are not searched. Folded
-messages and tool cards open automatically when a match lands in them.
+messages and tool calls open automatically when a match lands in them.
 
 Clara searches earlier messages while you wait without moving your place in the
 conversation. Until older pages finish loading, the bar shows a partial count
