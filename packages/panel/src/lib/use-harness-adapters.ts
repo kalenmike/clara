@@ -5,7 +5,7 @@ import type {
   PanelHarnessUpdateResult,
   PanelInstallInfo,
 } from '@clara/shared-types'
-import { harnessProbeCopy, type HarnessProbeCopy } from './harness-state.ts'
+import { notifyHarnessTest } from './harness-test-toast.ts'
 import { getPanelHubClient } from './hub-api.ts'
 import { adapterRepairCommand, fetchInstallInfo } from './install.ts'
 import { usePeek } from './peek-context.tsx'
@@ -33,7 +33,7 @@ const UPDATE_TIMEOUT_MS = 3 * 60_000
 
 /**
  * Owns the registry lookup and the async actions behind the adapter mini
- * cards: test, remote update, forget, and permanent delete. Keeping it in a
+ * cards: test (reported as a toast), remote update, forget, and permanent delete. Keeping it in a
  * hook leaves the cards about presentation.
  */
 export function useHarnessAdapters({
@@ -48,7 +48,6 @@ export function useHarnessAdapters({
   const { redact } = usePeek()
   const [pending, setPending] = useState<string>()
   const [error, setError] = useState<string>()
-  const [test, setTest] = useState<PanelHarnessTestResult>()
   const [installInfo, setInstallInfo] = useState<PanelInstallInfo>()
   const [updateTarget, setUpdateTarget] = useState<HarnessAdapterUpdateTarget | null>(null)
   const [update, setUpdate] = useState<HarnessAdapterUpdate>()
@@ -123,12 +122,11 @@ export function useHarnessAdapters({
   const runTest = async (connection: PanelHarness) => {
     setPending(`test:${connection.id}`)
     setError(undefined)
-    setTest(undefined)
     try {
       const result: PanelHarnessTestResult = await getPanelHubClient().harness.test({
         id: connection.id,
       })
-      setTest(result)
+      notifyHarnessTest(connection.label?.trim() || connection.kind, result, redact)
       onChanged()
     } catch (cause) {
       setError(errorMessage(cause))
@@ -164,15 +162,11 @@ export function useHarnessAdapters({
   }
 
   const repair = updateFailure ? adapterRepairCommand(installInfo, updateFailure.kind) : undefined
-  const testCopy: HarnessProbeCopy | undefined =
-    test && !test.ok ? harnessProbeCopy(test) : undefined
 
   return {
     redact,
     pending,
     error,
-    test,
-    testCopy,
     installInfo,
     update,
     updateFailure,
