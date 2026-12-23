@@ -35,13 +35,14 @@ export interface VerbCount {
 }
 
 /**
- * The summary of a collapsed message. Prose is Markdown; a tool call,
- * error, or count is literal text; several tool calls are verb counts.
+ * The summary of a collapsed message. Prose is Markdown; an
+ * error or count is literal text; one tool call is its name and argument; several tool calls are verb counts.
  * Prose that came with tool calls carries their counts too.
  */
 export type MessagePreview =
   | { kind: 'markdown'; text: string; verbs?: readonly VerbCount[] }
   | { kind: 'text'; text: string }
+  | { kind: 'call'; name: string; detail: string }
   | { kind: 'verbs'; verbs: readonly VerbCount[] }
 
 /** A code fence or a horizontal rule, which has no text of its own to show. */
@@ -101,7 +102,9 @@ export function assistantPreview(
   const counts = Array.from(verbs, ([verb, count]) => ({ verb, count }))
   if (text) return { kind: 'markdown', text, ...(tools.length > 0 ? { verbs: counts } : {}) }
   if (tools.length > 1) return { kind: 'verbs', verbs: counts }
-  if (tools[0]) return { kind: 'text', text: toolCallPreview(tools[0], directory) }
+  if (tools[0]) {
+    return { kind: 'call', name: tools[0].name, detail: toolCallDetail(tools[0], directory) }
+  }
   if (reasoning) return { kind: 'markdown', text: reasoning }
   return { kind: 'text', text: message.error ? firstLine(message.error.message) : '' }
 }
@@ -120,15 +123,14 @@ export function toolArgumentText(
   return path === '.' && typeof pattern === 'string' && pattern.trim() ? firstLine(pattern) : path
 }
 
-/** One tool call with its path or command argument shortened for the summary. */
-export function toolCallPreview(tool: ClaraThreadMessageAssistantTool, directory?: string): string {
+/** The path or command argument of one tool call, shortened for the summary. */
+export function toolCallDetail(tool: ClaraThreadMessageAssistantTool, directory?: string): string {
   const argument = toolArgument(tool)
-  if (!argument) return tool.name
   const text = toolArgumentText(tool, directory)
-  if (!text) return tool.name
-  const clipped =
-    argument.kind === 'path' ? clipStart(text, MAX_TOOL_ARGUMENT) : clipEnd(text, MAX_TOOL_ARGUMENT)
-  return `${tool.name}(${clipped})`
+  if (!argument || !text) return ''
+  return argument.kind === 'path'
+    ? clipStart(text, MAX_TOOL_ARGUMENT)
+    : clipEnd(text, MAX_TOOL_ARGUMENT)
 }
 
 function toolArgument(

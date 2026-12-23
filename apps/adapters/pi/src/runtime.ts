@@ -938,6 +938,7 @@ export class PiRuntime {
       threadID: turn.threadID,
       assistantMessageID,
       id,
+      ...(typeof event.toolName === 'string' ? { name: event.toolName } : {}),
       input: input as Record<string, ClaraJsonValue>,
       executed: true,
     })

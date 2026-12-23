@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraThreadMessageAssistantTool } from '@clara/api-contract'
-import { assistantPreview, toolCallPreview, userPreview } from '@/features/chat/message-preview'
+import { assistantPreview, toolCallDetail, userPreview } from '@/features/chat/message-preview'
 import type { Verbosity } from '@/features/chat/verbosity'
 
 const ACTIVITY_ON: Verbosity = { activity: true, debug: false }
@@ -24,44 +24,44 @@ function tool(
   }
 }
 
-describe('toolCallPreview', () => {
+describe('toolCallDetail', () => {
   it('strips the session directory from a path argument', () => {
     expect(
-      toolCallPreview(
+      toolCallDetail(
         tool('grep', {
           pattern: 'capabilities',
           path: '/home/jet/Projects/clara/docs/features/capabilities.md',
         }),
         '/home/jet/Projects/clara'
       )
-    ).toBe('grep(docs/features/capabilities.md)')
+    ).toBe('docs/features/capabilities.md')
   })
 
   it('names a search of the whole directory by its pattern', () => {
     const search = tool('Grep', { pattern: 'toolView', path: '/repo' })
-    expect(toolCallPreview(search, '/repo')).toBe('Grep(toolView)')
+    expect(toolCallDetail(search, '/repo')).toBe('toolView')
   })
 
   it('keeps the end of a long path', () => {
     const path = `/home/jet/Projects/clara/${'deep/'.repeat(20)}capabilities.md`
-    const preview = toolCallPreview(tool('read', { filePath: path }), '/home/jet/Projects/clara')
+    const preview = toolCallDetail(tool('read', { filePath: path }), '/home/jet/Projects/clara')
 
-    expect(preview.startsWith('read(…')).toBe(true)
-    expect(preview.endsWith('capabilities.md)')).toBe(true)
+    expect(preview.startsWith('…')).toBe(true)
+    expect(preview.endsWith('capabilities.md')).toBe(true)
     expect(preview).not.toContain('/home/jet/Projects/clara')
   })
 
   it('keeps the start of a long command', () => {
     const command = `git status --short && ${'pnpm task session start '.repeat(8)}`
-    const preview = toolCallPreview(tool('shell', { command }))
+    const preview = toolCallDetail(tool('shell', { command }))
 
-    expect(preview.startsWith('shell(git status --short && ')).toBe(true)
-    expect(preview.endsWith('…)')).toBe(true)
+    expect(preview.startsWith('git status --short && ')).toBe(true)
+    expect(preview.endsWith('…')).toBe(true)
   })
 
-  it('keeps the tool name when the input has no string argument', () => {
+  it('is empty when the input has no string argument', () => {
     const part = tool('execute', {})
-    expect(toolCallPreview(part)).toBe('execute')
+    expect(toolCallDetail(part)).toBe('')
   })
 })
 
@@ -119,7 +119,7 @@ describe('assistantPreview', () => {
       ACTIVITY_ON
     )
 
-    expect(preview).toEqual({ kind: 'text', text: 'shell(git status --short)' })
+    expect(preview).toEqual({ kind: 'call', name: 'shell', detail: 'git status --short' })
   })
 
   it('keeps tool calls behind Activity', () => {

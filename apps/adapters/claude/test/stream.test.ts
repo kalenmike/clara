@@ -272,6 +272,7 @@ describe('Claude stream translation', () => {
       type: 'tool-called',
       assistantMessageID: 'msg_4',
       toolID: 'tool-1',
+      name: 'Bash',
       input: { command: 'ls' },
     })
     expect(events.at(-1)).toMatchObject({

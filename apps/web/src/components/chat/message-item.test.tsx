@@ -217,7 +217,7 @@ describe('message row layout', () => {
       />
     )
 
-    expect(html).toContain('glob(**/*.ts, **/*.tsx)')
+    expect(html).toContain('glob</span> **/*.ts, **/*.tsx')
   })
 
   it('keeps the model but not the agent under a collapsed assistant row', () => {
@@ -330,10 +330,25 @@ describe('message row layout', () => {
     )
 
     expect(html).toContain(
-      `<span class="${TOOL_TONE_CLASSES.look}">grep</span>, <span class="${TOOL_TONE_CLASSES.command}">shell ×2</span>`
+      `<span class="opacity-80 ${TOOL_TONE_CLASSES.look}">grep</span>, <span class="opacity-80 ${TOOL_TONE_CLASSES.command}">shell ×2</span>`
     )
     expect(html).not.toContain('capabilities.md')
     expect(html).not.toContain('git status')
+
+    const single = renderMarkup(
+      <MessageItem
+        message={{ ...message, content: message.content.slice(0, 1) }}
+        streaming={false}
+        verbosity={ACTIVITY_ON}
+        collapsed
+        directory="/home/jet/Projects/clara"
+        onToggle={() => {}}
+      />
+    )
+
+    expect(single).toContain(
+      `<span class="opacity-80 ${TOOL_TONE_CLASSES.look}">grep</span> docs/features/capabilities.md`
+    )
 
     const withText = renderMarkup(
       <MessageItem

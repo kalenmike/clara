@@ -398,6 +398,8 @@ export const claraEventSchema = z
         ...threadIDShape,
         assistantMessageID: z.string(),
         id: z.string(),
+        /** Lets a client that missed the start of the call still name it. */
+        name: z.string().optional(),
         input: z.record(z.string(), claraJsonValueSchema),
         executed: z.boolean(),
         native: z.record(z.string(), claraJsonValueSchema).optional(),
