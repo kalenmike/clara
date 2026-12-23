@@ -19,8 +19,10 @@ own messages have a left border in your profile color.
 Select the muted line, or the arrow that appears when you hover a message, to
 fold or open it. A collapsed message shows a one-line summary
 above just the sender and a short time, such as `you · 2m`.
-A reply that used tools lists each call with its path or command, with paths
-trimmed from the start when long and commands from the end. Prompts and replies
+A reply that used one tool shows the call with its path or command, with paths
+trimmed from the start when long and commands from the end. A reply that used
+several lists just what it did, such as `Thinking, shell, edit`, in the same
+colors as the expanded calls. Prompts and replies
 render as Markdown, and single line breaks in prompts are preserved.
 Wide tables scroll horizontally inside the message instead of squeezing their
 columns.

@@ -12,6 +12,7 @@ import type {
 import { FindHighlightProvider } from '@/components/chat/find-highlight'
 import { MessageItem } from '@/components/chat/message-item'
 import type { FindHighlightRange } from '@/features/chat/markdown-find'
+import { TOOL_TONE_CLASSES } from '@/features/chat/tool-tone'
 import type { Verbosity } from '@/features/chat/verbosity'
 
 function renderMarkup(node: React.ReactNode) {
@@ -222,7 +223,7 @@ describe('message row layout', () => {
     expect(html).not.toContain('border-primary')
   })
 
-  it('lists every tool call with a session-relative path in a collapsed reply', () => {
+  it('lists the colored verbs of several tool calls in a collapsed reply', () => {
     const message: ClaraThreadMessageAssistant = {
       ...assistantMessage(),
       content: [
@@ -265,9 +266,10 @@ describe('message row layout', () => {
     )
 
     expect(html).toContain(
-      'grep(docs/features/capabilities.md), shell(git status --short &amp;&amp; pnpm task session start....)'
+      `<span class="${TOOL_TONE_CLASSES.look}">grep</span>, <span class="${TOOL_TONE_CLASSES.command}">shell</span>`
     )
-    expect(html).not.toContain('/home/jet/Projects/clara')
+    expect(html).not.toContain('capabilities.md')
+    expect(html).not.toContain('git status')
   })
 })
 
