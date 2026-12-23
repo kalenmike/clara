@@ -66,6 +66,9 @@ export const queryKeys = {
     ['skills', directory ?? 'global', harnessKey(harnessID)] as const,
   references: (directory: string | undefined, harnessID?: string) =>
     ['references', directory ?? 'global', harnessKey(harnessID)] as const,
+  planUsageRoot: ['plan-usage'] as const,
+  planUsage: (directory: string | undefined, harnessID?: string) =>
+    ['plan-usage', directory ?? 'global', harnessKey(harnessID)] as const,
   vcsInfo: (directory: string | undefined, harnessID?: string) =>
     ['vcs', 'info', directory ?? 'global', harnessKey(harnessID)] as const,
   vcsBase: (directory: string | undefined, harnessID?: string) =>

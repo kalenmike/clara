@@ -90,6 +90,7 @@ export function invalidateForEvent(
       invalidateSoon('vcs', ['vcs'])
       // One `git log` per finished turn, when commits are most likely.
       invalidateSoon('git-commits', ['git', 'commits'])
+      invalidateSoon('plan-usage', queryKeys.planUsageRoot)
       if (threadID) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
         invalidateSoon(`messages:${threadID}`, queryKeys.messages(threadID))
