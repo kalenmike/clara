@@ -21,7 +21,6 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import { ModeCard } from '@/components/settings/mode-card'
 import { AppCard } from '@/components/settings/app-card'
-import { ComposerCard } from '@/components/settings/composer-card'
 import { CostCard } from '@/components/settings/cost-card'
 import { ModelsCard } from '@/components/settings/models-card'
 import { NotificationsCard } from '@/components/settings/notifications-card'
@@ -210,7 +209,6 @@ function SettingsScreen() {
 
         <TabsContent value="preferences" className="min-w-0 space-y-4">
           <ModeCard />
-          {!isTouchDevice && <ComposerCard />}
           <CostCard />
         </TabsContent>
 

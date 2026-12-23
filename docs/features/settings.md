@@ -17,7 +17,7 @@ common controls in view and hides the detail rows that most people leave alone.
    **Browse themes** opens the registry gallery; **Import theme** adds a file.
 3. Use the sections to reach **Spaces** for the All Spaces list and a selected
    Space's detail, **Preferences** for the
-   default mode, the auto-hide composer choice, and cost display,
+   default mode and cost display,
    **Models** for provider and model visibility, **Notifications** for alerts and
    sounds, **Sync** for per-category settings sync, **Shortcuts** for the
    keyboard reference, and **Advanced** for the server connection and app build.
@@ -63,16 +63,12 @@ common controls in view and hides the detail rows that most people leave alone.
    from model prices. The composer header's **Verbosity** choice is stored under
    `clara.verbosity`, defaults to both extra levels off, and is part of the same
    Preferences sync category.
-9. **Auto-hide the composer** is stored under `clara.composerAutoHide`, defaults
-   to off, and is not part of any sync category. The pin lives under
-   `clara.composerPinned`; turning auto-hide off clears it. The card is hidden on
-   touch-first devices because it needs a hover pointer.
-10. The **Spaces** section carries the All Spaces list and its empty and
-    archived filters. Opening a Space shows its detail in place with a back
-    arrow to the list; `/spaces` redirects here, and `/s/:spaceId` opens the
-    Space's start view. The settings button beside New thread on the start view
-    opens the selected Space's detail directly. See [spaces](threads/spaces.md).
-11. **Appearance** hosts the registry theme gallery; it filters by source and
+9. The **Spaces** section carries the All Spaces list and its empty and
+   archived filters. Opening a Space shows its detail in place with a back
+   arrow to the list; `/spaces` redirects here, and `/s/:spaceId` opens the
+   Space's start view. The settings button beside New thread on the start view
+   opens the selected Space's detail directly. See [spaces](threads/spaces.md).
+10. **Appearance** hosts the registry theme gallery; it filters by source and
     provider and imports a custom theme, including shadowed-aware rules. See [theme](theme.md).
 
 ## Edge cases
@@ -91,11 +87,8 @@ common controls in view and hides the detail rows that most people leave alone.
   the person can act on it.
 - **Update ready** — the update row and **Update and reload** button stay in
   simplified mode.
-- **Touch-first device** — the Shortcuts section and the auto-hide composer card
-  are absent, and the Notifications card keeps its existing desktop-only row
+- **Touch-first device** — the Shortcuts section is absent, and the Notifications card keeps its existing desktop-only row
   rules.
-- **Auto-hide pin** — a stored pin survives a reload, but turning auto-hide off
-  clears it so enabling it again rests on the title bar.
 - **Sync disabled by the hub** — the Sync section disappears and the active
   section falls back to Appearance. Re-enabling sync makes it available again.
 - **Older stored values** — a missing or unknown simplify value counts as on;
@@ -128,11 +121,6 @@ common controls in view and hides the detail rows that most people leave alone.
 - Cost display card: `src/components/settings/cost-card.tsx`
 - Cost display storage: `clara.costDisplay` (`actual` or `estimated`; missing
   means `actual`), module in `src/features/cost/cost-display.ts`
-- Auto-hide storage: `clara.composerAutoHide` and `clara.composerPinned` (`on` or
-  `off`; missing means off), modules in
-  `src/features/settings/composer-auto-hide.ts` and
-  `src/features/settings/use-composer-auto-hide.ts`
-- Auto-hide card: `src/components/settings/composer-card.tsx`
 - Cost estimation: `src/features/cost/estimate.ts`
 - Filter control: `src/components/settings/settings-filter.tsx`
 - Page and sections: `src/pages/settings-page.tsx`; the section list is a

@@ -7,6 +7,7 @@ import type { ThreadStatusKind } from '@/features/threads/thread-status'
 const state = vi.hoisted(() => ({
   forms: [] as Array<{ id: string }>,
   status: 'plan' as ThreadStatusKind,
+  desktop: true,
 }))
 
 vi.mock('react-router', () => ({ useNavigate: () => vi.fn() }))
@@ -25,7 +26,7 @@ vi.mock('@/features/chat/composer-header-slot', () => ({
   ChatToolsSlot: () => null,
   MessageNavSlot: () => null,
 }))
-vi.mock('@/hooks/use-media-query', () => ({ useMediaQuery: () => true }))
+vi.mock('@/hooks/use-media-query', () => ({ useMediaQuery: () => state.desktop }))
 
 function render() {
   return renderToStaticMarkup(
@@ -33,15 +34,12 @@ function render() {
       <ComposerTabStrip
         tabs={[{ threadID: 'thread-1', spaceID: 'project-1' }]}
         mode="pinned"
-        autoHide={false}
-        pinned={false}
         currentThreadID={undefined}
         selectedThreadID="thread-1"
         onSelect={vi.fn()}
         onClose={vi.fn()}
         onToggleExpand={vi.fn()}
         onToggleCollapse={vi.fn()}
-        onTogglePin={vi.fn()}
       />
     </TooltipProvider>
   )
@@ -51,6 +49,7 @@ describe('ComposerTabStrip', () => {
   beforeEach(() => {
     state.forms = []
     state.status = 'plan'
+    state.desktop = true
   })
 
   it('shows a ready plan as a status mark without a count badge', () => {
@@ -68,5 +67,21 @@ describe('ComposerTabStrip', () => {
     const html = render()
 
     expect(html).toContain('2 requests waiting')
+  })
+
+  it('offers only the expand control on desktop', () => {
+    const html = render()
+
+    expect(html).toContain('Expand composer')
+    expect(html).not.toContain('Collapse the composer')
+  })
+
+  it('keeps the collapse control on the mobile layout', () => {
+    state.desktop = false
+
+    const html = render()
+
+    expect(html).toContain('Expand composer')
+    expect(html).toContain('Collapse the composer')
   })
 })
