@@ -315,6 +315,7 @@ describe('buildTimeline', () => {
     expect(message.usageSummary).toEqual({
       chars: 8,
       input: 150,
+      cacheRead: 0,
       output: 15,
       cost: 0.03,
       costEstimated: false,

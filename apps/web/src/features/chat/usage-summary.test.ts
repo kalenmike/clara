@@ -6,6 +6,7 @@ import type {
 } from '@clara/api-contract'
 import {
   formatThinkingSummary,
+  formatTokenUsage,
   formatUsageSummary,
   summarizeLatestTurn,
   summarizeSteps,
@@ -66,6 +67,7 @@ describe('summarizeSteps', () => {
     expect(summary).toEqual({
       chars: 4,
       input: 150,
+      cacheRead: 0,
       output: 15,
       cost: 0.01,
       costEstimated: false,
@@ -73,6 +75,26 @@ describe('summarizeSteps', () => {
       turns: 2,
       hasTokens: true,
     })
+  })
+
+  it('counts cached prompt tokens as input across steps', () => {
+    const summary = summarizeSteps([
+      step([tool()], {
+        input: 2,
+        output: 245,
+        reasoning: 0,
+        cache: { read: 72_419, write: 1_138 },
+      }),
+      step([{ type: 'text', text: 'Done' }], {
+        input: 2,
+        output: 2_285,
+        reasoning: 0,
+        cache: { read: 73_557, write: 3_759 },
+      }),
+    ])
+
+    expect(summary).toMatchObject({ input: 150_877, cacheRead: 145_976, output: 2_530 })
+    expect(formatUsageSummary(summary)).toContain('150.9K in (96% cached) · 2.5K out')
   })
 
   it('uses an estimator and marks the cost as estimated', () => {
@@ -158,11 +180,30 @@ describe('summarizeLatestTurn', () => {
   })
 })
 
+describe('formatTokenUsage', () => {
+  it('shows the cached share of the prompt', () => {
+    expect(formatTokenUsage({ input: 77_318, cacheRead: 73_557, output: 2_285 })).toBe(
+      '77.3K in (95% cached) · 2.3K out'
+    )
+  })
+
+  it('does not round a partly cached prompt up to 100%', () => {
+    expect(formatTokenUsage({ input: 123_859, cacheRead: 123_531, output: 544 })).toContain(
+      '(99% cached)'
+    )
+  })
+
+  it('omits the share when nothing was cached', () => {
+    expect(formatTokenUsage({ input: 100, cacheRead: 0, output: 10 })).toBe('100 in · 10 out')
+  })
+})
+
 describe('formatUsageSummary', () => {
   it('keeps tokens and cost before the hidden-work counts', () => {
     const text = formatUsageSummary({
       chars: 812,
       input: 1_800,
+      cacheRead: 0,
       output: 720,
       cost: 0.007,
       costEstimated: false,
@@ -183,6 +224,7 @@ describe('formatUsageSummary', () => {
     const text = formatUsageSummary({
       chars: 0,
       input: 0,
+      cacheRead: 0,
       output: 0,
       cost: 0,
       costEstimated: false,
@@ -200,6 +242,7 @@ describe('formatThinkingSummary', () => {
     const text = formatThinkingSummary({
       chars: 812,
       input: 1_800,
+      cacheRead: 0,
       output: 720,
       cost: 0.007,
       costEstimated: false,
@@ -215,6 +258,7 @@ describe('formatThinkingSummary', () => {
     const text = formatThinkingSummary({
       chars: 0,
       input: 0,
+      cacheRead: 0,
       output: 0,
       cost: 0,
       costEstimated: false,
