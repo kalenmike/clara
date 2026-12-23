@@ -81,6 +81,7 @@ import type {
   ClaraCaseDetail,
   ClaraCasesResponse,
   ClaraProject,
+  ClaraPlanUsageOutput,
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
   ClaraRegistryCatalog,
@@ -1180,6 +1181,13 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
     reference: {
       list: (input, requestOptions) =>
         request<ClaraReferenceListOutput>('GET', '/v1/references', {
+          query: { directory: input?.location?.directory, harnessID: input?.harnessID },
+          options: requestOptions,
+        }),
+    },
+    usage: {
+      get: (input, requestOptions) =>
+        request<ClaraPlanUsageOutput>('GET', '/v1/usage', {
           query: { directory: input?.location?.directory, harnessID: input?.harnessID },
           options: requestOptions,
         }),

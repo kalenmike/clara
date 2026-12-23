@@ -12,6 +12,7 @@ import {
   claraLocationSchema,
   claraModelListOutputSchema,
   claraPermissionRequestListOutputSchema,
+  claraPlanUsageOutputSchema,
   claraProviderListOutputSchema,
   claraReferenceListOutputSchema,
   claraServerInfoSchema,
@@ -107,6 +108,7 @@ export const parseClaraProviderList = parser(claraProviderListOutputSchema, 'pro
 export const parseClaraCommandList = parser(claraCommandListOutputSchema, 'command list')
 export const parseClaraSkillList = parser(claraSkillListOutputSchema, 'skill list')
 export const parseClaraReferenceList = parser(claraReferenceListOutputSchema, 'reference list')
+export const parseClaraPlanUsage = parser(claraPlanUsageOutputSchema, 'plan usage')
 export const parseClaraDirectoryList = parser(claraDirectoryListOutputSchema, 'directory list')
 export const parseClaraDirectory = parser(claraDirectorySchema, 'directory')
 export const parseClaraFiles = parser(claraFileFindOutputSchema, 'file matches')

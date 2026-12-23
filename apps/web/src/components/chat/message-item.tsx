@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 
 import type {
   ClaraModelRef,
@@ -23,11 +23,12 @@ import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
 import {
   assistantPreview,
   firstLine,
+  THINKING_VERB,
   userPreview,
   type MessagePreview,
 } from '@/features/chat/message-preview'
 import { assistantHasContent, assistantHasFailed } from '@/features/chat/message-visibility'
-import { TOOL_TONE_CLASSES } from '@/features/chat/tool-tone'
+import { TOOL_TONE_CLASSES, toolTone } from '@/features/chat/tool-tone'
 import { useUndoWindow } from '@/features/chat/undo-window'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { formatUsageSummary, type UsageSummary } from '@/features/chat/usage-summary'
@@ -171,8 +172,15 @@ export function MessageItem({
   }
 }
 
-function renderPreview({ text, markdown }: MessagePreview): React.ReactNode {
-  return text && markdown ? <InlineMarkdown>{text}</InlineMarkdown> : text
+function renderPreview(preview: MessagePreview): React.ReactNode {
+  switch (preview.kind) {
+    case 'markdown':
+      return <InlineMarkdown>{preview.text}</InlineMarkdown>
+    case 'verbs':
+      return <ActivityVerbs verbs={preview.verbs} />
+    case 'text':
+      return preview.text
+  }
 }
 
 function UserMessage({
@@ -407,6 +415,16 @@ function AssistantMessage({
   )
 }
 
+/** What a collapsed reply did, in the colors its expanded activity uses. */
+function ActivityVerbs({ verbs }: { verbs: readonly string[] }) {
+  return verbs.map((verb, index) => (
+    <Fragment key={index}>
+      {index > 0 ? ', ' : null}
+      <span className={TOOL_TONE_CLASSES[toolTone(verb)]}>{verb}</span>
+    </Fragment>
+  ))
+}
+
 function ReasoningPart({
   messageID,
   contentIndex,
@@ -433,7 +451,7 @@ function ReasoningPart({
       onOpenChange={setOpen}
       label={
         <>
-          <span className={TOOL_TONE_CLASSES.think}>Thinking</span>
+          <span className={TOOL_TONE_CLASSES.think}>{THINKING_VERB}</span>
           <span className="text-muted-foreground/60">({text.length.toLocaleString()} chars)</span>
         </>
       }

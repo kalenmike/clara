@@ -9,6 +9,9 @@ import { normalizePath } from '@/lib/path'
 /** The longest tool argument shown in a collapsed assistant summary. */
 const MAX_TOOL_ARGUMENT = 60
 
+/** Names reasoning, both on its own disclosure and in a list of verbs. */
+export const THINKING_VERB = 'Thinking'
+
 const TOOL_ARGUMENTS: readonly { key: string; kind: 'command' | 'path' | 'text' }[] = [
   { key: 'command', kind: 'command' },
   { key: 'filePath', kind: 'path' },
@@ -25,12 +28,14 @@ const TOOL_ARGUMENTS: readonly { key: string; kind: 'command' | 'path' | 'text' 
   { key: 'name', kind: 'text' },
 ]
 
-/** The one-line summary of a collapsed message. */
-export interface MessagePreview {
-  text: string
-  /** Prose renders as Markdown; tool calls, errors, and counts stay literal. */
-  markdown: boolean
-}
+/**
+ * The one-line summary of a collapsed message. Prose is Markdown; a tool call,
+ * error, or count is literal text; several tool calls are a list of verbs.
+ */
+export type MessagePreview =
+  | { kind: 'markdown'; text: string }
+  | { kind: 'text'; text: string }
+  | { kind: 'verbs'; verbs: readonly string[] }
 
 /** A code fence or a horizontal rule, which has no text of its own to show. */
 const MARKER_LINE = /^\s*(?:`{3,}[^`]*|~{3,}.*|([-*_])[ \t]*(?:\1[ \t]*){2,})$/
@@ -53,14 +58,16 @@ function firstProseLine(text: string): string {
 
 export function userPreview(message: ClaraThreadMessageUser): MessagePreview {
   const text = firstProseLine(message.text)
-  if (text) return { text, markdown: true }
+  if (text) return { kind: 'markdown', text }
   const files = message.files?.length ?? 0
-  return {
-    text: files > 0 ? `${files} attachment${files === 1 ? '' : 's'}` : '',
-    markdown: false,
-  }
+  return { kind: 'text', text: files > 0 ? `${files} attachment${files === 1 ? '' : 's'}` : '' }
 }
 
+/**
+ * The collapsed summary of a reply. A reply without text that made several tool
+ * calls returns the verb of each activity in order, since their arguments run
+ * together on one line. Everything else is a single line of text.
+ */
 export function assistantPreview(
   message: ClaraThreadMessageAssistant,
   verbosity: Verbosity,
@@ -68,20 +75,25 @@ export function assistantPreview(
 ): MessagePreview {
   let text = ''
   let reasoning = ''
-  const toolCalls: string[] = []
+  const tools: ClaraThreadMessageAssistantTool[] = []
+  const verbs: string[] = []
   for (const part of message.content) {
     if (part.type === 'text') {
       if (!text) text = firstProseLine(part.text)
     } else if (part.type === 'tool') {
-      if (verbosity.activity) toolCalls.push(toolCallPreview(part, directory))
-    } else if (verbosity.activity && !reasoning) {
-      reasoning = firstProseLine(part.text)
+      if (!verbosity.activity) continue
+      tools.push(part)
+      verbs.push(part.name)
+    } else if (verbosity.activity && part.text.trim()) {
+      if (!reasoning) reasoning = firstProseLine(part.text)
+      verbs.push(THINKING_VERB)
     }
   }
-  if (text) return { text, markdown: true }
-  if (toolCalls.length > 0) return { text: toolCalls.join(', '), markdown: false }
-  if (reasoning) return { text: reasoning, markdown: true }
-  return { text: message.error ? firstLine(message.error.message) : '', markdown: false }
+  if (text) return { kind: 'markdown', text }
+  if (tools.length > 1) return { kind: 'verbs', verbs }
+  if (tools[0]) return { kind: 'text', text: toolCallPreview(tools[0], directory) }
+  if (reasoning) return { kind: 'markdown', text: reasoning }
+  return { kind: 'text', text: message.error ? firstLine(message.error.message) : '' }
 }
 
 /** One tool call with its path or command argument shortened for the summary. */
