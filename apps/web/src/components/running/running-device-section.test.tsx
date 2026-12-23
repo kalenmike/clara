@@ -157,8 +157,8 @@ describe('RunningDeviceSection', () => {
       </MemoryRouter>
     )
 
-    expect(html).toContain('Error')
-    expect(html).toContain('An adapter is online but has not reported a resource sample.')
+    expect(html).toContain('data-status="error"')
+    expect(html).toContain('Error: an adapter is online but has not reported a resource sample')
   })
 
   it('identifies the local machine card in combined scopes', () => {

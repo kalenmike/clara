@@ -16,28 +16,31 @@ const interactiveSelector = 'button, a, input, select, textarea, [data-button]'
  * Sonner mounts toasts newest first, while `toast.getToasts()` lists them
  * oldest first, so a node resolves to its toast by counting back from the end.
  * Exiting toasts are skipped: they keep a node while the leave animation runs
- * but are already gone from `getToasts()`. The mapping assumes every toast
- * belongs to this one toaster, which it does.
+ * but are already gone from `getToasts()`. Only toasts addressed to this
+ * toaster (by `toasterId`, or none for the unnamed toaster) are counted, so a
+ * page can mount a second, named toaster without breaking the mapping.
  */
-const findToast = (target: Element) => {
+const findToast = (target: Element, toasterId: string | undefined) => {
   const element = target.closest<HTMLElement>(toastSelector)
   const list = element?.closest(toasterSelector)
   if (!element || !list || element.dataset.dismissible === 'false') return undefined
   const onScreen = Array.from(list.querySelectorAll<HTMLElement>(toastSelector)).filter(
     (node) => node.dataset.removed !== 'true'
   )
-  const active = toast.getToasts()
+  const active = toast
+    .getToasts()
+    .filter((item) => ('toasterId' in item ? item.toasterId : undefined) === toasterId)
   return active[active.length - 1 - onScreen.indexOf(element)]
 }
 
-const Toaster = ({ theme = 'system', ...props }: ToasterProps) => {
+const Toaster = ({ theme = 'system', id, ...props }: ToasterProps) => {
   /*
    * Toasts carry no close control: clicking or tapping the notification itself
    * dismisses it, and so does Enter or Space on a focused toast, so the surface
    * stays quiet without losing the keyboard path the button used to provide.
    */
   const dismissToast = (target: Element) => {
-    const clicked = findToast(target)
+    const clicked = findToast(target, id)
     if (clicked) toast.dismiss(clicked.id)
   }
 
@@ -58,6 +61,7 @@ const Toaster = ({ theme = 'system', ...props }: ToasterProps) => {
   return (
     <div onClick={handleClick} onKeyDown={handleKeyDown}>
       <Sonner
+        id={id}
         theme={theme as ToasterProps['theme']}
         className="toaster group"
         icons={{
@@ -87,4 +91,4 @@ const Toaster = ({ theme = 'system', ...props }: ToasterProps) => {
   )
 }
 
-export { Toaster }
+export { Toaster, toast }

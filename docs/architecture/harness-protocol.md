@@ -158,6 +158,14 @@ errors the caller's stream when an adapter disconnects.
 /threads/:id/retract` stops the run behind a prompt, waits for it to settle,
   and stages a rollback; `DELETE .../retract` clears it and `POST
 .../retract/commit` keeps it without sending a replacement.
+- `GET /threads/background` (capability `background`) lists running
+  background work as `{ data: [{ threadID, work }] }`, where `work` is a
+  `ClaraBackgroundWork`: a tool call that keeps executing after it returned
+  control to the model, such as a backgrounded shell command or subagent. It
+  outlives its turn, so the Thread can be idle while it runs. The event stream
+  reports it with `thread.background.started`, `.updated` (throttled progress),
+  and `.ended`; the route lets the hub reconcile missed events. Adapters
+  without the flag are never asked.
 - Files, VCS, and git are read inside the adapter. `/files/list` and
   `/files/read` take a flat `directory` and a directory-relative `path`, return
   relative entries, and cap one directory at 500 entries and one read at
@@ -208,6 +216,7 @@ again from `/info`. It branches on flags, never on harness kind:
 | `directories.list\|create`                                        | Host directory browsing and folder creation in Add project   |
 | `events`                                                          | The event stream                                             |
 | `host.metrics`                                                    | `/host` samples in the panel                                 |
+| `background`                                                      | `/threads/background` snapshots for Running                  |
 | `maintenance.update`                                              | Remote adapter update in the panel                           |
 
 A missing flag is reported as `unsupported` for that route, not as a failure;
@@ -227,6 +236,7 @@ new routes without a new pairing.
 | `catalog.references`      | yes      | yes         | no  |
 | `directories.list/create` | yes      | yes         | yes |
 | `host.metrics`            | yes      | yes         | yes |
+| `background`              | no       | yes         | no  |
 
 ## Sealed-frame limits
 
@@ -306,6 +316,7 @@ mode. Files, VCS, and git queries run inside the adapter.
 | Commands             | Claude slash commands, including plugin commands; terminal-only ones hide                 |
 | Skills               | User, project-level, and plugin `SKILL.md` files; built-ins also appear as commands       |
 | Agents               | Subagent definitions listed read-only; Claude's Task tool invokes them                    |
+| Background work      | `task_*` and `background_tasks_changed` frames → `thread.background.*` events             |
 | Thread mode          | `permissionMode`: Plan is `plan`; Act is the configured write baseline; others are custom |
 | Usage                | Turn result cost and model usage, cumulative in the sidecar catalog                       |
 | Files, VCS, git      | Read-only filesystem and git queries inside the adapter                                   |
@@ -326,6 +337,23 @@ with `--idle-timeout`) idle; an agent or directory change, or an unexpected
 exit, closes it and the next prompt reopens it with the native session resumed.
 When a per-prompt `maxTurns` or `maxBudgetUsd` cap is configured, the adapter
 also reopens after each prompt so the SDK's query-scoped counters reset.
+
+Background work dies with that process, so the idle timer and the per-prompt
+reopen wait while any runs. Claude Code reports a task through `task_started`,
+`task_updated`, `task_progress`, and `task_notification`, and lists every live
+background task in `background_tasks_changed`, which the adapter treats as the
+authoritative set. Foreground tasks stay silent (their tool call is already
+in flight) until `is_backgrounded` turns true; task types that cannot run in
+the foreground are background from the start; ambient tasks are never
+reported. A Bash or Monitor task is `command` work with the command line from
+its tool call, a subagent is `agent` work named by its subagent type, and
+everything else is `tool` work. Closing the process ends every reported task as
+`stopped`.
+
+When background work finishes while the thread is idle, Claude Code replies on
+its own. Output that arrives with no live turn opens one: the adapter emits
+`thread.execution.started` and streams the reply like a prompted turn, and the
+turn `result` finishes it.
 
 Providers are resolved from Claude Code: a first-party account maps to
 `anthropic`, Bedrock, Vertex, Foundry, Mantle, and a Claude gateway map to their

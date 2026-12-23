@@ -126,13 +126,15 @@ that the host is reachable and your SSH key or agent is unlocked on the hub
 machine, then choose **Start forward** on the host link when it is shown or
 retry the pairing; a failed forward keeps retrying while it is desired up.
 
-The forward appears inside the host’s **Devices** card. **Start forward** opens
-the forward, waits for it to become ready, and then starts every adapter
-attached to that link; **Stop forward** stops those adapters and then closes the
-forward. Stopping one adapter from the host card leaves the forward open, which
+The forward appears inside the host’s **Devices** card, just below the host
+name. Its one button shows the next action: **Start forward** opens the
+forward, waits for it to become ready, and then starts every adapter attached to
+that link; once the forward is up it reads **Stop forward**, which stops those
+adapters and then closes the forward. To remove the forward, open the **⋯** menu
+in its corner and choose **Remove forward…**. Stopping one adapter from the host card leaves the forward open, which
 is shown as **Open**; **Running** means an adapter is running on the host and
 connected to the hub. If an attempt exits early, fails, or times out, the link
-shows the error and retries while desired up. **Logs** shows the SSH connection
+shows the error and retries while desired up. Open the **Logs** heading under the forward to see the SSH connection
 output and bounded adapter log tails; the last fetched adapter log stays visible
 if the host becomes unreachable. Installing over SSH with Relay or Direct does
 not create a forward.
@@ -427,26 +429,28 @@ always runs on the harness that owns its Location.
 ## Devices
 
 The **Devices** view has a **Devices** card for each host with an adapter. A card names
-the host and its connection type — **local**, **SSH**, or **Docker** — shows CPU,
-memory, and disk bars, and lists the adapter logos on that host. When an adapter
-on that host was paired over Forward, the card also holds the shared reverse
-forward with its state, target, remote port, **Start forward** and **Stop
-forward** controls, logs, and per-adapter controls. The last card on each device
-is its **Runner**: whether the device's script runner is **Running**, **Idle**
-(on, waiting for a workspace), **Shared** (another service such as the hub keeps it
-up), or **Stopped**, with its workspaces, start time, and a **Start** or
-**Stop** button. Stop releases the runner for every adapter on that device.
-When no adapter on the device is online, or an adapter is too old to control
-its runner from the panel, the button is disabled and its tooltip says what to
-run or update instead. A forgotten adapter keeps
+the host and its connection type — **local**, **SSH**, or **Docker** — with a
+status dot in front: green when online, orange on an error, red when offline.
+When an adapter on that host was paired over Forward, the shared reverse forward
+comes next, with its state, target, remote port, a **Start forward** / **Stop
+forward** button, a **Logs** heading you can expand, and a **⋯** menu. CPU,
+memory, and disk bars follow in a compact card, then the adapters on that host.
+The last card on each device is its **Runner**: whether the device's script
+runner is **Running**, **Idle** (on, waiting for a workspace), **Shared** (another
+service such as the hub keeps it up), or **Stopped**, with its workspaces, start
+time, and a **Start** or **Stop** button. Stop releases the runner for every
+adapter on that device. When no adapter on the device is online, or an adapter
+is too old to control its runner from the panel, the button is disabled and its
+tooltip says what to run or update instead. A forgotten adapter keeps
 its row in **Harness Adapters** but adds no **Devices** card. Every card stays
 expanded. The view also has a **Hub runner** card for the shared device runner:
 engine and hub state, managers, consumers, engine registrations, desired and
 disabled workspaces, **Start**, **Stop**, **Restart**, per-workspace **Stop
 workspace**, and a bounded runner log tail.
 
-A host with no online adapter reads **Offline**. If an adapter on the host is
-online but no resource sample is available, the stats read **Error**. Devices are
+A host with no online adapter shows a red dot and no resource bars. If an
+adapter on the host is online but no resource sample is available, the dot is
+orange. Hover the dot to see the state. Devices are
 sorted online first, then error, then offline. Samples describe the machine or
 container that runs the adapter, and they do not measure the disk where your
 Project directories live. When the adapter runs in a container, memory follows

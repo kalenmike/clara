@@ -22,6 +22,8 @@ export const CLAUDE_CAPABILITIES = {
   messages: true,
   forms: true,
   inbox: true,
+  /** Lists running background work at `/harness/v1/threads/background`. */
+  background: true,
   permissions: true,
   catalog: {
     agents: true,

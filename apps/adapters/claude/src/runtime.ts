@@ -9,6 +9,7 @@ import type {
   ClaraModelRef,
   ClaraPermissionRequest,
   ClaraThreadInboxCompaction,
+  ClaraThreadBackgroundWork,
   ClaraThreadInboxInfo,
   ClaraThreadInboxSynthetic,
   ClaraThreadInboxUser,
@@ -16,6 +17,7 @@ import type {
   ClaraThreadModes,
   ClaraTokenUsage,
 } from '@clara/api-contract'
+import { BackgroundWorkTracker } from './background.ts'
 import type { ClaudeConfig, ClaudePermissionMode } from './config.ts'
 import { AdapterError } from './errors.ts'
 import { actPermissionMode, modeOptionsFor, permissionModeFor, threadModeFor } from './mode.ts'
@@ -26,6 +28,7 @@ import type {
   ClaudePermissionDecision,
   ClaudePermissionRequest,
   ClaudeSession,
+  ClaudeTaskEvent,
   ClaudeTurnEvent,
   ClaudeUsage,
 } from './sdk.ts'
@@ -97,6 +100,8 @@ type ActiveTurn = {
   toolOwners: Map<string, ToolOwner>
   deniedTools: Set<string>
   endedSteps: Set<string>
+  /** Usage of each model response, keyed by assistant message ID. */
+  stepTokens: Map<string, ClaraTokenUsage>
   queue: Queued[]
   interrupted: boolean
   finished: boolean
@@ -167,6 +172,7 @@ export class ClaudeRuntime {
     string,
     'stop' | 'length' | 'tool-calls' | 'content-filter' | 'error' | 'unknown'
   >()
+  private readonly background: BackgroundWorkTracker
   private closed = false
 
   constructor(claude: ClaudeGateway, threads: ThreadService, bus: EventBus, config: ClaudeConfig) {
@@ -174,6 +180,7 @@ export class ClaudeRuntime {
     this.threads = threads
     this.bus = bus
     this.config = config
+    this.background = new BackgroundWorkTracker((type, data) => this.emit(type, data))
   }
 
   private modelFor(thread: { model?: { id: string } }): string | undefined {
@@ -433,6 +440,11 @@ export class ClaudeRuntime {
     return result
   }
 
+  /** Running background work across every thread, for hub snapshots. */
+  backgroundWork(): ClaraThreadBackgroundWork[] {
+    return this.background.list()
+  }
+
   inbox(threadId: string): ClaraThreadInboxInfo[] {
     return this.activeTurns.get(threadId)?.queue.map((entry) => entry.item) ?? []
   }
@@ -548,11 +560,12 @@ export class ClaudeRuntime {
     this.pending.clear()
     const active = [...this.activeTurns.values()]
     this.activeTurns.clear()
-    const sessions = [...this.sessions.values()]
+    const sessions = [...this.sessions.entries()]
     this.sessions.clear()
-    for (const live of sessions) {
+    for (const [threadId, live] of sessions) {
       this.clearIdleTimer(live)
       live.session.close()
+      this.background.endThread(threadId)
     }
     for (const turn of active) {
       turn.finished = true
@@ -591,6 +604,11 @@ export class ClaudeRuntime {
     const timer = setTimeout(() => {
       if (this.sessions.get(threadId) !== live) return
       if (this.activeTurns.has(threadId)) return
+      // Closing the session would kill work Claude Code still runs.
+      if (this.background.running(threadId)) {
+        this.scheduleIdle(threadId, live)
+        return
+      }
       this.dropSession(threadId, live.session)
     }, minutes * 60_000)
     timer.unref?.()
@@ -603,6 +621,7 @@ export class ClaudeRuntime {
     this.clearIdleTimer(live)
     this.sessions.delete(threadId)
     session.close()
+    this.background.endThread(threadId)
   }
 
   private handleSessionExit(threadId: string, session: ClaudeSession): void {
@@ -610,6 +629,7 @@ export class ClaudeRuntime {
     if (!live || live.session !== session) return
     this.clearIdleTimer(live)
     this.sessions.delete(threadId)
+    this.background.endThread(threadId)
     const active = this.activeTurns.get(threadId)
     if (active && !active.finished && !active.synthetic && !this.closed) {
       this.fail(active, new Error('Claude Code session ended'))
@@ -665,9 +685,76 @@ export class ClaudeRuntime {
   }
 
   private onEventFor(threadId: string, event: ClaudeTurnEvent): void {
-    const active = this.activeTurns.get(threadId)
+    if (isTaskEvent(event)) {
+      this.background.apply(threadId, event)
+      return
+    }
+    this.noteTools(threadId, event)
+    let active = this.activeTurns.get(threadId)
+    // Claude Code starts a turn on its own when background work reports back.
+    if (!active && opensTurn(event)) active = this.adoptTurn(threadId)
     if (!active) return
     this.onEvent(active, event)
+  }
+
+  private noteTools(threadId: string, event: ClaudeTurnEvent): void {
+    if (event.type === 'tool-input-started') {
+      this.background.noteTool(threadId, event.toolID, {
+        name: event.name,
+        assistantMessageID: event.assistantMessageID,
+      })
+    } else if (event.type === 'tool-called') {
+      this.background.noteTool(threadId, event.toolID, {
+        input: event.input,
+        assistantMessageID: event.assistantMessageID,
+      })
+    } else if (event.type === 'assistant') {
+      for (const block of event.content) {
+        if (block.type !== 'tool_use') continue
+        this.background.noteTool(threadId, block.id, {
+          name: block.name,
+          input: block.input,
+          assistantMessageID: event.assistantMessageID,
+        })
+      }
+    }
+  }
+
+  /**
+   * Open a turn for output that no prompt started, such as the reply Claude
+   * Code runs when background work finishes while the thread is idle.
+   */
+  private adoptTurn(threadId: string): ActiveTurn | undefined {
+    const live = this.sessions.get(threadId)
+    if (!live || this.closed) return undefined
+    const active: ActiveTurn = {
+      threadId,
+      directory: live.directory,
+      ...(live.model ? { model: live.model } : {}),
+      provider: this.claude.provider(),
+      agent: live.agent,
+      ...(live.permissionMode ? { permissionMode: live.permissionMode } : {}),
+      synthetic: false,
+      compact: false,
+      session: live.session,
+      nextOrdinal: new Map(),
+      ordinals: new Map(),
+      streamed: new Set(),
+      toolOwners: new Map(),
+      deniedTools: new Set(),
+      endedSteps: new Set(),
+      stepTokens: new Map(),
+      queue: [],
+      interrupted: false,
+      finished: false,
+      done: deferred<void>(),
+    }
+    this.activeTurns.set(threadId, active)
+    this.clearIdleTimer(live)
+    this.emit('thread.execution.started', { threadID: threadId })
+    this.emit('thread.status', { threadID: threadId, status: { type: 'busy' } })
+    void active.done.promise.then(() => this.afterTurn(threadId, active, live.directory))
+    return active
   }
 
   private onPermissionFor(
@@ -705,6 +792,7 @@ export class ClaudeRuntime {
       toolOwners: new Map(),
       deniedTools: new Set(),
       endedSteps: new Set(),
+      stepTokens: new Map(),
       queue: [],
       interrupted: false,
       finished: false,
@@ -776,12 +864,22 @@ export class ClaudeRuntime {
     }
 
     await active.done.promise
+    this.afterTurn(threadId, active, directory)
+  }
+
+  /** Release a finished turn, then start the next queued prompt or arm the idle timer. */
+  private afterTurn(threadId: string, active: ActiveTurn, directory: string): void {
     if (this.activeTurns.get(threadId) === active) this.activeTurns.delete(threadId)
     this.lastFinish.delete(threadId)
     this.cancelPermissions(active)
     // The SDK's maxTurns and maxBudgetUsd counters span one query process, so
-    // reopen between prompts when a per-prompt cap is configured.
-    if (!active.synthetic && (this.config.maxTurns || this.config.maxBudgetUsd)) {
+    // reopen between prompts when a per-prompt cap is configured. Background
+    // work dies with the process, so wait until it has finished.
+    if (
+      !active.synthetic &&
+      (this.config.maxTurns || this.config.maxBudgetUsd) &&
+      !this.background.running(threadId)
+    ) {
       const capped = this.sessions.get(threadId)
       if (capped) this.dropSession(threadId, capped.session)
     }
@@ -907,6 +1005,9 @@ export class ClaudeRuntime {
             : {}),
         })
         return
+      case 'usage':
+        this.recordStepTokens(active, event.assistantMessageID, event.usage)
+        return
       case 'assistant':
         this.assistant(active, event)
         return
@@ -928,6 +1029,33 @@ export class ClaudeRuntime {
     }
   }
 
+  /**
+   * Merge usage for one response. Stream frames and the per-block assistant
+   * messages report the same response at different points, and partial
+   * messages can carry a stale output count, so keep the largest value seen.
+   */
+  private recordStepTokens(
+    active: ActiveTurn,
+    assistantMessageID: string,
+    usage: ClaudeUsage
+  ): void {
+    const next = claraTokens(usage)
+    const current = active.stepTokens.get(assistantMessageID)
+    if (!current) {
+      if (hasTokens(next)) active.stepTokens.set(assistantMessageID, next)
+      return
+    }
+    active.stepTokens.set(assistantMessageID, {
+      input: Math.max(current.input, next.input),
+      output: Math.max(current.output, next.output),
+      reasoning: Math.max(current.reasoning, next.reasoning),
+      cache: {
+        read: Math.max(current.cache.read, next.cache.read),
+        write: Math.max(current.cache.write, next.cache.write),
+      },
+    })
+  }
+
   private startStep(active: ActiveTurn, assistantMessageID: string, model: string): void {
     if (active.assistantMessageID === assistantMessageID) return
     if (active.assistantMessageID && !active.endedSteps.has(active.assistantMessageID)) {
@@ -936,7 +1064,7 @@ export class ClaudeRuntime {
         assistantMessageID: active.assistantMessageID,
         finish: 'tool-calls',
         cost: 0,
-        tokens: emptyTokens(),
+        tokens: active.stepTokens.get(active.assistantMessageID) ?? emptyTokens(),
       })
       active.endedSteps.add(active.assistantMessageID)
     }
@@ -956,6 +1084,7 @@ export class ClaudeRuntime {
   ): void {
     this.startStep(active, event.assistantMessageID, event.model)
     this.lastFinish.set(active.threadId, finishOf(event.stopReason))
+    if (event.usage) this.recordStepTokens(active, event.assistantMessageID, event.usage)
     if (active.streamed.has(event.assistantMessageID)) return
 
     event.content.forEach((block, index) => {
@@ -1085,7 +1214,9 @@ export class ClaudeRuntime {
         finish:
           result.errors.length > 0 ? 'error' : (this.lastFinish.get(active.threadId) ?? 'stop'),
         cost: result.costUsd,
-        tokens: claraTokens(result.usage),
+        // result.usage sums every API call in the turn; the step carries only
+        // its own response so the context meter reflects the real window.
+        tokens: active.stepTokens.get(active.assistantMessageID) ?? emptyTokens(),
       })
       active.endedSteps.add(active.assistantMessageID)
     }
@@ -1141,6 +1272,9 @@ export class ClaudeRuntime {
         threadID: active.threadId,
         assistantMessageID: active.assistantMessageID,
         error: { type: 'claude_error', message },
+        ...(active.stepTokens.has(active.assistantMessageID)
+          ? { tokens: active.stepTokens.get(active.assistantMessageID) }
+          : {}),
       })
     }
     this.threads.recordTurn(active.threadId, {
@@ -1348,6 +1482,12 @@ function tokensFromResult(result: Extract<ClaudeTurnEvent, { type: 'result' }>):
   )
 }
 
+function hasTokens(tokens: ClaraTokenUsage): boolean {
+  return (
+    tokens.input + tokens.output + tokens.reasoning + tokens.cache.read + tokens.cache.write > 0
+  )
+}
+
 function claraTokens(usage: ClaudeUsage | undefined): ClaraTokenUsage {
   if (!usage) return emptyTokens()
   return {
@@ -1401,5 +1541,28 @@ function isPermissionUpdate(value: unknown): boolean {
     typeof value.type === 'string' &&
     typeof value.destination === 'string' &&
     PERMISSION_DESTINATIONS.has(value.destination)
+  )
+}
+
+const TASK_EVENTS = new Set<ClaudeTurnEvent['type']>([
+  'task-started',
+  'task-updated',
+  'task-progress',
+  'task-ended',
+  'tasks-changed',
+])
+
+function isTaskEvent(event: ClaudeTurnEvent): event is ClaudeTaskEvent {
+  return TASK_EVENTS.has(event.type)
+}
+
+/** Model output that only belongs to a turn; anything else is ignored when idle. */
+function opensTurn(event: ClaudeTurnEvent): boolean {
+  return (
+    event.type === 'message-start' ||
+    event.type === 'text-started' ||
+    event.type === 'reasoning-started' ||
+    event.type === 'tool-input-started' ||
+    event.type === 'assistant'
   )
 }

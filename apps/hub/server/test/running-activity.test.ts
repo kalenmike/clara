@@ -1,6 +1,7 @@
 import { hostname } from 'node:os'
 import { describe, expect, it } from 'vitest'
 import type {
+  ClaraBackgroundWork,
   ClaraEvent,
   ClaraPermissionRequest,
   ClaraRunningThread,
@@ -80,6 +81,8 @@ type FakeOptions = {
   online?: { a: boolean; b: boolean }
   resources?: Record<string, HarnessHostResources>
   hostCalls?: { value: number }
+  /** Harness A advertises the background work snapshot route. */
+  background?: boolean
 }
 
 type FakeState = {
@@ -91,6 +94,8 @@ type FakeState = {
   failPermissions: Set<string>
   failThreadMetadata: Set<string>
   failThreadMessages: Set<string>
+  background: Map<string, { threadID: string; work: ClaraBackgroundWork }[]>
+  backgroundCalls: number
 }
 
 function hostResourceMetrics(): HostResourceMetrics {
@@ -129,7 +134,7 @@ function fakeDeps(options: FakeOptions = {}) {
       host: { hostname: 'dev-box', installMethod: 'local' as const },
       transport: 'local' as const,
       online: options.online?.a ?? true,
-      capabilities: {},
+      capabilities: options.background ? { background: true } : {},
       credentialConfigured: true,
       createdAt: 1,
       updatedAt: 1,
@@ -213,6 +218,8 @@ function fakeDeps(options: FakeOptions = {}) {
     failPermissions: new Set(),
     failThreadMetadata: new Set(),
     failThreadMessages: new Set(),
+    background: new Map(),
+    backgroundCalls: 0,
   }
 
   const harness = {
@@ -253,6 +260,10 @@ function fakeDeps(options: FakeOptions = {}) {
           location: { directory: '/repo' },
           data: state.permissions.get(harnessID) ?? [],
         })
+      }
+      if (input.path === '/threads/background') {
+        state.backgroundCalls += 1
+        return json({ data: state.background.get(harnessID) ?? [] })
       }
       const threadMatch = /^\/threads\/([^/]+)$/.exec(input.path)
       if (threadMatch) {
@@ -298,6 +309,20 @@ function event<T extends ClaraEvent['type']>(
   created = 2_000
 ): ClaraEvent {
   return { id: `${type}-${created}`, created, type, data } as ClaraEvent
+}
+
+function backgroundWork(overrides: Partial<ClaraBackgroundWork> = {}): ClaraBackgroundWork {
+  return {
+    id: 'task-1',
+    kind: 'command',
+    name: 'Bash',
+    status: 'running',
+    command: 'pnpm dev',
+    description: 'Start the dev server',
+    toolID: 'tool-1',
+    time: { started: 1_500, updated: 1_500 },
+    ...overrides,
+  }
 }
 
 function threadsOf(result: ClaraRunningToolsResponse): ClaraRunningThread[] {
@@ -383,6 +408,95 @@ describe('RunningActivityService', () => {
     })
     result = await service.load()
     expect(result.data.some((item) => item.id === 'cmd-2')).toBe(false)
+  })
+
+  it('keeps background work after its turn ends and drops it when the work ends', async () => {
+    const { deps } = fakeDeps()
+    const service = new RunningActivityService(deps)
+    await service.load()
+
+    service.handleEvent({
+      harnessID: 'harness-a',
+      event: event('thread.background.started', { threadID: 't1', work: backgroundWork() }),
+    })
+    service.handleEvent({
+      harnessID: 'harness-a',
+      event: event('thread.execution.succeeded', { threadID: 't1' }),
+    })
+    service.handleEvent({ harnessID: 'harness-a', event: event('thread.idle', { threadID: 't1' }) })
+
+    let result = await service.load()
+    expect(result.data.find((item) => item.id === 'task-1')).toMatchObject({
+      name: 'Bash',
+      kind: 'command',
+      status: 'running',
+      command: 'pnpm dev',
+      summary: 'Start the dev server',
+      startedAt: 1_500,
+      background: true,
+      thread: { title: 's1 thread' },
+    })
+    expect(result.data.some((item) => item.harnessID === 'harness-a' && item.id === 'cmd-1')).toBe(
+      false
+    )
+
+    service.handleEvent({
+      harnessID: 'harness-a',
+      event: event('thread.background.ended', {
+        threadID: 't1',
+        work: backgroundWork({ status: 'completed' }),
+      }),
+    })
+    result = await service.load()
+    expect(result.data.some((item) => item.id === 'task-1')).toBe(false)
+  })
+
+  it('lists background agents as tools with their progress summary', async () => {
+    const { deps } = fakeDeps()
+    const service = new RunningActivityService(deps)
+    await service.load()
+
+    const work = backgroundWork({
+      id: 'agent-1',
+      kind: 'agent',
+      name: 'general-purpose',
+      summary: 'Reading the test suite',
+    })
+    delete work.command
+    service.handleEvent({
+      harnessID: 'harness-a',
+      event: event('thread.background.started', { threadID: 't1', work }),
+    })
+    const row = (await service.load()).data.find((item) => item.id === 'agent-1')
+    expect(row).toMatchObject({
+      name: 'general-purpose',
+      kind: 'tool',
+      summary: 'Reading the test suite',
+      background: true,
+    })
+    expect(row?.command).toBeUndefined()
+  })
+
+  it('reconciles background work from adapters that advertise it, even for idle threads', async () => {
+    const { deps, state } = fakeDeps({ background: true })
+    state.active.set('harness-a', new Set())
+    state.background.set('harness-a', [{ threadID: 't1', work: backgroundWork() }])
+    const service = new RunningActivityService(deps)
+
+    let result = await service.load({ refresh: true })
+    expect(result.data.find((item) => item.id === 'task-1')?.background).toBe(true)
+    expect(threadsOf(result).some((item) => item.thread.id.endsWith('t1'))).toBe(false)
+
+    state.background.set('harness-a', [])
+    result = await service.load({ refresh: true })
+    expect(result.data.some((item) => item.id === 'task-1')).toBe(false)
+  })
+
+  it('does not ask adapters without the capability for background work', async () => {
+    const { deps, state } = fakeDeps()
+    const service = new RunningActivityService(deps)
+    await service.load({ refresh: true })
+    expect(state.backgroundCalls).toBe(0)
   })
 
   it('marks a tool waiting while its approval is pending and clears it on reply', async () => {

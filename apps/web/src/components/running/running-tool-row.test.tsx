@@ -55,6 +55,11 @@ function render(
 }
 
 describe('RunningToolRow', () => {
+  it('marks background work and leaves foreground calls unmarked', () => {
+    expect(render({ ...tool, background: true })).toContain('Background')
+    expect(render(tool)).not.toContain('Background')
+  })
+
   it('shows the command, elapsed time, harness host, and Thread link', () => {
     const html = render(tool)
 

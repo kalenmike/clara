@@ -107,6 +107,99 @@ describe('Claude runtime', () => {
     expect((await threads.get(threadId)).cost).toBe(0.01)
   })
 
+  it('gives every step its own usage instead of zeros or the turn total', async () => {
+    const { gateway, received, threads, runtime } = fixture()
+    const thread = await create(threads)
+    const threadId = thread.id
+    const first = { input: 3, output: 40, reasoning: 0, cacheRead: 20_000, cacheWrite: 100 }
+    const second = { input: 2, output: 60, reasoning: 0, cacheRead: 20_100, cacheWrite: 300 }
+    gateway.script = async (request, emit) => {
+      emit({ type: 'message-start', assistantMessageID: 'a1', model: 'claude-sonnet' })
+      emit({ type: 'usage', assistantMessageID: 'a1', usage: { ...first, output: 1 } })
+      emit({
+        type: 'tool-input-started',
+        assistantMessageID: 'a1',
+        index: 0,
+        toolID: 't1',
+        name: 'Read',
+      })
+      emit({
+        type: 'tool-input-ended',
+        assistantMessageID: 'a1',
+        index: 0,
+        toolID: 't1',
+        text: '{}',
+      })
+      emit({ type: 'usage', assistantMessageID: 'a1', usage: first })
+      emit({
+        type: 'assistant',
+        assistantMessageID: 'a1',
+        model: 'claude-sonnet',
+        content: [{ type: 'tool_use', id: 't1', name: 'Read', input: {} }],
+        stopReason: 'tool_use',
+        // Partial assistant messages can carry a stale output count.
+        usage: { ...first, output: 1 },
+        aborted: false,
+      })
+      emit({ type: 'tool-result', toolID: 't1', content: 'ok', isError: false })
+      emit({ type: 'message-start', assistantMessageID: 'a2', model: 'claude-sonnet' })
+      emit({ type: 'usage', assistantMessageID: 'a2', usage: second })
+      emit({ type: 'text-started', assistantMessageID: 'a2', ordinal: 0 })
+      emit({ type: 'text-ended', assistantMessageID: 'a2', ordinal: 0, text: 'Done' })
+      emit({
+        type: 'assistant',
+        assistantMessageID: 'a2',
+        model: 'claude-sonnet',
+        content: [{ type: 'text', text: 'Done' }],
+        stopReason: 'end_turn',
+        usage: second,
+        aborted: false,
+      })
+      const total = {
+        input: first.input + second.input,
+        output: first.output + second.output,
+        reasoning: 0,
+        cacheRead: first.cacheRead + second.cacheRead,
+        cacheWrite: first.cacheWrite + second.cacheWrite,
+      }
+      emit({
+        type: 'result',
+        subtype: 'success',
+        sessionId: threadId,
+        costUsd: 0.02,
+        usage: total,
+        modelUsage: { 'claude-sonnet': total },
+        errors: [],
+        aborted: false,
+        userMessageID: request.sessionId,
+      })
+    }
+
+    await runtime.prompt(threadId, { text: 'Read it' })
+    await waitFor(received, 'thread.idle')
+
+    const ended = received.filter((event) => event.type === 'thread.step.ended')
+    expect(ended).toMatchObject([
+      {
+        data: {
+          assistantMessageID: 'a1',
+          tokens: { input: 3, output: 40, reasoning: 0, cache: { read: 20_000, write: 100 } },
+        },
+      },
+      {
+        data: {
+          assistantMessageID: 'a2',
+          cost: 0.02,
+          tokens: { input: 2, output: 60, reasoning: 0, cache: { read: 20_100, write: 300 } },
+        },
+      },
+    ])
+    const usage = received.find((event) => event.type === 'thread.usage.updated')
+    expect(usage).toMatchObject({
+      data: { tokens: { input: 5, output: 100, cache: { read: 40_100, write: 400 } } },
+    })
+  })
+
   it('uses the resolved provider and default model', async () => {
     const { gateway, received, threads, runtime } = fixture()
     gateway.providerValue = { id: 'ollama', name: 'Ollama' }

@@ -10,6 +10,7 @@ import {
   runningToolStatusLabel,
 } from '@/features/running/running-tools'
 import { formatDuration } from '@/lib/format'
+import { RunningBackgroundChip } from './running-background-chip'
 import { RunningSubagentChip } from './running-subagent-chip'
 
 export function RunningToolRow({
@@ -84,6 +85,7 @@ export function RunningToolRow({
           >
             {statusLabel}
           </span>
+          {tool.background ? <RunningBackgroundChip /> : null}
           {context ? (
             <>
               <span aria-hidden="true">·</span>

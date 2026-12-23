@@ -17,8 +17,8 @@ import { HostForward } from './host-forward.tsx'
 import { Badge, CardBody, PanelCard, EmptyState, Notice } from './primitives.tsx'
 
 /**
- * Every machine or container running a paired adapter: its resources, any
- * reverse forward the hub keeps to it, and a mini card for each adapter on it.
+ * Every machine or container running a paired adapter: any reverse forward the
+ * hub keeps to it, its resources, and a mini card for each adapter on it.
  * Forgotten adapters have no live device, so they collect at the bottom where
  * they can still be deleted.
  */
@@ -180,8 +180,7 @@ function DeviceRow({
         now={now}
         masked={masked}
         mask={PEEK_MASK}
-      >
-        {device.forwards.map((link) => (
+        header={device.forwards.map((link) => (
           <HostForward
             key={link.id}
             link={link}
@@ -192,6 +191,7 @@ function DeviceRow({
             onRemove={() => void sshLinks.remove(link)}
           />
         ))}
+      >
         {children}
       </HostResourceDevice>
     </li>

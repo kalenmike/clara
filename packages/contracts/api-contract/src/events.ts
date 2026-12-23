@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { claraBackgroundWorkSchema } from './background.ts'
 import { claraFormSchema, claraFormValueSchema } from './forms.ts'
 import { claraJsonValueSchema } from './json.ts'
 import { claraThreadErrorSchema, claraToolContentTupleSchema } from './messages.ts'
@@ -238,6 +239,27 @@ export const claraEventSchema = z
         ...threadIDShape,
         shell: claraShellInfoSchema,
         output: shellOutputSchema,
+      })
+    ),
+    event(
+      'thread.background.started',
+      passthroughObject({
+        ...threadIDShape,
+        work: claraBackgroundWorkSchema,
+      })
+    ),
+    event(
+      'thread.background.updated',
+      passthroughObject({
+        ...threadIDShape,
+        work: claraBackgroundWorkSchema,
+      })
+    ),
+    event(
+      'thread.background.ended',
+      passthroughObject({
+        ...threadIDShape,
+        work: claraBackgroundWorkSchema,
       })
     ),
     event(

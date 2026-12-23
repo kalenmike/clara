@@ -148,7 +148,7 @@ describe('HarnessDevicesCard', () => {
     expect(html).not.toContain('/srv/data')
   })
 
-  it('shows the offline and error failure states when no live sample is available', () => {
+  it('marks offline and error devices with a status dot instead of a notice', () => {
     const offline = renderCard([
       harness({
         harnessId: 'offline',
@@ -157,8 +157,9 @@ describe('HarnessDevicesCard', () => {
         resources: sample(),
       }),
     ])
-    expect(offline).toContain('Offline')
-    expect(offline).toContain('No adapter on this host is connected.')
+    expect(offline).toContain('data-status="offline"')
+    expect(offline).toContain('bg-status-danger')
+    expect(offline).not.toContain('No adapter on this host is connected.')
     expect(offline).not.toContain('aria-label="CPU')
     expect(offline).toContain('0 devices online')
     expect(offline).toContain('0 adapters online')
@@ -169,8 +170,8 @@ describe('HarnessDevicesCard', () => {
         host: { hostname: 'build-box', installMethod: 'ssh' },
       }),
     ])
-    expect(error).toContain('Error')
-    expect(error).toContain('An adapter is online but has not reported a resource sample.')
+    expect(error).toContain('data-status="error"')
+    expect(error).toContain('Error: an adapter is online but has not reported a resource sample')
     expect(error).not.toContain('aria-label="CPU')
   })
 
@@ -241,6 +242,43 @@ describe('HarnessDevicesCard', () => {
       ]
     )
     expect(running).toContain('aria-label="Stop OpenCode"')
+  })
+
+  it('puts the reverse forward under the device name, above the resource card', () => {
+    const html = renderCard(
+      [
+        harness({
+          harnessId: 'one',
+          transport: 'forward',
+          host: { hostname: 'build-box', installMethod: 'ssh' },
+          resources: sample(),
+        }),
+      ],
+      [
+        sshLink({
+          desired: 'up',
+          state: 'running',
+          reachable: true,
+          adapters: [
+            {
+              harnessId: 'one',
+              kind: 'opencode',
+              label: 'OpenCode',
+              state: 'running',
+              online: true,
+            },
+          ],
+        }),
+      ]
+    )
+    const name = html.indexOf('build-box')
+    const forward = html.indexOf('Reverse forward')
+    const resources = html.indexOf('aria-label="Resources"')
+    expect(name).toBeGreaterThan(-1)
+    expect(forward).toBeGreaterThan(name)
+    expect(resources).toBeGreaterThan(forward)
+    expect(html).toContain('max-w-[34.5rem]')
+    expect(html.indexOf('aria-label="Adapters"')).toBeGreaterThan(resources)
   })
 
   it('keeps forgotten adapters in their own section', () => {

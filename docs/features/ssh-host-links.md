@@ -27,17 +27,18 @@ installed adapters and bounded logs for the forward and adapters.
    Direct pairings over SSH never create a link. SSH installs run from the hub machine against the
    same validated SSH target with the hub user's SSH config and agent.
 2. The host link appears inside the matching **Devices** card once an adapter on that host is attached
-   through its pairing fingerprint. **Start forward** opens the reverse forward, shows
-   **Connecting** until ready, then starts every attached adapter; **Stop forward** stops those
-   adapters first, then closes the forward.
+   through its pairing fingerprint, directly under the hostname. One toggle shows the next action:
+   **Start forward** opens the reverse forward, shows **Connecting** until ready, then starts every
+   attached adapter; once the forward is up or desired up it reads **Stop forward**, which stops
+   those adapters first, then closes the forward. **Remove forward…** sits in the card's **⋯** menu.
 3. Stopping one adapter from the host card leaves the forward open. With no running adapter the
    link is **Open**; with an authenticated running adapter it is **Running**. A pending attempt
    shows **Connecting**, not **Not reachable**.
 4. The hub derives the fixed `ws://127.0.0.1:<remotePort>/ws` URL and records the pairing
    fingerprint so the adapter appears under the link after enrollment.
-5. **Logs** fetches the SSH forward output and adapter log tail through a fixed service command; the
-   view keeps the last fetched adapter entries and reports the error when the host cannot currently
-   be read.
+5. The collapsed **Logs** accordion under the target fetches the SSH forward output and adapter
+   log tail through a fixed service command only when opened; the view keeps the last fetched
+   adapter entries and reports the error when the host cannot currently be read.
 
 ## Core business rules
 

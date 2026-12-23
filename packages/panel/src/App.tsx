@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { WarningCircleIcon, CircleNotchIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Card } from '@clara/ui/components/card'
+import { Toaster } from '@clara/ui/components/sonner'
 import type { PanelSnapshot } from '@clara/shared-types'
 import { collectSecrets } from './lib/peek.ts'
 import { PeekProvider, usePeek } from './lib/peek-context.tsx'
@@ -11,6 +12,7 @@ import { usePanelTab } from './lib/use-panel-tab.ts'
 import { useOnboarding } from './lib/use-onboarding.ts'
 import { buildHealth, needsAttention, type HealthTone } from './lib/health.ts'
 import { buildNotifications } from './lib/notifications.ts'
+import { PANEL_TOASTER_ID } from './lib/harness-test-toast.ts'
 import type { PanelTab } from './lib/tabs.ts'
 import { usePanelCapabilities } from './lib/capabilities-context.ts'
 import { AuthScreen } from './components/auth-screen.tsx'
@@ -158,6 +160,9 @@ function Panel({
       </main>
 
       <StatusBar data={data} onSelect={setTab} refreshing={refreshing} onRefresh={refresh} />
+
+      {/* Sits just above the 24px status bar. */}
+      <Toaster id={PANEL_TOASTER_ID} position="bottom-right" offset={{ bottom: 40, right: 16 }} />
 
       {data ? (
         <SetupModal
