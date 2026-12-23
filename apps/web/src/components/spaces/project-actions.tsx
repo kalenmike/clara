@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type {
-  ClaraHarnessConnection,
   ClaraProject,
   ClaraProjectDeleteResult,
   ClaraProjectLocation,
@@ -27,7 +26,7 @@ import {
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import { EditProjectDialog } from '@/components/spaces/edit-project-dialog'
 import { RenameProjectDialog } from '@/components/spaces/rename-project-dialog'
-import { harnessSupports } from '@/features/harness/capabilities'
+import { harnessesKeepingThreads } from '@/features/projects/project-removal'
 import { projectLabel } from '@/features/projects/project-locations'
 import { useHarnesses, useRemoveLocation, useRemoveProject } from '@/features/spaces/use-spaces'
 import {
@@ -206,20 +205,6 @@ function RemoveProjectDialog({
       )}
     </ConfirmDialog>
   )
-}
-
-/** Harnesses that are offline or whose adapter cannot delete project threads. */
-export function harnessesKeepingThreads(
-  project: ClaraProject,
-  harnesses: readonly ClaraHarnessConnection[] | undefined
-): string[] {
-  const names = new Map<string, string>()
-  for (const location of project.locations) {
-    const harness = harnesses?.find((item) => item.harnessID === location.harnessID)
-    if (location.online && harnessSupports(harness, 'projects.delete')) continue
-    names.set(location.harnessID, location.harnessLabel || location.harnessKind)
-  }
-  return [...names.values()]
 }
 
 function reportRemoval(label: string, erase: boolean, result: ClaraProjectDeleteResult) {

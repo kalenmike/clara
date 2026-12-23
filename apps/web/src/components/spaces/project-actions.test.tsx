@@ -6,7 +6,8 @@ import type {
   ClaraProject,
   ClaraProjectLocation,
 } from '@clara/api-contract'
-import { harnessesKeepingThreads, ProjectActionsMenu } from '@/components/spaces/project-actions'
+import { ProjectActionsMenu } from '@/components/spaces/project-actions'
+import { harnessesKeepingThreads } from '@/features/projects/project-removal'
 import { locationDraft, locationEdit } from '@/features/projects/location-edits'
 
 vi.mock('@clara/ui/components/dropdown-menu', () => {
