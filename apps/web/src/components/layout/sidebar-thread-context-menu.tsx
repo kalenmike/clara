@@ -16,6 +16,7 @@ import {
   type ThreadMenuAction,
 } from '@/features/threads/thread-menu'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
+import { usePendingArchives } from '@/features/threads/pending-archive'
 import {
   useArchiveThread,
   useMarkThreadUnread,
@@ -70,6 +71,7 @@ export function SidebarThreadContextMenu({
   const snooze = useSnoozeThread()
   const archive = useArchiveThread(thread.id)
   const reopen = useReopenThread()
+  const archiving = usePendingArchives().has(thread.id)
   const snoozed = isSnoozedThread(thread)
   const batch = targets.length > 1
 
@@ -134,6 +136,7 @@ export function SidebarThreadContextMenu({
             {entry.destructive && <ContextMenuSeparator />}
             <ContextMenuItem
               variant={entry.destructive ? 'destructive' : 'default'}
+              disabled={entry.action === 'reopen' && archiving}
               onSelect={() => run(entry.action)}
             >
               {menuIcon(entry.action)}

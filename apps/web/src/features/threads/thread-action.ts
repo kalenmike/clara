@@ -9,6 +9,9 @@ import { snoozeMetadata } from './thread-snooze'
 
 export type ThreadAction = 'snooze' | 'archive' | 'delete'
 
+/** Actions written one thread at a time; archiving sends one batch instead. */
+export type ThreadWriteAction = Exclude<ThreadAction, 'archive'>
+
 export type ThreadActionResult = {
   completed: string[]
   failed: Array<{ thread: ClaraThread; error: unknown }>
@@ -40,7 +43,7 @@ export function threadActionPendingLabel(action: ThreadAction): string {
 
 async function runOne(
   client: ClaraClient,
-  action: ThreadAction,
+  action: ThreadWriteAction,
   thread: ClaraThread
 ): Promise<void> {
   switch (action) {
@@ -50,9 +53,6 @@ async function runOne(
         metadata: snoozeMetadata(thread.metadata),
       })
       return
-    case 'archive':
-      await client.thread.update({ threadID: thread.id, archived: true })
-      return
     case 'delete':
       await client.thread.remove({ threadID: thread.id })
   }
@@ -61,7 +61,7 @@ async function runOne(
 /** Run one action per thread with four concurrent writes and keep every result. */
 export async function runThreadAction(
   client: ClaraClient,
-  action: ThreadAction,
+  action: ThreadWriteAction,
   threads: readonly ClaraThread[]
 ): Promise<ThreadActionResult> {
   const settled = await runWithConcurrencySettled(threads, THREAD_ACTION_CONCURRENCY, (thread) =>
@@ -136,7 +136,7 @@ export function describeThreadActionOutcome(
 }
 
 export type ThreadActionInput = {
-  action: ThreadAction
+  action: ThreadWriteAction
   threads: readonly ClaraThread[]
 }
 

@@ -97,6 +97,7 @@ import {
   threadRows,
 } from '@/features/threads/thread-subagents'
 import { isThreadUnread } from '@/features/threads/thread-unread'
+import { useArchiveThreads } from '@/features/threads/use-archive-threads'
 import { useDeleteThreads } from '@/features/threads/use-delete-threads'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useActiveThreads, useArchivedThreads, useThreads } from '@/features/threads/use-threads'
@@ -247,6 +248,7 @@ export function SidebarContent({
   const pendingOutcomeRef = useRef<ThreadActionOutcomeCopy | null>(null)
   const focusIntentRef = useRef<FocusIntent>({ kind: 'dismiss' })
   const batch = useThreadAction()
+  const archiveBatch = useArchiveThreads()
   const deleteBatch = useDeleteThreads()
   const searching = search.trim().length > 0
   const setGroupByProject = useCallback((next: boolean) => {
@@ -699,7 +701,15 @@ export function SidebarContent({
     const targets = snapshot
     const nextAction = action
     if (targets.length === 0) return
-    if (nextAction !== 'delete' && batch.isPending) return
+    if (nextAction === 'snooze' && batch.isPending) return
+
+    if (nextAction === 'archive') {
+      focusIntentRef.current = { kind: 'dismiss' }
+      setDialogOpen(false)
+      setSelection({ anchorID: null, selectedIDs: new Set() })
+      archiveBatch.mutate(targets)
+      return
+    }
 
     if (nextAction === 'delete') {
       setDialogOpen(false)
@@ -783,6 +793,7 @@ export function SidebarContent({
     )
   }, [
     action,
+    archiveBatch,
     batch,
     deleteBatch,
     navigate,
@@ -1306,7 +1317,7 @@ export function SidebarContent({
         action={action}
         open={dialogOpen}
         threads={snapshot}
-        pending={action === 'delete' ? false : batch.isPending}
+        pending={action === 'snooze' && batch.isPending}
         onOpenChange={(open) => {
           if (!open) closeDialog()
         }}

@@ -2,6 +2,7 @@ import type { ClaraThread, ClaraThreadsResponse } from '@clara/api-contract'
 import { collectThreadDescendants, THREAD_CHILD_PAGE_SIZE } from '@clara/shared-types'
 import { readJson, query, upstreamError } from '../api/harness.ts'
 import { parseClaraThreads } from '../api/dto.ts'
+import { patchThreadArchived } from '../cases/harness.ts'
 import type { HarnessManager } from '../harness/manager.ts'
 
 export type ThreadArchiveDeps = {
@@ -67,6 +68,97 @@ export async function cascadeThreadArchive(
 ): Promise<void> {
   const descendants = await collectArchiveDescendants(deps, harnessID, threadID, signal, visited)
   await applyArchiveState(deps, harnessID, descendants, archived, signal)
+}
+
+/** Threads one archive job works on at a time. */
+const ARCHIVE_CONCURRENCY = 8
+/** Sub-agent and Case work after the response covers a whole job. */
+const ARCHIVE_FOLLOW_UP_TIMEOUT_MS = 5 * 60_000
+
+export type ArchiveTarget = {
+  publicID: string
+  harnessID: string
+  harnessThreadID: string
+}
+
+export type ArchivedThreadTree = ArchiveTarget & { descendants: ClaraThread[] }
+
+/**
+ * Archive many threads independently and return the trees that were archived.
+ * A thread counts once its harness accepted the write or no longer has it.
+ * Sub-agents get their hub marker here; `finishThreadArchive` does the rest.
+ */
+export async function archiveThreads(
+  deps: ThreadArchiveDeps,
+  targets: readonly ArchiveTarget[],
+  signal: AbortSignal
+): Promise<ArchivedThreadTree[]> {
+  const archived: ArchivedThreadTree[] = []
+  await forEachLimited(targets, async (target) => {
+    const { publicID, harnessID, harnessThreadID } = target
+    try {
+      signal.throwIfAborted()
+      // Read the tree first: some harnesses hide an archived parent.
+      let descendants: ClaraThread[] = []
+      try {
+        descendants = await collectArchiveDescendants(deps, harnessID, harnessThreadID, signal)
+      } catch (cause) {
+        signal.throwIfAborted()
+        deps.log(`could not read sub-agent threads for ${publicID}`, cause)
+      }
+      await patchThreadArchived(deps.harness, harnessID, harnessThreadID, true, signal)
+      for (const threadID of [harnessThreadID, ...descendants.map((thread) => thread.id)]) {
+        deps.harness.metadata.setArchived(harnessID, threadID, true)
+      }
+      archived.push({ ...target, descendants })
+    } catch (cause) {
+      deps.log(`could not archive thread ${publicID}`, cause)
+    }
+  })
+  return archived
+}
+
+/**
+ * Mirror an archive job onto the harness sub-agents, then let each Case follow
+ * its thread. This runs after the response, so every step checks that the
+ * thread was not reopened in the meantime. Failures are logged.
+ */
+export async function finishThreadArchive(
+  deps: ThreadArchiveDeps,
+  trees: readonly ArchivedThreadTree[],
+  notify: (target: ArchiveTarget) => Promise<void>
+): Promise<void> {
+  const signal = AbortSignal.timeout(ARCHIVE_FOLLOW_UP_TIMEOUT_MS)
+  const stillArchived = (harnessID: string, threadID: string) =>
+    deps.harness.metadata.thread(harnessID, threadID).archivedAt !== undefined
+
+  await forEachLimited(trees, async (tree) => {
+    for (const thread of tree.descendants) {
+      try {
+        if (!stillArchived(tree.harnessID, thread.id)) continue
+        await patchThreadArchived(deps.harness, tree.harnessID, thread.id, true, signal)
+      } catch (cause) {
+        deps.log(`could not archive sub-agent thread ${thread.id}; Clara state was saved`, cause)
+      }
+    }
+    try {
+      if (stillArchived(tree.harnessID, tree.harnessThreadID)) await notify(tree)
+    } catch (cause) {
+      deps.log(`case archive hook failed for ${tree.publicID}`, cause)
+    }
+  })
+}
+
+async function forEachLimited<T>(
+  items: readonly T[],
+  task: (item: T) => Promise<void>
+): Promise<void> {
+  const queue = items.values()
+  await Promise.all(
+    Array.from({ length: Math.min(ARCHIVE_CONCURRENCY, items.length) }, async () => {
+      for (const item of queue) await task(item)
+    })
+  )
 }
 
 async function listChildren(

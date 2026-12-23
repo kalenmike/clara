@@ -243,6 +243,9 @@ the run.
   Right-click any selected row to snooze, archive, or delete the whole selection.
   The menu uses plural labels and asks for confirmation before applying the
   action. Right-clicking a row outside the selection selects only that row.
+- Archiving a selection moves the threads to Archived immediately. If some could
+  not be archived, only those return to where they were and Clara asks you to try
+  again.
 - **Done** in the composer's send menu archives the thread without renaming it.
   Archiving a thread also archives the sub-agent runs below it, and reopening
   the thread restores them.

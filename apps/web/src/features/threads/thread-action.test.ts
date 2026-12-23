@@ -41,14 +41,6 @@ describe('runThreadAction', () => {
     expect(update).toHaveBeenNthCalledWith(2, { threadID: 'b', metadata: { snoozed: true } })
   })
 
-  it('archives each thread', async () => {
-    const update = vi.fn(async () => undefined)
-
-    await runThreadAction(clientWith({ update }), 'archive', [thread('a')])
-
-    expect(update).toHaveBeenCalledWith({ threadID: 'a', archived: true })
-  })
-
   it('deletes each thread through remove', async () => {
     const remove = vi.fn(async () => undefined)
 
