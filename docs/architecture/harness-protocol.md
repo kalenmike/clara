@@ -310,6 +310,15 @@ text block, and tool call from one response stay together. A delivered prompt is
 echoed immediately with the transcript entry UUID, so history replaces the echo
 by id.
 
+The adapter keeps one streaming-input Claude Code process per thread across
+prompts: a turn `result` finishes the Clara execution but leaves the process and
+session open, and the next prompt enters the same input stream. The process is
+closed when its thread is deleted or after `idleTimeoutMinutes` (default 15, set
+with `--idle-timeout`) idle; an agent or directory change, or an unexpected
+exit, closes it and the next prompt reopens it with the native session resumed.
+When a per-prompt `maxTurns` or `maxBudgetUsd` cap is configured, the adapter
+also reopens after each prompt so the SDK's query-scoped counters reset.
+
 Providers are resolved from Claude Code: a first-party account maps to
 `anthropic`, Bedrock, Vertex, Foundry, Mantle, and a Claude gateway map to their
 own ids, and an unknown backend is kebab-cased from `apiProvider`. A custom

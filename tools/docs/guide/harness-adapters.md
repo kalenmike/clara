@@ -334,7 +334,9 @@ to choose a default model, and `--permission-mode` to set the initial permission
 mode. Clara maps Plan to Claude's native plan mode and Act to the configured write
 baseline; the thread settings list also offers Auto, Accept Edits, Don't Ask, and
 Bypass Permissions when the install allows it. Approvals and clarifying questions
-appear in Clara while a thread is open.
+appear in Clara while a thread is open. A thread keeps one live Claude Code
+process between prompts, and the adapter releases an idle process after 15
+minutes by default (`--idle-timeout <minutes>` adjusts it).
 
 Clara lists the slash commands, skills, and subagents your Claude Code
 installation already has. User, project-level, and plugin skills are read from
