@@ -214,10 +214,10 @@ adjustment. Start work is hidden while a question is waiting.
 ## Fork and forward
 
 The thread header can fork the whole thread. Each user or assistant message
-shows its fork and forward actions and the fold arrow in a bar at its top-right
-corner while you hover it. On a long message the bar stays pinned below the
-header until the message ends, so you never have to scroll back up to reach it. On a phone, the same actions live in
-the message's overflow menu. **Select part** on a long reply lets you pick one
+shows its fork and forward actions and the fold arrow in a bar at its
+bottom-right corner while you hover it. The bar is in the same place whether the
+message is collapsed or expanded. On a phone, the same actions live in the
+message's overflow menu. **Select part** on a long reply lets you pick one
 paragraph, list, code block, table, quote, or heading section. The floating bar
 then copies the slice, forwards it into a new thread, or adds it to the current
 composer after any text already there. When more than one Project in the Space

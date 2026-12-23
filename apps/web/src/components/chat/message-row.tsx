@@ -113,7 +113,9 @@ export function MessageRow({
                 <div
                   className={cn(
                     'text-[11px] leading-5 break-words text-muted-foreground/80',
-                    collapsed && 'lowercase'
+                    collapsed && 'lowercase',
+                    // Keep the line clear of the rail in the same corner.
+                    actions ? 'md:pr-36' : collapsible && 'md:pr-10'
                   )}
                 >
                   {senderIcon}
