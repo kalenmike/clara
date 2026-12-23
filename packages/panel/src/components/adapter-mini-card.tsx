@@ -85,7 +85,7 @@ export function AdapterMiniCard({
 
   return (
     <li
-      className={`flex w-[17rem] shrink-0 flex-col gap-2 rounded-md border border-border bg-muted/20 p-2.5 text-xs ${
+      className={`flex w-full shrink-0 flex-col sm:w-[17rem] gap-2 rounded-md border border-border bg-muted/20 p-2.5 text-xs ${
         forgotten ? 'text-muted-foreground' : ''
       }`}
       aria-label={`${name} adapter`}

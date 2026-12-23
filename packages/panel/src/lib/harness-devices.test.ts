@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { HostResourceMetrics, PanelHarness, PanelSshLink } from '@clara/shared-types'
-import { groupHarnessDevices } from './harness-devices.ts'
+import { groupHarnessDevices, harnessDeviceCounts } from './harness-devices.ts'
 
 function harness(overrides: Partial<PanelHarness> & { harnessId: string }): PanelHarness {
   return {
@@ -241,5 +241,23 @@ describe('groupHarnessDevices state and fallback', () => {
       'host:offline-a:local',
       'host:offline-b:local',
     ])
+  })
+})
+
+describe('harnessDeviceCounts', () => {
+  it('counts online devices and online, unforgotten adapters', () => {
+    const harnesses = [
+      harness({ harnessId: 'one', host: { hostname: 'a', installMethod: 'ssh' } }),
+      harness({ harnessId: 'two', host: { hostname: 'a', installMethod: 'ssh' } }),
+      harness({ harnessId: 'off', online: false, host: { hostname: 'b', installMethod: 'ssh' } }),
+      harness({ harnessId: 'gone', forgottenAt: '2026-12-06T09:00:00.000Z' }),
+    ]
+    const devices = groupHarnessDevices(harnesses)
+    const online = devices.filter((device) => device.status === 'online').length
+
+    expect(harnessDeviceCounts(harnesses, devices)).toEqual({
+      devicesOnline: online,
+      adaptersOnline: 2,
+    })
   })
 })

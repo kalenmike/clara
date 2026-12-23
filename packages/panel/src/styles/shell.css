@@ -270,13 +270,17 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  padding: 14px 18px;
 }
 
+/*
+ * The slot is the page scroller. It owns the padding so the scrollbar sits at
+ * the main column's edge and content scrolls to the edges like a normal page.
+ */
 .panel-view-slot {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  padding: 14px 18px;
 }
 
 .panel-view-slot[hidden] {
@@ -316,6 +320,18 @@
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.2;
+}
+
+.panel-view-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-bottom: 4px;
+}
+
+.panel-view-title-row h1 {
+  margin: 0;
 }
 
 .panel-view-head p {
@@ -757,7 +773,7 @@
     display: none;
   }
 
-  .panel-workbench {
+  .panel-view-slot {
     padding: 10px;
   }
 }

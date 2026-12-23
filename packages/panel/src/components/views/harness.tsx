@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import type { PanelSnapshot } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import { findFeature } from '../../lib/feature-control.ts'
+import { groupHarnessDevices, harnessDeviceCounts } from '../../lib/harness-devices.ts'
 import { usePeek } from '../../lib/peek-context.tsx'
 import { useSshLinks } from '../../lib/use-ssh-links.ts'
-import { HarnessDevicesCard } from '../harness-devices-card.tsx'
+import { HarnessDevicesList } from '../harness-devices-list.tsx'
 import { HarnessPairDialog } from '../harness-pair-dialog.tsx'
 import { HubRunnerCard } from '../hub-runner-card.tsx'
-import { Notice } from '../primitives.tsx'
+import { Badge, Notice } from '../primitives.tsx'
 import { View } from '../shell/view.tsx'
 
 export function HarnessView({
@@ -30,6 +31,10 @@ export function HarnessView({
   const feature = findFeature(snapshot.controls, 'opencode')
   const adapterClients = snapshot.clients.filter((client) => client.kind === 'adapter')
   const notice = snapshot.harness.error
+  const { devicesOnline, adaptersOnline } = harnessDeviceCounts(
+    snapshot.harnesses,
+    groupHarnessDevices(snapshot.harnesses, sshLinks.links ?? [])
+  )
 
   useEffect(() => {
     if (!initialPairingCode) return
@@ -40,8 +45,18 @@ export function HarnessView({
   return (
     <View
       id="devices"
-      kicker={`Devices · ${snapshot.harness.online} of ${snapshot.harness.paired} online`}
+      kicker="Hosts"
       title="Devices"
+      meta={
+        <>
+          <Badge tone={devicesOnline > 0 ? 'info' : 'neutral'}>
+            {devicesOnline} {devicesOnline === 1 ? 'device' : 'devices'} online
+          </Badge>
+          <Badge tone={adaptersOnline > 0 ? 'info' : 'neutral'}>
+            {adaptersOnline} {adaptersOnline === 1 ? 'adapter' : 'adapters'} online
+          </Badge>
+        </>
+      }
       description="The devices running each paired harness adapter, and the hub runner on this machine."
       actions={
         <Button type="button" onClick={() => setPairingOpen(true)}>
@@ -55,7 +70,7 @@ export function HarnessView({
         </div>
       ) : null}
       <div className="space-y-3">
-        <HarnessDevicesCard
+        <HarnessDevicesList
           harnesses={snapshot.harnesses}
           clients={adapterClients}
           enabled={feature.desired}
