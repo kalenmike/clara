@@ -214,6 +214,31 @@ device, runners }`, where `engine` is `{ url, reachable, error, route? }` and
   `/api/vcs` via `git merge-base HEAD <defaultBranch>` when OpenCode's base is
   absent or unresolvable (OpenCode can return `503` "Choose a review base").
 
+## Thread worktrees
+
+OpenCode moves its session into a worktree and reports a new
+`location.directory`. Claude Code and Pi stay in the directory they started in,
+which their resume, transcripts, and permissions depend on, so their adapters
+report a separate optional `worktree: { directory }` on the thread. Only Git
+views use it.
+
+The link is a file, not adapter state:
+
+- Each adapter sets `CLARA_THREAD_ID` to its own thread ID in the harness
+  process, so every command the agent runs inherits it.
+- The script that creates a worktree writes that ID to `clara-thread` in the
+  worktree's private Git directory (`git rev-parse --absolute-git-dir`).
+  `pnpm task session start` and `attach` do this, and another repository's
+  script can do the same.
+- The Claude Code adapter writes the same file when Claude uses `EnterWorktree`
+  and removes it on `ExitWorktree`.
+- After each tool result and at the end of a turn, the adapter looks for its
+  thread ID among the repository's worktrees. The newest link wins. A change
+  publishes `thread.worktree.changed`, with `worktree: null` when none remains.
+
+`git worktree remove` deletes the file, so closing a worktree needs no cleanup.
+OpenCode serves every thread from one process and sets no variable.
+
 ## Capability mapping
 
 The hub stores the capabilities an adapter sends at enrollment and reads them

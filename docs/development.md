@@ -18,6 +18,7 @@ unrelated to a Clara Thread.
 ```bash
 pnpm task session start my-change   # create and install
 pnpm task session list              # name, branch, state, path
+pnpm task session attach my-change  # link to the current Clara thread
 pnpm task session close my-change   # check, merge, remove
 ```
 
@@ -30,6 +31,13 @@ command generates a timestamped name.
 Move the OpenCode session (the harness session) into the printed directory, or `cd` there. Do all
 edits, tests, and commits in the worktree. Do not reuse a worktree for a
 different task.
+
+Claude Code and Pi cannot move into a worktree, so `start` links it to the
+Clara thread that ran the command and the thread's Git panel follows it. Their
+adapters set `CLARA_THREAD_ID`; without it, `start` skips the link. Use `attach`
+to link an existing worktree, for example when a new thread continues the work.
+See [harness-protocol.md](architecture/harness-protocol.md#thread-worktrees) for
+the file another repository's script can write.
 
 `close` must also run from the primary checkout. It:
 
