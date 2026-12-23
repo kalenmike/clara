@@ -2,23 +2,6 @@ import { notifySettingChanged } from '@/lib/setting-events'
 
 export const USER_PROFILE_KEY = 'clara.userProfile'
 
-export const USER_AVATAR_IDS = ['astronaut', 'robot', 'fox', 'cat', 'owl'] as const
-
-export type UserAvatarId = (typeof USER_AVATAR_IDS)[number]
-
-export const DEFAULT_USER_AVATAR: UserAvatarId = 'astronaut'
-
-const USER_AVATAR_LABELS: Record<UserAvatarId, string> = {
-  astronaut: 'Astronaut',
-  robot: 'Robot',
-  fox: 'Fox',
-  cat: 'Cat',
-  owl: 'Owl',
-}
-
-export const USER_AVATAR_OPTIONS: ReadonlyArray<{ id: UserAvatarId; label: string }> =
-  USER_AVATAR_IDS.map((id) => ({ id, label: USER_AVATAR_LABELS[id] }))
-
 /** Swatches offered beside the custom color input. */
 export const USER_PROFILE_COLORS = [
   { value: '#7c3aed', label: 'Violet' },
@@ -31,24 +14,18 @@ export const USER_PROFILE_COLORS = [
   { value: '#475569', label: 'Slate' },
 ] as const
 
-/**
- * The stored shape keeps null to mean "use the theme or the first avatar", so a
- * later default change still reaches people who only picked one of the two.
- */
+/** The stored shape keeps a null color to mean "use the theme color". */
 type StoredUserProfile = {
   version: 1
   color: string | null
-  avatar: UserAvatarId | null
 }
 
 export type UserProfile = {
   color: string | null
-  avatar: UserAvatarId
 }
 
 export type UserProfileUpdate = {
   color?: string | null
-  avatar?: UserAvatarId | null
 }
 
 let cachedStored: StoredUserProfile | null | undefined
@@ -59,10 +36,6 @@ const listeners = new Set<() => void>()
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-export function isUserAvatarId(value: unknown): value is UserAvatarId {
-  return typeof value === 'string' && (USER_AVATAR_IDS as readonly string[]).includes(value)
 }
 
 /** Accept #rgb or #rrggbb and return a lowercase #rrggbb value. */
@@ -95,7 +68,6 @@ function normalizeStored(value: unknown): StoredUserProfile | null {
   return {
     version: 1,
     color: normalizeHexColor(value.color),
-    avatar: isUserAvatarId(value.avatar) ? value.avatar : null,
   }
 }
 
@@ -119,11 +91,10 @@ function loadStored(): StoredUserProfile | null {
 function resolveProfile(stored: StoredUserProfile | null): UserProfile {
   return {
     color: stored?.color ?? null,
-    avatar: stored?.avatar ?? DEFAULT_USER_AVATAR,
   }
 }
 
-/** The profile to render. Falls back to the theme color and first avatar. */
+/** The profile to render. A null color means the theme color. */
 export function readUserProfile(): UserProfile {
   if (!cachedProfile) cachedProfile = resolveProfile(loadStored())
   return cachedProfile
@@ -136,16 +107,10 @@ export function readUserProfileValue(): string | null {
 }
 
 export function saveUserProfile(update: UserProfileUpdate): UserProfile {
-  const current = loadStored() ?? { version: 1, color: null, avatar: null }
+  const current = loadStored() ?? { version: 1, color: null }
   const next: StoredUserProfile = {
     version: 1,
     color: update.color === undefined ? current.color : normalizeHexColor(update.color),
-    avatar:
-      update.avatar === undefined
-        ? current.avatar
-        : isUserAvatarId(update.avatar)
-          ? update.avatar
-          : null,
   }
   persist(next)
   return readUserProfile()
@@ -161,15 +126,12 @@ export function applyUserProfileValue(value: string): boolean {
   }
 
   if (!isRecord(parsed) || parsed.version !== 1) return false
-  if (!('color' in parsed) || !('avatar' in parsed)) return false
+  if (!('color' in parsed)) return false
 
   const color = parsed.color === null ? null : normalizeHexColor(parsed.color)
   if (parsed.color !== null && color === null) return false
 
-  const avatar = parsed.avatar === null ? null : parsed.avatar
-  if (avatar !== null && !isUserAvatarId(avatar)) return false
-
-  persist({ version: 1, color, avatar })
+  persist({ version: 1, color })
   return true
 }
 

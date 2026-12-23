@@ -86,11 +86,10 @@ follow, so it follows your system's light or dark setting.
 The panel and lab use the same controls as the main client, so buttons, fields,
 cards, and dialogs look and behave the same across surfaces.
 
-Your chat profile sits at the top of Appearance. Pick a color and one of five
-character avatars: Astronaut, Robot, Fox, Cat, or Owl. **Theme color** follows
-the selected palette; a custom color marks the left edge of your messages and
-fills your profile picture. The picture itself is not shown in chat. The choice is
-stored on this device and travels with **Theme** in **Settings → Sync**.
+Your chat profile sits at the top of Appearance. Pick a color:
+**Theme color** follows the selected palette, and a custom color marks the left
+edge of your messages. The choice is stored on this device and travels with
+**Theme** in **Settings → Sync**.
 
 ## Spaces
 
@@ -123,7 +122,7 @@ test alerts. See [Notifications](notifications.md).
 ## Sync
 
 When the hub allows it, Sync shows per-category switches for Theme (including
-your chat profile color and avatar), Preferences, Models, Notifications,
+your chat profile color), Preferences, Models, Notifications,
 Space, and Inbox monitor. Each device stores its own choices. Enabling a
 category can pull the hub's value and fill missing keys from this device.
 
