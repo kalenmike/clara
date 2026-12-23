@@ -2,13 +2,13 @@
 
 ## Summary
 
-The thread panel is the right-hand column of a thread with **Info** and **Files** tabs. Info holds the **Thread info**, **Git**, and **Tool Calls** collapsible accordions at the top; **Sub-agents** and **Plan** stay pinned below the tabs on both Info and Files. Thread info orders Harness, Activity, Context, Cost, and Metadata; Git's summary sits above nested **Changes** and **Commits** sub-accordions that appear only when they have something to list, start collapsed, and scroll within a fixed ten-line height. Opening a file replaces the transcript and composer; Markdown files render as formatted Markdown, and closing returns to the live thread.
+The thread panel is the right-hand column of a thread with **Info** and **Files** tabs. Info holds the **Thread info**, **Usage** (when the plan reports it), **Git**, and **Tool Calls** collapsible accordions at the top; **Sub-agents** and **Plan** stay pinned below the tabs on both Info and Files. Thread info orders Harness, Activity, Context, Cost, and Metadata; Git's summary sits above nested **Changes** and **Commits** sub-accordions that appear only when they have something to list, start collapsed, and scroll within a fixed ten-line height. Opening a file replaces the transcript and composer; Markdown files render as formatted Markdown, and closing returns to the live thread.
 
 ## User flow
 
 1. Open the panel from the chat header, or `ctrl+x` then `s` (Info, Thread info), `f` (Files tree), `g` (Info, Git and Changes), or `` ` `` (Info, Tool Calls). It remembers the last tab.
 2. Wide screens dock and resize it by dragging the left edge; narrow screens use a sheet.
-3. **Info** holds collapsible top accordions: **Thread info** (Harness, Activity, Context, Cost, Metadata), **Git** (summary above nested **Changes** and **Commits**), and **Tool Calls**. Every accordion remembers open or closed across thread switches and panel remounts.
+3. **Info** holds collapsible top accordions: **Thread info** (Harness, Activity, Context, Cost, Metadata), **Usage** (plan limits), **Git** (summary above nested **Changes** and **Commits**), and **Tool Calls**. Every accordion remembers open or closed across thread switches and panel remounts.
 4. The **Sub-agents** dock lists child runs with the sidebar's status marks and opens one when selected; it stays pinned below the tabs on both Info and Files, above **Plan**.
 5. The **Plan** dock shows the agent's todo list, or **Request Plan** when empty. Requests steer the agent and stay pending; its header collapses it while keeping the count visible, and an open dock expands to its full content height.
 6. **Files** expands directories on demand and searches the directory. Selecting a file opens a read-only view with **Back to conversation** and toolbar Find, wrap, and Reload; Markdown (`.md`, `.markdown`) renders formatted Markdown instead of source. `Ctrl+F`/`Command+F` or Find opens Find in file for source text, and the dock keeps its place.
@@ -27,10 +27,12 @@ The thread panel is the right-hand column of a thread with **Info** and **Files*
 9. **Commits use one fixed command.** Commits lists up to ten commits in `base..HEAD` using the base commit, not thread timing. The hub validates a base commit hash, builds `git log <base>..HEAD -n 10 --format=...`, and forwards it to the owning harness. Without a base, the Commits sub-accordion is hidden.
 10. **Tool Calls is read-only.** It lives in a top Info accordion rather than a tab and lists only commands and tool calls, never prompts: a one-line truncated command or tool name with its main argument, the description, then status and duration. The header shows idle, running, retrying, or reconnecting on the right. Selecting a row turns on Activity verbosity when it is off, closes an open file, unfolds the message and its tool card, and scrolls the card into view; below 1280px it also closes the panel. The list keeps the last 300 calls and follows the newest until scrolled up. The header casts a shadow over the list while calls are scrolled beneath it, and a line marks the end of the scroll area.
 11. **Sub-agents are delegated child threads.** The dock lists every direct non-fork child newest first with status marks; a row opens it, and the open child's header returns to its parent.
+12. **Usage shows the plan the thread draws on.** It sits below Thread info and lists each plan limit with its used percentage, a bar that turns red above 85% or when the limit is reached, and its reset time; the header names the plan. Claude Code reports 5-hour, weekly, and per-model weekly limits; OpenCode reports the OpenCode Go rolling, weekly, and monthly limits. It refreshes when a run finishes. The accordion is absent, with no loading or error state, when the adapter lacks the `usage` capability, the read fails or returns no plan, or the thread's model belongs to another provider.
 
 ## Edge cases
 
 - **No usage, canonical or unknown model** — canonical IDs resolve to their alias row for name, limits, and prices; without usage context falls back to input with 0% and a dash.
+- **No plan usage** — API-key, Bedrock, Vertex, Ollama, and custom-endpoint Claude accounts, OpenCode locations not signed in to an OpenCode Console workspace with Go, OpenCode servers without the usage route, and Pi show no Usage accordion. A failed refresh keeps the last values.
 - **No sub-agents or a settled list** — the dock shows a loading or empty state and the dialog says none are running.
 - **Tiered or switched model** — totals use the latest tier and current model, so they are approximate while per-message footers stay exact.
 - **No todo tool, or an unanswered request** — the list stays empty without `experimental.todo`, and a request stays pending until the thread stops or five messages arrive.
@@ -44,7 +46,7 @@ The thread panel is the right-hand column of a thread with **Info** and **Files*
 
 ## Out of scope
 
-- Billing, invoices, provider dashboards, quotas, or allowance display
+- Billing, invoices, provider dashboards, extra-usage credits, and OpenCode Console budgets
 - Per-message cost attribution, exports, and thread comparison
 - Editing or trimming context, or editing todos from Clara
 - Staging, committing, discarding, pushing, resetting, patches, blame, per-file history, pagination, and diff-level commit views
@@ -55,6 +57,7 @@ The thread panel is the right-hand column of a thread with **Info** and **Files*
 ## Known gaps
 
 - Context and estimated cost are approximations from message and cache tokens; a switched model makes the total approximate.
+- Plan usage depends on experimental Claude Code and OpenCode interfaces, so a harness update can hide it. Claude Code values may lag by up to a minute.
 - The harness has no todo endpoint, so Plan depends on `todowrite` being in the transcript.
 - Commit history covers `base..HEAD`: commits reachable only from the base branch are excluded, and only the newest ten show. Each history read spawns one ten-second host process.
 - The terminal only backfills loaded messages, and output may be truncated.
@@ -68,6 +71,7 @@ The thread panel is the right-hand column of a thread with **Info** and **Files*
 - Panel, tabs, accordions, and persistence: `side-panel.tsx`, `thread-dock.tsx`, `app-shell.tsx`, `tool-calls-dock.tsx`, `use-persistent-accordion.ts`, `use-side-panel-width.ts`, `src/lib/storage.ts` (`clara.sidePanelTab`, `clara.sidePanelAccordions`)
 - Plan and Sub-agents: `thread-plan-dock.tsx`, `subagent-dock.tsx`, `src/features/chat/thread-plan.ts`, `src/features/threads/thread-subagents.ts`, `use-subagent-threads.ts`
 - Thread info: `thread-info-dock.tsx`, `thread-info-panel.tsx`, `thread-activity-section.tsx`, `src/features/chat/thread-activity.ts`, `client.thread.get/context`, `client.model.list`, `src/features/cost/*`
+- Usage: `plan-usage-dock.tsx`, `src/features/usage/*`, `client.usage.get`
 - Files: `files-panel.tsx`, `file-tree.tsx`, `src/features/files/use-files.ts`, `src/features/files/use-file-find.ts`, `client.file.list/read/find`; `?file=` opens `src/components/files/file-viewer.tsx`, rendering `.md`/`.markdown` through `src/components/chat/markdown.tsx` and other text through lazy CodeMirror `code-viewer.tsx` and `code-find.ts`; shared controls and matching live in `components/find/find-bar.tsx` and `src/features/find/*`
 - Git: `thread-git-section.tsx`, `git-panel.tsx`, `thread-vcs-section.tsx`, `src/features/git/use-git.ts`, `client.vcs.*`, `client.git.log`
 - Tool Calls: `src/components/layout/tool-calls-dock.tsx`, `src/components/chat/tool-call-list.tsx`, `src/features/chat/tool-calls.ts`, `chat-store.ts`, `thread.tool.*`
