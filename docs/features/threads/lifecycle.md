@@ -69,6 +69,7 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
    than one row selected, the menu becomes plural: **Snooze N**, **Archive N**,
    and **Delete N**. Right-clicking outside the selection resets it to that row.
    Every bulk action opens a confirmation and applies to the snapshotted rows.
+   Confirming an archive closes it, clears the selection, and shows the rows in Archived at once while one request runs in the background. Success is silent. Threads the hub could not archive return to their sections with one toast, and a lost request returns them all. The pending state is in memory only, so a reload shows what the hub recorded.
 9. Delete or Backspace on a non-empty selection opens a delete confirmation
    unless focus is in a text-entry target or another Clara dialog, menu, popover,
    select, or sheet is open. Confirming closes it immediately, then writes once
