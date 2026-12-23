@@ -45,7 +45,11 @@ export interface OpenCodeAccess {
   onBackendChange(listener: OpenCodeBackendChangeListener): () => void
   probe(timeoutMs?: number, options?: { start?: boolean }): Promise<OpenCodeProbe>
   reload(timeoutMs?: number): Promise<void>
+  /** Raw usage limits, or undefined when this server has no such route. */
+  usageLimits(input: { directory?: string; signal?: AbortSignal }): Promise<unknown>
 }
+
+const USAGE_LIMITS_TIMEOUT_MS = 16_000
 
 const NOT_FOUND_TAGS = new Set([
   'AgentNotFoundError',
@@ -92,6 +96,8 @@ const SERVER_TAGS = new Set([
 export class OpenCodeGateway implements OpenCodeAccess {
   readonly client: SdkOpenCodeClient
   private readonly backend: OpenCodeBackend
+  private readonly headers: Record<string, string>
+  private readonly fetch: typeof globalThis.fetch | undefined
 
   constructor(options: OpenCodeGatewayOptions) {
     const username = options.username || 'opencode'
@@ -101,15 +107,15 @@ export class OpenCodeGateway implements OpenCodeAccess {
       url,
       ...(options.pid !== undefined ? { pid: options.pid } : {}),
     }
+    this.headers = options.password
+      ? {
+          authorization: `Basic ${Buffer.from(`${username}:${options.password}`).toString('base64')}`,
+        }
+      : {}
+    this.fetch = options.fetch
     this.client = OpenCode.make({
       baseUrl: url,
-      ...(options.password
-        ? {
-            headers: {
-              authorization: `Basic ${Buffer.from(`${username}:${options.password}`).toString('base64')}`,
-            },
-          }
-        : {}),
+      ...(options.password ? { headers: this.headers } : {}),
       ...(options.fetch ? { fetch: options.fetch } : {}),
     })
   }
@@ -134,6 +140,33 @@ export class OpenCodeGateway implements OpenCodeAccess {
         { cause }
       )
     }
+  }
+
+  /**
+   * OpenCode's usage route is experimental and newer than the pinned client,
+   * so it is requested directly. An older server answers 404.
+   */
+  async usageLimits(input: { directory?: string; signal?: AbortSignal }): Promise<unknown> {
+    const url = new URL(`${this.backend.url}/api/experimental/usage/limits`)
+    if (input.directory) url.searchParams.set('location[directory]', input.directory)
+    const timeout = AbortSignal.timeout(USAGE_LIMITS_TIMEOUT_MS)
+    const response = await (this.fetch ?? globalThis.fetch)(url, {
+      headers: this.headers,
+      signal: input.signal ? AbortSignal.any([input.signal, timeout]) : timeout,
+    })
+    if (response.status === 404) {
+      await response.body?.cancel()
+      return undefined
+    }
+    if (!response.ok) {
+      await response.body?.cancel()
+      throw new AdapterError(
+        502,
+        'upstream_error',
+        `OpenCode usage limits responded with ${response.status}`
+      )
+    }
+    return response.json()
   }
 
   async probe(timeoutMs = 2_000, _options?: { start?: boolean }): Promise<OpenCodeProbe> {
