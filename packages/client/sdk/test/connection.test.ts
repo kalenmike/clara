@@ -5,6 +5,7 @@ import type { ClaraClient, ClientHandle } from '../src/client.ts'
 import { ClaraConnectionManager } from '../src/connection.ts'
 import { createMemoryDeviceStore } from '../src/device-store.ts'
 import type { StoredDevice } from '../src/device-store.ts'
+import { ClaraStoredDeviceError } from '../src/errors.ts'
 import type { RelayTransportStatus } from '../src/transport/relay.ts'
 
 const RELAY_URL = 'wss://relay.example/room/room-1'
@@ -93,6 +94,21 @@ describe('ClaraConnectionManager', () => {
     expect(snapshot.client).not.toBeNull()
     expect(snapshot.hub?.server.protocol).toBe(5)
     expect(snapshot.generation).toBe(1)
+  })
+
+  it('explains a stored device it cannot read instead of looking unpaired', async () => {
+    const storage = createMemoryDeviceStore()
+    storage.load = async () => {
+      throw new ClaraStoredDeviceError()
+    }
+    const manager = managerWith(await storedDevice(), { storage })
+
+    await expect(manager.boot()).resolves.toBe(false)
+
+    const snapshot = manager.getSnapshot()
+    expect(snapshot.status).toBe('error')
+    expect(snapshot.error).toContain('saved pairing')
+    expect(snapshot.booting).toBe(false)
   })
 
   it('fails clearly when the hub protocol does not match', async () => {

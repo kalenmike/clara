@@ -21,3 +21,14 @@ export class ClaraNotConnectedError extends Error {
     this.name = 'ClaraNotConnectedError'
   }
 }
+
+/** A paired device is saved here, but this runtime cannot decode its record or key. */
+export class ClaraStoredDeviceError extends Error {
+  constructor() {
+    super(
+      'This device has a saved pairing, but this version of the app cannot read it. ' +
+        'Pair again, or go back to the version of Clara that last connected.'
+    )
+    this.name = 'ClaraStoredDeviceError'
+  }
+}

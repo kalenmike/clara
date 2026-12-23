@@ -124,6 +124,8 @@ Read [Security and privacy](security.md) for the full picture.
 - **Relay offline** — the hub is not connected to its room. Ask the host to check
   the relay card in the hub panel.
 - **Revoked device** — the host revoked this browser. Pair again.
+- **Saved pairing cannot be read** — this app version cannot open the pairing an
+  earlier one saved. Pair again, or go back to the version that last connected.
 - **Stale app** — the bottom of the pairing screen shows the surface label and
   app version plus the protocol version next to a reload control. On the web it
   resets the installed app's cached files before reloading; on desktop it reloads

@@ -1,8 +1,9 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateKey, importSessionKey } from '@clara/crypto'
 import { createBrowserDeviceStore } from '../src/device-store.browser.ts'
 import { createMemoryDeviceStore } from '../src/device-store.ts'
+import { ClaraStoredDeviceError } from '../src/errors.ts'
 
 const store = createBrowserDeviceStore()
 
@@ -150,7 +151,47 @@ describe('device store', () => {
 
     expect((await store.load())?.deviceId).toBe('device-local')
   })
+
+  describe('with a record the engine cannot decode', () => {
+    const saveLocal = async (key: CryptoKey) =>
+      store.save({
+        deviceId: 'device-unreadable',
+        label: 'Unreadable device',
+        wsUrl: 'ws://127.0.0.1:8788/ws',
+        room: 'local',
+        grant: '',
+        grantExpiresAt: 0,
+        fingerprint: 'fingerprint',
+        key,
+        createdAt: 1,
+      })
+
+    afterEach(() => vi.restoreAllMocks())
+
+    it.each([undefined, null])('reports a value read back as %s', async (value) => {
+      await saveLocal(await importSessionKey(generateKey()))
+      vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(() => settledRequest(value))
+
+      await expect(store.load()).rejects.toBeInstanceOf(ClaraStoredDeviceError)
+    })
+
+    it('reports a record whose key is missing', async () => {
+      await saveLocal(null as unknown as CryptoKey)
+      await expect(store.load()).rejects.toBeInstanceOf(ClaraStoredDeviceError)
+    })
+
+    it('still reads as never paired when nothing is stored', async () => {
+      vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(() => settledRequest(undefined))
+      expect(await store.load()).toBeNull()
+    })
+  })
 })
+
+function settledRequest(result: unknown): IDBRequest {
+  const value = { result, onsuccess: null as (() => void) | null, onerror: null }
+  queueMicrotask(() => value.onsuccess?.())
+  return value as unknown as IDBRequest
+}
 
 describe('memory device store', () => {
   it('stores a device and applies the relay expiry check', async () => {

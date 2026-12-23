@@ -90,6 +90,9 @@ paths, transport choices, and adapter failure modes.
   and the panel shows the device as revoked until its record is deleted.
 - **Stored device cannot connect** — Clara falls back to the pair form; revoke
   the stale entry in the panel.
+- **Stored device cannot be read** — a record whose key this browser engine
+  cannot decode, such as one written by a newer WebKit, shows a saved-pairing
+  error above the pair form. The record stays until a new pairing replaces it.
 - **Harness not configured or offline** — the app shows a compact **Harness unavailable**
   banner with **Fix** when the open Space has a linked location on it; fix it in the hub panel.
 - **Camera unavailable** — a denied, missing, or busy camera is named with retry

@@ -1,5 +1,6 @@
 import { generateKey, importSessionKey } from '@clara/crypto'
 import type { ClaraDeviceStore, StoredDevice } from './device-store.ts'
+import { ClaraStoredDeviceError } from './errors.ts'
 
 const DATABASE_NAME = 'clara-devices'
 const DATABASE_VERSION = 1
@@ -15,9 +16,7 @@ export function createBrowserDeviceStore(): ClaraDeviceStore {
     async load(options = {}) {
       const db = await openDatabase()
       try {
-        const record = await request<StoredRecord | undefined>(
-          db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(RECORD_KEY)
-        )
+        const record = await readRecord(db)
         if (!record) return null
         // A record written before grants has no grant fields at all; make the
         // browser pair again rather than retrying a credential the relay rejects.
@@ -39,6 +38,7 @@ export function createBrowserDeviceStore(): ClaraDeviceStore {
         ) {
           return null
         }
+        if (!(record.key instanceof CryptoKey)) throw new ClaraStoredDeviceError()
         const { id: _id, ...device } = record
         return device
       } finally {
@@ -101,6 +101,25 @@ export function createBrowserDeviceStore(): ClaraDeviceStore {
       }
     },
   }
+}
+
+/**
+ * A browser engine that cannot decode a stored value, such as an older WebKit
+ * reading a key a newer one wrote, reports it as empty or fails the read. The
+ * record's key is still there, which tells that apart from never having paired.
+ */
+async function readRecord(db: IDBDatabase): Promise<StoredRecord | null> {
+  const open = () => db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME)
+  let failure: unknown
+  try {
+    const record = await request<StoredRecord | null | undefined>(open().get(RECORD_KEY))
+    if (record) return record
+  } catch (cause) {
+    failure = cause
+  }
+  if ((await request(open().count(RECORD_KEY))) > 0) throw new ClaraStoredDeviceError()
+  if (failure) throw failure
+  return null
 }
 
 function openDatabase(): Promise<IDBDatabase> {
