@@ -36,18 +36,23 @@ all take effect from this surface through hub APIs.
    stays listed and can then be deleted permanently.
 5. Open **Devices** and choose **Pair Harness**. Pick a harness card and a **Target** from the filterable Local/Remote list. Local shows **Hub machine** and the hub machine's Docker containers; Remote shows **BYO Network** for a manual command, hub SSH hosts from the hub machine's `~/.ssh/config`, hub SSH links, and manual SSH entry. Expand **Advanced** for **Connection mode**, **WebSocket URL**, and **Harness Configuration**. Relay is offered only when configured and effective; SSH targets default to Relay when usable and otherwise Forward. Direct appears only when the target can reach a hub listener. SSH reverse forward is offered for every SSH target (hub SSH hosts, hub links, and manual SSH), with a remote-port field defaulting to 8788, and its Forward choice stays visible while the host fields are blank. A Direct pairing shows detected hub addresses or manual host-and-port entry and the complete URL. Forward pairing creates or reuses one host link and its forwarding port without storing keys, waits for that forward to connect before issuing a code or starting an SSH install, returns an explicit error without creating either when it cannot, and derives `ws://127.0.0.1:<remotePort>/ws`.
 6. The hub resolves the manifest from the verified registry and returns a one-time code, copy command, and `clara://adapter` link. The endpoint, code, and command stay in the collapsed **Pairing details** section. Install actions are always offered here; there is no separate setup switch. A browser-only or BYO Network user runs the command on the harness machine. For a harness card with a hub target, the panel starts a hub-server install job: Local runs on the hub machine, Docker against Docker on the hub machine, and SSH from the hub machine using the hub user's SSH config and agent. The install button reads **via SSH** for every SSH target, **in Docker** for a hub container, and **on the hub machine** for a local target. The log streams below the install button, the job can be cancelled, times out, and waits for an authenticated adapter link; failure shows the adapter state and log. The hub cancels running jobs on shutdown. The panel never supplies a manifest or shell command, and keys and passphrases stay outside Clara. Browser-only and desktop panels use the same path; Clara Desktop is not required.
-7. The pairing card waits for the adapter, then reports **Connected**; the new adapter appears in
-   **Harness Adapters** showing **Offline** until its credential authenticates, then traffic in
-   **Requests** and **Data transfer**. Its two rows share the harness logo; the first carries name ·
-   version, **Connection** (**local**, **relay**, or **forward**), last seen, requests, **IN**/**OUT** transfer, and a
-   settings icon, the second the adapter version as `v0.0.0`, **Update** for a newer release, and a
-   refresh icon. No status dot: offline shows **Offline**, an unreachable harness **Error**, a
-   forgotten adapter **Forgotten**, and rows sort online, then error, then offline, then forgotten.
-8. The settings icon opens adapter details: identity, device and connection type, connected and added
+7. The pairing card waits for the adapter, then reports **Connected**; the new adapter appears as a
+   mini card under its host in **Devices**, showing **Offline** until its credential authenticates,
+   then **IN**/**OUT** data transfer (requests in the tooltip). The card carries the harness logo,
+   name · harness version, the connection chip (**local**, **relay**, or **forward**) beside the
+   adapter version as `v0.0.0` (the full text in a tooltip), an ellipsis for settings, **Outdated**
+   or **Update** when they apply, **Last seen** with a refresh icon that tests the harness, and a
+   **Start**/**Stop** button. For an adapter on a reverse forward the button drives it through
+   `/v1/ssh-links/:id/adapters/:harnessId/start|stop`, and **Start** brings the forward up first when it
+   is down; any other adapter shows the button disabled with the `clara adapters start|stop <kind>`
+   command in its tooltip. Cards have a fixed width and wrap. No status dot: offline shows
+   **Offline**, an unreachable harness **Error**, a forgotten adapter **Forgotten**, and cards sort
+   online, then error, then offline.
+8. The ellipsis opens adapter details: identity, device and connection type, connected and added
    times, last seen, fingerprint, protocol, registry source, and **Warn when offline** with **Save**
-   and **Forget**. A forgotten adapter sits at the bottom with the warning disabled and only **Delete**.
+   and **Forget**. A forgotten adapter sits in a trailing **Forgotten** group with the warning disabled and only **Delete**.
    Test, Update, Forget, offline alerts, and Delete call hub `/v1/harnesses/:id/*` routes.
-9. **Devices** shows one **Devices** card per host with an adapter, with hostname, connection type, CPU, memory, and disk bars, and the adapter logos on it. A host with no online adapter reads **Offline**; an online adapter without a sample reads **Error**. Forgotten adapters add no card. Every card stays expanded, and devices sort online, then error, then offline. When an adapter on that host was paired over Forward, the card carries its shared reverse-forward section with **Start forward** and **Stop forward**, target and remote port, state, logs, and per-adapter controls through `/v1/ssh-links*`. Below it, the **Hub runner** card shows engine and hub state, managers, consumers, engine registrations, desired and disabled workspaces, and bounded runner logs, with Start/Stop/Restart and per-workspace Stop actions through `/v1/runners*`.
+9. **Devices** shows one **Devices** card whose header counts devices online and adapters online, listing each host with an adapter: hostname, connection type, CPU, memory, and disk bars, then its reverse forward, then its adapter mini cards. A host with no online adapter reads **Offline**; an online adapter without a sample reads **Error**. Forgotten adapters add no host. Every card stays expanded, and devices sort online, then error, then offline. When an adapter on that host was paired over Forward, the card carries its shared reverse-forward section with **Start forward** and **Stop forward**, target and remote port, state, logs, and remove through `/v1/ssh-links*`; per-adapter Start/Stop sits on the adapter cards. Below it, the **Hub runner** card shows engine and hub state, managers, consumers, engine registrations, desired and disabled workspaces, and bounded runner logs, with Start/Stop/Restart and per-workspace Stop actions through `/v1/runners*`.
 
 ## Core business rules
 
@@ -84,16 +89,16 @@ all take effect from this surface through hub APIs.
 
 - **A code is cancelled or expires** — it cannot enroll a device. Create a new
   code; a cancelled token is removed and an expired one is pruned later.
-- **The adapter is paired but offline** — **Harness Adapters** replaces the
-  **Requests** and **Data transfer** columns with **Offline**, no probe runs, and
+- **The adapter is paired but offline** — its adapter card replaces the
+  data transfer bars with **Offline**, no probe runs, and
   harness-backed `/v1` calls return `harness_offline`.
 - **Harness access is disabled** — the status says **Off**, no probe runs, and
   proxied requests fail with a disabled error while local and relay clients stay
   connected.
 - **The adapter credential cannot be opened** — the connection stays listed but
   cannot authenticate. Re-pair the adapter; the rest of the hub keeps running.
-- **An adapter is connected** — its two-row entry under **Harness Adapters** shows its harness name,
-  version, fingerprint, and traffic counters, or **Error** when its harness is unreachable.
+- **An adapter is connected** — its mini card under **Devices** shows its harness name,
+  versions, and traffic counters, or **Error** when its harness is unreachable.
 - **Host resources are stale or missing** — a probe keeps the last sample for up to thirty seconds.
   A host with no online adapter reads **Offline**; an adapter without a sample reads **Error**.
 - **An install job fails, times out, or the hub shuts down** — the panel shows the

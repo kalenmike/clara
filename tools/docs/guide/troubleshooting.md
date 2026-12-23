@@ -51,7 +51,7 @@ Clara can reach the hub while the harness is unavailable. A short banner with
 harness.
 
 - No harness is answering. Ask the host to open the hub panel and check that at
-  least one adapter shows traffic counters in **Harness Adapters**. A Space whose
+  least one adapter card in **Devices** shows traffic counters. A Space whose
   Project has a Location on an offline harness keeps working on the other
   harnesses.
 - If the adapter row reads **Offline**, start the adapter service on the harness
@@ -220,7 +220,7 @@ harnesses; a failed lookup for one harness does not empty the list.
 
 Clara updated the hub or web client but an adapter on another machine is still on
 an older contract. The hub panel's **Logs** view lists every outdated
-adapter and its rail badge shows the count; the **Devices** view shows the row with
+adapter and its rail badge shows the count; the **Devices** view shows the adapter's card with
 an **Outdated** badge and a line such as `protocol 1 · needs 2`. The web client
 shows a short **Adapter outdated** banner with **Fix** only when the current
 Space has a linked location on that harness. Threads, Projects, or harness
@@ -232,7 +232,7 @@ sessions for that harness can fail while the rest of Clara keeps working.
    clara adapters <kind> upgrade
    ```
 
-   Or use **Update** on the adapter's row in **Harness Adapters** when its
+   Or use **Update** on the adapter's card in **Devices** when its
    source publishes a newer release.
 
 2. Wait for the adapter to reconnect. It keeps its pairing and Clara metadata, so
