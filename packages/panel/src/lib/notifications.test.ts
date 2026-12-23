@@ -196,7 +196,7 @@ describe('buildNotifications', () => {
     expect(outdated[0]).toMatchObject({
       id: 'adapter-outdated:harness-a',
       tone: 'warning',
-      target: 'harness',
+      target: 'devices',
     })
     expect(outdated[0]?.detail).toContain('protocol 1')
     expect(outdated[1]?.title).toContain('Claude Code')
@@ -310,7 +310,7 @@ describe('buildNotifications', () => {
     expect(item).toMatchObject({
       id: 'harness-unreachable:harness-a',
       tone: 'warning',
-      target: 'harness',
+      target: 'devices',
       action: 'Open devices',
       title: 'OpenCode is unreachable on Studio',
     })

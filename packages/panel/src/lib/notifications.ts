@@ -20,7 +20,7 @@ export type PanelNotification = {
 
 const ACTION_BY_TAB: Record<PanelTab, string> = {
   overview: 'Open overview',
-  harness: 'Open devices',
+  devices: 'Open devices',
   threads: 'Open threads',
   store: 'Open store',
   interfaces: 'Open interfaces',
@@ -82,8 +82,8 @@ export function buildNotifications(
       tone: 'warning',
       title: `${harness.label} adapter is outdated`,
       detail: `Adapter protocol ${protocol}; this hub requires ${harness.requiredProtocolVersion}. Update the adapter to reconnect.`,
-      target: 'harness',
-      action: actionFor('harness'),
+      target: 'devices',
+      action: actionFor('devices'),
     })
   }
 
@@ -109,8 +109,8 @@ export function buildNotifications(
       ]
         .filter(Boolean)
         .join(' '),
-      target: 'harness',
-      action: actionFor('harness'),
+      target: 'devices',
+      action: actionFor('devices'),
     })
   }
 

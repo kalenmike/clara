@@ -18,7 +18,7 @@ import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
  */
 export type PanelTab =
   | 'overview'
-  | 'harness'
+  | 'devices'
   | 'threads'
   | 'connections'
   | 'clients'
@@ -57,7 +57,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     group: 'main',
   },
   {
-    id: 'harness',
+    id: 'devices',
     label: 'Devices',
     icon: PlugsConnectedIcon,
     kicker: 'Devices',
@@ -157,14 +157,15 @@ const TAB_BY_ID = new Map(PANEL_TABS.map((tab) => [tab.id, tab]))
 
 /**
  * Old hash links from removed or renamed views. Activity and Notifications now
- * live in Logs, Traffic lives in Network, and Harness is presented as Devices
- * while keeping both the `#harness` and `#hosts` links working.
+ * live in Logs, Traffic lives in Network, and the Harness and Hosts views became
+ * Devices; `#harness` and `#hosts` both still open it.
  */
 const TAB_ALIASES: Record<string, PanelTab> = {
   notifications: 'logs',
   activity: 'logs',
   traffic: 'connections',
-  hosts: 'harness',
+  harness: 'devices',
+  hosts: 'devices',
 }
 
 export function panelTabMeta(tab: PanelTab): PanelTabMeta {
