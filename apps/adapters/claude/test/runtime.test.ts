@@ -201,6 +201,52 @@ describe('Claude runtime', () => {
     expect(decision).toEqual({ behavior: 'allow', updatedInput: { command: 'ls' } })
     expect(received.map((event) => event.type)).toContain('permission.replied')
   })
+
+  it('applies every suggested permission scope on always', async () => {
+    const { gateway, received, threads, runtime } = fixture()
+    const thread = await create(threads)
+    const threadId = thread.id
+    const sessionMode = { type: 'setMode', mode: 'acceptEdits', destination: 'session' }
+    const localRule = {
+      type: 'addRules',
+      rules: [{ toolName: 'Bash', ruleContent: 'ls:*' }],
+      behavior: 'allow',
+      destination: 'localSettings',
+    }
+    let decision: unknown
+    gateway.script = async (request, emit) => {
+      decision = await request.onPermission({
+        id: 'permission',
+        toolName: 'Edit',
+        input: { file_path: 'a.ts' },
+        toolUseID: 't1',
+        suggestions: [sessionMode, localRule, { destination: 'session' }, 'bogus'],
+        signal: new AbortController().signal,
+      })
+      emit({
+        type: 'result',
+        subtype: 'success',
+        sessionId: threadId,
+        costUsd: 0,
+        usage: { input: 1, output: 1, reasoning: 0, cacheRead: 0, cacheWrite: 0 },
+        modelUsage: {},
+        errors: [],
+        aborted: false,
+      })
+    }
+
+    await runtime.prompt(threadId, { text: 'Edit it' })
+    const asked = await waitFor(received, 'permission.asked')
+    if (asked.type !== 'permission.asked') throw new Error('missing permission event')
+    await runtime.replyPermission(threadId, asked.data.id, 'always')
+    await waitFor(received, 'thread.idle')
+
+    expect(decision).toEqual({
+      behavior: 'allow',
+      updatedInput: { file_path: 'a.ts' },
+      updatedPermissions: [sessionMode, localRule],
+    })
+  })
 })
 
 describe('Claude question forms', () => {
