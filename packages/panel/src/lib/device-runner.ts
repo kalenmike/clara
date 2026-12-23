@@ -11,7 +11,12 @@ export type DeviceRunnerView = {
   action?: ClaraHarnessRunnerAction
   /** Why the state reads the way it does, or what to run instead. */
   hint?: string
+  /** Why the panel leaves Start and Stop off for a runner it can read. */
+  blocked?: string
 }
+
+const HUB_BLOCKED =
+  'Start and stop are turned off here for the hub runner. Run "clara runners start" or "clara runners stop" on the hub machine.'
 
 /**
  * The adapters that can speak for a device's runner. Every adapter on the
@@ -25,8 +30,11 @@ export function deviceRunnerView(
   device: HarnessDevice,
   status: ClaraHarnessRunnerStatus | undefined
 ): DeviceRunnerView {
-  const targets = deviceRunnerTargets(device)
-  if (targets.length === 0) {
+  if (device.hub) {
+    const { action: _action, ...view } = runnerStatusView(status)
+    return { ...view, blocked: HUB_BLOCKED }
+  }
+  if (deviceRunnerTargets(device).length === 0) {
     const kind = device.harnesses[0]?.kind ?? '<kind>'
     return {
       label: 'Offline',
@@ -34,6 +42,10 @@ export function deviceRunnerView(
       hint: `No adapter on this device is online. Run "clara-adapter-${kind} runner status" on ${device.hostname}.`,
     }
   }
+  return runnerStatusView(status)
+}
+
+function runnerStatusView(status: ClaraHarnessRunnerStatus | undefined): DeviceRunnerView {
   if (!status) return { label: 'Checking…', tone: 'neutral' }
 
   switch (status.state) {

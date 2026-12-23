@@ -1,5 +1,7 @@
 import { hostname } from 'node:os'
+import type { ClaraHarnessRunnerDetails, ClaraRunnerLogsResponse } from '@clara/api-contract'
 import { createLogger } from '@clara/logging'
+import { readLogTail } from '@clara/logging/tail'
 import { resolve } from 'node:path'
 import {
   DeviceRunnerManager,
@@ -10,13 +12,18 @@ import {
   engineToken,
   engineURL,
   readDisabled,
+  isAlive,
+  readEngineEndpoint,
   readManagedRunner,
+  runnerSnapshots,
   stopIdleDeviceRunner,
   type DeviceRunnerManagerOptions,
   type DeviceRunnerStatus,
+  type EngineAdapterRow,
   type RunnerConsumer,
 } from '@clara/runner'
 import {
+  disableRunnerWorkspace,
   ensureRunnerControl,
   stopLegacyRunnerChildren,
   writeRunnerControl,
@@ -29,6 +36,14 @@ import type { AdapterPaths } from './types.ts'
 export type { AdapterRunnerControl } from './runner-legacy.ts'
 
 const REFRESH_MS = 10_000
+
+/** The last engine answer, kept so reading details never calls the engine. */
+type EngineView = {
+  url: string
+  reachable: boolean
+  error: string | null
+  rows: EngineAdapterRow[]
+}
 
 type EngineProbe = { reachable: false } | { reachable: true; harness: RunnerDesired[] }
 
@@ -71,6 +86,7 @@ export class AdapterRunnerConsumer {
   private bootstrapPromise?: Promise<AdapterRunnerControl>
   private running?: Promise<void>
   private registered = false
+  private engine?: EngineView
   private stopping = false
 
   constructor(options: AdapterRunnerConsumerOptions) {
@@ -171,6 +187,57 @@ export class AdapterRunnerConsumer {
     return stopIdleDeviceRunner(this.env)
   }
 
+  /** The full device report, built from local files and the last engine probe. */
+  details(): ClaraHarnessRunnerDetails {
+    const device = this.manager.status()
+    const managed = readManagedRunner(this.env)
+    const machine = hostname()
+    const engine = this.engine
+    return {
+      machine,
+      engine: {
+        url: engine?.url ?? engineURL(this.env),
+        reachable: engine?.reachable ?? false,
+        error: engine ? engine.error : 'The engine has not been checked yet.',
+        route: engineRoute(this.env),
+      },
+      device: {
+        managed: managed && isAlive(managed.pid) ? managed : null,
+        lock: device.lock ?? null,
+        consumers: device.consumers.map((consumer) => ({
+          ...consumer,
+          workspaces: consumer.workspaces.map((workspace) => ({ ...workspace })),
+        })),
+        desired: device.workspaces.map((workspace) => ({ ...workspace })),
+        disabled: device.disabled,
+        log: deviceLogPath(this.env),
+      },
+      // Each machine shows its own registrations; the engine lists them all.
+      runners: runnerSnapshots(engine?.rows ?? [])
+        .filter((runner) => runner.machine === machine)
+        .map((runner) => ({ ...runner })),
+    }
+  }
+
+  /** Keep one workspace stopped on this device while the others go on. */
+  async stopWorkspace(workspace: string): Promise<void> {
+    disableRunnerWorkspace(
+      this.readControl(),
+      (control) => this.writeControl(control),
+      this.env,
+      workspace
+    )
+    // A pass that began before the write may still publish the old list.
+    await this.running?.catch(() => {})
+    await this.reconcile()
+  }
+
+  logs(tail: number): ClaraRunnerLogsResponse {
+    const path = deviceLogPath(this.env)
+    const read = readLogTail(path, tail)
+    return { path, lines: read.lines, truncated: read.truncated }
+  }
+
   private async reconcileOnce(): Promise<void> {
     await this.bootstrap()
     if (this.stopping) return
@@ -234,10 +301,15 @@ export class AdapterRunnerConsumer {
 
   private async probeEngine(): Promise<EngineProbe> {
     const token = engineToken(this.env)
-    if (!token) return { reachable: false }
+    const url = engineURL(this.env)
+    if (!token) {
+      this.engine = { url, reachable: false, error: 'No engine endpoint is published.', rows: [] }
+      return { reachable: false }
+    }
     try {
-      const client = new RunnerClient({ url: engineURL(this.env), token, timeoutMs: 3_000 })
+      const client = new RunnerClient({ url, token, timeoutMs: 3_000 })
       const rows = await client.adapters()
+      this.engine = { url, reachable: true, error: null, rows }
       const machine = hostname()
       const now = Date.now()
       const seen = new Map<string, RunnerDesired>()
@@ -248,7 +320,9 @@ export class AdapterRunnerConsumer {
         seen.set(resolve(row.workspace), { path: row.workspace })
       }
       return { reachable: true, harness: [...seen.values()] }
-    } catch {
+    } catch (cause) {
+      const error = cause instanceof Error ? cause.message : String(cause)
+      this.engine = { url, reachable: false, error, rows: [] }
       return { reachable: false }
     }
   }
@@ -258,6 +332,14 @@ export class AdapterRunnerConsumer {
       `the runner consumer failed: ${error instanceof Error ? error.message : String(error)}`
     )
   }
+}
+
+/** Mirrors the precedence of `engineURL`. */
+function engineRoute(env: NodeJS.ProcessEnv): 'override' | 'direct' | 'proxy' | 'default' {
+  if (env.CLARA_ENGINE_URL?.trim() || env.CLARA_ORCHESTRATION_URL?.trim()) return 'override'
+  const endpoint = readEngineEndpoint(env)
+  if (!endpoint?.url || endpoint.mode === 'none') return 'default'
+  return endpoint.mode
 }
 
 /** Live harness workspaces first, explicit entries last so they keep their options. */

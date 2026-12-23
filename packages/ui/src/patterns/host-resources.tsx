@@ -78,6 +78,7 @@ export function HostResourceDevice({
   mask = DEFAULT_MASK,
   formatDiskPath,
   formatSampleAge,
+  badge,
   header,
   children,
 }: {
@@ -94,6 +95,8 @@ export function HostResourceDevice({
   formatDiskPath?: (disk: HostDiskMetrics) => string
   /** Override the header's sample-age title built from `sampledAt` and `now`. */
   formatSampleAge?: (sampledAt: string, now: number) => string
+  /** Surface-specific badge shown beside the connection type. */
+  badge?: ReactNode
   /** Surface-specific rows rendered right below the name, above the resources. */
   header?: ReactNode
   /** Surface-specific rows rendered below the resource section. */
@@ -115,6 +118,7 @@ export function HostResourceDevice({
         <span className="text-sm font-medium break-all">{hostname}</span>
         <StatusBadge tone="neutral">{connectionType}</StatusBadge>
         {container ? <StatusBadge tone="info">container</StatusBadge> : null}
+        {badge}
       </div>
 
       {header}

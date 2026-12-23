@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sha256Hex } from '@clara/registry'
 import { runRegistryCommand } from '../src/commands/registry.ts'
 import { readCliRegistryConfig } from '../src/registry/config.ts'
@@ -114,7 +114,19 @@ async function serve(root: string): Promise<{ base: string; close: () => Promise
   }
 }
 
+// Every source write rechecks the hosted official source. Keep that offline so
+// the test does not depend on the network or on how many releases exist.
+beforeEach(() => {
+  const realFetch = globalThis.fetch
+  vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : input)
+    if (url.hostname !== '127.0.0.1') return Promise.reject(new TypeError('offline test'))
+    return realFetch(input, init)
+  })
+})
+
 afterEach(() => {
+  vi.unstubAllGlobals()
   if (originalConfigDir === undefined) delete process.env.CLARA_CONFIG_DIR
   else process.env.CLARA_CONFIG_DIR = originalConfigDir
   if (originalCacheDir === undefined) delete process.env.CLARA_CACHE_DIR

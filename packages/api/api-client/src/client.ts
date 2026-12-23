@@ -17,7 +17,9 @@ import type {
   ClaraHarnessOfflineAlertsRequest,
   ClaraHarnessTestResult,
   ClaraHarnessUpdateResult,
+  ClaraHarnessRunnerDetails,
   ClaraHarnessRunnerStatus,
+  ClaraHarnessRunnerWorkspaceRequest,
   ClaraInstallInfo,
   ClaraInstallTargets,
   ClaraInterfaceMutationResponse,
@@ -487,6 +489,30 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           'POST',
           `/v1/harnesses/${encodeURIComponent(input.id)}/runner/${encodeURIComponent(input.action)}`,
           { options: requestOptions }
+        ),
+      runnerDetails: (input, requestOptions) =>
+        request<ClaraHarnessRunnerDetails>(
+          'GET',
+          `/v1/harnesses/${encodeURIComponent(input.id)}/runner/details`,
+          { options: requestOptions }
+        ),
+      stopRunnerWorkspace: (input, requestOptions) =>
+        request<ClaraHarnessRunnerDetails>(
+          'POST',
+          `/v1/harnesses/${encodeURIComponent(input.id)}/runner/workspaces/stop`,
+          {
+            body: { workspace: input.workspace } satisfies ClaraHarnessRunnerWorkspaceRequest,
+            options: requestOptions,
+          }
+        ),
+      runnerLogs: (input, requestOptions) =>
+        request<ClaraRunnerLogsResponse>(
+          'GET',
+          `/v1/harnesses/${encodeURIComponent(input.id)}/runner/logs`,
+          {
+            ...(input.tail !== undefined ? { query: { tail: input.tail } } : {}),
+            options: requestOptions,
+          }
         ),
       setOfflineAlerts: (input, requestOptions) =>
         request<ClaraHarnessMutationResponse>(

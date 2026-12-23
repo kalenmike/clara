@@ -7,7 +7,6 @@ import { usePeek } from '../../lib/peek-context.tsx'
 import { useSshLinks } from '../../lib/use-ssh-links.ts'
 import { HarnessDevicesList } from '../harness-devices-list.tsx'
 import { HarnessPairDialog } from '../harness-pair-dialog.tsx'
-import { HubRunnerCard } from '../hub-runner-card.tsx'
 import { Badge, Notice } from '../primitives.tsx'
 import { View } from '../shell/view.tsx'
 
@@ -31,9 +30,13 @@ export function HarnessView({
   const feature = findFeature(snapshot.controls, 'opencode')
   const adapterClients = snapshot.clients.filter((client) => client.kind === 'adapter')
   const notice = snapshot.harness.error
+  const hub = {
+    container: snapshot.agent.container,
+    ...(snapshot.agent.hostname ? { hostname: snapshot.agent.hostname } : {}),
+  }
   const { devicesOnline, adaptersOnline } = harnessDeviceCounts(
     snapshot.harnesses,
-    groupHarnessDevices(snapshot.harnesses, sshLinks.links ?? [])
+    groupHarnessDevices(snapshot.harnesses, sshLinks.links ?? [], hub)
   )
 
   useEffect(() => {
@@ -57,7 +60,7 @@ export function HarnessView({
           </Badge>
         </>
       }
-      description="The devices running each paired harness adapter, and the hub runner on this machine."
+      description="The hub machine and every device running a paired harness adapter, each with its script runner."
       actions={
         <Button type="button" onClick={() => setPairingOpen(true)}>
           Pair Harness
@@ -75,11 +78,11 @@ export function HarnessView({
           clients={adapterClients}
           enabled={feature.desired}
           sshLinks={sshLinks}
+          hub={hub}
           active={active}
           now={now}
           onChanged={onChanged}
         />
-        <HubRunnerCard active={active} now={now} onChanged={onChanged} />
       </div>
       <HarnessPairDialog
         open={pairingOpen}

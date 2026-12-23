@@ -121,7 +121,9 @@ import type {
   ClaraHarnessTestResult,
   ClaraHarnessUpdateResult,
   ClaraHarnessRunnerAction,
+  ClaraHarnessRunnerDetails,
   ClaraHarnessRunnerStatus,
+  ClaraHarnessRunnerWorkspaceRequest,
   ClaraInstallInfo,
   ClaraInstallTargets,
   ClaraInterfaceAction,
@@ -785,6 +787,20 @@ export type ClaraClient = {
       input: { readonly id: string; readonly action: ClaraHarnessRunnerAction },
       options?: RequestOptions
     ) => Promise<ClaraHarnessRunnerStatus>
+    /** Read the full runner report of one adapter's machine, on demand. */
+    runnerDetails: (
+      input: { readonly id: string },
+      options?: RequestOptions
+    ) => Promise<ClaraHarnessRunnerDetails>
+    /** Stop serving one workspace on the adapter's machine. */
+    stopRunnerWorkspace: (
+      input: { readonly id: string } & ClaraHarnessRunnerWorkspaceRequest,
+      options?: RequestOptions
+    ) => Promise<ClaraHarnessRunnerDetails>
+    runnerLogs: (
+      input: { readonly id: string; readonly tail?: number },
+      options?: RequestOptions
+    ) => Promise<ClaraRunnerLogsResponse>
     setOfflineAlerts: (
       input: { readonly id: string } & ClaraHarnessOfflineAlertsRequest,
       options?: RequestOptions

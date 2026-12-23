@@ -21,7 +21,9 @@ import type {
   ClaraHubLogs,
   ClaraHubStatus,
   ClaraHarnessRunnerAction,
+  ClaraHarnessRunnerDetails,
   ClaraHarnessRunnerStatus,
+  ClaraRunnerLogsResponse,
 } from '@clara/api-contract'
 import type { Hono } from 'hono'
 import type {
@@ -128,6 +130,9 @@ export type HarnessControlSource = {
     id: string,
     action: ClaraHarnessRunnerAction
   ) => Promise<ClaraHarnessRunnerStatus>
+  harnessRunnerDetails: (id: string) => Promise<ClaraHarnessRunnerDetails>
+  stopHarnessRunnerWorkspace: (id: string, workspace: string) => Promise<ClaraHarnessRunnerDetails>
+  harnessRunnerLogs: (id: string, tail?: number) => Promise<ClaraRunnerLogsResponse>
   setHarnessOfflineAlerts: (id: string, enabled: boolean) => Promise<PanelHarnessMutationResponse>
   forgetHarness: (id: string) => Promise<PanelHarnessMutationResponse>
   deleteHarness: (id: string) => Promise<PanelHarnessMutationResponse>

@@ -1,4 +1,11 @@
-import type { ClaraHarnessRunnerAction, ClaraHarnessRunnerStatus } from '@clara/api-contract'
+import {
+  claraHarnessRunnerDetailsSchema,
+  claraRunnerLogsResponseSchema,
+  type ClaraHarnessRunnerAction,
+  type ClaraHarnessRunnerDetails,
+  type ClaraHarnessRunnerStatus,
+  type ClaraRunnerLogsResponse,
+} from '@clara/api-contract'
 import type { HarnessRequestInput } from '@clara/harness-protocol'
 import { PanelControlError } from '../panel/controls.ts'
 import { HarnessOfflineError, type HarnessConnection } from './types.ts'
@@ -56,6 +63,94 @@ export async function runHarnessRunnerAction(
   id: string,
   action: ClaraHarnessRunnerAction
 ): Promise<ClaraHarnessRunnerStatus> {
+  const response = await adapterRequest(
+    harness,
+    id,
+    { method: 'POST', path: `/runner/${action}` },
+    ACTION_TIMEOUT_MS,
+    `The adapter refused the runner ${action}.`
+  )
+  return toRunnerStatus(await response.json())
+}
+
+/** Read the full runner report of one adapter's machine. */
+export async function readHarnessRunnerDetails(
+  harness: HarnessRunnerSource,
+  id: string
+): Promise<ClaraHarnessRunnerDetails> {
+  const response = await adapterRequest(
+    harness,
+    id,
+    { method: 'GET', path: '/runner/details' },
+    READ_TIMEOUT_MS,
+    'The adapter could not read its runner.'
+  )
+  return parseReport(claraHarnessRunnerDetailsSchema, response)
+}
+
+/** Stop serving one workspace on the machine that runs one adapter. */
+export async function stopHarnessRunnerWorkspace(
+  harness: HarnessRunnerSource,
+  id: string,
+  workspace: string
+): Promise<ClaraHarnessRunnerDetails> {
+  const response = await adapterRequest(
+    harness,
+    id,
+    {
+      method: 'POST',
+      path: '/runner/workspaces/stop',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ workspace }),
+    },
+    ACTION_TIMEOUT_MS,
+    'The adapter could not stop that workspace.'
+  )
+  return parseReport(claraHarnessRunnerDetailsSchema, response)
+}
+
+export async function readHarnessRunnerLogs(
+  harness: HarnessRunnerSource,
+  id: string,
+  tail?: number
+): Promise<ClaraRunnerLogsResponse> {
+  const response = await adapterRequest(
+    harness,
+    id,
+    {
+      method: 'GET',
+      path: '/runner/logs',
+      ...(tail !== undefined ? { search: `?tail=${tail}` } : {}),
+    },
+    READ_TIMEOUT_MS,
+    'The adapter could not read its runner log.'
+  )
+  return parseReport(claraRunnerLogsResponseSchema, response)
+}
+
+async function parseReport<T>(
+  schema: { safeParse(value: unknown): { success: true; data: T } | { success: false } },
+  response: Response
+): Promise<T> {
+  const parsed = schema.safeParse(await response.json().catch(() => undefined))
+  if (!parsed.success) {
+    throw new PanelControlError(
+      502,
+      'runner_invalid',
+      'The adapter returned a runner report this hub cannot read.'
+    )
+  }
+  return parsed.data
+}
+
+/** Send one runner request, turning every failure into an API error. */
+async function adapterRequest(
+  harness: HarnessRunnerSource,
+  id: string,
+  input: HarnessRequestInput,
+  timeoutMs: number,
+  refused: string
+): Promise<Response> {
   const connection = findConnection(harness, id)
   if (!connection.online) {
     throw new PanelControlError(
@@ -66,11 +161,7 @@ export async function runHarnessRunnerAction(
   }
   let response: Response
   try {
-    response = await harness.requestFor(
-      connection.harnessId,
-      { method: 'POST', path: `/runner/${action}` },
-      AbortSignal.timeout(ACTION_TIMEOUT_MS)
-    )
+    response = await harness.requestFor(connection.harnessId, input, AbortSignal.timeout(timeoutMs))
   } catch (cause) {
     if (cause instanceof HarnessOfflineError) {
       throw new PanelControlError(409, 'harness_offline', 'The adapter went offline.')
@@ -91,10 +182,10 @@ export async function runHarnessRunnerAction(
     throw new PanelControlError(
       response.status,
       'runner_failed',
-      (await readFailure(response)) ?? `The adapter refused the runner ${action}.`
+      (await readFailure(response)) ?? refused
     )
   }
-  return toRunnerStatus(await response.json())
+  return response
 }
 
 function findConnection(harness: HarnessRunnerSource, id: string): HarnessConnection {

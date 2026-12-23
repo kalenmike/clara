@@ -21,6 +21,7 @@ import {
   type RunnerSnapshot,
 } from '@clara/runner'
 import {
+  disableRunnerWorkspace,
   ensureRunnerControl,
   writeRunnerControl,
   type AdapterRunnerControl,
@@ -271,14 +272,12 @@ async function releaseRunner(
     return
   }
 
-  const target = resolve(workspace)
-  writeRunnerControl(options.paths, {
-    ...control,
-    workspaces: control.workspaces.filter((entry) => resolve(entry.path) !== target),
-  })
-  const disabled = readDisabled(env).filter((path) => resolve(path) !== target)
-  disabled.push(target)
-  writeDisabled(env, disabled)
+  const target = disableRunnerWorkspace(
+    control,
+    (next) => writeRunnerControl(options.paths, next),
+    env,
+    workspace
+  )
   console.log(`${target} stays stopped until \`runner start --workspace ${target}\`.`)
 }
 

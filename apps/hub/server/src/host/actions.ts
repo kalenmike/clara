@@ -19,6 +19,7 @@ import {
   type ClaraServicesResponse,
   type ClaraServiceSnapshot,
 } from '@clara/api-contract'
+import { readLogTail } from '@clara/logging/tail'
 
 const DEFAULT_TIMEOUT_MS = 30_000
 const MUTATION_TIMEOUT_MS = 5 * 60_000
@@ -26,7 +27,6 @@ const MAX_OUTPUT_BYTES = 256 * 1024
 const ANSI_ESCAPE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
 const DEFAULT_LOG_LINES = 200
 const MAX_LOG_LINES = 500
-const MAX_LOG_BYTES = 256 * 1024
 
 export type HostCommandResult = {
   code: number | null
@@ -123,7 +123,7 @@ export class HostActionService {
   serviceLogs(name: ClaraServiceSnapshot['name'], tail?: number): ClaraServiceLogsResponse {
     const lines = normalizeTail(tail)
     const path = join(this.options.dataDir, 'logs', `${name}.log`)
-    const read = readTail(path, lines)
+    const read = readLogTail(path, lines)
     if (!read.exists) {
       throw new HostActionFailure(404, 'service_log_not_found', `No log exists yet for ${name}.`)
     }
@@ -175,7 +175,7 @@ export class HostActionService {
   runnerLogs(tail?: number): ClaraRunnerLogsResponse {
     const lines = normalizeTail(tail)
     const path = join(this.options.dataDir, 'runner-managed', 'runner.log')
-    const read = readTail(path, lines)
+    const read = readLogTail(path, lines)
     if (!read.exists) {
       throw new HostActionFailure(404, 'runner_log_not_found', 'No runner log exists yet.')
     }
@@ -335,39 +335,6 @@ function normalizeTail(value: number | undefined): number {
     )
   }
   return value
-}
-
-function readTail(
-  path: string,
-  lines: number
-): { exists: boolean; lines: string[]; truncated: boolean } {
-  if (!existsSync(path)) return { exists: false, lines: [], truncated: false }
-  let size: number
-  try {
-    size = statSync(path).size
-  } catch {
-    return { exists: false, lines: [], truncated: false }
-  }
-  const start = Math.max(0, size - MAX_LOG_BYTES)
-  const length = size - start
-  const buffer = Buffer.alloc(length)
-  if (length > 0) {
-    const fd = openSync(path, 'r')
-    try {
-      readSync(fd, buffer, 0, length, start)
-    } finally {
-      closeSync(fd)
-    }
-  }
-  const parts = buffer.toString('utf8').split(/\r?\n/)
-  if (parts.at(-1) === '') parts.pop()
-  if (start > 0) parts.shift()
-  const result = parts.slice(-lines)
-  return {
-    exists: true,
-    lines: result,
-    truncated: start > 0 || parts.length > lines,
-  }
 }
 
 function interfaceArgs(

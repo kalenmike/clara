@@ -149,6 +149,16 @@ errors the caller's stream when an adapter disconnects.
   workspaces), releases its consumer, and stops the child only when no other
   consumer on the machine still wants it. An adapter without the route answers
   `404`, which the hub reports as `unsupported`.
+- `/runner/details` is the full device report, read on demand: `{ machine, engine,
+device, runners }`, where `engine` is `{ url, reachable, error, route? }` and
+  `runners` holds only this machine's registrations. It is built from local files
+  and the adapter's last 10-second engine probe, so a read adds no engine traffic,
+  and it never carries the engine token. `/runner/logs?tail=` returns
+  `{ path, lines, truncated }` (1–500 lines, default 200, 256 KB window).
+  `POST /runner/workspaces/stop` with `{ workspace }` (an absolute path) keeps that
+  path stopped for every consumer on the device and returns fresh details. It has
+  its own path because an older adapter would ignore a body on `/runner/stop` and
+  stop everything; there it answers `404` instead.
 - `/projects` is the harness project list and update; `POST /projects/:id/archive`,
   `.../unarchive`, and `DELETE /projects/:id` are capability-gated. These are
   harness project records, identified by `harnessProjectID`, not Clara Projects.

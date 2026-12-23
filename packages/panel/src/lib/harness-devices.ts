@@ -24,6 +24,15 @@ export type HarnessDevice = {
   /** `sampledAt` of the newest sample, kept beside `resources` for display. */
   sampledAt?: string
   status: HarnessDeviceStatus
+  /** Set on the machine that runs the hub, whose runner the hub answers for. */
+  hub?: HubHost
+}
+
+/** Where the hub service runs, as its status snapshot reports it. */
+export type HubHost = {
+  /** Absent when an older hub does not report it. */
+  hostname?: string
+  container?: boolean
 }
 
 /**
@@ -33,10 +42,15 @@ export type HarnessDevice = {
  * An adapter with no usable host identity gets a card of its own, named after
  * its label, because there is nothing safe to merge it with. Forgotten
  * connections are left out entirely.
+ *
+ * The hub joins the local device with its hostname, or gets a device of its own
+ * when it runs alone. An SSH or Docker device never matches: it is a different
+ * machine even when the hostname is the same.
  */
 export function groupHarnessDevices(
   harnesses: readonly PanelHarness[],
-  links: readonly PanelSshLink[] = []
+  links: readonly PanelSshLink[] = [],
+  hub?: HubHost
 ): HarnessDevice[] {
   const devices = new Map<string, HarnessDevice>()
   const deviceByHarnessId = new Map<string, string>()
@@ -83,6 +97,8 @@ export function groupHarnessDevices(
     }
   }
 
+  if (hub) placeHub(devices, hub)
+
   for (const device of devices.values()) {
     device.status = deviceStatus(device)
   }
@@ -91,6 +107,27 @@ export function groupHarnessDevices(
   return [...devices.values()].sort(
     (left, right) => DEVICE_STATUS_ORDER[left.status] - DEVICE_STATUS_ORDER[right.status]
   )
+}
+
+function placeHub(devices: Map<string, HarnessDevice>, hub: HubHost): void {
+  const hostname = hub.hostname?.trim()
+  const local = `host:${hostname}:local`
+  const connectionType = hub.container && !devices.has(local) ? 'docker' : 'local'
+  const key = hostname ? `host:${hostname}:${connectionType}` : 'hub'
+  const device = devices.get(key)
+  if (device) {
+    device.hub = hub
+    return
+  }
+  devices.set(key, {
+    key,
+    hostname: hostname || 'Hub',
+    connectionType,
+    harnesses: [],
+    forwards: [],
+    status: 'online',
+    hub,
+  })
 }
 
 const DEVICE_STATUS_ORDER: Record<HarnessDeviceStatus, number> = {
@@ -120,7 +157,10 @@ function isNewerSample(next: HostResourceMetrics, current: HostResourceMetrics):
 }
 
 function deviceStatus(device: HarnessDevice): HarnessDeviceStatus {
-  if (!device.harnesses.some((harness) => harness.online)) return 'offline'
+  if (!device.harnesses.some((harness) => harness.online)) {
+    // The hub answered this panel, so its machine is up without any adapter.
+    return device.hub ? 'online' : 'offline'
+  }
   return device.resources ? 'online' : 'error'
 }
 

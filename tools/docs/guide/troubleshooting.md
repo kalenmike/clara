@@ -295,7 +295,7 @@ are started and stopped where they were installed.
 
 ## The panel cannot run a host action
 
-If **Network → Services**, **Devices → Hub runner**, or **Interfaces** reports
+If **Network → Services**, a runner's details on the hub machine, or **Interfaces** reports
 that the `clara` command is unavailable, the hub host has no `clara` executable
 the hub can call. Run the matching `clara services`, `clara interfaces`, or
 `clara runners` command on the hub host, or install the packaged command there.

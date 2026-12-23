@@ -88,6 +88,8 @@ export const claraHubAgentInfoSchema = z
     stopped: z.boolean(),
     /** True when this hub service runs in a container. */
     container: z.boolean(),
+    /** The hub machine's OS hostname; absent on an older hub. */
+    hostname: z.string().optional(),
   })
   .meta({ id: 'ClaraHubAgentInfo' })
 

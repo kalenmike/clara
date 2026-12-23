@@ -130,7 +130,9 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
   `apply-update --plan <path>` supervisor performs the switch. The panel
   **Devices** runner card drives `/harness/v1/runner` and `/runner/start|stop`
   through the hub; those match `runner status`, `runner start`, and `runner
-stop` without a workspace.
+stop` without a workspace. Its details modal reads `/runner/details` and
+  `/runner/logs` on demand and stops one workspace through
+  `/runner/workspaces/stop`, which matches `runner stop --workspace`.
 - Registry: a source base (`…/v1`) resolves `provider/section/product`; adapters
   publish `providers/clara/adapters/<kind>/<version>/install.sh`. `clara registry`
   and **Store** manage `~/.config/clara/config.json`; see [registry](../architecture/registry.md).
