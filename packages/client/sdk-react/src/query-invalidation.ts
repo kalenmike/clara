@@ -151,6 +151,8 @@ export function invalidateForEvent(
     case 'thread.tool.failed':
     case 'thread.shell.started':
     case 'thread.shell.ended':
+    case 'thread.background.started':
+    case 'thread.background.ended':
       invalidateSoon('running-tools', queryKeys.runningToolsRoot)
       return
 
