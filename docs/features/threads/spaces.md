@@ -25,8 +25,8 @@ the rules.
 1. The Spaces picker in the **Spaces** header opens a searchable multi-select
    capped at five. The header always renders and collapses; with no kept Space it
    shows **No spaces selected** and keeps the picker reachable. The list uses
-   saved order, marking the open Space and the others' attention or running
-   state. Choosing one opens its start view. The current Space cannot be removed;
+   saved order, marking the open Space and giving the others one thread status
+   mark. Choosing one opens its start view. The current Space cannot be removed;
    at five other rows disable. Drag the icon or press `Alt+ArrowUp`/`Alt+ArrowDown`
    to reorder without switching. `Alt+1` through `Alt+5` open a saved-order slot.
    **New space** sits in the selector.
