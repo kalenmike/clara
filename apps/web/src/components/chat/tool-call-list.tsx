@@ -1,0 +1,108 @@
+import { useEffect, useMemo, useRef } from 'react'
+
+import type { ClaraThreadMessage } from '@clara/api-contract'
+import { buildToolCalls, type ToolCall, type ToolCallTarget } from '@/features/chat/tool-calls'
+import { formatDuration } from '@/lib/format'
+import { cn } from '@clara/ui/lib/utils'
+
+/** Distance from the end that still counts as reading the newest call. */
+const FOLLOW_THRESHOLD = 24
+
+/** The thread's commands and tool calls. Selecting one opens it in the transcript. */
+export function ToolCallList({
+  threadID,
+  messages,
+  onSelect,
+}: {
+  threadID: string
+  messages: ClaraThreadMessage[]
+  onSelect: (target: ToolCallTarget) => void
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const follow = useRef(true)
+  const { calls, truncated } = useMemo(() => buildToolCalls(messages), [messages])
+
+  useEffect(() => {
+    follow.current = true
+  }, [threadID])
+
+  // Keep the newest call in view until the reader scrolls up.
+  useEffect(() => {
+    const element = scrollRef.current
+    if (element && follow.current) element.scrollTop = element.scrollHeight
+  }, [calls, threadID])
+
+  const onScroll = () => {
+    const element = scrollRef.current
+    if (!element) return
+    follow.current =
+      element.scrollHeight - element.scrollTop - element.clientHeight < FOLLOW_THRESHOLD
+  }
+
+  return (
+    <div
+      ref={scrollRef}
+      onScroll={onScroll}
+      className="max-h-64 overflow-y-auto px-2 pb-2 [scrollbar-gutter:stable] [scrollbar-width:thin]"
+    >
+      {truncated && (
+        <div className="px-2 py-1 text-[10px] text-muted-foreground">
+          Earlier tool calls are not shown.
+        </div>
+      )}
+      {calls.length === 0 ? (
+        <div className="px-2 py-2 text-[11px] text-muted-foreground">No tool calls yet.</div>
+      ) : (
+        calls.map((call) => (
+          <ToolCallRow
+            key={call.id}
+            call={call}
+            onSelect={() => onSelect({ messageID: call.messageID, toolID: call.toolID })}
+          />
+        ))
+      )}
+    </div>
+  )
+}
+
+export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      title={call.label}
+      className="block w-full rounded-md px-2 py-1.5 text-left outline-none transition-colors hover:bg-sidebar-accent/60 focus-visible:ring-1 focus-visible:ring-ring"
+    >
+      <span className="block truncate font-mono text-[11px]">
+        <span className="text-muted-foreground select-none">$ </span>
+        {call.label}
+      </span>
+      {call.description && (
+        <span className="block truncate text-[10px] text-muted-foreground">{call.description}</span>
+      )}
+      <span className={cn('block text-[10px]', statusTone(call.status))}>{statusLine(call)}</span>
+    </button>
+  )
+}
+
+function statusLine(call: ToolCall): string {
+  const parts = [STATUS_LABELS[call.status]]
+  if (call.exit) parts.push(`exit ${call.exit}`)
+  if (call.completed) parts.push(formatDuration(call.started, call.completed))
+  return parts.join(' · ')
+}
+
+const STATUS_LABELS: Record<ToolCall['status'], string> = {
+  preparing: 'preparing',
+  running: 'running',
+  completed: 'done',
+  error: 'failed',
+  timeout: 'timed out',
+  killed: 'killed',
+}
+
+function statusTone(status: ToolCall['status']): string {
+  if (status === 'error' || status === 'timeout' || status === 'killed') return 'text-destructive'
+  if (status === 'running' || status === 'preparing') return 'text-emerald-500'
+  return 'text-muted-foreground'
+}

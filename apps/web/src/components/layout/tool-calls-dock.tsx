@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { ClaraThreadMessage } from '@clara/api-contract'
-import { PairTerminal } from '@/components/chat/pair-terminal'
+import { ToolCallList } from '@/components/chat/tool-call-list'
+import type { ToolCallTarget } from '@/features/chat/tool-calls'
 import {
   Collapsible,
   CollapsibleContent,
@@ -9,6 +10,7 @@ import {
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { cn } from '@clara/ui/lib/utils'
 import type { ChatSnapshot } from '@clara/sdk'
+import { useClaraEvents } from '@clara/sdk-react'
 import { CaretRightIcon, TerminalWindowIcon } from '@phosphor-icons/react'
 
 /**
@@ -17,18 +19,16 @@ import { CaretRightIcon, TerminalWindowIcon } from '@phosphor-icons/react'
  */
 export function ToolCallsDock({
   threadID,
-  title,
-  directory,
   messages,
   status,
   openRequest,
+  onSelectCall,
 }: {
   threadID: string
-  title?: string
-  directory?: string
   messages: ClaraThreadMessage[]
   status: ChatSnapshot['status']
   openRequest?: number
+  onSelectCall: (target: ToolCallTarget) => void
 }) {
   const [open, setOpen] = usePersistentAccordion('toolCalls')
   const sectionRef = useRef<HTMLElement>(null)
@@ -51,21 +51,45 @@ export function ToolCallsDock({
           />
           <TerminalWindowIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <span>Tool Calls</span>
+          <RunState status={status} />
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="px-3 pt-1 pb-3">
-            <div className="h-64 overflow-hidden rounded-md border">
-              <PairTerminal
-                threadID={threadID}
-                title={title}
-                directory={directory}
-                messages={messages}
-                status={status}
-              />
-            </div>
-          </div>
+          <ToolCallList threadID={threadID} messages={messages} onSelect={onSelectCall} />
         </CollapsibleContent>
       </Collapsible>
     </section>
+  )
+}
+
+/** Whether the thread is working, shown at the right edge of the header. */
+function RunState({ status }: { status: ChatSnapshot['status'] }) {
+  const { live } = useClaraEvents()
+  const running = status.type !== 'idle' && status.type !== 'retry' && live
+  const label =
+    status.type === 'idle'
+      ? 'idle'
+      : status.type === 'retry'
+        ? `retrying ${status.attempt}`
+        : live
+          ? 'running'
+          : 'reconnecting'
+
+  return (
+    <span
+      className="ml-auto flex shrink-0 items-center gap-1.5 text-[10px] font-normal text-muted-foreground"
+      title={live ? 'Live event stream connected' : 'Live event stream disconnected'}
+    >
+      <span
+        className={cn(
+          'size-1.5 rounded-full',
+          status.type === 'idle'
+            ? 'bg-muted-foreground/40'
+            : running
+              ? 'animate-pulse bg-emerald-500 motion-reduce:animate-none'
+              : 'bg-amber-500'
+        )}
+      />
+      {label}
+    </span>
   )
 }

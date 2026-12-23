@@ -6,6 +6,7 @@ import { ThreadGitSection } from '@/components/layout/thread-git-section'
 import { ThreadPlanDock } from '@/components/layout/thread-plan-dock'
 import { SubagentDock } from '@/components/layout/subagent-dock'
 import { ToolCallsDock } from '@/components/layout/tool-calls-dock'
+import type { ToolCallTarget } from '@/features/chat/tool-calls'
 import { Button } from '@clara/ui/components/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import type { ChatSnapshot } from '@clara/sdk'
@@ -27,6 +28,7 @@ export function SidePanel({
   infoOpenRequest,
   gitOpenRequest,
   toolCallsOpenRequest,
+  onSelectToolCall,
   selectedFile,
   onOpenFile,
   onClose,
@@ -45,6 +47,7 @@ export function SidePanel({
   infoOpenRequest?: number
   gitOpenRequest?: number
   toolCallsOpenRequest?: number
+  onSelectToolCall: (target: ToolCallTarget) => void
   selectedFile?: string
   onOpenFile: (path: string) => void
   /** Shown as an in-panel close control when the panel is a sheet. */
@@ -133,11 +136,10 @@ export function SidePanel({
             />
             <ToolCallsDock
               threadID={thread?.id ?? ''}
-              title={thread?.title}
-              directory={directory}
               messages={messages}
               status={snapshot.status}
               openRequest={toolCallsOpenRequest}
+              onSelectCall={onSelectToolCall}
             />
           </div>
         </TabsContent>

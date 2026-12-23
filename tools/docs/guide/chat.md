@@ -258,9 +258,10 @@ since the base branch. Files are read-only: Clara opens text files up to a size
 limit, shows a note when a file is truncated, and refuses binary files. Nothing
 is saved from the browser.
 
-**Tool Calls** is the collapsible accordion below Git on Info. It shows the
-read-only pair terminal log with folded command output and **Jump to live** to
-resume following after scrolling up.
+**Tool Calls** is the collapsible accordion below Git on Info. It lists the
+thread's commands and tool calls, each with its description, status, and
+duration, and shows whether the thread is running in its header. Select a call
+to open it in the conversation. Clara turns on **Activity** if it is off.
 
 ## Sub-agents
 
