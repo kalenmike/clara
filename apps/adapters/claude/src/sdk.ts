@@ -179,6 +179,12 @@ export type ClaudeTurnEvent =
       userMessageID?: string
     }
   | {
+      /** Usage reported so far for one model response (one API call). */
+      type: 'usage'
+      assistantMessageID: string
+      usage: ClaudeUsage
+    }
+  | {
       type: 'tool-result'
       toolID: string
       content: string

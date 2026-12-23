@@ -100,6 +100,8 @@ type ActiveTurn = {
   toolOwners: Map<string, ToolOwner>
   deniedTools: Set<string>
   endedSteps: Set<string>
+  /** Usage of each model response, keyed by assistant message ID. */
+  stepTokens: Map<string, ClaraTokenUsage>
   queue: Queued[]
   interrupted: boolean
   finished: boolean
@@ -789,6 +791,7 @@ export class ClaudeRuntime {
       toolOwners: new Map(),
       deniedTools: new Set(),
       endedSteps: new Set(),
+      stepTokens: new Map(),
       queue: [],
       interrupted: false,
       finished: false,
@@ -1001,6 +1004,9 @@ export class ClaudeRuntime {
             : {}),
         })
         return
+      case 'usage':
+        this.recordStepTokens(active, event.assistantMessageID, event.usage)
+        return
       case 'assistant':
         this.assistant(active, event)
         return
@@ -1022,6 +1028,33 @@ export class ClaudeRuntime {
     }
   }
 
+  /**
+   * Merge usage for one response. Stream frames and the per-block assistant
+   * messages report the same response at different points, and partial
+   * messages can carry a stale output count, so keep the largest value seen.
+   */
+  private recordStepTokens(
+    active: ActiveTurn,
+    assistantMessageID: string,
+    usage: ClaudeUsage
+  ): void {
+    const next = claraTokens(usage)
+    const current = active.stepTokens.get(assistantMessageID)
+    if (!current) {
+      if (hasTokens(next)) active.stepTokens.set(assistantMessageID, next)
+      return
+    }
+    active.stepTokens.set(assistantMessageID, {
+      input: Math.max(current.input, next.input),
+      output: Math.max(current.output, next.output),
+      reasoning: Math.max(current.reasoning, next.reasoning),
+      cache: {
+        read: Math.max(current.cache.read, next.cache.read),
+        write: Math.max(current.cache.write, next.cache.write),
+      },
+    })
+  }
+
   private startStep(active: ActiveTurn, assistantMessageID: string, model: string): void {
     if (active.assistantMessageID === assistantMessageID) return
     if (active.assistantMessageID && !active.endedSteps.has(active.assistantMessageID)) {
@@ -1030,7 +1063,7 @@ export class ClaudeRuntime {
         assistantMessageID: active.assistantMessageID,
         finish: 'tool-calls',
         cost: 0,
-        tokens: emptyTokens(),
+        tokens: active.stepTokens.get(active.assistantMessageID) ?? emptyTokens(),
       })
       active.endedSteps.add(active.assistantMessageID)
     }
@@ -1050,6 +1083,7 @@ export class ClaudeRuntime {
   ): void {
     this.startStep(active, event.assistantMessageID, event.model)
     this.lastFinish.set(active.threadId, finishOf(event.stopReason))
+    if (event.usage) this.recordStepTokens(active, event.assistantMessageID, event.usage)
     if (active.streamed.has(event.assistantMessageID)) return
 
     event.content.forEach((block, index) => {
@@ -1179,7 +1213,9 @@ export class ClaudeRuntime {
         finish:
           result.errors.length > 0 ? 'error' : (this.lastFinish.get(active.threadId) ?? 'stop'),
         cost: result.costUsd,
-        tokens: claraTokens(result.usage),
+        // result.usage sums every API call in the turn; the step carries only
+        // its own response so the context meter reflects the real window.
+        tokens: active.stepTokens.get(active.assistantMessageID) ?? emptyTokens(),
       })
       active.endedSteps.add(active.assistantMessageID)
     }
@@ -1235,6 +1271,9 @@ export class ClaudeRuntime {
         threadID: active.threadId,
         assistantMessageID: active.assistantMessageID,
         error: { type: 'claude_error', message },
+        ...(active.stepTokens.has(active.assistantMessageID)
+          ? { tokens: active.stepTokens.get(active.assistantMessageID) }
+          : {}),
       })
     }
     this.threads.recordTurn(active.threadId, {
@@ -1439,6 +1478,12 @@ function tokensFromResult(result: Extract<ClaudeTurnEvent, { type: 'result' }>):
       },
     }),
     emptyTokens()
+  )
+}
+
+function hasTokens(tokens: ClaraTokenUsage): boolean {
+  return (
+    tokens.input + tokens.output + tokens.reasoning + tokens.cache.read + tokens.cache.write > 0
   )
 }
 
