@@ -139,8 +139,9 @@ theme instead, hides the panel's own switch, and lets the app header replace the
 panel title bar.
 
 Sensitive values such as device IDs, paths, endpoints, relay rooms, and thread
-IDs start masked. Open **Settings → Sensitive data** and turn on **Reveal
-sensitive data** to show them for the current tab. **Refresh** is the first item
+IDs are shown by default. Open **Settings → Sensitive data** and turn off
+**Reveal sensitive data** to mask them, for example before a screen share. The
+browser remembers the choice. **Refresh** is the first item
 on the left of the status bar.
 
 ## Ports
