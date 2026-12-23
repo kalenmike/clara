@@ -47,6 +47,11 @@ describe('MessageRow rail', () => {
     expect(order).toEqual([...order].sort((a, b) => a - b))
   })
 
+  it('points the fold caret up while expanded', () => {
+    expect(renderRow({ collapsed: false, onToggle: () => {} })).toContain('-rotate-90')
+    expect(renderRow({ collapsed: true, onToggle: () => {} })).not.toContain('rotate-90')
+  })
+
   it('shows the fold control alone on a row without actions', () => {
     const html = renderRow({ collapsed: false, onToggle: () => {} })
 

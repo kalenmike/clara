@@ -75,7 +75,7 @@ export function MessageRail({
             className="size-8"
           >
             <CaretRightIcon
-              className={cn('size-3.5 transition-transform', !collapsed && 'rotate-90')}
+              className={cn('size-3.5 transition-transform', !collapsed && '-rotate-90')}
             />
           </Button>
         ) : null}
