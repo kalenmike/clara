@@ -101,7 +101,11 @@ export function AppHeader({
         </div>
 
         <div
-          className={cn('flex min-w-0 flex-1 items-center gap-2', hasSidebar && 'md:pl-3 md:pr-4')}
+          className={cn(
+            'flex min-w-0 flex-1 items-center gap-2',
+            // A thread pads its own column so the title centers over the transcript.
+            hasSidebar && !isThreadPath(pathname) && 'md:pl-3 md:pr-4'
+          )}
         >
           <AppHeaderSlot />
           <AppHeaderActionsSlot className="shrink-0 md:hidden" />

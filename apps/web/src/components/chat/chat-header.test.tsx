@@ -171,6 +171,21 @@ describe('ChatHeader', () => {
     expect(portal(html, 'panel')).toBe('')
   })
 
+  it('holds the title and ellipsis in the transcript column, with the panel toggle outside', () => {
+    state.desktop = true
+    state.docked = false
+    state.panelActionsNode = 'panel'
+    const header = portal(render(thread), 'header')
+    const [column = '', gutter = ''] = header
+      .slice(header.indexOf('max-w-3xl'))
+      .split('justify-end')
+
+    expect(column).toContain('Fix the build')
+    expect(column).toContain('More actions')
+    expect(column).not.toContain('Toggle side panel')
+    expect(gutter).toContain('Toggle side panel')
+  })
+
   it('keeps the mobile header actions together', () => {
     state.desktop = false
     state.docked = true

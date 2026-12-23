@@ -21,7 +21,8 @@ row sits in a centered, width-limited column above a muted sender and time line.
 ## User flow
 
 1. Open a thread from the sidebar or Settings → Spaces. The app header hosts
-   the title, menus, and side-panel toggle; a docked right panel continues its
+   the title, menus, and side-panel toggle. The title, more menu, and status bar
+   share the transcript's centered column; a docked right panel continues its
    left border through the header so the more menu stays in its column while the
    panel toggle stays at the header's right edge. A subthread adds a parent link
    and a linked thread adds a Case icon while Cases are on. The status bar names the Plan/Act mode, muting read-only Plan and tinting Act and custom modes, and shows the thread's state: thinking, idle, waiting on you, or waiting on sub-agents. Its mode control switches immediately; composer choices apply on send.
