@@ -127,7 +127,7 @@ The settings gear always stays visible. While a harness loads its choices the
 menu shows a loading state; if the catalog cannot load or comes back empty, the
 menu offers a retry. OpenCode lists its primary agents as modes, with **Build
 (Act)** marking its normal write agent. Claude Code lists its permission modes,
-including Plan, Act, Auto, and Accept Edits. Model-invoked subagents stay
+including Plan, Act (Claude's Auto mode by default), Default, and Accept Edits. Model-invoked subagents stay
 read-only under **Subagents**. Pi has no Plan mode or selectable agent, so it
 always runs Act.
 

@@ -332,8 +332,11 @@ adapter and its user service; it does not install the Clara orchestration
 binding. Use `--claude-path` to target a specific Claude Code binary, `--model`
 to choose a default model, and `--permission-mode` to set the initial permission
 mode. Clara maps Plan to Claude's native plan mode and Act to the configured write
-baseline; the thread settings list also offers Auto, Accept Edits, Don't Ask, and
-Bypass Permissions when the install allows it. Approvals and clarifying questions
+baseline, which is Claude's Auto mode unless `--permission-mode` names another
+write mode; the thread settings list also offers Default, Accept Edits, Don't
+Ask, and Bypass Permissions when the install allows it. Answering an approval
+with **Always** applies Claude Code's own "don't ask again" rules, so the same
+kind of call does not ask again. Approvals and clarifying questions
 appear in Clara while a thread is open. A thread keeps one live Claude Code
 process between prompts, and the adapter releases an idle process after 15
 minutes by default (`--idle-timeout <minutes>` adjusts it).
