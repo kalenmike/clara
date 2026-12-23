@@ -59,7 +59,7 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    moves the view; the down arrow lights when output lands below the fold, and
    sending a prompt scrolls to the newest output. The arrows step by message and
    skip system rows, first revealing a header scrolled off the top edge.
-3. Each message renders as one row with an avatar, sender name, timestamp, and fold control.
+3. Each message row has an avatar, sender, relative timestamp (full date on hover), and fold control.
    A user message with `metadata.synthetic === true` uses a Zap avatar and **Automation**
    instead of your chosen profile avatar and **You**; this attribution is not gated by orchestration.
    Assistant headers show the model name, an agent chip, and the owning harness's mark.

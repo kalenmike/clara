@@ -5,12 +5,13 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { MessageActions } from '@/components/chat/message-actions'
 import { UserAvatar } from '@/components/profile/user-avatar'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import { useHarnessKind } from '@/features/harness/harness-scope'
 import { useUserProfile } from '@/features/profile/use-user-profile'
-import { formatDateTime, formatRelativeTime } from '@/lib/format'
+import { formatFullDateTime, formatRelativeTime } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import { RobotIcon, CaretRightIcon, InfoIcon, LightningIcon } from '@phosphor-icons/react'
 
@@ -71,10 +72,20 @@ export function MessageRow({
   const compact = collapsed
 
   const time = (
-    <time className="text-xs text-muted-foreground" dateTime={new Date(timestamp).toISOString()}>
-      {formatDateTime(timestamp)} ·{' '}
-      <span className="text-foreground/80">{formatRelativeTime(timestamp)}</span>
-    </time>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {/* The header ignores the pointer so clicks reach the fold trigger behind
+            it. The time opts back in for hover, so it folds the row itself. */}
+        <time
+          className="pointer-events-auto w-fit text-xs text-foreground/80"
+          dateTime={new Date(timestamp).toISOString()}
+          onClick={collapsible ? onToggle : undefined}
+        >
+          {formatRelativeTime(timestamp)}
+        </time>
+      </TooltipTrigger>
+      <TooltipContent>{formatFullDateTime(timestamp)}</TooltipContent>
+    </Tooltip>
   )
 
   const caret = collapsible ? (

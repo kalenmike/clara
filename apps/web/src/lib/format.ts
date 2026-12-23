@@ -46,6 +46,11 @@ export function formatDateTime(timestamp: number | undefined): string {
   })
 }
 
+/** The complete local date and time, for tooltips behind a relative time. */
+export function formatFullDateTime(timestamp: number): string {
+  return new Date(timestamp).toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' })
+}
+
 /** Commit dates can be older than a year, so keep the year in view. */
 export function formatCommitDate(value: string | undefined): string {
   if (!value) return 'unknown'

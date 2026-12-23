@@ -1,7 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { TooltipProvider } from '@clara/ui/components/tooltip'
 import { SystemEventRow } from '@/components/chat/system-event-row'
 import type { SystemEvent } from '@/features/chat/system-events'
+
+function renderMarkup(node: React.ReactNode) {
+  return renderToStaticMarkup(<TooltipProvider>{node}</TooltipProvider>)
+}
 
 function event(overrides: Partial<SystemEvent> = {}): SystemEvent {
   return {
@@ -16,7 +21,7 @@ function event(overrides: Partial<SystemEvent> = {}): SystemEvent {
 
 describe('SystemEventRow', () => {
   it('prefixes the summary with the category and message', () => {
-    const html = renderToStaticMarkup(<SystemEventRow event={event()} />)
+    const html = renderMarkup(<SystemEventRow event={event()} />)
 
     expect(html).toContain('Navigation')
     expect(html).toContain('Location changed to /workspace/clara')
@@ -26,14 +31,14 @@ describe('SystemEventRow', () => {
   })
 
   it('uses the message row chrome instead of dividers', () => {
-    const html = renderToStaticMarkup(<SystemEventRow event={event()} />)
+    const html = renderMarkup(<SystemEventRow event={event()} />)
 
     expect(html).not.toContain('h-px')
     expect(html).not.toContain('max-w-[min(34rem,80%)]')
   })
 
   it('folds a multi-line reminder behind its first-line preview', () => {
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <SystemEventRow
         event={event({
           id: 'reminder-1',
@@ -50,7 +55,7 @@ describe('SystemEventRow', () => {
   })
 
   it('prefixes a confirmation summary with its category chip instead of You', () => {
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <SystemEventRow
         event={event({
           id: 'confirmation-1',
@@ -73,7 +78,7 @@ describe('SystemEventRow', () => {
   })
 
   it('renders a collapsed question answer with its chip prefix and folds its detail', () => {
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <SystemEventRow
         event={event({
           id: 'question-1',

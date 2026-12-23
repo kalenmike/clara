@@ -18,6 +18,8 @@ with their category chip, automation prompts with **Automation**, and a reply
 that used tools lists each call with its path or command—paths trimmed from the
 start when long, commands from the end. Prompts
 and replies render as Markdown, and single line breaks in prompts are preserved.
+Times are relative, such as **5 minutes ago**; hover one to see the full date and
+time.
 Wide tables scroll horizontally inside the message instead of squeezing their
 columns.
 Older messages start collapsed so the newest reply is visible. A chat opens at

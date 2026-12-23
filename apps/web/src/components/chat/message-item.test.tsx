@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { TooltipProvider } from '@clara/ui/components/tooltip'
 import type {
   ClaraThreadMessage,
   ClaraThreadMessageAssistant,
@@ -12,6 +13,10 @@ import { FindHighlightProvider } from '@/components/chat/find-highlight'
 import { MessageItem } from '@/components/chat/message-item'
 import type { FindHighlightRange } from '@/features/chat/markdown-find'
 import type { Verbosity } from '@/features/chat/verbosity'
+
+function renderMarkup(node: React.ReactNode) {
+  return renderToStaticMarkup(<TooltipProvider>{node}</TooltipProvider>)
+}
 
 const BASE = { activity: false, debug: false }
 const ACTIVITY_ON = { activity: true, debug: false }
@@ -56,13 +61,13 @@ function userMessageWithFile(name: string): ClaraThreadMessageUser {
 }
 
 function renderUser(text: string, pending = false) {
-  return renderToStaticMarkup(
+  return renderMarkup(
     <MessageItem message={userMessage(text)} streaming={false} verbosity={BASE} pending={pending} />
   )
 }
 
 function renderUserUndo(created: number, metadata?: ClaraThreadMessageUser['metadata']) {
-  return renderToStaticMarkup(
+  return renderMarkup(
     <MessageItem
       message={{ ...userMessage('take me back'), time: { created }, metadata }}
       streaming={false}
@@ -131,7 +136,7 @@ describe('message row layout', () => {
   })
 
   it('spans the row with its collapse trigger, not the message text', () => {
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem
         message={userMessage('short')}
         streaming={false}
@@ -145,7 +150,7 @@ describe('message row layout', () => {
   })
 
   it('shows only the icon, timestamp, and summary in a collapsed user row', () => {
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem
         message={userMessage('first line\nsecond line')}
         streaming={false}
@@ -157,13 +162,13 @@ describe('message row layout', () => {
 
     expect(html).not.toContain('>You<')
     expect(html).toContain('1970-01-01T00:00:00.001Z')
-    expect(html).toContain(' · ')
+    expect(html).not.toContain(' · ')
     expect(html).not.toContain(') (')
     expect(html).toContain('first line')
   })
 
   it('hides the model and agent in a collapsed assistant row', () => {
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem
         message={assistantMessage()}
         streaming={false}
@@ -183,7 +188,7 @@ describe('message row layout', () => {
   })
 
   it('keeps the model and agent in an expanded assistant row', () => {
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem
         message={assistantMessage()}
         streaming={false}
@@ -199,7 +204,7 @@ describe('message row layout', () => {
   })
 
   it('prefixes a collapsed automation summary with its chip instead of You', () => {
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem
         message={{
           ...userMessage('Automated check'),
@@ -249,7 +254,7 @@ describe('message row layout', () => {
         },
       ],
     }
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem
         message={message}
         streaming={false}
@@ -277,7 +282,7 @@ describe('system notices', () => {
       name: 'review',
       text: '',
     }
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem message={message} streaming={false} verbosity={ACTIVITY_ON} />
     )
 
@@ -289,7 +294,7 @@ describe('system notices', () => {
 
 describe('model names', () => {
   it('shows the catalog model name in the assistant header', () => {
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem
         message={assistantMessage()}
         streaming={false}
@@ -303,7 +308,7 @@ describe('model names', () => {
   })
 
   it('keeps the model id in the assistant header when no catalog name is available', () => {
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem message={assistantMessage()} streaming={false} verbosity={BASE} />
     )
 
@@ -317,7 +322,7 @@ describe('model names', () => {
       time: { created: 1 },
       model: { id: 'gpt-5', providerID: 'openai' },
     }
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem
         message={message}
         streaming={false}
@@ -332,7 +337,7 @@ describe('model names', () => {
 
 describe('assistant verbosity', () => {
   it('always shows text with Activity off', () => {
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem message={assistantMessage()} streaming={false} verbosity={BASE} />
     )
 
@@ -342,7 +347,7 @@ describe('assistant verbosity', () => {
   })
 
   it('adds reasoning and tool cards at Activity', () => {
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem message={assistantMessage()} streaming={false} verbosity={ACTIVITY_ON} />
     )
 
@@ -355,7 +360,7 @@ describe('assistant verbosity', () => {
 describe('user message attachments', () => {
   it('caps a long attachment name instead of widening the transcript', () => {
     const name = `${'a'.repeat(120)}.png`
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem message={userMessageWithFile(name)} streaming={false} verbosity={BASE} />
     )
 
@@ -376,7 +381,7 @@ function renderWithFind(
   ranges: ReadonlyMap<string, readonly FindHighlightRange[]>,
   options: { verbosity?: Verbosity; currentMatchID?: string | null } = {}
 ) {
-  return renderToStaticMarkup(
+  return renderMarkup(
     <FindHighlightProvider
       ranges={ranges}
       currentMatchID={options.currentMatchID ?? null}

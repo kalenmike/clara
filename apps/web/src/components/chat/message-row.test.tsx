@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { MessageAvatar } from '@/components/chat/message-row'
+import { TooltipProvider } from '@clara/ui/components/tooltip'
+import { MessageAvatar, MessageRow } from '@/components/chat/message-row'
 import { HarnessScopeProvider } from '@/features/harness/harness-scope'
 
 function renderAgent(kind?: string) {
@@ -10,6 +11,28 @@ function renderAgent(kind?: string) {
     </HarnessScopeProvider>
   )
 }
+
+describe('MessageRow', () => {
+  it.each([true, false])('shows only the relative time when collapsed is %s', (collapsed) => {
+    const timestamp = Date.now() - 5 * 60_000
+    const html = renderToStaticMarkup(
+      <TooltipProvider>
+        <MessageRow
+          avatar={null}
+          sender="You"
+          timestamp={timestamp}
+          collapsed={collapsed}
+          preview="hello"
+        >
+          hello
+        </MessageRow>
+      </TooltipProvider>
+    )
+
+    expect(html).toMatch(/<time[^>]*>5 minutes ago<\/time>/)
+    expect(html).toContain(`dateTime="${new Date(timestamp).toISOString()}"`)
+  })
+})
 
 describe('MessageAvatar', () => {
   it('uses the scoped harness mark for the agent', () => {
