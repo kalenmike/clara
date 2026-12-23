@@ -22,7 +22,7 @@ export function PeekCard() {
       <CardBody>
         <p className="text-xs text-muted-foreground">
           Device IDs and fingerprints, config and storage paths, local and relay endpoints, relay
-          rooms, and session IDs stay masked until you reveal them. The choice lasts for this tab,
+          rooms, and session IDs are shown unless you hide them. This browser remembers the choice,
           and the hub snapshot itself is never changed.
         </p>
       </CardBody>

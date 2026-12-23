@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { HostResourceMetrics, PanelHarness, PanelSshLink } from '@clara/shared-types'
 import { HostResourceDevice } from '@clara/ui/patterns/host-resources'
 import { PEEK_MASK } from '../lib/peek.ts'
@@ -105,7 +105,19 @@ function sshLink(overrides: Partial<PanelSshLink> = {}): PanelSshLink {
 }
 
 describe('HarnessDevicesCard', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   it('renders host identity, resource bars, adapter cards, and masked disk paths', () => {
+    const stored = new Map([['clara.panel.peek', 'masked']])
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (key: string) => stored.get(key) ?? null,
+        setItem: (key: string, value: string) => void stored.set(key, value),
+      },
+    })
+
     const html = renderCard([
       harness({
         harnessId: 'one',

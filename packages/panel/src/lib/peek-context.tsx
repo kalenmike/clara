@@ -28,10 +28,10 @@ export function PeekProvider({
   secrets: readonly string[]
   children: ReactNode
 }) {
-  const [masked, setMasked] = useState(() => readPeekPreference(getSessionStorage()) === 'masked')
+  const [masked, setMasked] = useState(() => readPeekPreference(getLocalStorage()) === 'masked')
 
   useEffect(() => {
-    writePeekPreference(getSessionStorage(), masked ? 'masked' : 'shown')
+    writePeekPreference(getLocalStorage(), masked ? 'masked' : 'shown')
   }, [masked])
 
   const toggle = useCallback(() => setMasked((current) => !current), [])
@@ -52,10 +52,10 @@ export function usePeek(): PeekContextValue {
   return value
 }
 
-/** The browser can refuse storage access; the panel defaults to masked then. */
-function getSessionStorage(): Storage | undefined {
+/** The browser can refuse storage access; the panel defaults to shown then. */
+function getLocalStorage(): Storage | undefined {
   try {
-    return window.sessionStorage
+    return window.localStorage
   } catch {
     return undefined
   }
