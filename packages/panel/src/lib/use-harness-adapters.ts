@@ -32,9 +32,9 @@ export type HarnessAdapterUpdateFailure = {
 const UPDATE_TIMEOUT_MS = 3 * 60_000
 
 /**
- * Owns the registry lookup and the async actions behind the Harness Adapters
- * card: test, remote update, forget, and permanent delete. Keeping it in a hook
- * leaves the table itself about presentation.
+ * Owns the registry lookup and the async actions behind the adapter mini
+ * cards: test, remote update, forget, and permanent delete. Keeping it in a
+ * hook leaves the cards about presentation.
  */
 export function useHarnessAdapters({
   harnesses,
@@ -185,6 +185,8 @@ export function useHarnessAdapters({
     purge,
   }
 }
+
+export type HarnessAdaptersState = ReturnType<typeof useHarnessAdapters>
 
 function errorMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)

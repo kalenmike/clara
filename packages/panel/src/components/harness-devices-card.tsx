@@ -1,50 +1,106 @@
+import { useState, type ReactNode } from 'react'
 import { DevicesIcon } from '@phosphor-icons/react'
-import type { PanelHarness } from '@clara/shared-types'
+import type { PanelClientInfo, PanelHarness, PanelSshLink } from '@clara/shared-types'
 import { HostResourceDevice } from '@clara/ui/patterns/host-resources'
+import { harnessAdapterRows, type HarnessAdapterRow } from '../lib/harness-adapters.ts'
 import { groupHarnessDevices, type HarnessDevice } from '../lib/harness-devices.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
+import { useHarnessAdapters } from '../lib/use-harness-adapters.ts'
 import type { SshLinksState } from '../lib/use-ssh-links.ts'
-import { HarnessLogo } from './harness-logo.tsx'
+import type { AdapterForward } from './adapter-lifecycle-button.tsx'
+import { AdapterMiniCard } from './adapter-mini-card.tsx'
+import { HarnessAdapterDialog } from './harness-adapter-dialog.tsx'
+import { HarnessAdapterConfirms, HarnessAdapterNotices } from './harness-adapter-notices.tsx'
 import { HostForward } from './host-forward.tsx'
 import { Badge, CardBody, PanelCard, EmptyState, Notice } from './primitives.tsx'
 
+/**
+ * Every machine or container running a paired adapter: its resources, any
+ * reverse forward the hub keeps to it, and a mini card for each adapter on it.
+ * Forgotten adapters have no live device, so they collect at the bottom where
+ * they can still be deleted.
+ */
 export function HarnessDevicesCard({
   harnesses,
+  clients,
+  enabled,
   sshLinks,
   now,
-  highlightedHarnessId,
-  onHoverHarness,
+  onChanged,
 }: {
   harnesses: PanelHarness[]
+  clients: PanelClientInfo[]
+  enabled: boolean
   sshLinks: SshLinksState
   now: number
-  highlightedHarnessId?: string
-  onHoverHarness?: (id: string | undefined) => void
+  onChanged: () => void
 }) {
   const { masked, redact } = usePeek()
+  const adapters = useHarnessAdapters({ harnesses, enabled, onChanged })
+  const [dialogId, setDialogId] = useState<string>()
+  const [forgetId, setForgetId] = useState<string>()
+  const [deleteId, setDeleteId] = useState<string>()
+
   const devices = groupHarnessDevices(harnesses, sshLinks.links ?? [])
-  const online = devices.filter((device) => device.status === 'online').length
-  const noun = devices.length === 1 ? 'device' : 'devices'
+  const rows = harnessAdapterRows(harnesses, clients)
+  const rowById = new Map(rows.map((row) => [row.harness.id, row]))
+  const forgotten = rows.filter((row) => row.forgotten)
+  const forwards = forwardsByHarness(sshLinks.links ?? [])
+
+  const devicesOnline = devices.filter((device) => device.status === 'online').length
+  const adaptersOnline = harnesses.filter((item) => item.online && !item.forgottenAt).length
+  const dialogRow = dialogId ? rowById.get(dialogId) : undefined
+  const forgetHarness = harnesses.find((item) => item.id === forgetId)
+  const deleteHarness = harnesses.find((item) => item.id === deleteId)
+
+  const renderCards = (cardRows: HarnessAdapterRow[]) => (
+    <ul className="mt-3 flex flex-wrap gap-2" aria-label="Adapters">
+      {cardRows.map((row) => (
+        <AdapterMiniCard
+          key={row.harness.id}
+          row={row}
+          forward={forwards.get(row.harness.harnessId)}
+          enabled={enabled}
+          installInfo={adapters.installInfo}
+          pending={adapters.pending}
+          forwardPending={sshLinks.pending}
+          updating={adapters.update?.id === row.harness.id}
+          now={now}
+          onSettings={(id) => setDialogId(id)}
+          onTest={(connection) => void adapters.runTest(connection)}
+          onUpdate={(connection, to) => adapters.setUpdateTarget({ connection, to })}
+          onStart={({ link, adapter }) => void sshLinks.startAdapter(link, adapter.harnessId)}
+          onStop={({ link, adapter }) => void sshLinks.stopAdapter(link, adapter.harnessId)}
+        />
+      ))}
+    </ul>
+  )
 
   return (
     <PanelCard
       title="Devices"
-      description="CPU, memory, and disk on the machine or container running each adapter"
+      description="Machines running each adapter, their resources, and the adapters on them"
       icon={<DevicesIcon className="size-4" aria-hidden="true" />}
       action={
-        <Badge tone={online > 0 ? 'info' : 'neutral'}>
-          {devices.length} {noun}
-          {devices.length > 0 ? ` · ${online} online` : ''}
-        </Badge>
+        <span className="inline-flex items-center gap-1">
+          <Badge tone={devicesOnline > 0 ? 'info' : 'neutral'}>
+            {devicesOnline} {devicesOnline === 1 ? 'device' : 'devices'} online
+          </Badge>
+          <Badge tone={adaptersOnline > 0 ? 'info' : 'neutral'}>
+            {adaptersOnline} {adaptersOnline === 1 ? 'adapter' : 'adapters'} online
+          </Badge>
+        </span>
       }
     >
       <CardBody>
         {sshLinks.error ? <Notice tone="danger">{redact(sshLinks.error)}</Notice> : null}
-        {devices.length === 0 ? (
+        <HarnessAdapterNotices adapters={adapters} />
+
+        {devices.length === 0 && forgotten.length === 0 ? (
           <EmptyState>
-            Devices appear once a harness adapter is paired. Each card follows the machine or
-            container the adapter runs on.
+            No harness adapter is paired yet. Use Pair Harness, then install the adapter on the
+            machine that runs it. Each device appears here with its adapters.
           </EmptyState>
         ) : (
           <ul className="divide-y divide-border">
@@ -55,12 +111,41 @@ export function HarnessDevicesCard({
                 sshLinks={sshLinks}
                 masked={masked}
                 now={now}
-                highlightedHarnessId={highlightedHarnessId}
-                onHoverHarness={onHoverHarness}
-              />
+              >
+                {renderCards(
+                  device.harnesses.flatMap((item) => {
+                    const row = rowById.get(item.id)
+                    return row ? [row] : []
+                  })
+                )}
+              </DeviceRow>
             ))}
+            {forgotten.length > 0 ? (
+              <li className="py-3 first:pt-0 last:pb-0">
+                <div className="text-sm font-medium text-muted-foreground">Forgotten</div>
+                {renderCards(forgotten)}
+              </li>
+            ) : null}
           </ul>
         )}
+
+        <HarnessAdapterDialog
+          open={dialogRow != null}
+          row={dialogRow}
+          enabled={enabled}
+          now={now}
+          onClose={() => setDialogId(undefined)}
+          onChanged={onChanged}
+          onForget={(item) => setForgetId(item.id)}
+          onDelete={(item) => setDeleteId(item.id)}
+        />
+        <HarnessAdapterConfirms
+          adapters={adapters}
+          forgetHarness={forgetHarness}
+          deleteHarness={deleteHarness}
+          onForgetDone={() => setForgetId(undefined)}
+          onDeleteDone={() => setDeleteId(undefined)}
+        />
       </CardBody>
     </PanelCard>
   )
@@ -71,15 +156,13 @@ function DeviceRow({
   sshLinks,
   masked,
   now,
-  highlightedHarnessId,
-  onHoverHarness,
+  children,
 }: {
   device: HarnessDevice
   sshLinks: SshLinksState
   masked: boolean
   now: number
-  highlightedHarnessId?: string
-  onHoverHarness?: (id: string | undefined) => void
+  children: ReactNode
 }) {
   return (
     <li className="py-3 first:pt-0 last:pb-0">
@@ -101,47 +184,19 @@ function DeviceRow({
             onClose={() => void sshLinks.close(link)}
             onRefresh={() => void sshLinks.refresh(link)}
             onRemove={() => void sshLinks.remove(link)}
-            onStartAdapter={(harnessId) => void sshLinks.startAdapter(link, harnessId)}
-            onStopAdapter={(harnessId) => void sshLinks.stopAdapter(link, harnessId)}
           />
         ))}
-
-        <HarnessLogos
-          harnesses={device.harnesses}
-          highlightedHarnessId={highlightedHarnessId}
-          onHoverHarness={onHoverHarness}
-        />
+        {children}
       </HostResourceDevice>
     </li>
   )
 }
 
-function HarnessLogos({
-  harnesses,
-  highlightedHarnessId,
-  onHoverHarness,
-}: {
-  harnesses: PanelHarness[]
-  highlightedHarnessId?: string
-  onHoverHarness?: (id: string | undefined) => void
-}) {
-  return (
-    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-      {harnesses.map((harness) => (
-        <span
-          key={harness.harnessId}
-          className={`inline-flex items-center rounded-md border bg-muted/40 p-1 ${
-            highlightedHarnessId === harness.id
-              ? 'border-primary ring-1 ring-primary'
-              : 'border-border'
-          }`}
-          title={`${harness.label} · ${harness.kind}${harness.online ? '' : ' · offline'}`}
-          onMouseEnter={() => onHoverHarness?.(harness.id)}
-          onMouseLeave={() => onHoverHarness?.(undefined)}
-        >
-          <HarnessLogo kind={harness.kind} />
-        </span>
-      ))}
-    </div>
-  )
+/** Index each adapter the hub controls over a reverse forward by harness id. */
+function forwardsByHarness(links: readonly PanelSshLink[]): Map<string, AdapterForward> {
+  const map = new Map<string, AdapterForward>()
+  for (const link of links) {
+    for (const adapter of link.adapters) map.set(adapter.harnessId, { link, adapter })
+  }
+  return map
 }
