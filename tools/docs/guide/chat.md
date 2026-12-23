@@ -67,7 +67,8 @@ again to change the other level:
 
 - **Activity** adds the agent's thinking, tool calls and their results, shell
   commands, and skill notices. Each tool call is a small line like **Thinking**, with
-  its status and time at the right; it expands to show input and output. Name colors hint at what a
+  its status and time at the right; it expands to show input and output (see
+  [Tool call details](#tool-call-details)). Name colors hint at what a
   call can do: warm for commands and edits, cool for reading, searching, the web,
   and thinking.
 - **Debug** adds navigation between folders, model and agent switches, context
@@ -86,6 +87,23 @@ needs you, or **Waiting on subagents** while a delegated child run is still
 active. Pending approvals stay visible at every level; **Agent's thinking**
 follows **Activity**. The choice is saved on this device and syncs with
 **Settings → Sync → Preferences**.
+
+### Tool call details
+
+Clara shows common tool calls in a readable form:
+
+- **Commands** appear as colored code, with the output below and the exit code
+  when the harness reports a failure.
+- **File reads** show the path and the lines the agent read, with line numbers.
+- **Edits and new files** appear as a diff, with the number of added and removed
+  lines. Line numbers appear when the harness reports them. A write shows every
+  line as added, even when it replaced an existing file.
+- **Searches, web requests, skills, to-do lists, and sub-agents** show their
+  main details as text or a checklist.
+
+Long content scrolls inside the call, and a long diff ends with **Show all
+lines**. Any other tool, including MCP tools, shows its input as JSON and its
+output as text.
 
 ## Find in a thread
 
