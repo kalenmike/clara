@@ -199,7 +199,23 @@ describe('Phase 4 install, SSH link, harness, and host contracts', () => {
           disabled: [],
           log: '/tmp/runner.log',
         },
-        runners: [],
+        // An adapter-managed runner registers without a version.
+        runners: [
+          {
+            id: 'row',
+            runnerId: 'runner',
+            harness: 'clara-runner',
+            machine: 'build-box',
+            workspace: '/home/work',
+            platform: 'linux-x64',
+            version: null,
+            labels: [],
+            capabilities: ['script'],
+            ageMs: 1,
+            uptimeMs: null,
+            live: true,
+          },
+        ],
       })
     ).toMatchObject({ hub: { enabled: true } })
   })

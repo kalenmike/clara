@@ -38,8 +38,11 @@ export function epochTime(ms: number | undefined): string | undefined {
   return date.toISOString()
 }
 
-/** A moment both ways: how long ago, then the local date and time. */
+/**
+ * A past moment both ways: how long ago, then the local date and time. The page
+ * clock can trail the machine that reported it, so it never reads as future.
+ */
 export function formatEpoch(ms: number, now: number): string {
   const value = epochTime(ms)
-  return value ? `${formatRelative(value, now)} (${formatTimestamp(value)})` : '—'
+  return value ? `${formatRelative(value, Math.max(now, ms))} (${formatTimestamp(value)})` : '—'
 }

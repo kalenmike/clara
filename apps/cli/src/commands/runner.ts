@@ -228,9 +228,9 @@ type HubRunnerReport = {
     live: boolean
     workspace: string
     runnerId: string
-    platform: string
-    machine: string
-    version: string
+    platform: string | null
+    machine: string | null
+    version: string | null
     ageMs: number
   }[]
 }

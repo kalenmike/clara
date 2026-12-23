@@ -215,12 +215,7 @@ export class AdapterRunnerConsumer {
       // Each machine shows its own registrations; the engine lists them all.
       runners: runnerSnapshots(engine?.rows ?? [])
         .filter((runner) => runner.machine === machine)
-        .map((runner) => ({
-          ...runner,
-          machine,
-          platform: runner.platform ?? '',
-          version: runner.version ?? '',
-        })),
+        .map((runner) => ({ ...runner })),
     }
   }
 

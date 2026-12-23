@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
   epochTime,
+  formatEpoch,
   runnerEngineState,
   runnerWorkspacePaths,
   uniqueWorkspacePaths,
 } from './runners.ts'
 
 describe('runner helpers', () => {
+  it('never reads a reported moment as future', () => {
+    expect(formatEpoch(2_000, 1_000)).toBe(formatEpoch(2_000, 2_000))
+    expect(formatEpoch(Number.NaN, 1_000)).toBe('—')
+  })
+
   it('labels engine states', () => {
     const engine = { url: 'http://127.0.0.1:8789', reachable: true, error: null }
     expect(runnerEngineState(engine)).toEqual({ label: 'Reachable', tone: 'success' })
