@@ -6,7 +6,7 @@ The chat view reads and steers one Thread, backed by a harness session: an
 email-style timeline that streams new output, exposes tool activity behind a
 Verbosity menu, and pauses for approval. Prompt and reply text renders as
 GitHub-flavored Markdown with preserved line breaks; wide tables scroll. Each
-full-width, left-aligned row carries a small avatar, sender, and timestamp.
+row sits in a centered, width-limited column above a muted sender and time line.
 
 ## Read when
 
@@ -58,22 +58,21 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    normal flow, so the newest message starts just below it. New output never
    moves the view; the down arrow lights when output lands below the fold, and
    sending a prompt scrolls to the newest output. The arrows step by message and
-   skip system rows, first revealing a header scrolled off the top edge.
-3. Each message renders as one row with an avatar, sender name, timestamp, and fold control.
-   A user message with `metadata.synthetic === true` uses a Zap avatar and **Automation**
-   instead of your chosen profile avatar and **You**; this attribution is not gated by orchestration.
-   Assistant headers show the model name, an agent chip, and the owning harness's mark.
-   System rows use a tinted category avatar (**Announcement**, **Navigation**, **Plan**,
+   skip system rows, first revealing a message start scrolled off the top edge.
+3. Each message sits above one muted line: sender, details, and relative time (full date on hover). The fold caret ends the hover bar.
+   A user message with `metadata.synthetic === true` reads **Automation**
+   instead of **You** and has no left border in your profile color; this attribution is not gated by orchestration.
+   Assistant lines name the model, agent, and token usage; there are no avatars.
+   System rows name a category beside a small tinted icon (**Announcement**, **Navigation**, **Plan**,
    **Skill**, **Model**, **Agent**, **Compaction**) and preview the first line. Question
-   answers and confirmation handoffs use the **You** row with a **Questions** or
-   **Confirmation** chip, previewing **Answered N questions.** or **Confirmed. Start Work**.
+   answers and confirmation handoffs use the **You** row and, expanded, name **Questions** or
+   **Confirmation**, previewing **Answered N questions.** or **Confirmed. Start Work**.
 4. The newest prompt or reply starts expanded and earlier replies start collapsed. An
    assistant step does not count as a reply until it has text or fails, so the prompt stays
-   expanded while the agent thinks. A collapsed row shows the avatar, timestamp, and one
-   summary line without the sender header; system and automation rows prefix it with their
-   chip, and a tool reply lists every call like `grep(path), shell(command)` with
+   expanded while the agent thinks. A collapsed row shows one summary line above a
+   lowercase sender and short time (`you · 2m`); a tool reply lists every call like `grep(path), shell(command)` with
    session-relative paths, trimming long paths from the start and commands from the end.
-   Expanded rows keep their header; collapse state is per open thread and fold-all folds or reopens every message.
+   Collapse state is per open thread and fold-all folds or reopens every message.
 5. The composer header's **Verbosity** menu independently switches **Activity**
    and **Debug**, closing after each choice. Prompts, replies, provider errors, approvals, question answers,
    and Clara plan or confirmation rows are always shown. **Activity** adds
@@ -81,7 +80,7 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    model and agent switches, compaction, reminders, and untagged notices. The
    choice persists locally and syncs with **Preferences**. Pending approvals
    always stay visible; their **Agent's thinking** block follows **Activity**. Failed turns stay visible.
-6. Token and cost details sit in a muted footer under the content, following the
+6. Token and cost details sit in the muted line under the content, following the
    **Cost display** setting. While **Activity** is off, the next visible reply
    absorbs hidden steps and shows one combined footer. A live turn that ends on
    hidden work keeps only three typing dots, even when system rows split the

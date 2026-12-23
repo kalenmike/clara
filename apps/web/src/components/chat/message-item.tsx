@@ -9,27 +9,20 @@ import type {
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
+import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
 import { HighlightedText } from '@/components/chat/highlighted-text'
 import { useFindHighlight, useFindReveal, useSegmentRanges } from '@/components/chat/find-highlight'
 import { Markdown } from '@/components/chat/markdown'
 import { MarkdownSelectionProvider } from '@/components/chat/markdown-selection'
-import {
-  MessageAvatar,
-  MessageChip,
-  MessageRow,
-  type MessageItemActions,
-} from '@/components/chat/message-row'
+import type { MessageItemActions } from '@/components/chat/message-actions'
+import { MessageRow } from '@/components/chat/message-row'
 import { SystemRow } from '@/components/chat/system-event-row'
 import { ToolCard } from '@/components/chat/tool-card'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
 import { assistantPreview, firstLine, userPreview } from '@/features/chat/message-preview'
 import { assistantHasContent, assistantHasFailed } from '@/features/chat/message-visibility'
+import { TOOL_TONE_CLASSES } from '@/features/chat/tool-tone'
 import { useUndoWindow } from '@/features/chat/undo-window'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { formatUsageSummary, type UsageSummary } from '@/features/chat/usage-summary'
@@ -38,8 +31,6 @@ import { formatCost, formatTokens } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import {
   RobotIcon,
-  BrainIcon,
-  CaretRightIcon,
   WarningCircleIcon,
   FileTextIcon,
   InfoIcon,
@@ -198,10 +189,9 @@ function UserMessage({
 
   return (
     <MessageRow
-      avatar={<MessageAvatar role={automation ? 'automation' : 'user'} />}
       sender={automation ? 'Automation' : 'You'}
-      summaryPrefix={automation ? <MessageChip>Automation</MessageChip> : undefined}
-      senderAction={
+      fromUser={!automation}
+      footerAction={
         showUndo ? (
           <Button
             type="button"
@@ -313,29 +303,11 @@ function AssistantMessage({
     .join(' · ')
   const usage = usageSummary ? formatUsageSummary(usageSummary) : ownUsage
 
-  // A visible question-only step can still be waiting for text. Keep usage
-  // inline so streaming token counts do not add and remove a footer row, which
-  // would jolt the scroll position.
-  const inlineUsage = thinking && !verbosity.activity && !usageSummary ? usage : ''
-
   return (
     <MessageRow
-      avatar={<MessageAvatar role="agent" />}
       sender={modelName?.(message.model) ?? message.model.id}
-      senderSuffix={
-        message.agent ? (
-          <Badge
-            variant="secondary"
-            className="h-4 shrink-0 gap-1 px-1.5 text-[10px] font-normal text-muted-foreground"
-            title={`Agent ${message.agent}`}
-          >
-            <RobotIcon className="size-3" />
-            {message.agent}
-          </Badge>
-        ) : undefined
-      }
+      details={[message.agent, usage]}
       timestamp={message.time.created}
-      meta={inlineUsage ? '' : usage}
       collapsed={collapsed && !assistantHasFailed(message)}
       preview={assistantPreview(message, verbosity, directory)}
       actions={actions}
@@ -373,7 +345,6 @@ function AssistantMessage({
         <div className="flex items-center gap-2 py-1 text-xs text-muted-foreground">
           <span className="size-1.5 animate-pulse rounded-full bg-foreground/50" />
           <span>Thinking…</span>
-          {inlineUsage ? <span>{inlineUsage}</span> : null}
         </div>
       )}
 
@@ -448,26 +419,20 @@ function ReasoningPart({
   }, [revealActive, revealMatchID, revealSegmentID, segmentPrefix])
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="my-1">
-      <CollapsibleTrigger asChild>
-        <button
-          type="button"
-          className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <CaretRightIcon className={cn('size-3 transition-transform', open && 'rotate-90')} />
-          <BrainIcon className="size-3" />
-          Thinking
+    <ActivityDisclosure
+      open={open}
+      onOpenChange={setOpen}
+      label={
+        <>
+          <span className={TOOL_TONE_CLASSES.think}>Thinking</span>
           <span className="text-muted-foreground/60">({text.length.toLocaleString()} chars)</span>
-        </button>
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <div className="ml-5 border-l pl-3 text-[11px] leading-relaxed text-muted-foreground">
-          <Markdown className="text-xs" segmentPrefix={segmentPrefix}>
-            {text}
-          </Markdown>
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+        </>
+      }
+    >
+      <Markdown className="text-xs" segmentPrefix={segmentPrefix}>
+        {text}
+      </Markdown>
+    </ActivityDisclosure>
   )
 }
 
@@ -508,7 +473,6 @@ function ShellMessage({
 
   return (
     <MessageRow
-      avatar={<MessageAvatar role="agent" />}
       sender="Shell"
       timestamp={message.time.created}
       collapsed={collapsed}

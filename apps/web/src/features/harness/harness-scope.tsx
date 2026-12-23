@@ -5,13 +5,10 @@ import type { ClaraLocationInput } from '@clara/api-client'
 type HarnessScopeValue = {
   /** The harness this subtree belongs to. Undefined means no harness is known. */
   harnessID: string | undefined
-  /** The harness kind, so descendants can show the adapter's own mark. */
-  kind: string | undefined
 }
 
 const HarnessScopeContext = createContext<HarnessScopeValue>({
   harnessID: undefined,
-  kind: undefined,
 })
 
 /**
@@ -20,24 +17,17 @@ const HarnessScopeContext = createContext<HarnessScopeValue>({
  */
 export function HarnessScopeProvider({
   harnessID,
-  kind,
   children,
 }: {
   harnessID: string | undefined
-  kind?: string | undefined
   children: ReactNode
 }) {
-  const value = useMemo<HarnessScopeValue>(() => ({ harnessID, kind }), [harnessID, kind])
+  const value = useMemo<HarnessScopeValue>(() => ({ harnessID }), [harnessID])
   return <HarnessScopeContext.Provider value={value}>{children}</HarnessScopeContext.Provider>
 }
 
 export function useHarnessScope(): string | undefined {
   return useContext(HarnessScopeContext).harnessID
-}
-
-/** The kind of the scoped harness, when the caller knows it. */
-export function useHarnessKind(): string | undefined {
-  return useContext(HarnessScopeContext).kind
 }
 
 /** An explicit harness wins; otherwise the surrounding scope. */
