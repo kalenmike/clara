@@ -71,8 +71,8 @@ row sits in a centered, width-limited column above a muted sender and time line.
 4. The newest prompt or reply starts expanded and earlier replies start collapsed. An
    assistant step does not count as a reply until it has text or fails, so the prompt stays
    expanded while the agent thinks. A collapsed row shows one summary line above a
-   lowercase sender and short time (`you · 2m`); a tool reply lists every call like `grep(path), shell(command)` with
-   session-relative paths, trimming long paths from the start and commands from the end.
+   lowercase sender and short time (`you · 2m`). One tool call reads like `grep(path)`,
+   with a clipped session-relative path or command; several list only verbs in their expanded colors, like `Thinking, grep, shell`.
    Collapse state is per open thread and fold-all folds or reopens every message.
 5. The composer header's **Verbosity** menu independently switches **Activity**
    and **Debug**, closing after each choice. Prompts, replies, provider errors, approvals, question answers,

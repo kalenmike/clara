@@ -61,7 +61,7 @@ describe('toolCallPreview', () => {
 })
 
 describe('assistantPreview', () => {
-  it('lists every tool call with commas when the reply has no text', () => {
+  it('lists only the verbs, in order, when the reply made several calls', () => {
     const preview = assistantPreview(
       {
         id: 'assistant-1',
@@ -69,6 +69,8 @@ describe('assistantPreview', () => {
         agent: 'build',
         model: { id: 'gpt-5', providerID: 'openai' },
         content: [
+          { type: 'reasoning', text: 'Look for the page first' },
+          { type: 'reasoning', text: '  ' },
           tool(
             'grep',
             {
@@ -85,7 +87,26 @@ describe('assistantPreview', () => {
       '/home/jet/Projects/clara'
     )
 
-    expect(preview).toBe('grep(docs/features/capabilities.md), shell(git status --short)')
+    expect(preview).toEqual(['Thinking', 'grep', 'shell'])
+  })
+
+  it('keeps the argument of a single tool call', () => {
+    const preview = assistantPreview(
+      {
+        id: 'assistant-4',
+        type: 'assistant',
+        agent: 'build',
+        model: { id: 'gpt-5', providerID: 'openai' },
+        content: [
+          { type: 'reasoning', text: 'Check the tree' },
+          tool('shell', { command: 'git status --short' }),
+        ],
+        time: { created: 1 },
+      },
+      ACTIVITY_ON
+    )
+
+    expect(preview).toBe('shell(git status --short)')
   })
 
   it('keeps tool calls behind Activity', () => {

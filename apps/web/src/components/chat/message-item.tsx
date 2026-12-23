@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 
 import type {
   ClaraModelRef,
@@ -20,9 +20,14 @@ import { SystemRow } from '@/components/chat/system-event-row'
 import { ToolCard } from '@/components/chat/tool-card'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
-import { assistantPreview, firstLine, userPreview } from '@/features/chat/message-preview'
+import {
+  assistantPreview,
+  firstLine,
+  THINKING_VERB,
+  userPreview,
+} from '@/features/chat/message-preview'
 import { assistantHasContent, assistantHasFailed } from '@/features/chat/message-visibility'
-import { TOOL_TONE_CLASSES } from '@/features/chat/tool-tone'
+import { TOOL_TONE_CLASSES, toolTone } from '@/features/chat/tool-tone'
 import { useUndoWindow } from '@/features/chat/undo-window'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { formatUsageSummary, type UsageSummary } from '@/features/chat/usage-summary'
@@ -302,6 +307,7 @@ function AssistantMessage({
     .filter(Boolean)
     .join(' · ')
   const usage = usageSummary ? formatUsageSummary(usageSummary) : ownUsage
+  const preview = assistantPreview(message, verbosity, directory)
 
   return (
     <MessageRow
@@ -309,7 +315,7 @@ function AssistantMessage({
       details={[message.agent, usage]}
       timestamp={message.time.created}
       collapsed={collapsed && !assistantHasFailed(message)}
-      preview={assistantPreview(message, verbosity, directory)}
+      preview={typeof preview === 'string' ? preview : <ActivityVerbs verbs={preview} />}
       actions={actions}
       onToggle={onToggle}
     >
@@ -398,6 +404,16 @@ function AssistantMessage({
   )
 }
 
+/** What a collapsed reply did, in the colors its expanded activity uses. */
+function ActivityVerbs({ verbs }: { verbs: readonly string[] }) {
+  return verbs.map((verb, index) => (
+    <Fragment key={index}>
+      {index > 0 ? ', ' : null}
+      <span className={TOOL_TONE_CLASSES[toolTone(verb)]}>{verb}</span>
+    </Fragment>
+  ))
+}
+
 function ReasoningPart({
   messageID,
   contentIndex,
@@ -424,7 +440,7 @@ function ReasoningPart({
       onOpenChange={setOpen}
       label={
         <>
-          <span className={TOOL_TONE_CLASSES.think}>Thinking</span>
+          <span className={TOOL_TONE_CLASSES.think}>{THINKING_VERB}</span>
           <span className="text-muted-foreground/60">({text.length.toLocaleString()} chars)</span>
         </>
       }
