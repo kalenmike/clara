@@ -23,35 +23,26 @@ import {
   XIcon,
   ArrowsOutIcon,
   ArrowsInIcon,
-  PushPinIcon,
-  PushPinSlashIcon,
 } from '@phosphor-icons/react'
 
 export function ComposerTabStrip({
   tabs,
   mode,
-  autoHide,
-  pinned,
   currentThreadID,
   selectedThreadID,
   onSelect,
   onClose,
   onToggleExpand,
   onToggleCollapse,
-  onTogglePin,
 }: {
   tabs: readonly ComposerTab[]
   mode: ComposerMode
-  /** Auto-hide replaces the collapse chevron with a pin toggle. */
-  autoHide: boolean
-  pinned: boolean
   currentThreadID: string | undefined
   selectedThreadID: string | null
   onSelect: (threadID: string) => void
   onClose: (threadID: string) => void
   onToggleExpand: () => void
   onToggleCollapse: () => void
-  onTogglePin: () => void
 }) {
   const fullscreen = mode === 'maximized'
   const minimized = mode === 'minimized'
@@ -98,28 +89,7 @@ export function ComposerTabStrip({
             <ChatToolsSlot />
           </>
         )}
-        {autoHide ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className={cn('max-md:size-11', pinned && 'bg-accent text-accent-foreground')}
-                onClick={onTogglePin}
-                aria-pressed={pinned}
-                aria-label={pinned ? 'Let the composer auto-hide' : 'Keep the composer open'}
-              >
-                {pinned ? (
-                  <PushPinIcon className="size-3.5 max-md:size-5" />
-                ) : (
-                  <PushPinSlashIcon className="size-3.5 max-md:size-5" />
-                )}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{pinned ? 'Auto-hide' : 'Pin open'}</TooltipContent>
-          </Tooltip>
-        ) : (
+        {!isDesktop && (
           <Tooltip>
             <TooltipTrigger asChild>
               <Button

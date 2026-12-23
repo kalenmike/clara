@@ -145,7 +145,8 @@ export function MessageRow({
                   className={cn(
                     'mb-0.5 size-4 shrink-0 text-muted-foreground transition md:hidden',
                     '[@media(hover:hover)]:[article:not(:hover)_&]:opacity-0',
-                    !collapsed && 'rotate-90'
+                    // The line sits below the content, so folding pulls it up.
+                    !collapsed && '-rotate-90'
                   )}
                 />
               ) : null}

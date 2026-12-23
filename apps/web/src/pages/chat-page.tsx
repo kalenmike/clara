@@ -202,24 +202,6 @@ function ChatPageContent() {
   const busy = snapshot.status.type !== 'idle'
   const { verbosity, setLevel: setVerbosityLevel } = useVerbosity()
   const [scrollToEndRequest, setScrollToEndRequest] = useState(0)
-  const [historyHovered, setHistoryHovered] = useState(false)
-  /**
-   * Header controls are portaled into the composer from the transcript, so
-   * React's synthetic enter events would report a timeline hover when the
-   * pointer is really over the composer header. Attach native listeners so the
-   * actual DOM decides which box the pointer is in.
-   */
-  const historyRef = useCallback((node: HTMLDivElement | null) => {
-    if (!node) return
-    const enter = () => setHistoryHovered(true)
-    const leave = () => setHistoryHovered(false)
-    node.addEventListener('pointerenter', enter)
-    node.addEventListener('pointerleave', leave)
-    return () => {
-      node.removeEventListener('pointerenter', enter)
-      node.removeEventListener('pointerleave', leave)
-    }
-  }, [])
   const {
     open: openComposer,
     draftState,
@@ -363,7 +345,6 @@ function ChatPageContent() {
     if (opener?.isConnected) requestAnimationFrame(() => opener.focus())
   }, [closeFind])
   useEffect(() => {
-    setHistoryHovered(false)
     setVisibleRowKey(null)
     setToolCallTarget(null)
   }, [threadId])
@@ -936,7 +917,7 @@ function ChatPageContent() {
                       />
                     )
                   ) : (
-                    <div ref={historyRef} className="relative flex min-h-0 flex-1 flex-col">
+                    <div className="relative flex min-h-0 flex-1 flex-col">
                       {find.open && (
                         <ThreadFindBar
                           query={find.query}
@@ -1000,7 +981,6 @@ function ChatPageContent() {
           {!(openFilePath && directory) && (
             <ComposerPanel
               harnessID={harnessID}
-              historyHovered={historyHovered}
               onDone={handleComposerDone}
               onSwitchDraftLocation={switchDraftLocation}
             />

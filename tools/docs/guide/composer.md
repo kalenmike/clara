@@ -16,25 +16,27 @@ waiting for you.
 - Shift+Enter adds a line.
 - On a touch device, Enter adds a line; tap Send.
 
-## Three shapes
+## Shapes
 
-The composer has three shapes, controlled from the right side of its header:
+The composer is always visible on desktop, either docked or fullscreen. On a
+phone you can also collapse it. The shapes are controlled from the right side of
+its header:
 
 - **Pinned** is the default. It docks at the bottom of the thread, spans the
   chat, and the thread ends at its top edge, so it never covers a message.
-- **Collapse** folds the composer to its header. The leading chevron points down
-  while the composer is open; click it again, or use the upward chevron, to
-  restore the shape it had before.
+- **Collapse**, on a phone or a narrow window, folds the composer to its header.
+  The chevron points down while the composer is open; click it again, or use the
+  upward chevron, to restore the shape it had before.
 - **Expand** fills the screen. Expand again to return to the pinned dock. The
   expand control always goes fullscreen, so using it from a collapsed composer
   opens fullscreen directly.
 
 The same header carries the thread controls in grouped sections: the message
-arrows, then **Verbosity** and the collapse-all button, then the pin or collapse
-control and fullscreen. Thin dividers separate the groups. The arrows step
-through messages; double-press to jump to the newest output or the top of the
-loaded history. In fullscreen the message arrows, **Verbosity**, and the
-collapse-all button are hidden, so the header keeps only the shape controls.
+arrows, then **Verbosity** and the collapse-all button, then the shape controls.
+Thin dividers separate the groups. The arrows step through messages;
+double-press to jump to the newest output or the top of the loaded history. In
+fullscreen the message arrows, **Verbosity**, and the collapse-all button are
+hidden, so the header keeps only the shape controls.
 
 The composer changes shape with a quick, eased motion instead of a jump:
 collapsing folds it down to its header while the thread takes the space back, and
@@ -45,15 +47,6 @@ Drag the pinned composer's top edge to make it taller or shorter. With the
 resize handle focused, use Up/Down or Home/End to change the height, or
 double-click to toggle between the three-line minimum and the height you last
 set. The height is remembered on this device; a reload starts pinned.
-
-If you turn on **Auto-hide the composer** in **Settings → Preferences**, the
-composer rests as its title bar. Point at the composer to expand it. Point at
-the message history above it to collapse it again; moving into the sidebar or
-header leaves the composer as it is. Typing or sending on its own does not hold
-it open. An open menu or answer selector stays up while you point at it, even
-when it extends past the composer. The collapse chevron becomes a pin: pin the
-composer to keep it open, then unpin to return to auto-hide. A maximized composer
-stays visible. Touch devices do not show the setting or use it.
 
 ## Tabs
 

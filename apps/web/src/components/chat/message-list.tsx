@@ -4,6 +4,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import type { ClaraModelRef, ClaraThreadMessage } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { Separator } from '@clara/ui/components/separator'
+import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { HiddenActivityRow } from '@/components/chat/hidden-activity-row'
 import { MessageItem } from '@/components/chat/message-item'
 import { SystemEventRow } from '@/components/chat/system-event-row'
@@ -582,7 +583,9 @@ export function MessageList({
           releaseEndAnchor()
           clearStepTimer()
         }}
-        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-4"
+        // The mirrored gutter keeps the scrollbar from pushing the rows off the
+        // center line they share with the header and status bar.
+        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-4 md:[scrollbar-gutter:stable_both-edges]"
       >
         <div
           ref={contentRef}
@@ -600,7 +603,8 @@ export function MessageList({
                 ref={virtualizer.measureElement}
                 className={cn(
                   // Hold a readable line length for prose and code, centered.
-                  'absolute inset-x-0 top-0 mx-auto w-full max-w-3xl',
+                  'absolute inset-x-0 top-0',
+                  THREAD_COLUMN,
                   !isLast && 'border-b border-border/60 dark:border-white/15'
                 )}
                 style={{ top: item.start }}

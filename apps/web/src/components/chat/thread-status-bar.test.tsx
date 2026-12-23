@@ -41,6 +41,16 @@ describe('ThreadStatusBar', () => {
     expect(html).not.toContain('Stop all sub-agents')
   })
 
+  it('keeps the mode and state inside the transcript column', () => {
+    STATUS.mockReturnValue('idle')
+    const html = render(false)
+    const column = html.indexOf('max-w-3xl')
+
+    expect(column).toBeGreaterThan(-1)
+    expect(html.indexOf('Thread mode: Act')).toBeGreaterThan(column)
+    expect(html.lastIndexOf('Idle')).toBeGreaterThan(column)
+  })
+
   it('shows a pending question as waiting on the user', () => {
     STATUS.mockReturnValue('question')
     RUNNING.mockReturnValue([CHILD])
