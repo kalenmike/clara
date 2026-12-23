@@ -17,6 +17,7 @@ const THREAD_REFRESH_EVENTS: Array<[string, Record<string, unknown>]> = [
   ['thread.execution.failed', { threadID: 'thr_1', error: { message: 'boom' } }],
   ['thread.execution.interrupted', { threadID: 'thr_1', reason: 'user' }],
   ['thread.idle', { threadID: 'thr_1' }],
+  ['thread.worktree.changed', { threadID: 'thr_1', worktree: null }],
 ]
 
 const NON_SUMMARY_EVENTS: Array<[string, Record<string, unknown>]> = [
@@ -46,6 +47,17 @@ describe('invalidateForEvent', () => {
 
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['threads'] })
     expect(soon).not.toHaveBeenCalledWith('activity', ['activity', 'threads'])
+  })
+
+  it('refetches Git views when the thread changes worktree', () => {
+    const soon = vi.fn()
+    invalidateForEvent(
+      event('thread.worktree.changed', { threadID: 'thr_1', worktree: { directory: '/work/x' } }),
+      new QueryClient(),
+      soon
+    )
+    expect(soon).toHaveBeenCalledWith('vcs', ['vcs'])
+    expect(soon).toHaveBeenCalledWith('git-commits', ['git', 'commits'])
   })
 
   it('refreshes plan usage when a run finishes, not while it streams', () => {

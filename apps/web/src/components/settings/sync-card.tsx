@@ -15,8 +15,34 @@ import {
   SYNC_STANDALONE_INFO,
   type SyncStandalone,
 } from '@/features/sync/standalone'
+import { syncAnchor } from '@/features/settings/search'
 import { useSettingsSync } from '@/providers/settings-sync-provider'
-import { CloudIcon, SpinnerIcon, ArrowsClockwiseIcon } from '@phosphor-icons/react'
+import {
+  ArrowsClockwiseIcon,
+  BellIcon,
+  CloudIcon,
+  CpuIcon,
+  FolderSimpleIcon,
+  PaletteIcon,
+  SlidersHorizontalIcon,
+  SpinnerIcon,
+  TrayIcon,
+  TreeStructureIcon,
+} from '@phosphor-icons/react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
+
+const CATEGORY_ICONS: Record<SyncCategory, PhosphorIcon> = {
+  theme: PaletteIcon,
+  preferences: SlidersHorizontalIcon,
+  models: CpuIcon,
+  notifications: BellIcon,
+  project: FolderSimpleIcon,
+  inbox: TrayIcon,
+}
+
+const STANDALONE_ICONS: Record<SyncStandalone, PhosphorIcon> = {
+  orchestratorMode: TreeStructureIcon,
+}
 
 type PendingChoice =
   { kind: 'category'; id: SyncCategory } | { kind: 'standalone'; id: SyncStandalone } | null
@@ -77,8 +103,14 @@ export function SyncCard() {
         <div className="space-y-1 rounded-lg border p-2">
           {SYNC_CATEGORY_INFO.map((info) => {
             const checked = enabled[info.id]
+            const Icon = CATEGORY_ICONS[info.id]
             return (
-              <div key={info.id} className="flex items-start gap-3 rounded-md px-1 py-2">
+              <div
+                key={info.id}
+                id={syncAnchor(info.id)}
+                className="flex items-start gap-3 rounded-md px-2 py-2.5"
+              >
+                <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <div className="text-sm">{info.label}</div>
                   <p className="mt-0.5 text-xs text-muted-foreground">{info.description}</p>
@@ -95,7 +127,7 @@ export function SyncCard() {
         </div>
 
         <div className="space-y-1 rounded-lg border border-dashed p-2">
-          <div className="px-1 py-2">
+          <div className="px-2 py-2.5">
             <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Single setting
             </div>
@@ -105,8 +137,14 @@ export function SyncCard() {
           </div>
           {SYNC_STANDALONE_INFO.map((info) => {
             const checked = standaloneEnabled[info.id]
+            const Icon = STANDALONE_ICONS[info.id]
             return (
-              <div key={info.id} className="flex items-start gap-3 rounded-md px-1 py-2">
+              <div
+                key={info.id}
+                id={syncAnchor(info.id)}
+                className="flex items-start gap-3 rounded-md px-2 py-2.5"
+              >
+                <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <div className="text-sm">{info.label}</div>
                   <p className="mt-0.5 text-xs text-muted-foreground">{info.description}</p>

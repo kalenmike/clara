@@ -1,5 +1,5 @@
 import { randomUUID, type UUID } from 'node:crypto'
-import type { AdapterProbe } from '@clara/adapter-runtime'
+import { THREAD_ID_ENV, type AdapterProbe } from '@clara/adapter-runtime'
 import type { ClaraModel, ClaraPlanUsage } from '@clara/api-contract'
 import {
   deleteSession as sdkDeleteSession,
@@ -21,6 +21,7 @@ import {
 import type { ClaudeConfig, ClaudePermissionMode } from './config.ts'
 import { AdapterError, toAdapterError } from './errors.ts'
 import { toClaudePlanUsage } from './usage.ts'
+import { worktreeHooks } from './worktree-hooks.ts'
 import {
   detectClaudeInstallation,
   readClaudeAuth,
@@ -167,6 +168,7 @@ export type ClaudeTurnEvent =
       type: 'tool-called'
       assistantMessageID: string
       toolID: string
+      name: string
       input: Record<string, unknown>
     }
   | {
@@ -642,8 +644,10 @@ export class AgentSdkGateway implements ClaudeGateway {
       env: {
         ...process.env,
         CLAUDE_AGENT_SDK_CLIENT_APP: 'clara-adapter-claude/0.1.0',
+        [THREAD_ID_ENV]: request.sessionId,
         ...(endpoint.baseUrl ? { ANTHROPIC_BASE_URL: endpoint.baseUrl } : {}),
       },
+      hooks: worktreeHooks(request.sessionId),
       stderr: (chunk) => request.onStderr?.(chunk),
       ...(existing ? { resume: request.sessionId } : { sessionId: request.sessionId }),
       ...(request.model ? { model: request.model } : {}),

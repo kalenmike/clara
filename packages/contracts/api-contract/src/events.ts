@@ -124,6 +124,14 @@ export const claraEventSchema = z
       })
     ),
     event(
+      'thread.worktree.changed',
+      passthroughObject({
+        ...threadIDShape,
+        /** `null` when the thread works in its own directory again. */
+        worktree: passthroughObject({ directory: z.string() }).nullable(),
+      })
+    ),
+    event(
       'thread.renamed',
       passthroughObject({
         ...threadIDShape,
@@ -390,6 +398,8 @@ export const claraEventSchema = z
         ...threadIDShape,
         assistantMessageID: z.string(),
         id: z.string(),
+        /** Lets a client that missed the start of the call still name it. */
+        name: z.string().optional(),
         input: z.record(z.string(), claraJsonValueSchema),
         executed: z.boolean(),
         native: z.record(z.string(), claraJsonValueSchema).optional(),

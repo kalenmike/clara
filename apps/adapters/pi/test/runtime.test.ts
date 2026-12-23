@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,7 +16,7 @@ const fake = fileURLToPath(new URL('./fake-pi.mjs', import.meta.url))
 const originalEnv = { ...process.env }
 
 afterEach(() => {
-  for (const key of ['FAKE_PI_UI', 'FAKE_PI_ERROR']) delete process.env[key]
+  for (const key of ['FAKE_PI_UI', 'FAKE_PI_ERROR', 'FAKE_PI_LINK']) delete process.env[key]
   Object.assign(process.env, originalEnv)
 })
 
@@ -68,6 +69,26 @@ function idle(events: ClaraEvent[], threadID: string, timeoutMs = 5_000): Promis
 }
 
 describe('Pi runtime', () => {
+  it('reports the worktree a command links to the thread', async () => {
+    const { root, project, events, threads, runtime } = fixture()
+    const worktree = join(realpathSync(root), 'fix')
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: project, stdio: 'pipe' })
+    git('init', '-b', 'main')
+    git('-c', 'user.name=T', '-c', 'user.email=t@e.co', 'commit', '--allow-empty', '-m', 'x')
+    git('worktree', 'add', '-b', 'task/fix', worktree)
+    process.env.FAKE_PI_LINK = join(project, '.git', 'worktrees', 'fix', 'clara-thread')
+    const thread = await threads.create({ location: { directory: project } })
+    await runtime.prompt(thread.id, { text: 'hello' })
+    await idle(events, thread.id)
+
+    const changes = events.filter((event) => event.type === 'thread.worktree.changed')
+    expect(changes.map((event) => event.data)).toEqual([
+      { threadID: thread.id, worktree: { directory: worktree } },
+    ])
+    expect((await threads.get(thread.id)).worktree).toEqual({ directory: worktree })
+    await runtime.close()
+  })
+
   it('streams a turn and reuses the inbox id in history', async () => {
     const { project, events, threads, runtime } = fixture()
     const thread = await threads.create({ location: { directory: project }, title: 'Run' })

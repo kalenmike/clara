@@ -17,7 +17,7 @@ import type {
   ClaraThreadsResponse,
   ClaraTokenUsage,
 } from '@clara/api-contract'
-import { AdapterError } from '@clara/adapter-runtime'
+import { AdapterError, threadWorktree } from '@clara/adapter-runtime'
 import { sessionDirFor, sessionRoots, type PiConfig } from './config.ts'
 import type { PiSessionSummary, ParsedSession } from './pi/format.ts'
 import { parseSession, sessionSummary } from './pi/format.ts'
@@ -369,6 +369,8 @@ export class ThreadService {
       ? await this.index.summary(summary.parentSession).catch(() => undefined)
       : undefined
     const title = summary.name ?? summary.firstMessage
+    // Pi stays in its own directory, so report the worktree it works in.
+    const worktree = threadWorktree(directory, summary.id)
     return {
       id: summary.id,
       harnessProjectID: canonical(directory),
@@ -380,6 +382,7 @@ export class ThreadService {
       ...(title ? { title } : {}),
       ...(summary.model ? { model: summary.model } : {}),
       location: { directory },
+      ...(worktree ? { worktree: { directory: worktree } } : {}),
     }
   }
 }

@@ -26,7 +26,7 @@ export function CostCard() {
   const { source, setSource } = useCostDisplay()
 
   return (
-    <Card>
+    <Card id="setting-cost-display">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
           <CoinsIcon className="size-4" /> Cost display

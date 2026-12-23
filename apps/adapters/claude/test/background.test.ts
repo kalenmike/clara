@@ -297,6 +297,7 @@ describe('Claude runtime background work', () => {
         type: 'tool-called',
         assistantMessageID: 'a1',
         toolID: 'tool-1',
+        name: 'Bash',
         input: { command: 'sleep 60', run_in_background: true },
       })
       send({

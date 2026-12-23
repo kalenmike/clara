@@ -24,7 +24,7 @@ export function AppCard({ simplified }: { simplified: boolean }) {
   const installed = channel === 'installer'
 
   return (
-    <Card>
+    <Card id="setting-app">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
           <ArrowsClockwiseIcon className="size-4" /> App
@@ -89,7 +89,12 @@ export function AppCard({ simplified }: { simplified: boolean }) {
                 again.
               </p>
             )}
-            <Button variant="outline" size="sm" onClick={() => void clearCachedAppData()}>
+            <Button
+              id="setting-clear-cache"
+              variant="outline"
+              size="sm"
+              onClick={() => void clearCachedAppData()}
+            >
               <TrashIcon className="size-4" /> Clear cached app data
             </Button>
           </>

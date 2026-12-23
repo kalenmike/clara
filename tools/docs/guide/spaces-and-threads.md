@@ -196,7 +196,9 @@ Delegated sub-agent runs do not appear as separate mailbox rows. Open the thread
 that started them to see its **Sub-agents** dock in the right panel.
 
 The search box filters by title and expands every collapsible section while it
-is active. Archived loads 20 threads at a time; **Load more** at the bottom of
+is active. Threads already in the sidebar filter as you type, and older matches
+from the server join them a moment later; the search icon spins until they
+arrive. Archived loads 20 threads at a time; **Load more** at the bottom of
 the section fetches older ones.
 
 ## Start a thread

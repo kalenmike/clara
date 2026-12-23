@@ -189,13 +189,17 @@ function renderPreview(preview: MessagePreview): React.ReactNode {
           <span className="block truncate">
             <InlineMarkdown>{preview.text}</InlineMarkdown>
           </span>
-          <span className="block truncate text-xs leading-5">
-            <ActivityVerbs verbs={preview.verbs} />
-          </span>
+          <ActivityVerbs verbs={preview.verbs} />
         </>
       )
     case 'verbs':
       return <ActivityVerbs verbs={preview.verbs} />
+    case 'call':
+      return (
+        <ActivityLine>
+          <ToolName name={preview.name} /> {preview.detail}
+        </ActivityLine>
+      )
     case 'text':
       return preview.text
   }
@@ -434,14 +438,33 @@ function AssistantMessage({
 
 /** What a collapsed reply did, in the colors its expanded activity uses. */
 function ActivityVerbs({ verbs }: { verbs: readonly VerbCount[] }) {
-  return verbs.map(({ verb, count }, index) => (
-    <Fragment key={verb}>
-      {index > 0 ? ', ' : null}
-      <span className={TOOL_TONE_CLASSES[toolTone(verb)]}>
-        {count > 1 ? `${verb} ×${count}` : verb}
-      </span>
-    </Fragment>
-  ))
+  return (
+    <ActivityLine>
+      {verbs.map(({ verb, count }, index) => (
+        <Fragment key={verb}>
+          {index > 0 ? ', ' : null}
+          <ToolName name={verb} count={count} />
+        </Fragment>
+      ))}
+    </ActivityLine>
+  )
+}
+
+/** Tool activity in a folded row, kept quieter than the prose around it. */
+function ActivityLine({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="block truncate text-[11px] leading-5 text-muted-foreground/60">
+      {children}
+    </span>
+  )
+}
+
+function ToolName({ name, count = 1 }: { name: string; count?: number }) {
+  return (
+    <span className={cn('opacity-80', TOOL_TONE_CLASSES[toolTone(name)])}>
+      {count > 1 ? `${name} ×${count}` : name}
+    </span>
+  )
 }
 
 function ReasoningPart({
