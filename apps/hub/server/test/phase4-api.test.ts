@@ -1,3 +1,4 @@
+import type { ClaraHarnessRunnerDetails } from '@clara/api-contract'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -208,6 +209,18 @@ function harnessControl(calls: string[]): HarnessControlSource {
         workspaces: [],
       }
     },
+    harnessRunnerDetails: async (id) => {
+      calls.push(`runner:${id}:details`)
+      return runnerDetails()
+    },
+    stopHarnessRunnerWorkspace: async (id, workspace) => {
+      calls.push(`runner:${id}:stop:${workspace}`)
+      return runnerDetails()
+    },
+    harnessRunnerLogs: async (id, tail) => {
+      calls.push(`runner:${id}:logs:${tail}`)
+      return { path: '/tmp/runner.log', lines: [], truncated: false }
+    },
     setHarnessOfflineAlerts: async (id, enabled) => {
       calls.push(`alerts:${id}:${enabled}`)
       return mutation()
@@ -412,6 +425,18 @@ describe('Phase 4 install, harness, and orchestration hub APIs', () => {
     expect(stopped.status).toBe(200)
     expect(await stopped.json()).toMatchObject({ state: 'stopped', enabled: false })
 
+    const details = await app.fetch(request('/v1/harnesses/h1/runner/details'))
+    expect(await details.json()).toMatchObject({ machine: 'build-box' })
+    const runnerLogs = await app.fetch(request('/v1/harnesses/h1/runner/logs?tail=5'))
+    expect(runnerLogs.status).toBe(200)
+    expect((await app.fetch(request('/v1/harnesses/h1/runner/logs?tail=0'))).status).toBe(400)
+    const workspacePath = '/v1/harnesses/h1/runner/workspaces/stop'
+    const oneStopped = await app.fetch(
+      jsonRequest(workspacePath, 'POST', { workspace: '/work/app' })
+    )
+    expect(oneStopped.status).toBe(200)
+    expect((await app.fetch(jsonRequest(workspacePath, 'POST', {}))).status).toBe(400)
+
     const badAction = await app.fetch(jsonRequest('/v1/harnesses/h1/runner/restart', 'POST'))
     expect(badAction.status).toBe(400)
 
@@ -441,6 +466,9 @@ describe('Phase 4 install, harness, and orchestration hub APIs', () => {
       'update:h1',
       'runner:h1',
       'runner:h1:stop',
+      'runner:h1:details',
+      'runner:h1:logs:5',
+      'runner:h1:stop:/work/app',
       'alerts:h1:false',
       'forget:h1',
       'delete:h1',
@@ -550,6 +578,22 @@ function outputs() {
       },
       runners: [],
     },
+  }
+}
+
+function runnerDetails(): ClaraHarnessRunnerDetails {
+  return {
+    machine: 'build-box',
+    engine: { url: 'http://127.0.0.1:8789', reachable: true, error: null },
+    device: {
+      managed: null,
+      lock: null,
+      consumers: [],
+      desired: [],
+      disabled: [],
+      log: '/tmp/runner.log',
+    },
+    runners: [],
   }
 }
 

@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { hostname, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
+import { claraHarnessRunnerDetailsSchema } from '@clara/api-contract'
 import {
   deviceRunnerDir,
   isAlive,
@@ -208,6 +209,51 @@ describe('runner control', () => {
 })
 
 describe('AdapterRunnerConsumer', () => {
+  it('reports details from the last probe and stops one workspace', async () => {
+    const root = tempRoot()
+    const env = envFor(join(root, 'clara'), 'http://127.0.0.1:1')
+    let requests = 0
+    const { url, server } = await startRegistry(
+      () => [
+        harnessRow('/work/one'),
+        harnessRow('/work/two'),
+        harnessRow('/work/one', { id: 'here', role: 'runner' }),
+        harnessRow('/work/far', { id: 'far', role: 'runner', machine: 'other-box' }),
+      ],
+      () => {
+        requests += 1
+        return true
+      }
+    )
+    env.CLARA_ENGINE_URL = url
+    const paths = adapterPaths(join(root, 'adapter'))
+    writeRunnerControl(paths, { auto: true, workspaces: [] })
+    const consumer = consumerFor(join(root, 'adapter'), env, { pids: [] })
+
+    try {
+      expect(consumer.details().engine).toMatchObject({ url, reachable: false })
+      await consumer.reconcile()
+      const probed = requests
+      const details = consumer.details()
+      expect(claraHarnessRunnerDetailsSchema.parse(details)).toEqual(details)
+      expect(details.engine).toEqual({ url, reachable: true, error: null, route: 'override' })
+      expect(details.runners.map((runner) => runner.id)).toEqual(['here'])
+      expect(details.device.desired.map((entry) => entry.path)).toEqual(['/work/one', '/work/two'])
+      expect(JSON.stringify(details)).not.toContain('"token"')
+      expect(requests).toBe(probed)
+
+      await consumer.stopWorkspace('/work/one')
+      const after = consumer.details().device
+      expect(after.desired.map((entry) => entry.path)).toEqual(['/work/two'])
+      expect(after.disabled).toEqual(['/work/one'])
+      expect(readRunnerControl(paths).auto).toBe(true)
+      expect(consumer.logs(10).lines).toEqual([])
+    } finally {
+      await consumer.stop()
+      server.close()
+    }
+  })
+
   it('does not register without an engine token', async () => {
     const root = tempRoot()
     const env = envFor(join(root, 'clara'), 'http://127.0.0.1:1')

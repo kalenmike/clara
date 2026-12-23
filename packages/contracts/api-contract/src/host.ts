@@ -173,13 +173,50 @@ export const claraRunnerConsumerSchema = z
 
 export type ClaraRunnerConsumer = z.infer<typeof claraRunnerConsumerSchema>
 
+/** The engine endpoint one machine's runner resolves, and whether it answers. */
+export const claraRunnerEngineSchema = z.object({
+  url: z.string(),
+  reachable: z.boolean(),
+  error: z.string().nullable(),
+  /**
+   * How the machine found the URL: an environment override, a direct engine
+   * address, the local gateway that proxies through the hub, or the default.
+   */
+  route: z.enum(['override', 'direct', 'proxy', 'default']).optional(),
+})
+
+export type ClaraRunnerEngine = z.infer<typeof claraRunnerEngineSchema>
+
+/** The machine-wide runner child and every consumer that asks for it. */
+export const claraRunnerDeviceSchema = z.object({
+  managed: z
+    .object({
+      pid: z.number().int(),
+      startedAt: z.number(),
+      workspaces: z.array(z.string()),
+    })
+    .nullable(),
+  lock: z
+    .object({
+      pid: z.number().int(),
+      owner: z.string(),
+      adapter: z.string(),
+      childPid: z.number().int().optional(),
+      startedAt: z.number(),
+      heartbeatAt: z.number(),
+    })
+    .nullable(),
+  consumers: z.array(claraRunnerConsumerSchema),
+  desired: z.array(claraRunnerWorkspaceSchema),
+  disabled: z.array(z.string()),
+  log: z.string(),
+})
+
+export type ClaraRunnerDevice = z.infer<typeof claraRunnerDeviceSchema>
+
 export const claraRunnerReportSchema = z
   .object({
-    engine: z.object({
-      url: z.string(),
-      reachable: z.boolean(),
-      error: z.string().nullable(),
-    }),
+    engine: claraRunnerEngineSchema,
     workspace: z.string().optional(),
     hub: z.object({
       enabled: z.boolean(),
@@ -190,29 +227,7 @@ export const claraRunnerReportSchema = z
       supervisorPid: z.number().int().nullable(),
       managerPid: z.number().int().nullable(),
     }),
-    device: z.object({
-      managed: z
-        .object({
-          pid: z.number().int(),
-          startedAt: z.number(),
-          workspaces: z.array(z.string()),
-        })
-        .nullable(),
-      lock: z
-        .object({
-          pid: z.number().int(),
-          owner: z.string(),
-          adapter: z.string(),
-          childPid: z.number().int().optional(),
-          startedAt: z.number(),
-          heartbeatAt: z.number(),
-        })
-        .nullable(),
-      consumers: z.array(claraRunnerConsumerSchema),
-      desired: z.array(claraRunnerWorkspaceSchema),
-      disabled: z.array(z.string()),
-      log: z.string(),
-    }),
+    device: claraRunnerDeviceSchema,
     runners: z.array(claraRunnerSnapshotSchema),
   })
   .meta({ id: 'ClaraRunnerReport' })

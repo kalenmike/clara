@@ -1,5 +1,5 @@
 import { readdirSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import {
   deviceRunnerDir,
   fileExists,
@@ -46,6 +46,25 @@ export function readRunnerControl(paths: AdapterPaths): AdapterRunnerControl {
 
 export function writeRunnerControl(paths: AdapterPaths, control: AdapterRunnerControl): void {
   writeJsonAtomic(runnerControlPath(paths), control)
+}
+
+/**
+ * Keep one workspace stopped on this device. The disabled list is shared by
+ * every consumer, so it wins over live registrations and other adapters.
+ */
+export function disableRunnerWorkspace(
+  control: AdapterRunnerControl,
+  writeControl: (control: AdapterRunnerControl) => void,
+  env: NodeJS.ProcessEnv,
+  workspace: string
+): string {
+  const target = resolve(workspace)
+  writeControl({
+    ...control,
+    workspaces: control.workspaces.filter((entry) => resolve(entry.path) !== target),
+  })
+  writeDisabled(env, [...readDisabled(env).filter((path) => resolve(path) !== target), target])
+  return target
 }
 
 /** The legacy per-adapter desired file, if the operator ever wrote one. */

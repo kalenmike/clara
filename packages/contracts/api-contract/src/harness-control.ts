@@ -1,4 +1,9 @@
 import { z } from 'zod'
+import {
+  claraRunnerDeviceSchema,
+  claraRunnerEngineSchema,
+  claraRunnerSnapshotSchema,
+} from './host.ts'
 import { claraHubHarnessSchema, claraHubHarnessStateSchema } from './hub-status.ts'
 
 export const claraHarnessOfflineAlertsRequestSchema = z
@@ -67,3 +72,26 @@ export type ClaraHarnessRunnerStatus = z.infer<typeof claraHarnessRunnerStatusSc
 export const claraHarnessRunnerActionSchema = z.enum(['start', 'stop'])
 
 export type ClaraHarnessRunnerAction = z.infer<typeof claraHarnessRunnerActionSchema>
+
+/**
+ * The full runner report of one adapter's machine. It is read on demand, apart
+ * from the small status above, so an open panel does not keep pulling it.
+ */
+export const claraHarnessRunnerDetailsSchema = z
+  .object({
+    machine: z.string(),
+    engine: claraRunnerEngineSchema,
+    device: claraRunnerDeviceSchema,
+    runners: z.array(claraRunnerSnapshotSchema),
+  })
+  .meta({ id: 'ClaraHarnessRunnerDetails' })
+
+export type ClaraHarnessRunnerDetails = z.infer<typeof claraHarnessRunnerDetailsSchema>
+
+export const claraHarnessRunnerWorkspaceRequestSchema = z
+  .strictObject({ workspace: z.string().trim().min(1).max(4_096) })
+  .meta({ id: 'ClaraHarnessRunnerWorkspaceRequest' })
+
+export type ClaraHarnessRunnerWorkspaceRequest = z.infer<
+  typeof claraHarnessRunnerWorkspaceRequestSchema
+>

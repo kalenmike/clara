@@ -339,7 +339,7 @@ export async function runRunnerStatus(args: readonly string[]): Promise<number> 
             managerPid,
           },
           device: {
-            managed: managed ?? null,
+            managed: managed && isAlive(managed.pid) ? managed : null,
             lock: lock ?? null,
             consumers,
             desired,
