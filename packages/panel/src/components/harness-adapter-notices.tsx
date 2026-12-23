@@ -3,7 +3,7 @@ import type { HarnessAdaptersState } from '../lib/use-harness-adapters.ts'
 import { ConfirmDialog } from './confirm-dialog.tsx'
 import { Notice } from './primitives.tsx'
 
-/** Errors, update progress, and the last connection test for paired adapters. */
+/** Errors and update progress for paired adapters; test results are toasts. */
 export function HarnessAdapterNotices({ adapters }: { adapters: HarnessAdaptersState }) {
   return (
     <>
@@ -23,24 +23,6 @@ export function HarnessAdapterNotices({ adapters }: { adapters: HarnessAdaptersS
               {adapters.repair}
             </div>
           ) : null}
-        </Notice>
-      ) : null}
-      {adapters.test ? (
-        <Notice tone={adapters.test.ok ? 'warning' : 'danger'}>
-          {adapters.test.ok ? (
-            `Connection ok${adapters.test.version ? ` · ${adapters.test.version}` : ''} · ${adapters.test.latencyMs} ms`
-          ) : adapters.testCopy ? (
-            <>
-              <div>{adapters.redact(adapters.testCopy.title)}</div>
-              {adapters.testCopy.detail ? (
-                <div className="mt-0.5 font-mono text-[10px] text-foreground">
-                  {adapters.redact(adapters.testCopy.detail)}
-                </div>
-              ) : null}
-            </>
-          ) : (
-            adapters.redact(`${adapters.test.message ?? adapters.test.code}`)
-          )}
         </Notice>
       ) : null}
     </>

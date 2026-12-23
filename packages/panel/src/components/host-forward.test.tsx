@@ -20,11 +20,12 @@ function link(overrides: Partial<PanelSshLink> = {}): PanelSshLink {
   }
 }
 
-function render(value: PanelSshLink): string {
+function render(value: PanelSshLink, pending?: string): string {
   return renderToStaticMarkup(
     <PeekProvider secrets={[]}>
       <HostForward
         link={value}
+        pending={pending}
         onOpen={() => undefined}
         onClose={() => undefined}
         onRefresh={() => undefined}
@@ -35,7 +36,7 @@ function render(value: PanelSshLink): string {
 }
 
 describe('HostForward', () => {
-  it('shows the reverse forward state, target, and start/stop controls', () => {
+  it('shows the state, target, one start toggle, logs, and the overflow menu', () => {
     const html = render(link())
 
     expect(html).toContain('Reverse forward')
@@ -43,7 +44,25 @@ describe('HostForward', () => {
     expect(html).toContain('build-box')
     expect(html).toContain('remote port 8788')
     expect(html).toContain('Start forward')
-    expect(html).toContain('Stop forward')
+    expect(html).not.toContain('Stop forward')
+    expect(html).toContain('Logs')
+    expect(html).not.toContain('Hide logs')
+    expect(html).toContain('aria-label="More actions for forward on build-box"')
+    expect(html).not.toContain('aria-label="Remove forward on build-box"')
+  })
+
+  it('flips the toggle to stop when the forward is up or wanted up', () => {
+    expect(render(link({ desired: 'up', state: 'running', reachable: true }))).toContain(
+      'Stop forward'
+    )
+    const wanted = render(link({ desired: 'up', state: 'error' }))
+    expect(wanted).toContain('Stop forward')
+    expect(wanted).not.toContain('Start forward')
+  })
+
+  it('shows progress on the toggle while an action is pending', () => {
+    expect(render(link(), 'open:link-1')).toContain('Starting…')
+    expect(render(link({ desired: 'up', state: 'open' }), 'close:link-1')).toContain('Stopping…')
   })
 
   it('shows a connecting forward without calling it unreachable', () => {

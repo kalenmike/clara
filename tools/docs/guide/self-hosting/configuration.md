@@ -83,10 +83,11 @@ relay or its room can require adapters and devices to pair again.
    memory, and disk bars once an adapter on it is online, and a small card for
    each adapter on it. The card shows **Offline** until the adapter connects,
    then its data transfer. Use the refresh icon beside **Last seen** to run a
-   health check and the **⋯** button to review the adapter and set **Warn when
+   health check (the result appears as a short notification in the
+   bottom-right corner) and the **⋯** button to review the adapter and set **Warn when
    offline**. When an adapter on that host was paired over Forward, the host
-   also shows the shared reverse forward with **Start forward** and **Stop
-   forward** controls, and the adapter card's **Start** button opens the forward
+   also shows the shared reverse forward with one **Start forward** / **Stop
+   forward** button, and the adapter card's **Start** button opens the forward
    for you when it is off. Adapters that are not on a forward are started and
    stopped on their own machine with `clara adapters start` or `clara adapters
 stop`.
