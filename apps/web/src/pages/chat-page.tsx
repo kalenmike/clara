@@ -33,6 +33,7 @@ import {
   HistoryConversationFallback,
   HistoryStateNotice,
 } from '@/components/chat/history-state-notice'
+import { SelectionBarSlotContext } from '@/components/chat/markdown-selection'
 import { MessageList } from '@/components/chat/message-list'
 import { ThreadFindBar } from '@/components/chat/thread-find-bar'
 import { FileViewer } from '@/components/files/file-viewer'
@@ -201,6 +202,7 @@ function ChatPageContent() {
   const historyRefreshing = historyRefresh.refreshing || messagesQuery.isFetching
   const busy = snapshot.status.type !== 'idle'
   const { verbosity, setLevel: setVerbosityLevel } = useVerbosity()
+  const [selectionBarSlot, setSelectionBarSlot] = useState<HTMLElement | null>(null)
   const [scrollToEndRequest, setScrollToEndRequest] = useState(0)
   const {
     open: openComposer,
@@ -879,6 +881,8 @@ function ChatPageContent() {
                     verbosity={verbosity}
                   />
 
+                  <div ref={setSelectionBarSlot} className="shrink-0" />
+
                   {messagesPending ? (
                     <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
                       <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading conversation…
@@ -937,39 +941,41 @@ function ChatPageContent() {
                         currentMatchID={find.activeMatchID}
                         reveal={find.reveal}
                       >
-                        <MessageList
-                          threadID={threadId}
-                          items={timeline}
-                          scrollToEndRequest={scrollToEndRequest}
-                          streaming={busy}
-                          verbosity={verbosity}
-                          revision={snapshot.revision}
-                          historyRevision={snapshot.historyRevision}
-                          collapsedIDs={collapsedIDs}
-                          pendingMessageIDs={pendingMessageIDs}
-                          hasOlder={snapshot.hasOlder}
-                          loadingOlder={messagesQuery.loadingOlder}
-                          onLoadOlder={messagesQuery.loadOlder}
-                          onToggleMessage={toggleMessage}
-                          onForkMessage={handleForkMessage}
-                          onForwardMessage={handleForwardMessage}
-                          onAddSelection={handleAddSelection}
-                          onEditMessage={requestEdit}
-                          onUndoMessage={undoMessage}
-                          undoMessageID={undoMessageID}
-                          undoPending={retract.isPending}
-                          canActOnMessage={canActOnMessage}
-                          canEditMessage={canEditMessage}
-                          canFork
-                          actionsDisabled={forkPending || forwardPending}
-                          modelName={modelName}
-                          directory={directory}
-                          findTarget={find.reveal}
-                          onRevealMessage={expandMessage}
-                          toolCallTarget={toolCallTarget}
-                          onToolCallRevealed={clearToolCallTarget}
-                          onVisibleRowKeyChange={handleVisibleRowKeyChange}
-                        />
+                        <SelectionBarSlotContext value={selectionBarSlot}>
+                          <MessageList
+                            threadID={threadId}
+                            items={timeline}
+                            scrollToEndRequest={scrollToEndRequest}
+                            streaming={busy}
+                            verbosity={verbosity}
+                            revision={snapshot.revision}
+                            historyRevision={snapshot.historyRevision}
+                            collapsedIDs={collapsedIDs}
+                            pendingMessageIDs={pendingMessageIDs}
+                            hasOlder={snapshot.hasOlder}
+                            loadingOlder={messagesQuery.loadingOlder}
+                            onLoadOlder={messagesQuery.loadOlder}
+                            onToggleMessage={toggleMessage}
+                            onForkMessage={handleForkMessage}
+                            onForwardMessage={handleForwardMessage}
+                            onAddSelection={handleAddSelection}
+                            onEditMessage={requestEdit}
+                            onUndoMessage={undoMessage}
+                            undoMessageID={undoMessageID}
+                            undoPending={retract.isPending}
+                            canActOnMessage={canActOnMessage}
+                            canEditMessage={canEditMessage}
+                            canFork
+                            actionsDisabled={forkPending || forwardPending}
+                            modelName={modelName}
+                            directory={directory}
+                            findTarget={find.reveal}
+                            onRevealMessage={expandMessage}
+                            toolCallTarget={toolCallTarget}
+                            onToolCallRevealed={clearToolCallTarget}
+                            onVisibleRowKeyChange={handleVisibleRowKeyChange}
+                          />
+                        </SelectionBarSlotContext>
                       </FindHighlightProvider>
                     </div>
                   )}
