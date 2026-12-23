@@ -5,7 +5,7 @@ import { HostResourceDevice } from '@clara/ui/patterns/host-resources'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { PeekProvider } from '../lib/peek-context.tsx'
 import type { SshLinksState } from '../lib/use-ssh-links.ts'
-import { HarnessDevicesCard } from './harness-devices-card.tsx'
+import { HarnessDevicesList } from './harness-devices-list.tsx'
 
 const NOW = Date.parse('2026-12-06T10:00:30.000Z')
 
@@ -76,7 +76,7 @@ function sample(overrides: Partial<HostResourceMetrics> = {}): HostResourceMetri
 function renderCard(harnesses: PanelHarness[], links: PanelSshLink[] = []): string {
   return renderToStaticMarkup(
     <PeekProvider secrets={[]}>
-      <HarnessDevicesCard
+      <HarnessDevicesList
         harnesses={harnesses}
         clients={[]}
         enabled
@@ -104,7 +104,7 @@ function sshLink(overrides: Partial<PanelSshLink> = {}): PanelSshLink {
   }
 }
 
-describe('HarnessDevicesCard', () => {
+describe('HarnessDevicesList', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
   })
@@ -137,8 +137,7 @@ describe('HarnessDevicesCard', () => {
     expect(html).toContain('Host memory 16 GB')
     expect(html).toContain('bg-status-warning')
     expect(html).toContain('OpenCode adapter')
-    expect(html).toContain('1 device online')
-    expect(html).toContain('1 adapter online')
+    expect(html).not.toContain('device online')
     expect(html).toContain('Settings for OpenCode')
     expect(html).toContain('Runner on build-box')
     expect(html.lastIndexOf('Runner on build-box')).toBeGreaterThan(
@@ -161,8 +160,6 @@ describe('HarnessDevicesCard', () => {
     expect(offline).toContain('bg-status-danger')
     expect(offline).not.toContain('No adapter on this host is connected.')
     expect(offline).not.toContain('aria-label="CPU')
-    expect(offline).toContain('0 devices online')
-    expect(offline).toContain('0 adapters online')
 
     const error = renderCard([
       harness({
@@ -173,6 +170,30 @@ describe('HarnessDevicesCard', () => {
     expect(error).toContain('data-status="error"')
     expect(error).toContain('Error: an adapter is online but has not reported a resource sample')
     expect(error).not.toContain('aria-label="CPU')
+  })
+
+  it('gives each device and the forgotten adapters their own card', () => {
+    const html = renderCard([
+      harness({ harnessId: 'one', host: { hostname: 'build-box', installMethod: 'ssh' } }),
+      harness({ harnessId: 'two', host: { hostname: 'mac-mini', installMethod: 'local' } }),
+      harness({
+        harnessId: 'gone',
+        online: false,
+        forgottenAt: '2026-12-06T09:00:00.000Z',
+        host: { hostname: 'old-box', installMethod: 'ssh' },
+      }),
+    ])
+
+    expect(html).toContain('aria-label="Devices"')
+    expect(html.match(/data-slot="card"/g)).toHaveLength(3)
+    expect(html).toContain('Forgotten')
+    expect(html).not.toContain('Machines running each adapter')
+  })
+
+  it('shows the empty state in a card when nothing is paired', () => {
+    const html = renderCard([])
+    expect(html).toContain('No harness adapter is paired yet.')
+    expect(html.match(/data-slot="card"/g)).toHaveLength(1)
   })
 
   it('draws each adapter as a mini card with version, transport, and state', () => {

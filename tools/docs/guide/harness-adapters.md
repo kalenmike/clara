@@ -428,7 +428,8 @@ always runs on the harness that owns its Location.
 
 ## Devices
 
-The **Devices** view has a **Devices** card for each host with an adapter. A card names
+The **Devices** view shows how many devices and adapters are online next to its
+title, then a separate full-width card for each host with an adapter. A card names
 the host and its connection type — **local**, **SSH**, or **Docker** — with a
 status dot in front: green when online, orange on an error, red when offline.
 When an adapter on that host was paired over Forward, the shared reverse forward
@@ -441,8 +442,8 @@ service such as the hub keeps it up), or **Stopped**, with its workspaces, start
 time, and a **Start** or **Stop** button. Stop releases the runner for every
 adapter on that device. When no adapter on the device is online, or an adapter
 is too old to control its runner from the panel, the button is disabled and its
-tooltip says what to run or update instead. A forgotten adapter keeps
-its row in **Harness Adapters** but adds no **Devices** card. Every card stays
+tooltip says what to run or update instead. A forgotten adapter adds no
+host card; it appears in a **Forgotten** card at the end of the list instead. Every card stays
 expanded. The view also has a **Hub runner** card for the shared device runner:
 engine and hub state, managers, consumers, engine registrations, desired and
 disabled workspaces, **Start**, **Stop**, **Restart**, per-workspace **Stop

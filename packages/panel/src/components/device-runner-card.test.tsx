@@ -63,7 +63,7 @@ describe('DeviceRunnerCardView', () => {
       consumers: 1,
       owner: 'opencode',
     })
-    expect(html).toContain('w-[17rem]')
+    expect(html).toContain('sm:w-[17rem]')
     expect(html).toContain('Runner on build-box')
     expect(html).toContain('Running')
     expect(html).toContain('pid 42 · opencode')
