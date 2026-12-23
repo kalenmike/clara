@@ -743,6 +743,7 @@ export class ClaudeRuntime {
       toolOwners: new Map(),
       deniedTools: new Set(),
       endedSteps: new Set(),
+      stepTokens: new Map(),
       queue: [],
       interrupted: false,
       finished: false,
