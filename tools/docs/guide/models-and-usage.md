@@ -86,8 +86,8 @@ primary remote URLs when configured. It says **No version control exists.**
 when there is no repository and offers **Retry** when it cannot be read.
 **Changes** always compares the base branch with your working tree, including
 staged, unstaged, and untracked files. **Commits** lists up to ten commits
-since the base branch, or says the history is unavailable when no base is
-known. Tool Calls lists commands and tool calls; select one to open it in the
+since the base branch. Each sub-accordion appears only when it has something to
+list. Tool Calls lists commands and tool calls; select one to open it in the
 conversation.
 
 ## Actual or estimated cost
