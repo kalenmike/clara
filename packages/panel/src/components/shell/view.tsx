@@ -7,6 +7,7 @@ export function View({
   title,
   description,
   actions,
+  meta,
   children,
 }: {
   id: string
@@ -14,6 +15,8 @@ export function View({
   title: string
   description: string
   actions?: ReactNode
+  /** Status chips shown beside the title, wrapping below it on narrow screens. */
+  meta?: ReactNode
   children: ReactNode
 }) {
   const headingId = `${id}-title`
@@ -23,7 +26,14 @@ export function View({
       <header className="panel-view-head">
         <div>
           <div className="panel-view-kicker">{kicker}</div>
-          <h1 id={headingId}>{title}</h1>
+          {meta ? (
+            <div className="panel-view-title-row">
+              <h1 id={headingId}>{title}</h1>
+              {meta}
+            </div>
+          ) : (
+            <h1 id={headingId}>{title}</h1>
+          )}
           <p>{description}</p>
         </div>
         {actions ? <div className="panel-view-actions">{actions}</div> : null}

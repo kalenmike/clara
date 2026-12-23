@@ -318,6 +318,18 @@
   line-height: 1.2;
 }
 
+.panel-view-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-bottom: 4px;
+}
+
+.panel-view-title-row h1 {
+  margin: 0;
+}
+
 .panel-view-head p {
   margin: 0;
   max-width: 76ch;
