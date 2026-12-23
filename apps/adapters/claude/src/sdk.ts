@@ -206,6 +206,58 @@ export type ClaudeTurnEvent =
       message: string
       fatal: boolean
     }
+  | ClaudeTaskEvent
+
+/**
+ * Claude Code task lifecycle: subagents, backgrounded shell commands,
+ * monitors, workflows, and MCP tasks. A task can outlive the turn that started
+ * it, so these frames arrive with or without an active turn.
+ */
+export type ClaudeTaskEvent =
+  | {
+      type: 'task-started'
+      taskID: string
+      toolUseID?: string
+      description: string
+      taskType?: string
+      subagentType?: string
+      workflowName?: string
+      /** Absent when the CLI does not say; only shells and subagents report it. */
+      backgrounded?: boolean
+    }
+  | {
+      type: 'task-updated'
+      taskID: string
+      status?: 'pending' | 'running' | 'completed' | 'failed' | 'killed' | 'paused'
+      description?: string
+      backgrounded?: boolean
+      error?: string
+    }
+  | {
+      type: 'task-progress'
+      taskID: string
+      toolUseID?: string
+      description: string
+      summary?: string
+      lastToolName?: string
+    }
+  | {
+      type: 'task-ended'
+      taskID: string
+      toolUseID?: string
+      status: 'completed' | 'failed' | 'stopped'
+      summary: string
+    }
+  | {
+      /** Every live background task: replace the tracked set with this one. */
+      type: 'tasks-changed'
+      tasks: {
+        taskID: string
+        taskType: string
+        description: string
+        subagentType?: string
+      }[]
+    }
 
 export type ClaudePermissionRequest = {
   id: string
@@ -918,6 +970,11 @@ export class AgentSdkGateway implements ClaudeGateway {
             trigger: message.compact_metadata.trigger,
             preTokens: message.compact_metadata.pre_tokens,
           })
+          return
+        }
+        {
+          const task = translateTaskMessage(message)
+          if (task) request.onEvent(task)
         }
         return
 
@@ -1015,6 +1072,71 @@ export class AgentSdkGateway implements ClaudeGateway {
   private cacheProbe(value: AdapterProbe): AdapterProbe {
     this.cachedProbe = { at: Date.now(), value }
     return value
+  }
+}
+
+type SDKSystemMessageUnion = Extract<SDKMessage, { type: 'system' }>
+
+/**
+ * Translate one task lifecycle frame. Ambient tasks are housekeeping the CLI
+ * asks hosts to keep out of activity indicators, so they are dropped here.
+ */
+export function translateTaskMessage(message: SDKSystemMessageUnion): ClaudeTaskEvent | undefined {
+  switch (message.subtype) {
+    case 'task_started':
+      if (message.ambient === true) return undefined
+      return {
+        type: 'task-started',
+        taskID: message.task_id,
+        ...(message.tool_use_id ? { toolUseID: message.tool_use_id } : {}),
+        description: message.description,
+        ...(message.task_type ? { taskType: message.task_type } : {}),
+        ...(message.subagent_type ? { subagentType: message.subagent_type } : {}),
+        ...(message.workflow_name ? { workflowName: message.workflow_name } : {}),
+        ...(message.is_backgrounded !== undefined ? { backgrounded: message.is_backgrounded } : {}),
+      }
+    case 'task_updated':
+      return {
+        type: 'task-updated',
+        taskID: message.task_id,
+        ...(message.patch.status ? { status: message.patch.status } : {}),
+        ...(message.patch.description ? { description: message.patch.description } : {}),
+        ...(message.patch.is_backgrounded !== undefined
+          ? { backgrounded: message.patch.is_backgrounded }
+          : {}),
+        ...(message.patch.error ? { error: message.patch.error } : {}),
+      }
+    case 'task_progress':
+      return {
+        type: 'task-progress',
+        taskID: message.task_id,
+        ...(message.tool_use_id ? { toolUseID: message.tool_use_id } : {}),
+        description: message.description,
+        ...(message.summary ? { summary: message.summary } : {}),
+        ...(message.last_tool_name ? { lastToolName: message.last_tool_name } : {}),
+      }
+    case 'task_notification':
+      return {
+        type: 'task-ended',
+        taskID: message.task_id,
+        ...(message.tool_use_id ? { toolUseID: message.tool_use_id } : {}),
+        status: message.status,
+        summary: message.summary,
+      }
+    case 'background_tasks_changed':
+      return {
+        type: 'tasks-changed',
+        tasks: message.tasks
+          .filter((task) => task.ambient !== true)
+          .map((task) => ({
+            taskID: task.task_id,
+            taskType: task.task_type,
+            description: task.description,
+            ...(task.subagent_type ? { subagentType: task.subagent_type } : {}),
+          })),
+      }
+    default:
+      return undefined
   }
 }
 

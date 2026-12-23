@@ -89,6 +89,9 @@ export function createAdapterApp(context: AdapterContext): Hono {
     c.json(await context.threads.create(await jsonBody<CreateThreadInput>(c)))
   )
   app.get('/harness/v1/threads/active', (c) => c.json(context.runtime.activeThreads()))
+  app.get('/harness/v1/threads/background', (c) =>
+    c.json({ data: context.runtime.backgroundWork() })
+  )
 
   app.get('/harness/v1/threads/:threadID', async (c) =>
     c.json(
