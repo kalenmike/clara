@@ -4,17 +4,13 @@ import { Composer } from '@/components/chat/composer'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
 import { ComposerTabStrip } from '@/components/chat/composer-tab-strip'
 import { useComposer } from '@/features/chat/composer-provider'
-import { autoHideComposerMode } from '@/features/chat/composer-layout'
 import { composerThreadTitle } from '@/features/chat/composer-thread'
 import type { ComposerDraft } from '@/features/chat/composer-tabs'
-import { useComposerMenuOpen } from '@/features/chat/use-composer-menu-open'
 import { useComposerTarget } from '@/features/chat/use-composer-target'
 import type { StagedMode, StagedVariant } from '@/features/chat/composer-staging'
 import { nextMode, threadModeOf } from '@/features/chat/thread-mode'
-import { useComposerAutoHide } from '@/features/settings/use-composer-auto-hide'
 import { useComposerHeight } from '@/hooks/use-composer-height'
 import { useElementHeight } from '@/hooks/use-element-height'
-import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
 import { readDraft } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -25,13 +21,10 @@ const COMPOSER_HEIGHT_SETTLE_MS = 170
 
 export function ComposerPanel({
   harnessID,
-  historyHovered,
   onDone,
   onSwitchDraftLocation,
 }: {
   harnessID?: string
-  /** The pointer is over the message history above the composer. */
-  historyHovered: boolean
   /** Called after the thread on screen is archived or deleted. */
   onDone: () => void
   onSwitchDraftLocation?: (
@@ -46,7 +39,6 @@ export function ComposerPanel({
     <ConnectedComposer
       threadID={selectedThreadID}
       harnessID={harnessID}
-      historyHovered={historyHovered}
       onDone={onDone}
       onSwitchDraftLocation={onSwitchDraftLocation}
     />
@@ -56,13 +48,11 @@ export function ComposerPanel({
 function ConnectedComposer({
   threadID,
   harnessID,
-  historyHovered,
   onDone,
   onSwitchDraftLocation,
 }: {
   threadID: string
   harnessID?: string
-  historyHovered: boolean
   onDone: () => void
   onSwitchDraftLocation?: (
     thread: ClaraThread,
@@ -72,7 +62,6 @@ function ConnectedComposer({
 }) {
   const {
     mode,
-    expanded,
     tabs,
     draftFor,
     handoff,
@@ -98,30 +87,10 @@ function ConnectedComposer({
     setEditFiles,
   } = useComposer()
   const { height, minHeight, maxHeight, dragging, handleProps } = useComposerHeight()
-  const { enabled: autoHide, pinned, setPinned } = useComposerAutoHide()
-  const isTouchDevice = useIsTouchDevice()
-  const autoHideEnabled = autoHide && !isTouchDevice
-  const [revealed, setRevealed] = useState(false)
   const [shapeEntering, setShapeEntering] = useState(false)
   const [heightSettling, setHeightSettling] = useState(false)
-  const sectionRef = useRef<HTMLElement>(null)
   const [stripRef, stripHeight] = useElementHeight<HTMLDivElement>()
   const previousShape = useRef(mode)
-  const menuOpen = useComposerMenuOpen(sectionRef, autoHideEnabled)
-
-  /**
-   * The header's controls are portaled from the transcript and thread header,
-   * so React's synthetic enter events follow those trees instead of this DOM.
-   * A native listener treats every pointer over the composer, including the
-   * portaled controls, as composer hover.
-   */
-  useEffect(() => {
-    const section = sectionRef.current
-    if (!section || !autoHideEnabled) return
-    const reveal = () => setRevealed(true)
-    section.addEventListener('pointerenter', reveal)
-    return () => section.removeEventListener('pointerenter', reveal)
-  }, [autoHideEnabled])
   const { thread, directory, busy, ready, empty, menuMode, planReady, disabled } =
     useComposerTarget(threadID)
   const targetHarnessID = thread?.harnessID ?? harnessID
@@ -168,7 +137,7 @@ function ConnectedComposer({
   )
 
   const handleStageMode = useCallback(
-    (mode: StagedMode | undefined) => setStagedMode(threadID, mode),
+    (next: StagedMode | undefined) => setStagedMode(threadID, next),
     [threadID, setStagedMode]
   )
 
@@ -191,33 +160,18 @@ function ConnectedComposer({
   )
 
   const cycleMode = useCallback(() => {
-    const mode = threadModeOf(thread)
-    if (!mode.planAvailable) return
+    const current = threadModeOf(thread)
+    if (!current.planAvailable) return
     const staged = stagedFor(threadID).mode
     const active = staged?.mode
-      ? { ...mode, kind: staged.mode }
+      ? { ...current, kind: staged.mode }
       : staged?.optionID
-        ? { ...mode, kind: 'custom' as const }
-        : mode
+        ? { ...current, kind: 'custom' as const }
+        : current
     const next = nextMode(active)
     setStagedMode(threadID, { mode: next, label: next === 'plan' ? 'Plan' : 'Act' })
     setStagedAgent(threadID, undefined)
   }, [thread, threadID, setStagedMode, setStagedAgent, stagedFor])
-
-  /**
-   * Auto-hide is a latch: pointing at the composer opens it and only pointing
-   * at the message history closes it again. Leaving for the sidebar or header
-   * keeps whichever shape it had.
-   */
-  useEffect(() => {
-    if (!autoHideEnabled || historyHovered) setRevealed(false)
-  }, [autoHideEnabled, historyHovered])
-
-  const displayMode = autoHideComposerMode(
-    { mode, expanded },
-    { enabled: autoHideEnabled, pinned, revealed, menuOpen }
-  )
-  const togglePinned = useCallback(() => setPinned(!pinned), [pinned, setPinned])
 
   /**
    * The shell animates its height between the strip and the dock. The editor is
@@ -228,7 +182,7 @@ function ConnectedComposer({
     setHeightSettling(true)
     const timer = window.setTimeout(() => setHeightSettling(false), COMPOSER_HEIGHT_SETTLE_MS)
     return () => window.clearTimeout(timer)
-  }, [displayMode])
+  }, [mode])
 
   /**
    * The dock and the fullscreen panel are different boxes, so the shape change
@@ -237,36 +191,34 @@ function ConnectedComposer({
    */
   useEffect(() => {
     const previous = previousShape.current
-    if (previous === displayMode) return
-    previousShape.current = displayMode
-    if (previous === 'minimized' || displayMode === 'minimized') return
+    if (previous === mode) return
+    previousShape.current = mode
+    if (previous === 'minimized' || mode === 'minimized') return
     setShapeEntering(true)
     const timer = window.setTimeout(() => setShapeEntering(false), COMPOSER_SHAPE_MS)
     return () => window.clearTimeout(timer)
-  }, [displayMode])
+  }, [mode])
 
-  const shellHeight =
-    displayMode === 'maximized' ? null : displayMode === 'pinned' ? height : stripHeight
+  const shellHeight = mode === 'maximized' ? null : mode === 'pinned' ? height : stripHeight
 
   return (
     <section
-      ref={sectionRef}
       role="region"
       aria-label={`Composer for ${title}`}
       style={shellHeight ? { height: shellHeight } : undefined}
       className={cn(
         'relative flex flex-col overflow-hidden bg-popover text-popover-foreground',
-        displayMode === 'maximized'
+        mode === 'maximized'
           ? 'fixed inset-0 z-50 rounded-none pt-[var(--safe-top)]'
           : 'w-full shrink-0 rounded-none shadow-[0_-12px_24px_-16px_rgba(0,0,0,0.35)]',
         shapeEntering && 'clara-composer-enter',
         heightSettling && 'clara-composer-scrollbar-hidden',
-        displayMode !== 'maximized' &&
+        mode !== 'maximized' &&
           !dragging &&
           'transition-[height] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none'
       )}
     >
-      {displayMode === 'pinned' && (
+      {mode === 'pinned' && (
         <div
           {...handleProps}
           role="separator"
@@ -292,25 +244,22 @@ function ConnectedComposer({
       <div ref={stripRef} className="shrink-0">
         <ComposerTabStrip
           tabs={tabs}
-          mode={displayMode}
-          autoHide={autoHideEnabled}
-          pinned={pinned}
+          mode={mode}
           currentThreadID={currentThreadID}
           selectedThreadID={threadID}
           onSelect={selectTab}
           onClose={closeTab}
           onToggleExpand={toggleExpand}
           onToggleCollapse={toggleCollapse}
-          onTogglePin={togglePinned}
         />
       </div>
 
       <div
-        inert={displayMode === 'minimized'}
-        aria-hidden={displayMode === 'minimized'}
+        inert={mode === 'minimized'}
+        aria-hidden={mode === 'minimized'}
         className={cn(
           'flex min-h-0 flex-1 flex-col transition-opacity ease-out motion-reduce:transition-none',
-          displayMode === 'minimized'
+          mode === 'minimized'
             ? 'pointer-events-none opacity-0 duration-100'
             : 'opacity-100 duration-150'
         )}

@@ -106,11 +106,6 @@ all happen here. See [Spaces and threads](spaces-and-threads.md).
   or **Last used**. New threads follow it; existing threads keep their mode. Last
   used follows each harness and falls back to Plan when that mode is gone, then
   Act when the harness has no Plan mode.
-- **Auto-hide composer** — keep the composer folded to its title bar. Point at
-  the composer to expand it. Point at the message history above it to collapse
-  it, or use the pin in the bar to keep it open. Moving into the sidebar or
-  header leaves it as it is. Saved on this device and available with a mouse or
-  trackpad.
 - **Cost display** — **Actual** or **Estimated**. Estimates are marked with `~`.
 
 ## Models
