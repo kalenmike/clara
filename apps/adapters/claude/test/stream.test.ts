@@ -107,6 +107,63 @@ describe('Claude stream translation', () => {
     })
   })
 
+  it('reports per-response usage merged from message_start and message_delta', () => {
+    const translator = new ClaudeStreamTranslator()
+    const begin = stream(
+      {
+        type: 'message_start',
+        message: {
+          id: 'msg_u',
+          type: 'message',
+          role: 'assistant',
+          model: 'claude-sonnet',
+          content: [],
+          stop_reason: null,
+          stop_sequence: null,
+          usage: {
+            input_tokens: 3,
+            output_tokens: 1,
+            cache_read_input_tokens: 40_000,
+            cache_creation_input_tokens: 500,
+          },
+        },
+      },
+      'usage-start'
+    )
+    const started = translator.streamEvent(begin)
+    expect(started).toContainEqual({
+      type: 'usage',
+      assistantMessageID: 'msg_u',
+      usage: { input: 3, output: 1, reasoning: 0, cacheRead: 40_000, cacheWrite: 500 },
+    })
+
+    const delta = translator.streamEvent(
+      stream(
+        {
+          type: 'message_delta',
+          delta: { stop_reason: 'tool_use', stop_sequence: null },
+          usage: { output_tokens: 250, input_tokens: null },
+        },
+        'usage-delta'
+      )
+    )
+    expect(delta).toEqual([
+      {
+        type: 'usage',
+        assistantMessageID: 'msg_u',
+        usage: { input: 3, output: 250, reasoning: 0, cacheRead: 40_000, cacheWrite: 500 },
+      },
+    ])
+  })
+
+  it('ignores message_delta outside a response', () => {
+    const translator = new ClaudeStreamTranslator()
+    const events = translator.streamEvent(
+      stream({ type: 'message_delta', delta: {}, usage: { output_tokens: 9 } }, 'stray')
+    )
+    expect(events).toEqual([])
+  })
+
   it('keeps block ordinals and emits reasoning before text', () => {
     const translator = new ClaudeStreamTranslator()
     const events = [
