@@ -31,7 +31,10 @@ export function AdapterLifecycleButton({
   if (!forward) {
     const verb = harness.online ? 'stop' : 'start'
     return (
-      <span title={`Run "clara adapters ${verb} ${harness.kind}" on the machine that runs it.`}>
+      <span
+        className="block"
+        title={`Run "clara adapters ${verb} ${harness.kind}" on the machine that runs it.`}
+      >
         <Button type="button" variant="outline" size="xs" className="w-full" disabled>
           {harness.online ? 'Stop' : 'Start'}
         </Button>
