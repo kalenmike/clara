@@ -69,7 +69,7 @@ function shortcutList(): Array<[string, string]> {
     ['ctrl+x then c', 'Compact thread'],
     ['ctrl+x then s', 'Thread info'],
     ['ctrl+x then g', 'Git changes'],
-    ['ctrl+x then `', 'Pair terminal'],
+    ['ctrl+x then `', 'Tool Calls'],
     ['ctrl+x then h', 'Collapse messages'],
     ['ctrl+x then t', 'Toggle light/dark mode'],
     ['ctrl+x then y', 'Copy last reply'],

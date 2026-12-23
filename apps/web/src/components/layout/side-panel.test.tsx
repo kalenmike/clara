@@ -67,6 +67,8 @@ const SNAPSHOT: ChatSnapshot = {
   hasOlder: false,
 }
 
+const onSelectToolCall = vi.fn()
+
 function render(tab: 'info' | 'files' = 'info') {
   return renderToStaticMarkup(
     <SidePanel
@@ -79,6 +81,7 @@ function render(tab: 'info' | 'files' = 'info') {
       tab={tab}
       onTabChange={vi.fn()}
       onOpenFile={vi.fn()}
+      onSelectToolCall={onSelectToolCall}
     />
   )
 }
@@ -111,9 +114,8 @@ describe('SidePanel', () => {
 
     expect(toolCallsProps.current).toMatchObject({
       threadID: 'thread-1',
-      title: 'Fix the sidebar',
-      directory: '/work/repo',
       status: { type: 'idle' },
+      onSelectCall: onSelectToolCall,
     })
   })
 

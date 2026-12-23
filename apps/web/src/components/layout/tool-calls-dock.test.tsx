@@ -4,20 +4,24 @@ import type { ClaraThreadMessage } from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
 import { ToolCallsDock } from '@/components/layout/tool-calls-dock'
 
-const pairProps = vi.hoisted(() => ({
+const listProps = vi.hoisted(() => ({
   current: undefined as Record<string, unknown> | undefined,
 }))
 
-vi.mock('@/components/chat/pair-terminal', () => ({
-  PairTerminal: (props: Record<string, unknown>) => {
-    pairProps.current = props
-    return <div>Terminal content</div>
+vi.mock('@/components/chat/tool-call-list', () => ({
+  ToolCallList: (props: Record<string, unknown>) => {
+    listProps.current = props
+    return <div>List content</div>
   },
 }))
 
-const STATUS: ChatSnapshot['status'] = { type: 'idle' }
+const events = vi.hoisted(() => ({ live: true }))
+vi.mock('@clara/sdk-react', () => ({ useClaraEvents: () => events }))
 
-function render(accordions?: Record<string, boolean>) {
+const STATUS: ChatSnapshot['status'] = { type: 'idle' }
+const onSelectCall = vi.fn()
+
+function render(accordions?: Record<string, boolean>, status = STATUS) {
   if (accordions) {
     vi.stubGlobal('window', {
       localStorage: {
@@ -29,33 +33,37 @@ function render(accordions?: Record<string, boolean>) {
   return renderToStaticMarkup(
     <ToolCallsDock
       threadID="thread-1"
-      title="Fix the sidebar"
-      directory="/work/repo"
       messages={[] as ClaraThreadMessage[]}
-      status={STATUS}
+      status={status}
+      onSelectCall={onSelectCall}
     />
   )
 }
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  pairProps.current = undefined
+  listProps.current = undefined
+  events.live = true
 })
 
 describe('ToolCallsDock', () => {
-  it('renders an open Tool Calls accordion with the pair terminal by default', () => {
+  it('renders an open Tool Calls accordion with the call list by default', () => {
     const html = render()
 
     expect(html).toContain('aria-label="Tool Calls"')
     expect(html).toContain('aria-expanded="true"')
     expect(html).toContain('>Tool Calls</span>')
-    expect(html).toContain('Terminal content')
-    expect(pairProps.current).toMatchObject({
-      threadID: 'thread-1',
-      title: 'Fix the sidebar',
-      directory: '/work/repo',
-      status: STATUS,
-    })
+    expect(html).toContain('List content')
+    expect(listProps.current).toMatchObject({ threadID: 'thread-1', onSelect: onSelectCall })
+  })
+
+  it('shows the run state in the header even when closed', () => {
+    const busy = { type: 'busy' } as ChatSnapshot['status']
+
+    expect(render({ toolCalls: false })).toContain('idle</span>')
+    expect(render({ toolCalls: false }, busy)).toContain('running</span>')
+    events.live = false
+    expect(render({ toolCalls: false }, busy)).toContain('reconnecting</span>')
   })
 
   it('respects a stored closed state', () => {
@@ -63,6 +71,6 @@ describe('ToolCallsDock', () => {
 
     expect(html).toContain('aria-label="Tool Calls"')
     expect(html).toContain('aria-expanded="false"')
-    expect(html).not.toContain('Terminal content')
+    expect(html).not.toContain('List content')
   })
 })

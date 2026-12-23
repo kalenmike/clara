@@ -107,9 +107,12 @@ function ToolContent({
 export function ToolCard({
   tool,
   messageID,
+  revealed = false,
 }: {
   tool: ClaraThreadMessageAssistantTool
   messageID: string
+  /** Selected in the Tool Calls list, so open the card. */
+  revealed?: boolean
 }) {
   const [open, setOpen] = useState(tool.state.status === 'error')
   const revealPrefix = `${messageID}:tool:${tool.id}:`
@@ -126,6 +129,10 @@ export function ToolCard({
     if (revealActive) setOpen(true)
   }, [revealActive, revealMatchID, revealPrefix, revealSegmentID])
 
+  useEffect(() => {
+    if (revealed) setOpen(true)
+  }, [revealed])
+
   const Icon = toolIcon(tool.name)
   const status = tool.state.status
   const duration = tool.time.completed
@@ -141,6 +148,7 @@ export function ToolCard({
         <CollapsibleTrigger asChild>
           <button
             type="button"
+            data-tool-call={tool.id}
             className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-accent/50"
           >
             <CaretRightIcon

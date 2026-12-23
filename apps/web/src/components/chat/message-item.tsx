@@ -63,6 +63,7 @@ export function MessageItem({
   undoPending = false,
   modelName,
   directory,
+  revealToolID,
 }: {
   message: ClaraThreadMessage
   streaming: boolean
@@ -81,6 +82,8 @@ export function MessageItem({
   modelName?: (model: ClaraModelRef) => string
   /** The thread directory used to shorten tool paths in collapsed summaries. */
   directory?: string
+  /** The tool call being revealed, so its card opens. */
+  revealToolID?: string
 }) {
   switch (message.type) {
     case 'user':
@@ -108,6 +111,7 @@ export function MessageItem({
           onToggle={onToggle}
           modelName={modelName}
           directory={directory}
+          revealToolID={revealToolID}
         />
       )
     case 'shell':
@@ -266,6 +270,7 @@ function AssistantMessage({
   onToggle,
   modelName,
   directory,
+  revealToolID,
 }: {
   message: ClaraThreadMessageAssistant
   streaming: boolean
@@ -277,6 +282,8 @@ function AssistantMessage({
   onToggle?: () => void
   modelName?: (model: ClaraModelRef) => string
   directory?: string
+  /** The tool call being revealed, so its card opens. */
+  revealToolID?: string
 }) {
   const hasContent = assistantHasContent(message, verbosity)
   const thinking = !hasContent && streaming
@@ -404,7 +411,12 @@ function AssistantMessage({
             if (part.type === 'tool') {
               if (!verbosity.activity) return null
               return (
-                <ToolCard key={`tool-${part.id}-${index}`} tool={part} messageID={message.id} />
+                <ToolCard
+                  key={`tool-${part.id}-${index}`}
+                  tool={part}
+                  messageID={message.id}
+                  revealed={part.id === revealToolID}
+                />
               )
             }
             return null

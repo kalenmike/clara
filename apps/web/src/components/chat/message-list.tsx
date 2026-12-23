@@ -19,6 +19,7 @@ import { hasScrollOverflow } from '@/features/chat/scroll-overflow'
 import { isScrolledToBottom } from '@/features/chat/scroll-position'
 import { canForwardMessage } from '@/features/threads/forward'
 import type { TimelineItem } from '@/features/chat/timeline'
+import { toolCallRowIndex, type ToolCallTarget } from '@/features/chat/tool-calls'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { cn } from '@clara/ui/lib/utils'
 import { ArrowDownIcon, ArrowUpIcon, CaretUpIcon } from '@phosphor-icons/react'
@@ -34,6 +35,10 @@ const OPEN_SETTLE_THRESHOLD = 80
  * resize pinning while leaving the virtualizer's edge anchoring intact.
  */
 const NEVER_AT_END = -1
+
+/** Frames a tool call reveal may take, and how many must hold still to end it. */
+const REVEAL_MAX_FRAMES = 40
+const REVEAL_STABLE_FRAMES = 3
 
 export function MessageList({
   threadID,
@@ -65,6 +70,8 @@ export function MessageList({
   findTarget,
   onVisibleRowKeyChange,
   onRevealMessage,
+  toolCallTarget,
+  onToolCallRevealed,
 }: {
   threadID: string
   items: TimelineItem[]
@@ -103,6 +110,9 @@ export function MessageList({
   onVisibleRowKeyChange?: (key: string | null) => void
   /** Expand a collapsed message before scrolling its active find mark into view. */
   onRevealMessage?: (messageID: string) => void
+  /** The tool call selected in the side panel, until it has been revealed. */
+  toolCallTarget?: ToolCallTarget | null
+  onToolCallRevealed?: () => void
 }) {
   const parentRef = useRef<HTMLDivElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -484,6 +494,50 @@ export function MessageList({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collapsedIDs, findTarget, items, revision, virtualizer])
 
+  /**
+   * Reveal the tool call selected in the side panel. Unfolding the message and
+   * its card resizes the row, so keep centering the card until it holds still.
+   */
+  useEffect(() => {
+    if (!toolCallTarget) return
+    const index = toolCallRowIndex(items, toolCallTarget)
+    if (index === -1) {
+      onToolCallRevealed?.()
+      return
+    }
+
+    onRevealMessage?.(toolCallTarget.messageID)
+    releaseEndAnchor()
+    virtualizer.scrollToIndex(index, { align: 'start' })
+
+    const { toolID } = toolCallTarget
+    let frames = 0
+    let stable = 0
+    let previousTop: number | null = null
+    let frame = requestAnimationFrame(function settle() {
+      frames += 1
+      const scroller = parentRef.current
+      const row = scroller?.querySelector(`[data-index="${index}"]`)
+      const card = toolID && row?.querySelector(`[data-tool-call="${CSS.escape(toolID)}"]`)
+      if (scroller && card) {
+        const view = scroller.getBoundingClientRect()
+        const box = card.getBoundingClientRect()
+        stable = previousTop !== null && Math.abs(box.top - previousTop) < 1 ? stable + 1 : 0
+        previousTop = box.top
+        // Go through the virtualizer so its own pending scroll is replaced.
+        const offset = box.top + box.height / 2 - (view.top + view.height / 2)
+        if (Math.abs(offset) >= 1) virtualizer.scrollToOffset(scroller.scrollTop + offset)
+      }
+      if (stable >= REVEAL_STABLE_FRAMES || frames >= REVEAL_MAX_FRAMES) {
+        onToolCallRevealed?.()
+        return
+      }
+      frame = requestAnimationFrame(settle)
+    })
+    return () => cancelAnimationFrame(frame)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toolCallTarget, items, virtualizer])
+
   const onScroll = () => {
     const element = parentRef.current
     if (!element) return
@@ -571,6 +625,11 @@ export function MessageList({
                     undoPending={undoPending}
                     modelName={modelName}
                     directory={directory}
+                    revealToolID={
+                      toolCallTarget?.messageID === entry.message.id
+                        ? toolCallTarget.toolID
+                        : undefined
+                    }
                     actions={
                       canActOnMessage(entry.message)
                         ? {

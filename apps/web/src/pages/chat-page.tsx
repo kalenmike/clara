@@ -94,6 +94,7 @@ import { useForwardMessage } from '@/features/threads/use-forward-message'
 import { useMarkThreadViewed } from '@/features/threads/use-mark-thread-viewed'
 import { useThread } from '@/features/threads/use-threads'
 import { useStartThread, type ChatComposeState } from '@/features/threads/use-start-thread'
+import type { ToolCallTarget } from '@/features/chat/tool-calls'
 import { useVerbosity } from '@/features/chat/use-verbosity'
 import { useCollapsedMessages } from '@/hooks/use-collapsed-messages'
 import { useKeybinds } from '@/hooks/use-keybinds'
@@ -326,6 +327,8 @@ function ChatPageContent() {
   useDiscardEmptyDraft(threadId)
   const { collapsedIDs, allCollapsed, canToggleAll, toggleMessage, toggleAll, expandMessage } =
     useCollapsedMessages(threadId ?? '', timelineMessages)
+  const [toolCallTarget, setToolCallTarget] = useState<ToolCallTarget | null>(null)
+  const clearToolCallTarget = useCallback(() => setToolCallTarget(null), [])
   const [visibleRowKey, setVisibleRowKey] = useState<string | null>(null)
   const handleVisibleRowKeyChange = useCallback((key: string | null) => {
     setVisibleRowKey((current) => (current === key ? current : key))
@@ -363,6 +366,7 @@ function ChatPageContent() {
   useEffect(() => {
     setHistoryHovered(false)
     setVisibleRowKey(null)
+    setToolCallTarget(null)
   }, [threadId])
   const [infoOpen, setInfoOpen] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches
@@ -691,6 +695,17 @@ function ChatPageContent() {
     setSearchParams(next)
   }, [searchParams, setSearchParams])
 
+  /** Show a call from the side panel in the transcript, which needs Activity on. */
+  const revealToolCall = useCallback(
+    (target: ToolCallTarget) => {
+      if (!verbosity.activity) setVerbosityLevel('activity', true)
+      if (openFilePath) closeFile()
+      if (!isDesktop) setInfoOpen(false)
+      setToolCallTarget(target)
+    },
+    [closeFile, isDesktop, openFilePath, setVerbosityLevel, verbosity.activity]
+  )
+
   const previousFileThread = useRef(threadId)
   useEffect(() => {
     if (previousFileThread.current === threadId) return
@@ -793,6 +808,7 @@ function ChatPageContent() {
               infoOpenRequest={infoOpenRequest}
               gitOpenRequest={gitOpenRequest}
               toolCallsOpenRequest={toolCallsOpenRequest}
+              onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}
             />
@@ -970,6 +986,8 @@ function ChatPageContent() {
                           directory={directory}
                           findTarget={find.reveal}
                           onRevealMessage={expandMessage}
+                          toolCallTarget={toolCallTarget}
+                          onToolCallRevealed={clearToolCallTarget}
                           onVisibleRowKeyChange={handleVisibleRowKeyChange}
                         />
                       </FindHighlightProvider>
@@ -1015,6 +1033,7 @@ function ChatPageContent() {
               infoOpenRequest={infoOpenRequest}
               gitOpenRequest={gitOpenRequest}
               toolCallsOpenRequest={toolCallsOpenRequest}
+              onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}
               onClose={() => setInfoOpen(false)}
