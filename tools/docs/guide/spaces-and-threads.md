@@ -27,9 +27,9 @@ missing parent folders in one step. If the harness is offline or its adapter
 does not support browsing, type the directory path manually; **Browse** and
 **New folder** are disabled. The same directory on another harness becomes
 another Location of the same Project.
-Labels are what menus and Project rows show, so name a Location when its folder
-name would not say which machine it is on. When a Space has several Projects,
-**New thread** lists each by label or folder name, adds a VCS chip when one is
+Menus and Project rows show a Project's custom name, then a Location label, then
+the folder name. When a Space has several Projects,
+**New thread** lists each by that name, adds a VCS chip when one is
 detected, and shows the machine below it; hover a row to see its harness marks,
 their online state, and the full path. If a harness is offline, Clara still
 saves the Project and links its Location when the harness reconnects. Use
@@ -91,8 +91,8 @@ to the list. The detail covers the Space's Projects and startup script, plus a
 details card for its ID and timestamps; its threads stay in the sidebar.
 
 The edit button on the Space icon opens a dialog for a custom image or an avatar
-color. The detail groups its Project rows by directory across harnesses: the Location
-label or folder name, a VCS chip when one is detected, the full path, the
+color. The detail groups its Project rows by directory across harnesses: the Project
+name, a VCS chip when one is detected, the full path, the
 machine, and one harness mark per adapter that can open it. Offline marks stay
 visible but dimmed. The Space carries its own name, icon, avatar color, and
 startup script; a Project carries its directory, label, and Locations. Clara
@@ -121,8 +121,27 @@ The Space menu offers three different actions:
   Locations. Harness project records and harness sessions stay untouched.
 
 Clara always applies its own change and reports any harness that was offline or
-does not support the action. Removing a Location from the Space detail only
-unlinks it from Clara, and removing the last Location removes that Project.
+does not support the action.
+
+## Change or remove a Project
+
+Open the Space in Settings → Spaces and use the menu on a Project row:
+
+- **Rename** sets a custom name. Leave it blank to go back to the Location label
+  or folder name.
+- **Edit locations** changes the label or directory for each harness. The harness
+  must be online to change its directory. This changes where Clara looks; it does
+  not move files or threads.
+- **Remove from Clara** unlinks one harness or the entire Project. Threads stay in
+  the harness and saved history is kept. Removing the entire Project, or its last
+  harness, also deletes its Cases.
+- **Delete project and threads** permanently deletes the Project, its Cases, and
+  all of its thread history saved in Clara, for every harness. Clara also asks each
+  harness to delete its own threads. Only the included OpenCode adapter can do
+  that; Claude Code, Pi, and offline harnesses keep the copies they store
+  themselves. Work shared with another Space is left alone.
+
+None of these touch the files in the directory.
 
 ## Work the mailbox
 
@@ -150,7 +169,7 @@ arrives; Clara does not load its messages just to sort the sidebar.
 
 The filter beside the sidebar search also has a **Group by project** switch.
 Turn it on and every section splits into project headings in your Space's
-order, named with the Project's label or, when it has none, its folder name;
+order, named with the Project's custom name, label, or folder name;
 threads whose project is not known gather under **Other**. A project heading
 only appears while it holds threads, and its thread count sits beside the name.
 Click a heading to collapse or expand its threads; Clara remembers the switch
@@ -166,7 +185,7 @@ Below the title, a row shows when it last changed in a short form, such as `5m`,
 mode icon just before the time: Plan is muted, while Act and custom modes
 use the theme highlight. When the Space has more than
 one Project, the row also names its Project, such as `doggyfood · now`.
-The name is the Location label when one is set, otherwise the Project folder.
+The name is the Project's custom name, then its Location label, then its folder.
 A thread that runs in a harness worktree keeps naming its Project rather than
 the worktree folder, which is usually named after its branch; hover the row to
 see the active branch. With **Group by project** on, rows drop that line because
