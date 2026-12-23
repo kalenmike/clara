@@ -10,10 +10,14 @@ const MODE_LABELS: Record<ClaudePermissionMode, string> = {
   auto: 'Auto',
 }
 
-/** The write mode Act returns to. A configured plan start is not a write mode. */
+/**
+ * The write mode Act returns to. Without a configured write mode, Act runs
+ * Claude Code's auto mode so routine tool calls do not each need an approval.
+ * A configured plan start is not a write mode.
+ */
 export function actPermissionMode(config: ClaudeConfig): ClaudePermissionMode {
   const configured = config.permissionMode
-  return configured && configured !== 'plan' ? configured : 'default'
+  return configured && configured !== 'plan' ? configured : 'auto'
 }
 
 export function modeOptionsFor(config: ClaudeConfig): ClaraThreadModeOption[] {

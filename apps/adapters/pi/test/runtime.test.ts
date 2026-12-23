@@ -147,6 +147,29 @@ describe('Pi runtime', () => {
     await runtime.close()
   })
 
+  it('skips a repeated confirm dialog after an always reply', async () => {
+    process.env.FAKE_PI_UI = 'confirm'
+    const { project, events, threads, runtime } = fixture()
+    const thread = await threads.create({ location: { directory: project } })
+    await runtime.prompt(thread.id, { text: 'run it' })
+
+    const started = Date.now()
+    while (runtime.permissions().length === 0 && Date.now() - started < 5_000) {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    }
+    const pending = runtime.permissions()[0]
+    if (!pending) throw new Error('no pending permission')
+    await runtime.replyPermission(thread.id, pending.id, 'always')
+    await idle(events, thread.id)
+
+    events.length = 0
+    await runtime.prompt(thread.id, { text: 'run it again' })
+    await idle(events, thread.id)
+    expect(events.map((event) => event.type)).not.toContain('permission.asked')
+    expect(runtime.permissions()).toEqual([])
+    await runtime.close()
+  })
+
   it('reports a failed run when Pi ends the turn with an error', async () => {
     process.env.FAKE_PI_ERROR = '1'
     const { project, events, threads, runtime } = fixture()

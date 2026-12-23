@@ -18,7 +18,7 @@ import type {
 } from '@clara/api-contract'
 import type { ClaudeConfig, ClaudePermissionMode } from './config.ts'
 import { AdapterError } from './errors.ts'
-import { modeOptionsFor, permissionModeFor, threadModeFor } from './mode.ts'
+import { actPermissionMode, modeOptionsFor, permissionModeFor, threadModeFor } from './mode.ts'
 import type { EventBus } from './events.ts'
 import type { ClaudeProvider } from './provider.ts'
 import type {
@@ -192,7 +192,7 @@ export class ClaudeRuntime {
     ) {
       return id
     }
-    return this.config.permissionMode ?? 'default'
+    return this.config.permissionMode ?? actPermissionMode(this.config)
   }
 
   async prompt(threadId: string, input: PromptInput): Promise<ClaraThreadInboxUser> {
@@ -475,11 +475,12 @@ export class ClaudeRuntime {
       pending.resolve({ behavior: 'deny', message: message ?? 'The user rejected the action' })
       return
     }
+    // "Always" applies Claude Code's own suggestions as the CLI's "don't ask
+    // again" does. Most arrive scoped to the session (for example a switch to
+    // acceptEdits), so keep every scope rather than only local settings.
     const permissions =
       decision === 'always' && pending.suggestions
-        ? pending.suggestions.filter(
-            (suggestion) => isRecord(suggestion) && suggestion.destination === 'localSettings'
-          )
+        ? pending.suggestions.filter(isPermissionUpdate)
         : undefined
     pending.resolve({
       behavior: 'allow',
@@ -1384,4 +1385,21 @@ function truncate(value: string, max = 48_000): string {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+const PERMISSION_DESTINATIONS = new Set([
+  'session',
+  'localSettings',
+  'projectSettings',
+  'userSettings',
+  'cliArg',
+])
+
+function isPermissionUpdate(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.type === 'string' &&
+    typeof value.destination === 'string' &&
+    PERMISSION_DESTINATIONS.has(value.destination)
+  )
 }
