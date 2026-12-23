@@ -41,7 +41,8 @@ all take effect from this surface through hub APIs.
    then **IN**/**OUT** data transfer (requests in the tooltip). The card carries the harness logo,
    name · harness version, the connection chip (**local**, **relay**, or **forward**) beside the
    adapter version as `v0.0.0` (the full text in a tooltip), an ellipsis for settings, **Outdated**
-   or **Update** when they apply, **Last seen** with a refresh icon that tests the harness, and a
+   or **Update** when they apply, **Last seen** with a refresh icon that tests the harness and reports the result as a
+   bottom-right toast that closes on click or after a few seconds, and a
    **Start**/**Stop** button. For an adapter on a reverse forward the button drives it through
    `/v1/ssh-links/:id/adapters/:harnessId/start|stop`, and **Start** brings the forward up first when it
    is down; any other adapter shows the button disabled with the `clara adapters start|stop <kind>`
@@ -52,7 +53,7 @@ all take effect from this surface through hub APIs.
    times, last seen, fingerprint, protocol, registry source, and **Warn when offline** with **Save**
    and **Forget**. A forgotten adapter sits in a trailing **Forgotten** group with the warning disabled and only **Delete**.
    Test, Update, Forget, offline alerts, and Delete call hub `/v1/harnesses/:id/*` routes.
-9. **Devices** shows one **Devices** card whose header counts devices online and adapters online, listing each host with an adapter: hostname, connection type, CPU, memory, and disk bars, then its reverse forward, then its adapter mini cards. A host with no online adapter reads **Offline**; an online adapter without a sample reads **Error**. Forgotten adapters add no host. Every card stays expanded, and devices sort online, then error, then offline. When an adapter on that host was paired over Forward, the card carries its shared reverse-forward section with **Start forward** and **Stop forward**, target and remote port, state, logs, and remove through `/v1/ssh-links*`; per-adapter Start/Stop sits on the adapter cards. Below it, the **Hub runner** card shows engine and hub state, managers, consumers, engine registrations, desired and disabled workspaces, and bounded runner logs, with Start/Stop/Restart and per-workspace Stop actions through `/v1/runners*`.
+9. **Devices** shows one **Devices** card whose header counts devices online and adapters online, listing each host with an adapter: a status dot (green online, orange error, red offline) before the hostname and connection type, then its reverse forward, then CPU, memory, and disk bars in a resource card no wider than two adapter cards, then its adapter mini cards. A host with no online adapter shows a red dot and no resource card; an online adapter without a sample shows an orange dot. The dot's tooltip names the state. Forgotten adapters add no host. Every card stays expanded, and devices sort online, then error, then offline. When an adapter on that host was paired over Forward, the card carries its shared reverse-forward section directly under the hostname: state, target and remote port, one toggle that reads **Start forward** or **Stop forward** for the next action, refresh, a collapsed **Logs** accordion, and **Remove forward…** in the **⋯** menu, all through `/v1/ssh-links*`; per-adapter Start/Stop sits on the adapter cards. Below it, the **Hub runner** card shows engine and hub state, managers, consumers, engine registrations, desired and disabled workspaces, and bounded runner logs, with Start/Stop/Restart and per-workspace Stop actions through `/v1/runners*`.
 
 ## Core business rules
 
@@ -100,7 +101,7 @@ all take effect from this surface through hub APIs.
 - **An adapter is connected** — its mini card under **Devices** shows its harness name,
   versions, and traffic counters, or **Error** when its harness is unreachable.
 - **Host resources are stale or missing** — a probe keeps the last sample for up to thirty seconds.
-  A host with no online adapter reads **Offline**; an adapter without a sample reads **Error**.
+  A host with no online adapter shows a red status dot; an adapter without a sample shows an orange one.
 - **An install job fails, times out, or the hub shuts down** — the panel shows the
   install log, adapter state, and error; a job can be cancelled, and hub
   shutdown cancels running jobs instead of leaving them orphaned.
