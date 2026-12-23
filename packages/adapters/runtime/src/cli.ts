@@ -47,6 +47,7 @@ import { runClaraCommand } from './clara-command.ts'
 import { runnerCommand, serveRunnerProcess, verifyRunnerCheck } from './runner-command.ts'
 import { serviceCommand } from './service-command.ts'
 import { AdapterRunnerConsumer } from './runner-consumer.ts'
+import { registerAdapterRunnerRoutes } from './runner-routes.ts'
 import {
   ensureAdapterRecord,
   forgetAdapterInstall,
@@ -357,6 +358,13 @@ async function serve<THarness>(
     ],
   })
   app.route('/', hostMetrics.routes)
+  const runnerConsumer = new AdapterRunnerConsumer({
+    name: definition.name,
+    paths: definition.paths,
+    log: (message) => logger.info(message),
+    errorLog: (message) => logger.error(message),
+  })
+  registerAdapterRunnerRoutes(app, runnerConsumer)
   registerAdapterUpdateRoutes(app, {
     kind: definition.name,
     label: definition.label,
@@ -426,12 +434,6 @@ async function serve<THarness>(
   let current = probe
   let checkedAt = startedAt
   let probing = false
-  const runnerConsumer = new AdapterRunnerConsumer({
-    name: definition.name,
-    paths: definition.paths,
-    log: (message) => logger.info(message),
-    errorLog: (message) => logger.error(message),
-  })
   writeLive = () => {
     const status = transport.status
     const state: AdapterLiveState = {
