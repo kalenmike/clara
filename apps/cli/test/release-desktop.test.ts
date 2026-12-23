@@ -1,7 +1,9 @@
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   DesktopUnavailableError,
@@ -14,6 +16,8 @@ import {
   uninstallDesktop,
 } from '../src/release/desktop.ts'
 import type { ReleaseArtifact } from '@clara/release'
+
+const installScript = fileURLToPath(new URL('../../desktop/scripts/install.mjs', import.meta.url))
 
 let root: string
 
@@ -111,4 +115,54 @@ describe('desktop release', () => {
     expect(existsSync(join(binDir, 'clara-desktop'))).toBe(false)
     expect(readDesktopInstallInfo(configDir)).toBeUndefined()
   })
+
+  it.runIf(process.platform === 'linux')(
+    'replaces the registry record on a checkout install',
+    () => {
+      const home = join(root, 'home')
+      const configDir = join(root, 'config')
+      const source = join(root, 'build')
+      const binary = join(home, '.local', 'bin', 'clara-desktop')
+      mkdirSync(source, { recursive: true })
+      mkdirSync(configDir, { recursive: true })
+      writeFileSync(join(source, 'clara-desktop'), 'binary')
+      writeFileSync(
+        join(configDir, 'desktop.json'),
+        JSON.stringify({
+          schemaVersion: 1,
+          version: '9.9.9',
+          path: binary,
+          type: 'appimage',
+          registryId: 'dev',
+        })
+      )
+      const script = (...args: string[]) =>
+        spawnSync(process.execPath, [installScript, ...args], {
+          encoding: 'utf8',
+          env: {
+            PATH: '',
+            HOME: home,
+            XDG_CONFIG_HOME: join(home, '.config'),
+            CLARA_CONFIG_DIR: configDir,
+          },
+        })
+
+      expect(script('--from', source, '--prefix', join(root, 'side')).status).toBe(0)
+      expect(readDesktopInstallInfo(configDir)?.version).toBe('9.9.9')
+
+      expect(script('--from', source).status).toBe(0)
+      const info = readDesktopInstallInfo(configDir)
+      expect(info).toMatchObject({ type: 'binary', path: binary })
+      expect(info?.version).not.toBe('9.9.9')
+      expect(info).not.toHaveProperty('registryId')
+      expect(desktopStatus(configDir).installed).toBe(true)
+
+      expect(uninstallDesktop({ configDir, dataDir: root, binDir: root, homeDir: home })).toBe(true)
+      expect(existsSync(binary)).toBe(false)
+
+      expect(script('--from', source).status).toBe(0)
+      expect(script('--uninstall').status).toBe(0)
+      expect(readDesktopInstallInfo(configDir)).toBeUndefined()
+    }
+  )
 })
