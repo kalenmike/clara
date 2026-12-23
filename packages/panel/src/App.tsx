@@ -89,7 +89,9 @@ function Panel({
 
       <main className="panel-workbench">
         {loading && !data ? (
-          <LoadingState />
+          <div className="panel-view-slot">
+            <LoadingState />
+          </div>
         ) : data ? (
           <>
             <div className="panel-view-slot" hidden={tab !== 'logs'}>
@@ -155,7 +157,9 @@ function Panel({
             </div>
           </>
         ) : (
-          <ErrorState error={error ? redact(error) : undefined} onRetry={refresh} />
+          <div className="panel-view-slot">
+            <ErrorState error={error ? redact(error) : undefined} onRetry={refresh} />
+          </div>
         )}
       </main>
 
