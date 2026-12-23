@@ -1,4 +1,5 @@
 import type { ClaraRunnerEngine } from '@clara/api-contract'
+import { formatRelative, formatTimestamp } from './format.ts'
 
 type RunnerTone = 'success' | 'warning'
 
@@ -35,4 +36,10 @@ export function epochTime(ms: number | undefined): string | undefined {
   const date = new Date(ms)
   if (Number.isNaN(date.getTime())) return undefined
   return date.toISOString()
+}
+
+/** A moment both ways: how long ago, then the local date and time. */
+export function formatEpoch(ms: number, now: number): string {
+  const value = epochTime(ms)
+  return value ? `${formatRelative(value, now)} (${formatTimestamp(value)})` : '—'
 }

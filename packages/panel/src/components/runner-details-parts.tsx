@@ -59,8 +59,3 @@ export function RefreshButton({
     </Button>
   )
 }
-
-export function formatEpoch(ms: number, now: number): string {
-  const value = epochTime(ms)
-  return value ? `${formatRelative(value, now)} (${formatTimestamp(value)})` : '—'
-}
