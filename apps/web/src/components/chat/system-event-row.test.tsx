@@ -54,7 +54,7 @@ describe('SystemEventRow', () => {
     expect(html).not.toContain('Wait for the plan handoff.')
   })
 
-  it('names You and the category under a confirmation summary', () => {
+  it('names You under a confirmation summary', () => {
     const html = renderMarkup(
       <SystemEventRow
         event={event({
@@ -69,14 +69,14 @@ describe('SystemEventRow', () => {
     )
 
     expect(html).toContain('>You<')
-    expect(html).toContain(' · Confirmation')
+    expect(html).not.toContain(' · Confirmation')
     expect(html).toContain('Confirmed. Start Work')
     expect(html).toContain('border-primary')
     expect(html).not.toContain('User confirmed. Starting work.')
     expect(html).not.toContain('aria-label="Expand')
   })
 
-  it('names the category under a collapsed question answer and folds its detail', () => {
+  it('folds the category and detail of a collapsed question answer', () => {
     const html = renderMarkup(
       <SystemEventRow
         event={event({
@@ -92,7 +92,7 @@ describe('SystemEventRow', () => {
     )
 
     expect(html).toContain('>You<')
-    expect(html).toContain(' · Questions')
+    expect(html).not.toContain(' · Questions')
     expect(html).toContain('Answered 2 questions.')
     expect(html).toContain('border-primary')
     expect(html).toContain('aria-label="Expand You message"')

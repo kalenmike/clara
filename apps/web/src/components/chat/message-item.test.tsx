@@ -166,7 +166,7 @@ describe('message row layout', () => {
     expect(html.indexOf('first line')).toBeLessThan(html.indexOf('>You<'))
   })
 
-  it('keeps the model and agent under a collapsed assistant row', () => {
+  it('keeps the model but not the agent under a collapsed assistant row', () => {
     const html = renderMarkup(
       <MessageItem
         message={assistantMessage()}
@@ -179,7 +179,7 @@ describe('message row layout', () => {
     )
 
     expect(html).toContain('>GPT-5<')
-    expect(html).toContain(' · build')
+    expect(html).not.toContain('build')
     expect(html).not.toContain('openai/gpt-5')
     expect(html).toContain('aria-label="Expand GPT-5 message"')
     expect(html).toContain('1970-01-01T00:00:00.002Z')

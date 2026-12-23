@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { truncatePathStart } from './format'
+import { formatCompactAge, truncatePathStart } from './format'
 
 describe('truncatePathStart', () => {
   it('leaves a path that fits unchanged', () => {
@@ -20,5 +20,16 @@ describe('truncatePathStart', () => {
 
   it('trims an oversized final segment from its own start', () => {
     expect(truncatePathStart('/home/me/a-very-long-feature-name', 12)).toBe('…eature-name')
+  })
+})
+
+describe('formatCompactAge', () => {
+  it.each([
+    [10_000, 'now'],
+    [2 * 60_000, '2m'],
+    [3 * 3_600_000, '3h'],
+    [2 * 86_400_000, '2d'],
+  ])('shortens an age of %i ms to %s', (age, label) => {
+    expect(formatCompactAge(Date.now() - age)).toBe(label)
   })
 })

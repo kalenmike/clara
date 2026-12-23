@@ -11,14 +11,15 @@ import {
   type MessageItemActions,
 } from '@/components/chat/message-actions'
 import { useUserProfile } from '@/features/profile/use-user-profile'
-import { formatFullDateTime, formatRelativeTime } from '@/lib/format'
+import { formatCompactAge, formatFullDateTime, formatRelativeTime } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import { CaretRightIcon } from '@phosphor-icons/react'
 
 /**
  * The transcript chrome shared by messages and system rows: the content, or a
  * one-line preview while folded, above a muted line naming the sender, its
- * details, and the time. That line is also the fold trigger.
+ * details, and the time. Folded, the line keeps only the sender and a short
+ * time. It is also the fold trigger.
  */
 export function MessageRow({
   sender,
@@ -109,14 +110,25 @@ export function MessageRow({
                 {collapsed && preview ? (
                   <p className="truncate pb-1.5 text-sm text-foreground/80">{preview}</p>
                 ) : null}
-                <div className="text-[11px] leading-5 break-words text-muted-foreground">
+                <div
+                  className={cn(
+                    'text-[11px] leading-5 break-words text-muted-foreground/80',
+                    collapsed && 'lowercase'
+                  )}
+                >
                   {senderIcon}
                   <span>{sender}</span>
-                  {details.filter(Boolean).map((detail, index) => (
-                    <Fragment key={index}> · {detail}</Fragment>
-                  ))}
+                  {collapsed
+                    ? null
+                    : details
+                        .filter(Boolean)
+                        .map((detail, index) => <Fragment key={index}> · {detail}</Fragment>)}
                   {' · '}
-                  <MessageTime timestamp={timestamp} onClick={collapsible ? onToggle : undefined} />
+                  <MessageTime
+                    timestamp={timestamp}
+                    compact={collapsed}
+                    onClick={collapsible ? onToggle : undefined}
+                  />
                   {footerAction ? (
                     <span className="pointer-events-auto ml-1.5">{footerAction}</span>
                   ) : null}
@@ -154,16 +166,24 @@ export function MessageRow({
  * How long ago a message was sent, with the full date on hover. The line around
  * it ignores the pointer, so it opts back in and folds the row itself.
  */
-function MessageTime({ timestamp, onClick }: { timestamp: number; onClick?: () => void }) {
+function MessageTime({
+  timestamp,
+  compact,
+  onClick,
+}: {
+  timestamp: number
+  compact: boolean
+  onClick?: () => void
+}) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <time
-          className="pointer-events-auto whitespace-nowrap text-foreground/80"
+          className="pointer-events-auto whitespace-nowrap text-muted-foreground"
           dateTime={new Date(timestamp).toISOString()}
           onClick={onClick}
         >
-          {formatRelativeTime(timestamp)}
+          {compact ? formatCompactAge(timestamp) : formatRelativeTime(timestamp)}
         </time>
       </TooltipTrigger>
       <TooltipContent>{formatFullDateTime(timestamp)}</TooltipContent>

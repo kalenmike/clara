@@ -4,7 +4,10 @@ import { TooltipProvider } from '@clara/ui/components/tooltip'
 import { MessageRow } from '@/components/chat/message-row'
 
 describe('MessageRow', () => {
-  it.each([true, false])('shows only the relative time when collapsed is %s', (collapsed) => {
+  it.each([
+    [true, '5m'],
+    [false, '5 minutes ago'],
+  ])('shows only the relative time when collapsed is %s', (collapsed, label) => {
     const timestamp = Date.now() - 5 * 60_000
     const html = renderToStaticMarkup(
       <TooltipProvider>
@@ -14,7 +17,7 @@ describe('MessageRow', () => {
       </TooltipProvider>
     )
 
-    expect(html).toMatch(/<time[^>]*>5 minutes ago<\/time>/)
+    expect(html).toContain(`>${label}</time>`)
     expect(html).toContain(`dateTime="${new Date(timestamp).toISOString()}"`)
   })
 })
@@ -72,6 +75,18 @@ describe('MessageRow footer', () => {
     const text = html.replace(/<[^>]+>/g, '')
 
     expect(text).toBe('body textGPT-5 · build · 4 in · 1.1K out · this minute')
+  })
+
+  it('keeps only the sender and a short time while folded', () => {
+    const html = renderRow({
+      collapsed: true,
+      preview: 'summary',
+      timestamp: Date.now() - 43 * 60_000,
+      details: ['build', '4 in · 1.1K out'],
+    })
+
+    expect(html.replace(/<[^>]+>/g, '')).toBe('summaryGPT-5 · 43m')
+    expect(html).toContain('lowercase')
   })
 
   it('marks only what the person said with the accent border', () => {

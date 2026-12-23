@@ -36,6 +36,18 @@ export function formatRelativeTime(timestamp: number | undefined): string {
   return new Date(timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
+/** The shortest form of a past time, such as `2m` or `3h`, for folded rows. */
+export function formatCompactAge(timestamp: number): string {
+  const minutes = Math.round((Date.now() - timestamp) / 60_000)
+  if (minutes < 1) return 'now'
+  if (minutes < 60) return `${minutes}m`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `${hours}h`
+  const days = Math.round(hours / 24)
+  if (days < 7) return `${days}d`
+  return formatRelativeTime(timestamp)
+}
+
 export function formatDateTime(timestamp: number | undefined): string {
   if (!timestamp) return 'unknown'
   return new Date(timestamp).toLocaleString(undefined, {

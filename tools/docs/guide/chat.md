@@ -17,7 +17,8 @@ replies add the agent and token usage. Hover the time to see the full date. Your
 own messages have a left border in your profile color.
 
 Select the muted line, or the arrow that appears when you hover a message, to
-fold or open it. A collapsed message keeps that line under a one-line summary.
+fold or open it. A collapsed message shows a one-line summary
+above just the sender and a short time, such as `you · 2m`.
 A reply that used tools lists each call with its path or command, with paths
 trimmed from the start when long and commands from the end. Prompts and replies
 render as Markdown, and single line breaks in prompts are preserved.
@@ -50,8 +51,8 @@ newest output or the top of the loaded history.
 System notices use the same layout as messages, with a category where the
 sender name usually sits: **Announcement**, **Navigation**, **Plan**, **Skill**,
 **Model**, **Agent**, or **Compaction**. Question answers and confirmation
-handoffs are things you chose, so they use the normal **You** row with a
-category beside the name: **Questions** or **Confirmation**. Your profile color
+handoffs are things you chose, so they use the normal **You** row; an expanded one
+adds its category beside the name: **Questions** or **Confirmation**. Your profile color
 marks the left edge of your rows; set it in **Settings → Appearance**. When a thread
 moves to another folder, a **Navigation** row names the new folder at the
 **Debug** level. Each row shows its first line and expands to the full text.

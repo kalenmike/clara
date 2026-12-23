@@ -65,12 +65,12 @@ row sits in a centered, width-limited column above a muted sender and time line.
    Assistant lines name the model, agent, and token usage; there are no avatars.
    System rows name a category beside a small tinted icon (**Announcement**, **Navigation**, **Plan**,
    **Skill**, **Model**, **Agent**, **Compaction**) and preview the first line. Question
-   answers and confirmation handoffs use the **You** row and name **Questions** or
+   answers and confirmation handoffs use the **You** row and, expanded, name **Questions** or
    **Confirmation**, previewing **Answered N questions.** or **Confirmed. Start Work**.
 4. The newest prompt or reply starts expanded and earlier replies start collapsed. An
    assistant step does not count as a reply until it has text or fails, so the prompt stays
-   expanded while the agent thinks. A collapsed row shows one summary line above
-   the same sender line; a tool reply lists every call like `grep(path), shell(command)` with
+   expanded while the agent thinks. A collapsed row shows one summary line above a
+   lowercase sender and short time (`you · 2m`); a tool reply lists every call like `grep(path), shell(command)` with
    session-relative paths, trimming long paths from the start and commands from the end.
    Collapse state is per open thread and fold-all folds or reopens every message.
 5. The composer header's **Verbosity** menu independently switches **Activity**
