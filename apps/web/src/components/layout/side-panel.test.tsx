@@ -7,6 +7,9 @@ import { SidePanel } from '@/components/layout/side-panel'
 const gitProps = vi.hoisted(() => ({
   current: undefined as Record<string, unknown> | undefined,
 }))
+const toolCallsProps = vi.hoisted(() => ({
+  current: undefined as Record<string, unknown> | undefined,
+}))
 
 vi.mock('@/components/layout/side-panel-width', () => ({
   useSidePanelWidthState: () => ({
@@ -14,10 +17,6 @@ vi.mock('@/components/layout/side-panel-width', () => ({
     dragging: false,
     handleProps: {},
   }),
-}))
-
-vi.mock('@/components/chat/pair-terminal', () => ({
-  PairTerminal: () => <div>Terminal content</div>,
 }))
 
 vi.mock('@/components/layout/files-panel', () => ({
@@ -35,6 +34,13 @@ vi.mock('@/components/layout/thread-git-section', () => ({
   },
 }))
 
+vi.mock('@/components/layout/tool-calls-dock', () => ({
+  ToolCallsDock: (props: Record<string, unknown>) => {
+    toolCallsProps.current = props
+    return <section aria-label="Tool Calls">Tool Calls content</section>
+  },
+}))
+
 vi.mock('@/components/layout/subagent-dock', () => ({
   SubagentDock: () => <section aria-label="Sub-agents">Sub-agents content</section>,
 }))
@@ -45,6 +51,7 @@ vi.mock('@/components/layout/thread-plan-dock', () => ({
 
 const THREAD = {
   id: 'thread-1',
+  title: 'Fix the sidebar',
   harnessID: 'harness-1',
   location: { directory: '/work/repo' },
   time: { created: 1 },
@@ -60,7 +67,7 @@ const SNAPSHOT: ChatSnapshot = {
   hasOlder: false,
 }
 
-function render(tab: 'files' | 'terminal' = 'files') {
+function render(tab: 'info' | 'files' = 'info') {
   return renderToStaticMarkup(
     <SidePanel
       thread={THREAD}
@@ -79,42 +86,59 @@ function render(tab: 'files' | 'terminal' = 'files') {
 describe('SidePanel', () => {
   beforeEach(() => {
     gitProps.current = undefined
+    toolCallsProps.current = undefined
   })
 
-  it('keeps only the Files and Terminal tabs', () => {
-    const html = render()
+  it('keeps only the Info and Files tabs', () => {
+    const html = render('info')
 
+    expect(html).toContain('>Info</button>')
     expect(html).toContain('>Files</button>')
-    expect(html).toContain('>Terminal</button>')
-    expect(html).not.toContain('>Info</button>')
-    expect(html).toContain('Files content')
+    expect(html).not.toContain('>Terminal</button>')
+    expect(html).not.toContain('>Git</button>')
+    expect(html).not.toContain('Files content')
   })
 
   it('passes only the thread directory and harness to the Git dock', () => {
-    render()
+    render('info')
 
     expect(gitProps.current).toMatchObject({ directory: '/work/repo', harnessID: 'harness-1' })
     expect(gitProps.current).not.toHaveProperty('commitWindow')
   })
 
-  it('pins Thread info, Git, Sub-agents, and Plan below the tab content, in order', () => {
-    const html = render()
+  it('passes the thread and snapshot details to the Tool Calls dock', () => {
+    render('info')
+
+    expect(toolCallsProps.current).toMatchObject({
+      threadID: 'thread-1',
+      title: 'Fix the sidebar',
+      directory: '/work/repo',
+      status: { type: 'idle' },
+    })
+  })
+
+  it('pins Thread info, Git, and Tool Calls above Sub-agents and Plan on Info', () => {
+    const html = render('info')
     const order = [
-      'Files content',
-      'aria-label="Thread info"',
-      'aria-label="Git"',
-      'aria-label="Sub-agents"',
-      'aria-label="Plan"',
+      'Thread info content',
+      'Git content',
+      'Tool Calls content',
+      'Sub-agents content',
+      'Plan content',
     ]
     const positions = order.map((text) => html.indexOf(text))
     expect(positions.every((position) => position >= 0)).toBe(true)
     expect(positions).toEqual([...positions].sort((left, right) => left - right))
   })
 
-  it('shows the terminal tab content when selected', () => {
-    const html = render('terminal')
+  it('hides the top accordions on Files while keeping the bottom docks pinned', () => {
+    const html = render('files')
 
-    expect(html).toContain('Terminal content')
-    expect(html).not.toContain('Files content')
+    expect(html).toContain('Files content')
+    expect(html).not.toContain('Thread info content')
+    expect(html).not.toContain('Git content')
+    expect(html).not.toContain('Tool Calls content')
+    expect(html.indexOf('Sub-agents content')).toBeGreaterThanOrEqual(0)
+    expect(html.indexOf('Sub-agents content')).toBeLessThan(html.indexOf('Plan content'))
   })
 })

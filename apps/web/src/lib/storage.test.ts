@@ -13,10 +13,12 @@ import {
   readCasesStatusFilter,
   readGroupThreadsByProject,
   readProjectFilter,
+  readSidePanelAccordions,
   readSidePanelTab,
   saveCasesStatusFilter,
   saveGroupThreadsByProject,
   saveProjectFilter,
+  saveSidePanelAccordions,
   saveSidePanelTab,
   THREAD_ID_VERSION,
   THREAD_ID_VERSION_KEY,
@@ -417,22 +419,65 @@ describe('side panel tab storage', () => {
     vi.unstubAllGlobals()
   })
 
-  it('defaults to Files when no tab is stored', () => {
-    expect(readSidePanelTab()).toBe('files')
+  it('defaults to Info when no tab is stored', () => {
+    expect(readSidePanelTab()).toBe('info')
   })
 
-  it('round-trips the Terminal tab', () => {
-    saveSidePanelTab('terminal')
+  it('round-trips the Info and Files tabs', () => {
+    saveSidePanelTab('files')
+    expect(store.get('clara.sidePanelTab')).toBe('files')
+    expect(readSidePanelTab()).toBe('files')
 
-    expect(store.get('clara.sidePanelTab')).toBe('terminal')
-    expect(readSidePanelTab()).toBe('terminal')
+    saveSidePanelTab('info')
+    expect(store.get('clara.sidePanelTab')).toBe('info')
+    expect(readSidePanelTab()).toBe('info')
   })
 
-  it('returns legacy Info and Git tabs to Files', () => {
-    store.set('clara.sidePanelTab', 'info')
-    expect(readSidePanelTab()).toBe('files')
+  it('maps legacy Terminal, Git, and unknown tabs to Info', () => {
+    store.set('clara.sidePanelTab', 'terminal')
+    expect(readSidePanelTab()).toBe('info')
 
     store.set('clara.sidePanelTab', 'git')
-    expect(readSidePanelTab()).toBe('files')
+    expect(readSidePanelTab()).toBe('info')
+
+    store.set('clara.sidePanelTab', 'unknown')
+    expect(readSidePanelTab()).toBe('info')
+  })
+
+  it('remembers side panel accordions and keeps Git sub-accordions collapsed by default', () => {
+    expect(readSidePanelAccordions()).toMatchObject({
+      threadInfo: true,
+      git: true,
+      toolCalls: true,
+      gitChanges: false,
+      gitCommits: false,
+      subagents: true,
+      plan: true,
+    })
+
+    saveSidePanelAccordions({
+      ...readSidePanelAccordions(),
+      threadInfo: false,
+      gitChanges: true,
+      plan: false,
+    })
+
+    expect(readSidePanelAccordions()).toMatchObject({
+      threadInfo: false,
+      git: true,
+      toolCalls: true,
+      gitChanges: true,
+      gitCommits: false,
+      subagents: true,
+      plan: false,
+    })
+  })
+
+  it('ignores malformed stored accordion state', () => {
+    store.set('clara.sidePanelAccordions', 'not-json')
+    expect(readSidePanelAccordions().threadInfo).toBe(true)
+
+    store.set('clara.sidePanelAccordions', JSON.stringify({ threadInfo: 'no', git: false }))
+    expect(readSidePanelAccordions()).toMatchObject({ threadInfo: true, git: false })
   })
 })

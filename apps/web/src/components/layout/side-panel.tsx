@@ -1,18 +1,18 @@
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
-import { PairTerminal } from '@/components/chat/pair-terminal'
 import { FilesPanel } from '@/components/layout/files-panel'
 import type { ThreadHarnessInfo } from '@/components/layout/thread-info-panel'
 import { ThreadInfoDock } from '@/components/layout/thread-info-dock'
 import { ThreadGitSection } from '@/components/layout/thread-git-section'
 import { ThreadPlanDock } from '@/components/layout/thread-plan-dock'
 import { SubagentDock } from '@/components/layout/subagent-dock'
+import { ToolCallsDock } from '@/components/layout/tool-calls-dock'
 import { Button } from '@clara/ui/components/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import type { ChatSnapshot } from '@clara/sdk'
 import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
 import { SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, type SidePanelTab } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
-import { XIcon, TreeStructureIcon, TerminalWindowIcon } from '@phosphor-icons/react'
+import { XIcon, ChartBarIcon, TreeStructureIcon } from '@phosphor-icons/react'
 
 export function SidePanel({
   thread,
@@ -26,6 +26,7 @@ export function SidePanel({
   onTabChange,
   infoOpenRequest,
   gitOpenRequest,
+  toolCallsOpenRequest,
   selectedFile,
   onOpenFile,
   onClose,
@@ -43,6 +44,7 @@ export function SidePanel({
   onTabChange: (tab: SidePanelTab) => void
   infoOpenRequest?: number
   gitOpenRequest?: number
+  toolCallsOpenRequest?: number
   selectedFile?: string
   onOpenFile: (path: string) => void
   /** Shown as an in-panel close control when the panel is a sheet. */
@@ -94,13 +96,13 @@ export function SidePanel({
       >
         <div className="flex shrink-0 items-center gap-1 border-b p-2">
           <TabsList className="min-w-0 flex-1 max-md:h-[51px]!">
+            <TabsTrigger value="info" className="text-[11px]">
+              <ChartBarIcon className="size-3.5" />
+              Info
+            </TabsTrigger>
             <TabsTrigger value="files" className="text-[11px]">
               <TreeStructureIcon className="size-3.5" />
               Files
-            </TabsTrigger>
-            <TabsTrigger value="terminal" className="text-[11px]">
-              <TerminalWindowIcon className="size-3.5" />
-              Terminal
             </TabsTrigger>
           </TabsList>
           {onClose && (
@@ -116,31 +118,34 @@ export function SidePanel({
             </Button>
           )}
         </div>
+        <TabsContent value="info" className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+          <div className="flex flex-col [&>section:first-child]:border-t-0">
+            <ThreadInfoDock
+              thread={thread}
+              snapshot={snapshot}
+              harness={harness}
+              openRequest={infoOpenRequest}
+            />
+            <ThreadGitSection
+              directory={thread?.location.directory}
+              harnessID={thread?.harnessID}
+              openRequest={gitOpenRequest}
+            />
+            <ToolCallsDock
+              threadID={thread?.id ?? ''}
+              title={thread?.title}
+              directory={directory}
+              messages={messages}
+              status={snapshot.status}
+              openRequest={toolCallsOpenRequest}
+            />
+          </div>
+        </TabsContent>
         <TabsContent value="files" className="min-h-0 flex-1 overflow-y-auto p-3">
           <FilesPanel directory={directory} selectedFile={selectedFile} onOpenFile={onOpenFile} />
         </TabsContent>
-        <TabsContent value="terminal" className="min-h-0 flex-1 overflow-hidden p-0">
-          <PairTerminal
-            threadID={thread?.id ?? ''}
-            title={thread?.title}
-            directory={directory}
-            messages={messages}
-            status={snapshot.status}
-          />
-        </TabsContent>
       </Tabs>
       <div className="flex max-h-[60%] shrink-0 flex-col overflow-y-auto [scrollbar-width:thin]">
-        <ThreadInfoDock
-          thread={thread}
-          snapshot={snapshot}
-          harness={harness}
-          openRequest={infoOpenRequest}
-        />
-        <ThreadGitSection
-          directory={thread?.location.directory}
-          harnessID={thread?.harnessID}
-          openRequest={gitOpenRequest}
-        />
         <SubagentDock thread={thread} spaceID={spaceID} />
         <ThreadPlanDock
           thread={thread}

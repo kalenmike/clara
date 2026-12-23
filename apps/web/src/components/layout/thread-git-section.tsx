@@ -5,12 +5,12 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { Button } from '@clara/ui/components/button'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import { queryKeys } from '@clara/sdk'
 import { useQueryClient } from '@tanstack/react-query'
 import { GitChangesPanel, GitCommitsPanel } from '@/components/layout/git-panel'
 import { ThreadVcsSection } from '@/components/layout/thread-vcs-section'
 import { useHarnessScope } from '@/features/harness/harness-scope'
+import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { cn } from '@clara/ui/lib/utils'
 import {
   ArrowsClockwiseIcon,
@@ -19,12 +19,10 @@ import {
   SpinnerIcon,
 } from '@phosphor-icons/react'
 
-type GitTab = 'changes' | 'commits'
-
 /**
  * One collapsible Git dock for the thread directory. The summary stays above
- * the Changes and Commits tabs; a shortcut request expands it on Changes
- * without mounting the inactive tab's queries.
+ * the collapsed-by-default Changes and Commits sub-accordions; a shortcut
+ * request expands Git and Changes without mounting the inactive view.
  */
 export function ThreadGitSection({
   directory,
@@ -35,8 +33,9 @@ export function ThreadGitSection({
   harnessID?: string
   openRequest?: number
 }) {
-  const [open, setOpen] = useState(true)
-  const [tab, setTab] = useState<GitTab>('changes')
+  const [open, setOpen] = usePersistentAccordion('git')
+  const [changesOpen, setChangesOpen] = usePersistentAccordion('gitChanges')
+  const [commitsOpen, setCommitsOpen] = usePersistentAccordion('gitCommits')
   const [refreshing, setRefreshing] = useState(false)
   const queryClient = useQueryClient()
   const scope = useHarnessScope()
@@ -46,20 +45,20 @@ export function ThreadGitSection({
   useEffect(() => {
     if (!openRequest) return
     setOpen(true)
-    setTab('changes')
+    setChangesOpen(true)
     const frame = window.requestAnimationFrame(() => {
       sectionRef.current?.scrollIntoView({ block: 'nearest' })
     })
     return () => window.cancelAnimationFrame(frame)
-  }, [openRequest])
+  }, [openRequest, setOpen, setChangesOpen])
 
   const refresh = () => {
     if (refreshing) return
     setRefreshing(true)
-    const activeKey = tab === 'changes' ? ['vcs', 'changes'] : ['git', 'commits']
     void Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.vcsSummary(directory, target) }),
-      queryClient.invalidateQueries({ queryKey: activeKey }),
+      queryClient.invalidateQueries({ queryKey: ['vcs', 'changes'] }),
+      queryClient.invalidateQueries({ queryKey: ['git', 'commits'] }),
     ])
       .catch(() => undefined)
       .finally(() => setRefreshing(false))
@@ -97,26 +96,44 @@ export function ThreadGitSection({
                 <span className="sr-only">Refresh git</span>
               </Button>
             </div>
-            <Tabs value={tab} onValueChange={(value) => setTab(value as GitTab)} className="gap-2">
-              <TabsList className="h-7 w-full max-md:h-11">
-                <TabsTrigger value="changes" className="text-[11px] max-md:text-sm">
-                  Changes
-                </TabsTrigger>
-                <TabsTrigger value="commits" className="text-[11px] max-md:text-sm">
-                  Commits
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="changes">
-                {tab === 'changes' && (
-                  <GitChangesPanel directory={directory} harnessID={harnessID} />
-                )}
-              </TabsContent>
-              <TabsContent value="commits">
-                {tab === 'commits' && (
-                  <GitCommitsPanel directory={directory} harnessID={harnessID} />
-                )}
-              </TabsContent>
-            </Tabs>
+            <div className="space-y-1 border-t pt-2">
+              <Collapsible open={changesOpen} onOpenChange={setChangesOpen}>
+                <CollapsibleTrigger className="flex w-full items-center gap-1.5 py-1 text-[11px] font-medium transition-colors hover:text-foreground">
+                  <CaretRightIcon
+                    className={cn(
+                      'size-3 shrink-0 text-muted-foreground transition-transform',
+                      changesOpen && 'rotate-90'
+                    )}
+                  />
+                  <span>Changes</span>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  {changesOpen && (
+                    <div className="h-40 overflow-y-auto pt-1 pr-1 [scrollbar-width:thin]">
+                      <GitChangesPanel directory={directory} harnessID={harnessID} />
+                    </div>
+                  )}
+                </CollapsibleContent>
+              </Collapsible>
+              <Collapsible open={commitsOpen} onOpenChange={setCommitsOpen}>
+                <CollapsibleTrigger className="flex w-full items-center gap-1.5 py-1 text-[11px] font-medium transition-colors hover:text-foreground">
+                  <CaretRightIcon
+                    className={cn(
+                      'size-3 shrink-0 text-muted-foreground transition-transform',
+                      commitsOpen && 'rotate-90'
+                    )}
+                  />
+                  <span>Commits</span>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  {commitsOpen && (
+                    <div className="h-40 overflow-y-auto pt-1 pr-1 [scrollbar-width:thin]">
+                      <GitCommitsPanel directory={directory} harnessID={harnessID} />
+                    </div>
+                  )}
+                </CollapsibleContent>
+              </Collapsible>
+            </div>
           </div>
         </CollapsibleContent>
       </Collapsible>
