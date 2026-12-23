@@ -1271,15 +1271,13 @@ export function SidebarContent({
                   )}
                 >
                   <span className="relative inline-flex">
-                    <Icon className="size-5 md:size-4" />
-                    {count > 0 ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute -right-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[9px] leading-none text-primary-foreground ring-2 ring-sidebar"
-                      >
-                        {count > 99 ? '99+' : count}
-                      </span>
-                    ) : needsAttention ? (
+                    <Icon
+                      className={cn(
+                        'size-5 md:size-4',
+                        count > 0 && 'clara-running-icon text-emerald-500'
+                      )}
+                    />
+                    {needsAttention ? (
                       <span
                         aria-hidden="true"
                         className="absolute -right-1 -top-1 size-2 rounded-full bg-amber-500 ring-2 ring-sidebar"
