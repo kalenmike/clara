@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { ToolCallRow } from '@/components/chat/tool-call-list'
+import { ToolCallList, ToolCallRow } from '@/components/chat/tool-call-list'
 import type { ToolCall } from '@/features/chat/tool-calls'
 
 const call: ToolCall = {
@@ -39,5 +39,17 @@ describe('ToolCallRow', () => {
     expect(render({ status: 'running', exit: undefined, completed: undefined })).toContain(
       '>running</span>'
     )
+  })
+})
+
+describe('ToolCallList', () => {
+  it('ends the scroll area with a line and hides the header shadow until scrolled', () => {
+    const html = renderToStaticMarkup(
+      <ToolCallList threadID="thread-1" messages={[]} onSelect={() => {}} />
+    )
+
+    expect(html).toMatch(/^<div class="relative border-b">/)
+    expect(html).toMatch(/aria-hidden="true" class="[^"]*opacity-0/)
+    expect(html).toContain('No tool calls yet.')
   })
 })

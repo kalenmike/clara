@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { ClaraThreadMessage } from '@clara/api-contract'
 import { buildToolCalls, type ToolCall, type ToolCallTarget } from '@/features/chat/tool-calls'
@@ -20,6 +20,7 @@ export function ToolCallList({
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
+  const [scrolled, setScrolled] = useState(false)
   const { calls, truncated } = useMemo(() => buildToolCalls(messages), [messages])
 
   useEffect(() => {
@@ -29,38 +30,51 @@ export function ToolCallList({
   // Keep the newest call in view until the reader scrolls up.
   useEffect(() => {
     const element = scrollRef.current
-    if (element && follow.current) element.scrollTop = element.scrollHeight
+    if (!element) return
+    if (follow.current) element.scrollTop = element.scrollHeight
+    setScrolled(element.scrollTop > 0)
   }, [calls, threadID])
 
   const onScroll = () => {
     const element = scrollRef.current
     if (!element) return
+    setScrolled(element.scrollTop > 0)
     follow.current =
       element.scrollHeight - element.scrollTop - element.clientHeight < FOLLOW_THRESHOLD
   }
 
   return (
-    <div
-      ref={scrollRef}
-      onScroll={onScroll}
-      className="max-h-64 overflow-y-auto px-2 pb-2 [scrollbar-gutter:stable] [scrollbar-width:thin]"
-    >
-      {truncated && (
-        <div className="px-2 py-1 text-[10px] text-muted-foreground">
-          Earlier tool calls are not shown.
-        </div>
-      )}
-      {calls.length === 0 ? (
-        <div className="px-2 py-2 text-[11px] text-muted-foreground">No tool calls yet.</div>
-      ) : (
-        calls.map((call) => (
-          <ToolCallRow
-            key={call.id}
-            call={call}
-            onSelect={() => onSelect({ messageID: call.messageID, toolID: call.toolID })}
-          />
-        ))
-      )}
+    <div className="relative border-b">
+      {/* The header's drop shadow, shown while calls are scrolled beneath it. */}
+      <div
+        aria-hidden
+        className={cn(
+          'pointer-events-none absolute inset-x-0 top-0 z-10 h-3 border-t bg-gradient-to-b from-black/15 to-transparent transition-opacity motion-reduce:transition-none dark:from-black/50',
+          scrolled ? 'opacity-100' : 'opacity-0'
+        )}
+      />
+      <div
+        ref={scrollRef}
+        onScroll={onScroll}
+        className="max-h-64 overflow-y-auto px-2 pb-2 [scrollbar-gutter:stable] [scrollbar-width:thin]"
+      >
+        {truncated && (
+          <div className="px-2 py-1 text-[10px] text-muted-foreground">
+            Earlier tool calls are not shown.
+          </div>
+        )}
+        {calls.length === 0 ? (
+          <div className="px-2 py-2 text-[11px] text-muted-foreground">No tool calls yet.</div>
+        ) : (
+          calls.map((call) => (
+            <ToolCallRow
+              key={call.id}
+              call={call}
+              onSelect={() => onSelect({ messageID: call.messageID, toolID: call.toolID })}
+            />
+          ))
+        )}
+      </div>
     </div>
   )
 }
