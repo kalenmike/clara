@@ -25,6 +25,7 @@ import {
   firstLine,
   THINKING_VERB,
   userPreview,
+  type VerbCount,
 } from '@/features/chat/message-preview'
 import { assistantHasContent, assistantHasFailed } from '@/features/chat/message-visibility'
 import { TOOL_TONE_CLASSES, toolTone } from '@/features/chat/tool-tone'
@@ -405,11 +406,13 @@ function AssistantMessage({
 }
 
 /** What a collapsed reply did, in the colors its expanded activity uses. */
-function ActivityVerbs({ verbs }: { verbs: readonly string[] }) {
-  return verbs.map((verb, index) => (
-    <Fragment key={index}>
+function ActivityVerbs({ verbs }: { verbs: readonly VerbCount[] }) {
+  return verbs.map(({ verb, count }, index) => (
+    <Fragment key={verb}>
       {index > 0 ? ', ' : null}
-      <span className={TOOL_TONE_CLASSES[toolTone(verb)]}>{verb}</span>
+      <span className={TOOL_TONE_CLASSES[toolTone(verb)]}>
+        {count > 1 ? `${verb} ×${count}` : verb}
+      </span>
     </Fragment>
   ))
 }

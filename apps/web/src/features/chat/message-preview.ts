@@ -42,34 +42,41 @@ export function userPreview(message: ClaraThreadMessageUser): string {
   return ''
 }
 
+/** One kind of activity in a reply and how many times it happened. */
+export interface VerbCount {
+  verb: string
+  count: number
+}
+
 /**
  * The collapsed summary of a reply. A reply without text that made several tool
- * calls returns the verb of each activity in order, since their arguments run
- * together on one line. Everything else is a single line of text.
+ * calls returns how often it used each verb, since their arguments run together
+ * on one line. Everything else is a single line of text.
  */
 export function assistantPreview(
   message: ClaraThreadMessageAssistant,
   verbosity: Verbosity,
   directory?: string
-): string | readonly string[] {
+): string | readonly VerbCount[] {
   let text = ''
   let reasoning = ''
   const tools: ClaraThreadMessageAssistantTool[] = []
-  const verbs: string[] = []
+  const verbs = new Map<string, number>()
+  const countVerb = (verb: string) => verbs.set(verb, (verbs.get(verb) ?? 0) + 1)
   for (const part of message.content) {
     if (part.type === 'text') {
       if (!text) text = firstLine(part.text)
     } else if (part.type === 'tool') {
       if (!verbosity.activity) continue
       tools.push(part)
-      verbs.push(part.name)
+      countVerb(part.name)
     } else if (verbosity.activity && part.text.trim()) {
       if (!reasoning) reasoning = firstLine(part.text)
-      verbs.push(THINKING_VERB)
+      countVerb(THINKING_VERB)
     }
   }
   if (text) return text
-  if (tools.length > 1) return verbs
+  if (tools.length > 1) return Array.from(verbs, ([verb, count]) => ({ verb, count }))
   if (tools[0]) return toolCallPreview(tools[0], directory)
   if (reasoning) return reasoning
   if (message.error) return firstLine(message.error.message)

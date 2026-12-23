@@ -61,7 +61,7 @@ describe('toolCallPreview', () => {
 })
 
 describe('assistantPreview', () => {
-  it('lists only the verbs, in order, when the reply made several calls', () => {
+  it('sums the calls by verb when the reply made several', () => {
     const preview = assistantPreview(
       {
         id: 'assistant-1',
@@ -80,6 +80,7 @@ describe('assistantPreview', () => {
             'tool-1'
           ),
           tool('shell', { command: 'git status --short' }, 'tool-2'),
+          tool('grep', { pattern: 'fold' }, 'tool-3'),
         ],
         time: { created: 1 },
       },
@@ -87,7 +88,11 @@ describe('assistantPreview', () => {
       '/home/jet/Projects/clara'
     )
 
-    expect(preview).toEqual(['Thinking', 'grep', 'shell'])
+    expect(preview).toEqual([
+      { verb: 'Thinking', count: 1 },
+      { verb: 'grep', count: 2 },
+      { verb: 'shell', count: 1 },
+    ])
   })
 
   it('keeps the argument of a single tool call', () => {
