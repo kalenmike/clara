@@ -123,3 +123,14 @@ function deviceStatus(device: HarnessDevice): HarnessDeviceStatus {
   if (!device.harnesses.some((harness) => harness.online)) return 'offline'
   return device.resources ? 'online' : 'error'
 }
+
+/** Online device and adapter counts for the Devices heading chips. */
+export function harnessDeviceCounts(
+  harnesses: readonly PanelHarness[],
+  devices: readonly HarnessDevice[]
+): { devicesOnline: number; adaptersOnline: number } {
+  return {
+    devicesOnline: devices.filter((device) => device.status === 'online').length,
+    adaptersOnline: harnesses.filter((item) => item.online && !item.forgottenAt).length,
+  }
+}
