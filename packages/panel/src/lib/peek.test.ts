@@ -97,13 +97,13 @@ describe('collectSecrets', () => {
 })
 
 describe('peek preference', () => {
-  it('defaults to masked without a stored choice', () => {
-    expect(readPeekPreference(undefined)).toBe('masked')
-    expect(readPeekPreference(fakeStorage())).toBe('masked')
-    expect(readPeekPreference(fakeStorage({ 'clara.panel.peek': 'nonsense' }))).toBe('masked')
+  it('defaults to shown without a stored choice', () => {
+    expect(readPeekPreference(undefined)).toBe('shown')
+    expect(readPeekPreference(fakeStorage())).toBe('shown')
+    expect(readPeekPreference(fakeStorage({ 'clara.panel.peek': 'nonsense' }))).toBe('shown')
   })
 
-  it('round-trips the tab preference', () => {
+  it('round-trips the stored preference', () => {
     const storage = fakeStorage()
 
     writePeekPreference(storage, 'shown')
@@ -123,8 +123,8 @@ describe('peek preference', () => {
       },
     }
 
-    expect(readPeekPreference(blocked)).toBe('masked')
-    expect(() => writePeekPreference(blocked, 'shown')).not.toThrow()
+    expect(readPeekPreference(blocked)).toBe('shown')
+    expect(() => writePeekPreference(blocked, 'masked')).not.toThrow()
   })
 })
 
