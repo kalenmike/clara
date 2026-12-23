@@ -387,11 +387,12 @@ export function saveSidePanelTab(tab: SidePanelTab): void {
 }
 
 export type SidePanelAccordion =
-  'threadInfo' | 'git' | 'toolCalls' | 'gitChanges' | 'gitCommits' | 'subagents' | 'plan'
+  'threadInfo' | 'usage' | 'git' | 'toolCalls' | 'gitChanges' | 'gitCommits' | 'subagents' | 'plan'
 
 const SIDE_PANEL_ACCORDIONS_KEY = 'clara.sidePanelAccordions'
 const SIDE_PANEL_ACCORDIONS_DEFAULT: Record<SidePanelAccordion, boolean> = {
   threadInfo: true,
+  usage: true,
   git: true,
   toolCalls: true,
   gitChanges: false,

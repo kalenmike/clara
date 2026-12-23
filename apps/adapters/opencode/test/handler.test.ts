@@ -1543,6 +1543,7 @@ function createSwitchableAccess(fetches: {
     },
     probe: (timeoutMs, options) => active.probe(timeoutMs, options),
     reload: (timeoutMs) => active.reload(timeoutMs),
+    usageLimits: (input) => active.usageLimits(input),
   }
   return {
     access,

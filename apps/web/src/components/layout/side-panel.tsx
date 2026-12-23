@@ -1,6 +1,7 @@
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { FilesPanel } from '@/components/layout/files-panel'
 import type { ThreadHarnessInfo } from '@/components/layout/thread-info-panel'
+import { PlanUsageDock } from '@/components/layout/plan-usage-dock'
 import { ThreadInfoDock } from '@/components/layout/thread-info-dock'
 import { ThreadGitSection } from '@/components/layout/thread-git-section'
 import { ThreadPlanDock } from '@/components/layout/thread-plan-dock'
@@ -129,6 +130,7 @@ export function SidePanel({
               harness={harness}
               openRequest={infoOpenRequest}
             />
+            <PlanUsageDock thread={thread} />
             <ThreadGitSection
               directory={thread?.location.directory}
               harnessID={thread?.harnessID}

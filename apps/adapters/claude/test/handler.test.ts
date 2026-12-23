@@ -51,6 +51,21 @@ describe('Claude adapter handler', () => {
     })
   })
 
+  it('reports plan usage, or null when the account has none', async () => {
+    const { app, gateway } = fixture()
+    const empty = await app.request('/harness/v1/usage')
+    expect(empty.status).toBe(200)
+    expect(await empty.json()).toEqual({ data: null })
+
+    gateway.planUsageValue = {
+      providerID: 'anthropic',
+      plan: 'Claude Max',
+      windows: [{ id: 'five_hour', label: '5-hour limit', usedPercent: 38 }],
+    }
+    const response = await app.request('/harness/v1/usage')
+    expect(await response.json()).toEqual({ data: gateway.planUsageValue })
+  })
+
   it('returns the live probe as health', async () => {
     const response = await fixture().app.request('/harness/v1/health')
 

@@ -138,6 +138,10 @@ export class OpenCodeService implements OpenCodeAccess {
     await this.activeGateway().reload(timeoutMs)
   }
 
+  async usageLimits(input: { directory?: string; signal?: AbortSignal }): Promise<unknown> {
+    return this.activeGateway().usageLimits(input)
+  }
+
   async close(): Promise<void> {
     this.closed = true
     this.clearRestartTimer()

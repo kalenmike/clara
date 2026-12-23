@@ -56,6 +56,7 @@ import {
 } from './mode.ts'
 import { type OpenCodeAccess, toAdapterError } from './opencode.ts'
 import { retractMessage } from './retract.ts'
+import { toGoPlanUsage } from './usage.ts'
 
 export type AdapterContext = {
   opencode: OpenCodeAccess
@@ -626,6 +627,14 @@ export function createAdapterApp(context: AdapterContext): Hono {
       )
     )
   )
+
+  app.get('/harness/v1/usage', async (c) => {
+    const directory = locationInput(c)?.location?.directory
+    const limits = await run(c, () =>
+      client.usageLimits({ ...(directory ? { directory } : {}), signal: c.req.raw.signal })
+    )
+    return c.json({ data: toGoPlanUsage(limits) })
+  })
 
   app.get('/harness/v1/git/log', async (c) =>
     c.json(
