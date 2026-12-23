@@ -43,7 +43,7 @@ export type ToolOutput =
 export type ToolView = {
   details: ToolDetail[]
   body?: ToolBody
-  /** One entry per content item. `null` marks a result the view already shows. */
+  /** One entry per content item. `null` marks a result with nothing to add. */
   outputs: (ToolOutput | null)[]
 }
 
@@ -132,7 +132,10 @@ function outputOf(
   read: KnownInput['output']
 ): ToolOutput | null {
   if (item.type !== 'text') return { kind: 'link', text: item.name ?? item.uri, uri: item.uri }
-  return read ? read(item.text, state) : { kind: 'text', text: item.text }
+  const output: ToolOutput | null = read
+    ? read(item.text, state)
+    : { kind: 'text', text: item.text }
+  return output?.kind === 'text' && !output.text.trim() ? null : output
 }
 
 /** Arguments a view has no place for still show, so nothing is hidden. */

@@ -496,7 +496,7 @@ function ShellMessage({
           </span>
           <span className="ml-auto text-muted-foreground">{message.status}</span>
         </div>
-        {output && (
+        {output.trim() && (
           <pre className="max-h-64 overflow-auto whitespace-pre-wrap p-2 font-mono text-[11px]">
             <HighlightedText text={output} ranges={outputRanges} segmentID={outputSegmentID} />
           </pre>

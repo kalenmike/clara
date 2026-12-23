@@ -55,6 +55,17 @@ describe('toolView fallback', () => {
   })
 })
 
+describe('toolView empty output', () => {
+  it.each([
+    ['a command', 'bash', { command: 'true' }, ''],
+    ['a command that only resets colors', 'bash', { command: 'true' }, '\u001b[0m\n'],
+    ['a read', 'Read', { file_path: 'a' }, ''],
+    ['an unknown tool', 'mcp__x__y', { a: 1 }, ' \n'],
+  ] satisfies [string, string, Input, string][])('shows nothing for %s', (_, name, input, text) => {
+    expect(toolView(done(name, input, text)).outputs).toEqual([null])
+  })
+})
+
 describe('toolView commands', () => {
   it('shows the command, a failed exit, and arguments without a place', () => {
     const view = toolView(

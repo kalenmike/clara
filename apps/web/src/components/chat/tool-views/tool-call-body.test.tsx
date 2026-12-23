@@ -50,6 +50,13 @@ describe('ToolCallBody', () => {
     expect(html).toContain('&quot;a&quot;: 1')
   })
 
+  it('renders no output box when a call returned nothing', () => {
+    const html = renderToStaticMarkup(
+      <ToolCallBody tool={tool('bash', { command: 'true' }, '')} messageID="m1" />
+    )
+    expect(html.match(/<pre/g)).toHaveLength(1)
+  })
+
   it('shows signs and counts for an edit', () => {
     const part = tool('edit', { path: 'x.ts', oldString: 'one', newString: 'two' })
     const html = renderToStaticMarkup(<ToolCallBody tool={part} messageID="m1" />)
