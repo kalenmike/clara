@@ -6,6 +6,7 @@ import {
   claraFileFindOutputSchema,
   claraHarnessConnectionListSchema,
   claraLocationSchema,
+  claraProjectDeleteResultSchema,
   claraProjectSchema,
   claraSpaceArchiveResultSchema,
   claraSpaceDeleteResultSchema,
@@ -34,6 +35,8 @@ import { locationQuery } from '../harness.ts'
 import { requireHarnessContext, resolveHarnessForDirectory } from '../harness-scope.ts'
 import {
   availableProjects,
+  relocateLocation,
+  signalProjectDelete,
   signalSpaceArchive,
   signalSpaceDelete,
   syncLocation,
@@ -98,6 +101,19 @@ export function registerSpaceRoutes(
       spaces.linksForSpace(spaceID),
       connectionLookup(deps.harness.list())
     )
+  }
+
+  /** A location addressed through the space and project that own it. */
+  function requireLocation(spaceID: string, projectID: string, locationID: string) {
+    const location = spaces.location(locationID)
+    if (
+      !location ||
+      location.projectID !== projectID ||
+      spaces.projectState(projectID)?.spaceID !== spaceID
+    ) {
+      throw new ApiRequestError(404, 'not_found', 'That location no longer exists')
+    }
+    return location
   }
 
   app.get(
@@ -414,6 +430,40 @@ export function registerSpaceRoutes(
     }
   )
 
+  app.delete(
+    '/v1/spaces/:spaceID/projects/:projectID',
+    describeRoute({
+      tags: ['spaces'],
+      operationId: 'deleteProject',
+      summary: 'Remove a project, optionally deleting its threads and retained history',
+      responses: responses(jsonResponse(resolver(claraProjectDeleteResultSchema), 'Delete result')),
+    }),
+    validator('param', z.object({ spaceID: z.string().min(1), projectID: z.string().min(1) })),
+    validator('query', z.object({ mode: z.enum(['propagate', 'disconnect']).optional() })),
+    async (c) => {
+      const { spaceID, projectID } = c.req.valid('param')
+      const { mode = 'disconnect' } = c.req.valid('query')
+      if (spaces.projectState(projectID)?.spaceID !== spaceID) {
+        throw new ApiRequestError(404, 'not_found', 'That project no longer exists')
+      }
+      if (mode === 'disconnect') {
+        spaces.removeProject(spaceID, projectID)
+        return c.json({
+          removed: true as const,
+          harnesses: [],
+          history: { cleared: 0, failed: 0 },
+        })
+      }
+      const threads = spaces.projectThreads(projectID)
+      const harnesses = await signalProjectDelete(deps, projectID, threads, c.req.raw.signal)
+      const history = (await deps
+        .history?.()
+        ?.clearThreads(threads.map((thread) => thread.publicID))) ?? { cleared: 0, failed: 0 }
+      spaces.removeProject(spaceID, projectID, threads)
+      return c.json({ removed: true as const, harnesses, history })
+    }
+  )
+
   app.patch(
     '/v1/spaces/:spaceID/projects/:projectID/locations/:locationID',
     describeRoute({
@@ -433,18 +483,15 @@ export function registerSpaceRoutes(
     validator('json', locationUpdateBody),
     async (c) => {
       const { spaceID, projectID, locationID } = c.req.valid('param')
-      const location = spaces.location(locationID)
-      if (!location || location.projectID !== projectID) {
-        throw new ApiRequestError(404, 'not_found', 'That location no longer exists')
+      const body = c.req.valid('json')
+      const location = requireLocation(spaceID, projectID, locationID)
+      const directory = body.directory?.trim()
+      if (directory && directory !== location.directory) {
+        await relocateLocation(deps, spaceID, location, directory, c.req.raw.signal)
       }
       spaces.updateLocation(locationID, {
-        ...(c.req.valid('json').directory !== undefined
-          ? { directory: c.req.valid('json').directory }
-          : {}),
-        ...(c.req.valid('json').canonical !== undefined
-          ? { canonical: c.req.valid('json').canonical }
-          : {}),
-        ...(c.req.valid('json').label !== undefined ? { label: c.req.valid('json').label } : {}),
+        ...(body.canonical !== undefined ? { canonical: body.canonical } : {}),
+        ...(body.label !== undefined ? { label: body.label?.trim() || null } : {}),
       })
       return c.json(present(spaceID).projects.find((item) => item.id === projectID))
     }
@@ -468,10 +515,7 @@ export function registerSpaceRoutes(
     ),
     async (c) => {
       const { spaceID, projectID, locationID } = c.req.valid('param')
-      const location = spaces.location(locationID)
-      if (!location || location.projectID !== projectID) {
-        throw new ApiRequestError(404, 'not_found', 'That location no longer exists')
-      }
+      requireLocation(spaceID, projectID, locationID)
       spaces.removeLocation(spaceID, projectID, locationID)
       return c.body(null, 204)
     }

@@ -113,6 +113,7 @@ import type {
   ClaraSkillListOutput,
   ClaraSpace,
   ClaraSpaceArchiveResult,
+  ClaraProjectDeleteResult,
   ClaraSpaceDeleteResult,
   ClaraThemeCatalog,
   ClaraThemeFile,
@@ -866,6 +867,12 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
             { body, options: requestOptions }
           )
         },
+        remove: (input, requestOptions) =>
+          request<ClaraProjectDeleteResult>(
+            'DELETE',
+            `/v1/spaces/${encodeURIComponent(input.spaceID)}/projects/${encodeURIComponent(input.projectID)}`,
+            { query: { mode: input.mode }, options: requestOptions }
+          ),
         removeLocation: (input, requestOptions) =>
           request<void>(
             'DELETE',

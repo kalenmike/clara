@@ -105,6 +105,7 @@ import type {
   ClaraSkillListOutput,
   ClaraSpace,
   ClaraSpaceArchiveResult,
+  ClaraProjectDeleteResult,
   ClaraSpaceDeleteResult,
   ClaraThemeCatalog,
   ClaraThemeFile,
@@ -224,6 +225,13 @@ export type ClaraProjectUpdateInput = {
   readonly projectID: string
   readonly name?: string
   readonly defaultLocationID?: string | null
+}
+
+export type ClaraProjectDeleteInput = {
+  readonly spaceID: string
+  readonly projectID: string
+  /** `disconnect` (the default) only unlinks; `propagate` also erases threads. */
+  readonly mode?: 'propagate' | 'disconnect'
 }
 
 export type ClaraProjectLocationRemoveInput = {
@@ -955,6 +963,10 @@ export type ClaraClient = {
     project: {
       add: (input: ClaraProjectCreateInput, options?: RequestOptions) => Promise<ClaraSpace>
       update: (input: ClaraProjectUpdateInput, options?: RequestOptions) => Promise<ClaraProject>
+      remove: (
+        input: ClaraProjectDeleteInput,
+        options?: RequestOptions
+      ) => Promise<ClaraProjectDeleteResult>
       removeLocation: (
         input: ClaraProjectLocationRemoveInput,
         options?: RequestOptions

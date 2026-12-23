@@ -103,6 +103,14 @@ export type ProjectRecord = {
   locations: ProjectLocationState[]
 }
 
+/** One hub-recorded thread whose Clara data goes away with its project. */
+export type ProjectThread = {
+  publicID: string
+  harnessID?: string
+  threadID?: string
+  harnessProjectID?: string
+}
+
 export type AddProjectInput = {
   harnessID: string
   directory: string
@@ -470,14 +478,7 @@ export class SpaceStore {
       this.db.prepare('DELETE FROM clara_project_locations WHERE id = ?').run(locationID)
       const remaining = this.locations(projectID)
       if (remaining.length === 0) {
-        this.db.prepare('DELETE FROM clara_projects WHERE id = ?').run(projectID)
-        const space = this.space(spaceID)
-        if (space?.defaultProjectID === projectID) {
-          const next = this.projects(spaceID)[0]?.project.id ?? null
-          this.db
-            .prepare('UPDATE clara_spaces SET default_project_id = ?, updated_at = ? WHERE id = ?')
-            .run(next, Date.now(), spaceID)
-        }
+        this.deleteProjectRow(spaceID, projectID)
       } else if (project.defaultLocationID === locationID) {
         this.db
           .prepare('UPDATE clara_projects SET default_location_id = ?, updated_at = ? WHERE id = ?')
@@ -486,6 +487,103 @@ export class SpaceStore {
       return true
     })
     return write()
+  }
+
+  /**
+   * Hub-recorded threads that belong only to this project: the ones homed in it
+   * and unhomed ones from its linked harness records, live or saved. A thread
+   * whose harness record another Clara project also links is shared work and is
+   * left out. `global` is a catch-all record, so it never decides ownership.
+   */
+  projectThreads(projectID: string): ProjectThread[] {
+    const select = (table: string, id: string, threadID: string) =>
+      this.db
+        .prepare(
+          `SELECT t.${id} AS public_id, t.harness_id, t.${threadID} AS thread_id,
+                  t.harness_project_id
+             FROM ${table} t
+            WHERE (
+                    t.project_id = ?
+                    OR (
+                      t.project_id IS NULL
+                      AND t.harness_project_id <> 'global'
+                      AND EXISTS (
+                        SELECT 1 FROM harness_project_links own
+                         WHERE own.harness_id = t.harness_id
+                           AND own.harness_project_id = t.harness_project_id
+                           AND own.project_id = ?
+                      )
+                    )
+                  )
+              AND NOT EXISTS (
+                    SELECT 1 FROM harness_project_links other
+                     WHERE other.harness_id = t.harness_id
+                       AND other.harness_project_id = t.harness_project_id
+                       AND other.harness_project_id <> 'global'
+                       AND other.project_id <> ?
+                  )`
+        )
+        .all(projectID, projectID, projectID) as Array<{
+        public_id: string
+        harness_id: string | null
+        thread_id: string | null
+        harness_project_id: string | null
+      }>
+    const threads = new Map<string, ProjectThread>()
+    for (const row of [
+      ...select('history_threads', 'thread_id', 'harness_thread_id'),
+      ...select('clara_threads', 'id', 'thread_id'),
+    ]) {
+      threads.set(row.public_id, {
+        publicID: row.public_id,
+        ...(row.harness_id ? { harnessID: row.harness_id } : {}),
+        ...(row.thread_id ? { threadID: row.thread_id } : {}),
+        ...(row.harness_project_id ? { harnessProjectID: row.harness_project_id } : {}),
+      })
+    }
+    return [...threads.values()]
+  }
+
+  /**
+   * Remove one project with its locations, links, and Cases. Threads named in
+   * `deleteThreads` lose their hub record and any Case they lead; every other
+   * thread is only detached, because the foreign key would otherwise drop it.
+   */
+  removeProject(
+    spaceID: string,
+    projectID: string,
+    deleteThreads: readonly ProjectThread[] = []
+  ): boolean {
+    const project = this.projectState(projectID)
+    if (!project || project.spaceID !== spaceID) return false
+    const write = this.db.transaction(() => {
+      for (const thread of deleteThreads) {
+        if (thread.harnessID && thread.threadID) {
+          this.db
+            .prepare('DELETE FROM clara_cases WHERE harness_id = ? AND thread_id = ?')
+            .run(thread.harnessID, thread.threadID)
+        }
+        this.db.prepare('DELETE FROM clara_threads WHERE id = ?').run(thread.publicID)
+      }
+      this.db
+        .prepare(
+          'UPDATE clara_threads SET project_id = NULL, location_id = NULL WHERE project_id = ?'
+        )
+        .run(projectID)
+      this.deleteProjectRow(spaceID, projectID)
+      return true
+    })
+    return write()
+  }
+
+  /** Drop the project row and move the space default to the next project. */
+  private deleteProjectRow(spaceID: string, projectID: string): void {
+    this.db.prepare('DELETE FROM clara_projects WHERE id = ?').run(projectID)
+    if (this.space(spaceID)?.defaultProjectID !== projectID) return
+    const next = this.projects(spaceID)[0]?.project.id ?? null
+    this.db
+      .prepare('UPDATE clara_spaces SET default_project_id = ?, updated_at = ? WHERE id = ?')
+      .run(next, Date.now(), spaceID)
   }
 
   updateProject(

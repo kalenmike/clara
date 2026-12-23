@@ -4,7 +4,7 @@ import type {
   ClaraSpaceHarnessResult,
 } from '@clara/api-contract'
 import type { HarnessConnection } from '../harness/types.ts'
-import type { ProjectLocationState } from '../spaces/store.ts'
+import type { ProjectLocationState, ProjectThread } from '../spaces/store.ts'
 import { ApiRequestError, type ApiDependencies } from './context.ts'
 import { forwardDtoTo, parseClaraLocation, parseHarnessProjects } from './dto.ts'
 import { forwardResultTo, locationQuery, query } from './harness.ts'
@@ -124,6 +124,56 @@ export async function syncLocation(
     }
   }
   return { linked: result.linked }
+}
+
+/**
+ * Point a location at another directory. The harness resolves the new path
+ * before anything is written, so a bad path, an offline harness, or a directory
+ * another project owns leaves the location as it was.
+ */
+export async function relocateLocation(
+  deps: ApiDependencies,
+  spaceID: string,
+  location: ProjectLocationState,
+  directory: string,
+  signal: AbortSignal
+): Promise<void> {
+  const store = deps.harness.spaces
+  const connection = deps.harness.connection(location.harnessID)
+  if (!connection?.online) {
+    throw new ApiRequestError(
+      409,
+      'harness_offline',
+      'The harness must be online to change this directory'
+    )
+  }
+  const resolved = await resolveHarnessLocation(deps, { ...location, directory }, signal)
+  const canonical = resolved.harnessProject.canonical || resolved.directory
+  const projects = store.projects(spaceID)
+  const taken =
+    projects.some(
+      ({ project }) => project.id !== location.projectID && project.canonical === canonical
+    ) ||
+    projects.some(({ locations }) =>
+      locations.some(
+        (item) =>
+          item.id !== location.id &&
+          item.harnessID === location.harnessID &&
+          item.directory === directory
+      )
+    )
+  if (taken) {
+    throw new ApiRequestError(
+      409,
+      'project_conflict',
+      'That directory is already linked in this space'
+    )
+  }
+  const result = await syncLocation(deps, location, signal, resolved)
+  if (result.code) {
+    throw new ApiRequestError(409, result.code, result.message ?? 'Could not link that directory')
+  }
+  store.updateLocation(location.id, { directory })
 }
 
 type LocationScope = {
@@ -381,6 +431,96 @@ export async function signalSpaceDelete(
     results.push(await signalHarness(deps, connection, projectIDs, 'delete', signal))
   }
   return results
+}
+
+/** OpenCode's catch-all record for directories that are not repositories. */
+const GLOBAL_HARNESS_PROJECT = 'global'
+
+/**
+ * Ask each harness to delete what belongs only to this project. A catch-all
+ * record also holds other directories' threads, so those go one at a time and
+ * the record itself is never deleted.
+ */
+export async function signalProjectDelete(
+  deps: ApiDependencies,
+  projectID: string,
+  threads: readonly ProjectThread[],
+  signal: AbortSignal
+): Promise<ClaraSpaceHarnessResult[]> {
+  const store = deps.harness.spaces
+  const records = new Map<string, Set<string>>()
+  for (const { harnessID } of store.locations(projectID)) records.set(harnessID, new Set())
+  for (const link of store.linksForProject(projectID)) {
+    if (link.harness_project_id === GLOBAL_HARNESS_PROJECT) continue
+    const shared = store
+      .linksForHarnessProject(link.harness_id, link.harness_project_id)
+      .some((other) => other.project_id !== projectID)
+    if (shared) continue
+    const current = records.get(link.harness_id) ?? new Set<string>()
+    current.add(link.harness_project_id)
+    records.set(link.harness_id, current)
+  }
+
+  const results: ClaraSpaceHarnessResult[] = []
+  for (const [harnessID, recordIDs] of records) {
+    const threadIDs = threads.flatMap((thread) =>
+      thread.harnessID === harnessID &&
+      thread.threadID &&
+      thread.harnessProjectID === GLOBAL_HARNESS_PROJECT
+        ? [thread.threadID]
+        : []
+    )
+    if (recordIDs.size === 0 && threadIDs.length === 0) continue
+    const connection = deps.harness.connection(harnessID)
+    if (!connection) {
+      results.push({
+        harnessID,
+        label: harnessID,
+        kind: '',
+        ok: false,
+        code: 'harness_missing',
+        message: 'This harness is no longer paired',
+      })
+      continue
+    }
+    const result = await signalHarness(deps, connection, [...recordIDs], 'delete', signal)
+    results.push(
+      result.ok ? await deleteHarnessThreads(deps, connection, result, threadIDs, signal) : result
+    )
+  }
+  return results
+}
+
+async function deleteHarnessThreads(
+  deps: ApiDependencies,
+  connection: HarnessConnection,
+  result: ClaraSpaceHarnessResult,
+  threadIDs: readonly string[],
+  signal: AbortSignal
+): Promise<ClaraSpaceHarnessResult> {
+  let affected = result.affected ?? 0
+  for (const threadID of threadIDs) {
+    try {
+      await forwardResultTo<unknown>(
+        deps,
+        connection.harnessId,
+        { method: 'DELETE', path: `/threads/${encodeURIComponent(threadID)}` },
+        signal
+      )
+      affected += 1
+    } catch (cause) {
+      // A thread the harness no longer has is already deleted.
+      if (cause instanceof ApiRequestError && cause.status === 404) continue
+      return {
+        ...result,
+        ok: false,
+        affected,
+        code: cause instanceof ApiRequestError ? cause.code : 'upstream_error',
+        message: errorMessage(cause),
+      }
+    }
+  }
+  return { ...result, affected }
 }
 
 /** Harness projects that are not attached to any Clara project yet. */
