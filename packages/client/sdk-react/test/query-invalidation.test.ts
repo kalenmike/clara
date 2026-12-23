@@ -48,6 +48,24 @@ describe('invalidateForEvent', () => {
     expect(soon).not.toHaveBeenCalledWith('activity', ['activity', 'threads'])
   })
 
+  it('refreshes plan usage when a run finishes, not while it streams', () => {
+    const finished = vi.fn()
+    invalidateForEvent(
+      event('thread.execution.succeeded', { threadID: 'thr_1' }),
+      new QueryClient(),
+      finished
+    )
+    expect(finished).toHaveBeenCalledWith('plan-usage', ['plan-usage'])
+
+    const streaming = vi.fn()
+    invalidateForEvent(
+      event('thread.text.delta', { threadID: 'thr_1' }),
+      new QueryClient(),
+      streaming
+    )
+    expect(streaming).not.toHaveBeenCalledWith('plan-usage', ['plan-usage'])
+  })
+
   it('invalidates thread lists when a thread is created', () => {
     const queryClient = new QueryClient()
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')

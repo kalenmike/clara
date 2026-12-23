@@ -19,7 +19,7 @@ export const SYNC_CATEGORY_INFO: SyncCategoryInfo[] = [
   {
     id: 'theme',
     label: 'Theme',
-    description: 'Light or dark mode, the color palette, and your profile color and avatar.',
+    description: 'Light or dark mode, the color palette, and your profile color.',
   },
   {
     id: 'preferences',

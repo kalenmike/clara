@@ -262,6 +262,49 @@ describe('hub API', () => {
     ])
   })
 
+  it('forwards plan usage and rejects a malformed adapter answer', async () => {
+    const requests: Array<{ method: string; path: string; search?: string }> = []
+    const usage = {
+      providerID: 'anthropic',
+      plan: 'Claude Max',
+      windows: [{ id: 'five_hour', label: '5-hour limit', usedPercent: 38, resetsAt: 1 }],
+    }
+    let body: unknown = { data: usage }
+    const harness = fakeHarness()
+    ;(
+      harness as unknown as {
+        request: (action: { method: string; path: string; search?: string }) => Promise<Response>
+      }
+    ).request = async (action) => {
+      requests.push(action)
+      return json(body)
+    }
+    const api = createTestApi(harness)
+    const read = () =>
+      api.fetch(
+        request('/v1/usage?directory=/repo/demo&harnessID=harness-a', {
+          headers: { authorization: 'Bearer secret' },
+        })
+      )
+
+    const response = await read()
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ data: usage })
+    expect(requests).toEqual([
+      expect.objectContaining({
+        method: 'GET',
+        path: '/usage',
+        search: '?directory=%2Frepo%2Fdemo',
+      }),
+    ])
+
+    body = { data: null }
+    expect(await (await read()).json()).toEqual({ data: null })
+
+    body = { data: { plan: 'Claude Max' } }
+    expect((await read()).status).toBe(502)
+  })
+
   it('forwards a branch VCS diff as GET with context 0', async () => {
     const requests: Array<{ method: string; path: string; search?: string }> = []
     const harness = fakeHarness()

@@ -48,12 +48,12 @@ header always shows and always collapses: with one Space or none, the chevron
 still closes the list, and an empty section shows **No spaces selected** so the
 picker stays reachable. Kept Spaces appear in the sidebar's **Spaces** section in the
 order you set: the Space you are viewing is highlighted, and the others show a
-small mark when they need you, such as a question, a failed run, a ready plan, or
-an unread reply, or while one of their agents or sub-agents is still running.
-Delegated sub-agent runs set only the running spinner, never a question, plan,
-failure, or unread mark. These marks use the same colors as thread status:
-violet for a question, red for a failed run, blue for a ready plan, amber for an
-unread reply, and a muted spinner while an agent runs. Choose a Space in that
+small mark for a question, a failed run, a ready plan, or a reply, or while one
+of their agents or sub-agents is still running. Delegated sub-agent runs set only
+the running mark, never a question, plan, failure, or unread mark. These are the
+same marks threads use: violet for a question, red for a failed run, blue for a
+ready plan, amber for a reply, and green while an agent runs. A filled mark is
+unread and a hollow ring is already seen. Choose a Space in that
 section to switch to it; on a phone the navigation drawer stays open after you
 choose a Space, so you can pick another or open one of its threads. Drag a Space by its icon to reorder the list, or focus
 the Space and press `Alt+ArrowUp` or `Alt+ArrowDown`; reordering does not switch
@@ -161,10 +161,11 @@ Each row ends its title line with one status mark that says why it needs you, or
 why it is quiet; [Concepts](concepts.md) explains the colors. An Inbox row keeps
 its hue and pulses while its delegated sub-agents are still running.
 
-Below the title, a row shows when it last changed and always shows a small
+Below the title, a row shows when it last changed in a short form, such as `5m`,
+`3h`, or `2d`, then the month and day after a week. It always shows a small
 mode icon just before the time: Plan is muted, while Act and custom modes
 use the theme highlight. When the Space has more than
-one Project, the row also names its Project, such as `doggyfood · this minute`.
+one Project, the row also names its Project, such as `doggyfood · now`.
 The name is the Location label when one is set, otherwise the Project folder.
 A thread that runs in a harness worktree keeps naming its Project rather than
 the worktree folder, which is usually named after its branch; hover the row to

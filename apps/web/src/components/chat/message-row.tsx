@@ -49,7 +49,7 @@ export function MessageRow({
   /** A prompt this client sent that the agent has not picked up yet. */
   pending?: boolean
   collapsed: boolean
-  preview: string
+  preview: React.ReactNode
   /** Static rows keep their preview visible without a fold control. */
   collapsible?: boolean
   actions?: MessageItemActions
@@ -113,7 +113,9 @@ export function MessageRow({
                 <div
                   className={cn(
                     'text-[11px] leading-5 break-words text-muted-foreground/80',
-                    collapsed && 'lowercase'
+                    collapsed && 'lowercase',
+                    // Keep the line clear of the rail in the same corner.
+                    actions ? 'md:pr-36' : collapsible && 'md:pr-10'
                   )}
                 >
                   {senderIcon}
@@ -143,7 +145,8 @@ export function MessageRow({
                   className={cn(
                     'mb-0.5 size-4 shrink-0 text-muted-foreground transition md:hidden',
                     '[@media(hover:hover)]:[article:not(:hover)_&]:opacity-0',
-                    !collapsed && 'rotate-90'
+                    // The line sits below the content, so folding pulls it up.
+                    !collapsed && '-rotate-90'
                   )}
                 />
               ) : null}

@@ -60,7 +60,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    moves the view; the down arrow lights when output lands below the fold, and
    sending a prompt scrolls to the newest output. The arrows step by message and
    skip system rows, first revealing a message start scrolled off the top edge.
-3. Each message sits above one muted line: sender, details, and relative time (full date on hover). The fold caret ends the hover bar.
+3. Each message sits above one muted line: sender, details, and relative time (full date on hover). The hover bar sits at a fixed offset in the row's bottom-right corner, folded or expanded, and ends with the fold caret.
    A user message with `metadata.synthetic === true` reads **Automation**
    instead of **You** and has no left border in your profile color; this attribution is not gated by orchestration.
    Assistant lines name the model, agent, and token usage; there are no avatars.
@@ -71,8 +71,8 @@ row sits in a centered, width-limited column above a muted sender and time line.
 4. The newest prompt or reply starts expanded and earlier replies start collapsed. An
    assistant step does not count as a reply until it has text or fails, so the prompt stays
    expanded while the agent thinks. A collapsed row shows one summary line above a
-   lowercase sender and short time (`you · 2m`); a tool reply lists every call like `grep(path), shell(command)` with
-   session-relative paths, trimming long paths from the start and commands from the end.
+   lowercase sender and short time (`you · 2m`). One tool call reads like `grep(path)`,
+   with a clipped session-relative path or command; several list only verbs in their expanded colors, like `Thinking, grep, shell`.
    Collapse state is per open thread and fold-all folds or reopens every message.
 5. The composer header's **Verbosity** menu independently switches **Activity**
    and **Debug**, closing after each choice. Prompts, replies, provider errors, approvals, question answers,

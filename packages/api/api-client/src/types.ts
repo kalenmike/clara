@@ -69,6 +69,7 @@ import type {
   ClaraCaseRetryBody,
   ClaraCasesResponse,
   ClaraProject,
+  ClaraPlanUsageOutput,
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
   ClaraRegistryCatalog,
@@ -1074,6 +1075,13 @@ export type ClaraClient = {
       input: ClaraLocatedCatalogInput,
       options?: RequestOptions
     ) => Promise<ClaraSkillListOutput>
+  }
+  usage: {
+    /** Subscription plan usage; `data` is null when the account has none to report. */
+    get: (
+      input: ClaraLocatedCatalogInput,
+      options?: RequestOptions
+    ) => Promise<ClaraPlanUsageOutput>
   }
   reference: {
     list: (

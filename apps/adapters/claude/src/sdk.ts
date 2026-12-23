@@ -1,6 +1,6 @@
 import { randomUUID, type UUID } from 'node:crypto'
 import type { AdapterProbe } from '@clara/adapter-runtime'
-import type { ClaraModel } from '@clara/api-contract'
+import type { ClaraModel, ClaraPlanUsage } from '@clara/api-contract'
 import {
   deleteSession as sdkDeleteSession,
   forkSession as sdkForkSession,
@@ -20,6 +20,7 @@ import {
 } from '@anthropic-ai/claude-agent-sdk'
 import type { ClaudeConfig, ClaudePermissionMode } from './config.ts'
 import { AdapterError, toAdapterError } from './errors.ts'
+import { toClaudePlanUsage } from './usage.ts'
 import {
   detectClaudeInstallation,
   readClaudeAuth,
@@ -373,6 +374,8 @@ export interface ClaudeGateway {
   openSession(request: ClaudeSessionRequest): Promise<ClaudeSession>
   catalog(directory: string): Promise<ClaudeCatalog>
   lastInit(): ClaudeCatalog | undefined
+  /** Subscription usage, or null when this account has no plan limits. */
+  planUsage(): Promise<ClaraPlanUsage | null>
 }
 
 const FALLBACK_MODELS: ClaudeModelRow[] = [
@@ -387,6 +390,9 @@ const FALLBACK_MODELS: ClaudeModelRow[] = [
 ]
 
 const PROBE_CACHE_MS = 30_000
+/** Each usage read starts a Claude Code process, so results are shared. */
+const PLAN_USAGE_CACHE_MS = 60_000
+const PLAN_USAGE_TIMEOUT_MS = 8_000
 
 class MessageQueue<T> implements AsyncIterable<T> {
   private values: T[] = []
@@ -436,6 +442,8 @@ export class AgentSdkGateway implements ClaudeGateway {
   private providerValue?: ClaudeProvider
   private defaultModelValue?: string
   private endpointValue?: ClaudeEndpoint
+  private cachedPlanUsage?: { at: number; value: ClaraPlanUsage | null }
+  private planUsageRead?: Promise<ClaraPlanUsage | null>
 
   constructor(config: ClaudeConfig) {
     this.config = config
@@ -738,6 +746,63 @@ export class AgentSdkGateway implements ClaudeGateway {
 
   lastInit(): ClaudeCatalog | undefined {
     return this.catalogValue
+  }
+
+  async planUsage(): Promise<ClaraPlanUsage | null> {
+    // Claude plan limits only apply to requests that reach Anthropic directly.
+    if (this.provider().id !== ANTHROPIC_PROVIDER.id) return null
+    const cached = this.cachedPlanUsage
+    if (cached && Date.now() - cached.at < PLAN_USAGE_CACHE_MS) return cached.value
+    this.planUsageRead ??= this.readPlanUsage()
+      .then((value) => {
+        this.cachedPlanUsage = { at: Date.now(), value }
+        return value
+      })
+      .finally(() => {
+        this.planUsageRead = undefined
+      })
+    return this.planUsageRead
+  }
+
+  /** Ask a short-lived Claude Code process for `/usage` data. No prompt is sent. */
+  private async readPlanUsage(): Promise<ClaraPlanUsage | null> {
+    const abort = new AbortController()
+    const installation = this.installation()
+    // The control channel closes with the input, so hold it open for the read.
+    const input = new MessageQueue<SDKUserMessage>()
+    let deadline: NodeJS.Timeout | undefined
+    let live: ReturnType<typeof query> | undefined
+    try {
+      live = query({
+        prompt: input,
+        options: {
+          permissionPrompts: 'none',
+          abortController: abort,
+          persistSession: false,
+          // Account data needs no project settings or MCP servers.
+          settingSources: ['user'],
+          strictMcpConfig: true,
+          ...(installation ? { pathToClaudeCodeExecutable: installation.binary } : {}),
+        },
+      })
+      const usage = await Promise.race([
+        live.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }),
+        new Promise<never>((_, reject) => {
+          deadline = setTimeout(
+            () => reject(new AdapterError(504, 'timeout', 'Claude Code did not report plan usage')),
+            PLAN_USAGE_TIMEOUT_MS
+          )
+        }),
+      ])
+      return toClaudePlanUsage(usage, ANTHROPIC_PROVIDER.id)
+    } catch (cause) {
+      throw toAdapterError(cause)
+    } finally {
+      if (deadline) clearTimeout(deadline)
+      input.close()
+      abort.abort()
+      await live?.return(undefined).catch(() => {})
+    }
   }
 
   private async readCatalog(directory: string): Promise<ClaudeCatalog> {

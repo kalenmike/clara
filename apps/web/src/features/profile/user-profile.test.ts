@@ -43,10 +43,10 @@ async function loadProfile() {
 }
 
 describe('user profile store', () => {
-  it('defaults to the theme color and first avatar', async () => {
+  it('defaults to the theme color', async () => {
     const profile = await loadProfile()
 
-    expect(profile.readUserProfile()).toEqual({ color: null, avatar: 'astronaut' })
+    expect(profile.readUserProfile()).toEqual({ color: null })
     expect(profile.readUserProfileValue()).toBeNull()
   })
 
@@ -57,60 +57,67 @@ describe('user profile store', () => {
     expect(profile.readUserProfile()).toBe(first)
   })
 
-  it('saves a color and avatar as one versioned value', async () => {
+  it('saves a color as one versioned value', async () => {
     const profile = await loadProfile()
 
-    const saved = profile.saveUserProfile({ color: '#7C3AED', avatar: 'fox' })
-    expect(saved).toEqual({ color: '#7c3aed', avatar: 'fox' })
+    const saved = profile.saveUserProfile({ color: '#7C3AED' })
+    expect(saved).toEqual({ color: '#7c3aed' })
     expect(JSON.parse(store.get('clara.userProfile') as string)).toEqual({
       version: 1,
       color: '#7c3aed',
-      avatar: 'fox',
     })
 
     expect(JSON.parse(profile.readUserProfileValue() as string)).toEqual({
       version: 1,
       color: '#7c3aed',
-      avatar: 'fox',
     })
   })
 
-  it('keeps an unpicked field null so later defaults still reach it', async () => {
+  it('reads an older profile without its picture and drops it on the next save', async () => {
+    store.set('clara.userProfile', JSON.stringify({ version: 1, color: '#2563eb', avatar: 'fox' }))
     const profile = await loadProfile()
 
-    profile.saveUserProfile({ color: '#2563eb' })
-    expect(profile.readUserProfile()).toEqual({ color: '#2563eb', avatar: 'astronaut' })
-
+    expect(profile.readUserProfile()).toEqual({ color: '#2563eb' })
     expect(JSON.parse(profile.readUserProfileValue() as string)).toEqual({
       version: 1,
       color: '#2563eb',
-      avatar: null,
+    })
+
+    profile.saveUserProfile({ color: '#e11d48' })
+    expect(JSON.parse(store.get('clara.userProfile') as string)).toEqual({
+      version: 1,
+      color: '#e11d48',
+    })
+  })
+
+  it('ignores the picture in a value synced from an older client', async () => {
+    const profile = await loadProfile()
+
+    expect(
+      profile.applyUserProfileValue(
+        JSON.stringify({ version: 1, color: '#0891b2', avatar: 'dragon' })
+      )
+    ).toBe(true)
+    expect(JSON.parse(store.get('clara.userProfile') as string)).toEqual({
+      version: 1,
+      color: '#0891b2',
     })
   })
 
   it('applies a valid synced value and rejects malformed ones', async () => {
     const profile = await loadProfile()
 
-    expect(
-      profile.applyUserProfileValue(JSON.stringify({ version: 1, color: '#0891B2', avatar: 'owl' }))
-    ).toBe(true)
-    expect(profile.readUserProfile()).toEqual({ color: '#0891b2', avatar: 'owl' })
+    expect(profile.applyUserProfileValue(JSON.stringify({ version: 1, color: '#0891B2' }))).toBe(
+      true
+    )
+    expect(profile.readUserProfile()).toEqual({ color: '#0891b2' })
 
     expect(profile.applyUserProfileValue('{')).toBe(false)
     expect(profile.applyUserProfileValue(JSON.stringify({ color: '#000000' }))).toBe(false)
     expect(profile.applyUserProfileValue(JSON.stringify({ version: 2 }))).toBe(false)
-    expect(
-      profile.applyUserProfileValue(
-        JSON.stringify({ version: 1, color: 'red', avatar: 'astronaut' })
-      )
-    ).toBe(false)
-    expect(
-      profile.applyUserProfileValue(
-        JSON.stringify({ version: 1, color: '#000000', avatar: 'dragon' })
-      )
-    ).toBe(false)
+    expect(profile.applyUserProfileValue(JSON.stringify({ version: 1, color: 'red' }))).toBe(false)
 
-    expect(profile.readUserProfile()).toEqual({ color: '#0891b2', avatar: 'owl' })
+    expect(profile.readUserProfile()).toEqual({ color: '#0891b2' })
   })
 
   it('refreshes when another tab writes the profile', async () => {
@@ -120,11 +127,11 @@ describe('user profile store', () => {
       changes += 1
     })
 
-    store.set('clara.userProfile', JSON.stringify({ version: 1, color: '#e11d48', avatar: 'cat' }))
+    store.set('clara.userProfile', JSON.stringify({ version: 1, color: '#e11d48' }))
     storageListener?.({ key: 'clara.userProfile' })
 
     expect(changes).toBe(1)
-    expect(profile.readUserProfile()).toEqual({ color: '#e11d48', avatar: 'cat' })
+    expect(profile.readUserProfile()).toEqual({ color: '#e11d48' })
 
     unsubscribe()
   })

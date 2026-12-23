@@ -413,6 +413,21 @@ body {
   animation: clara-pending-message 2.4s ease-in-out infinite;
 }
 
+/* The sidebar Running icon glows softly while local commands are in flight. */
+@keyframes clara-running-icon {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.clara-running-icon {
+  animation: clara-running-icon 2.4s ease-in-out infinite;
+}
+
 /*
  * The pinned dock and the fullscreen panel are different boxes, so their shape
  * change fades the new one in from the edge instead of morphing.
@@ -445,6 +460,10 @@ body {
   .clara-pending-message {
     animation: none;
     opacity: 0.82;
+  }
+
+  .clara-running-icon {
+    animation: none;
   }
 
   .clara-composer-enter {

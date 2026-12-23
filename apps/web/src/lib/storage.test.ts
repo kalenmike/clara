@@ -447,6 +447,7 @@ describe('side panel tab storage', () => {
   it('remembers side panel accordions and keeps Git sub-accordions collapsed by default', () => {
     expect(readSidePanelAccordions()).toMatchObject({
       threadInfo: true,
+      usage: true,
       git: true,
       toolCalls: true,
       gitChanges: false,

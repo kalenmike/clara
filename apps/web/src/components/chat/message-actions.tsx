@@ -32,12 +32,11 @@ export type MessageItemActions = {
 }
 
 /**
- * The hover controls in a message's top-right corner: its actions, then the
- * fold caret. They float over the message rather than taking a column, so the
- * reply keeps its full width, and straddle the top edge so they clear the first
- * line. The rail is sticky inside a box that spans this
- * message only: it stays just below the page header while the message scrolls,
- * then travels out with its bottom edge.
+ * The hover controls in a message's bottom-right corner: its actions, then the
+ * fold caret. They sit at one fixed offset above the row's bottom edge, folded
+ * or open and at any scroll position, so they never touch the divider between
+ * messages. They float over the detail line rather than taking a column, so the
+ * reply keeps its full width.
  *
  * Focus reveals it only when `:focus-visible`, so a clicked control does not
  * hold the rail open after the pointer leaves.
@@ -55,8 +54,8 @@ export function MessageRail({
   if (!actions && !onToggle) return null
 
   return (
-    <div className="pointer-events-none absolute -top-5 bottom-0 right-2 z-10 hidden sm:right-4 md:block">
-      <div className="sticky top-2 flex items-center gap-px rounded-lg border border-border/60 bg-background/95 opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover/row:pointer-events-auto group-hover/row:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100">
+    <div className="pointer-events-none absolute right-2 bottom-2 z-10 hidden sm:right-4 md:block">
+      <div className="flex items-center gap-px rounded-lg border border-border/60 bg-background/95 opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover/row:pointer-events-auto group-hover/row:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100">
         {actions ? <RailActions {...actions} /> : null}
         {actions && onToggle ? (
           <Separator orientation="vertical" className="mx-0.5 my-1.5" />
@@ -75,7 +74,7 @@ export function MessageRail({
             className="size-8"
           >
             <CaretRightIcon
-              className={cn('size-3.5 transition-transform', !collapsed && 'rotate-90')}
+              className={cn('size-3.5 transition-transform', !collapsed && '-rotate-90')}
             />
           </Button>
         ) : null}

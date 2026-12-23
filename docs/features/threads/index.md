@@ -70,7 +70,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    Filled means unread and a hollow ring means seen, for every state; blocked,
    running, and sub-agent marks pulse. The subtitle adds the thread's Project
    when the Space has more than one Project: the Location label when one is set,
-   otherwise the Project folder. Every row also shows a small mode icon before the relative update time: muted for read-only Plan, theme-highlighted for Act and custom modes. A worktree
+   otherwise the Project folder. Every row also shows a small mode icon before the compact update time (`now`, `5m`, `3h`, `2d`, then month and day): muted for read-only Plan, theme-highlighted for Act and custom modes. A worktree
    thread keeps naming its Project, not the branch-named folder. Hovering on a pointer device previews its status
    label and mark, harness, provider, model, agent or variant, active branch,
    worktree folder, cost, and an archive or reopen shortcut.
@@ -80,10 +80,10 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    mark fills the status mark until the thread is opened; a multi-row menu offers
    **Snooze N**, **Archive N**, and **Delete N** after confirmation, and a browser
    keeps the native link menu.
-8. The sidebar keeps at most five Spaces and always includes the open one; at
-   five the selector disables other rows, and opening an outside Space drops the
-   first other one. Inactive Spaces show thread-row marks plus a spinner. Drag
-   or use `Alt+ArrowUp`/`Alt+ArrowDown` to reorder without switching;
+8. The sidebar keeps at most five Spaces, always including the open one; at five
+   the selector disables other rows, and opening an outside Space drops the first
+   other one. Inactive Spaces show one row mark: question, unread, running, then
+   seen. Drag or use `Alt+ArrowUp`/`Alt+ArrowDown` to reorder without switching;
    `Alt+1` through `Alt+5` open a slot in that order.
 9. The project filter lists every Project in the open Space and starts checked.
    No stored filter shows all; the last checked Project cannot be unchecked and

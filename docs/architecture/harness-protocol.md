@@ -198,7 +198,13 @@ device, runners }`, where `engine` is `{ url, reachable, error, route? }` and
   URLs, or `null` when the directory has no version control. `/vcs/diff` is a
   `GET` that accepts `mode`, `base`, and a nonnegative `context` including `0`
   (the adapter runtime clamps context to `0..20`). `/git/log` takes a validated
-  base commit hash and returns up to ten commits in `<base>..HEAD`. `/events` is
+  base commit hash and returns up to ten commits in `<base>..HEAD`. `/usage`
+  returns `{ data }` with the plan's `providerID`, `plan` name, and `windows`
+  (`id`, `label`, `usedPercent` 0-100, optional `resetsAt` in epoch milliseconds
+  and `limited`), or `data: null` when the account has no readable plan. Claude
+  Code reads it from the Agent SDK's experimental usage call, cached for 60
+  seconds; OpenCode reads its experimental `/api/experimental/usage/limits`
+  route and treats a missing route as `null`. `/events` is
   a Server-Sent Events stream of Clara events translated from the harness.
 
   The OpenCode adapter resolves OpenCode's symbolic base ref (for example
@@ -227,6 +233,7 @@ again from `/info`. It branches on flags, never on harness kind:
 | `events`                                                          | The event stream                                             |
 | `host.metrics`                                                    | `/host` samples in the panel                                 |
 | `background`                                                      | `/threads/background` snapshots for Running                  |
+| `usage`                                                           | `/usage` subscription plan usage in the thread panel         |
 | `maintenance.update`                                              | Remote adapter update in the panel                           |
 
 A missing flag is reported as `unsupported` for that route, not as a failure;
@@ -247,6 +254,7 @@ new routes without a new pairing.
 | `directories.list/create` | yes      | yes         | yes |
 | `host.metrics`            | yes      | yes         | yes |
 | `background`              | no       | yes         | no  |
+| `usage`                   | yes      | yes         | no  |
 
 ## Sealed-frame limits
 

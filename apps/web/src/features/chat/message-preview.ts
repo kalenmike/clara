@@ -9,6 +9,9 @@ import { normalizePath } from '@/lib/path'
 /** The longest tool argument shown in a collapsed assistant summary. */
 const MAX_TOOL_ARGUMENT = 60
 
+/** Names reasoning, both on its own disclosure and in a list of verbs. */
+export const THINKING_VERB = 'Thinking'
+
 const TOOL_ARGUMENTS: readonly { key: string; kind: 'command' | 'path' | 'text' }[] = [
   { key: 'command', kind: 'command' },
   { key: 'filePath', kind: 'path' },
@@ -39,25 +42,35 @@ export function userPreview(message: ClaraThreadMessageUser): string {
   return ''
 }
 
+/**
+ * The collapsed summary of a reply. A reply without text that made several tool
+ * calls returns the verb of each activity in order, since their arguments run
+ * together on one line. Everything else is a single line of text.
+ */
 export function assistantPreview(
   message: ClaraThreadMessageAssistant,
   verbosity: Verbosity,
   directory?: string
-): string {
+): string | readonly string[] {
   let text = ''
   let reasoning = ''
-  const toolCalls: string[] = []
+  const tools: ClaraThreadMessageAssistantTool[] = []
+  const verbs: string[] = []
   for (const part of message.content) {
     if (part.type === 'text') {
       if (!text) text = firstLine(part.text)
     } else if (part.type === 'tool') {
-      if (verbosity.activity) toolCalls.push(toolCallPreview(part, directory))
-    } else if (verbosity.activity && !reasoning) {
-      reasoning = firstLine(part.text)
+      if (!verbosity.activity) continue
+      tools.push(part)
+      verbs.push(part.name)
+    } else if (verbosity.activity && part.text.trim()) {
+      if (!reasoning) reasoning = firstLine(part.text)
+      verbs.push(THINKING_VERB)
     }
   }
   if (text) return text
-  if (toolCalls.length > 0) return toolCalls.join(', ')
+  if (tools.length > 1) return verbs
+  if (tools[0]) return toolCallPreview(tools[0], directory)
   if (reasoning) return reasoning
   if (message.error) return firstLine(message.error.message)
   return ''

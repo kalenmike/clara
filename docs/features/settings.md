@@ -50,7 +50,7 @@ common controls in view and hides the detail rows that most people leave alone.
 5. The Sync section contains category switches plus an isolated **Single
    setting** section. Each device stores its own choices; enabling a category or
    single setting can pull or push values, but the section itself is never
-   synchronized. Theme includes the chat profile color and avatar. See
+   synchronized. Theme includes the chat profile color. See
    [sync](sync.md).
 6. The Models section hides providers and models from the composer per harness. It
    lists every paired harness or filters to one; the whole per-harness group is

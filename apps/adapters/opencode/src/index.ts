@@ -55,6 +55,8 @@ const CAPABILITIES = {
   events: true,
   maintenance: { update: true },
   host: { metrics: true },
+  /** Reports OpenCode Go plan usage at `/harness/v1/usage`. */
+  usage: true,
 }
 
 type Harness = { opencode: OpenCodeConfig }

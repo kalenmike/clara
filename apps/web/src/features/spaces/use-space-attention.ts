@@ -5,10 +5,10 @@ import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 import { useLocationPendingPermissions } from '@/features/chat/use-permissions'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
+import { runningSubagentParentIDs } from '@/features/threads/thread-subagents'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useActiveThreads } from '@/features/threads/use-threads'
 import {
-  countRunningSubagentThreads,
   filterSpaceAttentionThreads,
   SPACE_ATTENTION_FETCH_LIMIT,
   SPACE_ATTENTION_PROBE_LIMIT,
@@ -16,7 +16,7 @@ import {
 } from '@/features/spaces/space-attention'
 
 /**
- * Keep an inactive space's badge current without mounting its whole sidebar.
+ * Keep an inactive space's status mark current without mounting its whole sidebar.
  * The probe rides the existing `threads` invalidation root so live events
  * refresh it, and permissions rely on events instead of polling.
  */
@@ -64,7 +64,7 @@ export function useSpaceAttention(space: ClaraSpace, enabled: boolean) {
         signals,
         running: activeQuery.data,
         awaitingInput,
-        runningSubagents: countRunningSubagentThreads(liveThreads, activeQuery.data),
+        runningSubagentParents: runningSubagentParentIDs(liveThreads, activeQuery.data),
       }),
     [activeQuery.data, awaitingInput, liveThreads, threads, signals]
   )

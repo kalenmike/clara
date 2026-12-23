@@ -238,6 +238,7 @@ export function createAdapterApp(context: AdapterContext): Hono {
     const location = directory(c)
     return c.json(skillList(await context.claude.catalog(location || process.cwd()), location))
   })
+  app.get('/harness/v1/usage', async (c) => c.json({ data: await context.claude.planUsage() }))
   app.get('/harness/v1/references', (c) => c.json(referenceList(directory(c))))
 
   app.get('/harness/v1/files/find', (c) => {

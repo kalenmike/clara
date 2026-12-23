@@ -11,13 +11,14 @@ sidebar_position: 14
 **Running** is a full-window, read-only view of harness-reported tool calls and
 Threads that are in flight across the pinned Spaces. Machine scope is **Local**,
 **Remote**, or **All**; view is **Commands**, **All tools**, or **Threads**.
-Each row links to its Thread, and the sidebar badge counts confirmed shell
-commands on the local machine.
+Each row links to its Thread, and the sidebar icon turns green and pulses while
+confirmed shell commands run on the local machine.
 
 ## User flow
 
-1. Choose **Running** in the sidebar footer. The badge shows confirmed local
-   shell commands in the pinned Spaces and disappears at zero.
+1. Choose **Running** in the sidebar footer. Its icon turns green and pulses
+   while confirmed local shell commands run in the pinned Spaces (no pulse with
+   reduced motion). The tooltip and accessible label give the count.
 2. The page opens on **Local + Commands**. Machine scope and view combine, stay
    scoped to the pinned Spaces, and never change the open Space.
 3. Devices use host cards like **Devices** in the hub panel. In All, local and
@@ -31,7 +32,7 @@ commands on the local machine.
 6. Background work carries a **Background** chip, even after its Thread idles.
 7. Paused approvals appear under **Waiting for you** in Commands and All tools,
    filtered to machine scope and naming the device when more than one is shown.
-   They never appear in Threads and never count on the sidebar badge.
+   They never appear in Threads and never light the sidebar icon.
 8. Live events keep the page current; **Refresh** reconciles with harnesses now.
 
 ## Core business rules
@@ -43,10 +44,10 @@ commands on the local machine.
    see Local unavailable but can use Remote or All. In All, local unavailability
    does not hide remote devices; only Local blocks the list. Empty states name
    the selected scope and view.
-3. **Only confirmed shell commands count.** The badge counts confirmed local
-   shell commands in the pinned Spaces, excluding remote devices, other tools,
-   waiting approvals, and unconfirmed rows. It is zero without local identity
-   and ignores the page filters.
+3. **Only confirmed shell commands count.** The sidebar icon reflects confirmed
+   local shell commands in the pinned Spaces, excluding remote devices, other
+   tools, waiting approvals, and unconfirmed rows. It stays normal without local
+   identity and ignores the page filters.
 4. **Rows come from harness reports.** A tool call exists while a harness
    reports it in flight. A running Thread exists while the harness reports it
    active and not blocked on pending input or approval. Idle, finished, waiting,
@@ -62,7 +63,7 @@ commands on the local machine.
 7. **Offline rows disappear; uncertain online rows stay last known.** Offline
    harnesses contribute no rows. An online harness whose snapshot fails keeps
    last-known rows, warns that data may be incomplete, and never contributes to
-   the badge.
+   the sidebar icon.
 8. **Approvals pause a call and its Thread.** A pending permission puts the call
    under **Waiting for you** in Commands and All tools and removes its Thread
    from Threads. Answering lets the next snapshot or event restore running work.
@@ -73,7 +74,7 @@ commands on the local machine.
   non-shell tools active in Commands, the page offers **Show all tools**.
 - **No pinned Spaces** — a missing open Space links to Chat and Space settings.
 - **Local unavailable** — Local is blocked; Remote and All still show available
-  devices. The sidebar badge stays at zero.
+  devices. The sidebar icon stays in its normal state.
 - **All with local unavailable** — remote devices remain visible with a notice.
 - **Harness offline** — its rows disappear and devices with no online adapter
   are omitted.
@@ -85,7 +86,6 @@ commands on the local machine.
   process continues; a running subagent still appears when its parent is idle.
 - **Older hub without Thread snapshots** — Threads reports that activity is
   unavailable instead of claiming nothing is running.
-- **Over ninety-nine commands** — the badge shows `99+`; the page lists all rows.
 
 ## Out of scope
 
@@ -113,8 +113,8 @@ commands on the local machine.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Route `/running`; page `apps/web/src/pages/running-page.tsx`; badge in
-  `sidebar.tsx`.
+- Route `/running`; page `apps/web/src/pages/running-page.tsx`; sidebar icon
+  state in `sidebar.tsx`, pulse in `index.css`.
 - `GET /v1/activity/running-tools?spaces=id1,id2&refresh=` returns
   `ClaraRunningToolsResponse`: `data[]` running tools, optional `threads[]`
   (`{ harnessID, thread }`, omitted by older hubs) for actively running,

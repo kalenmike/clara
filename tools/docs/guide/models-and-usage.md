@@ -76,6 +76,21 @@ reads with input and cache writes. Metadata at the bottom lists the Thread ID,
 directory, harness ID, parent thread when present, and how long ago the thread
 was created and updated.
 
+### Plan usage
+
+When Clara can read your subscription, a **Usage** accordion appears below
+Thread info. It names the plan and shows how much of each limit you have used
+and when it resets:
+
+- **Claude Code** — the 5-hour and weekly limits, plus weekly limits for
+  individual models when your plan has them.
+- **OpenCode Go** — the rolling, weekly, and monthly limits. Sign in to OpenCode
+  Console from OpenCode; a Go key added on its own does not report usage.
+
+The numbers refresh when a run finishes. The accordion is hidden when usage is
+not available, such as with an API key, or when the thread uses a model from a
+different provider.
+
 The Info tab also holds the collapsible **Git** and **Tool Calls** accordions.
 Git opens expanded with a summary above its **Changes** and **Commits**
 sub-accordions, which start collapsed and each scroll within a ten-line height.
