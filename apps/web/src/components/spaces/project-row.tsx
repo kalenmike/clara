@@ -1,39 +1,21 @@
-import type { ClaraProject, ClaraProjectLocation } from '@clara/api-contract'
+import type { ClaraProject } from '@clara/api-contract'
 import { HarnessIcon } from '@/components/harness/harness-icon'
+import { ProjectActionsMenu } from '@/components/spaces/project-actions'
 import { harnessHostSummary } from '@clara/shared-types'
 import { Badge } from '@clara/ui/components/badge'
-import { Button } from '@clara/ui/components/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@clara/ui/components/dropdown-menu'
 import { projectLabel } from '@/features/projects/project-locations'
 import { cn } from '@clara/ui/lib/utils'
-import { DotsThreeOutlineIcon, TrashIcon } from '@phosphor-icons/react'
 
 /**
  * One project row under a space. A project is one directory grouped across
- * harnesses, so the row shows each location as a harness mark and removes one
- * binding at a time.
+ * harnesses, so the row shows each location as a harness mark and keeps every
+ * action in one menu.
  */
-export function ProjectRow({
-  project,
-  disabled,
-  onRemove,
-}: {
-  project: ClaraProject
-  disabled: boolean
-  onRemove: (location: ClaraProjectLocation) => void
-}) {
+export function ProjectRow({ project, disabled }: { project: ClaraProject; disabled: boolean }) {
   const name = projectLabel(project)
   const vcs = project.locations.map((location) => location.vcs).find(Boolean)
   const anyOnline = project.locations.some((location) => location.online)
   const anyUnlinked = project.locations.some((location) => !location.linked)
-  const single = project.locations.length === 1 ? project.locations[0] : undefined
 
   return (
     <div className="flex items-start gap-3 rounded-lg border px-3 py-2">
@@ -96,48 +78,7 @@ export function ProjectRow({
             )
           })}
         </div>
-        {single ? (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 text-muted-foreground hover:text-destructive max-md:size-11"
-            disabled={disabled}
-            onClick={() => onRemove(single)}
-            aria-label="Remove location"
-            title="Remove location from Clara"
-          >
-            <TrashIcon className="size-3.5" />
-          </Button>
-        ) : (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8 text-muted-foreground hover:text-destructive max-md:size-11"
-                disabled={disabled}
-                aria-label="Remove a location"
-                title="Remove a location from Clara"
-              >
-                <DotsThreeOutlineIcon className="size-3.5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Remove from Clara</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {project.locations.map((location) => {
-                const host = harnessHostSummary(location.harnessHost)
-                return (
-                  <DropdownMenuItem key={location.id} onSelect={() => onRemove(location)}>
-                    {[location.harnessLabel || location.harnessKind, host]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </DropdownMenuItem>
-                )
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+        <ProjectActionsMenu project={project} disabled={disabled} />
       </div>
     </div>
   )

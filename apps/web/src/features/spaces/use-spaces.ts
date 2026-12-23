@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ClaraSpace } from '@clara/api-contract'
-import type { ClaraSpaceDeleteInput, ClaraSpaceUpdateInput } from '@clara/api-client'
+import type {
+  ClaraProjectDeleteInput,
+  ClaraProjectLocationUpdateInput,
+  ClaraProjectUpdateInput,
+  ClaraSpaceDeleteInput,
+  ClaraSpaceUpdateInput,
+} from '@clara/api-client'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 
@@ -72,6 +78,7 @@ function useInvalidateSpaces() {
     void queryClient.invalidateQueries({ queryKey: queryKeys.archivedThreadsRoot })
     void queryClient.invalidateQueries({ queryKey: ['space-stats'] })
     void queryClient.invalidateQueries({ queryKey: ['git'] })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.casesRoot })
   }
 }
 
@@ -128,6 +135,36 @@ export function useAddProject(spaceID: string) {
       label?: string
       projectID?: string
     }) => client!.space.project.add({ spaceID, ...input }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useUpdateProject(spaceID: string) {
+  const { client } = useClaraConnection()
+  const invalidate = useInvalidateSpaces()
+  return useMutation({
+    mutationFn: (input: Omit<ClaraProjectUpdateInput, 'spaceID'>) =>
+      client!.space.project.update({ spaceID, ...input }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useUpdateLocation(spaceID: string) {
+  const { client } = useClaraConnection()
+  const invalidate = useInvalidateSpaces()
+  return useMutation({
+    mutationFn: (input: Omit<ClaraProjectLocationUpdateInput, 'spaceID'>) =>
+      client!.space.project.location.update({ spaceID, ...input }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useRemoveProject(spaceID: string) {
+  const { client } = useClaraConnection()
+  const invalidate = useInvalidateSpaces()
+  return useMutation({
+    mutationFn: (input: Omit<ClaraProjectDeleteInput, 'spaceID'>) =>
+      client!.space.project.remove({ spaceID, ...input }),
     onSuccess: invalidate,
   })
 }
