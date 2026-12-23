@@ -54,6 +54,8 @@ export type PanelAgentInfo = {
   stopped: boolean
   /** True when this hub service runs in a container. */
   container: boolean
+  /** The hub machine's OS hostname; absent on an older hub. */
+  hostname?: string
 }
 
 /** Which interfaces the hub's local WebSocket listener binds. */
