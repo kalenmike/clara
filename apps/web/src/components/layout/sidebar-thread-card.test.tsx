@@ -70,6 +70,18 @@ describe('SidebarThreadCard', () => {
     expect(html).toContain('Loading…')
   })
 
+  it('names the worktree a thread works in without moving to it', () => {
+    const html = renderToStaticMarkup(
+      <SidebarThreadCard
+        thread={{ ...THREAD, worktree: { directory: '/work/repo-worktrees/fix-login' } }}
+        status="idle"
+      />
+    )
+
+    expect(html).toContain('Worktree')
+    expect(html).toContain('fix-login')
+  })
+
   it('names the thread state under the title', () => {
     const html = render('review')
 

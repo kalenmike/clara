@@ -4,6 +4,7 @@ import { Button } from '@clara/ui/components/button'
 import { HoverCardContent } from '@clara/ui/components/hover-card'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { useModels, useProviders } from '@/features/catalog/use-catalog'
+import { threadGitDirectory } from '@/features/git/thread-git-directory'
 import { useGitInfo } from '@/features/git/use-git'
 import { resolveCatalogModel } from '@/features/models/model-resolution'
 import { providerDisplayName } from '@/features/models/visibility'
@@ -40,7 +41,8 @@ export function SidebarThreadCard({
   const archive = useArchiveThread(thread.id)
   const reopen = useReopenThread()
   const archiving = usePendingArchives().has(thread.id)
-  const git = useGitInfo(thread.location.directory, thread.harnessID)
+  const directory = threadGitDirectory(thread)
+  const git = useGitInfo(directory, thread.harnessID)
   const models = useModels(thread.harnessID)
   const providers = useProviders(thread.harnessID)
 
@@ -51,9 +53,10 @@ export function SidebarThreadCard({
     : '—'
   const modelLabel = model?.name || thread.model?.id || 'default'
   const branch = git.data?.branch.current
-  const directoryName = pathBasename(thread.location.directory)
+  const directoryName = pathBasename(directory)
   const isWorktree =
-    Boolean(canonicalDirectory) && !samePath(canonicalDirectory, thread.location.directory)
+    Boolean(thread.worktree) ||
+    (Boolean(canonicalDirectory) && !samePath(canonicalDirectory, thread.location.directory))
   const pending = archived ? reopen.isPending : archive.isPending
 
   const runArchive = () => {
@@ -125,7 +128,7 @@ export function SidebarThreadCard({
         <CardRow
           label={isWorktree ? 'Worktree' : 'Directory'}
           value={directoryName || '—'}
-          title={thread.location.directory}
+          title={directory}
         />
         <CardRow label="Cost" value={formatCost(thread.cost)} />
       </dl>
