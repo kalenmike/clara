@@ -7,7 +7,7 @@ import type {
   AdapterVerifyReport,
 } from '@clara/adapter-runtime'
 import type { AdapterConfig } from './config.ts'
-import { AgentSdkGateway, type ClaudeTurn } from './sdk.ts'
+import { AgentSdkGateway, type ClaudeSession } from './sdk.ts'
 import { ThreadService } from './threads.ts'
 import { ThreadStore } from './store.ts'
 import { claudeProjectsDirectory, findTranscript } from './transcript.ts'
@@ -124,7 +124,7 @@ async function roundTrip(
     () => {}
   )
   let threadID: string | undefined
-  let turn: ClaudeTurn | undefined
+  let session: ClaudeSession | undefined
   try {
     const created = await threads.create({ location: { directory } })
     threadID = created.id
@@ -144,11 +144,9 @@ async function roundTrip(
       }
     })
     try {
-      turn = await claude.startTurn({
+      session = await claude.openSession({
         sessionId: created.id,
         directory,
-        text: 'Clara adapter verification',
-        synthetic: true,
         signal: AbortSignal.timeout(30_000),
         onEvent: (event) => {
           if (event.type === 'result') finish()
@@ -156,6 +154,7 @@ async function roundTrip(
         },
         onPermission: async () => ({ behavior: 'deny', message: 'Verification is read-only' }),
       })
+      session.send({ text: 'Clara adapter verification', synthetic: true })
       await done
     } finally {
       clearTimeout(timer)
@@ -171,7 +170,7 @@ async function roundTrip(
   } catch (cause) {
     checks.push({ name: 'round-trip', status: 'fail', detail: messageOf(cause) })
   } finally {
-    turn?.close()
+    session?.close()
     if (threadID) {
       try {
         await threads.remove(threadID)
