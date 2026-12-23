@@ -48,12 +48,12 @@ header always shows and always collapses: with one Space or none, the chevron
 still closes the list, and an empty section shows **No spaces selected** so the
 picker stays reachable. Kept Spaces appear in the sidebar's **Spaces** section in the
 order you set: the Space you are viewing is highlighted, and the others show a
-small mark when they need you, such as a question, a failed run, a ready plan, or
-an unread reply, or while one of their agents or sub-agents is still running.
-Delegated sub-agent runs set only the running spinner, never a question, plan,
-failure, or unread mark. These marks use the same colors as thread status:
-violet for a question, red for a failed run, blue for a ready plan, amber for an
-unread reply, and a muted spinner while an agent runs. Choose a Space in that
+small mark for a question, a failed run, a ready plan, or a reply, or while one
+of their agents or sub-agents is still running. Delegated sub-agent runs set only
+the running mark, never a question, plan, failure, or unread mark. These are the
+same marks threads use: violet for a question, red for a failed run, blue for a
+ready plan, amber for a reply, and green while an agent runs. A filled mark is
+unread and a hollow ring is already seen. Choose a Space in that
 section to switch to it; on a phone the navigation drawer stays open after you
 choose a Space, so you can pick another or open one of its threads. Drag a Space by its icon to reorder the list, or focus
 the Space and press `Alt+ArrowUp` or `Alt+ArrowDown`; reordering does not switch

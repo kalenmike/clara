@@ -8,30 +8,13 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { cn } from '@clara/ui/lib/utils'
 import { SpaceAvatar } from '@/components/spaces/space-avatar'
-import { ATTENTION_LABELS, type AttentionKind } from '@/features/notifications/attention'
-import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
+import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { resolveSpaceDropIndex } from '@/features/spaces/active-spaces'
 import { spaceLabel } from '@/features/spaces/space-list'
 import { useSpaceAttention } from '@/features/spaces/use-space-attention'
-import {
-  CaretRightIcon,
-  GridFourIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-  ClipboardTextIcon,
-  EyeIcon,
-  ChatCircleDotsIcon,
-} from '@phosphor-icons/react'
-
-const KIND_ICONS: Record<AttentionKind, typeof EyeIcon> = {
-  error: WarningCircleIcon,
-  question: ChatCircleDotsIcon,
-  plan: ClipboardTextIcon,
-  review: EyeIcon,
-}
+import { CaretRightIcon, GridFourIcon } from '@phosphor-icons/react'
 
 type DragState = {
   spaceID: string
@@ -227,9 +210,6 @@ function ActiveSpaceRow({
   onDragKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => void
 }) {
   const attention = useSpaceAttention(space, !active)
-  const kind = active ? null : attention.kind
-  const Icon = kind ? KIND_ICONS[kind] : null
-  const count = kind ? attention.counts[kind] : 0
   const label = spaceLabel(space)
   const pointerStartY = useRef<number | null>(null)
   const dragMoved = useRef(false)
@@ -290,34 +270,14 @@ function ActiveSpaceRow({
           <SpaceAvatar space={space} size="xs" />
         </span>
         <span className="min-w-0 flex-1 truncate text-xs font-medium">{label}</span>
-        {kind && Icon ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="flex shrink-0 items-center gap-1">
-                {count > 1 && <span className="text-[10px] tabular-nums">{count}</span>}
-                <Icon className={cn('size-3.5', ATTENTION_TONE[kind].text)} aria-hidden="true" />
-                <span className="sr-only">{ATTENTION_LABELS[kind]}</span>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="right">
-              {ATTENTION_LABELS[kind]}
-              {count > 1 ? ` · ${count}` : ''}
-            </TooltipContent>
-          </Tooltip>
-        ) : !active && attention.running > 0 ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="flex shrink-0 items-center">
-                <SpinnerIcon
-                  className="size-3.5 animate-spin text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <span className="sr-only">Running</span>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="right">Running</TooltipContent>
-          </Tooltip>
-        ) : null}
+        {!active && attention.status && (
+          <ThreadStatusIcon
+            status={attention.status}
+            unread={attention.unread}
+            size="sm"
+            subagentsRunning={attention.subagentsRunning}
+          />
+        )}
       </button>
     </div>
   )
