@@ -123,7 +123,7 @@ export function ThreadInfoPanel({
             <span className="flex items-center gap-1.5 text-muted-foreground">
               <ChatsIcon className="size-3.5" /> Context
             </span>
-            <span className="font-mono text-[10px]">{percent}% used</span>
+            <span className="font-mono">{percent}% used</span>
           </div>
           <div
             className="h-1.5 overflow-hidden rounded-full bg-muted"

@@ -125,6 +125,14 @@ describe('ThreadInfoPanel', () => {
     expect(html).toContain('anthropic · claude-sonnet-4-5-20250929 · default')
   })
 
+  it('shows the active time, context percent, and cost at the same size', () => {
+    const html = render()
+
+    expect(html).toMatch(/<span class="font-mono">[^<]* active<\/span>/)
+    expect(html).toContain('<span class="font-mono">31% used</span>')
+    expect(html).toMatch(/<span class="font-mono">[^<]*\$[^<]*<\/span>/)
+  })
+
   it('puts the model line at the bottom of the Harness section before Activity and Context', () => {
     const html = render(SNAPSHOT, { kind: 'claude' })
 

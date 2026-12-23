@@ -26,7 +26,7 @@ export function ThreadActivitySection({
         <span className="flex items-center gap-1.5 text-muted-foreground">
           <TimerIcon className="size-3.5" /> Activity
         </span>
-        <span className="font-mono text-[10px]">{formatDurationMs(activity.activeMs)} active</span>
+        <span className="font-mono">{formatDurationMs(activity.activeMs)} active</span>
       </div>
       <p className="font-mono text-[10px]">
         {formatCount(activity.turns)} {activity.turns === 1 ? 'turn' : 'turns'} ·{' '}
