@@ -77,11 +77,7 @@ import {
   groupThreadsByProject,
   type ThreadProjectGroup,
 } from '@/features/threads/thread-project-groups'
-import {
-  groupThreadsByMailbox,
-  mergeThreadLists,
-  mergeThreadPages,
-} from '@/features/threads/thread-sections'
+import { groupThreadsByMailbox, mergeThreadLists } from '@/features/threads/thread-sections'
 import type { ThreadBatchAction } from '@/features/threads/thread-menu'
 import { resolveThreadStatus } from '@/features/threads/thread-status'
 import {
@@ -90,6 +86,7 @@ import {
   selectRange,
   type SelectionState,
 } from '@/features/threads/thread-selection'
+import { searchThreadRows } from '@/features/threads/thread-search'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
 import {
   runningSubagentParentIDs,
@@ -103,6 +100,7 @@ import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useActiveThreads, useArchivedThreads, useThreads } from '@/features/threads/use-threads'
 import { useStartThread } from '@/features/threads/use-start-thread'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { errorMessage } from '@/lib/errors'
 import { labEngineReachable } from '@/lib/desktop-lab'
@@ -161,6 +159,9 @@ function showThreadActionOutcome(outcome: ThreadActionOutcomeCopy): void {
     toast.error(outcome.title)
   }
 }
+
+/** Pause in typing before a search also asks the server. */
+const SEARCH_DEBOUNCE_MS = 200
 
 export function Sidebar() {
   const sidebar = useSidebarWidthState()
@@ -250,7 +251,11 @@ export function SidebarContent({
   const batch = useThreadAction()
   const archiveBatch = useArchiveThreads()
   const deleteBatch = useDeleteThreads()
-  const searching = search.trim().length > 0
+  const searchText = search.trim()
+  const searching = searchText.length > 0
+  const debouncedSearch = useDebouncedValue(searchText, SEARCH_DEBOUNCE_MS)
+  /** Text the server is asked for. Clearing the box never waits on the delay. */
+  const serverSearch = searching ? debouncedSearch : ''
   const setGroupByProject = useCallback((next: boolean) => {
     saveGroupThreadsByProject(next)
     setGroupByProjectState(next)
@@ -360,10 +365,25 @@ export function SidebarContent({
   }, [activeSpaceIDs, spaceOptions, selectedSpace, visibleSpaceOptions])
 
   const spaceHasLocations = Boolean(filteredLocationList.length)
-  const threadsQuery = useThreads(selectedSpace?.id ?? null, search, spaceHasLocations)
-  /** New-thread defaults must not follow the search filter. */
+  const threadsQuery = useThreads(selectedSpace?.id ?? null, serverSearch, spaceHasLocations)
+  /**
+   * The unsearched lists stay loaded so a search filters them at once, and so
+   * new-thread defaults do not follow the search. Without a search they share
+   * their cache entry with the queries beside them.
+   */
   const recentThreadsQuery = useThreads(selectedSpace?.id ?? null, '', spaceHasLocations)
-  const archivedQuery = useArchivedThreads(selectedSpace?.id ?? null, search, spaceHasLocations)
+  const archivedQuery = useArchivedThreads(
+    selectedSpace?.id ?? null,
+    serverSearch,
+    spaceHasLocations
+  )
+  const loadedArchivedQuery = useArchivedThreads(selectedSpace?.id ?? null, '', spaceHasLocations)
+  const searchCurrent = serverSearch === searchText
+  const threadsSettled = searchCurrent && !threadsQuery.isLoading && !threadsQuery.isPlaceholderData
+  const archivedSettled =
+    searchCurrent && !archivedQuery.isLoading && !archivedQuery.isPlaceholderData
+  const searchPending = searching && spaceHasLocations && !(threadsSettled && archivedSettled)
+  const archivedHasMore = archivedSettled && archivedQuery.hasNextPage
 
   // Only a space named by the route or chosen in the sidebar is remembered.
   // A derived fallback must never overwrite the person's last space.
@@ -371,14 +391,29 @@ export function SidebarContent({
     if (routeSpaceID) saveLastSpace(routeSpaceID)
   }, [routeSpaceID])
 
-  const threads = useMemo(() => threadsQuery.data?.data ?? [], [threadsQuery.data])
   const recentThreads = useMemo(
     () => recentThreadsQuery.data?.data ?? [],
     [recentThreadsQuery.data]
   )
+  const threads = useMemo(
+    () =>
+      searchThreadRows({
+        loaded: recentThreads,
+        server: threadsQuery.data?.data ?? [],
+        search: searchText,
+        serverSettled: threadsSettled,
+      }),
+    [recentThreads, searchText, threadsQuery.data, threadsSettled]
+  )
   const archivedThreads = useMemo(
-    () => mergeThreadPages(archivedQuery.data?.pages.map((page) => page.data) ?? []),
-    [archivedQuery.data]
+    () =>
+      searchThreadRows({
+        loaded: loadedArchivedQuery.data?.pages.flatMap((page) => page.data) ?? [],
+        server: archivedQuery.data?.pages.flatMap((page) => page.data) ?? [],
+        search: searchText,
+        serverSettled: archivedSettled,
+      }),
+    [archivedQuery.data, archivedSettled, loadedArchivedQuery.data, searchText]
   )
   const filteredThreads = useMemo(
     () => filterThreadsByProject(threads, projectFilter, spaceLocationList),
@@ -453,10 +488,10 @@ export function SidebarContent({
         id: 'archived',
         label: 'Archived',
         threads: grouped.archived,
-        hasMore: archivedQuery.hasNextPage,
+        hasMore: archivedHasMore,
       },
     ],
-    [archivedQuery.hasNextPage, grouped]
+    [archivedHasMore, grouped]
   )
 
   const displaySections = useMemo<SidebarSectionView[]>(() => {
@@ -555,9 +590,14 @@ export function SidebarContent({
     })
   }
 
-  const threadsLoading = threadsQuery.isLoading || archivedQuery.isLoading
+  const threadsLoading = recentThreadsQuery.isLoading || loadedArchivedQuery.isLoading
   const threadsError = threadsQuery.isError || archivedQuery.isError
-  const threadsAvailable = threadsQuery.data !== undefined || archivedQuery.data !== undefined
+  const threadsAvailable = [
+    threadsQuery,
+    archivedQuery,
+    recentThreadsQuery,
+    loadedArchivedQuery,
+  ].some((query) => query.data !== undefined)
   const threadsErrorDetail = threadsError
     ? errorMessage(threadsQuery.error ?? archivedQuery.error)
     : null
@@ -1028,7 +1068,7 @@ export function SidebarContent({
           </CollapsibleTrigger>
           <CollapsibleContent>
             {renderSectionBody(section)}
-            {section.id === 'archived' && archivedQuery.hasNextPage && (
+            {section.id === 'archived' && archivedHasMore && (
               <div className="px-2 pb-1">
                 <Button
                   variant="ghost"
@@ -1102,7 +1142,13 @@ export function SidebarContent({
 
       <div className="flex items-center gap-1.5 px-3 pb-2 pt-2 md:pt-3">
         <div className="relative min-w-0 flex-1">
-          <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground md:left-2.5 md:size-3.5" />
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground md:left-2.5">
+            {searchPending ? (
+              <SpinnerIcon className="size-4 animate-spin md:size-3.5" />
+            ) : (
+              <MagnifyingGlassIcon className="size-4 md:size-3.5" />
+            )}
+          </span>
           <Input
             ref={searchInputRef}
             value={search}
@@ -1213,7 +1259,9 @@ export function SidebarContent({
 
           {!listPending && !listChecking && !threadsError && renderableThreads.length === 0 && (
             <div className="p-3 text-sm text-muted-foreground md:text-xs">
-              {search ? (
+              {searchPending ? (
+                `Searching…`
+              ) : searching ? (
                 `No threads match your search.`
               ) : projectFilter !== null ? (
                 <>
