@@ -87,8 +87,8 @@ when there is no repository and offers **Retry** when it cannot be read.
 **Changes** always compares the base branch with your working tree, including
 staged, unstaged, and untracked files. **Commits** lists up to ten commits
 since the base branch, or says the history is unavailable when no base is
-known. Tool Calls shows the pair terminal and keeps each command's output
-folded until selected.
+known. Tool Calls lists commands and tool calls; select one to open it in the
+conversation.
 
 ## Actual or estimated cost
 

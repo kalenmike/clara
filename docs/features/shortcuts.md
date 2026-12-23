@@ -115,7 +115,7 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
 | `ctrl+x` `s`                    | Open panel and expand Thread info                                     |
 | `ctrl+x` `f`                    | Open panel on Files (tree)                                            |
 | `ctrl+x` `g`                    | Open panel on Git Changes                                             |
-| `ctrl+x` `` ` ``                | Toggle pair terminal                                                  |
+| `ctrl+x` `` ` ``                | Open Tool Calls                                                       |
 | `ctrl+x` `h`                    | Collapse messages                                                     |
 | `ctrl+x` `t`                    | Toggle light/dark mode                                                |
 | `ctrl+x` `y`                    | Copy last reply                                                       |

@@ -96,7 +96,7 @@ recolor the app but cannot inject a stylesheet.
 - Importing VS Code, Neovim, or terminal schemes directly.
 - Themeable radius, fonts, font size, or density.
 - Per-Space, per-Project, per-thread, or per-agent themes.
-- Theming the pair terminal, diff colors, or non-notification status colors.
+- Theming diff colors or non-notification status colors.
 - A conflict-resolution UI for two devices that edit the list at once.
 - Custom theme selection in the standalone panel or standalone lab; they keep
   Clara, while embedded surfaces inherit the web client's theme.
