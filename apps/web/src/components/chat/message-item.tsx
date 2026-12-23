@@ -18,12 +18,8 @@ import { HighlightedText } from '@/components/chat/highlighted-text'
 import { useFindHighlight, useFindReveal, useSegmentRanges } from '@/components/chat/find-highlight'
 import { Markdown } from '@/components/chat/markdown'
 import { MarkdownSelectionProvider } from '@/components/chat/markdown-selection'
-import {
-  MessageAvatar,
-  MessageChip,
-  MessageRow,
-  type MessageItemActions,
-} from '@/components/chat/message-row'
+import type { MessageItemActions } from '@/components/chat/message-actions'
+import { MessageAvatar, MessageChip, MessageRow } from '@/components/chat/message-row'
 import { SystemRow } from '@/components/chat/system-event-row'
 import { ToolCard } from '@/components/chat/tool-card'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'

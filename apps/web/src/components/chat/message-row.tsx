@@ -6,7 +6,11 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
-import { MessageActions } from '@/components/chat/message-actions'
+import {
+  MessageActionMenu,
+  MessageRail,
+  type MessageItemActions,
+} from '@/components/chat/message-actions'
 import { UserAvatar } from '@/components/profile/user-avatar'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import { useHarnessKind } from '@/features/harness/harness-scope'
@@ -14,21 +18,6 @@ import { useUserProfile } from '@/features/profile/use-user-profile'
 import { formatFullDateTime, formatRelativeTime } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import { RobotIcon, CaretRightIcon, InfoIcon, LightningIcon } from '@phosphor-icons/react'
-
-export type MessageItemActions = {
-  onFork: () => void
-  onForward: () => void
-  onEdit?: () => void
-  onSelect?: () => void
-  onForwardSelection?: (text: string) => void
-  onAddSelection?: (text: string) => void
-  canFork: boolean
-  canForward: boolean
-  canEdit?: boolean
-  canSelect?: boolean
-  selecting?: boolean
-  disabled?: boolean
-}
 
 /**
  * The transcript chrome shared by messages and system rows: an avatar, a
@@ -88,11 +77,14 @@ export function MessageRow({
     </Tooltip>
   )
 
+  // Wide layouts show the caret in the rail. This one serves narrow layouts: it
+  // hides until hover with a mouse and stays visible on touch, which has no hover.
   const caret = collapsible ? (
     <CaretRightIcon
       aria-hidden="true"
       className={cn(
-        'mt-1 size-4 shrink-0 text-muted-foreground transition-transform',
+        'mt-1 size-4 shrink-0 text-muted-foreground transition md:hidden',
+        '[@media(hover:hover)]:[article:not(:hover)_&]:opacity-0',
         !collapsed && 'rotate-90'
       )}
     />
@@ -142,7 +134,7 @@ export function MessageRow({
     'flex w-full min-w-0 flex-col rounded-lg pl-2 text-left',
     compact ? 'gap-1 py-2' : 'gap-1.5 py-3',
     collapsible &&
-      'pr-12 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:pr-9',
+      'pr-12 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:pr-2',
     collapsible && collapsed && 'hover:bg-accent/40',
     !collapsible && 'pr-2'
   )
@@ -190,7 +182,12 @@ export function MessageRow({
           ) : null}
         </div>
 
-        {actions ? <MessageActions {...actions} /> : null}
+        <MessageRail
+          actions={actions}
+          collapsed={collapsed}
+          onToggle={collapsible ? onToggle : undefined}
+        />
+        {actions ? <MessageActionMenu {...actions} /> : null}
       </article>
     </Collapsible>
   )
