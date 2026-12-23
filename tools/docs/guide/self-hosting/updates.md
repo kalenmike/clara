@@ -210,7 +210,7 @@ shows a short banner with **Fix** only while the open Space has a linked locatio
 on that adapter; it clears after the adapter reconnects with the current
 protocol.
 
-- Use **Update** on the adapter's row in **Harness Adapters** when its recorded
+- Use **Update** on the adapter's card in **Devices** when its recorded
   source publishes a newer release, or run the CLI command on the harness
   machine when it cannot update itself.
 - A web-only deploy against old adapters is not a supported mix. It works through

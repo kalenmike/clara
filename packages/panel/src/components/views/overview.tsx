@@ -81,7 +81,7 @@ export function OverviewView({
           clients={adapterClients}
           harnesses={snapshot.harnesses}
           now={now}
-          onOpen={() => onSelect('harness')}
+          onOpen={() => onSelect('devices')}
           onPair={() => setPairHarnessOpen(true)}
         />
       </div>

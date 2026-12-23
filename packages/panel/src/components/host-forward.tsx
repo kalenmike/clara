@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import { ArrowsClockwiseIcon, CircleNotchIcon, TrashIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
-import type { PanelSshLink, PanelSshLinkAdapter } from '@clara/shared-types'
+import type { PanelSshLink } from '@clara/shared-types'
 import { usePeek } from '../lib/peek-context.tsx'
 import {
-  sshLinkAdapterStateLabel,
-  sshLinkAdapterStateTone,
   sshLinkStateLabel,
   sshLinkStateTone,
   sshLinkTargetLabel,
@@ -21,8 +19,6 @@ export type HostForwardActions = {
   onClose: () => void
   onRefresh: () => void
   onRemove: () => void
-  onStartAdapter: (harnessId: string) => void
-  onStopAdapter: (harnessId: string) => void
 }
 
 export function HostForward({
@@ -32,8 +28,6 @@ export function HostForward({
   onClose,
   onRefresh,
   onRemove,
-  onStartAdapter,
-  onStopAdapter,
 }: { link: PanelSshLink } & HostForwardActions) {
   const { redact } = usePeek()
   const [logsOpen, setLogsOpen] = useState(false)
@@ -140,21 +134,6 @@ export function HostForward({
         </div>
       ) : null}
 
-      {link.adapters.length > 0 ? (
-        <div className="mt-2 space-y-1">
-          {link.adapters.map((adapter) => (
-            <HostForwardAdapter
-              key={adapter.harnessId}
-              linkId={link.id}
-              adapter={adapter}
-              pending={pending}
-              onStart={() => onStartAdapter(adapter.harnessId)}
-              onStop={() => onStopAdapter(adapter.harnessId)}
-            />
-          ))}
-        </div>
-      ) : null}
-
       {logsOpen ? (
         <div className="mt-2">
           <SshLinkLogs link={link} />
@@ -177,73 +156,6 @@ export function HostForward({
           setRemoving(false)
         }}
       />
-    </div>
-  )
-}
-
-function HostForwardAdapter({
-  linkId,
-  adapter,
-  pending,
-  onStart,
-  onStop,
-}: {
-  linkId: string
-  adapter: PanelSshLinkAdapter
-  pending?: string
-  onStart: () => void
-  onStop: () => void
-}) {
-  const { redact } = usePeek()
-  const busy = pending !== undefined
-  const starting = pending === `start:${linkId}:${adapter.harnessId}`
-  const stopping = pending === `stop:${linkId}:${adapter.harnessId}`
-  const canStart =
-    adapter.state !== 'running' && adapter.state !== 'starting' && adapter.state !== 'stopping'
-  const canStop = adapter.state !== 'stopped' && adapter.state !== 'stopping'
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-border/70 px-2 py-1.5">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-medium text-foreground">{adapter.label}</span>
-          <span className="font-mono text-[10px] text-muted-foreground">{adapter.kind}</span>
-          <Badge tone={sshLinkAdapterStateTone(adapter.state)}>
-            {sshLinkAdapterStateLabel(adapter.state)}
-          </Badge>
-          <Badge tone={adapter.online ? 'success' : 'neutral'}>
-            {adapter.online ? 'Online' : 'Offline'}
-          </Badge>
-        </div>
-        {adapter.error ? (
-          <p className="mt-0.5 text-[10px] text-red-700 dark:text-red-300">
-            {redact(adapter.error)}
-          </p>
-        ) : null}
-      </div>
-      <div className="flex items-center gap-1">
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          onClick={onStart}
-          disabled={busy || !canStart}
-        >
-          {starting ? <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" /> : null}
-          {starting ? 'Starting…' : 'Start'}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          onClick={onStop}
-          disabled={busy || !canStop}
-          title="Stop this adapter only. The reverse forward stays open."
-        >
-          {stopping ? <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" /> : null}
-          {stopping ? 'Stopping…' : 'Stop'}
-        </Button>
-      </div>
     </div>
   )
 }

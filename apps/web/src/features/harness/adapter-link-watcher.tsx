@@ -10,7 +10,7 @@ import {
 
 /**
  * Carries a `clara://adapter` link from the desktop shell to the hub panel.
- * The panel owns adapter pairing, so the link opens `/hub#harness` and hands it
+ * The panel owns adapter pairing, so the link opens `/hub#devices` and hands it
  * the one-time code instead of opening a second dialog in Settings.
  */
 export function AdapterLinkWatcher() {
@@ -19,7 +19,7 @@ export function AdapterLinkWatcher() {
   useEffect(() => {
     const receive = (link: PendingAdapterLink) => {
       storePendingAdapterLink(link)
-      if (status === 'connected') router.navigate('/hub#harness', { state: { adapterLink: link } })
+      if (status === 'connected') router.navigate('/hub#devices', { state: { adapterLink: link } })
     }
 
     void takeAdapterHostLink().then((link) => {
@@ -32,7 +32,7 @@ export function AdapterLinkWatcher() {
     if (status !== 'connected') return
     const pending = readPendingAdapterLink()
     if (!pending) return
-    router.navigate('/hub#harness', { state: { adapterLink: pending } })
+    router.navigate('/hub#devices', { state: { adapterLink: pending } })
   }, [status])
 
   return null
