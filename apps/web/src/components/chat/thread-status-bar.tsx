@@ -11,6 +11,7 @@ import {
 } from '@clara/ui/components/dialog'
 import { ModeQuickSwitch } from '@/components/chat/mode-quick-switch'
 import { RunningSubagentsDialog } from '@/components/chat/running-subagents-dialog'
+import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { threadModeOf } from '@/features/chat/thread-mode'
 import { useComposerTabStatus } from '@/features/chat/use-composer-tab-status'
 import { useInterruptThread } from '@/features/chat/use-chat'
@@ -71,49 +72,56 @@ export function ThreadStatusBar({
       <footer
         aria-label={`Mode ${mode.label}: ${state}`}
         className={cn(
-          'flex shrink-0 items-center gap-1.5 overflow-x-auto border-b bg-background px-3 pt-1.5 pb-1.5 text-[10px] whitespace-nowrap text-muted-foreground [scrollbar-width:none] md:text-xs [&::-webkit-scrollbar]:hidden',
+          'shrink-0 border-b bg-background text-[10px] whitespace-nowrap text-muted-foreground md:text-xs',
           waiting && ATTENTION_TONE.question.label
         )}
       >
-        <ModeQuickSwitch thread={thread} onChanged={onModeChanged} />
-        <span aria-hidden="true" className="text-muted-foreground/60">
-          ·
-        </span>
-        {subagentsWaiting ? (
-          <button
-            type="button"
-            onClick={() => setSubagentsOpen(true)}
-            aria-haspopup="dialog"
-            title="Show running sub-agents"
-            className="font-mono underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            {state}
-          </button>
-        ) : (
-          <span className="font-mono">{state}</span>
-        )}
-        {!waiting && (active || subagentsRunning) ? (
-          <span className="ml-1 flex shrink-0 max-md:sticky max-md:right-0 max-md:z-10 max-md:bg-background max-md:pl-1.5">
-            <Button
-              type="button"
-              variant="destructive"
-              size="icon-sm"
-              onClick={() => {
-                if (active) {
-                  interrupt.mutate(undefined, { onSuccess: () => onStopped?.() })
-                  return
-                }
-                setConfirmStop(true)
-              }}
-              disabled={active ? interrupt.isPending : stopTree.isPending}
-              title={active ? 'Stop run' : 'Stop all sub-agents'}
-              className="size-5 shrink-0 max-md:size-11"
-            >
-              <StopCircleIcon className="size-3 max-md:size-5" />
-              <span className="sr-only">{active ? 'Stop run' : 'Stop all sub-agents'}</span>
-            </Button>
+        <div
+          className={cn(
+            THREAD_COLUMN,
+            'flex items-center gap-1.5 overflow-x-auto px-3 py-1.5 [scrollbar-width:none] md:px-4 [&::-webkit-scrollbar]:hidden'
+          )}
+        >
+          <ModeQuickSwitch thread={thread} onChanged={onModeChanged} />
+          <span aria-hidden="true" className="text-muted-foreground/60">
+            ·
           </span>
-        ) : null}
+          {subagentsWaiting ? (
+            <button
+              type="button"
+              onClick={() => setSubagentsOpen(true)}
+              aria-haspopup="dialog"
+              title="Show running sub-agents"
+              className="font-mono underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              {state}
+            </button>
+          ) : (
+            <span className="font-mono">{state}</span>
+          )}
+          {!waiting && (active || subagentsRunning) ? (
+            <span className="ml-1 flex shrink-0 max-md:sticky max-md:right-0 max-md:z-10 max-md:bg-background max-md:pl-1.5">
+              <Button
+                type="button"
+                variant="destructive"
+                size="icon-sm"
+                onClick={() => {
+                  if (active) {
+                    interrupt.mutate(undefined, { onSuccess: () => onStopped?.() })
+                    return
+                  }
+                  setConfirmStop(true)
+                }}
+                disabled={active ? interrupt.isPending : stopTree.isPending}
+                title={active ? 'Stop run' : 'Stop all sub-agents'}
+                className="size-5 shrink-0 max-md:size-11"
+              >
+                <StopCircleIcon className="size-3 max-md:size-5" />
+                <span className="sr-only">{active ? 'Stop run' : 'Stop all sub-agents'}</span>
+              </Button>
+            </span>
+          ) : null}
+        </div>
       </footer>
       <Dialog open={confirmStop} onOpenChange={setConfirmStop}>
         <DialogContent>
