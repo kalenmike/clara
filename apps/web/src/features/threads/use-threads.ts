@@ -1,6 +1,8 @@
+import { useCallback } from 'react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ClaraThread } from '@clara/api-contract'
+import type { ClaraThread, ClaraThreadsResponse } from '@clara/api-contract'
 import { saveLastMode } from '@/features/agents/default-mode'
+import { applyPendingArchives, usePendingArchives } from '@/features/threads/pending-archive'
 import { isSnoozedThread, snoozeMetadata, unsnoozeMetadata } from '@/features/threads/thread-snooze'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -10,7 +12,16 @@ const ARCHIVED_THREADS_PAGE_SIZE = 20
 
 export function useThreads(spaceID: string | null, search: string, enabled = true) {
   const { client } = useClaraConnection()
+  const pending = usePendingArchives()
+  const select = useCallback(
+    (response: ClaraThreadsResponse): ClaraThreadsResponse => {
+      const data = applyPendingArchives(response.data, pending)
+      return data === response.data ? response : { ...response, data }
+    },
+    [pending]
+  )
   return useQuery({
+    select,
     queryKey: [...queryKeys.threads(spaceID), search],
     queryFn: () =>
       client!.thread.list({

@@ -9,6 +9,7 @@ import { resolveCatalogModel } from '@/features/models/model-resolution'
 import { providerDisplayName } from '@/features/models/visibility'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { THREAD_STATUS_LABELS, type ThreadStatusKind } from '@/features/threads/thread-status'
+import { usePendingArchives } from '@/features/threads/pending-archive'
 import { useArchiveThread, useReopenThread } from '@/features/threads/use-threads'
 import { formatCost } from '@/lib/format'
 import { pathBasename, samePath } from '@/lib/path'
@@ -38,6 +39,7 @@ export function SidebarThreadCard({
   const archived = isArchivedThread(thread)
   const archive = useArchiveThread(thread.id)
   const reopen = useReopenThread()
+  const archiving = usePendingArchives().has(thread.id)
   const git = useGitInfo(thread.location.directory, thread.harnessID)
   const models = useModels(thread.harnessID)
   const providers = useProviders(thread.harnessID)
@@ -85,7 +87,7 @@ export function SidebarThreadCard({
           className="-mt-1 -mr-1 size-6 shrink-0 [&_svg]:size-3.5"
           aria-label={archived ? 'Reopen thread' : 'Archive thread'}
           title={archived ? 'Reopen thread' : 'Archive thread'}
-          disabled={pending}
+          disabled={pending || archiving}
           onClick={runArchive}
         >
           {pending ? (
