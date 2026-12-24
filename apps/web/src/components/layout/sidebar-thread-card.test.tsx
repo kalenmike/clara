@@ -72,6 +72,21 @@ describe('SidebarThreadCard', () => {
     expect(html).toContain('bg-current')
   })
 
+  it.each([
+    { kind: 'plan', label: 'Plan', highlighted: false },
+    { kind: 'act', label: 'Act', highlighted: true },
+    { kind: 'custom', label: 'Auto', highlighted: true },
+  ] as const)('shows the $label mode icon after the state', ({ kind, label, highlighted }) => {
+    const html = render('review', {
+      thread: { ...THREAD, mode: { kind, label, optionID: kind, planAvailable: true } },
+    })
+
+    expect(html).toContain(`title="${label} mode"`)
+    expect(html.includes('text-primary/80')).toBe(highlighted)
+    expect(html.indexOf('>Thread Complete<')).toBeLessThan(html.indexOf(`${label} mode`))
+    expect(html.indexOf(`${label} mode`)).toBeLessThan(html.indexOf('>clara<'))
+  })
+
   it('leaves the title, archive control, and cost out', () => {
     const html = render()
 

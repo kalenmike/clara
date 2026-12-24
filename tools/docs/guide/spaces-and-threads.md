@@ -182,10 +182,8 @@ why it is quiet; [Concepts](concepts.md) explains the colors. An Inbox row keeps
 its hue and pulses while its delegated sub-agents are still running.
 
 Below the title, a row shows when it last changed in a short form, such as `5m`,
-`3h`, or `2d`, then the month and day after a week. It always shows a small
-mode icon just before the time: Plan is muted, while Act and custom modes
-use the theme highlight. When the Space has more than
-one Project, the row also names its Project, such as `doggyfood · now`.
+`3h`, or `2d`, then the month and day after a week. When the Space has
+more than one Project, the row also names its Project, such as `doggyfood · now`.
 The name is the Project's custom name, then its Location label, then its folder.
 A thread that runs in a harness worktree keeps naming its Project rather than
 the worktree folder, which is usually named after its branch; hover the row to

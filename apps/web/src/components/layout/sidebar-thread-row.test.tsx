@@ -47,13 +47,12 @@ function render(projectLabel?: string, thread: ClaraThread = THREAD, supportsHov
 }
 
 describe('SidebarThreadRow', () => {
-  it('shows the mode icon, project label, and relative time in order', () => {
+  it('shows the project label and relative time in order', () => {
     const html = render('doggyfood')
 
     expect(html).toContain('doggyfood')
-    expect(html).toContain('·')
+    expect(html.split('·')).toHaveLength(2)
     expect(html).toContain('>now<')
-    expect(html.indexOf('Plan mode')).toBeLessThan(html.indexOf('doggyfood'))
     expect(html.indexOf('doggyfood')).toBeLessThan(html.indexOf('>now<'))
   })
 
@@ -65,39 +64,19 @@ describe('SidebarThreadRow', () => {
     expect(html).toContain('>now<')
   })
 
-  it('shows every mode icon before the project label and relative time', () => {
-    const plan = {
-      ...THREAD,
-      mode: { kind: 'plan', label: 'Plan', optionID: 'plan', planAvailable: true },
-    } as ClaraThread
-    const planHtml = render('doggyfood', plan)
+  it('leaves the thread mode to the hover card', () => {
+    for (const [kind, label] of [
+      ['plan', 'Plan'],
+      ['act', 'Act'],
+      ['custom', 'Auto'],
+    ] as const) {
+      const html = render('doggyfood', {
+        ...THREAD,
+        mode: { kind, label, optionID: kind, planAvailable: true },
+      } as ClaraThread)
 
-    expect(planHtml).toContain('title="Plan mode"')
-    expect(planHtml).not.toContain('text-primary/80')
-    expect(planHtml.indexOf('Plan mode')).toBeLessThan(planHtml.indexOf('doggyfood'))
-    expect(planHtml.indexOf('doggyfood')).toBeLessThan(planHtml.indexOf('>now<'))
-
-    const act = {
-      ...THREAD,
-      mode: { kind: 'act', label: 'Act', optionID: 'build', planAvailable: true },
-    } as ClaraThread
-    const actHtml = render('doggyfood', act)
-
-    expect(actHtml).toContain('title="Act mode"')
-    expect(actHtml).toContain('text-primary/80')
-    expect(actHtml.indexOf('Act mode')).toBeLessThan(actHtml.indexOf('doggyfood'))
-    expect(actHtml.indexOf('doggyfood')).toBeLessThan(actHtml.indexOf('>now<'))
-
-    const custom = {
-      ...THREAD,
-      mode: { kind: 'custom', label: 'Auto', optionID: 'auto', planAvailable: true },
-    } as ClaraThread
-    const customHtml = render('doggyfood', custom)
-
-    expect(customHtml).toContain('title="Auto mode"')
-    expect(customHtml).toContain('text-primary/80')
-    expect(customHtml.indexOf('Auto mode')).toBeLessThan(customHtml.indexOf('doggyfood'))
-    expect(customHtml.indexOf('doggyfood')).toBeLessThan(customHtml.indexOf('>now<'))
+      expect(html).not.toContain(`${label} mode`)
+    }
   })
 
   it('shortens the update time to match folded messages', () => {
