@@ -24,6 +24,8 @@ export type ToolCall = ToolCallTarget & {
   label: string
   description?: string
   status: ToolCallStatus
+  /** Returned control to the model and still runs. */
+  background?: boolean
   exit?: number
   started: number
   completed?: number
@@ -49,6 +51,22 @@ export function buildToolCalls(messages: ClaraThreadMessage[]): {
 
   const truncated = calls.length > MAX_CALLS
   return { calls: truncated ? calls.slice(-MAX_CALLS) : calls, truncated }
+}
+
+/**
+ * A backgrounded call completes in the transcript as soon as it returns control
+ * to the model. Show it as running while the harness still reports its work.
+ */
+export function applyBackgroundWork(
+  calls: ToolCall[],
+  runningToolIDs: ReadonlySet<string>
+): ToolCall[] {
+  if (runningToolIDs.size === 0) return calls
+  return calls.map((call) =>
+    call.status === 'completed' && call.toolID !== undefined && runningToolIDs.has(call.toolID)
+      ? { ...call, status: 'running', background: true, exit: undefined, completed: undefined }
+      : call
+  )
 }
 
 /**

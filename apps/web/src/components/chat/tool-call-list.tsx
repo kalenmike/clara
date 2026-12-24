@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { ClaraThreadMessage } from '@clara/api-contract'
-import { buildToolCalls, type ToolCall, type ToolCallTarget } from '@/features/chat/tool-calls'
+import {
+  applyBackgroundWork,
+  buildToolCalls,
+  type ToolCall,
+  type ToolCallTarget,
+} from '@/features/chat/tool-calls'
 import { formatDuration } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -12,16 +17,23 @@ const FOLLOW_THRESHOLD = 24
 export function ToolCallList({
   threadID,
   messages,
+  backgroundToolIDs,
   onSelect,
 }: {
   threadID: string
   messages: ClaraThreadMessage[]
+  /** Calls whose background work still runs. */
+  backgroundToolIDs: ReadonlySet<string>
   onSelect: (target: ToolCallTarget) => void
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   const [scrolled, setScrolled] = useState(false)
-  const { calls, truncated } = useMemo(() => buildToolCalls(messages), [messages])
+  const { calls: transcriptCalls, truncated } = useMemo(() => buildToolCalls(messages), [messages])
+  const calls = useMemo(
+    () => applyBackgroundWork(transcriptCalls, backgroundToolIDs),
+    [backgroundToolIDs, transcriptCalls]
+  )
 
   useEffect(() => {
     follow.current = true
@@ -101,6 +113,7 @@ export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () =
 
 function statusLine(call: ToolCall): string {
   const parts = [STATUS_LABELS[call.status]]
+  if (call.background) parts.push('background')
   if (call.exit) parts.push(`exit ${call.exit}`)
   if (call.completed) parts.push(formatDuration(call.started, call.completed))
   return parts.join(' · ')

@@ -117,7 +117,7 @@ describe('SidePanel', () => {
     render('info')
 
     expect(toolCallsProps.current).toMatchObject({
-      threadID: 'thread-1',
+      thread: THREAD,
       status: { type: 'idle' },
       onSelectCall: onSelectToolCall,
     })

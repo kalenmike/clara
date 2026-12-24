@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraThreadMessage } from '@clara/api-contract'
 import type { TimelineItem } from '@/features/chat/timeline'
-import { buildToolCalls, toolCallRowIndex } from '@/features/chat/tool-calls'
+import { applyBackgroundWork, buildToolCalls, toolCallRowIndex } from '@/features/chat/tool-calls'
 
 function assistant(id: string, content: unknown[]) {
   return { id, type: 'assistant', content, time: { created: 1 } } as unknown as ClaraThreadMessage
@@ -61,6 +61,27 @@ describe('buildToolCalls', () => {
     ])
 
     expect(calls[0]).toMatchObject({ label: 'bash', status: 'preparing' })
+  })
+})
+
+describe('applyBackgroundWork', () => {
+  const failed = {
+    ...tool('t2', 'bash', { command: 'false' }),
+    state: { status: 'error', input: {}, error: { message: 'failed' } },
+  }
+  const { calls } = buildToolCalls([
+    assistant('a1', [tool('t1', 'bash', { command: 'pnpm dev' }), failed]),
+  ])
+
+  it('keeps a returned call running while its background work runs', () => {
+    const [call] = applyBackgroundWork(calls, new Set(['t1']))
+
+    expect(call).toMatchObject({ status: 'running', background: true, completed: undefined })
+  })
+
+  it('leaves failed calls and calls without background work alone', () => {
+    expect(applyBackgroundWork(calls, new Set(['t2', 'other']))).toEqual(calls)
+    expect(applyBackgroundWork(calls, new Set())).toBe(calls)
   })
 })
 

@@ -40,12 +40,23 @@ describe('ToolCallRow', () => {
       '>running</span>'
     )
   })
+
+  it('marks a running background call', () => {
+    expect(
+      render({ status: 'running', background: true, exit: undefined, completed: undefined })
+    ).toContain('>running · background</span>')
+  })
 })
 
 describe('ToolCallList', () => {
   it('ends the scroll area with a line and hides the header shadow until scrolled', () => {
     const html = renderToStaticMarkup(
-      <ToolCallList threadID="thread-1" messages={[]} onSelect={() => {}} />
+      <ToolCallList
+        threadID="thread-1"
+        messages={[]}
+        backgroundToolIDs={new Set()}
+        onSelect={() => {}}
+      />
     )
 
     expect(html).toMatch(/^<div class="relative border-b">/)
