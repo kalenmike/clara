@@ -7,7 +7,10 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { ThreadInfoPanel, type ThreadHarnessInfo } from '@/components/layout/thread-info-panel'
+import { useContextUsage } from '@/features/chat/use-context-usage'
+import { useThreadCost } from '@/features/cost/use-thread-cost'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
+import { formatCost } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import { CaretRightIcon, ChartBarIcon } from '@phosphor-icons/react'
 
@@ -47,6 +50,7 @@ export function ThreadInfoDock({
           />
           <ChartBarIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <span>Thread info</span>
+          {!open && <CollapsedSummary thread={thread} snapshot={snapshot} />}
         </CollapsibleTrigger>
         <CollapsibleContent>
           <div className="px-3 pt-1 pb-3">
@@ -55,5 +59,29 @@ export function ThreadInfoDock({
         </CollapsibleContent>
       </Collapsible>
     </section>
+  )
+}
+
+/** Context used and cost, so the closed header still answers the common question. */
+function CollapsedSummary({
+  thread,
+  snapshot,
+}: {
+  thread: ClaraThread | undefined
+  snapshot: ChatSnapshot
+}) {
+  const { percent } = useContextUsage(thread, snapshot)
+  const cost = useThreadCost(thread, snapshot)
+  const parts = [
+    percent === undefined ? undefined : `${percent}%`,
+    formatCost(cost.value, { estimated: cost.estimated }),
+  ]
+  return (
+    <span
+      className="ml-auto truncate text-[11px] font-normal text-muted-foreground tabular-nums"
+      title="Context used and cost"
+    >
+      {parts.filter(Boolean).join(' · ')}
+    </span>
   )
 }

@@ -100,10 +100,10 @@ describe('archiveThreads', () => {
     )
 
     refetched()
-    await first
+    expect(await first).toEqual(['b'])
     expect(pendingIDs()).toEqual(['c'])
     calls[1]!.resolve([])
-    await second
+    expect(await second).toEqual([])
     expect(pendingIDs()).toEqual([])
   })
 
@@ -114,7 +114,7 @@ describe('archiveThreads', () => {
 
     const done = archiveThreads(client, queryClient, [thread('a'), thread('b')])
     calls[0]!.reject(new Error('offline'))
-    await done
+    expect(await done).toEqual(['a', 'b'])
 
     expect(pendingIDs()).toEqual([])
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['threads'] })

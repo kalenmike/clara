@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraModel, ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
+import { TooltipProvider } from '@clara/ui/components/tooltip'
 import { ThreadInfoPanel } from '@/components/layout/thread-info-panel'
 import { formatDateTime } from '@/lib/format'
 
@@ -9,12 +11,24 @@ const catalog = vi.hoisted(() => ({
   models: [] as ClaraModel[],
 }))
 
+const cost = vi.hoisted(() => ({ value: 0, estimated: false }))
+
 const context = vi.hoisted(() => ({
   data: [] as ClaraThreadMessage[],
 }))
 
+// Print each tip after its section, since a closed tip renders nothing.
+vi.mock('@clara/ui/patterns/info-tip', () => ({
+  InfoTip: ({ label, content, children }: Record<'label' | 'content' | 'children', ReactNode>) => (
+    <div>
+      {children} [{label}: {content}]
+    </div>
+  ),
+}))
+
 vi.mock('@/features/catalog/use-catalog', () => ({
   useModels: () => ({ data: catalog.models }),
+  useProviders: () => ({ data: [{ id: 'anthropic', name: 'Anthropic' }] }),
 }))
 
 vi.mock('@/features/chat/use-thread-context', () => ({
@@ -22,7 +36,7 @@ vi.mock('@/features/chat/use-thread-context', () => ({
 }))
 
 vi.mock('@/features/cost/use-thread-cost', () => ({
-  useThreadCost: () => ({ value: 0, estimated: false }),
+  useThreadCost: () => cost,
 }))
 
 const THREAD = {
@@ -69,11 +83,25 @@ function model(): ClaraModel {
 
 function render(
   snapshot: ChatSnapshot = SNAPSHOT,
-  harness?: Parameters<typeof ThreadInfoPanel>[0]['harness']
+  harness?: Parameters<typeof ThreadInfoPanel>[0]['harness'],
+  thread: ClaraThread = THREAD
 ) {
   return renderToStaticMarkup(
-    <ThreadInfoPanel thread={THREAD} snapshot={snapshot} harness={harness} />
+    <TooltipProvider>
+      <ThreadInfoPanel thread={thread} snapshot={snapshot} harness={harness} />
+    </TooltipProvider>
   )
+}
+
+/** The visible text, with tags, attributes, and tooltips removed. */
+function text(html: string) {
+  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+}
+
+function openDetails() {
+  vi.stubGlobal('window', {
+    localStorage: { getItem: () => JSON.stringify({ threadDetails: true }) },
+  })
 }
 
 function withTokens(tokens: NonNullable<ChatSnapshot['tokens']>): ChatSnapshot {
@@ -84,68 +112,117 @@ describe('ThreadInfoPanel', () => {
   beforeEach(() => {
     catalog.models = [model()]
     context.data = []
+    cost.estimated = false
   })
 
-  it('orders Harness, Activity, Context, Cost, and Metadata with IDs under Metadata', () => {
-    const html = render(SNAPSHOT, {
-      kind: 'opencode',
-      version: '2.1.5',
-      host: { hostname: 'build-box' },
-    })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
 
+  it('orders the model, harness, Context, Cost, Activity, and Details', () => {
+    const visible = text(render(SNAPSHOT, { kind: 'opencode', host: { hostname: 'build-box' } }))
     const order = [
-      'OpenCode · 2.1.5',
-      'Activity',
+      'claude-sonnet-4-5-20250929',
+      'OpenCode',
+      'build-box',
       'Context',
       'Cost',
-      'Metadata',
-      'Thread ID',
-      'thread-1',
-      'Directory',
-      '/work/repo',
-      'Harness ID',
-      'harness-1',
+      'Activity',
+      'Details',
     ]
-    const positions = order.map((text) => html.indexOf(text))
+    const positions = order.map((item) => visible.indexOf(item))
+
     expect(positions.every((position) => position >= 0)).toBe(true)
     expect(positions).toEqual([...positions].sort((left, right) => left - right))
-    expect(html).not.toContain('Thread info')
-    expect(html).not.toContain('aria-label="Git"')
-    expect(html).not.toContain('>claude</')
-    expect(html).not.toContain('Messages')
-    expect(html).not.toContain('Timing')
   })
 
-  it('shows context usage, model limits, and model identity together', () => {
+  it('emphasizes the model between its provider and variant', () => {
+    const html = render(SNAPSHOT, undefined, {
+      ...THREAD,
+      model: { ...THREAD.model!, variant: 'high' },
+    })
+
+    expect(html).toContain('title="Anthropic · claude-sonnet-4-5-20250929 · high"')
+    expect(html).toMatch(/font-semibold[^>]*>claude-sonnet-4-5-20250929</)
+  })
+
+  it('moves the harness version, install method, and transport into the tip', () => {
+    const visible = text(
+      render(SNAPSHOT, {
+        kind: 'opencode',
+        version: '2.1.5',
+        host: { hostname: 'build-box', installMethod: 'ssh' },
+        transport: 'relay',
+      })
+    )
+
+    expect(visible).toContain(
+      'build-box [Harness details: Version 2.1.5 Install method ssh Connection relay ]'
+    )
+  })
+
+  it('offers no harness tip without details to show', () => {
+    expect(text(render(SNAPSHOT, { kind: 'claude' }))).not.toContain('Harness details')
+  })
+
+  it('shows context usage with the max output in the tip', () => {
     const html = render()
 
-    expect(html).toContain('31% used')
-    expect(html).toContain('62.2K / 200K')
-    expect(html).toContain('64K max output')
-    expect(html).toContain('anthropic · claude-sonnet-4-5-20250929 · default')
+    expect(text(html)).toContain('62.2K / 200K 31%')
+    expect(html).toContain('aria-valuenow="31"')
+    expect(text(html)).toContain('[Context details: Used 62.2K Limit 200K Max output 64K ]')
   })
 
-  it('shows the active time, context percent, and cost at the same size', () => {
+  it('claims no percentage when the model limit is unknown', () => {
+    catalog.models = []
     const html = render()
 
-    expect(html).toMatch(/<span class="font-mono">[^<]* active<\/span>/)
-    expect(html).toContain('<span class="font-mono">31% used</span>')
-    expect(html).toMatch(/<span class="font-mono">[^<]*\$[^<]*<\/span>/)
+    expect(text(html)).toContain('62.2K / — —')
+    expect(html).not.toContain('role="progressbar"')
+    expect(html).not.toContain('Max output')
   })
 
-  it('puts the model line at the bottom of the Harness section before Activity and Context', () => {
-    const html = render(SNAPSHOT, { kind: 'claude' })
+  it('sums tokens into one line and breaks them down in the tip', () => {
+    const visible = text(
+      render(
+        withTokens({
+          input: 232_700,
+          output: 23_600,
+          reasoning: 25_000,
+          cache: { read: 7_300_000, write: 2_000_000 },
+        })
+      )
+    )
 
-    expect(html.indexOf('Claude Code')).toBeLessThan(
-      html.indexOf('anthropic · claude-sonnet-4-5-20250929 · default')
+    expect(visible).toContain(
+      '9.6M tokens · 77% cache hit [Cost details: ' +
+        'Input 232.7K Output 23.6K Reasoning 25K Cache read 7.3M Cache write 2M ]'
     )
-    expect(html.indexOf('anthropic · claude-sonnet-4-5-20250929 · default')).toBeLessThan(
-      html.indexOf('Activity')
-    )
-    expect(html.indexOf('Activity')).toBeLessThan(html.indexOf('62.2K / 200K'))
   })
 
-  it('shows turn, tool, active, and duration activity from thread messages', () => {
+  it('omits zero totals and the cache hit rate without cache reads', () => {
+    const visible = text(render())
+
+    expect(visible).toContain('62.3K tokens [Cost details: Input 62.2K Output 100 ]')
+    expect(visible).not.toContain('cache hit')
+  })
+
+  it('omits the token line and tip when no tokens were reported', () => {
+    const visible = text(
+      render(withTokens({ input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } }))
+    )
+
+    expect(visible).not.toContain('tokens')
+    expect(visible).not.toContain('Cost details')
+  })
+
+  it('notes an estimated cost in the tip', () => {
+    cost.estimated = true
+
+    expect(text(render())).toContain('Estimated from model prices ]')
+  })
+
+  it('shows active time, turns, and tool calls with averages in the tip', () => {
     context.data = [
       { id: 'user-1', type: 'user', time: { created: 1_000 }, text: 'one' },
       {
@@ -186,124 +263,41 @@ describe('ThreadInfoPanel', () => {
         ],
       },
     ]
-    const html = renderToStaticMarkup(
-      <ThreadInfoPanel
-        thread={{ ...THREAD, time: { created: 600_000, updated: 900_000 } }}
-        snapshot={SNAPSHOT}
-      />
-    )
+    const html = render()
 
-    expect(html).toContain('2 turns · 2 tool calls · 1 tool context')
-    expect(html).toContain('7.0s active')
-    expect(html).toContain('3.5s average · 12.0s wall clock')
-    expect(html).not.toContain('thread duration')
-    expect(html.indexOf('Metadata')).toBeLessThan(html.indexOf('created'))
+    expect(text(html)).toContain('7.0s active 2 turns · 2 tool calls')
+    expect(text(html)).toContain('[Activity details: Average turn 3.5s Total elapsed 12.0s ]')
+  })
+
+  it('keeps Details folded by default', () => {
+    const html = render()
+
+    expect(html).toContain('aria-expanded="false"')
+    expect(html).not.toContain('Copy Thread ID')
+  })
+
+  it('offers copy rows without printing the identifiers', () => {
+    openDetails()
+    const html = render(SNAPSHOT, undefined, {
+      ...THREAD,
+      time: { created: 600_000, updated: 900_000 },
+    })
+
+    expect(html).toContain('aria-label="Copy Thread ID"')
+    expect(html).toContain('aria-label="Copy Directory"')
+    expect(html).toContain('aria-label="Copy Harness ID"')
+    expect(html).not.toContain('Copy Parent ID')
+    expect(text(html)).not.toContain('thread-1')
+    expect(text(html)).not.toContain('/work/repo')
     expect(html).toContain(`title="${formatDateTime(600_000)}"`)
     expect(html).toContain(`title="${formatDateTime(900_000)}"`)
   })
 
-  it('shows the thread model variant when set', () => {
-    const html = renderToStaticMarkup(
-      <ThreadInfoPanel
-        thread={{
-          ...THREAD,
-          model: { id: 'claude-sonnet-4-5-20250929', providerID: 'anthropic', variant: 'high' },
-        }}
-        snapshot={SNAPSHOT}
-      />
+  it('offers the parent ID for a child thread', () => {
+    openDetails()
+
+    expect(render(SNAPSHOT, undefined, { ...THREAD, parentID: 'parent-1' })).toContain(
+      'aria-label="Copy Parent ID"'
     )
-
-    expect(html).toContain('anthropic · claude-sonnet-4-5-20250929 · high')
-  })
-
-  it('falls back to a dash when no catalog row matches', () => {
-    catalog.models = []
-
-    const html = render()
-
-    expect(html).not.toContain('200K')
-    expect(html).toContain('— max output')
-    expect(html).toContain('62.2K / —')
-  })
-
-  it('shows token usage and cache stats on separate compact lines', () => {
-    const html = render(
-      withTokens({
-        input: 232_700,
-        output: 23_600,
-        reasoning: 25_000,
-        cache: { read: 7_300_000, write: 2_000_000 },
-      })
-    )
-
-    expect(html).toContain('title="232.7K in · 23.6K out · 25K rsn"')
-    expect(html).toContain('title="77% cache hit · 7.3M cache-r · 2M cache-w"')
-  })
-
-  it('omits zero token and cache stats from their lines', () => {
-    const html = render(
-      withTokens({
-        input: 62_200,
-        output: 100,
-        reasoning: 0,
-        cache: { read: 0, write: 0 },
-      })
-    )
-
-    expect(html).toContain('title="62.2K in · 100 out"')
-    expect(html).toContain('title="0% cache hit"')
-    expect(html).not.toContain('rsn')
-    expect(html).not.toContain('cache-r')
-    expect(html).not.toContain('cache-w')
-  })
-
-  it('shows the cache hit rate beside cache stats without a progress bar', () => {
-    const html = render(
-      withTokens({
-        input: 25_000,
-        output: 0,
-        reasoning: 1_000_000,
-        cache: { read: 50_000, write: 25_000 },
-      })
-    )
-
-    expect(html).toContain('title="50% cache hit · 50K cache-r · 25K cache-w"')
-    expect(html).not.toContain('Cache hit rate')
-    expect(html).not.toContain('width:50%')
-  })
-
-  it('omits the cache line when no prompt tokens were reported', () => {
-    const html = render(
-      withTokens({
-        input: 0,
-        output: 0,
-        reasoning: 0,
-        cache: { read: 0, write: 0 },
-      })
-    )
-
-    expect(html).not.toContain('cache hit')
-    expect(html).not.toContain('cache-r')
-    expect(html).not.toContain('cache-w')
-  })
-
-  it('shows the harness label, version, host, install method, and transport', () => {
-    const html = render(SNAPSHOT, {
-      kind: 'opencode',
-      version: '2.1.5',
-      host: { hostname: 'build-box', installMethod: 'ssh' },
-      transport: 'relay',
-    })
-
-    expect(html).toContain('OpenCode · 2.1.5')
-    expect(html).toContain('build-box (ssh) · relay')
-  })
-
-  it('drops missing harness details instead of showing placeholders', () => {
-    const html = render(SNAPSHOT, { kind: 'claude' })
-
-    expect(html).toContain('Claude Code')
-    expect(html).not.toContain('Claude Code ·')
-    expect(html).not.toContain('(local)')
   })
 })

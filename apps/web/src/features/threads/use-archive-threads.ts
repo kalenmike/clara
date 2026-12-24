@@ -17,25 +17,27 @@ function showArchiveFailure(count: number): void {
 }
 
 /**
- * Archive a selection as one job. The rows move to Archived before the request
- * leaves, and only the threads the hub names as failed come back.
+ * Archive one thread or a selection as one job. The rows move to Archived before
+ * the request leaves, and only the threads the hub names as failed come back.
+ * Resolves with the IDs that were not archived; it reports them itself.
  */
 export async function archiveThreads(
   client: ClaraClient,
   queryClient: QueryClient,
   threads: readonly ClaraThread[]
-): Promise<void> {
+): Promise<string[]> {
   const threadIDs = threads.filter((thread) => !isArchivedThread(thread)).map(({ id }) => id)
-  if (threadIDs.length === 0) return
+  if (threadIDs.length === 0) return []
 
   // `getRandomValues` also works on a plain-HTTP LAN origin; `randomUUID` does not.
   const jobID = [...crypto.getRandomValues(new Uint8Array(16))]
     .map((byte) => byte.toString(16).padStart(2, '0'))
     .join('')
   startArchiveJob(jobID, threadIDs)
+  let failed: string[]
 
   try {
-    const { failed } = await client.thread.archiveMany({ jobID, threadIDs })
+    failed = (await client.thread.archiveMany({ jobID, threadIDs })).failed
     if (failed.length > 0) {
       restoreArchiveJobThreads(jobID, failed)
       showArchiveFailure(failed.length)
@@ -43,6 +45,7 @@ export async function archiveThreads(
   } catch {
     // The hub may have archived some threads before the response was lost. The
     // refetch below shows what it recorded.
+    failed = threadIDs
     finishArchiveJob(jobID)
     showArchiveFailure(threadIDs.length)
   }
@@ -53,6 +56,7 @@ export async function archiveThreads(
   } finally {
     finishArchiveJob(jobID)
   }
+  return failed
 }
 
 export function useArchiveThreads() {

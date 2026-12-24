@@ -5,8 +5,11 @@ import type { ClaraThread } from '@clara/api-contract'
 import { SidebarThreadRow } from '@/components/layout/sidebar-thread-row'
 
 vi.mock('@/features/threads/use-threads', () => ({
-  useArchiveThread: () => ({ isPending: false, mutate: vi.fn() }),
   useReopenThread: () => ({ isPending: false, mutate: vi.fn() }),
+}))
+
+vi.mock('@/features/threads/use-archive-threads', () => ({
+  useArchiveThreads: () => ({ mutate: vi.fn() }),
 }))
 
 const THREAD = {
