@@ -15,8 +15,8 @@ vi.mock('@clara/sdk-react', () => ({
   useClaraConnection: () => ({ status: 'connected' }),
 }))
 
-vi.mock('@/features/threads/use-start-thread', () => ({
-  useStartThread: () => ({ startThread: () => {}, pending: false }),
+vi.mock('@/features/threads/use-new-thread', () => ({
+  useNewThread: () => ({ startNew: () => {}, canStart: false, pending: false }),
 }))
 
 vi.mock('@/lib/storage', () => mocks)

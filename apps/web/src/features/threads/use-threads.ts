@@ -113,6 +113,9 @@ export type CreateThreadInput = {
   harnessID?: string
   /** The Space the thread belongs to; the hub uses it to scope the overlay. */
   spaceID?: string
+  /** The project and location the thread belongs to; a path alone is ambiguous. */
+  projectID?: string
+  locationID?: string
   /** Links a manually started thread to a draft Case. */
   caseID?: string
 }
@@ -130,6 +133,8 @@ export function useCreateThread() {
         model: input.model,
         harnessID: input.harnessID,
         spaceID: input.spaceID,
+        projectID: input.projectID,
+        locationID: input.locationID,
         ...(input.caseID ? { caseID: input.caseID } : {}),
         location: { directory: input.directory },
       }),

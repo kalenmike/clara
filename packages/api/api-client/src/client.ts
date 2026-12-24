@@ -854,7 +854,38 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
             options: requestOptions,
           }
         ),
+      device: {
+        add: ({ spaceID, hostID }, requestOptions) =>
+          request<ClaraSpace>('POST', `/v1/spaces/${encodeURIComponent(spaceID)}/devices`, {
+            body: { hostID },
+            options: requestOptions,
+          }),
+        remove: ({ spaceID, hostID }, requestOptions) =>
+          request<ClaraSpace>(
+            'DELETE',
+            `/v1/spaces/${encodeURIComponent(spaceID)}/devices/${encodeURIComponent(hostID)}`,
+            { options: requestOptions }
+          ),
+      },
       project: {
+        merge: ({ spaceID, projectID, from }, requestOptions) =>
+          request<ClaraSpace>(
+            'POST',
+            `/v1/spaces/${encodeURIComponent(spaceID)}/projects/${encodeURIComponent(projectID)}/merge`,
+            { body: { from }, options: requestOptions }
+          ),
+        relink: ({ spaceID, projectID, ...body }, requestOptions) =>
+          request<ClaraSpace>(
+            'POST',
+            `/v1/spaces/${encodeURIComponent(spaceID)}/projects/${encodeURIComponent(projectID)}/relink`,
+            { body, options: requestOptions }
+          ),
+        removeDevice: ({ spaceID, projectID, hostID }, requestOptions) =>
+          request<ClaraSpace>(
+            'DELETE',
+            `/v1/spaces/${encodeURIComponent(spaceID)}/projects/${encodeURIComponent(projectID)}/devices/${encodeURIComponent(hostID)}`,
+            { options: requestOptions }
+          ),
         add: (input, requestOptions) => {
           const { spaceID, ...body } = input
           return request<ClaraSpace>('POST', `/v1/spaces/${encodeURIComponent(spaceID)}/projects`, {

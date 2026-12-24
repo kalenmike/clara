@@ -45,6 +45,7 @@ import {
   loadBehindCount,
   loadGitLog,
   loadGitSummaryDetails,
+  loadRepository,
   loadLocalBase,
   resolveBaseCommit,
 } from './git.ts'
@@ -172,7 +173,8 @@ export function createAdapterApp(context: AdapterContext): Hono {
     const location = await run(c, () =>
       client.client.location.get(locationInput(c), { signal: c.req.raw.signal })
     )
-    return c.json(toHarnessLocation(location))
+    const repository = await loadRepository(client, location.directory, c.req.raw.signal)
+    return c.json({ ...toHarnessLocation(location), ...(repository ? { repository } : {}) })
   })
 
   app.get('/harness/v1/files/find', async (c) => {

@@ -7,7 +7,7 @@ import {
   type HarnessModelSelection,
 } from '@/components/chat/harness-model-dialog'
 import { useHarnesses, useSpace } from '@/features/spaces/use-spaces'
-import { directoryStartableLocations } from '@/features/projects/project-locations'
+import { draftHarnessLocations } from '@/features/projects/project-devices'
 import { useModels } from '@/features/catalog/use-catalog'
 import { useSwitchModel } from '@/features/chat/use-chat'
 import { harnessConnectionsForLocations } from '@/features/models/harness-models'
@@ -44,7 +44,7 @@ export function ModelPicker({
   thread: ClaraThread | undefined
   /** The thread's harness, so the picker stays locked to that adapter. */
   harnessID?: string
-  /** An unsent, unsaved draft may move to another harness in its directory. */
+  /** An unsent, unsaved draft may move to another harness on its device. */
   allowHarnessChange?: boolean
   onSwitchDraftLocation?: (location: ClaraProjectLocation, selection: HarnessModelSelection) => void
   open: boolean
@@ -71,10 +71,9 @@ export function ModelPicker({
   const needsModel = thread != null && threadModelState(thread.model, storedModelHidden) !== 'ready'
   const harness = threadHarness(harnessesQuery.data ?? [], harnessID)
   const threadHarnesses = harness ? [harness] : []
-  const threadDirectory = thread?.location.directory
   const draftLocations = useMemo(
-    () => (allowHarnessChange ? directoryStartableLocations(space, threadDirectory) : []),
-    [allowHarnessChange, space, threadDirectory]
+    () => (allowHarnessChange && thread ? draftHarnessLocations(space, thread) : []),
+    [allowHarnessChange, space, thread]
   )
   const draftConnections = useMemo(
     () => harnessConnectionsForLocations(draftLocations, harnessesQuery.data ?? []),

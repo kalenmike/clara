@@ -40,23 +40,34 @@ export function shouldFallbackFromInitialDirectory(params: {
   )
 }
 
+/** The harness that can list a device's folders, or the best one to explain why not. */
+export function deviceBrowserHarness<
+  T extends Pick<ClaraHarnessConnection, 'online' | 'capabilities'>,
+>(harnesses: readonly T[]): T | undefined {
+  return (
+    harnesses.find((harness) => harness.online && harnessSupports(harness, 'directories.list')) ??
+    harnesses.find((harness) => harness.online) ??
+    harnesses[0]
+  )
+}
+
 /** Whether the selected harness can open the host folder picker and why not. */
 export function directoryBrowserAvailability(
   harness: Pick<ClaraHarnessConnection, 'online' | 'capabilities'> | undefined
 ): DirectoryBrowserAvailability {
   if (!harness) {
-    return { available: false, hint: 'Choose a harness to browse its folders.' }
+    return { available: false, hint: 'Choose a device to browse its folders.' }
   }
   if (!harness.online) {
     return {
       available: false,
-      hint: 'This harness is offline. Enter a directory path manually, or browse when it reconnects.',
+      hint: 'This device is offline. Enter a directory path manually, or browse when it reconnects.',
     }
   }
   if (!harnessSupports(harness, 'directories.list')) {
     return {
       available: false,
-      hint: 'This harness adapter cannot browse folders. Enter a path manually or update the adapter.',
+      hint: 'This device cannot browse folders. Enter a path manually or update the adapter.',
     }
   }
   return { available: true }

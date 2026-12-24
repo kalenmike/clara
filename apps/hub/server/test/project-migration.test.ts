@@ -448,3 +448,65 @@ describe('space, project, and location migration', () => {
     }
   })
 })
+
+describe('repository identity migration', () => {
+  it('keeps projects, threads, and Cases, and adds devices already in use', () => {
+    closeDatabase(openDatabase(path))
+    const old = new Database(path)
+    old.pragma('foreign_keys = OFF')
+    // Recreate the version 41 shape of the tables this migration changes.
+    old.exec(`
+      DROP TABLE clara_space_devices;
+      ALTER TABLE clara_project_locations DROP COLUMN repository_key;
+      ALTER TABLE clara_project_locations DROP COLUMN missing_since;
+      ALTER TABLE harness_project_links DROP COLUMN retained;
+      DROP TABLE clara_projects;
+      CREATE TABLE clara_projects (
+        id TEXT PRIMARY KEY,
+        space_id TEXT NOT NULL REFERENCES clara_spaces(id) ON DELETE CASCADE,
+        canonical TEXT NOT NULL,
+        name TEXT,
+        default_location_id TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        UNIQUE(space_id, canonical)
+      );
+      CREATE INDEX clara_projects_space ON clara_projects(space_id);
+      INSERT INTO harness_identities (harness_id, kind, first_seen_at, last_seen_at)
+        VALUES ('h1', 'claude', 1, 1);
+      INSERT INTO clara_spaces (id, name, created_at, updated_at) VALUES ('s1', 'Demo', 1, 1);
+      INSERT INTO clara_projects VALUES ('p1', 's1', '/repo', 'Repo', 'l1', 1, 1);
+      INSERT INTO clara_project_locations
+        (id, project_id, harness_id, directory, created_at, updated_at)
+        VALUES ('l1', 'p1', 'h1', '/repo', 1, 1);
+      INSERT INTO clara_threads
+        (id, harness_id, thread_id, space_id, project_id, location_id, first_seen_at, last_seen_at)
+        VALUES ('t1', 'h1', 'n1', 's1', 'p1', 'l1', 1, 1);
+      INSERT INTO clara_cases
+        (id, harness_id, thread_id, space_id, project_id, created_at, updated_at)
+        VALUES ('c1', 'h1', 'n1', 's1', 'p1', 1, 1);
+      PRAGMA user_version = 41;
+    `)
+    old.close()
+
+    const db = openDatabase(path)
+    try {
+      expect(db.prepare('SELECT id, name, keep_separate FROM clara_projects').all()).toEqual([
+        { id: 'p1', name: 'Repo', keep_separate: 0 },
+      ])
+      expect(db.prepare('SELECT project_id FROM clara_threads').all()).toEqual([
+        { project_id: 'p1' },
+      ])
+      expect(db.prepare('SELECT project_id FROM clara_cases').all()).toEqual([{ project_id: 'p1' }])
+      expect(db.prepare('SELECT space_id, harness_id FROM clara_space_devices').all()).toEqual([
+        { space_id: 's1', harness_id: 'h1' },
+      ])
+      expect(db.pragma('foreign_key_check')).toEqual([])
+      db.prepare(
+        "INSERT INTO clara_projects (id, space_id, canonical, created_at, updated_at) VALUES ('p2', 's1', '/repo', 1, 1)"
+      ).run()
+    } finally {
+      closeDatabase(db)
+    }
+  })
+})

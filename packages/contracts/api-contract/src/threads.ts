@@ -29,6 +29,8 @@ export const claraProjectLocationSchema = passthroughObject({
   harnessKind: z.string(),
   harnessLabel: z.string(),
   harnessHost: claraHarnessHostSchema.optional(),
+  /** The device this harness runs on; matches `ClaraSpaceDevice.hostID`. */
+  hostID: z.string().optional(),
   online: z.boolean(),
   directory: z.string(),
   canonical: z.string().optional(),
@@ -38,7 +40,29 @@ export const claraProjectLocationSchema = passthroughObject({
   lastSeenAt: z.number().optional(),
   vcs: z.string().optional(),
   sandboxes: z.array(z.string()).optional(),
+  /** The harness reports that this folder no longer exists. */
+  missing: z.boolean().optional(),
 }).meta({ id: 'ClaraProjectLocation' })
+
+/**
+ * A machine or container that runs harness adapters. Every harness on it can
+ * open the same folders, so projects are added per device.
+ */
+export const claraSpaceDeviceSchema = passthroughObject({
+  /** Groups adapters in one response; it can change, so clients never store it. */
+  hostID: z.string(),
+  name: z.string(),
+  type: z.enum(['local', 'ssh', 'docker']),
+  online: z.boolean(),
+  harnesses: z.array(
+    passthroughObject({
+      harnessID: z.string(),
+      kind: z.string(),
+      label: z.string(),
+      online: z.boolean(),
+    })
+  ),
+}).meta({ id: 'ClaraSpaceDevice' })
 
 /** The harness's own project record. Workspaces link Clara projects to it. */
 export const claraHarnessProjectSchema = passthroughObject({
@@ -64,9 +88,9 @@ export const claraHarnessProjectSchema = passthroughObject({
 }).meta({ id: 'ClaraHarnessProject' })
 
 /**
- * A Clara project is one directory or repository, grouped across harnesses.
- * Locations hold the per-harness binding; within one space, locations with the
- * same canonical path collapse into one project.
+ * A Clara project is one directory or repository, grouped across devices and
+ * harnesses. Locations hold the per-harness binding; within one space, one
+ * folder on one device is always one project.
  */
 export const claraProjectSchema = passthroughObject({
   id: z.string(),
@@ -102,6 +126,10 @@ export const claraSpaceSchema = passthroughObject({
   }),
   defaultProjectID: z.string().optional(),
   projects: z.array(claraProjectSchema),
+  /** Devices the person added to this space. */
+  devices: z.array(claraSpaceDeviceSchema).optional(),
+  /** Projects holding copies of one repository, oldest first, to offer merging. */
+  mergeSuggestions: z.array(passthroughObject({ projectIDs: z.array(z.string()) })).optional(),
 }).meta({ id: 'ClaraSpace' })
 
 export const claraThreadStatusSchema = z
@@ -467,6 +495,7 @@ export const claraThreadInboxInfoSchema = z
 export const claraThreadInboxListSchema = z.array(claraThreadInboxInfoSchema)
 
 export type ClaraSpace = z.infer<typeof claraSpaceSchema>
+export type ClaraSpaceDevice = z.infer<typeof claraSpaceDeviceSchema>
 export type ClaraProject = z.infer<typeof claraProjectSchema>
 export type ClaraProjectLocation = z.infer<typeof claraProjectLocationSchema>
 export type ClaraHarnessProject = z.infer<typeof claraHarnessProjectSchema>

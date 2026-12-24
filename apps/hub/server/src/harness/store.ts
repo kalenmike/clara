@@ -782,11 +782,13 @@ function parseTransport(value: string | null): HarnessTransport | undefined {
 
 /** Keep a hostile or malformed report from bloating the database or panel. */
 function normalizeHostIdentity(host: AdapterHostIdentity): AdapterHostIdentity {
+  const deviceID = normalizeHostValue(host.deviceID)
   const hostname = normalizeHostValue(host.hostname)
   const platform = normalizeHostValue(host.platform)
   const arch = normalizeHostValue(host.arch)
   const runtime = host.container?.runtime
   return {
+    ...(deviceID ? { deviceID } : {}),
     ...(hostname ? { hostname } : {}),
     ...(platform ? { platform } : {}),
     ...(arch ? { arch } : {}),
@@ -806,6 +808,7 @@ function parseHost(value: string | null): AdapterHostIdentity | undefined {
         : undefined
     const runtime = container?.runtime
     const host = normalizeHostIdentity({
+      ...(typeof record.deviceID === 'string' ? { deviceID: record.deviceID } : {}),
       ...(typeof record.hostname === 'string' ? { hostname: record.hostname } : {}),
       ...(typeof record.platform === 'string' ? { platform: record.platform } : {}),
       ...(typeof record.arch === 'string' ? { arch: record.arch } : {}),

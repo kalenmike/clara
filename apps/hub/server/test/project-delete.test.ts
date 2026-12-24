@@ -120,7 +120,12 @@ afterEach(async () => {
 })
 
 function addLocation(harnessID: string, directory: string, record: string, space = spaceID) {
-  const location = spaces.addProject(space, { harnessID, directory, canonical: directory })
+  const location = spaces.addProject(space, {
+    harnessID,
+    directory,
+    canonical: directory,
+    deviceHarnessIDs: [OPENCODE, CLAUDE],
+  })
   spaces.linkHarnessProject({
     harnessID,
     harnessProjectID: record,

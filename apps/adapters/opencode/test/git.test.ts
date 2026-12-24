@@ -14,6 +14,7 @@ import {
   parseGitLog,
   parseGitSummaryDetails,
   parseLocalBase,
+  parseRepository,
 } from '../src/git.ts'
 
 describe('openCode adapter git helpers', () => {
@@ -178,5 +179,25 @@ describe('openCode adapter git helpers', () => {
         body: 'body',
       },
     ])
+  })
+})
+
+describe('parseRepository', () => {
+  it('prefers origin and keeps the folder inside the repository', () => {
+    const output = [
+      'upstream\thttps://example.com/upstream/demo.git (fetch)',
+      'upstream\thttps://example.com/upstream/demo.git (push)',
+      'origin\thttps://me:secret@example.com/me/demo.git (fetch)',
+      'origin\thttps://me:secret@example.com/me/demo.git (push)',
+      '__CLARA_REPO_PREFIX__apps/web/',
+    ].join('\n')
+    expect(parseRepository(output)).toEqual({
+      remote: 'https://example.com/me/demo.git',
+      subpath: 'apps/web',
+    })
+  })
+
+  it('reports nothing for a folder without a remote', () => {
+    expect(parseRepository('__CLARA_REPO_PREFIX__\n')).toBeUndefined()
   })
 })

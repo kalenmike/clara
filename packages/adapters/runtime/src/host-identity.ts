@@ -1,5 +1,6 @@
 import { access, readFile } from 'node:fs/promises'
 import { arch as osArch, hostname as osHostname, platform as osPlatform } from 'node:os'
+import { readDeviceID } from './device-id.ts'
 import type { AdapterHostIdentity, HarnessContainerRuntime } from '@clara/shared-types'
 
 export type HostIdentityDeps = {
@@ -9,6 +10,7 @@ export type HostIdentityDeps = {
   exists: (path: string) => Promise<boolean>
   read: (path: string) => Promise<string>
   env: () => NodeJS.ProcessEnv
+  deviceID: () => string | undefined
 }
 
 const defaults: HostIdentityDeps = {
@@ -25,6 +27,7 @@ const defaults: HostIdentityDeps = {
   },
   read: (path) => readFile(path, 'utf8'),
   env: () => process.env,
+  deviceID: () => readDeviceID(),
 }
 
 /** Longest hostname accepted from the operating system or a container. */
@@ -43,7 +46,9 @@ export async function readHostIdentity(
   const platform = normalizeToken(resolved.platform())
   const arch = normalizeToken(resolved.arch())
   const container = await detectContainer(resolved)
+  const deviceID = normalizeToken(resolved.deviceID())
   return {
+    ...(deviceID ? { deviceID } : {}),
     ...(hostname ? { hostname } : {}),
     ...(platform ? { platform } : {}),
     ...(arch ? { arch } : {}),

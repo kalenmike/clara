@@ -47,7 +47,7 @@ describe('directory picker helpers', () => {
   it('explains when browsing is unavailable and keeps manual entry possible', () => {
     expect(directoryBrowserAvailability(undefined)).toEqual({
       available: false,
-      hint: 'Choose a harness to browse its folders.',
+      hint: 'Choose a device to browse its folders.',
     })
     const offline = directoryBrowserAvailability({
       online: false,

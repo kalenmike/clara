@@ -17,16 +17,15 @@ changes the thread immediately. If the model has variants, they appear under
 the picker opens with that model's provider at the top and the model first in
 its group; choosing another model does not reshuffle the open list.
 
-A conversation stays on its current harness. When you start a new thread in a
-directory that more than one connected harness can open, Clara uses the harness
-from the newest thread in that directory. If there is no usable recent harness,
-the picker asks for a harness and model before creating the thread.
+A conversation stays on its current harness. A new thread uses
+the harness you last used in that project. While it is an unsent draft, the
+picker offers every connected harness on the same device; use the project button
+beside it to change device.
 
 A new thread inherits the most recent model used on the chosen harness. A
 harness with no earlier thread asks for its default model when the thread is
-created and shows that model in the composer. A model chosen in the picker wins
-over inheritance, and a model hidden for that harness in Settings is not
-inherited either. While the thread is an unsent, unsaved draft, you can still
+created and shows that model in the composer. A model hidden for that harness in Settings is not
+inherited. While the thread is an unsent, unsaved draft, you can still
 switch both the harness and model; sending or saving the first message fixes the
 harness.
 

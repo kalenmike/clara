@@ -10,8 +10,15 @@ export const claraLocationRefSchema = passthroughObject({
  * The harness's own answer for a directory. `harnessProject` is the harness
  * project record that owns the path, not a Clara project.
  */
+/** The remote that identifies a folder's repository, and its path inside it. */
+export const claraRepositorySchema = z.object({
+  remote: z.string(),
+  subpath: z.string().optional(),
+})
+
 export const claraLocationSchema = passthroughObject({
   directory: z.string(),
+  repository: claraRepositorySchema.optional(),
   harnessProject: passthroughObject({
     id: z.string(),
     directory: z.string(),
@@ -32,5 +39,6 @@ export const claraServerInfoSchema = passthroughObject({
 }).meta({ id: 'ClaraServerInfo' })
 
 export type ClaraLocationRef = z.infer<typeof claraLocationRefSchema>
+export type ClaraRepository = z.infer<typeof claraRepositorySchema>
 export type ClaraLocation = z.infer<typeof claraLocationSchema>
 export type ClaraServerInfo = z.infer<typeof claraServerInfoSchema>

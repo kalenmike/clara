@@ -92,6 +92,7 @@ function fakeHarness(options: FakeHarnessOptions = {}): FakeHarness {
   }
   const spaceRecord = {
     space: spaceState,
+    deviceHarnessIDs: ['harness-a'],
     projects: [{ project: projectState, locations: [location] }],
   }
   const projectStore = {
@@ -100,6 +101,7 @@ function fakeHarness(options: FakeHarnessOptions = {}): FakeHarness {
     projects: () => spaceRecord.projects,
     location: (locationID: string) => (locationID === 'l_demo' ? location : undefined),
     locations: () => [location],
+    setLocationMissing: () => undefined,
     linksForSpace: (spaceID: string) =>
       spaceID === 's_demo'
         ? (links.get('p_demo') ?? []).map((harnessProjectID) => ({

@@ -93,12 +93,15 @@ machine. When one of them is offline:
 - Counts on Space cards and the Space page stay visible but are marked partial
   and name the missing harness. **Counts unavailable** means no linked harness
   answered.
-- **New thread** disables a directory when none of its harnesses are online.
-  Start in another directory, or reconnect the harness and try again.
-- If the same path exists on two machines, Clara lists the directory once and
-  asks which harness and model to use. If you are starting from a stored
-  Location instead, Clara refuses to guess and reports that the path matches
-  more than one harness.
+- **New thread** is disabled when no project in the Space is online. Reconnect a
+  device, or add a project on another one.
+- An amber project button in the composer means the project or device you last
+  used is offline and Clara opened another. Open the button to see which.
+- **Folder missing** means the device can't find a project's folder. Use
+  **Relink** in Settings → Spaces to point at its new place.
+- Two copies of a repository that Clara doesn't recognize as one usually have
+  different remotes, or a device with an older adapter. Update the adapter, or
+  choose the project under **Project** when you add the folder.
 
 ## The relay is offline
 

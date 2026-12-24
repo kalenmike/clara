@@ -1,10 +1,12 @@
 import { basename, resolve } from 'node:path'
-import type { ClaraVcsRemote, GitCommit } from '@clara/api-contract'
+import type { ClaraRepository, ClaraVcsRemote, GitCommit } from '@clara/api-contract'
 import {
   CREATED_LOG_ARGS,
+  identityRemote,
   resolveLocalBase,
   sanitizeRemoteUrl,
   SWITCHES_LOG_ARGS,
+  toRepository,
 } from '@clara/adapter-runtime'
 import type { OpenCodeAccess } from './opencode.ts'
 
@@ -262,6 +264,46 @@ export async function loadGitSummaryDetails(
     if (signal.aborted) throw cause
     return { worktreeName: null, remote: null }
   }
+}
+
+const REPOSITORY_PREFIX_MARKER = '__CLARA_REPO_PREFIX__'
+
+/** The remote and subpath that identify this folder's repository, if any. */
+export async function loadRepository(
+  gateway: OpenCodeAccess,
+  directory: string,
+  signal: AbortSignal
+): Promise<ClaraRepository | undefined> {
+  try {
+    const result = await runShell(
+      gateway,
+      { directory, command: repositoryCommand(), label: 'git repository identity' },
+      signal
+    )
+    return result.exit === 0 ? parseRepository(result.output) : undefined
+  } catch (cause) {
+    if (signal.aborted) throw cause
+    return undefined
+  }
+}
+
+function repositoryCommand(): string {
+  return `git remote -v 2>/dev/null || true; echo "${REPOSITORY_PREFIX_MARKER}$(git rev-parse --show-prefix 2>/dev/null)"`
+}
+
+export function parseRepository(output: string): ClaraRepository | undefined {
+  const remotes = new Map<string, string>()
+  let prefix = ''
+  for (const line of output.split(/\r?\n/)) {
+    if (line.startsWith(REPOSITORY_PREFIX_MARKER)) {
+      prefix = line.slice(REPOSITORY_PREFIX_MARKER.length)
+      continue
+    }
+    const match = /^(\S+)\t(.*) \(fetch\)/.exec(line)
+    if (match?.[1] && match[2] && !remotes.has(match[1])) remotes.set(match[1], match[2])
+  }
+  const name = identityRemote([...remotes.keys()])
+  return name ? toRepository(remotes.get(name) ?? '', prefix) : undefined
 }
 
 export function gitSummaryDetailsCommand(): string {

@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 41
+export const SCHEMA_VERSION = 42
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1718,6 +1718,78 @@ const MIGRATIONS: Migration[] = [
         PRIMARY KEY (thread_id, message_id)
       );
     `)
+  },
+  /**
+   * Repository identity and Space devices. A device is stored through its
+   * adapters because a device key can change when an adapter is upgraded. A
+   * retained link keeps the threads a Location had before it was relinked.
+   */
+  (db) => {
+    const hasTable = (name: string) =>
+      Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name))
+    const addColumn = (table: string, name: string, definition: string) => {
+      if (!hasTable(table)) return
+      const columns = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>
+      if (columns.some((column) => column.name === name)) return
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${definition}`)
+    }
+    addColumn('clara_project_locations', 'repository_key', 'TEXT')
+    addColumn('clara_project_locations', 'missing_since', 'INTEGER')
+    addColumn('harness_project_links', 'retained', 'INTEGER NOT NULL DEFAULT 0')
+
+    // One path can hold different projects on two devices, so the rebuilt table
+    // no longer makes the path unique in its space.
+    const projectColumns = new Set(
+      hasTable('clara_projects')
+        ? (db.prepare('PRAGMA table_info(clara_projects)').all() as Array<{ name: string }>).map(
+            (column) => column.name
+          )
+        : []
+    )
+    if (!projectColumns.has('space_id') || !projectColumns.has('default_location_id')) {
+      addColumn('clara_projects', 'keep_separate', 'INTEGER NOT NULL DEFAULT 0')
+    } else {
+      db.exec(`
+        CREATE TABLE clara_projects_next (
+          id TEXT PRIMARY KEY,
+          space_id TEXT NOT NULL REFERENCES clara_spaces(id) ON DELETE CASCADE,
+          canonical TEXT NOT NULL,
+          name TEXT,
+          default_location_id TEXT,
+          keep_separate INTEGER NOT NULL DEFAULT 0,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        );
+
+        INSERT INTO clara_projects_next
+          (id, space_id, canonical, name, default_location_id, created_at, updated_at)
+        SELECT id, space_id, canonical, name, default_location_id, created_at, updated_at
+          FROM clara_projects;
+
+        DROP TABLE clara_projects;
+        ALTER TABLE clara_projects_next RENAME TO clara_projects;
+        CREATE INDEX clara_projects_space ON clara_projects(space_id);
+      `)
+    }
+
+    if (!hasTable('clara_spaces') || !hasTable('harness_identities')) return
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS clara_space_devices (
+        space_id TEXT NOT NULL REFERENCES clara_spaces(id) ON DELETE CASCADE,
+        harness_id TEXT NOT NULL REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
+        added_at INTEGER NOT NULL,
+        PRIMARY KEY (space_id, harness_id)
+      );
+    `)
+    if (!hasTable('clara_project_locations') || !hasTable('clara_projects')) return
+    db.prepare(
+      `INSERT OR IGNORE INTO clara_space_devices (space_id, harness_id, added_at)
+       SELECT p.space_id, l.harness_id, MIN(l.created_at)
+         FROM clara_project_locations l
+         JOIN clara_projects p ON p.id = l.project_id
+         JOIN harness_identities h ON h.harness_id = l.harness_id
+        GROUP BY p.space_id, l.harness_id`
+    ).run()
   },
 ]
 

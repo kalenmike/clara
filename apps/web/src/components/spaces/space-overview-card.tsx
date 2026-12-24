@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import type { ClaraSpace } from '@clara/api-contract'
+import { AddDeviceMenu } from '@/components/spaces/add-device-menu'
 import { AddProjectDialog } from '@/components/spaces/add-project-dialog'
-import { ProjectRow } from '@/components/spaces/project-row'
+import { DeviceProjectsSection } from '@/components/spaces/device-projects'
+import { MergeSuggestions } from '@/components/spaces/merge-suggestion'
 import { SpaceActionsMenu } from '@/components/spaces/space-actions'
 import { SpaceIconEditor } from '@/components/spaces/space-icon-editor'
 import { SpaceStartupScript } from '@/components/spaces/space-startup-script'
@@ -11,17 +13,13 @@ import { Button } from '@clara/ui/components/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
 import { Separator } from '@clara/ui/components/separator'
 import { Skeleton } from '@clara/ui/components/skeleton'
+import { spaceDeviceProjects } from '@/features/projects/project-devices'
 import { spaceLabel, spaceProjectSummary } from '@/features/spaces/space-list'
 import { describePartialHarnesses, type SpaceStats } from '@/features/spaces/space-stats'
 import { useSyncSpace } from '@/features/spaces/use-spaces'
 import { formatCount } from '@/lib/format'
 import { SETTINGS_SPACES_PATH } from '@/lib/routes'
-import {
-  ArrowLeftIcon,
-  FolderPlusIcon,
-  SpinnerIcon,
-  ArrowsClockwiseIcon,
-} from '@phosphor-icons/react'
+import { ArrowLeftIcon, SpinnerIcon, ArrowsClockwiseIcon } from '@phosphor-icons/react'
 
 export function SpaceOverviewCard({
   space,
@@ -35,7 +33,9 @@ export function SpaceOverviewCard({
   statsFailed: boolean
 }) {
   const sync = useSyncSpace(space.id)
-  const [projectOpen, setProjectOpen] = useState(false)
+  const [addingOn, setAddingOn] = useState<string | null>(null)
+  const [highlightedID, setHighlightedID] = useState<string | null>(null)
+  const groups = useMemo(() => spaceDeviceProjects(space), [space])
   const label = spaceLabel(space)
   const archived = space.time.archived !== undefined
 
@@ -101,9 +101,9 @@ export function SpaceOverviewCard({
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-sm font-medium">Projects</p>
+                <p className="text-sm font-medium">Devices and projects</p>
                 <p className="text-xs text-muted-foreground">
-                  Each project is a directory, with one location per harness.
+                  Add a device, then the folders on it that belong to this Space.
                 </p>
               </div>
               <div className="flex items-center gap-1">
@@ -121,36 +121,31 @@ export function SpaceOverviewCard({
                   )}
                   Sync
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="max-md:h-11"
-                  onClick={() => setProjectOpen(true)}
-                >
-                  <FolderPlusIcon className="size-3.5" /> Add
-                </Button>
+                <AddDeviceMenu space={space} />
               </div>
             </div>
 
-            {space.projects.length === 0 ? (
+            <MergeSuggestions space={space} />
+
+            {groups.length === 0 ? (
               <div className="rounded-lg border border-dashed p-4 text-center">
-                <p className="text-sm">This space has no projects yet.</p>
+                <p className="text-sm">This Space has no devices yet.</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Add a directory on a paired harness before creating threads.
+                  Add the device your code is on, then choose its projects.
                 </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-3 max-md:h-11"
-                  onClick={() => setProjectOpen(true)}
-                >
-                  <FolderPlusIcon className="size-3.5" /> Add project
-                </Button>
               </div>
             ) : (
-              <div className="space-y-2">
-                {space.projects.map((project) => (
-                  <ProjectRow key={project.id} project={project} disabled={sync.isPending} />
+              <div className="space-y-3">
+                {groups.map((group) => (
+                  <DeviceProjectsSection
+                    key={group.device.hostID}
+                    space={space}
+                    group={group}
+                    disabled={sync.isPending}
+                    highlightedID={highlightedID}
+                    onHighlight={setHighlightedID}
+                    onAddProject={() => setAddingOn(group.device.hostID)}
+                  />
                 ))}
               </div>
             )}
@@ -162,7 +157,9 @@ export function SpaceOverviewCard({
         </CardContent>
       </Card>
 
-      <AddProjectDialog space={space} open={projectOpen} onOpenChange={setProjectOpen} />
+      {addingOn && (
+        <AddProjectDialog space={space} hostID={addingOn} onClose={() => setAddingOn(null)} />
+      )}
     </>
   )
 }

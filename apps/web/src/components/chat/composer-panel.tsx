@@ -6,6 +6,7 @@ import { ComposerTabStrip } from '@/components/chat/composer-tab-strip'
 import { useComposer } from '@/features/chat/composer-provider'
 import { composerThreadTitle } from '@/features/chat/composer-thread'
 import type { ComposerDraft } from '@/features/chat/composer-tabs'
+import { settleStart } from '@/features/projects/settle-start'
 import { useComposerTarget } from '@/features/chat/use-composer-target'
 import type { StagedMode, StagedVariant } from '@/features/chat/composer-staging'
 import { nextMode, threadModeOf } from '@/features/chat/thread-mode'
@@ -30,7 +31,7 @@ export function ComposerPanel({
   onSwitchDraftLocation?: (
     thread: ClaraThread,
     location: ClaraProjectLocation,
-    selection: HarnessModelSelection
+    selection?: HarnessModelSelection
   ) => void
 }) {
   const { selectedThreadID } = useComposer()
@@ -57,7 +58,7 @@ function ConnectedComposer({
   onSwitchDraftLocation?: (
     thread: ClaraThread,
     location: ClaraProjectLocation,
-    selection: HarnessModelSelection
+    selection?: HarnessModelSelection
   ) => void
 }) {
   const {
@@ -125,7 +126,7 @@ function ConnectedComposer({
   )
 
   const handleSwitchDraftLocation = useCallback(
-    (location: ClaraProjectLocation, selection: HarnessModelSelection) => {
+    (location: ClaraProjectLocation, selection?: HarnessModelSelection) => {
       if (thread) onSwitchDraftLocation?.(thread, location, selection)
     },
     [onSwitchDraftLocation, thread]
@@ -147,9 +148,10 @@ function ConnectedComposer({
   )
 
   const handleSent = useCallback(() => {
+    if (thread) settleStart(thread)
     notifySent(threadID)
     if (threadID !== currentThreadID) closeTab(threadID)
-  }, [closeTab, currentThreadID, notifySent, threadID])
+  }, [closeTab, currentThreadID, notifySent, thread, threadID])
 
   const handleDone = useCallback(
     (doneThreadID: string) => {

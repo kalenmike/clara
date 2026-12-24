@@ -40,6 +40,7 @@ import { ComposerPaletteDialog } from '@/components/chat/composer-palette-dialog
 import { ComposerRequestList } from '@/components/chat/composer-request-list'
 import { ModePill } from '@/components/chat/mode-pill'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
+import { DraftProjectPicker } from '@/components/chat/draft-project-picker'
 import { ModelPicker } from '@/components/chat/model-picker'
 import { VoiceInputButton } from '@/components/chat/voice-input-button'
 import {
@@ -224,8 +225,11 @@ export function Composer({
   onStageAgent: (agent: string | undefined) => void
   onStageMode: (mode: StagedMode | undefined) => void
   onStageVariant: (variant: StagedVariant | undefined) => void
-  /** Recreates an unsent draft on another harness in the same directory. */
-  onSwitchDraftLocation?: (location: ClaraProjectLocation, selection: HarnessModelSelection) => void
+  /** Recreates an unsent draft in another project, device, or harness. */
+  onSwitchDraftLocation?: (
+    location: ClaraProjectLocation,
+    selection?: HarnessModelSelection
+  ) => void
 }) {
   const { client } = useClaraConnection()
   const [text, setText] = useState(() =>
@@ -1284,6 +1288,12 @@ export function Composer({
             aria-label="Thread controls"
             className="flex h-10 min-w-0 items-center rounded-lg border bg-muted/30 md:h-8"
           >
+            {allowHarnessChange && thread && !thread.caseID && onSwitchDraftLocation && (
+              <>
+                <DraftProjectPicker thread={thread} onSwitch={onSwitchDraftLocation} />
+                <Separator orientation="vertical" />
+              </>
+            )}
             <ModelPicker
               thread={thread}
               harnessID={harnessID}

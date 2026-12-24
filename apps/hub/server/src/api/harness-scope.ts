@@ -1,5 +1,6 @@
 import type { ApiDependencies } from './context.ts'
 import { ApiRequestError } from './context.ts'
+import { fillDeviceLocations } from './space-devices.ts'
 import { refreshScopeLocations, syncSpace } from './space-service.ts'
 
 export type HarnessProjectGroup = {
@@ -130,7 +131,16 @@ export async function resolveHarnessProjectGroups(
   signal: AbortSignal,
   refresh: 'probe' | 'none' = 'probe'
 ): Promise<HarnessProjectGroup[]> {
-  if (refresh === 'probe') await refreshScopeLocations(deps, scope, signal, 'probe')
+  if (refresh === 'probe') {
+    await refreshScopeLocations(deps, scope, signal, 'probe')
+    if (scope.spaceID) {
+      // A harness newly paired on a known device is bound in the background; it
+      // shows up on the next read instead of delaying this one.
+      void fillDeviceLocations(deps, scope.spaceID, AbortSignal.timeout(20_000)).catch(
+        () => undefined
+      )
+    }
+  }
   const direct = projectGroups(deps, scope)
   if (direct.length > 0) return direct
   const spaceID =

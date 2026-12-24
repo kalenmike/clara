@@ -274,3 +274,17 @@ describe('selectEmptyDraftCandidates', () => {
     ).toEqual(['untitled'])
   })
 })
+
+describe('selectDraftScopeThreads with several folders', () => {
+  it('does not reuse a draft from another copy of the project', () => {
+    const target = location({ id: 'main' })
+    const copy = location({ id: 'copy', directory: '/work/copy', canonical: '/work/copy' })
+    const inCopy = thread({
+      id: 'in-copy',
+      harnessID: 'harness-1',
+      location: { directory: '/work/copy' },
+    })
+    expect(selectDraftScopeThreads([inCopy], target, [target, copy])).toEqual([])
+    expect(selectDraftScopeThreads([inCopy], copy, [target, copy])).toHaveLength(1)
+  })
+})

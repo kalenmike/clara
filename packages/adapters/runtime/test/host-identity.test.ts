@@ -11,6 +11,7 @@ function deps(overrides: Partial<HostIdentityDeps> = {}): Partial<HostIdentityDe
       throw new Error('ENOENT')
     },
     env: () => ({}),
+    deviceID: () => undefined,
     ...overrides,
   }
 }
@@ -22,6 +23,11 @@ describe('readHostIdentity', () => {
       platform: 'linux',
       arch: 'x64',
     })
+  })
+
+  it('reports the shared device ID', async () => {
+    const identity = await readHostIdentity(deps({ deviceID: () => 'd1' }))
+    expect(identity.deviceID).toBe('d1')
   })
 
   it('detects Docker from the container marker', async () => {

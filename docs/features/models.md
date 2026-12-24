@@ -62,7 +62,7 @@ prices, and variants so people can decide what to keep.
 8. A harness button needs one online adapter of its kind. Several online
    adapters share the button; their rows stay distinct and name the host.
 9. A live thread keeps its exact owning harness until fork handoff arrives.
-   A new thread that several active harnesses can own picks both first.
+   An unsent draft offers every active harness on its Device.
 10. The picker pins the selected model when it opens: its provider group moves
     to the top, and that adapter's model moves to the first row of the group.
     The rest of the list keeps provider-ID order and the catalog's model order.

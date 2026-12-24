@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto'
 import type { ClaraSpace } from '@clara/api-contract'
 import type { ClaraDatabase } from '../store/database.ts'
 
+/** OpenCode's catch-all record for directories that are not repositories. */
+export const GLOBAL_HARNESS_PROJECT = 'global'
+
 export type HarnessProjectSnapshot = {
   id?: string
   canonical?: string
@@ -31,6 +34,8 @@ export type ProjectState = {
   canonical: string
   name?: string
   defaultLocationID?: string
+  /** The person declined to merge this copy of a repository with another. */
+  keepSeparate?: boolean
   createdAt: number
   updatedAt: number
 }
@@ -44,6 +49,10 @@ export type ProjectLocationState = {
   canonical?: string
   label?: string
   snapshot?: HarnessProjectSnapshot
+  /** Identifies the repository on any device; see `repositoryKey`. */
+  repositoryKey?: string
+  /** When the harness first reported that the folder is gone. */
+  missingSince?: number
   createdAt: number
   updatedAt: number
   lastSeenAt?: number
@@ -67,6 +76,7 @@ type ProjectRow = {
   canonical: string
   name: string | null
   default_location_id: string | null
+  keep_separate: number
   created_at: number
   updated_at: number
 }
@@ -79,6 +89,8 @@ type LocationRow = {
   canonical: string | null
   label: string | null
   snapshot_json: string | null
+  repository_key: string | null
+  missing_since: number | null
   created_at: number
   updated_at: number
   last_seen_at: number | null
@@ -95,6 +107,8 @@ export type LinkRow = {
 
 export type SpaceRecord = {
   space: SpaceState
+  /** Adapters whose devices belong to the space. */
+  deviceHarnessIDs: string[]
   projects: ProjectRecord[]
 }
 
@@ -119,9 +133,16 @@ export type AddProjectInput = {
   snapshot?: HarnessProjectSnapshot
   /** Attach the location to an existing project even when its path differs. */
   projectID?: string
+  /** Every adapter on this device, so its harnesses share one project per folder. */
+  deviceHarnessIDs?: readonly string[]
+  repositoryKey?: string
+  /** Create a project even when the same repository already has one. */
+  separate?: boolean
 }
 
 export type ReconcileLocationLinksInput = {
+  deviceHarnessIDs?: readonly string[]
+  repositoryKey?: string
   locationID: string
   harnessID: string
   harnessProjectIDs: string[]
@@ -141,12 +162,12 @@ const SPACE_COLUMNS = `
 `
 
 const PROJECT_COLUMNS = `
-  id, space_id, canonical, name, default_location_id, created_at, updated_at
+  id, space_id, canonical, name, default_location_id, keep_separate, created_at, updated_at
 `
 
 const LOCATION_COLUMNS = `
   id, project_id, harness_id, directory, canonical, label, snapshot_json,
-  created_at, updated_at, last_seen_at
+  repository_key, missing_since, created_at, updated_at, last_seen_at
 `
 
 /**
@@ -407,14 +428,11 @@ export class SpaceStore {
     const canonical = (input.canonical ?? directory).trim() || directory
     let project = input.projectID
       ? this.projectState(input.projectID)
-      : (this.db
-          .prepare(
-            `SELECT ${PROJECT_COLUMNS}
-               FROM clara_projects
-              WHERE space_id = ? AND canonical = ?
-              LIMIT 1`
-          )
-          .get(spaceID, canonical) as ProjectState | undefined)
+      : input.separate
+        ? undefined
+        : this.projectAtPath(spaceID, input.deviceHarnessIDs ?? [input.harnessID], canonical, {
+            repositoryKey: input.repositoryKey,
+          })
     if (input.projectID && (!project || project.spaceID !== spaceID)) {
       throw new Error('That project is not in this Clara space')
     }
@@ -423,10 +441,11 @@ export class SpaceStore {
       this.db
         .prepare(
           `INSERT INTO clara_projects
-             (id, space_id, canonical, name, default_location_id, created_at, updated_at)
-           VALUES (?, ?, ?, NULL, NULL, ?, ?)`
+             (id, space_id, canonical, name, default_location_id, keep_separate,
+              created_at, updated_at)
+           VALUES (?, ?, ?, NULL, NULL, ?, ?, ?)`
         )
-        .run(projectID, spaceID, canonical, now, now)
+        .run(projectID, spaceID, canonical, input.separate ? 1 : 0, now, now)
       project = this.projectState(projectID) as ProjectState
       const space = this.space(spaceID)
       if (space && !space.defaultProjectID) {
@@ -441,8 +460,8 @@ export class SpaceStore {
       .prepare(
         `INSERT INTO clara_project_locations
            (id, project_id, harness_id, directory, canonical, label, snapshot_json,
-            created_at, updated_at, last_seen_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            repository_key, created_at, updated_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         locationID,
@@ -452,10 +471,12 @@ export class SpaceStore {
         input.canonical ?? null,
         input.label ?? null,
         input.snapshot ? JSON.stringify(input.snapshot) : null,
+        input.repositoryKey ?? null,
         now,
         now,
         now
       )
+    this.addSpaceDevice(spaceID, [input.harnessID])
     if (!project.defaultLocationID) {
       this.db
         .prepare('UPDATE clara_projects SET default_location_id = ?, updated_at = ? WHERE id = ?')
@@ -619,6 +640,7 @@ export class SpaceStore {
       canonical?: string | null
       label?: string | null
       snapshot?: HarnessProjectSnapshot | null
+      repositoryKey?: string | null
     }
   ): ProjectLocationState | undefined {
     const current = this.location(locationID)
@@ -626,7 +648,7 @@ export class SpaceStore {
     this.db
       .prepare(
         `UPDATE clara_project_locations
-            SET directory = ?, canonical = ?, label = ?, snapshot_json = ?,
+            SET directory = ?, canonical = ?, label = ?, snapshot_json = ?, repository_key = ?,
                 last_seen_at = ?, updated_at = ?
           WHERE id = ?`
       )
@@ -641,6 +663,7 @@ export class SpaceStore {
           : patch.snapshot
             ? JSON.stringify(patch.snapshot)
             : null,
+        patch.repositoryKey === undefined ? (current.repositoryKey ?? null) : patch.repositoryKey,
         Date.now(),
         Date.now(),
         locationID
@@ -652,14 +675,14 @@ export class SpaceStore {
   removeLocationLinksExcept(locationID: string, keepHarnessProjectIDs: string[]): number {
     if (keepHarnessProjectIDs.length === 0) {
       return this.db
-        .prepare('DELETE FROM harness_project_links WHERE location_id = ?')
+        .prepare('DELETE FROM harness_project_links WHERE location_id = ? AND retained = 0')
         .run(locationID).changes
     }
     const placeholders = keepHarnessProjectIDs.map(() => '?').join(', ')
     return this.db
       .prepare(
         `DELETE FROM harness_project_links
-          WHERE location_id = ?
+          WHERE location_id = ? AND retained = 0
             AND harness_project_id NOT IN (${placeholders})`
       )
       .run(locationID, ...keepHarnessProjectIDs).changes
@@ -668,9 +691,9 @@ export class SpaceStore {
   /**
    * Apply one resolved location atomically: move it to the project that owns its
    * canonical path, remove stale links, attach every matching harness record,
-   * and store the harness snapshot. A record already owned by another Clara
-   * project in the same space is a conflict; the same record may be linked from
-   * another space.
+   * and store the harness snapshot. A record owned by another Clara project in
+   * the same space is a conflict unless both are separate copies of one
+   * repository; the same record may be linked from another space.
    */
   reconcileLocationLinks(input: ReconcileLocationLinksInput): ReconcileLocationLinksResult {
     const location = this.location(input.locationID)
@@ -679,8 +702,13 @@ export class SpaceStore {
       : undefined
     const conflicts = spaceID
       ? input.harnessProjectIDs.filter((harnessProjectID) => {
-          const existing = this.linkForHarnessProject(input.harnessID, harnessProjectID, spaceID)
-          return existing !== undefined && existing.location_id !== input.locationID
+          if (!location || harnessProjectID === GLOBAL_HARNESS_PROJECT) return false
+          return this.linksForHarnessProject(input.harnessID, harnessProjectID).some(
+            (link) =>
+              link.space_id === spaceID &&
+              link.project_id !== location.projectID &&
+              !this.mayShareRecord(location, link, input.repositoryKey)
+          )
         })
       : []
     if (conflicts.length > 0) return { linked: 0, conflicts }
@@ -689,7 +717,11 @@ export class SpaceStore {
       const current = this.location(input.locationID)
       if (!current) throw new Error('That location no longer exists')
       const canonical = input.canonical?.trim()
-      const projectID = this.regroupLocation(current, canonical)
+      const projectID = this.regroupLocation(
+        { ...current, ...(input.repositoryKey ? { repositoryKey: input.repositoryKey } : {}) },
+        canonical,
+        input.deviceHarnessIDs ?? [current.harnessID]
+      )
       this.removeLocationLinksExcept(input.locationID, input.harnessProjectIDs)
       for (const harnessProjectID of input.harnessProjectIDs) {
         this.linkHarnessProject({
@@ -703,6 +735,7 @@ export class SpaceStore {
       this.updateLocation(input.locationID, {
         ...(canonical ? { canonical } : {}),
         ...(input.snapshot === undefined ? {} : { snapshot: input.snapshot }),
+        ...(input.repositoryKey === undefined ? {} : { repositoryKey: input.repositoryKey }),
       })
     })
     write()
@@ -710,49 +743,197 @@ export class SpaceStore {
   }
 
   /**
-   * Move a location into the project with the same canonical path inside its
-   * space, or update its project's canonical when the project is otherwise
-   * empty. Returns the project id the location belongs to.
+   * A harness can give two folders one record, such as two clones of a
+   * repository. Threads are then told apart by directory, so copies may share
+   * the record until the person answers the merge prompt, or for good once they
+   * keep them separate.
    */
-  private regroupLocation(location: ProjectLocationState, canonical: string | undefined): string {
+  private mayShareRecord(
+    location: ProjectLocationState,
+    link: LinkRow,
+    repositoryKey: string | undefined
+  ): boolean {
+    if (this.projectState(location.projectID)?.keepSeparate) return true
+    if (link.project_id && this.projectState(link.project_id)?.keepSeparate) return true
+    const other = link.location_id ? this.location(link.location_id) : undefined
+    return Boolean((repositoryKey ?? location.repositoryKey) && other?.repositoryKey)
+  }
+
+  /**
+   * Follow a location whose path resolved differently: join the project that
+   * already has this folder on the same device, or update the canonical path of
+   * a project with no other location. Only a project's sole location moves, so
+   * a group the person made is never pulled apart. Returns its project id.
+   */
+  private regroupLocation(
+    location: ProjectLocationState,
+    canonical: string | undefined,
+    deviceHarnessIDs: readonly string[]
+  ): string {
     if (!canonical) return location.projectID
     const project = this.projectState(location.projectID)
     if (!project || project.canonical === canonical) return location.projectID
-    const match = this.db
-      .prepare(
-        `SELECT ${PROJECT_COLUMNS}
-           FROM clara_projects
-          WHERE space_id = ? AND canonical = ? AND id <> ?
-          LIMIT 1`
-      )
-      .get(project.spaceID, canonical, project.id) as ProjectRow | undefined
+    if (this.locations(project.id).length > 1) return project.id
+    const match = project.keepSeparate
+      ? undefined
+      : this.projectAtPath(project.spaceID, deviceHarnessIDs, canonical, {
+          repositoryKey: location.repositoryKey,
+          exceptProjectID: project.id,
+        })
     if (match) {
-      const targetID = match.id
-      this.db
-        .prepare(`UPDATE clara_project_locations SET project_id = ?, updated_at = ? WHERE id = ?`)
-        .run(targetID, Date.now(), location.id)
-      this.db
-        .prepare('UPDATE harness_project_links SET project_id = ? WHERE location_id = ?')
-        .run(targetID, location.id)
-      this.db
-        .prepare('UPDATE clara_threads SET project_id = ? WHERE location_id = ?')
-        .run(targetID, location.id)
-      const remaining = this.locations(project.id)
-      if (remaining.length === 0) {
-        this.db.prepare('DELETE FROM clara_projects WHERE id = ?').run(project.id)
-      } else if (project.defaultLocationID === location.id) {
-        this.db
-          .prepare('UPDATE clara_projects SET default_location_id = ?, updated_at = ? WHERE id = ?')
-          .run(remaining[0]?.id ?? null, Date.now(), project.id)
-      }
-      return targetID
+      this.mergeProjects(match.id, project.id)
+      return match.id
     }
-    if (this.locations(project.id).length <= 1) {
-      this.db
-        .prepare('UPDATE clara_projects SET canonical = ?, updated_at = ? WHERE id = ?')
-        .run(canonical, Date.now(), project.id)
-    }
+    this.setProjectCanonical(project.id, canonical)
     return project.id
+  }
+
+  setProjectCanonical(projectID: string, canonical: string): void {
+    this.db
+      .prepare('UPDATE clara_projects SET canonical = ?, updated_at = ? WHERE id = ?')
+      .run(canonical, Date.now(), projectID)
+  }
+
+  /**
+   * The project that already has this folder on one device. Two folders can
+   * report the same canonical path, so a known repository difference, such as
+   * another folder of a monorepo, rules a match out.
+   */
+  projectAtPath(
+    spaceID: string,
+    deviceHarnessIDs: readonly string[],
+    path: string,
+    options: { repositoryKey?: string; exceptProjectID?: string } = {}
+  ): ProjectState | undefined {
+    const device = new Set(deviceHarnessIDs)
+    return this.projects(spaceID).find(
+      ({ project, locations }) =>
+        project.id !== options.exceptProjectID &&
+        locations.some(
+          (item) =>
+            device.has(item.harnessID) &&
+            (item.canonical === path || item.directory === path) &&
+            !(
+              item.repositoryKey &&
+              options.repositoryKey &&
+              item.repositoryKey !== options.repositoryKey
+            )
+        )
+    )?.project
+  }
+
+  /** Projects holding another copy of a repository that a new copy may join. */
+  projectsForRepository(spaceID: string, repositoryKey: string): ProjectRecord[] {
+    return this.projects(spaceID).filter(
+      ({ project, locations }) =>
+        !project.keepSeparate && locations.some((item) => item.repositoryKey === repositoryKey)
+    )
+  }
+
+  /**
+   * Move everything one project owns into another, then drop it. Every table
+   * that names a project must move first: Cases cascade with the project row.
+   */
+  mergeProjects(targetID: string, sourceID: string): void {
+    const write = this.db.transaction(() => {
+      const target = this.projectState(targetID)
+      const source = this.projectState(sourceID)
+      if (!target || !source || targetID === sourceID || target.spaceID !== source.spaceID) {
+        throw new Error('Those projects cannot be merged')
+      }
+      for (const table of [
+        'clara_project_locations',
+        'harness_project_links',
+        'clara_threads',
+        'history_threads',
+        'clara_cases',
+      ]) {
+        this.db
+          .prepare(`UPDATE ${table} SET project_id = ? WHERE project_id = ?`)
+          .run(targetID, sourceID)
+      }
+      this.db
+        .prepare(
+          `UPDATE clara_projects
+              SET name = COALESCE(name, ?), default_location_id = COALESCE(default_location_id, ?),
+                  updated_at = ?
+            WHERE id = ?`
+        )
+        .run(source.name ?? null, source.defaultLocationID ?? null, Date.now(), targetID)
+      this.db
+        .prepare('UPDATE clara_spaces SET default_project_id = ? WHERE default_project_id = ?')
+        .run(targetID, sourceID)
+      this.db.prepare('DELETE FROM clara_projects WHERE id = ?').run(sourceID)
+    })
+    write()
+  }
+
+  setKeepSeparate(projectID: string, keepSeparate: boolean): void {
+    this.db
+      .prepare('UPDATE clara_projects SET keep_separate = ?, updated_at = ? WHERE id = ?')
+      .run(keepSeparate ? 1 : 0, Date.now(), projectID)
+  }
+
+  /** Adapters whose devices the person added to a space. */
+  spaceDeviceHarnessIDs(spaceID: string): string[] {
+    const rows = this.db
+      .prepare(
+        `SELECT harness_id FROM clara_space_devices
+          WHERE space_id = ? ORDER BY added_at ASC, harness_id ASC`
+      )
+      .all(spaceID) as Array<{ harness_id: string }>
+    return rows.map((row) => row.harness_id)
+  }
+
+  addSpaceDevice(spaceID: string, harnessIDs: readonly string[]): void {
+    const insert = this.db.prepare(
+      `INSERT OR IGNORE INTO clara_space_devices (space_id, harness_id, added_at)
+       VALUES (?, ?, ?)`
+    )
+    const now = Date.now()
+    for (const harnessID of harnessIDs) insert.run(spaceID, harnessID, now)
+  }
+
+  /** Take a device out of a space, with every location it holds there. */
+  removeSpaceDevice(spaceID: string, harnessIDs: readonly string[]): void {
+    const write = this.db.transaction(() => {
+      for (const { project } of this.projects(spaceID)) {
+        this.removeDeviceLocations(spaceID, project.id, harnessIDs)
+      }
+      const remove = this.db.prepare(
+        'DELETE FROM clara_space_devices WHERE space_id = ? AND harness_id = ?'
+      )
+      for (const harnessID of harnessIDs) remove.run(spaceID, harnessID)
+    })
+    write()
+  }
+
+  /** Remove one project's locations on a device; the last one removes the project. */
+  removeDeviceLocations(spaceID: string, projectID: string, harnessIDs: readonly string[]): number {
+    const device = new Set(harnessIDs)
+    const removed = this.locations(projectID).filter((item) => device.has(item.harnessID))
+    for (const location of removed) this.removeLocation(spaceID, projectID, location.id)
+    return removed.length
+  }
+
+  /** Keep the current links after a relink, so earlier threads stay listed. */
+  retainLocationLinks(locationID: string): void {
+    this.db
+      .prepare(
+        `UPDATE harness_project_links SET retained = 1
+          WHERE location_id = ? AND harness_project_id <> '${GLOBAL_HARNESS_PROJECT}'`
+      )
+      .run(locationID)
+  }
+
+  setLocationMissing(locationID: string, missing: boolean): void {
+    this.db
+      .prepare(
+        `UPDATE clara_project_locations
+            SET missing_since = ${missing ? 'COALESCE(missing_since, ?)' : '?'}
+          WHERE id = ?`
+      )
+      .run(missing ? Date.now() : null, locationID)
   }
 
   /** Attach a harness record unless another Clara project in the space owns it. */
@@ -936,12 +1117,18 @@ export class SpaceStore {
     return row ? toSpaceState(row) : undefined
   }
 
+  /**
+   * The location a harness record belongs to. Copies of one repository can
+   * share a record, so the folder that contains `directory` wins, then the
+   * oldest link.
+   */
   locationForHarnessProject(
     harnessID: string,
     harnessProjectID: string,
-    spaceID?: string
+    spaceID?: string,
+    directory?: string
   ): ProjectLocationState | undefined {
-    const row = this.db
+    const rows = this.db
       .prepare(
         `SELECT ${LOCATION_COLUMNS.split(',')
           .map((column) => `loc.${column.trim()}`)
@@ -950,13 +1137,26 @@ export class SpaceStore {
            JOIN clara_project_locations loc ON loc.id = l.location_id
           WHERE l.harness_id = ? AND l.harness_project_id = ?
             ${spaceID ? 'AND l.space_id = ?' : ''}
-          ORDER BY loc.created_at ASC, loc.id ASC
-          LIMIT 1`
+          ORDER BY loc.created_at ASC, loc.id ASC`
       )
-      .get(
+      .all(
         ...(spaceID ? [harnessID, harnessProjectID, spaceID] : [harnessID, harnessProjectID])
-      ) as LocationRow | undefined
-    return row ? toLocationState(row) : undefined
+      ) as LocationRow[]
+    const locations = rows.map(toLocationState)
+    if (!directory || locations.length < 2) return locations[0]
+    let best = locations[0]
+    let bestLength = 0
+    for (const location of locations) {
+      // The registered folder decides; a canonical path can name a shared root.
+      const path = location.directory.replace(/[\\/]+$/, '')
+      const contains =
+        directory === path || directory.startsWith(`${path}/`) || directory.startsWith(`${path}\\`)
+      if (contains && path.length > bestLength) {
+        best = location
+        bestLength = path.length
+      }
+    }
+    return best
   }
 
   /**
@@ -1069,7 +1269,11 @@ export class SpaceStore {
 
   private recordFromRow(row: SpaceRow): SpaceRecord {
     const space = toSpaceState(row)
-    return { space, projects: this.projects(space.id) }
+    return {
+      space,
+      deviceHarnessIDs: this.spaceDeviceHarnessIDs(space.id),
+      projects: this.projects(space.id),
+    }
   }
 
   private recordFromProjectRow(row: ProjectRow): ProjectRecord {
@@ -1100,6 +1304,7 @@ function toProjectState(row: ProjectRow | ProjectState): ProjectState {
     canonical: row.canonical,
     ...(row.name ? { name: row.name } : {}),
     ...(row.default_location_id ? { defaultLocationID: row.default_location_id } : {}),
+    ...(row.keep_separate ? { keepSeparate: true } : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -1116,6 +1321,8 @@ function toLocationState(row: LocationRow): ProjectLocationState {
     ...(row.snapshot_json
       ? { snapshot: parseObject(row.snapshot_json) as HarnessProjectSnapshot }
       : {}),
+    ...(row.repository_key ? { repositoryKey: row.repository_key } : {}),
+    ...(row.missing_since !== null ? { missingSince: row.missing_since } : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     ...(row.last_seen_at !== null ? { lastSeenAt: row.last_seen_at } : {}),

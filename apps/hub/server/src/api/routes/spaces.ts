@@ -39,9 +39,10 @@ import {
   signalProjectDelete,
   signalSpaceArchive,
   signalSpaceDelete,
-  syncLocation,
   syncSpace,
 } from '../space-service.ts'
+import { requireHost } from '../hosts.ts'
+import { addFolder, fillDeviceLocations, relinkProject } from '../space-devices.ts'
 import { emptyResponse, jsonResponse, responses, statusResponses } from '../schemas.ts'
 import {
   optionalBooleanQuery,
@@ -69,15 +70,38 @@ const spaceUpdateBody = z.object({
   defaultProjectID: z.string().nullable().optional(),
 })
 
-const projectCreateBody = z.object({
-  harnessID: z.string().min(1),
-  directory: z.string().min(1),
-  label: z.string().optional(),
-  projectID: z.string().min(1).optional(),
+const projectCreateBody = z
+  .object({
+    /** Bind every harness on this device, which must already be in the space. */
+    hostID: z.string().min(1).optional(),
+    /** Bind one harness; its device joins the space. */
+    harnessID: z.string().min(1).optional(),
+    directory: z.string().trim().min(1),
+    label: z.string().optional(),
+    projectID: z.string().min(1).optional(),
+    /** Answer to `repository_match`: keep this copy as its own project. */
+    separate: z.boolean().optional(),
+  })
+  .refine((value) => Boolean(value.hostID) !== Boolean(value.harnessID), {
+    message: 'Name either a device or a harness',
+  })
+  .refine((value) => !(value.projectID && value.separate), {
+    message: 'A folder cannot both join a project and stay separate',
+  })
+
+const projectMergeBody = z.object({ from: z.string().min(1) })
+
+const projectRelinkBody = z.object({
+  hostID: z.string().min(1),
+  from: z.string().min(1),
+  directory: z.string().trim().min(1),
+  force: z.boolean().optional(),
 })
 
 const projectUpdateBody = z.object({
   name: z.string().optional(),
+  /** Stop offering to merge this copy of a repository. */
+  keepSeparate: z.boolean().optional(),
   defaultLocationID: z.string().nullable().optional(),
 })
 
@@ -101,6 +125,18 @@ export function registerSpaceRoutes(
       spaces.linksForSpace(spaceID),
       connectionLookup(deps.harness.list())
     )
+  }
+
+  function requireSpace(spaceID: string): void {
+    if (!spaces.get(spaceID)) {
+      throw new ApiRequestError(404, 'not_found', 'That space no longer exists')
+    }
+  }
+
+  function requireProject(spaceID: string, projectID: string): void {
+    if (spaces.projectState(projectID)?.spaceID !== spaceID) {
+      throw new ApiRequestError(400, 'invalid_project', 'That project is not in this space')
+    }
   }
 
   /** A location addressed through the space and project that own it. */
@@ -127,9 +163,12 @@ export function registerSpaceRoutes(
       ),
     }),
     async (c) => {
+      const connections = deps.harness.list()
+      const lookup = connectionLookup(connections)
       return c.json(
-        deps.harness.list().map((connection) => ({
+        connections.map((connection) => ({
           harnessID: connection.harnessId,
+          hostID: lookup.hostID(connection.harnessId),
           kind: connection.kind,
           label: connection.label,
           online: connection.online,
@@ -337,11 +376,111 @@ export function registerSpaceRoutes(
   )
 
   app.post(
+    '/v1/spaces/:spaceID/devices',
+    describeRoute({
+      tags: ['spaces'],
+      operationId: 'addSpaceDevice',
+      summary: 'Add a paired device to a space',
+      responses: responses(jsonResponse(resolver(claraSpaceSchema), 'Updated space')),
+    }),
+    validator('param', z.object({ spaceID: z.string().min(1) })),
+    validator('json', z.object({ hostID: z.string().min(1) })),
+    async (c) => {
+      const { spaceID } = c.req.valid('param')
+      requireSpace(spaceID)
+      spaces.addSpaceDevice(spaceID, requireHost(deps, c.req.valid('json').hostID))
+      return c.json(present(spaceID))
+    }
+  )
+
+  app.delete(
+    '/v1/spaces/:spaceID/devices/:hostID',
+    describeRoute({
+      tags: ['spaces'],
+      operationId: 'removeSpaceDevice',
+      summary: 'Remove a device and its project locations from a space',
+      responses: responses(jsonResponse(resolver(claraSpaceSchema), 'Updated space')),
+    }),
+    validator('param', z.object({ spaceID: z.string().min(1), hostID: z.string().min(1) })),
+    async (c) => {
+      const { spaceID, hostID } = c.req.valid('param')
+      requireSpace(spaceID)
+      spaces.removeSpaceDevice(spaceID, requireHost(deps, hostID))
+      return c.json(present(spaceID))
+    }
+  )
+
+  app.post(
+    '/v1/spaces/:spaceID/projects/:projectID/merge',
+    describeRoute({
+      tags: ['spaces'],
+      operationId: 'mergeProjects',
+      summary: 'Move another project into this one; this cannot be undone',
+      responses: responses(jsonResponse(resolver(claraSpaceSchema), 'Updated space')),
+    }),
+    validator('param', z.object({ spaceID: z.string().min(1), projectID: z.string().min(1) })),
+    validator('json', projectMergeBody),
+    async (c) => {
+      const { spaceID, projectID } = c.req.valid('param')
+      const { from } = c.req.valid('json')
+      requireProject(spaceID, projectID)
+      requireProject(spaceID, from)
+      if (from === projectID) {
+        throw new ApiRequestError(400, 'invalid_project', 'Choose two different projects')
+      }
+      spaces.mergeProjects(projectID, from)
+      return c.json(present(spaceID))
+    }
+  )
+
+  app.post(
+    '/v1/spaces/:spaceID/projects/:projectID/relink',
+    describeRoute({
+      tags: ['spaces'],
+      operationId: 'relinkProject',
+      summary: 'Point a project at a folder that moved on one device',
+      responses: responses(jsonResponse(resolver(claraSpaceSchema), 'Updated space')),
+    }),
+    validator('param', z.object({ spaceID: z.string().min(1), projectID: z.string().min(1) })),
+    validator('json', projectRelinkBody),
+    async (c) => {
+      const { spaceID, projectID } = c.req.valid('param')
+      requireProject(spaceID, projectID)
+      await relinkProject(deps, spaceID, projectID, c.req.valid('json'), c.req.raw.signal)
+      return c.json(present(spaceID))
+    }
+  )
+
+  app.delete(
+    '/v1/spaces/:spaceID/projects/:projectID/devices/:hostID',
+    describeRoute({
+      tags: ['spaces'],
+      operationId: 'removeProjectDevice',
+      summary: 'Remove a project from one device',
+      responses: responses(jsonResponse(resolver(claraSpaceSchema), 'Updated space')),
+    }),
+    validator(
+      'param',
+      z.object({
+        spaceID: z.string().min(1),
+        projectID: z.string().min(1),
+        hostID: z.string().min(1),
+      })
+    ),
+    async (c) => {
+      const { spaceID, projectID, hostID } = c.req.valid('param')
+      requireProject(spaceID, projectID)
+      spaces.removeDeviceLocations(spaceID, projectID, requireHost(deps, hostID))
+      return c.json(present(spaceID))
+    }
+  )
+
+  app.post(
     '/v1/spaces/:spaceID/projects',
     describeRoute({
       tags: ['spaces'],
       operationId: 'addProject',
-      summary: 'Add a harness location as a project under a space',
+      summary: 'Add a folder on a device as a project under a space',
       responses: responses(jsonResponse(resolver(claraSpaceSchema), 'Updated space')),
     }),
     validator('param', z.object({ spaceID: z.string().min(1) })),
@@ -352,47 +491,33 @@ export function registerSpaceRoutes(
       if (!spaces.get(spaceID)) {
         throw new ApiRequestError(404, 'not_found', 'That space no longer exists')
       }
-      const connection = deps.harness.connection(body.harnessID)
-      if (!connection) {
+      if (body.harnessID && !deps.harness.connection(body.harnessID)) {
         throw new ApiRequestError(404, 'harness_missing', 'That harness is no longer paired')
       }
-      if (body.projectID && !spaces.projectState(body.projectID)) {
-        throw new ApiRequestError(400, 'invalid_project', 'That project does not exist')
-      }
-      const existing = spaces.findLocationByCanonical(body.harnessID, body.directory, spaceID)
-      if (existing && body.projectID && body.projectID !== existing.projectID) {
-        throw new ApiRequestError(
-          409,
-          'project_conflict',
-          'That directory is already linked to another Clara project',
-          { projectID: existing.projectID }
-        )
-      }
-      const project = spaces.projectState(body.projectID ?? '')
-      if (body.projectID && project?.spaceID !== spaceID) {
-        throw new ApiRequestError(400, 'invalid_project', 'That project is not in this space')
-      }
-      const directory = body.directory.trim()
-      const alreadyInProject = spaces
-        .locations(project?.id ?? '')
-        .some((item) => item.harnessID === body.harnessID && item.directory === directory)
-      const location = spaces.addProject(spaceID, {
-        harnessID: body.harnessID,
-        directory: body.directory,
-        ...(body.label !== undefined ? { label: body.label } : {}),
-        ...(body.projectID !== undefined ? { projectID: body.projectID } : {}),
-      })
-      const result = await syncLocation(deps, location, c.req.raw.signal)
-      if (result.code === 'project_conflict') {
-        if (!alreadyInProject) {
-          spaces.removeLocation(spaceID, location.projectID, location.id)
+      if (body.projectID) requireProject(spaceID, body.projectID)
+      const harnessIDs = body.hostID ? requireHost(deps, body.hostID) : [body.harnessID!]
+      if (body.hostID) {
+        const members = new Set(spaces.spaceDeviceHarnessIDs(spaceID))
+        if (!harnessIDs.some((id) => members.has(id))) {
+          throw new ApiRequestError(
+            409,
+            'device_not_in_space',
+            'Add that device to the space before adding its projects'
+          )
         }
-        throw new ApiRequestError(
-          409,
-          result.code,
-          result.message ?? 'That directory is already linked to another Clara project'
-        )
       }
+      await addFolder(
+        deps,
+        spaceID,
+        {
+          harnessIDs,
+          directory: body.directory,
+          ...(body.label !== undefined ? { label: body.label } : {}),
+          ...(body.projectID !== undefined ? { projectID: body.projectID } : {}),
+          ...(body.separate ? { separate: true } : {}),
+        },
+        c.req.raw.signal
+      )
       return c.json(present(spaceID))
     }
   )
@@ -420,6 +545,7 @@ export function registerSpaceRoutes(
           throw new ApiRequestError(400, 'invalid_project', 'That location is not in this project')
         }
       }
+      if (body.keepSeparate !== undefined) spaces.setKeepSeparate(projectID, body.keepSeparate)
       spaces.updateProject(projectID, {
         ...(body.name !== undefined ? { name: body.name } : {}),
         ...(body.defaultLocationID !== undefined
@@ -534,6 +660,7 @@ export function registerSpaceRoutes(
     async (c) => {
       const { spaceID } = c.req.valid('param')
       await syncSpace(deps, spaceID, c.req.raw.signal)
+      await fillDeviceLocations(deps, spaceID, c.req.raw.signal, { retry: true })
       return c.json(present(spaceID))
     }
   )

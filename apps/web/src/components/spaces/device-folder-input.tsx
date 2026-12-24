@@ -1,0 +1,79 @@
+import { useState } from 'react'
+import { Button } from '@clara/ui/components/button'
+import { Input } from '@clara/ui/components/input'
+import { Label } from '@clara/ui/components/label'
+import { FolderPickerDialog } from '@/components/spaces/folder-picker-dialog'
+import { harnessSupports } from '@/features/harness/capabilities'
+import { harnessHostID } from '@/features/projects/project-devices'
+import {
+  deviceBrowserHarness,
+  directoryBrowserAvailability,
+  trimDirectoryPickerPath,
+} from '@/features/spaces/directory-picker'
+import { useHarnesses } from '@/features/spaces/use-spaces'
+import { FolderOpenIcon } from '@phosphor-icons/react'
+
+/** A folder path on one device, typed or browsed through any harness there. */
+export function DeviceFolderInput({
+  id,
+  hostID,
+  value,
+  onChange,
+}: {
+  id: string
+  hostID: string | undefined
+  value: string
+  onChange: (value: string) => void
+}) {
+  const harnesses = useHarnesses()
+  const [browsing, setBrowsing] = useState(false)
+  const harness = deviceBrowserHarness(
+    (harnesses.data ?? []).filter((item) => harnessHostID(item) === hostID)
+  )
+  const browser = directoryBrowserAvailability(harness)
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>Folder</Label>
+      <div className="flex gap-2">
+        <Input
+          id={id}
+          className="min-w-0 flex-1"
+          value={value}
+          placeholder="/path/on/the/device"
+          onChange={(event) => onChange(event.target.value)}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setBrowsing(true)}
+          disabled={!browser.available}
+          title={browser.hint}
+          aria-describedby={browser.hint ? `${id}-hint` : undefined}
+        >
+          <FolderOpenIcon className="size-4" /> Browse
+        </Button>
+      </div>
+      {browser.hint && (
+        <p id={`${id}-hint`} className="text-[11px] text-muted-foreground">
+          {browser.hint}
+        </p>
+      )}
+      {browsing && (
+        // React events cross portals: creating a folder must not submit the
+        // form this input sits in.
+        <div className="contents" onSubmit={(event) => event.stopPropagation()}>
+          <FolderPickerDialog
+            harnessID={harness?.harnessID}
+            harnessLabel={harness?.host?.hostname ?? harness?.label}
+            open
+            onOpenChange={setBrowsing}
+            initialPath={trimDirectoryPickerPath(value)}
+            canCreate={harnessSupports(harness, 'directories.create')}
+            onSelect={onChange}
+          />
+        </div>
+      )}
+    </div>
+  )
+}

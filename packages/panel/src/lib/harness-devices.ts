@@ -4,7 +4,7 @@ import type {
   PanelHarness,
   PanelSshLink,
 } from '@clara/shared-types'
-import { harnessHostSummary } from '@clara/shared-types'
+import { harnessHostSummary, resolveHostIDs } from '@clara/shared-types'
 
 /** A device is online while it reports a live sample, not merely paired. */
 type HarnessDeviceStatus = 'online' | 'offline' | 'error'
@@ -12,7 +12,7 @@ type HarnessDeviceStatus = 'online' | 'offline' | 'error'
 type HarnessDeviceConnection = HarnessInstallMethod
 
 export type HarnessDevice = {
-  /** Stable grouping key: the host and install method, or the harness id alone. */
+  /** Grouping key shared with the hub, from `resolveHostIDs`. */
   key: string
   hostname: string
   connectionType: HarnessDeviceConnection
@@ -38,7 +38,8 @@ export type HubHost = {
 /**
  * Group paired adapters into the machines or containers they run on.
  *
- * Adapters that report the same hostname and install method share one card.
+ * Adapters that report the same device ID, or the same hostname and install
+ * method when they predate it, share one card.
  * An adapter with no usable host identity gets a card of its own, named after
  * its label, because there is nothing safe to merge it with. Forgotten
  * connections are left out entirely.
@@ -55,13 +56,16 @@ export function groupHarnessDevices(
   const devices = new Map<string, HarnessDevice>()
   const deviceByHarnessId = new Map<string, string>()
 
-  for (const harness of harnesses) {
-    if (harness.forgottenAt) continue
+  const paired = harnesses.filter((harness) => !harness.forgottenAt)
+  const hostIDs = resolveHostIDs(
+    paired.map(({ harnessId, host }) => ({ id: harnessId, ...(host ? { host } : {}) }))
+  )
 
+  for (const harness of paired) {
     const host = harness.host
     const hostname = host?.hostname?.trim()
     const connectionType = host?.installMethod ?? 'local'
-    const key = hostname ? `host:${hostname}:${connectionType}` : `harness:${harness.harnessId}`
+    const key = hostIDs.get(harness.harnessId) ?? `harness:${harness.harnessId}`
     const name = hostname ?? harnessHostSummary(host) ?? harness.label
     deviceByHarnessId.set(harness.harnessId, key)
 
@@ -111,10 +115,19 @@ export function groupHarnessDevices(
 
 function placeHub(devices: Map<string, HarnessDevice>, hub: HubHost): void {
   const hostname = hub.hostname?.trim()
-  const local = `host:${hostname}:local`
-  const connectionType = hub.container && !devices.has(local) ? 'docker' : 'local'
+  const find = (type: HarnessDeviceConnection) =>
+    hostname
+      ? [...devices.values()].find((entry) =>
+          entry.harnesses.some(
+            ({ host }) =>
+              host?.hostname?.trim() === hostname && (host.installMethod ?? 'local') === type
+          )
+        )
+      : undefined
+  const local = find('local')
+  const connectionType = hub.container && !local ? 'docker' : 'local'
+  const device = local ?? find(connectionType)
   const key = hostname ? `host:${hostname}:${connectionType}` : 'hub'
-  const device = devices.get(key)
   if (device) {
     device.hub = hub
     return

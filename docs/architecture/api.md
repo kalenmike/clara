@@ -32,8 +32,8 @@ thread's owner, the Location that holds the directory, an explicit
 | Harness     | `GET /v1/harnesses`, `POST /v1/harness/pairings`, `DELETE /v1/harness/pairings/:id`, `GET /v1/harness/adapters/:kind`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Activity    | `GET /v1/activity/threads?space=`, `GET /v1/activity/running-tools?spaces=`, `GET /v1/activity/running?space=` (deprecated alias)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Cases       | `POST /v1/cases`, `GET /v1/cases?space=&status=&limit=`, `GET /v1/cases/:caseID`, `PATCH .../notes`, `POST .../plans/refresh`, `.../plans/request`, `.../close`, `.../reopen`, `.../retry`, `DELETE /v1/cases/:caseID`; `GET/PATCH /v1/cases/settings`, `GET /v1/cases/catalog?adapterId=`                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Spaces      | `GET /v1/spaces`, `GET /v1/spaces/:spaceID`, `POST /v1/spaces`, `PATCH/DELETE /v1/spaces/:spaceID`, `POST .../archive`, `.../unarchive`, `.../sync`, `GET .../projects/available`, `GET /v1/harnesses`, `GET /v1/locations`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Projects    | `POST /v1/spaces/:spaceID/projects`, `PATCH /v1/spaces/:spaceID/projects/:projectID`, `DELETE /v1/spaces/:spaceID/projects/:projectID?mode=disconnect\|propagate`, `PATCH/DELETE /v1/spaces/:spaceID/projects/:projectID/locations/:locationID`                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Spaces      | `GET /v1/spaces`, `GET /v1/spaces/:spaceID`, `POST /v1/spaces`, `PATCH/DELETE /v1/spaces/:spaceID`, `POST .../archive`, `.../unarchive`, `.../sync`, `GET .../projects/available`, `POST .../devices`, `DELETE .../devices/:hostID`, `GET /v1/harnesses`, `GET /v1/locations`                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Projects    | `POST /v1/spaces/:spaceID/projects`, `POST .../projects/:projectID/merge`, `POST .../projects/:projectID/relink`, `DELETE .../projects/:projectID/devices/:hostID`, `PATCH /v1/spaces/:spaceID/projects/:projectID`, `DELETE /v1/spaces/:spaceID/projects/:projectID?mode=disconnect\|propagate`, `PATCH/DELETE /v1/spaces/:spaceID/projects/:projectID/locations/:locationID`                                                                                                                                                                                                                                                                                                                                |
 | Threads     | `GET /v1/threads?space=`, `GET /v1/threads?project=`, `POST /v1/threads`, `GET /v1/threads/active`, `GET /v1/threads/signals`, `POST /v1/threads/archive`, `GET /v1/threads/monitor?harnessID=&running=&archived=&q=&limit=`, `GET/PATCH/DELETE /v1/threads/:threadID`, `POST .../fork`, `.../move`, `.../view`, `.../prompt`, `.../synthetic`, `.../command`, `.../interrupt`, `.../retract`, `DELETE .../retract`, `POST .../retract/commit`, `.../compact`, `.../agent`, `.../modes`, `.../mode`, `.../model`, `GET .../context`, `GET/PUT .../notes`, `GET/PATCH /v1/history/settings`, `GET /v1/history/threads`, `POST /v1/history/threads/:threadID/capture`, `DELETE /v1/history(/threads/:threadID)` |
 | Messages    | `GET /v1/threads/:threadID/messages`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Forms       | `GET /v1/threads/:threadID/forms`, `POST .../forms/:formID/reply`, `DELETE .../forms/:formID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -480,12 +480,17 @@ thread that was reopened meanwhile.
 ### Spaces, projects, and locations
 
 Space, Project, and Location IDs are hub-owned. A Space is the container, not a
-directory. Its Projects are directories grouped by canonical path, and each
+directory. Its Projects are directories or repositories, and each
 Project's Locations are `(harness, directory)` links in
 `clara_project_locations`; `harness_project_links` maps each Location to every
 harness project record for that directory. `POST /v1/spaces` creates the
-container by name; `POST /v1/spaces/:spaceID/projects` adds a directory on a
-paired harness and creates or reuses the Project for its canonical path. When the
+container by name; `POST .../devices` with `{ hostID }` adds a Device to it.
+`POST /v1/spaces/:spaceID/projects` takes a `directory` and either a `hostID`,
+which binds every harness on a Device already in the Space, or a `harnessID`,
+which binds one harness and adds its Device. It answers `409 repository_match`
+with `details.projectID` when the folder is a copy of a repository in the Space;
+repeat it with that `projectID` to join or `separate: true` to keep it apart.
+`404 directory_not_found` means no online harness there has the folder. When a
 harness is online the hub resolves the directory through `locations`, links every
 matching harness project record, and stores a snapshot for display. When it is
 offline the Location stays unresolved until `POST /v1/spaces/:spaceID/sync`.
@@ -494,15 +499,25 @@ A Space owns its name, icon, startup script, archive state, and default Project;
 Clara stores the startup script but does not execute it. A Project owns
 its canonical directory, label, default Location, and Locations; `PATCH /v1/spaces/:spaceID/projects/:projectID` updates a Project and
 `PATCH /v1/spaces/:spaceID/projects/:projectID/locations/:locationID` updates one
-Location. The web client does not expose an inline Project rename even though the
-Project update endpoint accepts a label.
+Location.
+
+`ClaraSpace.mergeSuggestions` groups Projects that hold one repository, oldest
+first. `POST .../merge` with `{ from }` moves the other Project's Locations,
+threads, retained history, and Cases in one transaction and cannot be undone;
+`PATCH` with `keepSeparate: true` stops the suggestion. `POST .../relink` with
+`{ hostID, from, directory, force? }` follows a moved folder: every online
+harness must resolve it before anything is written, another repository needs
+`force` after `409 repository_mismatch`, and the earlier harness records stay
+linked so their threads remain listed. A Location reports `missing` while its
+harness cannot find the folder.
 
 Location-scoped adapter calls use a flat `directory` query parameter. The
 adapter translates it into its harness's own wire shape; the hub must not send
-OpenCode's nested `location[directory]` form. A harness project record has one
-Clara owner: if a Location resolves to a record already linked to another Clara
-Project, the hub reports `project_conflict` and leaves the existing links and
-threads alone. A successful sync removes links that the harness no longer
+OpenCode's nested `location[directory]` form. If a Location resolves to a harness
+project record already linked to another Clara Project in the Space, the hub
+reports `project_conflict` and leaves the existing links and threads alone.
+Copies of one repository may share a record, and then the thread's directory
+decides its Project; the catch-all `global` record never conflicts. A successful sync removes links that the harness no longer
 reports for that Location.
 
 `GET /v1/directories?harnessID=&path=` lists host directories for one paired

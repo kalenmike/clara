@@ -4,7 +4,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { findFiles } from '../src/files.ts'
-import { gitLog, vcsBase, vcsDiff, vcsInfo, vcsStatus, vcsSummary } from '../src/git.ts'
+import {
+  gitLog,
+  repositoryInfo,
+  vcsBase,
+  vcsDiff,
+  vcsInfo,
+  vcsStatus,
+  vcsSummary,
+} from '../src/git.ts'
 
 function repository() {
   const directory = mkdtempSync(join(tmpdir(), 'clara-git-'))
@@ -297,5 +305,33 @@ describe('Claude git helpers', () => {
     const directory = repository()
     const matches = findFiles({ directory, query: 'app', type: 'file' })
     expect(matches.map((entry) => entry.path)).toContain(join(directory, 'src', 'app.ts'))
+  })
+})
+
+describe('repositoryInfo', () => {
+  it('reports origin without credentials, whatever branch is checked out', async () => {
+    const { directory, git } = committedRepository()
+    git('remote', 'add', 'upstream', 'https://example.com/upstream/demo.git')
+    git('remote', 'add', 'origin', 'https://me:secret@example.com/me/demo.git')
+    git('config', 'branch.main.remote', 'upstream')
+    expect(await repositoryInfo(directory)).toEqual({ remote: 'https://example.com/me/demo.git' })
+  })
+
+  it('names the folder inside the repository', async () => {
+    const { directory, git } = committedRepository()
+    git('remote', 'add', 'work', 'git@example.com:me/demo.git')
+    expect(await repositoryInfo(join(directory, 'src'))).toEqual({
+      remote: 'git@example.com:me/demo.git',
+      subpath: 'src',
+    })
+  })
+
+  it('reports nothing without one clear remote', async () => {
+    const { directory, git } = committedRepository()
+    expect(await repositoryInfo(directory)).toBeUndefined()
+    git('remote', 'add', 'one', 'https://example.com/a/demo.git')
+    git('remote', 'add', 'two', 'https://example.com/b/demo.git')
+    expect(await repositoryInfo(directory)).toBeUndefined()
+    expect(await repositoryInfo(mkdtempSync(join(tmpdir(), 'clara-plain-')))).toBeUndefined()
   })
 })

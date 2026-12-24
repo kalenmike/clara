@@ -6,6 +6,7 @@ import {
   createHostDirectory,
   findFiles,
   gitLog,
+  repositoryInfo,
   jsonBody,
   listDirectory,
   listHostDirectories,
@@ -65,7 +66,7 @@ export function createAdapterApp(context: AdapterContext): Hono {
     })
   })
 
-  app.get('/harness/v1/locations', (c) => c.json(location(c)))
+  app.get('/harness/v1/locations', async (c) => c.json(await location(c)))
 
   app.get('/harness/v1/projects', async (c) =>
     c.json(await context.threads.projects(booleanQuery(c, 'archived') ?? false))
@@ -378,7 +379,7 @@ function messageListInput(c: Context): MessageListInput {
   }
 }
 
-function location(c: Context) {
+async function location(c: Context) {
   const requested = directory(c)
   if (!requested) throw new AdapterError(400, 'invalid_request', 'A directory is required')
   let canonical: string
@@ -392,8 +393,10 @@ function location(c: Context) {
       { directory: requested }
     )
   }
+  const repository = await repositoryInfo(canonical)
   return {
     directory: requested,
+    ...(repository ? { repository } : {}),
     harnessProject: {
       id: canonical,
       directory: canonical,
