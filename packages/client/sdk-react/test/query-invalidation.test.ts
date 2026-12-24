@@ -49,6 +49,21 @@ describe('invalidateForEvent', () => {
     expect(soon).not.toHaveBeenCalledWith('activity', ['activity', 'threads'])
   })
 
+  it('drops a prompt from the cached inbox as soon as it is delivered', () => {
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(['thread-inbox', 'thr_1'], [{ id: 'inbox_1' }, { id: 'inbox_2' }])
+    const soon = vi.fn()
+
+    invalidateForEvent(
+      event('thread.inbox.delivered', { threadID: 'thr_1', inboxID: 'inbox_1' }),
+      queryClient,
+      soon
+    )
+
+    expect(queryClient.getQueryData(['thread-inbox', 'thr_1'])).toEqual([{ id: 'inbox_2' }])
+    expect(soon).toHaveBeenCalledWith('inbox:thr_1', ['thread-inbox', 'thr_1'])
+  })
+
   it('refetches Git views when the thread changes worktree', () => {
     const soon = vi.fn()
     invalidateForEvent(
