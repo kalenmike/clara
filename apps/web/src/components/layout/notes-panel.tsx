@@ -104,7 +104,7 @@ export function NotesPanel({ threadID }: { threadID: string | undefined }) {
         value={notes.body}
         onChange={(event) => notes.change(event.target.value)}
         onBlur={notes.flush}
-        className="min-h-0 flex-1 resize-none border-0 bg-transparent px-0 py-0 text-xs leading-relaxed shadow-none [field-sizing:fixed] focus-visible:ring-0 dark:bg-transparent"
+        className="min-h-0 flex-1 resize-none border-0 bg-transparent px-0 py-0 text-base leading-relaxed shadow-none [field-sizing:fixed] focus-visible:ring-0 md:text-xs dark:bg-transparent"
       />
       <div className="flex shrink-0 items-center justify-between gap-2 text-[10px] text-muted-foreground">
         <span aria-live="polite">{statusLabel(status, notes.revision)}</span>
