@@ -304,6 +304,17 @@ automatically moves the thread to the Project's main or default Location on the
 same harness and retries once. If Clara cannot choose a Location, add or relink
 one for that Project, then choose **Move location…** from the thread menu.
 
+## Open a thread by its ID
+
+Choose **Copy thread ID** from a thread's menu to get its ID. To open a thread
+from an ID, press `Ctrl+P` (or `Command+P` on a Mac), choose **Find thread…**,
+paste the ID or a link to the thread, and press `Enter`. The thread opens in its
+own Space, whichever Space you are viewing, and archived threads open too.
+
+You can also paste the ID straight into the Master Control search and choose
+**Open thread**. This is Clara's thread ID; a session ID from the harness itself
+is not recognized.
+
 ## Recent threads on the start view
 
 The card below **New thread** lists up to three recent threads in the selected

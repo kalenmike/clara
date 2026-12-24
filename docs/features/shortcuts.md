@@ -28,8 +28,8 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
 
 1. The leader is `ctrl+x` and expires after 2 seconds. It only starts when focus is outside a text field.
 2. Shortcuts do not fire while typing in an input, textarea, or contenteditable element, except
-   mode cycling (Tab in the message box), `ctrl+t`, the Space slots, and Find in thread (`ctrl+f`
-   or `Command+F` from the composer).
+   mode cycling (Tab in the message box), `ctrl+t`, the Space slots, [Master Control](master-control.md)
+   (`ctrl+p`/`Command+P`), and Find in thread (`ctrl+f`/`Command+F` from the composer).
 3. Tab stages the next Plan/Act mode while the message box has focus and keeps focus there
    instead of indenting. Tab outside the composer is normal focus traversal. Staged choices
    apply with the next send.
@@ -122,6 +122,7 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
 | `tab`                           | Stage the next Plan/Act mode in the message box                       |
 | `ctrl+t`                        | Stage next model variant                                              |
 | `ctrl+f` / `command+f`          | Find in thread, or in the open file (refocuses and selects the query) |
+| `ctrl+p` / `command+p`          | Open or close Master Control                                          |
 | `escape`                        | Close a menu or dialog, or cancel a part selection                    |
 | `shift+enter`                   | Newline in the composer; extend the selected sidebar range            |
 | `delete` / `backspace`          | Open bulk delete for selected sidebar threads                         |
@@ -144,7 +145,6 @@ lists it as **Find in thread or open file**. See [chat history](chat/history.md)
   `src/components/find/find-bar.tsx`, `src/components/chat/thread-find-bar.tsx`, `src/components/files/code-find.ts`, `src/pages/chat-page.tsx`
 - Keyboard helpers: `src/lib/keyboard.ts` (`spaceShortcutIndex`, `isTextEntryTarget`)
 - Settings lists the table on pointer devices (`use-is-touch-device.ts`): `/settings`
-- Related: [composer](chat/composer.md), [chat](chat/index.md), [history](chat/history.md),
-  [thread panel](thread-panel.md)
+- Related: [composer](chat/composer.md), [chat](chat/index.md), [history](chat/history.md), [thread panel](thread-panel.md)
 
 </details>
