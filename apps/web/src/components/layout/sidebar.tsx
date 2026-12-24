@@ -24,6 +24,7 @@ import { AddSpaceDialog } from '@/components/spaces/add-space-dialog'
 import { ActiveSpacesSection } from '@/components/spaces/active-spaces-section'
 import { NewThreadModelDialog } from '@/components/chat/new-thread-model-dialog'
 import { SpaceSelectorDialog } from '@/components/spaces/space-selector-dialog'
+import { DrawerMasterControlButton } from '@/components/master-control/master-control'
 import { isSidebarNavItemActive, visibleSidebarNavItems } from '@/components/layout/sidebar-nav'
 import {
   isSidebarSectionAlwaysExpanded,
@@ -1114,6 +1115,7 @@ export function SidebarContent({
           <ClaraMark className="size-7" />
           <ClaraWordmark className="text-[1.125rem]" />
           <ConnectionHealth />
+          <DrawerMasterControlButton onCloseDrawer={onNavigate} />
           {onNavigate && (
             <Button
               variant="ghost"

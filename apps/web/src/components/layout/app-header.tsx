@@ -102,7 +102,8 @@ export function AppHeader({
           </Tooltip>
 
           <ConnectionHealth className={cn(hideMobileHealth && 'max-md:hidden')} />
-          <MasterControl />
+          {/* With a drawer, phones reach Master Control from the drawer header instead. */}
+          <MasterControl buttonClassName={cn(onOpenNav && 'max-md:hidden')} />
         </div>
 
         <div
