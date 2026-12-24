@@ -95,9 +95,11 @@ turning **Activity** off does not lose usage. Hiding steps never changes what
 history is fetched: scrolling up keeps loading earlier pages until a visible
 prompt or reply appears, even when several pages contain only hidden steps. If
 the thread is too short to scroll at all, a **Load earlier messages** row appears
-above the feed. While the agent is working on
-hidden steps, three animated dots stay in the feed with the tokens, cost, tools,
-and turns so far below them. The next reply's footer takes those figures over.
+above the feed. While the agent is working
+without writing a reply, three animated dots stay at the end of the feed. They
+appear as soon as a run starts and hide while the agent waits on you. Hidden steps
+add their tokens, cost, tools, and turns so far below the dots, and the next
+reply's footer takes those figures over.
 Pending approvals stay visible at every level; **Agent's thinking**
 follows **Activity**. The choice is saved on this device and syncs with
 **Settings → Sync → Preferences**.

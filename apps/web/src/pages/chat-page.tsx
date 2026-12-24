@@ -255,16 +255,27 @@ function ChatPageContent() {
     (step: ClaraThreadMessageAssistant) => estimateStepCost(step, modelsQuery.data),
     [modelsQuery.data]
   )
+  const awaitingInput = thread?.signals?.awaitingInput ?? false
   const timeline = useMemo(
     () =>
       buildTimeline(allMessages, {
         verbosity,
         streaming: busy,
+        awaitingInput,
         pendingMessageIDs,
         estimateCost: costSource === 'estimated' ? estimateMessageCost : undefined,
         harnessName,
       }),
-    [allMessages, busy, costSource, estimateMessageCost, harnessName, pendingMessageIDs, verbosity]
+    [
+      allMessages,
+      awaitingInput,
+      busy,
+      costSource,
+      estimateMessageCost,
+      harnessName,
+      pendingMessageIDs,
+      verbosity,
+    ]
   )
   const timelineMessages = useMemo(
     () => timeline.flatMap((item) => (item.type === 'message' ? [item.message] : [])),
