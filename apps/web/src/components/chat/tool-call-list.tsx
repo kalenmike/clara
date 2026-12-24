@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { ClaraThreadMessage } from '@clara/api-contract'
+import { HighlightedText } from '@/components/chat/highlighted-text'
+import { useCodeTokens } from '@/components/code/use-code-tokens'
 import {
   applyBackgroundWork,
   buildToolCalls,
   type ToolCall,
   type ToolCallTarget,
 } from '@/features/chat/tool-calls'
+import { TOOL_TONE_CLASSES, toolTone } from '@/features/chat/tool-tone'
 import { formatDuration } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -101,7 +104,14 @@ export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () =
     >
       <span className="block truncate font-mono text-[11px]">
         <span className="text-muted-foreground select-none">$ </span>
-        {call.label}
+        {call.toolName === undefined ? (
+          <CommandLabel command={call.label} />
+        ) : (
+          <>
+            <span className={TOOL_TONE_CLASSES[toolTone(call.toolName)]}>{call.toolName}</span>
+            <span className="text-muted-foreground">{call.label.slice(call.toolName.length)}</span>
+          </>
+        )}
       </span>
       {call.description && (
         <span className="block truncate text-[10px] text-muted-foreground">{call.description}</span>
@@ -109,6 +119,11 @@ export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () =
       <span className={cn('block text-[10px]', statusTone(call.status))}>{statusLine(call)}</span>
     </button>
   )
+}
+
+function CommandLabel({ command }: { command: string }) {
+  const tokens = useCodeTokens(command, { name: 'bash' })
+  return <HighlightedText text={command} ranges={[]} tokens={tokens} />
 }
 
 function statusLine(call: ToolCall): string {

@@ -22,6 +22,8 @@ export type ToolCall = ToolCallTarget & {
   id: string
   /** The shell command, or the tool name with its main argument. */
   label: string
+  /** The tool name that starts the label. Absent when the label is a shell command. */
+  toolName?: string
   description?: string
   status: ToolCallStatus
   /** Returned control to the model and still runs. */
@@ -108,6 +110,7 @@ function toolCall(messageID: string, tool: ClaraThreadMessageAssistantTool): Too
     label: isCommand
       ? (command ?? tool.name)
       : [tool.name, summary].filter((part) => part !== undefined).join(' '),
+    toolName: isCommand ? undefined : tool.name,
     description: description === summary ? undefined : description,
     status: toolStatus(tool),
     exit: tool.state.status === 'streaming' ? undefined : exitCode(tool.state.metadata),

@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { ToolCallList, ToolCallRow } from '@/components/chat/tool-call-list'
 import type { ToolCall } from '@/features/chat/tool-calls'
+import { TOOL_TONE_CLASSES } from '@/features/chat/tool-tone'
 
 const call: ToolCall = {
   id: 'tool:message:tool-1',
@@ -45,6 +46,13 @@ describe('ToolCallRow', () => {
     expect(
       render({ status: 'running', background: true, exit: undefined, completed: undefined })
     ).toContain('>running · background</span>')
+  })
+
+  it('colors the tool name of a call that is not a command', () => {
+    const html = render({ label: 'Read src/app.ts', toolName: 'Read' })
+
+    expect(html).toContain(`<span class="${TOOL_TONE_CLASSES.look}">Read</span>`)
+    expect(html).toContain('> src/app.ts</span>')
   })
 })
 

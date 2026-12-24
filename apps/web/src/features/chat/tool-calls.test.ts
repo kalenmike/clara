@@ -43,6 +43,7 @@ describe('buildToolCalls', () => {
       { messageID: 'a1', toolID: 't2', label: 'read src/app.ts', status: 'completed' },
       { messageID: 's1', label: 'ls', status: 'error', exit: 1 },
     ])
+    expect(calls.map((call) => call.toolName)).toEqual([undefined, 'read', undefined])
   })
 
   it('does not repeat a description that is already the label', () => {
