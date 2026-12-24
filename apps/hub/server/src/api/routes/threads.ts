@@ -725,6 +725,21 @@ export function registerThreadRoutes(
       }
       if (typeof unread === 'boolean') {
         deps.harness.metadata.setUnread(target.harnessID, target.harnessThreadID, unread)
+        // No harness knows about this marker, so the hub tells every other
+        // device to refresh the row.
+        deps.events?.()?.publish({
+          harnessID: target.harnessID,
+          event: {
+            id: `evt_${randomUUID()}`,
+            created: Date.now(),
+            type: 'thread.metadata.updated',
+            data: {
+              threadID: target.harnessThreadID,
+              metadata: deps.harness.metadata.thread(target.harnessID, target.harnessThreadID)
+                .metadata,
+            },
+          },
+        })
       }
       deps.history?.()?.recordThreadDisplay(threadID)
       if (typeof body.archived === 'boolean' && descendants.length > 0) {

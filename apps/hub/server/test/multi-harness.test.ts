@@ -772,6 +772,29 @@ describe('multi-harness threads and projects', () => {
     expect(fake.metadata.viewed).toEqual([['harness-b', 's-b', 42]])
   })
 
+  it('announces a manual unread mark to every event consumer', async () => {
+    const fake = fixture({ threads: { 'harness-b:project-b': [thread('s-b', 'project-b', 10)] } })
+    const events = new HarnessEventHub({ harness: fake.harness })
+    const frames: HarnessEvent[] = []
+    events.subscribe((frame) => frames.push(frame))
+    const api = createTestApi(fake.harness, events)
+
+    const response = await api.fetch(
+      request(`/v1/threads/${threadPath('harness-b', 's-b')}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ unread: true }),
+      })
+    )
+    expect(response.status).toBe(204)
+    expect(frames).toMatchObject([
+      {
+        harnessID: 'harness-b',
+        event: { type: 'thread.metadata.updated', data: { threadID: 's-b' } },
+      },
+    ])
+  })
+
   it('announces a view to every event consumer', async () => {
     const fake = fixture({ threads: { 'harness-b:project-b': [thread('s-b', 'project-b', 10)] } })
     const events = new HarnessEventHub({ harness: fake.harness })
