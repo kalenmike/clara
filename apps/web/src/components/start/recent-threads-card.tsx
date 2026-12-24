@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { ClaraSpace } from '@clara/api-contract'
 import { ClockCounterClockwiseIcon, RecordIcon } from '@phosphor-icons/react'
+import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { useStartThreads } from '@/features/threads/use-start-threads'
 import { formatCompactAge } from '@/lib/format'
 
@@ -23,13 +24,19 @@ export function RecentThreadsCard({ space }: { space: ClaraSpace }) {
         <p className="mt-2 text-xs text-muted-foreground">No recent threads yet.</p>
       ) : (
         <ul className="mt-2 space-y-1">
-          {recent.map((thread) => (
+          {recent.map(({ thread, status, unread, subagentsRunning }) => (
             <li key={thread.id}>
               <Link
                 to={`/s/${space.id}/t/${thread.id}`}
-                className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
-                <span className="min-w-0 truncate">{thread.title || 'Untitled thread'}</span>
+                <ThreadStatusIcon
+                  status={status}
+                  unread={unread}
+                  size="sm"
+                  subagentsRunning={subagentsRunning}
+                />
+                <span className="min-w-0 flex-1 truncate">{thread.title || 'Untitled thread'}</span>
                 <span className="shrink-0 text-[10px] text-muted-foreground">
                   {formatCompactAge(thread.time.updated)}
                 </span>

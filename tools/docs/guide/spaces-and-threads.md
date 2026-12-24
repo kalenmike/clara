@@ -307,7 +307,14 @@ one for that Project, then choose **Move location…** from the thread menu.
 ## Recent threads on the start view
 
 The card below **New thread** lists up to three recent threads in the selected
-Space, newest updates first. Choose a row to open that thread. Archived and
+Space, newest updates first. Choose a row to open that thread.
+
+The colored mark before each title is the same one the sidebar shows. Its color
+tells you whether the thread is running, has a question, failed, has a plan
+ready, has a reply to review, or is idle. A filled mark is unread and a hollow
+one is already seen; hover over it to read the state.
+
+Archived and
 snoozed threads stay in their sidebar sections, while drafts can appear in the
 list. The line below the list shows how many threads are currently in progress,
 or that none are.
