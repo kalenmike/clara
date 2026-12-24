@@ -57,7 +57,7 @@ adapter install sidecar. Adapter installs run through hub-server.
 9. The lab is a route, not a sidecar. `/lab` renders `@clara/lab`, calls `/v1/lab`, and uses hub-owned `/v1/lab/service` for status and start/restart decisions; the app runs no lab process and holds no engine token. See [orchestration/lab.md](orchestration/lab.md).
 10. Notifications are native. The shell registers `tauri-plugin-notification`;
     Web Audio keeps the per-state sounds, and a click focuses the window and
-    opens the thread. Web Push is not part of the app.
+    opens the thread. Web Push is not part of the app. [Voice input](voice-input.md) uses a dictation app.
 
 ## Edge cases
 

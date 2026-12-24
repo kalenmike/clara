@@ -47,12 +47,14 @@ a generic error.
 ## Voice input is not available
 
 - Voice input needs a browser with built-in speech recognition, such as Chrome,
-  Edge, or Safari. Firefox and the Clara desktop app do not offer it.
+  Edge, or Safari. Firefox does not offer it.
 - Clara must be open on HTTPS or `localhost`.
 - If microphone access is blocked, allow it for the Clara site in the browser
   settings, then turn the setting on again.
 - On iPhone, speech recognition may be refused in the home-screen app. Try Clara
   in Safari, or use the microphone on the iPhone keyboard.
+- The desktop app needs Hex on Linux. Open Hex, finish its setup, and make sure
+  it is not already recording.
 
 ## Clara connects but shows no Spaces
 
