@@ -13,7 +13,6 @@ export function EmptyThreadView({
   actionPending = false,
   secondaryAction,
   footer,
-  background,
   corner,
 }: {
   title: string
@@ -25,8 +24,6 @@ export function EmptyThreadView({
   /** An extra control shown beside the primary action. */
   secondaryAction?: ReactNode
   footer?: ReactNode
-  /** A full-bleed decoration painted behind the placeholder content. */
-  background?: ReactNode
   /** A control pinned to the bottom-right corner, reserving space for it. */
   corner?: ReactNode
 }) {
@@ -37,8 +34,10 @@ export function EmptyThreadView({
         corner && 'pb-20'
       )}
     >
-      {background}
-      <div className="relative z-10 flex w-full flex-col items-center justify-center gap-4">
+      <div
+        data-rain="swipe"
+        className="relative z-10 flex w-full max-w-sm flex-col items-center justify-center gap-4"
+      >
         <ClaraMark className="size-12" />
         <div className="max-w-sm">
           <p className="text-sm font-medium">{title}</p>

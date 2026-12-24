@@ -76,6 +76,7 @@ export function FindBar({
   return (
     <form
       role="search"
+      data-rain="none"
       aria-label={label}
       onSubmit={(event) => event.preventDefault()}
       onKeyDown={handleKeyDown}

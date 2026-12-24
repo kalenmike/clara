@@ -563,6 +563,7 @@ export function MessageList({
           type="button"
           variant="ghost"
           size="sm"
+          data-rain="none"
           onClick={startFill}
           disabled={loadingOlder}
           className="w-full shrink-0 justify-center gap-1.5 rounded-none border-b border-border/60 py-2 text-xs font-medium text-muted-foreground dark:border-white/15"
@@ -609,6 +610,7 @@ export function MessageList({
               <div
                 key={item.key}
                 data-index={item.index}
+                data-rain="none"
                 ref={virtualizer.measureElement}
                 className={cn(
                   // Hold a readable line length for prose and code, centered.

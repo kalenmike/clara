@@ -1,16 +1,23 @@
 import { useEffect, useRef } from 'react'
-import { mountMatrixRain } from '@/components/start/matrix-rain-canvas'
+import { startMatrixRain } from '@/components/start/matrix-rain-loader'
 
-/** The palette-colored rain behind the Space start view. */
-export function MatrixRain({ enabled }: { enabled: boolean }) {
+/** The palette-colored rain behind the center view. Off renders and loads nothing. */
+export function MatrixRain({
+  enabled,
+  ambient = false,
+}: {
+  enabled: boolean
+  /** Dimmer, for views whose text sits directly on the rain. */
+  ambient?: boolean
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     if (!enabled) return
     const canvas = canvasRef.current
     if (!canvas) return
-    return mountMatrixRain(canvas)
-  }, [enabled])
+    return startMatrixRain(canvas, { ambient })
+  }, [enabled, ambient])
 
   if (!enabled) return null
 

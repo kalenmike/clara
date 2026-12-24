@@ -84,9 +84,14 @@ export function SidePanel({
 
   return (
     <aside
+      data-rain="none"
       style={resizable ? { width } : undefined}
       className={cn(
-        'relative flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-l bg-sidebar/40 text-xs',
+        'relative flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-l text-xs',
+        // Docked, it lies over the rain: the same tint, mixed opaque.
+        resizable
+          ? 'bg-[color-mix(in_srgb,var(--sidebar)_40%,var(--background))]'
+          : 'bg-sidebar/40',
         className
       )}
     >
