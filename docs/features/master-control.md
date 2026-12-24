@@ -7,7 +7,8 @@ it, and reaches the main destinations without the sidebar.
 
 ## User flow
 
-1. Press `ctrl+p` (`Command+P` on a Mac), or choose the command icon in the header.
+1. Press `ctrl+p` (`Command+P` on a Mac), or choose the command icon in the header. On a
+   phone the icon sits in the navigation drawer, beside the Clara name.
 2. Type to filter the list, use the arrow keys to move, and press Enter to run a command.
 3. Choose **Find thread…** to open the ID view with its field focused.
 4. Paste a thread ID or a Clara thread link and press Enter. The thread opens in its own Space and
@@ -27,6 +28,9 @@ it, and reaches the main destinations without the sidebar.
 4. Closing Master Control or going back drops a pending lookup, so a late reply never navigates.
 5. Destinations follow the sidebar's rules: Lab appears only in the desktop app with a reachable
    engine.
+
+6. On phones it sits at the top of the screen, below the status bar or Dynamic Island. Opening it from
+   the drawer closes the drawer. Full-window screens have no drawer, so their header keeps the icon.
 
 ## Edge cases
 
