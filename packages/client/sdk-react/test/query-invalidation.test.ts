@@ -49,6 +49,15 @@ describe('invalidateForEvent', () => {
     expect(soon).not.toHaveBeenCalledWith('activity', ['activity', 'threads'])
   })
 
+  it('refreshes only the stars of the thread that changed', () => {
+    const queryClient = new QueryClient()
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+    invalidateForEvent(event('thread.stars.updated', { threadID: 'thr_1' }), queryClient, vi.fn())
+
+    expect(invalidate.mock.calls).toEqual([[{ queryKey: ['thread-stars', 'thr_1'] }]])
+  })
+
   it('drops a prompt from the cached inbox as soon as it is delivered', () => {
     const queryClient = new QueryClient()
     queryClient.setQueryData(['thread-inbox', 'thr_1'], [{ id: 'inbox_1' }, { id: 'inbox_2' }])

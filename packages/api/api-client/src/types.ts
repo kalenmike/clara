@@ -99,6 +99,7 @@ import type {
   ClaraThreadModes,
   ClaraThreadNotes,
   ClaraThreadNotesUpdate,
+  ClaraThreadStars,
   ClaraThreadRetractResult,
   ClaraThreadArchiveInput,
   ClaraThreadArchiveResponse,
@@ -393,6 +394,15 @@ export type ClaraThreadUpdateInput = {
 
 export type ClaraThreadNotesInput = {
   readonly threadID: string
+}
+
+export type ClaraThreadStarsInput = {
+  threadID: string
+}
+
+export type ClaraThreadStarInput = {
+  threadID: string
+  messageID: string
 }
 
 export type ClaraThreadNotesUpdateInput = ClaraThreadNotesUpdate & {
@@ -1059,6 +1069,11 @@ export type ClaraClient = {
         input: ClaraThreadNotesUpdateInput,
         options?: RequestOptions
       ) => Promise<ClaraThreadNotes>
+    }
+    stars: {
+      get: (input: ClaraThreadStarsInput, options?: RequestOptions) => Promise<ClaraThreadStars>
+      add: (input: ClaraThreadStarInput, options?: RequestOptions) => Promise<ClaraThreadStars>
+      remove: (input: ClaraThreadStarInput, options?: RequestOptions) => Promise<ClaraThreadStars>
     }
     form: {
       list: (input: ClaraThreadFormListInput, options?: RequestOptions) => Promise<ClaraForm[]>

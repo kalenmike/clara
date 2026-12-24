@@ -152,6 +152,7 @@ export const claraEventSchema = z
         idle: z.number().optional(),
       })
     ),
+    event('thread.stars.updated', passthroughObject({ ...threadIDShape })),
     event('thread.archived', passthroughObject({ ...threadIDShape })),
     event('thread.unarchived', passthroughObject({ ...threadIDShape })),
     event('thread.deleted', passthroughObject({ ...threadIDShape })),

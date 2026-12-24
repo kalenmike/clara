@@ -335,6 +335,14 @@ export const claraThreadNotesUpdateSchema = z
   })
   .meta({ id: 'ClaraThreadNotesUpdate' })
 
+export const claraThreadStarsSchema = passthroughObject({
+  threadID: z.string(),
+  /** Starred transcript row IDs, in the order they were starred. */
+  messageIDs: z.array(z.string()),
+}).meta({ id: 'ClaraThreadStars' })
+
+export type ClaraThreadStars = z.infer<typeof claraThreadStarsSchema>
+
 export type ClaraThreadNotes = z.infer<typeof claraThreadNotesSchema>
 export type ClaraThreadNotesUpdate = z.infer<typeof claraThreadNotesUpdateSchema>
 
