@@ -140,6 +140,18 @@ export type AddProjectInput = {
   separate?: boolean
 }
 
+export type MoveProjectResult =
+  | {
+      status: 'moved'
+      /** The project that holds everything now; differs from the source when combined. */
+      projectID: string
+      /** The space already had this folder, so both projects became one. */
+      merged: boolean
+      cases: number
+    }
+  /** The folders or harness records belong to other projects in the space. */
+  | { status: 'conflict'; projectIDs: string[] }
+
 export type ReconcileLocationLinksInput = {
   deviceHarnessIDs?: readonly string[]
   repositoryKey?: string
@@ -841,31 +853,170 @@ export class SpaceStore {
       if (!target || !source || targetID === sourceID || target.spaceID !== source.spaceID) {
         throw new Error('Those projects cannot be merged')
       }
+      this.absorbProject(target, source)
+      this.db
+        .prepare('UPDATE clara_spaces SET default_project_id = ? WHERE default_project_id = ?')
+        .run(targetID, sourceID)
+    })
+    write()
+  }
+
+  /**
+   * Move a project with its locations, threads, retained history, and Cases to
+   * another space. A project there that already holds one of its folders on the
+   * same device absorbs it; another clone of the repository does not, because
+   * only the person can answer that merge prompt.
+   */
+  moveProject(
+    projectID: string,
+    targetSpaceID: string,
+    deviceHarnessIDs: (harnessID: string) => readonly string[]
+  ): MoveProjectResult {
+    const write = this.db.transaction((): MoveProjectResult => {
+      const source = this.projectState(projectID)
+      const targetSpace = this.space(targetSpaceID)
+      if (!source || !targetSpace || source.spaceID === targetSpaceID) {
+        throw new Error('That project cannot be moved to that space')
+      }
+      const locations = this.locations(projectID)
+      const matches = new Set<string>()
+      for (const location of locations) {
+        const match = this.projectWithFolder(targetSpaceID, location, deviceHarnessIDs)
+        if (match) matches.add(match)
+      }
+      if (matches.size > 1) return { status: 'conflict', projectIDs: [...matches] }
+      const [matchID] = matches
+      const owners = this.recordOwnersInSpace(projectID, targetSpaceID, matchID)
+      if (owners.length > 0) return { status: 'conflict', projectIDs: owners }
+
+      const { cases } = this.db
+        .prepare('SELECT COUNT(*) AS cases FROM clara_cases WHERE project_id = ?')
+        .get(projectID) as { cases: number }
       for (const table of [
-        'clara_project_locations',
         'harness_project_links',
         'clara_threads',
         'history_threads',
         'clara_cases',
       ]) {
         this.db
-          .prepare(`UPDATE ${table} SET project_id = ? WHERE project_id = ?`)
-          .run(targetID, sourceID)
+          .prepare(`UPDATE ${table} SET space_id = ? WHERE project_id = ?`)
+          .run(targetSpaceID, projectID)
+      }
+      const now = Date.now()
+      this.db
+        .prepare('UPDATE clara_projects SET space_id = ?, updated_at = ? WHERE id = ?')
+        .run(targetSpaceID, now, projectID)
+      const match = matchID ? this.projectState(matchID) : undefined
+      if (match) this.absorbProject(match, source)
+      const movedID = match?.id ?? projectID
+
+      this.addSpaceDevice(
+        targetSpaceID,
+        locations.map((item) => item.harnessID)
+      )
+      if (!targetSpace.defaultProjectID) this.setDefaultProject(targetSpaceID, movedID)
+      if (this.space(source.spaceID)?.defaultProjectID === projectID) {
+        this.setDefaultProject(source.spaceID, this.projects(source.spaceID)[0]?.project.id ?? null)
+      }
+      return { status: 'moved', projectID: movedID, merged: Boolean(match), cases }
+    })
+    return write()
+  }
+
+  /** The project in a space that already holds this location's folder. */
+  private projectWithFolder(
+    spaceID: string,
+    location: ProjectLocationState,
+    deviceHarnessIDs: (harnessID: string) => readonly string[]
+  ): string | undefined {
+    // One harness opens a directory once per space, whatever its repository.
+    const exact = this.projects(spaceID).find(({ locations }) =>
+      locations.some(
+        (item) => item.harnessID === location.harnessID && item.directory === location.directory
+      )
+    )
+    if (exact) return exact.project.id
+    const device = deviceHarnessIDs(location.harnessID)
+    const options = location.repositoryKey ? { repositoryKey: location.repositoryKey } : {}
+    return (
+      this.projectAtPath(spaceID, device, location.directory, options) ??
+      (location.canonical
+        ? this.projectAtPath(spaceID, device, location.canonical, options)
+        : undefined)
+    )?.id
+  }
+
+  /** Other projects in a space that own this project's harness records. */
+  private recordOwnersInSpace(
+    projectID: string,
+    spaceID: string,
+    exceptProjectID: string | undefined
+  ): string[] {
+    const owners = new Set<string>()
+    for (const own of this.linksForProject(projectID)) {
+      if (own.harness_project_id === GLOBAL_HARNESS_PROJECT || !own.location_id) continue
+      const location = this.location(own.location_id)
+      if (!location) continue
+      for (const link of this.linksForHarnessProject(own.harness_id, own.harness_project_id)) {
+        if (link.space_id !== spaceID || !link.project_id) continue
+        if (link.project_id === exceptProjectID) continue
+        if (!this.mayShareRecord(location, link, undefined)) owners.add(link.project_id)
+      }
+    }
+    return [...owners]
+  }
+
+  private setDefaultProject(spaceID: string, projectID: string | null): void {
+    this.db
+      .prepare('UPDATE clara_spaces SET default_project_id = ?, updated_at = ? WHERE id = ?')
+      .run(projectID, Date.now(), spaceID)
+  }
+
+  /**
+   * Point everything the source owns at the target, then drop the source row.
+   * Runs inside the caller's transaction; both projects are in one space.
+   */
+  private absorbProject(target: ProjectState, source: ProjectState): void {
+    let defaultLocationID = source.defaultLocationID ?? null
+    const kept = this.locations(target.id)
+    for (const location of this.locations(source.id)) {
+      const same = kept.find(
+        (item) => item.harnessID === location.harnessID && item.directory === location.directory
+      )
+      if (!same) continue
+      // A project holds a folder once per harness, so the target's location wins.
+      for (const table of ['clara_threads', 'history_threads']) {
+        this.db
+          .prepare(`UPDATE ${table} SET location_id = ? WHERE location_id = ?`)
+          .run(same.id, location.id)
       }
       this.db
-        .prepare(
-          `UPDATE clara_projects
-              SET name = COALESCE(name, ?), default_location_id = COALESCE(default_location_id, ?),
-                  updated_at = ?
-            WHERE id = ?`
-        )
-        .run(source.name ?? null, source.defaultLocationID ?? null, Date.now(), targetID)
+        .prepare('UPDATE OR IGNORE harness_project_links SET location_id = ? WHERE location_id = ?')
+        .run(same.id, location.id)
+      // Links the target already had stay behind and cascade with the location.
+      this.db.prepare('DELETE FROM clara_project_locations WHERE id = ?').run(location.id)
+      if (defaultLocationID === location.id) defaultLocationID = same.id
+    }
+    for (const table of [
+      'clara_project_locations',
+      'harness_project_links',
+      'clara_threads',
+      'history_threads',
+      'clara_cases',
+    ]) {
       this.db
-        .prepare('UPDATE clara_spaces SET default_project_id = ? WHERE default_project_id = ?')
-        .run(targetID, sourceID)
-      this.db.prepare('DELETE FROM clara_projects WHERE id = ?').run(sourceID)
-    })
-    write()
+        .prepare(`UPDATE ${table} SET project_id = ? WHERE project_id = ?`)
+        .run(target.id, source.id)
+    }
+    this.db
+      .prepare(
+        `UPDATE clara_projects
+            SET name = COALESCE(name, ?), default_location_id = COALESCE(default_location_id, ?),
+                updated_at = ?
+          WHERE id = ?`
+      )
+      .run(source.name ?? null, defaultLocationID, Date.now(), target.id)
+    this.db.prepare('DELETE FROM clara_projects WHERE id = ?').run(source.id)
   }
 
   setKeepSeparate(projectID: string, keepSeparate: boolean): void {

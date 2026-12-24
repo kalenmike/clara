@@ -914,7 +914,12 @@ export class CaseService {
       this.log(`could not refresh Case ${caseID}`, cause)
       return
     }
-    await this.applyBundle(record, bundle)
+    // The Case can be moved to another Space, or attached elsewhere, while the
+    // harness answers. Never write back the home it had before.
+    const current = this.store.get(caseID)
+    if (!current || !isLinkedCase(current)) return
+    if (current.harnessID !== record.harnessID || current.threadID !== record.threadID) return
+    await this.applyBundle(current, bundle)
   }
 
   private async loadCaseBundle(record: LinkedCaseRecord, signal: AbortSignal): Promise<CaseBundle> {

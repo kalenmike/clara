@@ -693,3 +693,36 @@ describe('Case close and delete cascades', () => {
     })
   })
 })
+
+describe('Case home', () => {
+  it('keeps the new Space when the project moves during a refresh', async () => {
+    const context = setup({ cases: { userTurnThreshold: 1 } })
+    const caseID = await createPrimary(context, 'thread-1')
+    const target = context.spaces.create({ name: 'Target' })
+    const existing = context.spaces.addProject(target.id, {
+      harnessID: context.harnessID,
+      directory: '/repo/demo',
+    }).projectID
+
+    const harness = context.fake.harness
+    const request = harness.requestFor.bind(harness)
+    let moved = false
+    harness.requestFor = async (...args: Parameters<typeof request>) => {
+      const response = await request(...args)
+      if (!moved && args[1].path.endsWith('/messages')) {
+        moved = true
+        context.spaces.moveProject(context.projectID, target.id, (id) => [id])
+      }
+      return response
+    }
+    context.fake.addUser('thread-1', 'Ship it')
+    context.events.emit(context.harnessID, threadEvent('thread.idle', 'thread-1'))
+    await context.service.flush()
+
+    expect(moved).toBe(true)
+    expect(
+      context.db.prepare('SELECT space_id, project_id FROM clara_cases WHERE id = ?').get(caseID)
+    ).toEqual({ space_id: target.id, project_id: existing })
+    expect(context.service.get(caseID)?.case.status).toBe('active')
+  })
+})
