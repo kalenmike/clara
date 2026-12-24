@@ -92,7 +92,7 @@ describe('Composer', () => {
             onCycleMode={noop}
             onStageAgent={noop}
             onStageMode={noop}
-            onStageVariant={noop}
+            onStageModel={noop}
           />
         </TooltipProvider>
       </QueryClientProvider>

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
+import type { ClaraModelRef, ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
 import { Composer } from '@/components/chat/composer'
-import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
+import type { DraftSettings } from '@/components/chat/model-picker'
 import { ComposerTabStrip } from '@/components/chat/composer-tab-strip'
 import { useComposer } from '@/features/chat/composer-provider'
 import { composerThreadTitle } from '@/features/chat/composer-thread'
 import type { ComposerDraft } from '@/features/chat/composer-tabs'
 import { settleStart } from '@/features/projects/settle-start'
 import { useComposerTarget } from '@/features/chat/use-composer-target'
-import type { StagedMode, StagedVariant } from '@/features/chat/composer-staging'
+import type { StagedMode } from '@/features/chat/composer-staging'
 import { nextMode, threadModeOf } from '@/features/chat/thread-mode'
 import { useComposerHeight } from '@/hooks/use-composer-height'
 import { useElementHeight } from '@/hooks/use-element-height'
@@ -31,7 +31,7 @@ export function ComposerPanel({
   onSwitchDraftLocation?: (
     thread: ClaraThread,
     location: ClaraProjectLocation,
-    selection?: HarnessModelSelection
+    selection?: DraftSettings
   ) => void
 }) {
   const { selectedThreadID } = useComposer()
@@ -58,7 +58,7 @@ function ConnectedComposer({
   onSwitchDraftLocation?: (
     thread: ClaraThread,
     location: ClaraProjectLocation,
-    selection?: HarnessModelSelection
+    selection?: DraftSettings
   ) => void
 }) {
   const {
@@ -72,7 +72,7 @@ function ConnectedComposer({
     stagedFor,
     setStagedAgent,
     setStagedMode,
-    setStagedVariant,
+    setStagedModel,
     currentThreadID,
     selectTab,
     closeTab,
@@ -126,7 +126,7 @@ function ConnectedComposer({
   )
 
   const handleSwitchDraftLocation = useCallback(
-    (location: ClaraProjectLocation, selection?: HarnessModelSelection) => {
+    (location: ClaraProjectLocation, selection?: DraftSettings) => {
       if (thread) onSwitchDraftLocation?.(thread, location, selection)
     },
     [onSwitchDraftLocation, thread]
@@ -142,9 +142,9 @@ function ConnectedComposer({
     [threadID, setStagedMode]
   )
 
-  const handleStageVariant = useCallback(
-    (variant: StagedVariant | undefined) => setStagedVariant(threadID, variant),
-    [threadID, setStagedVariant]
+  const handleStageModel = useCallback(
+    (model: ClaraModelRef | undefined) => setStagedModel(threadID, model),
+    [threadID, setStagedModel]
   )
 
   const handleSent = useCallback(() => {
@@ -297,10 +297,10 @@ function ConnectedComposer({
           onCycleMode={cycleMode}
           stagedAgent={staged.agent}
           stagedMode={staged.mode}
-          stagedVariant={staged.variant}
+          stagedModel={staged.model}
           onStageAgent={handleStageAgent}
           onStageMode={handleStageMode}
-          onStageVariant={handleStageVariant}
+          onStageModel={handleStageModel}
           onSwitchDraftLocation={handleSwitchDraftLocation}
         />
       </div>

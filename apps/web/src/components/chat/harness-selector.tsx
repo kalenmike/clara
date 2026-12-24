@@ -9,7 +9,7 @@ import {
   isHarnessReady,
   type HarnessKindOption,
 } from '@/features/models/harness-models'
-import { LockKeyIcon, SquaresFourIcon, WifiSlashIcon } from '@phosphor-icons/react'
+import { LockKeyIcon, WifiSlashIcon } from '@phosphor-icons/react'
 
 const ALL_LABEL = 'All harnesses'
 
@@ -22,6 +22,28 @@ function Underline() {
       aria-hidden="true"
       className="absolute inset-x-1 -bottom-px h-0.5 bg-primary opacity-0 transition-opacity group-aria-pressed/harness:opacity-100"
     />
+  )
+}
+
+const CLUSTER_SPOTS: Record<number, readonly string[]> = {
+  2: ['top-0 left-0', 'right-0 bottom-0'],
+  3: ['top-0 left-1/2 -translate-x-1/2', 'bottom-0 left-0', 'right-0 bottom-0'],
+}
+
+/** The ready harnesses' own marks, grouped into one icon for "All". */
+function HarnessCluster({ kinds }: { kinds: readonly string[] }) {
+  const shown = kinds.slice(0, 3)
+  return (
+    <span aria-hidden="true" className="relative block size-[22px]">
+      {shown.map((kind, index) => (
+        <span
+          key={kind}
+          className={cn('absolute rounded-full bg-popover', CLUSTER_SPOTS[shown.length]?.[index])}
+        >
+          <HarnessIcon kind={kind} className={shown.length > 2 ? 'size-[11px]' : 'size-[13px]'} />
+        </span>
+      ))}
+    </span>
   )
 }
 
@@ -41,7 +63,8 @@ export function HarnessTabs({
   onSelect: (kind: string | undefined) => void
 }) {
   const [previewed, setPreviewed] = useState<string | null>(null)
-  const showAll = options.filter((option) => option.status === 'ready').length > 1
+  const ready = options.filter((option) => option.status === 'ready')
+  const showAll = ready.length > 1
   const captionFor = (kind: string | undefined) => {
     const option = options.find((item) => item.kind === kind)
     if (option) return harnessOptionSummary(option)
@@ -63,7 +86,7 @@ export function HarnessTabs({
   })
 
   return (
-    <div className="flex min-w-0 items-center gap-3 border-b px-4">
+    <div className="flex min-w-0 items-center gap-3 border-b px-3 pt-1.5">
       <div role="group" aria-label="Harness" className="flex min-w-0 shrink-0 items-center gap-0.5">
         {showAll && (
           <button
@@ -74,7 +97,7 @@ export function HarnessTabs({
             onClick={() => onSelect(undefined)}
             {...preview('all')}
           >
-            <SquaresFourIcon className="size-4 max-md:size-5" />
+            <HarnessCluster kinds={ready.map((option) => option.kind)} />
             <Underline />
           </button>
         )}
@@ -136,7 +159,7 @@ export function HarnessIdentity({
       : `${harnessKindLabel(harness.kind)} · ${harnesses.filter(isHarnessReady).length} of ${harnesses.length} online`
 
   return (
-    <div className="flex min-w-0 items-center gap-2 border-b px-4 pb-2.5 text-xs">
+    <div className="flex min-w-0 items-center gap-2 border-b px-4 py-3 text-xs">
       <HarnessIcon kind={harness.kind} className={cn('size-4', !ready && 'opacity-40 grayscale')} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {!ready ? (

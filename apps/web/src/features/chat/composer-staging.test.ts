@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  selectedVariant,
-  stageAgent,
-  stageVariant,
-  stagedVariantMatchesModel,
-} from './composer-staging'
+import { sameModel, stageAgent, stageModel } from './composer-staging'
 
 const MODEL = { id: 'claude', providerID: 'anthropic' }
 
@@ -14,29 +9,20 @@ describe('composer staging', () => {
     expect(stageAgent('build', 'build')).toBeUndefined()
   })
 
-  it('stages a variant with the model it belongs to', () => {
-    expect(stageVariant(MODEL, 'default', 'high')).toEqual({
-      variant: 'high',
-      modelID: 'claude',
-      providerID: 'anthropic',
+  it('stages another model or variant and drops a return to the current one', () => {
+    const high = { ...MODEL, variant: 'high' }
+    expect(stageModel(MODEL, high)).toEqual(high)
+    expect(stageModel(high, high)).toBeUndefined()
+    expect(stageModel(high, { ...MODEL, variant: 'default' })).toEqual(MODEL)
+    expect(stageModel(MODEL, { id: 'gpt', providerID: 'openai' })).toEqual({
+      id: 'gpt',
+      providerID: 'openai',
     })
-    expect(stageVariant(MODEL, 'high', 'high')).toBeUndefined()
-    expect(stageVariant(undefined, 'default', 'high')).toBeUndefined()
+    expect(stageModel(undefined, MODEL)).toEqual(MODEL)
   })
 
-  it('drops a staged variant when the thread model changes', () => {
-    const staged = { variant: 'high', modelID: 'claude', providerID: 'anthropic' }
-
-    expect(stagedVariantMatchesModel(staged, MODEL)).toBe(true)
-    expect(stagedVariantMatchesModel(staged, { id: 'gpt', providerID: 'openai' })).toBe(false)
-    expect(selectedVariant(staged, { id: 'gpt', providerID: 'openai', variant: 'low' })).toBe('low')
-  })
-
-  it('shows the staged variant while it matches the model', () => {
-    const staged = { variant: 'high', modelID: 'claude', providerID: 'anthropic' }
-
-    expect(selectedVariant(staged, { ...MODEL, variant: 'default' })).toBe('high')
-    expect(selectedVariant(undefined, { ...MODEL, variant: 'low' })).toBe('low')
-    expect(selectedVariant(undefined, MODEL)).toBe('default')
+  it('treats a missing variant as the default one', () => {
+    expect(sameModel(MODEL, { ...MODEL, variant: 'default' })).toBe(true)
+    expect(sameModel(undefined, MODEL)).toBe(false)
   })
 })

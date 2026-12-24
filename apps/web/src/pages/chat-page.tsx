@@ -43,7 +43,7 @@ import { RetainedRecordsPanel } from '@/components/history/retained-records-pane
 import { ThreadDock } from '@/components/layout/thread-dock'
 import { PermissionPanel } from '@/components/chat/permission-panel'
 import { ComposerPanel } from '@/components/chat/composer-panel'
-import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
+import type { DraftSettings } from '@/components/chat/model-picker'
 import { RunningSubagentsPanel } from '@/components/chat/running-subagents-panel'
 import { SidePanel } from '@/components/layout/side-panel'
 import { useReportDockedSidePanel } from '@/components/layout/side-panel-width'
@@ -66,7 +66,7 @@ import {
   useThreadInbox,
   useThreadMessages,
 } from '@/features/chat/use-chat'
-import { stageVariant, stagedVariantMatchesModel } from '@/features/chat/composer-staging'
+import { modelVariant, stageModel } from '@/features/chat/composer-staging'
 import { historyNoticeFor, useThreadHistoryRefresh } from '@/features/chat/history-state'
 import { threadModeOf } from '@/features/chat/thread-mode'
 import {
@@ -225,7 +225,7 @@ function ChatPageContent() {
     endEdit,
     stagedFor,
     setStagedMode,
-    setStagedVariant,
+    setStagedModel,
   } = useComposer()
   const storedHasLocalDraft = useMemo(
     () => (threadId ? readDraft(threadId).trim().length > 0 : false),
@@ -603,11 +603,12 @@ function ChatPageContent() {
     async (
       source: ClaraThread,
       targetLocation: ClaraProjectLocation,
-      selection?: HarnessModelSelection
+      selection?: DraftSettings
     ) => {
       const draft = draftFor(source.id) ?? { text: readDraft(source.id), files: [] }
       const sameHarness = source.harnessID === targetLocation.harnessID
-      const staged = stagedFor(source.id).mode
+      const pending = stagedFor(source.id)
+      const staged = pending.mode
       const mode = {
         ...threadModeOf(source),
         ...(staged?.mode
@@ -619,17 +620,22 @@ function ChatPageContent() {
       const created = await startThread(targetLocation, {
         // Without a choice, the model survives only where its harness does.
         model: selection
-          ? { id: selection.modelID, providerID: selection.providerID }
+          ? selection.model
           : sameHarness
-            ? source.model
+            ? (pending.model ?? source.model)
             : undefined,
-        ...(mode.kind === 'custom'
-          ? sameHarness && mode.optionID
-            ? { modeID: mode.optionID }
-            : {}
-          : mode.planAvailable
-            ? { mode: mode.kind }
-            : {}),
+        ...(selection?.mode
+          ? {
+              ...(selection.mode.mode ? { mode: selection.mode.mode } : {}),
+              ...(selection.mode.optionID ? { modeID: selection.mode.optionID } : {}),
+            }
+          : mode.kind === 'custom'
+            ? sameHarness && mode.optionID
+              ? { modeID: mode.optionID }
+              : {}
+            : mode.planAvailable
+              ? { mode: mode.kind }
+              : {}),
         draftText: draft.text,
         draftFiles: draft.files,
       })
@@ -781,28 +787,24 @@ function ChatPageContent() {
     setInfoOpen(true)
   }, [])
 
+  const nextModel = (threadId ? stagedFor(threadId).model : undefined) ?? thread?.model
   const currentModel = resolveCatalogModel(
     (modelsQuery.data ?? []).filter((model) => isModelVisible(model, visibility)),
-    thread?.model
+    nextModel
   )
 
   useEffect(() => {
     const cycle = () => {
-      if (!threadId || !currentModel || currentModel.variants.length < 2) return
-      const staged = stagedFor(threadId).variant
-      const current = stagedVariantMatchesModel(staged, thread?.model)
-        ? staged?.variant
-        : (thread?.model?.variant ?? 'default')
-      const index = currentModel.variants.findIndex((variant) => variant.id === current)
-      const next = currentModel.variants[(index + 1) % currentModel.variants.length]
-      setStagedVariant(
-        threadId,
-        stageVariant(thread?.model, thread?.model?.variant ?? 'default', next.id)
+      if (!threadId || !nextModel || !currentModel || currentModel.variants.length < 2) return
+      const index = currentModel.variants.findIndex(
+        (variant) => variant.id === modelVariant(nextModel)
       )
+      const next = currentModel.variants[(index + 1) % currentModel.variants.length]
+      setStagedModel(threadId, stageModel(thread?.model, { ...nextModel, variant: next.id }))
     }
     window.addEventListener('clara:cycle-variant', cycle)
     return () => window.removeEventListener('clara:cycle-variant', cycle)
-  }, [currentModel, thread?.model, threadId, setStagedVariant, stagedFor])
+  }, [currentModel, nextModel, thread?.model, threadId, setStagedModel])
 
   const copyLastReply = useCallback(() => {
     const last = [...snapshot.messages].reverse().find((message) => message.type === 'assistant')

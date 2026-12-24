@@ -1,26 +1,34 @@
 import { useMemo } from 'react'
-import type { ClaraHarnessConnection, ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
+import type {
+  ClaraHarnessConnection,
+  ClaraModelRef,
+  ClaraProjectLocation,
+  ClaraThread,
+} from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
+import { cn } from '@clara/ui/lib/utils'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import {
-  HarnessModelDialog,
-  type HarnessModelSelection,
-} from '@/components/chat/harness-model-dialog'
-import {
-  ThreadSettingsSection,
-  type ThreadSettings,
-} from '@/components/chat/thread-settings-section'
+  ModelSettingsDialog,
+  type ModelSettingsResult,
+} from '@/components/chat/model-settings-dialog'
 import { useHarnesses, useSpace } from '@/features/spaces/use-spaces'
 import { canStartIn, draftFolderLocations } from '@/features/projects/project-devices'
 import { useModels } from '@/features/catalog/use-catalog'
-import { useSwitchModel } from '@/features/chat/use-chat'
+import {
+  modelVariant,
+  stageAgent,
+  stageModel,
+  type StagedMode,
+} from '@/features/chat/composer-staging'
 import { harnessConnectionsForLocations, isHarnessReady } from '@/features/models/harness-models'
 import { resolveCatalogModel } from '@/features/models/model-resolution'
 import { threadModelState } from '@/features/models/thread-model'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
-import { isModelVisible } from '@/features/models/visibility'
-import { cn } from '@clara/ui/lib/utils'
 import { toast } from 'sonner'
+
+/** The settings a draft takes to another harness. */
+export type DraftSettings = { model: ClaraModelRef; mode?: StagedMode }
 
 function threadHarness(
   harnesses: readonly ClaraHarnessConnection[],
@@ -43,7 +51,12 @@ export function ModelPicker({
   harnessID,
   allowHarnessChange = false,
   onSwitchDraftLocation,
-  settings,
+  stagedModel,
+  stagedMode,
+  stagedAgent,
+  onStageModel,
+  onStageMode,
+  onStageAgent,
   open,
   focusSettings,
   onOpenChange,
@@ -53,9 +66,14 @@ export function ModelPicker({
   harnessID?: string
   /** An unsent, unsaved draft may move to another harness on its device. */
   allowHarnessChange?: boolean
-  onSwitchDraftLocation?: (location: ClaraProjectLocation, selection: HarnessModelSelection) => void
-  /** The variant, mode, and agent the next send will use. */
-  settings: ThreadSettings
+  onSwitchDraftLocation?: (location: ClaraProjectLocation, settings: DraftSettings) => void
+  /** Choices that wait for the next send. */
+  stagedModel?: ClaraModelRef
+  stagedMode?: StagedMode
+  stagedAgent?: string
+  onStageModel: (model: ClaraModelRef | undefined) => void
+  onStageMode: (mode: StagedMode | undefined) => void
+  onStageAgent: (agent: string | undefined) => void
   open: boolean
   /** Open on the settings instead of the model search. */
   focusSettings: boolean
@@ -64,22 +82,14 @@ export function ModelPicker({
   const modelsQuery = useModels(harnessID)
   const harnessesQuery = useHarnesses()
   const { space } = useSpace(allowHarnessChange ? thread?.spaceID : undefined)
-  const switchModel = useSwitchModel(thread?.id ?? '')
-  const { visibility, isModelHidden } = useModelVisibility(harnessID)
-  const models = useMemo(
-    () => (modelsQuery.data ?? []).filter((model) => isModelVisible(model, visibility)),
-    [modelsQuery.data, visibility]
+  const { isModelHidden } = useModelVisibility(harnessID)
+  const model = stagedModel ?? thread?.model
+  const catalogModel = resolveCatalogModel(modelsQuery.data, model)
+  const hidden = Boolean(
+    model &&
+    isModelHidden(catalogModel?.providerID ?? model.providerID, catalogModel?.modelID ?? model.id)
   )
-  const catalogModel = resolveCatalogModel(modelsQuery.data, thread?.model)
-  const currentModel = resolveCatalogModel(models, thread?.model)
-  const storedModelHidden = Boolean(
-    thread?.model &&
-    isModelHidden(
-      catalogModel?.providerID ?? thread.model.providerID,
-      catalogModel?.modelID ?? thread.model.id
-    )
-  )
-  const needsModel = thread != null && threadModelState(thread.model, storedModelHidden) !== 'ready'
+  const needsModel = thread != null && threadModelState(model, hidden) !== 'ready'
   const harness = useMemo(
     () => threadHarness(harnessesQuery.data ?? [], harnessID),
     [harnessID, harnessesQuery.data]
@@ -98,19 +108,49 @@ export function ModelPicker({
     [canChangeHarness, draftConnections, harness]
   )
 
-  const modelLabel = needsModel
-    ? 'Set Model'
-    : (currentModel?.name ?? thread?.model?.id ?? 'default')
-  const variant =
-    currentModel && settings.selectedVariant !== 'default' ? settings.selectedVariant : undefined
-  const modelTitle = needsModel
-    ? 'Choose a model before sending'
-    : currentModel
-      ? `${currentModel.providerID}/${currentModel.modelID}`
-      : undefined
+  const applyResult = (result: ModelSettingsResult) => {
+    if (result.harnessID !== harnessID) {
+      const location = draftLocations.find(
+        (candidate) => candidate.harnessID === result.harnessID && canStartIn(candidate)
+      )
+      if (!location || !onSwitchDraftLocation || !result.model) {
+        toast.error('That harness is not available right now')
+        return
+      }
+      onSwitchDraftLocation(location, { model: result.model, mode: result.mode })
+      onOpenChange(false)
+      return
+    }
+    if (result.model) {
+      // The thread may name its model by another ID; keep it when the model is the same.
+      const own = resolveCatalogModel(modelsQuery.data, thread?.model)
+      const same = own?.modelID === result.model.id && own.providerID === result.model.providerID
+      onStageModel(
+        stageModel(
+          thread?.model,
+          same && thread?.model ? { ...thread.model, variant: result.model.variant } : result.model
+        )
+      )
+    }
+    if (result.mode) {
+      onStageMode(result.mode)
+      onStageAgent(undefined)
+    }
+    if (result.agent) {
+      onStageAgent(stageAgent(thread?.agent, result.agent))
+      onStageMode(undefined)
+    }
+    onOpenChange(false)
+  }
+
+  const staged = Boolean(stagedModel || stagedMode || stagedAgent)
+  const variant = needsModel || modelVariant(model) === 'default' ? undefined : modelVariant(model)
+  const modelLabel = needsModel ? 'Set Model' : (catalogModel?.name ?? model?.id ?? 'default')
   const title = [
-    modelTitle,
-    settings.staged ? 'Your mode and variant choices apply when you send' : undefined,
+    needsModel
+      ? 'Choose a model before sending'
+      : catalogModel && `${catalogModel.providerID}/${catalogModel.modelID}`,
+    staged && 'Changes apply on your next send',
   ]
     .filter(Boolean)
     .join('. ')
@@ -138,7 +178,7 @@ export function ModelPicker({
             · {variant}
           </span>
         )}
-        {settings.staged && (
+        {staged && (
           <>
             <span
               aria-hidden="true"
@@ -148,69 +188,19 @@ export function ModelPicker({
           </>
         )}
       </Button>
-      <HarnessModelDialog
+      <ModelSettingsDialog
         open={open}
         onOpenChange={onOpenChange}
+        thread={thread}
+        harnessID={harnessID}
         harnesses={dialogHarnesses}
         locked={!canChangeHarness}
         started={thread != null && !allowHarnessChange}
-        currentKind={harness?.kind || undefined}
-        current={{
-          harnessID,
-          providerID: catalogModel?.providerID ?? thread?.model?.providerID,
-          modelID: catalogModel?.modelID ?? thread?.model?.id,
-        }}
-        title="Model and settings"
-        description={
-          canChangeHarness
-            ? 'Change the harness or model until this draft is sent or saved.'
-            : needsModel
-              ? storedModelHidden
-                ? 'The current model is hidden. Pick a visible model to continue.'
-                : 'No model is set for this thread. Pick one before sending.'
-              : undefined
-        }
-        emptyMessage={
-          models.length === 0 ? 'No visible models. Enable one in Settings → Models.' : undefined
-        }
+        model={model}
+        mode={stagedMode}
+        agent={stagedAgent}
         focusSettings={focusSettings}
-        settings={
-          <ThreadSettingsSection
-            thread={thread}
-            harnessID={harnessID}
-            agentsSupported={harness?.capabilities.agents !== false}
-            settings={settings}
-            autoFocus={focusSettings}
-            onDone={() => onOpenChange(false)}
-          />
-        }
-        onSelect={(selection) => {
-          if (selection.harnessID !== harnessID) {
-            const location = draftLocations.find(
-              (candidate) => candidate.harnessID === selection.harnessID && canStartIn(candidate)
-            )
-            if (location && onSwitchDraftLocation) {
-              onSwitchDraftLocation(location, selection)
-              onOpenChange(false)
-            }
-            return
-          }
-          // Choosing the model in use confirms it, so Enter twice picks and closes.
-          if (
-            currentModel?.providerID === selection.providerID &&
-            currentModel.modelID === selection.modelID
-          ) {
-            onOpenChange(false)
-            return
-          }
-          switchModel.mutate(
-            {
-              id: selection.modelID,
-              providerID: selection.providerID,
-            },
-            { onError: () => toast.error('Could not switch the model') }
-          )
-        }}
+        onDone={applyResult}
       />
     </>
   )

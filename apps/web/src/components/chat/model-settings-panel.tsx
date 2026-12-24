@@ -1,0 +1,282 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import type { ClaraAgent, ClaraModelVariant, ClaraThreadModeOption } from '@clara/api-contract'
+import { Button } from '@clara/ui/components/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@clara/ui/components/collapsible'
+import { cn } from '@clara/ui/lib/utils'
+import { ThreadModeIcon } from '@/components/threads/thread-mode-icon'
+import type { AgentPickerStatus } from '@/features/agents/agent-picker-status'
+import {
+  ArrowsClockwiseIcon,
+  CaretRightIcon,
+  CheckIcon,
+  RobotIcon,
+  SlidersHorizontalIcon,
+  SpinnerIcon,
+} from '@phosphor-icons/react'
+
+/** How many of the four bars an effort level fills. Other variants get sliders. */
+const EFFORT_LEVELS: Record<string, number> = {
+  minimal: 1,
+  low: 1,
+  medium: 2,
+  high: 3,
+  xhigh: 4,
+  max: 4,
+}
+
+const BAR_HEIGHTS = ['h-1.5', 'h-2', 'h-2.5', 'h-3.5']
+
+function VariantIcon({ id, selected }: { id: string; selected: boolean }) {
+  const level = EFFORT_LEVELS[id]
+  if (level === undefined) {
+    return (
+      <SlidersHorizontalIcon
+        aria-hidden="true"
+        className={cn('size-4 shrink-0', selected ? 'text-primary' : 'text-muted-foreground')}
+      />
+    )
+  }
+  return (
+    <span aria-hidden="true" className="flex size-4 shrink-0 items-end justify-center gap-0.5">
+      {BAR_HEIGHTS.map((height, index) => (
+        <span
+          key={height}
+          className={cn(
+            'w-[2.5px] rounded-full',
+            height,
+            index >= level ? 'bg-foreground/15' : selected ? 'bg-primary' : 'bg-foreground/60'
+          )}
+        />
+      ))}
+    </span>
+  )
+}
+
+function Heading({ children }: { children: ReactNode }) {
+  return <h3 className="px-2 pb-1 text-xs font-medium text-muted-foreground">{children}</h3>
+}
+
+function ChoiceRow({
+  icon,
+  label,
+  description,
+  selected,
+  onSelect,
+}: {
+  icon: ReactNode
+  label: string
+  description?: string
+  selected: boolean
+  onSelect: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:bg-muted max-md:min-h-11"
+    >
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-background">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-xs font-medium">{label}</span>
+        {description && (
+          <span className="block truncate text-[10px] text-muted-foreground" title={description}>
+            {description}
+          </span>
+        )}
+      </span>
+      {selected && <CheckIcon aria-hidden="true" className="size-3.5 shrink-0" />}
+    </button>
+  )
+}
+
+/** The chosen model's variants and its harness's modes, agents, and subagents. */
+export function ModelSettingsPanel({
+  status,
+  groupLabel,
+  modes,
+  primary,
+  delegated,
+  variants,
+  selectedAgent,
+  selectedModeID,
+  selectedVariant,
+  refreshing,
+  autoFocus = false,
+  onRefresh,
+  onSelectAgent,
+  onSelectMode,
+  onSelectVariant,
+}: {
+  status: AgentPickerStatus
+  groupLabel: string
+  modes: readonly ClaraThreadModeOption[]
+  /** Selectable agents, for a harness that reports no modes. */
+  primary: readonly ClaraAgent[]
+  delegated: readonly ClaraAgent[]
+  variants: readonly ClaraModelVariant[]
+  selectedAgent: string | undefined
+  selectedModeID: string | undefined
+  selectedVariant: string
+  refreshing: boolean
+  /** Focus the selected mode once the choices have loaded. */
+  autoFocus?: boolean
+  onRefresh: () => void
+  onSelectAgent: (agentID: string) => void
+  onSelectMode: (option: ClaraThreadModeOption) => void
+  onSelectVariant: (variantID: string) => void
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const focused = useRef(false)
+  useEffect(() => {
+    if (!autoFocus || status === 'loading' || focused.current) return
+    focused.current = true
+    const target =
+      ref.current?.querySelector<HTMLElement>('button[aria-pressed="true"]') ??
+      ref.current?.querySelector<HTMLElement>('button')
+    target?.focus()
+  }, [autoFocus, status])
+
+  const empty =
+    modes.length + primary.length + variants.length + delegated.length === 0 && status === 'ready'
+
+  return (
+    <div
+      ref={ref}
+      className="space-y-4 p-2 pt-3 max-md:shrink-0 max-md:border-t md:w-72 md:shrink-0 md:overflow-y-auto md:border-l"
+    >
+      {empty && (
+        <p className="px-2 py-6 text-center text-xs text-muted-foreground">
+          This model has no extra settings.
+        </p>
+      )}
+      {(modes.length > 0 || primary.length > 0) && (
+        <section role="group" aria-label={modes.length > 0 ? groupLabel : 'Agent'}>
+          <Heading>{modes.length > 0 ? groupLabel : 'Agent'}</Heading>
+          <div className="space-y-0.5">
+            {modes.map((option) => (
+              <ChoiceRow
+                key={option.id}
+                icon={<ThreadModeIcon kind={option.kind} className="size-4" />}
+                label={option.label}
+                description={option.description}
+                selected={option.id === selectedModeID}
+                onSelect={() => onSelectMode(option)}
+              />
+            ))}
+            {primary.map((agent) => (
+              <ChoiceRow
+                key={agent.id}
+                icon={<RobotIcon className="size-4 text-muted-foreground" />}
+                label={agent.name}
+                description={agent.description}
+                selected={agent.id === selectedAgent}
+                onSelect={() => onSelectAgent(agent.id)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+      <AgentsNotice status={status} refreshing={refreshing} onRefresh={onRefresh} />
+      {variants.length > 0 && (
+        <section role="group" aria-label="Variant">
+          <Heading>Variant</Heading>
+          <div className="grid grid-cols-2 gap-1.5 px-2">
+            {variants.map((variant) => {
+              const selected = variant.id === selectedVariant
+              return (
+                <button
+                  key={variant.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => onSelectVariant(variant.id)}
+                  className="flex h-8 min-w-0 items-center gap-2 rounded-lg border px-2.5 text-xs font-medium outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary/10 max-md:h-11"
+                >
+                  <VariantIcon id={variant.id} selected={selected} />
+                  <span className="truncate capitalize">{variant.id}</span>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      )}
+      {delegated.length > 0 && <Subagents agents={delegated} />}
+    </div>
+  )
+}
+
+function Subagents({ agents }: { agents: readonly ClaraAgent[] }) {
+  return (
+    <Collapsible>
+      <CollapsibleTrigger className="group/subagents flex min-h-7 w-full items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 max-md:min-h-11">
+        <CaretRightIcon className="size-3 transition-transform group-data-[state=open]/subagents:rotate-90" />
+        <span className="font-medium">
+          {agents.length} {agents.length === 1 ? 'subagent' : 'subagents'}
+        </span>
+        <span className="ml-auto text-[10px]">Invoked by the model</span>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <ul className="space-y-1.5 px-2 py-1.5">
+          {agents.map((agent) => (
+            <li key={agent.id} className="flex items-start gap-2 text-xs">
+              <RobotIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+              <span className="min-w-0">
+                {agent.name}
+                {agent.description && (
+                  <span className="line-clamp-2 text-[10px] text-muted-foreground">
+                    {agent.description}
+                  </span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+function AgentsNotice({
+  status,
+  refreshing,
+  onRefresh,
+}: {
+  status: AgentPickerStatus
+  refreshing: boolean
+  onRefresh: () => void
+}) {
+  if (status === 'ready') return null
+  if (status === 'loading') {
+    return (
+      <div className="flex items-center gap-2 px-2 text-xs text-muted-foreground">
+        <SpinnerIcon className="size-3.5 animate-spin" />
+        Loading agents…
+      </div>
+    )
+  }
+  const failed = status === 'error'
+  const idleLabel = failed ? 'Retry' : 'Refresh'
+  const busyLabel = failed ? 'Retrying…' : 'Refreshing…'
+  return (
+    <div className="flex items-center justify-between gap-2 px-2 text-xs text-muted-foreground">
+      {failed ? 'Could not load agents from this harness.' : 'No agents loaded from this harness.'}
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="max-md:h-11"
+        disabled={refreshing}
+        onClick={onRefresh}
+      >
+        {refreshing ? <SpinnerIcon className="animate-spin" /> : <ArrowsClockwiseIcon />}
+        {refreshing ? busyLabel : idleLabel}
+      </Button>
+    </div>
+  )
+}

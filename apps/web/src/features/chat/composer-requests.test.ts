@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ClaraFormField, ClaraForm, ClaraThread } from '@clara/api-contract'
 import {
   composerCanSend,
-  composerModeOnly,
+  composerSettingsOnly,
   composerRequestCount,
   defaultComposerSelection,
   initialFormAnswers,
@@ -40,13 +40,13 @@ describe('composerCanSend', () => {
   })
 })
 
-describe('composerModeOnly', () => {
+describe('composerSettingsOnly', () => {
   const base = {
     thread: {
       id: 'thread-1',
       mode: { kind: 'act', label: 'Act', optionID: 'build', planAvailable: true },
     } as ClaraThread,
-    stagedMode: { mode: 'plan' as const, label: 'Plan' },
+    staged: { mode: { mode: 'plan' as const, label: 'Plan' } },
     text: '  ',
     fileCount: 0,
     editing: false,
@@ -54,23 +54,36 @@ describe('composerModeOnly', () => {
   }
 
   it('allows an empty send for a staged Plan/Act or custom mode', () => {
-    expect(composerModeOnly(base)).toBe(true)
-    expect(composerModeOnly({ ...base, stagedMode: { optionID: 'auto', label: 'Auto' } })).toBe(
-      true
-    )
+    expect(composerSettingsOnly(base)).toBe(true)
+    expect(
+      composerSettingsOnly({ ...base, staged: { mode: { optionID: 'auto', label: 'Auto' } } })
+    ).toBe(true)
+  })
+
+  it('allows an empty send for a staged model', () => {
+    const thread = { ...base.thread, model: { id: 'a', providerID: 'p' } }
+    const send = (id: string, variant?: string) =>
+      composerSettingsOnly({
+        ...base,
+        thread,
+        staged: { model: { id, providerID: 'p', ...(variant ? { variant } : {}) } },
+      })
+    expect(send('b')).toBe(true)
+    expect(send('a', 'high')).toBe(true)
+    expect(send('a')).toBe(false)
   })
 
   it('needs a mode that differs from the thread', () => {
-    expect(composerModeOnly({ ...base, stagedMode: undefined })).toBe(false)
-    expect(composerModeOnly({ ...base, stagedMode: { mode: 'act' } })).toBe(false)
-    expect(composerModeOnly({ ...base, thread: undefined })).toBe(false)
+    expect(composerSettingsOnly({ ...base, staged: {} })).toBe(false)
+    expect(composerSettingsOnly({ ...base, staged: { mode: { mode: 'act' } } })).toBe(false)
+    expect(composerSettingsOnly({ ...base, thread: undefined })).toBe(false)
   })
 
   it('leaves every other send to the normal path', () => {
-    expect(composerModeOnly({ ...base, text: 'Hello' })).toBe(false)
-    expect(composerModeOnly({ ...base, fileCount: 1 })).toBe(false)
-    expect(composerModeOnly({ ...base, editing: true })).toBe(false)
-    expect(composerModeOnly({ ...base, formTouched: true })).toBe(false)
+    expect(composerSettingsOnly({ ...base, text: 'Hello' })).toBe(false)
+    expect(composerSettingsOnly({ ...base, fileCount: 1 })).toBe(false)
+    expect(composerSettingsOnly({ ...base, editing: true })).toBe(false)
+    expect(composerSettingsOnly({ ...base, formTouched: true })).toBe(false)
   })
 })
 

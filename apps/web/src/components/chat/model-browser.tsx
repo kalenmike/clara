@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode, type Ref } from 'react'
 import type { ClaraHarnessConnection } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -9,13 +9,7 @@ import {
   CommandItem,
   CommandList,
 } from '@clara/ui/components/command'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@clara/ui/components/dialog'
+import { cn } from '@clara/ui/lib/utils'
 import { HarnessIdentity, HarnessTabs } from '@/components/chat/harness-selector'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import {
@@ -28,7 +22,6 @@ import {
 } from '@/features/models/harness-models'
 import { useHarnessModelOptions } from '@/features/models/use-harness-models'
 import { orderModelGroups, type PinnedModel } from '@/features/models/picker-order'
-import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
 import { CheckIcon, WarningCircleIcon } from '@phosphor-icons/react'
 
 export type HarnessModelSelection = {
@@ -39,23 +32,22 @@ export type HarnessModelSelection = {
   modelID: string
 }
 
-export function HarnessModelDialog({
-  open,
-  onOpenChange,
+/**
+ * The harness filter and the searchable model list. Mount it with its dialog:
+ * the filter and the pinned model are fixed from the first render.
+ */
+export function ModelBrowser({
   harnesses,
   locked = false,
   started = false,
   currentKind,
   current,
-  title,
-  description,
   emptyMessage,
-  settings,
-  focusSettings = false,
+  searchRef,
+  className,
+  children,
   onSelect,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
   /** The harnesses set up for this target, online or not. */
   harnesses: readonly ClaraHarnessConnection[]
   /** Only one harness applies, so there is nothing to filter. */
@@ -65,23 +57,25 @@ export function HarnessModelDialog({
   /** The kind the target uses now, selected first when it is ready. */
   currentKind?: string
   current?: { harnessID?: string; providerID?: string; modelID?: string }
-  title: string
-  description?: ReactNode
   emptyMessage?: ReactNode
-  /** Settings of the current model, hidden while another harness is browsed. */
-  settings?: ReactNode
-  /** The settings take focus on open instead of the search field. */
-  focusSettings?: boolean
+  searchRef?: Ref<HTMLInputElement>
+  /** Lays out the list and the children, below the harness row. */
+  className?: string
+  /** Shown beside or below the list. */
+  children?: ReactNode
   onSelect: (selection: HarnessModelSelection) => void
 }) {
   // `undefined` keeps the default filter; `null` is an explicit "All".
   const [choice, setChoice] = useState<string | null | undefined>(undefined)
-  const [pinned, setPinned] = useState<PinnedModel | null>(null)
-  const wasOpen = useRef(false)
-  const contentRef = useRef<HTMLDivElement>(null)
-  const searchRef = useRef<HTMLInputElement>(null)
-  const touch = useIsTouchDevice()
-
+  const [pinned] = useState<PinnedModel | null>(() =>
+    current?.harnessID && current.providerID && current.modelID
+      ? {
+          harnessID: current.harnessID,
+          providerID: current.providerID,
+          modelID: current.modelID,
+        }
+      : null
+  )
   const kinds = useMemo(() => harnessKindOptions(harnesses), [harnesses])
   const single = locked || kinds.length <= 1
   const kind = single
@@ -97,74 +91,36 @@ export function HarnessModelDialog({
   const options = useHarnessModelOptions(modelHarnesses, kind)
   const shownKind = single ? kinds[0] : kinds.find((option) => option.kind === kind)
   const unavailable = shownKind && shownKind.status !== 'ready' ? shownKind : undefined
-  const showSettings = settings != null && (kind === undefined || kind === currentKind)
-
-  useLayoutEffect(() => {
-    if (open && !wasOpen.current) {
-      setChoice(undefined)
-      setPinned(
-        current?.harnessID && current.providerID && current.modelID
-          ? {
-              harnessID: current.harnessID,
-              providerID: current.providerID,
-              modelID: current.modelID,
-            }
-          : null
-      )
-    }
-    wasOpen.current = open
-  }, [current, open])
-
-  const rows = useMemo(
+  const groups = useMemo(
     () =>
-      options.options.map(({ harness, model }) => ({
-        ...model,
-        harnessID: harness.harnessID,
-        harness,
-      })),
-    [options.options]
+      orderModelGroups(
+        options.options.map(({ harness, model }) => ({
+          ...model,
+          harnessID: harness.harnessID,
+          harness,
+        })),
+        pinned
+      ),
+    [options.options, pinned]
   )
-  const groups = useMemo(() => orderModelGroups(rows, pinned), [pinned, rows])
-  const resolvedDescription =
-    description ??
-    (options.pending
-      ? 'Loading models…'
-      : options.failed
-        ? 'Some adapters could not report their models.'
-        : `${rows.length} visible ${rows.length === 1 ? 'model' : 'models'}`)
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        ref={contentRef}
-        className="flex max-h-[85dvh] flex-col gap-0 overflow-x-hidden overflow-y-auto p-0 sm:max-w-xl"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          // Searching first would cover half a phone with the keyboard.
-          if (focusSettings || touch) contentRef.current?.focus()
-          else searchRef.current?.focus()
-        }}
-      >
-        <DialogHeader className="shrink-0 gap-1.5 px-4 pt-4 pr-12 pb-3">
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{resolvedDescription}</DialogDescription>
-        </DialogHeader>
-
-        <div className="shrink-0">
-          {single ? (
-            <HarnessIdentity harnesses={harnesses} locked={started} />
-          ) : (
-            <HarnessTabs
-              options={kinds}
-              selected={kind}
-              onSelect={(next) => setChoice(next ?? null)}
-            />
-          )}
-        </div>
-
-        <Command className="h-auto min-h-40 flex-1 rounded-none!">
+    <>
+      <div className="shrink-0">
+        {single ? (
+          <HarnessIdentity harnesses={harnesses} locked={started} />
+        ) : (
+          <HarnessTabs
+            options={kinds}
+            selected={kind}
+            onSelect={(next) => setChoice(next ?? null)}
+          />
+        )}
+      </div>
+      <div className={cn('flex min-h-0 flex-1 flex-col', className)}>
+        <Command className="h-auto min-h-40 min-w-0 flex-1 rounded-none! bg-transparent max-md:shrink-0">
           <CommandInput ref={searchRef} placeholder="Search models…" />
-          <CommandList className="max-h-[50dvh] min-h-0 flex-1">
+          <CommandList className="max-h-none min-h-0 flex-1 max-md:max-h-[38dvh]">
             <CommandEmpty>
               {unavailable ? (
                 `${harnessOptionSummary(unavailable)}. Models load when it reconnects.`
@@ -230,10 +186,24 @@ export function HarnessModelDialog({
               </CommandGroup>
             ))}
           </CommandList>
+          {options.failed && groups.length > 0 && (
+            <div className="flex shrink-0 items-center gap-2 px-2 py-1 text-xs text-muted-foreground">
+              <WarningCircleIcon className="size-3.5 shrink-0" />
+              Some models could not load.
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-xs"
+                onClick={options.refetch}
+              >
+                Try again
+              </Button>
+            </div>
+          )}
         </Command>
-
-        {showSettings && settings}
-      </DialogContent>
-    </Dialog>
+        {children}
+      </div>
+    </>
   )
 }

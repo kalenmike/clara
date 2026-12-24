@@ -33,7 +33,8 @@ import {
   type ComposerDraft,
   type ComposerTab,
 } from '@/features/chat/composer-tabs'
-import type { ComposerStaging, StagedMode, StagedVariant } from '@/features/chat/composer-staging'
+import type { ClaraModelRef } from '@clara/api-contract'
+import { sameModel, type ComposerStaging, type StagedMode } from '@/features/chat/composer-staging'
 import type { PromptFile } from '@/features/chat/use-chat'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { readComposerTabsRaw, readDraft, saveComposerTabsRaw } from '@/lib/storage'
@@ -88,7 +89,7 @@ type ComposerContextValue = {
   stagedFor: (threadID: string) => ComposerStaging
   setStagedAgent: (threadID: string, agent: string | undefined) => void
   setStagedMode: (threadID: string, mode: StagedMode | undefined) => void
-  setStagedVariant: (threadID: string, variant: StagedVariant | undefined) => void
+  setStagedModel: (threadID: string, model: ClaraModelRef | undefined) => void
   clearStaged: (threadID: string) => void
   handoff: ComposerHandoff | null
   focusSignal: number
@@ -177,7 +178,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
         const next = { ...current }
         const rest = { ...existing }
         delete rest.agent
-        if (rest.mode || rest.variant) next[threadID] = rest
+        if (rest.mode || rest.model) next[threadID] = rest
         else delete next[threadID]
         return next
       }
@@ -194,7 +195,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
         const next = { ...current }
         const rest = { ...existing }
         delete rest.mode
-        if (rest.agent || rest.variant) next[threadID] = rest
+        if (rest.agent || rest.model) next[threadID] = rest
         else delete next[threadID]
         return next
       }
@@ -209,26 +210,20 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
-  const setStagedVariant = useCallback((threadID: string, variant: StagedVariant | undefined) => {
+  const setStagedModel = useCallback((threadID: string, model: ClaraModelRef | undefined) => {
     setStaging((current) => {
       const existing = current[threadID]
-      if (!variant) {
-        if (!existing?.variant) return current
+      if (!model) {
+        if (!existing?.model) return current
         const next = { ...current }
         const rest = { ...existing }
-        delete rest.variant
+        delete rest.model
         if (rest.agent || rest.mode) next[threadID] = rest
         else delete next[threadID]
         return next
       }
-      if (
-        existing?.variant?.variant === variant.variant &&
-        existing.variant.modelID === variant.modelID &&
-        existing.variant.providerID === variant.providerID
-      ) {
-        return current
-      }
-      return { ...current, [threadID]: { ...existing, variant } }
+      if (sameModel(existing?.model, model)) return current
+      return { ...current, [threadID]: { ...existing, model } }
     })
   }, [])
 
@@ -421,7 +416,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
       stagedFor,
       setStagedAgent,
       setStagedMode,
-      setStagedVariant,
+      setStagedModel,
       clearStaged,
       handoff,
       focusSignal,
@@ -471,7 +466,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
       setEditFiles,
       setStagedAgent,
       setStagedMode,
-      setStagedVariant,
+      setStagedModel,
       stagedFor,
       tabs,
       toggleExpand,
