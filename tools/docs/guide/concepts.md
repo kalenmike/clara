@@ -65,7 +65,9 @@ On an archived thread, the same icon reopens it. A card also opens from the mark
 with the thread's state, project, branch, provider, model, agent, harness, and
 host.
 
-The card shows whether the work has reached the base branch, such as `main`:
+The card shows whether the work is merged into the local branch it started from,
+such as `main` or a feature branch. It does not matter whether that branch is
+pushed or up to date with its remote:
 
 - A green check means there are no uncommitted changes and no commits waiting.
 - A red cross counts the changed files and commits that are not there yet. Work

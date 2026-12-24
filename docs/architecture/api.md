@@ -570,7 +570,7 @@ provider credential crosses the hub.
 
 `GET /v1/vcs/summary` returns a directory's adapter summary, or `null` when
 there is no version control. It carries the provider, branch or detached short
-commit, `base` with the base branch name and its merge-base commit hash,
+commit, `base` with the local branch the work started from and its merge-base commit hash,
 dirty state and changed-file count, nullable nonnegative `ahead` and `behind`
 counts (`behind` counts commits on the base branch not in HEAD), linked
 worktree name, and primary remote fetch and push URLs.

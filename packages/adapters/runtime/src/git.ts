@@ -14,6 +14,7 @@ import type {
   GitCommit,
 } from '@clara/api-contract'
 import { AdapterError } from './errors.ts'
+import { CREATED_LOG_ARGS, resolveLocalBase, SWITCHES_LOG_ARGS } from './local-base.ts'
 
 const run = promisify(execFile)
 const TIMEOUT_MS = 10_000
@@ -105,15 +106,47 @@ export async function vcsBase(directory: string): Promise<ClaraVcsBaseOutput> {
   }
   const head = await git(directory, ['rev-parse', '--verify', 'HEAD'])
   if (!head.ok) return { location: { directory }, data: null }
-  const branch = (await defaultBranchName(directory)) ?? 'main'
-  const mergeBase = await git(directory, ['merge-base', 'HEAD', branch])
+  const local = await localBase(directory)
+  const branch = local?.name ?? (await defaultBranchName(directory)) ?? 'main'
+  const mergeBase = await git(directory, [
+    'merge-base',
+    'HEAD',
+    local ? `refs/heads/${branch}` : branch,
+  ])
   if (!mergeBase.ok || !mergeBase.stdout.trim()) {
     return { location: { directory }, data: null }
   }
   return {
     location: { directory },
-    data: { name: branch, ref: mergeBase.stdout.trim(), source: 'default' },
+    data: { name: branch, ref: mergeBase.stdout.trim(), source: local?.source ?? 'default' },
   }
+}
+
+/** The local branch this checkout's work started from. */
+async function localBase(directory: string) {
+  const [head, branches, defaultBranch, commonDir] = await Promise.all([
+    git(directory, ['symbolic-ref', '--short', '-q', 'HEAD']),
+    git(directory, ['for-each-ref', '--format=%(refname:short)', 'refs/heads']),
+    defaultBranchName(directory),
+    git(directory, ['rev-parse', '--git-common-dir']),
+  ])
+  const current = head.stdout.trim() || undefined
+  const primary = `--git-dir=${commonDir.stdout.trim()}`
+  const [created, switches, primarySwitches, primaryHead] = await Promise.all([
+    current ? git(directory, [...CREATED_LOG_ARGS, `refs/heads/${current}`, '--']) : undefined,
+    git(directory, [...SWITCHES_LOG_ARGS, 'HEAD', '--']),
+    git(directory, [primary, ...SWITCHES_LOG_ARGS, 'HEAD', '--']),
+    git(directory, [primary, 'symbolic-ref', '--short', '-q', 'HEAD']),
+  ])
+  return resolveLocalBase({
+    current,
+    defaultBranch,
+    localBranches: branches.stdout.split(/\r?\n/).filter(Boolean),
+    created: created?.stdout ?? '',
+    switches: switches.stdout,
+    primarySwitches: primarySwitches.stdout,
+    primaryBranch: primaryHead.stdout.trim() || undefined,
+  })
 }
 
 export async function vcsSummary(directory: string): Promise<ClaraVcsSummaryOutput> {

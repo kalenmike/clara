@@ -191,7 +191,11 @@ device, runners }`, where `engine` is `{ url, reachable, error, route? }` and
   canonical, and answers `already_exists` when the final target exists. Neither
   call runs a shell command. `/vcs/base` returns the branch base's `name` and
   `ref`; `ref` is always a merge-base commit hash, and adapters normalize
-  symbolic refs before returning. `/vcs/summary` returns the provider, branch or
+  symbolic refs before returning. The base is the **local** branch the work
+  started from, so commits merged locally but not pushed are not ahead. Adapters
+  read it from the branch's creation reflog entry, then the branch that checkout
+  or the primary checkout had out at the time (`source: reflog`), then the local
+  default branch (`source: default`). `/vcs/summary` returns the provider, branch or
   detached short commit, the same normalized `base`, dirty state and
   changed-file count, commits ahead of and behind the base (nullable
   nonnegative counts), linked worktree name, and primary remote fetch and push
@@ -207,7 +211,8 @@ device, runners }`, where `engine` is `{ url, reachable, error, route? }` and
   route and treats a missing route as `null`. `/events` is
   a Server-Sent Events stream of Clara events translated from the harness.
 
-  The OpenCode adapter resolves OpenCode's symbolic base ref (for example
+  The OpenCode adapter reads those facts with one fixed shell command. Only when
+  no local base exists does it use OpenCode's own: it resolves the symbolic ref (for example
   `refs/remotes/origin/main`) to the merge-base commit hash with a validated
   fixed `git merge-base HEAD <ref>` shell command, returns an incoming commit
   hash without a shell call, and falls back to the default branch from

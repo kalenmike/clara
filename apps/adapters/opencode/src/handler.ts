@@ -45,6 +45,7 @@ import {
   loadBehindCount,
   loadGitLog,
   loadGitSummaryDetails,
+  loadLocalBase,
   resolveBaseCommit,
 } from './git.ts'
 import {
@@ -770,9 +771,10 @@ async function optionalResult<T>(
 }
 
 /**
- * Resolve OpenCode's base to a commit hash for Clara. OpenCode can report a
- * symbolic ref, and can fail to pick a base at all; fall back to the default
- * branch when the reported base is absent or cannot be resolved.
+ * Resolve the branch base to a commit hash for Clara. The local branch the work
+ * started from comes first: OpenCode usually reports the remote's copy, which
+ * makes work that is merged locally but not pushed look unmerged. OpenCode's own
+ * base and then the default branch cover checkouts without a local base.
  */
 async function normalizeVcsBase(
   client: OpenCodeAccess,
@@ -781,6 +783,12 @@ async function normalizeVcsBase(
   defaultBranch: string | undefined,
   signal: AbortSignal
 ): Promise<ClaraVcsBase | null> {
+  const local = await loadLocalBase(client, { directory, defaultBranch }, signal)
+  if (local) {
+    const localRef = `refs/heads/${local.name}`
+    const ref = await resolveBaseCommit(client, { directory, ref: localRef }, signal)
+    if (ref) return { name: local.name, ref, source: local.source }
+  }
   if (candidate) {
     const ref = await resolveBaseCommit(client, { directory, ref: candidate.ref }, signal)
     if (ref) return { name: candidate.name, ref, source: candidate.source }
@@ -796,21 +804,16 @@ async function loadNormalizedVcsBase(
   signal: AbortSignal
 ): Promise<{ location: { directory: string }; data: ClaraVcsBase | null }> {
   const requestedDirectory = input?.location?.directory
-  const baseResult = await optionalResult(() => client.client.vcs.base(input, { signal }), signal)
-  if (baseResult) {
-    const directory = requestedDirectory ?? baseResult.location.directory
-    const data = await normalizeVcsBase(client, directory, baseResult.data, undefined, signal)
-    if (data) return { location: baseResult.location, data }
-  }
-  const infoResult = await optionalResult(() => client.client.vcs.get(input, { signal }), signal)
-  const location = infoResult?.location ??
-    baseResult?.location ?? { directory: requestedDirectory ?? '' }
-  const directory =
-    requestedDirectory ?? baseResult?.location.directory ?? infoResult?.location.directory ?? ''
+  const [baseResult, infoResult] = await Promise.all([
+    optionalResult(() => client.client.vcs.base(input, { signal }), signal),
+    optionalResult(() => client.client.vcs.get(input, { signal }), signal),
+  ])
+  const location = baseResult?.location ??
+    infoResult?.location ?? { directory: requestedDirectory ?? '' }
   const data = await normalizeVcsBase(
     client,
-    directory,
-    null,
+    requestedDirectory ?? location.directory,
+    baseResult?.data ?? null,
     infoResult?.data?.branch.default,
     signal
   )

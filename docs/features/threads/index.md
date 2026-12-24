@@ -73,7 +73,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    otherwise the Project folder. Every row also shows a small mode icon before the compact update time (`now`, `5m`, `3h`, `2d`, then month and day): muted for read-only Plan, theme-highlighted for Act and custom modes. A worktree
    thread keeps naming its Project, not the branch-named folder. Hovering on a pointer device reveals an
    archive or reopen button and a card over the mark: status, Project, branch, model, agent, harness, host.
-   A check means clean with no commits outside the base; a cross counts what is pending, even squash-merged commits.
+   A check means clean with no commits outside its local base branch, pushed or not; a cross counts what is pending, even squash-merged commits.
 7. In Clara Desktop, right-clicking a row opens Clara's own menu: **Mark as
    unread** on a read Inbox or Outbox row that is not open, **Snooze** (or
    **Remove from Snoozed**), **Archive** (or **Reopen**), and **Delete**. A manual

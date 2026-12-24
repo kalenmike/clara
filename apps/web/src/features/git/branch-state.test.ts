@@ -20,6 +20,10 @@ describe('branchState', () => {
     expect(branchState(summary())).toEqual({ kind: 'landed', label: 'In main' })
   })
 
+  it('ignores commits the base has that the work does not', () => {
+    expect(branchState(summary({ behind: 34 }))).toEqual({ kind: 'landed', label: 'In main' })
+  })
+
   it('reports the base branch itself as clean, even without a reported base', () => {
     const branch = { current: 'main', default: 'main' }
     expect(branchState(summary({ branch }))).toEqual({ kind: 'landed', label: 'Clean' })
