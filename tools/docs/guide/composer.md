@@ -85,6 +85,9 @@ the waiting mark.
 Unsent text is stored per thread in local storage. Attachments stay with the
 open tab and are not kept across a reload.
 
+You can always edit and copy unsent text, even when Clara cannot reach the
+thread. If the thread never loaded, only sending waits until it is available.
+
 ## Commands and mentions
 
 - Type `/` to open the command palette. Commands run when you send.
