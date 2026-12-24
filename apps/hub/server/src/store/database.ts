@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 39
+export const SCHEMA_VERSION = 40
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1688,6 +1688,22 @@ const MIGRATIONS: Migration[] = [
     if (!columns.some((column) => column.name === 'idle_at')) {
       db.exec('ALTER TABLE clara_threads ADD COLUMN idle_at INTEGER')
     }
+  },
+  /**
+   * Hub-owned plain-text scratch pad notes linked to one public Clara thread.
+   * Notes stay keyed by the public ID without a foreign key so a saved thread
+   * keeps its note even when the live thread row is gone.
+   */
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS thread_notes (
+        thread_id TEXT PRIMARY KEY,
+        body TEXT NOT NULL DEFAULT '',
+        revision INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+    `)
   },
 ]
 

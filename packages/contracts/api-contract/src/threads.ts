@@ -305,6 +305,34 @@ export type ClaraThreadSignals = z.infer<typeof claraThreadSignalsSchema>
 
 export type ClaraThreadSignalsResponse = z.infer<typeof claraThreadSignalsResponseSchema>
 
+/** The largest plain-text thread note the hub stores, in UTF-8 bytes. */
+export const CLARA_THREAD_NOTE_MAX_BYTES = 64 * 1024
+
+export const claraThreadNotesSchema = passthroughObject({
+  threadID: z.string(),
+  body: z.string(),
+  /** Increments on every save so two devices can avoid overwriting each other. */
+  revision: z.number().int().nonnegative(),
+  /** Absent until the note has been saved once. */
+  updatedAt: z.number().nullable(),
+}).meta({ id: 'ClaraThreadNotes' })
+
+export const claraThreadNotesUpdateSchema = z
+  .object({
+    body: z
+      .string()
+      .refine(
+        (value) => new TextEncoder().encode(value).length <= CLARA_THREAD_NOTE_MAX_BYTES,
+        `Thread notes may be at most ${CLARA_THREAD_NOTE_MAX_BYTES} bytes`
+      ),
+    /** Reject the save with 409 when the stored revision no longer matches. */
+    expectedRevision: z.number().int().nonnegative().optional(),
+  })
+  .meta({ id: 'ClaraThreadNotesUpdate' })
+
+export type ClaraThreadNotes = z.infer<typeof claraThreadNotesSchema>
+export type ClaraThreadNotesUpdate = z.infer<typeof claraThreadNotesUpdateSchema>
+
 /** The most threads one archive job can carry. */
 export const CLARA_THREAD_ARCHIVE_LIMIT = 500
 

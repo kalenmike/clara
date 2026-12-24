@@ -52,6 +52,7 @@ import type { CaseRouteService } from './routes/cases.ts'
 import type { InstallService } from '../panel/install-service.ts'
 import type { SshLinkService } from '../ssh/service.ts'
 import type { HostActionService } from '../host/actions.ts'
+import type { ThreadNotesStore } from '../threads/notes.ts'
 
 /**
  * The private loopback panel backend validates its launch token and sets this
@@ -226,6 +227,8 @@ export type ApiDependencies = {
   running?: () => RunningActivityService | undefined
   /** Resolved lazily; the runtime builds the history coordinator after the API app. */
   history?: () => HistoryService | undefined
+  /** Hub-owned plain-text notes linked to each thread. */
+  threadNotes?: () => ThreadNotesStore | undefined
   /** Resolved lazily; the hub registry service is shared with the panel facade. */
   registry?: () => RegistryService | undefined
   /** Resolved lazily; the hub routing service owns engine access. */
