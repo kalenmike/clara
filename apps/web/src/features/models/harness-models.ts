@@ -23,7 +23,7 @@ type HarnessModelCatalogs = ReadonlyMap<
 >
 
 /** `unreachable` means the adapter is connected but its harness does not answer. */
-export type HarnessStatus = 'ready' | 'offline' | 'unreachable'
+type HarnessStatus = 'ready' | 'offline' | 'unreachable'
 
 export type HarnessKindOption = {
   kind: HarnessKind
