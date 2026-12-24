@@ -820,6 +820,8 @@ function ChatPageContent() {
               <ChatHeader
                 thread={activeThread}
                 spaceID={spaceId}
+                active={busy}
+                onStopped={handleStopped}
                 infoOpen={infoOpen}
                 onToggleInfo={togglePanel}
                 onFork={handleForkThread}
@@ -842,7 +844,6 @@ function ChatPageContent() {
                 thread={activeThread}
                 active={busy}
                 summary={activeSummary}
-                onStopped={handleStopped}
                 onModeChanged={() => threadId && setStagedMode(threadId, undefined)}
               />
               {historyNotice && !historyEmpty ? (
