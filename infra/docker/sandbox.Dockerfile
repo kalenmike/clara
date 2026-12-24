@@ -79,6 +79,9 @@ EOF
 ENV container=docker
 # Containers have no FUSE, so AppImages extract themselves instead of mounting.
 ENV APPIMAGE_EXTRACT_AND_RUN=1
+# Mesa asks the host X server for its GPU driver, which the container cannot use.
+# With the proprietary NVIDIA driver WebKit then maps a window it never paints.
+ENV LIBGL_ALWAYS_SOFTWARE=1
 ENV XDG_RUNTIME_DIR=/run/user/${SANDBOX_UID}
 ENV DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${SANDBOX_UID}/bus
 ENV LANG=C.UTF-8
