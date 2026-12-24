@@ -94,6 +94,8 @@ import { useForkThread } from '@/features/threads/use-fork-thread'
 import { useForwardMessage } from '@/features/threads/use-forward-message'
 import { useMarkThreadViewed } from '@/features/threads/use-mark-thread-viewed'
 import { useThread } from '@/features/threads/use-threads'
+import { setStartFallback } from '@/features/projects/start-fallback-store'
+import { useNewThread } from '@/features/threads/use-new-thread'
 import { useStartThread, type ChatComposeState } from '@/features/threads/use-start-thread'
 import type { ToolCallTarget } from '@/features/chat/tool-calls'
 import { useVerbosity } from '@/features/chat/use-verbosity'
@@ -547,6 +549,7 @@ function ChatPageContent() {
     thread?.location.directory ?? targetLocation?.canonical ?? targetLocation?.directory
   // The tree and the viewer must read the same copy as Git when a worktree is linked.
   const filesDirectory = thread ? threadGitDirectory(thread) : directory
+  const { startNew } = useNewThread(space)
   const { startThread } = useStartThread({
     spaceID: spaceId,
     space: space ?? undefined,
@@ -574,21 +577,44 @@ function ChatPageContent() {
     async (
       source: ClaraThread,
       targetLocation: ClaraProjectLocation,
-      selection: HarnessModelSelection
+      selection?: HarnessModelSelection
     ) => {
       const draft = draftFor(source.id) ?? { text: readDraft(source.id), files: [] }
+      const sameHarness = source.harnessID === targetLocation.harnessID
+      const staged = stagedFor(source.id).mode
+      const mode = {
+        ...threadModeOf(source),
+        ...(staged?.mode
+          ? { kind: staged.mode }
+          : staged?.optionID
+            ? { kind: 'custom' as const, optionID: staged.optionID }
+            : {}),
+      }
       const created = await startThread(targetLocation, {
-        model: { id: selection.modelID, providerID: selection.providerID },
+        // Without a choice, the model survives only where its harness does.
+        model: selection
+          ? { id: selection.modelID, providerID: selection.providerID }
+          : sameHarness
+            ? source.model
+            : undefined,
+        ...(mode.kind === 'custom'
+          ? sameHarness && mode.optionID
+            ? { modeID: mode.optionID }
+            : {}
+          : mode.planAvailable
+            ? { mode: mode.kind }
+            : {}),
         draftText: draft.text,
         draftFiles: draft.files,
       })
       if (!created) {
-        toast.error('Could not switch harness', {
+        toast.error('Could not move the draft', {
           description: 'The draft is unchanged. Try again.',
         })
         return
       }
 
+      setStartFallback(source.id, null)
       saveDraft(source.id, '')
       setDraft(source.id, { text: '', files: [] })
       // The route owns the current tab until navigation settles, so close it on
@@ -600,7 +626,7 @@ function ChatPageContent() {
         void queryClient.invalidateQueries({ queryKey: ['threads'] })
       }
     },
-    [client, closeTab, draftFor, spaceId, queryClient, setDraft, startThread]
+    [client, closeTab, draftFor, spaceId, queryClient, setDraft, stagedFor, startThread]
   )
 
   const handleComposerDone = useCallback(() => {
@@ -763,7 +789,7 @@ function ChatPageContent() {
   }, [snapshot.messages])
 
   useKeybinds({
-    onNewThread: startThread,
+    onNewThread: startNew,
     onThreads: () => {
       if (space) navigate(settingsSpacePath(space.id))
     },

@@ -10,7 +10,7 @@ import { resolveActiveSpace } from '@/features/spaces/active-space'
 import { spaceLabel } from '@/features/spaces/space-list'
 import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
 import { resolveSpaceLocationTarget } from '@/features/projects/project-locations'
-import { useStartThread } from '@/features/threads/use-start-thread'
+import { useNewThread } from '@/features/threads/use-new-thread'
 import { settingsSpacePath } from '@/lib/routes'
 import { readLastLocation, readLastProject, readLastSpace } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -37,11 +37,7 @@ export function HomePage() {
     [lastLocationID, lastProjectID, space]
   )
   const location = target.location
-  const { startThread, pending } = useStartThread({
-    spaceID: space?.id,
-    space: space ?? undefined,
-    location,
-  })
+  const { startNew, canStart, pending } = useNewThread(space)
   const matrixRain = useMatrixRain()
   const rainToggle = (
     <MatrixRainToggle
@@ -84,7 +80,7 @@ export function HomePage() {
       <EmptyThreadView
         corner={rainToggle}
         title="Add a project"
-        description="This space has no project location yet. Add a directory from Settings → Spaces."
+        description="This space has no projects yet. Add a device and a project from Settings → Spaces."
       />
     )
   }
@@ -103,14 +99,14 @@ export function HomePage() {
     </Button>
   )
 
-  if (!target.startable) {
+  if (!canStart) {
     return (
       <EmptyThreadView
         corner={rainToggle}
         title={`${[location.harnessLabel || 'The harness', harnessHostSummary(location.harnessHost)]
           .filter(Boolean)
           .join(' · ')} is offline`}
-        description={`Reconnect it, or choose another location from the project menu, before starting a new thread.`}
+        description={`Reconnect it, or add a project on another device, before starting a new thread.`}
         secondaryAction={settingsAction}
         footer={<RecentThreadsCard space={space} />}
       />
@@ -124,7 +120,7 @@ export function HomePage() {
       description="Give Clara something to work on!"
       actionLabel={`New thread`}
       actionIcon={<PlusIcon className="size-4" />}
-      onAction={() => startThread()}
+      onAction={() => startNew()}
       actionPending={pending}
       secondaryAction={settingsAction}
       footer={<RecentThreadsCard space={space} />}

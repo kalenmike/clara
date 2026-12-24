@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useClaraConnection } from '@clara/sdk-react'
-import type { ClaraProject, ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
+import type { ClaraThread } from '@clara/api-contract'
 import { harnessHostSummary } from '@clara/shared-types'
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
@@ -17,12 +17,10 @@ import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { ConnectionHealth } from '@/components/layout/connection-health'
 import { spaceHarnessBanners } from '@/components/layout/harness-banner-state'
-import { NewThreadMenu } from '@/components/layout/new-thread-menu'
 import { ProjectFilterPopover } from '@/components/layout/project-filter-popover'
 import { SidebarProjectGroup } from '@/components/layout/sidebar-project-group'
 import { AddSpaceDialog } from '@/components/spaces/add-space-dialog'
 import { ActiveSpacesSection } from '@/components/spaces/active-spaces-section'
-import { NewThreadModelDialog } from '@/components/chat/new-thread-model-dialog'
 import { SpaceSelectorDialog } from '@/components/spaces/space-selector-dialog'
 import { DrawerMasterControlButton } from '@/components/master-control/master-control'
 import { isSidebarNavItemActive, visibleSidebarNavItems } from '@/components/layout/sidebar-nav'
@@ -48,16 +46,12 @@ import { sortSpacesByRecency } from '@/features/spaces/space-list'
 import { useActiveSpaces } from '@/features/spaces/use-active-spaces'
 import { useProjectFilter } from '@/features/spaces/use-project-filter'
 import { useSpaceShortcuts } from '@/features/spaces/use-space-shortcuts'
+import { canStartIn } from '@/features/projects/project-devices'
 import {
-  isLocationStartable,
   locationHarnessLabels,
-  preferredDirectoryLocation,
-  resolveSpaceLocationTarget,
   threadProjectLabel,
   threadLocation as findThreadLocation,
   spaceLocations,
-  uniqueLocationDirectories,
-  type LocationDirectory,
 } from '@/features/projects/project-locations'
 import { findSpace, useArchivedSpaces, useHarnesses, useSpaces } from '@/features/spaces/use-spaces'
 import {
@@ -100,7 +94,7 @@ import { useArchiveThreads } from '@/features/threads/use-archive-threads'
 import { useDeleteThreads } from '@/features/threads/use-delete-threads'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useActiveThreads, useArchivedThreads, useThreads } from '@/features/threads/use-threads'
-import { useStartThread } from '@/features/threads/use-start-thread'
+import { useNewThread } from '@/features/threads/use-new-thread'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -113,8 +107,6 @@ import {
   SIDEBAR_WIDTH_MAX,
   SIDEBAR_WIDTH_MIN,
   readGroupThreadsByProject,
-  readLastLocation,
-  readLastProject,
   readLastSpace,
   readSidebarSections,
   saveGroupThreadsByProject,
@@ -129,6 +121,7 @@ import {
   SpinnerIcon,
   MagnifyingGlassIcon,
   XIcon,
+  PlusIcon,
 } from '@phosphor-icons/react'
 
 type SidebarSectionView = {
@@ -242,11 +235,6 @@ export function SidebarContent({
   const [action, setAction] = useState<ThreadAction>('delete')
   const [addSpaceOpen, setAddSpaceOpen] = useState(false)
   const [spaceSelectorOpen, setSpaceSelectorOpen] = useState(false)
-  const [newThread, setNewThread] = useState<{
-    directory: string
-    locations: ClaraProjectLocation[]
-  } | null>(null)
-  const [newThreadOpen, setNewThreadOpen] = useState(false)
   const [snapshot, setSnapshot] = useState<ClaraThread[]>([])
   const searchInputRef = useRef<HTMLInputElement>(null)
   const rowRefs = useRef(new Map<string, HTMLAnchorElement>())
@@ -305,15 +293,10 @@ export function SidebarContent({
     () => visibleProjects(selectedSpace?.projects ?? [], projectFilter),
     [projectFilter, selectedSpace]
   )
-  const filteredProjectIDs = useMemo(
-    () => (projectFilter === null ? null : new Set(projectFilter)),
-    [projectFilter]
-  )
   const filteredLocationList = useMemo(
     () => shownProjects.flatMap((project) => project.locations),
     [shownProjects]
   )
-  const lastProjectID = selectedSpace ? readLastProject(selectedSpace.id) : null
   const harnessesQuery = useHarnesses()
   const harnesses = useMemo(() => harnessesQuery.data ?? [], [harnessesQuery.data])
   const panelNeedsAttention = useMemo(() => {
@@ -321,20 +304,7 @@ export function SidebarContent({
     return Boolean(banners.offline || banners.outdatedCount)
   }, [harnesses, spaceLocationList])
   const supportsHover = useMediaQuery('(hover: hover) and (pointer: fine)')
-  const lastLocationID = lastProjectID ? readLastLocation(lastProjectID) : null
-  const directoryRows = useMemo(
-    () => uniqueLocationDirectories(filteredLocationList, lastLocationID),
-    [filteredLocationList, lastLocationID]
-  )
   const showProjectLabels = !groupByProject && shownProjects.length > 1
-  const locationTarget = useMemo(
-    () =>
-      resolveSpaceLocationTarget(selectedSpace, lastProjectID, lastLocationID, {
-        projectIDs: filteredProjectIDs,
-      }),
-    [filteredProjectIDs, lastLocationID, lastProjectID, selectedSpace]
-  )
-  const threadLocationTarget = locationTarget.location
 
   const {
     spaceIDs: activeSpaceIDs,
@@ -555,46 +525,7 @@ export function SidebarContent({
   const selectionRef = useRef(selection)
   selectionRef.current = selection
 
-  const { startThread: startNewThread, pending: createPending } = useStartThread({
-    spaceID: selectedSpace?.id,
-    space: selectedSpace ?? undefined,
-    location: threadLocationTarget,
-  })
-
-  const startableLocations = (directory: LocationDirectory) =>
-    directory.locations.filter((location) => isLocationStartable(location))
-
-  const chooseDirectory = (directory: LocationDirectory) => {
-    const candidates = startableLocations(directory)
-    if (candidates.length === 0) return
-    if (candidates.length === 1) {
-      startNewThread(candidates[0])
-      return
-    }
-    const preferred = preferredDirectoryLocation(directory, recentThreads)
-    if (preferred) {
-      startNewThread(preferred)
-      return
-    }
-    setNewThread({ directory: directory.directory, locations: [...directory.locations] })
-    setNewThreadOpen(true)
-  }
-
-  const startThreadInProject = (project: ClaraProject) => {
-    const directories = uniqueLocationDirectories(project.locations, readLastLocation(project.id))
-    const directory =
-      directories.find((row) => row.locations.some(isLocationStartable)) ?? directories[0]
-    if (directory) chooseDirectory(directory)
-  }
-
-  const startChosenThread = (
-    location: ClaraProjectLocation,
-    selection: { providerID: string; modelID: string }
-  ) => {
-    startNewThread(location, {
-      model: { id: selection.modelID, providerID: selection.providerID },
-    })
-  }
+  const { startNew, canStart, pending: createPending } = useNewThread(selectedSpace)
 
   const threadsLoading = recentThreadsQuery.isLoading || loadedArchivedQuery.isLoading
   const threadsError = threadsQuery.isError || archivedQuery.isError
@@ -1029,9 +960,9 @@ export function SidebarContent({
               if (!searching) setProjectGroupOpen(key, next)
             }}
             showAdd={section.id === 'inbox'}
-            addDisabled={createPending || !group.project?.locations.some(isLocationStartable)}
+            addDisabled={createPending || !group.project?.locations.some(canStartIn)}
             onAddThread={() => {
-              if (group.project) startThreadInProject(group.project)
+              if (group.project) startNew(group.project)
             }}
           >
             {group.threads.map((thread) => renderThreadRow(thread, section))}
@@ -1131,18 +1062,6 @@ export function SidebarContent({
         </div>
       )}
 
-      <NewThreadModelDialog
-        open={newThreadOpen && newThread != null}
-        onOpenChange={(open) => {
-          setNewThreadOpen(open)
-          if (!open) setNewThread(null)
-        }}
-        directory={newThread?.directory ?? ''}
-        locations={newThread?.locations ?? []}
-        harnesses={harnesses}
-        onStart={startChosenThread}
-      />
-
       <ActiveSpacesSection
         spaces={activeSpaces}
         activeSpaceID={selectedSpace?.id ?? null}
@@ -1190,14 +1109,24 @@ export function SidebarContent({
           onChange={setProjectFilter}
           disabled={!selectedSpace}
         />
-        <NewThreadMenu
-          directories={directoryRows}
-          projects={shownProjects}
-          noun="thread"
-          disabled={!selectedSpace || shownProjects.length === 0}
-          pending={createPending}
-          onChoose={chooseDirectory}
-        />
+        <Button
+          size="icon"
+          onClick={() => startNew()}
+          disabled={!canStart || createPending}
+          title={
+            canStart || !selectedSpace?.projects.length
+              ? 'New thread'
+              : 'Every project in this space is offline'
+          }
+          className="size-11 shrink-0 md:size-8"
+        >
+          {createPending ? (
+            <SpinnerIcon className="size-4 animate-spin" />
+          ) : (
+            <PlusIcon className="size-4" />
+          )}
+          <span className="sr-only">New thread</span>
+        </Button>
       </div>
 
       {selection.selectedIDs.size > 0 && (

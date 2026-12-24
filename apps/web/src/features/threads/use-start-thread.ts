@@ -14,6 +14,8 @@ import {
   readHiddenModels,
   resolveInheritedModel,
 } from '@/features/models/visibility'
+import type { StartFallback } from '@/features/projects/new-thread-target'
+import { setStartFallback } from '@/features/projects/start-fallback-store'
 import { isLocationStartable } from '@/features/projects/project-locations'
 import {
   inspectEmptyDraft,
@@ -45,6 +47,11 @@ type StartThreadOptions = {
   draftFiles?: PromptFile[]
   /** Links the new thread to a draft Case. Always creates a fresh thread. */
   caseID?: string
+  /**
+   * Set when this is not where the person expected to start. The composer points
+   * it out, and the last-used project stays until they accept this one.
+   */
+  fallback?: StartFallback
 }
 
 type ReusedDraft = {
@@ -125,6 +132,18 @@ async function prepareReusedDraft(
   })
 }
 
+function rememberStart(
+  threadID: string,
+  spaceID: string,
+  target: ClaraProjectLocation,
+  fallback: StartFallback | undefined
+) {
+  setStartFallback(threadID, fallback ?? null)
+  if (fallback) return
+  saveLastProject(spaceID, target.projectID)
+  saveLastLocation(target.projectID, target.id)
+}
+
 export function useStartThread({
   spaceID,
   space,
@@ -199,11 +218,14 @@ export function useStartThread({
           // covers the whole space, so scope it before the empty check.
           const reused = await findReusableDraft(
             client,
-            selectDraftScopeThreads(spaceThreads ?? [], target)
+            selectDraftScopeThreads(
+              spaceThreads ?? [],
+              target,
+              space?.projects.find((project) => project.id === target.projectID)?.locations
+            )
           )
           if (reused) {
-            saveLastProject(targetSpaceID, target.projectID)
-            saveLastLocation(target.projectID, target.id)
+            rememberStart(reused.thread.id, targetSpaceID, target, options?.fallback)
             await prepareReusedDraft(
               client,
               reused.thread,
@@ -225,12 +247,13 @@ export function useStartThread({
           directory,
           harnessID: target.harnessID,
           spaceID: targetSpaceID,
+          projectID: target.projectID,
+          locationID: target.id,
           ...(options?.caseID ? { caseID: options.caseID } : {}),
           ...modeRequest,
           model: options?.model ?? modelForHarness(target.harnessID),
         })
-        saveLastProject(targetSpaceID, target.projectID)
-        saveLastLocation(target.projectID, target.id)
+        rememberStart(thread.id, targetSpaceID, target, options?.fallback)
         if (options?.caseID) {
           void queryClient.invalidateQueries({ queryKey: queryKeys.case(options.caseID) })
           void queryClient.invalidateQueries({ queryKey: queryKeys.casesRoot })

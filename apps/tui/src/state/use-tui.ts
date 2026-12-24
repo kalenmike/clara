@@ -841,6 +841,8 @@ class TuiStore {
       const thread = await this.#runtime.client.thread.create({
         location: { directory: location.canonical ?? location.directory },
         harnessID: location.harnessID,
+        projectID: location.projectID,
+        locationID: location.id,
         agent: config.lastAgentByHarness[location.harnessID],
         model: config.lastModelByHarness[location.harnessID],
       })

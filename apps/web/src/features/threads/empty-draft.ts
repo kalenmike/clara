@@ -84,13 +84,15 @@ export async function discardEmptyDraft(
  * Threads whose empty draft may be reused for a New action in the target
  * location. The recorded Clara project decides membership; when an older
  * thread has none, its harness and directory must still resolve to the target.
- * Filtering before the reuse check keeps New inside the selected project.
+ * Filtering before the reuse check keeps New inside the selected project, and
+ * `siblings` keeps it in the target folder when the project has several.
  */
 export function selectDraftScopeThreads(
   threads: readonly ClaraThread[],
-  target: ClaraProjectLocation
+  target: ClaraProjectLocation,
+  siblings: readonly ClaraProjectLocation[] = [target]
 ): ClaraThread[] {
-  return threads.filter((thread) => threadLocation(thread, [target]) !== undefined)
+  return threads.filter((thread) => threadLocation(thread, siblings)?.id === target.id)
 }
 
 /**

@@ -114,6 +114,21 @@ export function saveLastLocation(projectID: string, locationID: string): void {
   window.localStorage.setItem(`${LAST_LOCATION_PREFIX}${projectID}`, locationID)
 }
 
+const START_FALLBACK_PREFIX = 'clara.startFallback:'
+
+/** Why a draft opened outside the project last used; kept until it is settled. */
+export function readStartFallback(threadID: string): string | null {
+  if (typeof window === 'undefined') return null
+  return window.localStorage.getItem(`${START_FALLBACK_PREFIX}${threadID}`)
+}
+
+export function saveStartFallback(threadID: string, value: string | null): void {
+  if (typeof window === 'undefined') return
+  const key = `${START_FALLBACK_PREFIX}${threadID}`
+  if (value === null) window.localStorage.removeItem(key)
+  else window.localStorage.setItem(key, value)
+}
+
 const PROJECT_FILTER_PREFIX = 'clara.projectFilter:'
 
 /** The project filter for one space. `null` means every project is visible. */
