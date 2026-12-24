@@ -10,7 +10,6 @@ import {
   MessageRail,
   type MessageItemActions,
 } from '@/components/chat/message-actions'
-import { useUserProfile } from '@/features/profile/use-user-profile'
 import { formatCompactAge, formatFullDateTime, formatRelativeTime } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import { CaretRightIcon } from '@phosphor-icons/react'
@@ -43,7 +42,7 @@ export function MessageRow({
   details?: Array<string | undefined>
   /** A control after the time, such as undo on a just-sent prompt. */
   footerAction?: React.ReactNode
-  /** Marks what the person said or chose with their profile color. */
+  /** Marks what the person said or chose with the theme accent. */
   fromUser?: boolean
   timestamp: number
   /** A prompt this client sent that the agent has not picked up yet. */
@@ -56,8 +55,6 @@ export function MessageRow({
   onToggle?: () => void
   children: React.ReactNode
 }) {
-  const { color } = useUserProfile()
-
   return (
     <Collapsible
       open={!collapsed}
@@ -75,7 +72,6 @@ export function MessageRow({
             'min-w-0 border-l-[3px] pl-3',
             fromUser ? 'border-primary' : 'border-transparent'
           )}
-          style={fromUser && color ? { borderLeftColor: color } : undefined}
         >
           {collapsible ? (
             <CollapsibleContent>

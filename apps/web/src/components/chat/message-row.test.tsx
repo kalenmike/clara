@@ -102,7 +102,9 @@ describe('MessageRow footer', () => {
   })
 
   it('marks only what the person said with the accent border', () => {
-    expect(renderRow({ fromUser: true })).toContain('border-primary')
+    const userRow = renderRow({ fromUser: true })
+    expect(userRow).toContain('border-primary')
+    expect(userRow).not.toContain('border-left-color')
     expect(renderRow({})).not.toContain('border-primary')
   })
 })

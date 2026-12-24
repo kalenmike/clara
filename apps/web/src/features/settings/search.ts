@@ -44,14 +44,6 @@ export const shortcutAnchor = (index: number) => `setting-shortcut-${index}`
 export function buildSettingsIndex(context: SettingsSearchContext): SettingsSearchEntry[] {
   const entries: Array<SettingsSearchEntry | false> = [
     {
-      id: 'profile',
-      section: 'appearance',
-      title: 'Your profile',
-      description: 'The color Clara uses for you in chat.',
-      keywords: 'user message',
-      anchor: 'setting-profile',
-    },
-    {
       id: 'mode',
       section: 'appearance',
       title: 'Mode',
