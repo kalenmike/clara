@@ -43,10 +43,6 @@ vi.mock('@/hooks/use-media-query', () => ({
   useMediaQuery: () => state.desktop,
 }))
 
-vi.mock('@/features/chat/use-chat', () => ({
-  useCompactThread: () => ({ mutate: vi.fn(), isPending: false }),
-}))
-
 vi.mock('@/features/chat/composer-header-slot', () => ({
   useChatToolsSlot: () => ({ node: 'tools' }),
 }))
@@ -56,26 +52,7 @@ vi.mock('@/features/cases/use-cases', () => ({
 }))
 
 vi.mock('@/features/threads/use-threads', () => ({
-  useDeleteThread: () => ({ mutate: vi.fn() }),
-  useReopenThread: () => ({ mutate: vi.fn(), isPending: false }),
   useRenameThread: () => ({ mutate: vi.fn(), isPending: false }),
-  useSnoozeThread: () => ({ mutate: vi.fn(), isPending: false }),
-}))
-
-vi.mock('@/features/threads/use-archive-threads', () => ({
-  useArchiveThreads: () => ({ mutate: vi.fn() }),
-}))
-
-vi.mock('@/features/spaces/use-spaces', () => ({
-  useSpace: () => ({ space: null, isLoading: false }),
-}))
-
-vi.mock('@/components/threads/delete-thread-dialog', () => ({
-  DeleteThreadDialog: () => null,
-}))
-
-vi.mock('@/components/chat/move-thread-dialog', () => ({
-  MoveThreadDialog: () => null,
 }))
 
 vi.mock('@/components/chat/thread-parent-link', () => ({
@@ -108,9 +85,7 @@ vi.mock('@clara/ui/components/dropdown-menu', () => {
     DropdownMenuTrigger: Pass,
     DropdownMenuContent: Pass,
     DropdownMenuCheckboxItem,
-    DropdownMenuItem: Pass,
     DropdownMenuLabel: Pass,
-    DropdownMenuSeparator: () => null,
   }
 })
 
@@ -138,11 +113,8 @@ function render(
       active={active}
       infoOpen={state.docked}
       onToggleInfo={vi.fn()}
-      onFork={vi.fn()}
-      forkPending={false}
       onFind={vi.fn()}
       canFind
-      onDeleted={vi.fn()}
       allCollapsed={false}
       canToggleAll
       onToggleAll={vi.fn()}
@@ -158,30 +130,29 @@ function portal(html: string, name: string) {
 }
 
 describe('ChatHeader', () => {
-  it('keeps the ellipsis in the thread column and portals the panel toggle to the panel header', () => {
+  it('portals the panel toggle to the panel header and Find to the composer tools', () => {
     state.desktop = true
     state.docked = true
     state.panelActionsNode = 'panel'
     const html = render()
 
-    expect(portal(html, 'header')).toContain('More actions')
     expect(portal(html, 'header')).not.toContain('Toggle side panel')
     expect(portal(html, 'panel')).toContain('Toggle side panel')
-    expect(portal(html, 'panel')).not.toContain('More actions')
+    expect(portal(html, 'tools')).toContain('Find in thread')
+    expect(html).not.toContain('More actions')
   })
 
-  it('keeps both controls in the thread header when the right panel is closed', () => {
+  it('keeps the panel toggle in the thread header when the right panel is closed', () => {
     state.desktop = true
     state.docked = false
     state.panelActionsNode = 'panel'
     const html = render()
 
-    expect(portal(html, 'header')).toContain('More actions')
     expect(portal(html, 'header')).toContain('Toggle side panel')
     expect(portal(html, 'panel')).toBe('')
   })
 
-  it('holds the title and ellipsis in the transcript column, with the panel toggle outside', () => {
+  it('holds the title in the transcript column, with the panel toggle outside', () => {
     state.desktop = true
     state.docked = false
     state.panelActionsNode = 'panel'
@@ -191,7 +162,6 @@ describe('ChatHeader', () => {
       .split('justify-end')
 
     expect(column).toContain('Fix the build')
-    expect(column).toContain('More actions')
     expect(column).not.toContain('Toggle side panel')
     expect(gutter).toContain('Toggle side panel')
   })
@@ -204,7 +174,6 @@ describe('ChatHeader', () => {
     const column = header.slice(header.indexOf('max-w-3xl'))
 
     expect(column.indexOf('Stop run')).toBeGreaterThan(column.indexOf('Fix the build'))
-    if (desktop) expect(column.indexOf('Stop run')).toBeLessThan(column.indexOf('More actions'))
   })
 
   it('keeps the idle mark in the control slot after the title', () => {
@@ -215,36 +184,18 @@ describe('ChatHeader', () => {
 
     expect(html).toContain('aria-label="Thread idle"')
     expect(html.indexOf('Thread idle')).toBeGreaterThan(html.indexOf('Fix the build'))
-    expect(html.indexOf('Thread idle')).toBeLessThan(html.indexOf('More actions'))
   })
 
-  it('keeps the mobile header actions together', () => {
+  it('puts Find beside the panel toggle in the mobile header', () => {
     state.desktop = false
     state.docked = true
     state.panelActionsNode = 'panel'
     const html = render()
 
-    expect(portal(html, 'mobile')).toContain('More actions')
+    expect(portal(html, 'mobile')).toContain('Find in thread')
+    expect(portal(html, 'tools')).not.toContain('Find in thread')
     expect(portal(html, 'mobile')).toContain('Toggle side panel')
     expect(portal(html, 'panel')).toBe('')
-  })
-
-  it('offers Move location… in the thread actions menu', () => {
-    state.desktop = true
-    state.docked = true
-    state.panelActionsNode = 'panel'
-    const html = render(thread)
-
-    expect(portal(html, 'header')).toContain('Move location…')
-  })
-
-  it('does not offer Move location… without a thread', () => {
-    state.desktop = true
-    state.docked = true
-    state.panelActionsNode = 'panel'
-    const html = render()
-
-    expect(portal(html, 'header')).not.toContain('Move location…')
   })
 
   it('closes the verbosity menu after toggling a level', () => {

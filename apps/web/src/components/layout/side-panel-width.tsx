@@ -12,7 +12,7 @@ const SidePanelWidthContext = createContext<SidePanelWidthState | null>(null)
 
 /**
  * Shares the live right-panel width and docked state with the header so its
- * edge follows the panel while it is resized and the thread's more menu stays
+ * edge follows the panel while it is resized and the thread's title stays
  * inside the thread column.
  */
 export function SidePanelWidthProvider({ children }: { children: ReactNode }) {

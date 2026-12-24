@@ -667,6 +667,23 @@ function ChatPageContent() {
     setSearchParams(next)
   }, [searchParams, setSearchParams])
 
+  /** The sheet covers the thread that opens next, so close it on narrow screens. */
+  const forkFromPanel = useCallback(() => {
+    if (!isDesktop) setInfoOpen(false)
+    handleForkThread()
+  }, [handleForkThread, isDesktop])
+
+  const handlePanelDeleted = useCallback(
+    (deleted: ClaraThread) => {
+      if (!isDesktop) setInfoOpen(false)
+      navigateAfterDelete([deleted])
+    },
+    [isDesktop, navigateAfterDelete]
+  )
+
+  const openRecords =
+    messagesQuery.data?.history?.source === 'log' ? () => setRecordsOpen(true) : undefined
+
   /** Show a call from the side panel in the transcript, which needs Activity on. */
   const revealToolCall = useCallback(
     (target: ToolCallTarget) => {
@@ -783,6 +800,10 @@ function ChatPageContent() {
               onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}
+              onFork={forkFromPanel}
+              forkPending={forkPending}
+              onDeleted={handlePanelDeleted}
+              onOpenRecords={openRecords}
             />
           ) : undefined
         }
@@ -814,16 +835,8 @@ function ChatPageContent() {
                 onStopped={handleStopped}
                 infoOpen={infoOpen}
                 onToggleInfo={togglePanel}
-                onFork={handleForkThread}
-                forkPending={forkPending}
                 onFind={handleOpenFind}
                 canFind={canFind && !openFilePath}
-                onOpenRecords={
-                  messagesQuery.data?.history?.source === 'log'
-                    ? () => setRecordsOpen(true)
-                    : undefined
-                }
-                onDeleted={(deleted) => navigateAfterDelete([deleted])}
                 allCollapsed={allCollapsed}
                 canToggleAll={canToggleAll}
                 onToggleAll={toggleAll}
@@ -1011,6 +1024,10 @@ function ChatPageContent() {
               onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}
+              onFork={forkFromPanel}
+              forkPending={forkPending}
+              onDeleted={handlePanelDeleted}
+              onOpenRecords={openRecords}
               onClose={() => setInfoOpen(false)}
               resizable={false}
               className="w-full"

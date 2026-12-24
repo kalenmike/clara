@@ -14,7 +14,7 @@ export type ThreadMenuEntry = {
 }
 
 /**
- * The thread row's context menu mirrors the chat header's more menu for
+ * The thread row's context menu mirrors the right panel's thread actions for
  * snooze/archive, and prepends a hub-owned unread mark when the row allows it.
  * Snooze is hidden once a thread is archived, and an archived row reopens.
  */
