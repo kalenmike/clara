@@ -108,8 +108,9 @@ hub reconnect. The pairing payload stays small because it carries no engine
 endpoint or credential.
 
 `host` is the adapter's own display identity: the OS or container hostname,
-`platform`, `arch`, and an optional `container.runtime`. It is not a hardware
-fingerprint and never leaves the sealed connection. The adapter repeats it on
+`platform`, `arch`, an optional `container.runtime`, and an optional random
+`deviceID` shared by every adapter of one user on the machine. It is not a
+hardware fingerprint and never leaves the sealed connection. The adapter repeats it on
 `ready.ack`, so an upgraded adapter refreshes the stored host without a new
 pairing; the hub keeps the last report for offline harnesses.
 
@@ -120,6 +121,10 @@ errors the caller's stream when an adapter disconnects.
 
 ## Routes
 
+- `/harness/v1/locations` may add `repository` (`remote`, optional `subpath`): the
+  `origin` or only remote without credentials, and the folder's path inside the
+  repository. It does not depend on the checked-out branch. An adapter that omits
+  it still works; its folders match by Device and path.
 - `/harness/v1/info` returns `protocol` (the Clara Harness Protocol version the
   adapter speaks), `adapter` (`name`, `version`, and optional `installedAt`),
   `harness` (`kind` and optional `version`), and `capabilities`. `/health` is the

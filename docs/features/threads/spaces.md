@@ -14,9 +14,9 @@ script; a Project carries its directory, label, and Locations. The Spaces sectio
 keeps up to five reorderable Spaces, a filter narrows threads, and Settings →
 Spaces carries the full list and detail.
 
-Spaces are containers, not directories: a Space groups Projects, each Project is
-one directory, and each Location is one `(harness, directory)` pair. A Project can
-span harnesses. [Space, Project, and directory
+Spaces are containers, not directories: a Space lists the Devices it uses, each
+Device holds Projects, and each Location is one `(harness, directory)` pair. A
+Project can span Devices and harnesses. [Space, Project, and directory
 scoping](../../architecture/overview.md#space-project-and-directory-scoping) owns
 the rules.
 
@@ -38,11 +38,13 @@ the rules.
    a Project, archives, restores, deletes, or removes the Space.
 4. A card opens its detail: **All Spaces** breadcrumb, avatar with an icon edit
    button, thread badges, grouped Project rows, and a details card.
-5. Project rows group each directory across harnesses with the Location label,
-   VCS chip, path, machine host, and a harness mark per Location. The row's
-   menu offers **Rename**, **Edit locations** (label and directory per harness),
-   **Remove from Clara** for one harness or the entire Project, and **Delete
-   project and threads**. Removing the last Location removes the Project.
+5. **Devices and projects** lists each Device of the Space with its type, state,
+   and harness marks, then its Projects with their paths. A link mark names the
+   other Devices that hold a Project and highlights those rows. **Add device**
+   lists the other paired Devices. A row's menu offers **Rename**, **Make Space
+   default**, **Use this device by default**, **Relink folder**, removal from
+   the Device or from Clara, and **Delete project and threads**. A folder that
+   is gone shows **Folder missing** and a **Relink** button.
 6. The header icon edit opens image and color settings; the startup script ends the card.
 
 ## Core business rules
@@ -63,17 +65,20 @@ the rules.
 4. A Project can be added while its harness is offline. Clara stores an
    unresolved Location and links it on the next sync, which also stores the
    harness snapshot for VCS, favicon, and sandbox display.
-5. Adding a Project takes a harness and a directory; Locations with the same
-   canonical path inside a Space collapse into one Project, and the same
-   directory and harness project can join any number of Spaces, each with its
-   own Project, Location, and threads; a Location starts a thread only when
-   linked and online. The editable Directory field stays, and capability-gated
-   **Browse** opens a folder picker at the current directory when it resolves or
-   the adapter user's home, with canonical path, Up, Home, folders-only list,
-   loading/error/retry, truncated, and empty states, and **Use this folder**
-   filling the canonical path. **New folder** creates nested relative paths such
-   as `work/app` recursively in one action. **Import an existing harness
-   project** stays, and an offline or older harness keeps manual entry.
+5. Adding a Project takes a Device already in the Space and a folder, and binds
+   every harness there that can open it. The same folder on the same Device is
+   always one Project; the same path on two Devices is two. **Browse** opens a
+   folder picker through any online harness that supports it, with canonical
+   path, Up, Home, folders-only list, loading/error/retry, truncated, and empty
+   states; **New folder** creates nested relative paths in one action. Folders
+   the Device's harnesses already know are offered, and an offline Device keeps
+   manual entry. A folder can join any number of Spaces.
+   **Copies of one repository** are found by remote, on any Device. Clara always
+   asks before merging, when a folder is added and when existing Projects turn
+   out to match. The prompt says what is combined, when to keep copies separate,
+   and that merging cannot be undone. **Keep separate** is remembered.
+   **Relink folder** points a Project at a moved folder on one Device. Threads,
+   history, and settings stay, and another repository needs confirmation.
 6. Archive, restore, delete, and remove are Space actions. Archive and delete
    signal every linked harness and report per-harness results; an offline or
    unsupported harness never blocks the Clara change. A harness project linked
@@ -95,34 +100,31 @@ the rules.
    shows `+`, and an offline harness keeps partial counts.
 8. The project filter beside the search lists every Project in the open Space.
    No stored filter shows all and checks all; the last checked Project cannot be
-   unchecked, and **Show all projects** clears it. It changes threads, counts, and
-   New targets: one Project starts New immediately (with the usual harness/model
-   confirmation when several Locations are startable), while more open the
-   directory dropdown. A filtered-out thread cannot be selected or bulk-acted. It
+   unchecked, and **Show all projects** clears it. It changes threads and
+   counts, never where a new thread starts. A filtered-out thread cannot be selected or bulk-acted. It
    is per Space at `clara.projectFilter:<spaceID>`.
-9. New-thread empty-draft reuse is scoped to the target Project, so a filtered
-   new thread cannot reuse a draft from a hidden Project.
+9. New-thread empty-draft reuse is scoped to the target Project and folder.
 
 ## Edge cases
 
-- **No Projects** — New thread is disabled and the detail invites a directory.
+- **No Projects** — New thread is disabled and the detail asks for a Device, then a folder.
 - **No kept Spaces or one Space** — the header renders, collapses, and keeps the picker reachable.
 - **Filter edge** — the last Project cannot be unchecked; **Show all** clears it and prunes IDs.
 - **Offline or re-keyed harness** — adding works unresolved, scoped lists re-resolve the Location, and only **Archive space** hides it.
-- **Directory edit** — the harness must be online and resolve the new path; a missing path or one already linked in the Space changes nothing. It moves no files or threads.
+- **Relink fails** — the Device must be online and every harness there must open the new folder; otherwise nothing changes. It moves no files.
+- **Device removed** — its folders are unlinked; a Project on no other Device leaves the Space with its Cases, and the confirmation names it.
 - **Saved history cannot be erased yet** — the delete reports it, and the hub finishes from its tombstone on the next start.
 - **Rename, icon, color, startup, or metadata failure** — the dialog reports it and keeps the old value.
-- **Every Space is empty** — the tab offers **New space** or **Show archived**.
-- **Space removed** — the detail links back to Spaces.
+- **Every Space is empty, or one was removed** — the tab offers **New space** or **Show archived**; the detail links back.
 
 ## Out of scope
 
 - Clara-hosted Space images beyond the icon override, or arbitrary avatar colors
-- Running the Space startup script, or creating, switching, or removing worktrees
-- Moving threads between Projects or Spaces
+- Moving threads between Projects or Spaces, running the Space startup script, or creating, switching, or removing worktrees
 
 ## Known gaps
 
+- An SSH host alias (`git@github-work:`) does not match its real host, and older adapters report no repository; choose the Project when adding.
 - The startup script is stored only; Clara and the adapter protocol do not consume it.
 
 ## Technical appendix
@@ -132,7 +134,7 @@ the rules.
 
 - Routes: see the [routing table](../../architecture/overview.md#routing); `/spaces` redirects to Settings → Spaces, and `/settings/spaces/:spaceId` is the detail.
 - Spaces: `client.space.list()` returns containers sorted by `last_active_at`; `client.space.create({ name })` creates one without a Project; `client.space.available` lists harness projects not yet linked in the target Space, including one linked from another Space.
-- Projects and Locations: `client.space.project.add({ spaceID, harnessID, directory, label?, projectID? })` creates or reuses a Project and adds a Location; `removeLocation` and `location.update` edit it, and `client.space.sync({ spaceID })` resolves Locations. A second Space gets an independent Project, Location, and `harness_project_links` row.
+- Projects and Locations: `client.space.device.add/remove({ spaceID, hostID })` sets the Devices; `client.space.project.add({ spaceID, hostID, directory, label?, projectID?, separate? })` adds a folder, and `merge`, `relink`, and `removeDevice` act on a Project; `removeLocation` and `location.update` edit it, and `client.space.sync({ spaceID })` resolves Locations. A second Space gets an independent Project, Location, and `harness_project_links` row.
 - Folder picker: `GET /v1/directories?harnessID=&path=` defaults to the adapter user's home and returns canonical folders capped at 500 with `truncated`; `POST /v1/directories` (`{ harnessID, parent, path }`) creates nested relative paths recursively and returns `already_exists` when the final target exists. Both forward to the adapter's `/directories`, gated on `directories.list` / `directories.create` (`409 unsupported`); the client calls `client.directory.list({ harnessID, path? })` and `client.directory.create({ harnessID, parent, path })`.
 - Space actions: `client.space.archive`, `unarchive`, and `remove({ mode })` return
   per-harness results; `mode: 'disconnect'` removes only Clara state. Harness projects

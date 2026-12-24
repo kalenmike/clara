@@ -6,34 +6,38 @@ sidebar_position: 4
 
 # Spaces and threads
 
-A Clara Space is a container for your work. It is not a directory. A Space holds
-Projects, and a Project is one directory or repository grouped across harnesses.
-Each Project has one or more Locations, one per harness that can run work in its
-directory. A thread is one conversation in a Location. The harness calls its
-underlying native record a session.
+A Clara Space is a container for your work. It is not a directory. A Space uses
+one or more devices, and each device holds projects: a folder or repository you
+work in. The same project can be on several devices. A thread is one
+conversation in a project. The harness calls its underlying native record a
+session.
 
 ## Create a Space
 
 Choose **New space** in the sidebar Spaces picker or in Settings → Spaces. Give
 it a name; it starts with no Projects.
 
-Open the Space and choose **Add project**. Pick a paired harness, then enter a
-directory and an optional label, or import an existing harness project. When the
-harness supports it, **Browse** opens a folder picker at the current directory
-or your home folder. Move around with **Up** and **Home** through the
-folders-only list, then choose **Use this folder** to fill the canonical path.
-**New folder** accepts a relative path such as `work/app` and creates any
-missing parent folders in one step. If the harness is offline or its adapter
-does not support browsing, type the directory path manually; **Browse** and
-**New folder** are disabled. The same directory on another harness becomes
-another Location of the same Project.
-Menus and Project rows show a Project's custom name, then a Location label, then
-the folder name. When a Space has several Projects,
-**New thread** lists each by that name, adds a VCS chip when one is
-detected, and shows the machine below it; hover a row to see its harness marks,
-their online state, and the full path. If a harness is offline, Clara still
-saves the Project and links its Location when the harness reconnects. Use
-**Sync** after a directory moves or a harness comes online again.
+Open the Space and choose **Add device**, then pick a paired machine or
+container. Next, choose **Add project** on that device and enter a folder, or
+pick one its harnesses already know. Every harness on the device can use it.
+
+When the device supports it, **Browse** opens a folder picker at the current
+folder or your home folder. Move around with **Up** and **Home**, then choose
+**Use this folder**. **New folder** accepts a relative path such as `work/app`
+and creates any missing parent folders in one step. If the device is offline,
+type the path; Clara saves it and links it when the device reconnects.
+
+### Copies of the same repository
+
+If you add a folder that is a copy of a repository already in the Space, Clara
+asks whether to merge them. It also offers this when two existing projects turn
+out to be the same repository.
+
+- **Merge** gives the copies one project with the same threads and Cases. Your
+  files don't change. Merging can't be undone.
+- **Keep separate** leaves two projects. Choose it if you use each copy for
+  different work, such as development and a live deployment. Clara won't ask
+  about that project again.
 
 The same directory and harness project can be added to more than one Space.
 Each Space keeps its own Project and Location, and each one shows the work from
@@ -80,9 +84,8 @@ threads too; see [Background animation](chat.md#background-animation).
 The filter icon beside the sidebar search opens a list of the open Space's
 Projects. Every Project is checked until you uncheck one; the last checked
 Project stays checked, and **Show all projects** clears the filter. The filter
-changes which threads and section counts you see, and where **New** starts: one
-checked Project starts a new thread there, while several open the usual
-directory menu. Clara remembers the filter for each Space on this device, so
+changes which threads and section counts you see. It does not change where a new
+thread starts. Clara remembers the filter for each Space on this device, so
 another Space or browser keeps its own.
 
 Open **Settings → Spaces** to see every active Space inside the Spaces card.
@@ -93,10 +96,9 @@ to the list. The detail covers the Space's Projects and startup script, plus a
 details card for its ID and timestamps; its threads stay in the sidebar.
 
 The edit button on the Space icon opens a dialog for a custom image or an avatar
-color. The detail groups its Project rows by directory across harnesses: the Project
-name, a VCS chip when one is detected, the full path, the
-machine, and one harness mark per adapter that can open it. Offline marks stay
-visible but dimmed. The Space carries its own name, icon, avatar color, and
+color. The detail lists each device with its harnesses, then the projects on it with
+their paths. A link mark shows that a project is on other devices too; point at it
+to highlight them. Offline devices and harnesses are dimmed. The Space carries its own name, icon, avatar color, and
 startup script; a Project carries its directory, label, and Locations. Clara
 stores the startup script but does not run it yet.
 
@@ -131,12 +133,15 @@ Open the Space in Settings → Spaces and use the menu on a Project row:
 
 - **Rename** sets a custom name. Leave it blank to go back to the Location label
   or folder name.
-- **Edit locations** changes the label or directory for each harness. The harness
-  must be online to change its directory. This changes where Clara looks; it does
-  not move files or threads.
-- **Remove from Clara** unlinks one harness or the entire Project. Threads stay in
-  the harness and saved history is kept. Removing the entire Project, or its last
-  harness, also deletes its Cases.
+- **Make Space default** sets where new threads start when no project has been
+  used yet, or when the last one is offline.
+- **Use this device by default** appears when the project is on several devices.
+- **Relink folder** points the project at a folder that moved. The device must be
+  online. Threads, history, and settings stay, and no files are moved. A folder
+  that Clara can no longer find shows **Folder missing** with a **Relink** button.
+- **Remove from** a device keeps the project on its other devices.
+- **Remove from Clara** unlinks the entire project. Threads stay in the harness and
+  saved history is kept, but its Cases are deleted.
 - **Delete project and threads** permanently deletes the Project, its Cases, and
   all of its thread history saved in Clara, for every harness. Clara also asks each
   harness to delete its own threads. Only the included OpenCode adapter can do
@@ -205,46 +210,36 @@ the section fetches older ones.
 
 ## Start a thread
 
-1. Choose the plus button beside the sidebar search. With the Project filter set
-   to one Project, Clara starts there immediately. Otherwise, when the visible
-   Projects have more than one directory, a menu lists each directory once;
-   directories with no online harness are shown disabled. Otherwise Clara starts
-   in the directory the Space last used.
-2. If more than one connected harness can open that directory, Clara starts on
-   the harness from the newest thread there and the last model used on that
-   harness. If there is no usable recent harness, choose one and a model first.
+1. Choose the plus button beside the sidebar search. The composer opens in the
+   project you last used in this Space, or in the Space's default project.
+2. To work somewhere else, choose the project button in the composer and pick
+   another project or device. Your text and attachments move with it.
 3. Type a prompt and send it. Until the first prompt is sent or saved as a
-   draft, you can still switch the harness and model without losing what you
-   typed. The thread moves to Outbox while the agent works.
+   draft, you can still switch the project, harness, and model. The thread moves
+   to Outbox while the agent works.
 4. When the reply arrives, the thread moves to Inbox if it needs review.
 5. Continue in the composer, or choose **Done** from its send menu to archive
    the thread.
 
 While **Group by project** is on, an Inbox project heading's **+** starts a thread
-in that Project; it is dimmed while the Project has no online machine. The plus
-button beside the search and its directory menu work the same as before.
+in that Project; it is dimmed while the Project has no online machine.
 
-Clara remembers the Location you chose for each Project. A directory that only
-one harness can open still starts immediately. A multi-harness directory uses
-the harness from its newest thread, then the Project's remembered Location
-when it belongs to that directory. If no recent harness is usable, or the newest
-harness is offline, Clara opens the harness picker for another online harness
-instead of silently moving work to a different machine. When no harness can open
-a directory, its menu row is disabled.
+If the project you last used is offline, Clara opens the Space's default project
+instead, and the project button turns amber. Point at it or open it to see why.
+If the same project is online on another device, Clara stays in the project and
+points out the device change. Pick a project, or just send, to accept it. When
+nothing in the Space is online, the plus button is disabled.
 
 A new thread starts on the most recent model used on the chosen harness. If
-that harness has no earlier thread, Clara starts on the harness default. A
-model you choose in the picker wins over inheritance. While a thread is an
-unsent, unsaved draft, both the harness and model can still be changed. Sending
-or saving the first message fixes the harness; later model switches remain
+that harness has no earlier thread, Clara starts on the harness default. Sending
+or saving the first message fixes the project and harness; later model switches remain
 available. The thread follows your **Default mode** setting for the chosen harness. Hidden
 models are not inherited.
 
 If you leave a new thread before sending or saving anything, Clara removes it
 so it does not pile up under **Drafts**. If an empty untitled draft is already
 waiting in the target Project, **New** opens that one instead of adding another,
-and any extra empty drafts are cleaned up. A filtered new thread never reuses a
-draft from a hidden Project. Notes about an agent or model change do not count as
+and any extra empty drafts are cleaned up. Notes about an agent or model change do not count as
 content; typed text, attachments, and saved drafts keep the thread. Old empty
 threads are also cleaned up when you return to the start or Space view.
 

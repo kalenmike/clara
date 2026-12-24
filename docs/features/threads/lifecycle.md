@@ -16,10 +16,10 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 
 ## User flow
 
-1. **New thread** creates a thread in the selected Space's Project, or opens
-   the Space's existing empty untitled draft. With several unique Project
-   directories the button opens a menu; otherwise it uses the last directory.
-2. A directory with more than one active harness uses the harness from its newest thread, then the Space's remembered Location in that directory. It asks for a harness and model only when neither is usable, and an unsent, unsaved draft can switch harnesses without losing its content; sending or saving the first message fixes the harness.
+1. **New thread** opens the composer in the Project last used in the Space, then
+   its default Project, reusing an existing empty untitled draft there. It never
+   shows a menu or asks for a harness first.
+2. An unsent, unsaved draft can change Project or Device, harness, and model in the composer without losing its content; sending or saving the first message fixes the Project and harness.
 3. The new empty thread appears in Drafts with its composer focused, ready for
    a first prompt.
 4. Sending the first prompt moves the thread to Outbox as soon as the harness
@@ -38,14 +38,14 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 
 ## Core business rules
 
-1. New thread rows are unique linked directories, not one per harness. Each
-   row shows the Location label or folder name, a VCS chip when a harness
-   reports one, and the machine host; hovering reveals the directory's harness
-   marks with offline ones dimmed and the full path. A directory with one usable
-   harness creates immediately; with more than one, Clara uses the newest
-   thread's harness, then the remembered Location, or opens the picker when
-   neither is usable. A row needs one online linked Location.
-2. A new thread inherits the most recent model on the chosen harness, unless a picker chose one; a harness without a recent thread uses its default, and hidden models are never inherited. An unsent draft may switch harness and model; sending or saving fixes the harness while later model switches stay available. Its mode follows **Default mode**; a Plan or Act choice is staged for an empty draft and applied with its first send.
+1. In a Project, New uses the Location last used, then another harness on that
+   Device, preferring the Project's default Location and the newest thread's
+   harness. When that Device is offline it uses the Project on another Device;
+   when the whole Project is offline it uses the Space default, then the first
+   Project online. Leaving the expected Project or Device turns the composer's
+   project picker amber with the reason, until the person picks a Project,
+   picks the same one, or sends. The last-used Project changes only then.
+2. A new thread inherits the most recent model on the chosen harness; a harness without a recent thread uses its default, and hidden models are never inherited. An unsent draft may switch harness and model; sending or saving fixes the harness while later model switches stay available. Its mode follows **Default mode**; a Plan or Act choice is staged for an empty draft and applied with its first send.
 3. New thread reuses an existing empty untitled draft in the Space instead of adding another and removes the extra confirmed-empty drafts. Leaving an untitled thread with no user or assistant message, no composer text or attachments, no saved draft, and no waiting request removes it; the check re-reads the fresh thread, run state, messages, inbox, and forms after the view leaves, and the list sweep retries a failed check. Titled, running, archived, and snoozed threads are kept, and selection or an idle note does not count as content. Old untitled empty threads are swept from the list when the chat view is closed.
 4. **Done** sets the archived flag without changing the title and is hidden while
    the agent runs and on snoozed threads. **Delete empty draft** removes a
@@ -83,15 +83,10 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 
 ## Edge cases
 
-- **Last-used harness is offline** — the row opens the picker for its other
-  online harnesses instead of silently switching.
-- **No Location on a directory is online** — that row is disabled.
-- **No usable recent harness** — a multi-harness directory with no recent
-  thread and no remembered online Location opens the picker.
-- **Several harnesses or adapters share a directory** — the menu shows the
-  directory once. The newest thread there supplies the default harness and
-  model, and the picker names each adapter machine when it is needed.
-- **Switching harness on an unsent draft** — the replacement thread keeps the
+- **Nothing is online** — the New button is disabled and says why.
+- **Folder missing** — a Project whose folder is gone counts as offline for New.
+- **Draft linked to a Case** — the project picker is hidden; the Case fixes it.
+- **Switching project or harness on an unsent draft** — the replacement thread keeps the
   typed text and attachments, and the old empty draft is removed.
 - **Thread creation fails** — the button returns to normal without navigating.
 - **Thread folder is missing** — a send or other location-bound action moves the

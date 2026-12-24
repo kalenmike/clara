@@ -27,7 +27,7 @@ canonical vocabulary and wins when a page disagrees.
   color, startup script, archive state, and default Project. Clara stores the
   startup script but does not execute it, and the adapter protocol does not
   consume it yet.
-- **Project** — one directory or repository, grouped across harnesses. A Project
+- **Project** — one directory or repository, grouped across devices and harnesses. A Project
   owns its canonical directory, label, and Locations.
 - **Location** — one harness binding under a Project: a `(harness, directory)`
   pair. It is exposed as `project.locations` and is not a top-level UI noun.
@@ -42,10 +42,10 @@ canonical vocabulary and wins when a page disagrees.
 - **Directory** — a filesystem path, exactly as the harness reports it. It is
   never a synonym for a Space or Project.
 
-A Space may be empty. Adding a Project takes a harness and a directory; Locations
-with the same canonical path inside a Space collapse into one Project, and a
-Project can hold one Location per harness, so the same Project can be reachable
-on more than one machine.
+A Space may be empty. The person adds Devices to it, then folders on them. A
+Project holds one Location per harness on each Device, so it can be reachable on
+more than one machine. [Scoping](#space-project-and-directory-scoping) has the
+matching rules.
 
 Other terms:
 
@@ -381,10 +381,29 @@ to a worktree stay in the Space view and threads on two machines appear
 together. A `project=<clara-id>` filter narrows the same fan-out to one Project.
 The `directory` filter is exact and is not used for the thread list.
 
-Adding a Project takes a harness and a directory. Locations with the same
-canonical path inside a Space collapse into one Project, and a different path can
-be attached to an existing Project when the person is adding it. A Location's
-canonical directory is used to create threads and to scope location-specific
+Adding a Project takes a Device and a directory, and creates a Location for every
+harness on that Device that can open it. A harness paired there later is bound
+in the background. Within one Space, a folder is matched in this order:
+
+1. The person's choice: join a named Project, or keep the folder separate.
+2. The same path on the same Device.
+3. The same repository: the normalized `origin` (or only) remote plus the folder's
+   path inside it. This saves nothing and returns `repository_match`, so the
+   person decides.
+
+One path on two Devices is two Projects. Clara never merges existing Projects on
+its own: when copies turn out to share a repository, the Space reports a merge
+suggestion, and a refusal is stored on the Project. A merge cannot be undone.
+
+Adapters of one user on one machine share a random `deviceID` from
+`device.json` in the Clara config directory. The hub derives `hostID` from it,
+or from the hostname and install method for older adapters. That key can change
+when an adapter is upgraded, so Space membership is stored by harness ID.
+
+A Project's default Location and a Thread's own Location are its execution
+target; local, SSH, and Docker are shown as Device metadata, never as a Space.
+
+A Location's canonical directory is used to create threads and to scope location-specific
 data such as skills, references, and pending approvals. For an open thread, its
 `location.directory` wins when it differs from the Location's stored directory.
 Thread creation takes an optional `harnessID`; without one, the hub resolves the

@@ -12,7 +12,7 @@ The sidebar keeps up to five Spaces close and sorts every thread into five
 mailbox sections so waiting, running, draft, and closed work stay apart. Spaces
 sit above a separator and the search row; its header holds the picker, always
 collapses, and supports drag reordering. A project filter beside the search
-narrows threads, counts, and New targets, and groups sections by Project. Rows are
+narrows threads and counts, and groups sections by Project. Rows are
 metadata-only: adapters plus inline mailbox signals, never fetched messages.
 
 ## User flow
@@ -24,13 +24,13 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    without switching. `Alt+1` through `Alt+5` open a slot in that order.
 3. The filter icon beside the search lists every Project in the open Space. All
    start checked; the last cannot be unchecked, and **Show all projects** clears
-   the filter. It changes threads, counts, and New targets, and holds **Group by project**.
+   the filter. It changes threads and counts, and holds **Group by project**.
 4. Choosing a Space loads five sections: Inbox always expands; Drafts, Outbox,
    Snoozed, and Archived collapse, with empty Drafts, Snoozed, and Archived
    hidden. Inbox holds work that needs the person; Outbox work an agent owes; grouping shows a collapsible heading per Project that holds threads.
 5. The search box filters by title and temporarily opens every collapsible
-   section. The plus button creates a thread and opens its composer: one
-   filtered Project starts there, more offer the project/directory dropdown; each Inbox project heading has its own **+** button.
+   section. The plus button always opens the composer, in the Project
+   last used or the Space default; each Inbox project heading has its own **+** button.
 6. Opening a thread loads the chat or the New message view.
 
 ## Core business rules
@@ -86,11 +86,10 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 9. The project filter lists every Project in the open Space and starts checked.
    No stored filter shows all; the last checked Project cannot be unchecked and
    its checkbox is disabled. **Show all projects** clears the filter. It changes
-   threads, counts, and New targets: one Project starts New immediately, while
-   more open the directory dropdown. A filtered-out thread cannot be selected
-   or bulk-acted. It is per Space at `clara.projectFilter:<spaceID>`. **Group by project** is a device setting at `clara.groupThreadsByProject` that splits every section into Project-ordered, collapsible headings named by the Project or directory; only groups with threads appear, each count sits beside its label, unresolved threads collect in **Other**, rows drop their directory subtitle, and each Inbox heading has a ghost **+** button whose center shares the status-mark column (disabled without an online location). The global **New thread** menu is unchanged.
-10. New-thread empty-draft reuse is scoped to the target Project, so a filtered
-    new thread never reuses a draft from a hidden Project.
+   threads and counts, never where a new thread starts. A filtered-out thread cannot be selected
+   or bulk-acted. It is per Space at `clara.projectFilter:<spaceID>`. **Group by project** is a device setting at `clara.groupThreadsByProject` that splits every section into Project-ordered, collapsible headings named by the Project or directory; only groups with threads appear, each count sits beside its label, unresolved threads collect in **Other**, rows drop their directory subtitle, and each Inbox heading has a ghost **+** button whose center shares the status-mark column (disabled without an online location).
+10. New-thread empty-draft reuse is scoped to the target Project, and
+    its folder, so a new thread never reuses another Project's draft.
 
 ## Edge cases
 

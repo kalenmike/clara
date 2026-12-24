@@ -41,7 +41,8 @@ The full flow, including local and relay pairings, is in
 ## Start a thread
 
 1. Pick a Space in the sidebar. Clara remembers the last one.
-2. Choose **New thread** and type a prompt.
+2. Choose **New thread** and type a prompt. The composer shows which project it
+   will run in, and you can change it there.
 3. Press Enter to send. The reply streams into the thread.
 4. When the agent stops, type in the composer to continue, or choose **Done**
    from its send menu to archive the thread.
