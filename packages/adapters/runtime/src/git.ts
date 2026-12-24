@@ -4,6 +4,7 @@ import { basename, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import type {
   ClaraFileDiff,
+  ClaraRepository,
   ClaraVcsBaseOutput,
   ClaraVcsDiffOutput,
   ClaraVcsFileStatus,
@@ -227,6 +228,37 @@ async function primaryRemote(
   if (!fetch) return null
   const push = pushResult.ok ? sanitizeRemoteUrl(pushResult.stdout) : ''
   return { name, fetch, push: push || fetch }
+}
+
+/**
+ * What identifies this folder's repository on any machine: its `origin`, or
+ * the only remote, plus the folder's path inside the repository. Unlike
+ * `primaryRemote` it ignores the checked-out branch, so it stays stable.
+ */
+export async function repositoryInfo(directory: string): Promise<ClaraRepository | undefined> {
+  const [listed, prefix] = await Promise.all([
+    git(directory, ['remote']),
+    git(directory, ['rev-parse', '--show-prefix']),
+  ])
+  if (!listed.ok || !prefix.ok) return undefined
+  const name = identityRemote(listed.stdout.split(/\r?\n/).map((line) => line.trim()))
+  if (!name) return undefined
+  const url = await git(directory, ['remote', 'get-url', name])
+  return url.ok ? toRepository(url.stdout, prefix.stdout) : undefined
+}
+
+/** `origin`, else the only remote. Several without an `origin` are ambiguous. */
+export function identityRemote(names: readonly string[]): string | undefined {
+  const remotes = names.filter(Boolean)
+  if (remotes.includes('origin')) return 'origin'
+  return remotes.length === 1 ? remotes[0] : undefined
+}
+
+export function toRepository(url: string, prefix: string): ClaraRepository | undefined {
+  const remote = sanitizeRemoteUrl(url)
+  if (!remote) return undefined
+  const subpath = prefix.trim().replace(/\/+$/, '')
+  return { remote, ...(subpath ? { subpath } : {}) }
 }
 
 export function sanitizeRemoteUrl(value: string): string {

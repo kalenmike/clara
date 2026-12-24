@@ -48,6 +48,11 @@ export type HarnessInstallMethod = 'local' | 'ssh' | 'docker'
  * container flag only says that the process is containerized.
  */
 export type AdapterHostIdentity = {
+  /**
+   * A random ID every adapter of one user on one machine shares. Absent from
+   * adapters that predate it; `resolveHostIDs` falls back to the hostname.
+   */
+  deviceID?: string
   /** Operating system hostname, or the container hostname when containerized. */
   hostname?: string
   platform?: string
@@ -76,6 +81,50 @@ export function harnessHostSummary(host: HarnessHost | undefined): string | unde
   const name = hostname || (host.container ? 'container' : undefined)
   if (!name) return suffix
   return suffix ? `${name} · ${suffix}` : name
+}
+
+/** Whether this adapter runs in a container, by its own report or its install. */
+function containerized(host: HarnessHost): boolean {
+  return Boolean(host.container) || host.installMethod === 'docker'
+}
+
+function hostnameKey(host: HarnessHost | undefined): string | undefined {
+  const hostname = host?.hostname?.trim()
+  return hostname ? `host:${hostname}:${host?.installMethod ?? 'local'}` : undefined
+}
+
+/**
+ * Group adapters by the machine or container they run on, keyed by adapter.
+ *
+ * A reported device ID decides first. A container that mounts its host's Clara
+ * config reads the same ID but sees other paths, so it stays separate. An
+ * adapter without an ID joins the one identified device that shares its
+ * hostname and install method, and otherwise groups by those two values. The
+ * keys are for grouping only: they change when an adapter starts reporting an
+ * ID, so never store one.
+ */
+export function resolveHostIDs(
+  adapters: readonly { id: string; host?: HarnessHost }[]
+): Map<string, string> {
+  const result = new Map<string, string>()
+  const identified = new Map<string, Set<string>>()
+  for (const { id, host } of adapters) {
+    const deviceID = host?.deviceID?.trim()
+    if (!host || !deviceID) continue
+    const key = containerized(host)
+      ? `device:${deviceID}:${host.hostname?.trim() || 'container'}`
+      : `device:${deviceID}`
+    result.set(id, key)
+    const name = hostnameKey(host)
+    if (name) identified.set(name, (identified.get(name) ?? new Set()).add(key))
+  }
+  for (const { id, host } of adapters) {
+    if (result.has(id)) continue
+    const name = hostnameKey(host)
+    const matches = name ? [...(identified.get(name) ?? [])] : []
+    result.set(id, matches.length === 1 ? matches[0]! : (name ?? `harness:${id}`))
+  }
+  return result
 }
 
 /** A live resource sample from the machine, or container, running an adapter. */
