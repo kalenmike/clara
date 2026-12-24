@@ -31,10 +31,10 @@ vi.mock('@clara/ui/components/tooltip', () => ({
   TooltipContent: () => null,
 }))
 
-function render(pathname: string) {
+function render(pathname: string, onOpenNav?: () => void) {
   return renderToStaticMarkup(
     <MemoryRouter initialEntries={[pathname]}>
-      <AppHeader />
+      <AppHeader onOpenNav={onOpenNav} />
     </MemoryRouter>
   )
 }
@@ -78,6 +78,14 @@ describe('AppHeader', () => {
     for (const pathname of ['/s/space-1/t/thread-1', '/settings']) {
       expect(render(pathname)).toContain('aria-keyshortcuts="Control+P Meta+P"')
     }
+  })
+
+  it('leaves Master Control to the drawer on phones that have one', () => {
+    const button = (html: string) =>
+      /<button[^>]*aria-keyshortcuts="Control\+P[^>]*>/.exec(html)?.[0]
+
+    expect(button(render('/s/space-1/t/thread-1', () => {}))).toContain('max-md:hidden')
+    expect(button(render('/settings'))).not.toContain('max-md:hidden')
   })
 
   it('omits the divider outside thread routes', () => {

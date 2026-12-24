@@ -135,7 +135,9 @@ export function MasterControlDialog({ onClose }: { onClose: () => void }) {
         if (!open) onClose()
       }}
     >
-      <DialogContent className="top-1/4 translate-y-0 overflow-hidden p-0 sm:max-w-xl">
+      {/* Phones pin it to the top, below the status bar or Dynamic Island, which
+          also keeps it clear of the on-screen keyboard. */}
+      <DialogContent className="top-[calc(var(--safe-top)_+_0.5rem)] translate-y-0 md:top-1/4 overflow-hidden p-0 sm:max-w-xl">
         <DialogHeader className="px-4 pt-4 pr-12">
           <DialogTitle>{view === 'commands' ? 'Master Control' : 'Find thread'}</DialogTitle>
           <DialogDescription>
@@ -157,7 +159,7 @@ export function MasterControlDialog({ onClose }: { onClose: () => void }) {
               autoCorrect="off"
               spellCheck={false}
             />
-            <CommandList className="max-h-[min(24rem,50dvh)]">
+            <CommandList className="max-h-[min(24rem,40dvh)] md:max-h-[min(24rem,50dvh)]">
               <CommandEmpty>No commands found.</CommandEmpty>
               {visibleGroups.map((group) => (
                 <CommandGroup key={group.heading} heading={group.heading}>
