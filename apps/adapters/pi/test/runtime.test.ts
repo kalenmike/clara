@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraEvent } from '@clara/api-contract'
 import type { PiConfig } from '../src/config.ts'
 import { EventBus } from '../src/events.ts'
@@ -103,7 +103,11 @@ describe('Pi runtime', () => {
     expect(types).toContain('thread.step.ended')
     expect(types).toContain('thread.execution.succeeded')
     expect(types).toContain('thread.idle')
-    expect(types).toContain('thread.usage.updated')
+    // Usage is read from the session file after the turn goes idle.
+    await vi.waitFor(
+      () => expect(events.map((event) => event.type)).toContain('thread.usage.updated'),
+      { timeout: 5_000 }
+    )
 
     const step = events.find((event) => event.type === 'thread.step.started')
     if (step?.type !== 'thread.step.started') throw new Error('no step')
