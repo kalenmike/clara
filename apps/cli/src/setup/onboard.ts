@@ -17,7 +17,7 @@ import { runSetup } from './setup.ts'
 const LISTENER_TIMEOUT_MS = 20_000
 const LISTENER_POLL_MS = 250
 
-export type OnboardState = 'needs-owner' | 'reset-pending' | 'stopped' | 'ready' | 'adapter-host'
+type OnboardState = 'needs-owner' | 'reset-pending' | 'stopped' | 'ready' | 'adapter-host'
 
 export type OnboardStatus = {
   state: OnboardState
