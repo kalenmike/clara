@@ -4,6 +4,11 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ClaraThread } from '@clara/api-contract'
 import { SidebarThreadRow } from '@/components/layout/sidebar-thread-row'
 
+vi.mock('@/features/threads/use-threads', () => ({
+  useArchiveThread: () => ({ isPending: false, mutate: vi.fn() }),
+  useReopenThread: () => ({ isPending: false, mutate: vi.fn() }),
+}))
+
 const THREAD = {
   id: 'thread-1',
   harnessProjectID: 'harness-project-1',
@@ -14,7 +19,7 @@ const THREAD = {
   location: { directory: '/work/doggyfood' },
 } as ClaraThread
 
-function render(projectLabel?: string, thread: ClaraThread = THREAD) {
+function render(projectLabel?: string, thread: ClaraThread = THREAD, supportsHover = false) {
   return renderToStaticMarkup(
     <MemoryRouter>
       <SidebarThreadRow
@@ -32,6 +37,7 @@ function render(projectLabel?: string, thread: ClaraThread = THREAD) {
         onRequestAction={vi.fn()}
         onRequestDelete={vi.fn()}
         projectLabel={projectLabel}
+        supportsHover={supportsHover}
       />
     </MemoryRouter>
   )
@@ -110,5 +116,21 @@ describe('SidebarThreadRow', () => {
     expect(html).toContain('Recovered plan')
     expect(html).toContain('Saved')
     expect(html).toContain('title="Saved on this hub"')
+  })
+
+  it('offers quick archive beside the link on hover devices only', () => {
+    expect(render()).not.toContain('Archive thread')
+
+    const html = render(undefined, THREAD, true)
+    expect(html).toContain('aria-label="Archive thread"')
+    expect(html.indexOf('</a>')).toBeLessThan(html.indexOf('<button'))
+  })
+
+  it('offers to reopen an archived thread', () => {
+    const archived = { ...THREAD, time: { ...THREAD.time, archived: Date.now() } } as ClaraThread
+    const html = render(undefined, archived, true)
+
+    expect(html).toContain('aria-label="Reopen thread"')
+    expect(html).not.toContain('Archive thread')
   })
 })

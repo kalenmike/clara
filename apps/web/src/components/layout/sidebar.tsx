@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useClaraConnection } from '@clara/sdk-react'
 import type { ClaraProject, ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
+import { harnessHostSummary } from '@clara/shared-types'
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -948,13 +949,21 @@ export function SidebarContent({
     const watchUnread = section.id === 'inbox' || section.id === 'outbox'
     const unread = watchUnread && isThreadUnread(thread)
     const location = findThreadLocation(thread, spaceLocationList)
-    const harnessLabel = location
-      ? locationLabels.get(location.id)
-      : harnesses.find((harness) => harness.harnessID === thread.harnessID)?.label
-    const projectLabel =
-      showProjectLabels && section.id !== 'drafts'
-        ? threadProjectLabel(thread, selectedSpace?.projects ?? [])
-        : undefined
+    const connection = harnesses.find((harness) => harness.harnessID === thread.harnessID)
+    const harness = location
+      ? {
+          label: location.harnessLabel.trim() || location.harnessID,
+          kind: location.harnessKind,
+          host: harnessHostSummary(location.harnessHost),
+          title: locationLabels.get(location.id),
+        }
+      : connection && {
+          label: connection.label,
+          kind: connection.kind,
+          host: harnessHostSummary(connection.host),
+        }
+    const projectName = threadProjectLabel(thread, selectedSpace?.projects ?? [])
+    const projectLabel = showProjectLabels && section.id !== 'drafts' ? projectName : undefined
     return (
       <SidebarThreadRow
         key={thread.id}
@@ -977,8 +986,8 @@ export function SidebarContent({
         onNavigate={onNavigate}
         onRequestAction={requestAction}
         onRequestDelete={requestDelete}
-        harnessLabel={harnessLabel}
-        canonicalDirectory={location?.canonical ?? location?.directory}
+        harness={harness}
+        projectName={projectName}
         projectLabel={projectLabel}
         supportsHover={supportsHover}
         linkRef={(element) => {
