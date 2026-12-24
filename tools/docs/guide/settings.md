@@ -81,6 +81,11 @@ Clara. Use the bin button on a custom theme to remove it.
 }
 ```
 
+**Use animated background** shows the falling glyphs behind the start view and
+your threads. It is on by default; turn it off for a plain background. The
+choice applies to this device only. See
+[Background animation](chat.md#background-animation).
+
 Theme, mode, and your custom themes are stored on this device. The selected
 palette's accent color marks the left edge of your messages. Turn on
 **Theme** in **Settings → Sync** to store the list and the selected palette on

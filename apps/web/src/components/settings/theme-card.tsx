@@ -9,6 +9,8 @@ import {
   CardTitle,
 } from '@clara/ui/components/card'
 import { Separator } from '@clara/ui/components/separator'
+import { Switch } from '@clara/ui/components/switch'
+import { useMatrixRain } from '@/features/background/use-matrix-rain'
 import { useColorTheme, useColorThemes } from '@/features/theme/use-color-theme'
 import type { ColorThemeOption } from '@/features/theme/color-theme'
 import { CustomThemeDialog } from './custom-theme-dialog'
@@ -21,6 +23,7 @@ import { PaletteIcon, StorefrontIcon, SwatchesIcon, UploadIcon } from '@phosphor
 export function ThemeCard() {
   const { theme, setTheme } = useColorTheme()
   const themes = useColorThemes()
+  const matrixRain = useMatrixRain()
   const [importOpen, setImportOpen] = useState(false)
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [removing, setRemoving] = useState<ColorThemeOption | null>(null)
@@ -32,7 +35,7 @@ export function ThemeCard() {
           <PaletteIcon className="size-4" /> Appearance
         </CardTitle>
         <CardDescription>
-          Choose a color theme and whether Clara follows light, dark, or your system.
+          Choose a color theme, light or dark mode, and whether the background is animated.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -69,6 +72,22 @@ export function ThemeCard() {
           themes are stored on this device; with Theme sync on, your hub stores them for your other
           devices.
         </p>
+
+        <Separator />
+
+        <div id="setting-animated-background" className="flex items-center justify-between gap-4">
+          <div>
+            <div className="text-sm">Use animated background</div>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Show falling glyphs behind the start view and threads on this device.
+            </p>
+          </div>
+          <Switch
+            checked={matrixRain.enabled}
+            onCheckedChange={matrixRain.setEnabled}
+            aria-label="Use animated background"
+          />
+        </div>
       </CardContent>
 
       <CustomThemeDialog open={importOpen} onOpenChange={setImportOpen} />

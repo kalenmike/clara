@@ -126,9 +126,9 @@ output as text.
 
 ## Background animation
 
-The start view's rain also falls, more faintly, behind a thread. The animation
-icon in the composer header turns it on or off everywhere on this device; on
-phones, open **Verbosity** and choose **Background animation**. Swipe through the
+The start view's rain also falls, more faintly, behind a thread. It is on by
+default; to turn it off everywhere on this device, open **Settings →
+Appearance** and switch off **Use animated background**. Swipe through the
 rain or click to pour more in the empty space beside the messages, below the last
 one, or in a thread with no messages. Over messages it ignores the pointer, so
 you can read, scroll, and select text as usual.
@@ -284,10 +284,21 @@ thread's directory and loads each directory as you expand it; the search box
 finds a file anywhere below that directory. Selecting a file replaces the
 conversation with a read-only view, and **Back to conversation** returns to the
 live chat with your draft untouched. Markdown files (`.md` and `.markdown`)
-render as formatted Markdown, including headings, lists, emphasis, links, and
-tables. Other text files open in the source viewer, where **Find in file** or
+and SVG images open as a rendered **Preview**; choose **Source** in the toolbar to
+see their text. Other text files open as source. In source, **Find in file** or
 `Ctrl+F`/`Command+F` highlights matches in the loaded text with the same bar
 controls as Find in a thread.
+
+To point the agent at specific lines, click a line or its number in the source
+and drag up or down. Hold Shift and drag again to add a separate group, or press
+Escape to clear. **Send to composer** then offers:
+
+- **As quote** adds the file name, the line numbers, and the full text of the
+  lines.
+- **As reference** adds only the file name and line numbers.
+
+Either one returns you to the thread with the text at the end of your unsent
+message.
 
 While the thread is working in a linked worktree, **Files** shows that worktree,
 the same copy **Git** reports on, and returns to the thread's directory when the

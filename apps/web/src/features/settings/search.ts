@@ -60,6 +60,14 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       anchor: 'setting-color-theme',
     },
     {
+      id: 'animated-background',
+      section: 'appearance',
+      title: 'Use animated background',
+      description: 'Show falling glyphs behind the start view and threads.',
+      keywords: 'animation matrix rain motion effect',
+      anchor: 'setting-animated-background',
+    },
+    {
       id: 'spaces',
       section: 'spaces',
       title: 'All spaces',

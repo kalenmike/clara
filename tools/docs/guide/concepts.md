@@ -111,8 +111,8 @@ pushed or up to date with its remote:
   lists up to ten commits since the base branch. Each appears only when it has
   something to list. Tool Calls shows the pair
   terminal with each command's output folded until you select it. The Plan section
-  follows the agent's todo list. Markdown files opened from Files render as
-  formatted Markdown.
+  follows the agent's todo list. Markdown files and SVG images opened from
+  Files show a rendered preview, with a switch to their source.
 
 ## Plan and Act
 
