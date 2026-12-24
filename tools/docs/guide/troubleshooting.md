@@ -44,6 +44,16 @@ a generic error.
 - If the terminal says the QR is too wide, widen the window or open the printed
   link; a wrapped QR cannot be scanned.
 
+## Voice input is not available
+
+- Voice input needs a browser with built-in speech recognition, such as Chrome,
+  Edge, or Safari. Firefox and the Clara desktop app do not offer it.
+- Clara must be open on HTTPS or `localhost`.
+- If microphone access is blocked, allow it for the Clara site in the browser
+  settings, then turn the setting on again.
+- On iPhone, speech recognition may be refused in the home-screen app. Try Clara
+  in Safari, or use the microphone on the iPhone keyboard.
+
 ## Clara connects but shows no Spaces
 
 Clara can reach the hub while the harness is unavailable. A short banner with

@@ -96,3 +96,4 @@ Clara works; the guide describes how to use it.
 | [notifications.md](features/notifications.md)             | You are working on Inbox alerts, desktop notifications, or alert sounds |
 | [master-control.md](features/master-control.md)           | You are working on the Ctrl+P command panel or opening a thread by ID   |
 | [shortcuts.md](features/shortcuts.md)                     | You are working on keyboard behavior                                    |
+| [voice-input.md](features/voice-input.md)                 | You are working on dictation in the composer or its setting             |

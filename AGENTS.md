@@ -417,6 +417,7 @@ is never published.
 | Inbox notifications and sounds         | [docs/features/notifications.md](docs/features/notifications.md)               |
 | Master Control command panel           | [docs/features/master-control.md](docs/features/master-control.md)             |
 | Keyboard behavior                      | [docs/features/shortcuts.md](docs/features/shortcuts.md)                       |
+| Voice input and dictation              | [docs/features/voice-input.md](docs/features/voice-input.md)                   |
 | Everything else                        | [docs/README.md](docs/README.md)                                               |
 
 ## Definition of done

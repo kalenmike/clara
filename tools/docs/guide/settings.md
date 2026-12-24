@@ -111,6 +111,11 @@ all happen here. See [Spaces and threads](spaces-and-threads.md).
   used follows each harness and falls back to Plan when that mode is gone, then
   Act when the harness has no Plan mode.
 - **Cost display** — **Actual** or **Estimated**. Estimates are marked with `~`.
+- **Voice input** — off by default. Clara checks your microphone and speech
+  recognition when you turn it on and tells you if it is not available. The card
+  names the company your browser may send audio to. Where the browser allows it,
+  choose a microphone; otherwise the system default is used. The choice stays on
+  this device. See [Dictate with voice input](composer.md#dictate-with-voice-input).
 
 ## Models
 
