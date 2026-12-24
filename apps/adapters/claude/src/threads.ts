@@ -442,6 +442,12 @@ export class ThreadService {
     })
   }
 
+  /** Claude Code has the first prompt, so its transcript can be read mid-turn. */
+  markStarted(threadId: string): void {
+    if (this.store.get(threadId)?.started !== false) return
+    this.store.patch(threadId, { started: true })
+  }
+
   recordTurn(
     threadId: string,
     input: {

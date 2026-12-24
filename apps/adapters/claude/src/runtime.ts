@@ -867,6 +867,7 @@ export class ClaudeRuntime {
             ...(input.synthetic ? { synthetic: true } : {}),
             ...(item.type !== 'compaction' ? { userMessageID: String(item.id) } : {}),
           })
+          this.threads.markStarted(threadId)
           if (active.synthetic) {
             const timer = setTimeout(() => {
               if (active.finished) return

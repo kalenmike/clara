@@ -184,3 +184,43 @@ describe('Claude transcript message origin', () => {
     for (const message of messages) expect(message).not.toHaveProperty('origin')
   })
 })
+
+describe('Claude steered prompts', () => {
+  const steered = (attachment: Record<string, unknown> = {}): TranscriptEntry => ({
+    type: 'attachment',
+    uuid: 'entry-1',
+    attachment: {
+      type: 'queued_command',
+      commandMode: 'prompt',
+      source_uuid: 'inbox-1',
+      prompt: 'Also this',
+      ...attachment,
+    },
+  })
+  const block = (text: string): TranscriptEntry => ({
+    type: 'assistant',
+    message: { id: 'm1', content: [{ type: 'text', text }] },
+  })
+
+  it('maps a prompt sent mid-run to a user message under the ID Clara sent', () => {
+    const messages = map([user('Go'), block('One'), steered(), block('Two')])
+
+    expect(messages).toMatchObject([
+      { id: 'u1', type: 'user' },
+      { id: 'm1', content: [{ text: 'One' }, { text: 'Two' }] },
+      { id: 'inbox-1', type: 'user', text: 'Also this' },
+    ])
+    expect(messages).toHaveLength(3)
+  })
+
+  it('reads block content and skips other queued commands', () => {
+    expect(map([steered({ prompt: [{ type: 'text', text: 'Blocks' }] })])).toMatchObject([
+      { id: 'inbox-1', text: 'Blocks' },
+    ])
+    expect(map([steered({ commandMode: 'task-notification' })])).toEqual([])
+  })
+
+  it('does not repeat a prompt that also has a user entry', () => {
+    expect(map([steered(), user('Also this', { uuid: 'inbox-1' })])).toHaveLength(1)
+  })
+})
