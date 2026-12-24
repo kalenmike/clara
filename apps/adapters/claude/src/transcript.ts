@@ -8,7 +8,8 @@ import type {
   ClaraThreadMessageAssistantTool,
   ClaraTokenUsage,
 } from '@clara/api-contract'
-import { emptyTokens } from './store.ts'
+import { classifyInjected, readTaskNotification, stripNonUserPrefix } from './injected.ts'
+import { emptyTokens, type SyntheticRecord } from './store.ts'
 
 export type TranscriptEntry = Record<string, unknown> & {
   type?: string
@@ -19,6 +20,10 @@ export type TranscriptEntry = Record<string, unknown> & {
   message?: unknown
   isSidechain?: boolean
   isMeta?: boolean
+  isCompactSummary?: boolean
+  /** Provenance Claude Code records on user-role entries. */
+  origin?: unknown
+  promptSource?: unknown
 }
 
 export type TranscriptUsage = {
@@ -145,12 +150,14 @@ export function transcriptUsage(entries: TranscriptEntry[]): TranscriptUsage {
 /**
  * Map Claude's transcript entries to Clara messages. Tool results are folded
  * into the assistant tool part that requested them, and sidechain/subagent
- * content is skipped because Clara has no nested thread model.
+ * content is skipped because Clara has no nested thread model. `synthetics`
+ * holds what Clara recorded about its own synthetic inputs, by entry UUID.
  */
 export function mapTranscript(
   entries: TranscriptEntry[],
   fallbackStart: number,
-  providerID: string
+  providerID: string,
+  synthetics: Record<string, SyntheticRecord> = {}
 ): ClaraThreadMessage[] {
   const messages: ClaraThreadMessage[] = []
   const tools = new Map<
@@ -268,7 +275,51 @@ export function mapTranscript(
       }
     }
 
-    const { text: visible, reminders } = splitSystemReminders(text.join('\n'))
+    const raw = text.join('\n')
+    const uuid = typeof entry.uuid === 'string' ? entry.uuid : undefined
+
+    if (!sawToolResult && entry.isCompactSummary === true) {
+      const last = messages.at(-1)
+      if (last?.type === 'compaction' && last.status === 'completed' && !last.summary) {
+        last.summary = raw.trim()
+      } else {
+        messages.push({
+          id: uuid ?? `compaction-${index}`,
+          type: 'compaction',
+          time: { created: time },
+          status: 'completed',
+          reason: 'auto',
+          summary: raw.trim(),
+        })
+      }
+      continue
+    }
+
+    const own = uuid ? synthetics[uuid] : undefined
+    if (uuid && own) {
+      messages.push({
+        id: uuid,
+        type: 'synthetic',
+        time: { created: time },
+        text: stripNonUserPrefix(raw),
+        ...own,
+      })
+      continue
+    }
+
+    const injected = sawToolResult ? undefined : classifyInjected(entry, raw)
+    if (injected?.as === 'background-task') {
+      messages.push({
+        id: uuid ?? `synthetic-${index}`,
+        type: 'synthetic',
+        time: { created: time },
+        origin: { kind: 'harness' },
+        ...readTaskNotification(raw, (toolUseID) => commandOf(tools.get(toolUseID)?.part)),
+      })
+      continue
+    }
+
+    const { text: visible, reminders } = splitSystemReminders(injected?.text ?? raw)
     if (sawToolResult && !visible.trim() && files.length === 0) continue
     if (!visible.trim() && files.length === 0) {
       if (reminders.length > 0) {
@@ -285,7 +336,18 @@ export function mapTranscript(
       continue
     }
 
-    if (entry.isMeta === true) {
+    if (injected?.as === 'notice') {
+      messages.push({
+        id: uuid ?? `synthetic-${index}`,
+        type: 'synthetic',
+        time: { created: time },
+        text: visible,
+        origin: injected.origin,
+      })
+      continue
+    }
+
+    if (!injected && entry.isMeta === true) {
       messages.push({
         id: typeof entry.uuid === 'string' ? entry.uuid : `synthetic-${index}`,
         type: 'synthetic',
@@ -300,6 +362,7 @@ export function mapTranscript(
       type: 'user',
       time: { created: time },
       text: visible,
+      ...(injected ? { origin: injected.origin } : {}),
       ...(files.length > 0 ? { files } : {}),
     })
   }
@@ -344,6 +407,12 @@ function appendAssistantBlocks(
       tools.set(block.id, { message: assistant, part })
     }
   }
+}
+
+/** The command line of a tool call, when it has one. */
+function commandOf(part: ClaraThreadMessageAssistantTool | undefined): string | undefined {
+  const input = recordOf(part?.state.input)
+  return typeof input?.command === 'string' ? input.command : undefined
 }
 
 function completeTool(

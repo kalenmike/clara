@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { claraHarnessHostSchema } from './info.ts'
 import { claraJsonValueSchema } from './json.ts'
-import { claraThreadMessagesHistorySchema } from './messages.ts'
+import { claraMessageOriginSchema, claraThreadMessagesHistorySchema } from './messages.ts'
 import { claraModelRefSchema, claraTokenUsageSchema, type ClaraTokenUsage } from './models.ts'
 import { claraPermissionRuleSchema } from './permissions.ts'
 import {
@@ -332,6 +332,7 @@ export type ClaraThreadInboxDelivery = z.infer<typeof claraThreadInboxDeliverySc
 
 export const claraThreadInboxUserPayloadSchema = passthroughObject({
   text: z.string(),
+  origin: claraMessageOriginSchema.optional(),
   files: z.array(claraPromptFileAttachmentSchema).optional(),
   agents: z.array(claraPromptAgentAttachmentSchema).optional(),
   skills: z.array(claraPromptSkillAttachmentSchema).optional(),
@@ -340,6 +341,7 @@ export const claraThreadInboxUserPayloadSchema = passthroughObject({
 
 export const claraThreadInboxSyntheticPayloadSchema = passthroughObject({
   text: z.string(),
+  origin: claraMessageOriginSchema.optional(),
   description: z.string().optional(),
   metadata: z.record(z.string(), claraJsonValueSchema).optional(),
 }).meta({ id: 'ClaraThreadInboxSyntheticPayload' })

@@ -168,6 +168,16 @@ device, runners }`, where `engine` is `{ url, reachable, error, route? }` and
 /threads/:id/retract` stops the run behind a prompt, waits for it to settle,
   and stages a rollback; `DELETE .../retract` clears it and `POST
 .../retract/commit` keeps it without sending a replacement.
+- Messages name their sender. Harnesses store agent, automation, and
+  harness-written input with the user role, so an adapter sets
+  `origin: { kind, label? }` on any `user` or `synthetic` message the person did
+  not write: `agent` or `automation` for input the model should act on (kept as
+  `user`), and `harness` for notices (mapped to `synthetic`). No origin on a
+  `user` message means the person sent it. Decide from recorded provenance, never
+  from the text. Finished background work is a harness `synthetic` message with
+  `metadata.backgroundTask` (`status`, `taskID`, `toolUseID`, `outputFile`,
+  `command`, `note`, `result`, all optional) and readable `text`. Adapters keep
+  the `description` and `metadata` of synthetic input across history reads.
 - `GET /threads/background` (capability `background`) lists running
   background work as `{ data: [{ threadID, work }] }`, where `work` is a
   `ClaraBackgroundWork`: a tool call that keeps executing after it returned
@@ -397,6 +407,14 @@ reported. A Bash or Monitor task is `command` work with the command line from
 its tool call, a subagent is `agent` work named by its subagent type, and
 everything else is `tool` work. Closing the process ends every reported task as
 `stopped`.
+
+User entries in Claude Code's transcript are classified by `origin.kind`,
+`origin.subkind`, `isCompactSummary`, and `promptSource`; Clara's own prompts
+carry no origin. Pi extension messages are harness notices labelled with their
+`customType`. In an OpenCode subagent session (a parent and no fork), user
+messages are the parent agent's unless they carry the
+`metadata.clara.origin: "user"` stamp the adapter adds to every prompt it sends.
+Prompts and slash commands typed there outside that path read as the agent's.
 
 When background work finishes while the thread is idle, Claude Code replies on
 its own. Output that arrives with no live turn opens one: the adapter emits

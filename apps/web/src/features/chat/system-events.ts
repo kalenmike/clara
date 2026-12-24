@@ -3,6 +3,12 @@ import type {
   ClaraThreadMessageLocationSwitched,
   ClaraThreadMessageSynthetic,
 } from '@clara/api-contract'
+import {
+  messageOrigin,
+  messageOriginName,
+  readBackgroundTask,
+  type BackgroundTask,
+} from '@clara/shared-types'
 
 /** Synthetic inputs Clara writes for one-click actions. */
 export type ClaraEventKind = 'plan-request' | 'plan-update' | 'build-start' | 'draft-start'
@@ -14,6 +20,8 @@ export type SystemEventKind =
   | 'question-answer'
   | 'question-dismissed'
   | 'system-reminder'
+  | 'background-task'
+  | 'harness-notice'
 
 const SYSTEM_REMINDER_TAG = /<system-reminder>([\s\S]*?)<\/system-reminder>/gi
 
@@ -31,6 +39,8 @@ export type SystemEvent = {
   /** One-line collapsed preview; defaults to the first line of the message. */
   preview?: string
   time: number
+  /** Set on `background-task` events, which have their own row. */
+  task?: BackgroundTask
 }
 
 const CLARA_TITLES: Record<ClaraEventKind, string> = {
@@ -123,6 +133,40 @@ export function readSystemReminder(message: ClaraThreadMessageSynthetic): System
 
 export function isSystemReminder(message: ClaraThreadMessageSynthetic): boolean {
   return systemReminderDetail(message.text) !== null
+}
+
+/**
+ * Background work finishing is a notification: it lands between replies and
+ * usually prompts the next one.
+ */
+export function backgroundTaskEvent(message: ClaraThreadMessageSynthetic): SystemEvent | null {
+  const task = readBackgroundTask(message)
+  if (!task) return null
+  return {
+    id: message.id,
+    kind: 'background-task',
+    title: 'Background task',
+    message: message.description?.trim() || message.text,
+    time: message.time.created,
+    task,
+  }
+}
+
+/** Input the harness wrote itself, named after the harness and its source. */
+export function harnessNoticeEvent(
+  message: ClaraThreadMessageSynthetic,
+  harnessName?: string
+): SystemEvent | null {
+  const origin = messageOrigin(message)
+  if (!origin) return null
+  const name = messageOriginName(origin, harnessName)
+  return {
+    id: message.id,
+    kind: 'harness-notice',
+    title: origin.label ? `${name} · ${origin.label}` : name,
+    message: message.text,
+    time: message.time.created,
+  }
 }
 
 function systemReminderDetail(text: string): string | null {

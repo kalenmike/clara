@@ -1,6 +1,12 @@
-import type { ClaraTokenUsage } from '@clara/api-contract'
+import type { ClaraJsonValue, ClaraTokenUsage } from '@clara/api-contract'
 import { readJsonFile, writeJsonFile } from '@clara/adapter-runtime'
 import type { ClaudePermissionMode } from './config.ts'
+
+/** Labels of a synthetic input Clara sent, which Claude Code does not keep. */
+export type SyntheticRecord = {
+  description?: string
+  metadata?: Record<string, ClaraJsonValue>
+}
 
 export type StoredThread = {
   id: string
@@ -20,6 +26,8 @@ export type StoredThread = {
   outcome?: 'succeeded' | 'failed' | 'interrupted'
   forkedFrom?: string
   lastError?: string
+  /** Clara's synthetic inputs by transcript entry UUID, oldest first. */
+  synthetics?: Record<string, SyntheticRecord>
 }
 
 type CatalogState = {

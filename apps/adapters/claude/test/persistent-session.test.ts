@@ -388,14 +388,23 @@ describe('Claude persistent sessions', () => {
     await runtime.prompt(thread.id, { text: 'Hi' })
     await waitForCount(received, 'thread.idle', 1)
 
-    await runtime.synthetic(thread.id, { text: '/context', description: 'Context' })
+    const metadata = { clara: { kind: 'build-start' } }
+    const item = await runtime.synthetic(thread.id, {
+      text: '/context',
+      description: 'Context',
+      metadata,
+    })
     await waitUntil(() => gateway.sends.length === 2)
 
     expect(gateway.opened).toHaveLength(1)
     expect(gateway.sends[1]?.sessionId).toBe(thread.id)
-    expect(gateway.sends[1]?.input).toMatchObject({ text: '/context', synthetic: true })
+    expect(gateway.sends[1]?.input).toMatchObject({
+      text: '/context',
+      synthetic: true,
+      userMessageID: item.id,
+    })
     expect(received.find((event) => event.type === 'thread.synthetic')).toMatchObject({
-      data: { text: '/context', description: 'Context' },
+      data: { text: '/context', description: 'Context', metadata },
     })
 
     // Synthetic completion fires on a 750ms timer and does not emit thread.idle.

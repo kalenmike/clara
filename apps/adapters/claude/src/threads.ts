@@ -15,7 +15,7 @@ import type { ClaudeConfig, ClaudePermissionMode } from './config.ts'
 import { AdapterError } from './errors.ts'
 import { permissionModeFor, threadModeFor } from './mode.ts'
 import type { ClaudeGateway, ClaudeSessionInfo, ClaudeSessionMessage } from './sdk.ts'
-import { ThreadStore, emptyTokens, type StoredThread } from './store.ts'
+import { ThreadStore, emptyTokens, type StoredThread, type SyntheticRecord } from './store.ts'
 import {
   claudeProjectsDirectory,
   findTranscript,
@@ -26,6 +26,7 @@ import {
 } from './transcript.ts'
 
 const MAX_PAGE = 100
+const MAX_SYNTHETICS = 200
 const PROJECT_CACHE_MS = 5_000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -363,7 +364,12 @@ export class ThreadService {
     const directory = record.stored?.directory ?? record.info?.cwd ?? ''
     const start = record.info?.createdAt ?? record.info?.lastModified ?? Date.now()
     const entries = await this.transcriptEntries(threadId, directory)
-    const messages = mapTranscript(entries, start, this.claude.provider().id)
+    const messages = mapTranscript(
+      entries,
+      start,
+      this.claude.provider().id,
+      record.stored?.synthetics
+    )
     const limit = pageLimit(input.limit)
     const offset = cursorOffset(input.cursor)
 
@@ -411,6 +417,28 @@ export class ThreadService {
       ...(input.agent ? { agent: input.agent } : {}),
       ...(input.permissionMode ? { permissionMode: input.permissionMode } : {}),
       updatedAt: Date.now(),
+    })
+  }
+
+  /** Keep the labels of a synthetic input so history can restore them. */
+  recordSynthetic(
+    threadId: string,
+    input: { id: string; directory: string; record: SyntheticRecord }
+  ): void {
+    const existing = this.store.get(threadId) ?? {
+      id: threadId,
+      directory: input.directory,
+      canonical: canonical(input.directory),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      cost: 0,
+      tokens: emptyTokens(),
+      started: false,
+    }
+    const synthetics = { ...existing.synthetics, [input.id]: input.record }
+    this.store.put({
+      ...existing,
+      synthetics: Object.fromEntries(Object.entries(synthetics).slice(-MAX_SYNTHETICS)),
     })
   }
 

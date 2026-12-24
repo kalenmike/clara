@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
+import type { ClaraJsonValue } from '@clara/api-contract'
 import type { PromptIdentity } from './pi/transcript.ts'
 
 type Stored = {
@@ -7,6 +8,7 @@ type Stored = {
   inboxID: string
   kind: 'user' | 'synthetic'
   description?: string
+  metadata?: Record<string, ClaraJsonValue>
 }
 
 const MAX_RECORDS_PER_SESSION = 500
@@ -34,6 +36,7 @@ export class PromptMap {
       inboxID: identity.id,
       kind: identity.kind,
       ...(identity.description ? { description: identity.description } : {}),
+      ...(identity.metadata ? { metadata: identity.metadata } : {}),
     })
     this.data[sessionID] = records.slice(-MAX_RECORDS_PER_SESSION)
     this.dirty = true
@@ -47,6 +50,7 @@ export class PromptMap {
         id: record.inboxID,
         kind: record.kind,
         ...(record.description ? { description: record.description } : {}),
+        ...(record.metadata ? { metadata: record.metadata } : {}),
       })
     }
     return result
@@ -95,6 +99,11 @@ function read(path: string): Record<string, Stored[]> {
           inboxID: record.inboxID,
           kind: record.kind,
           ...(typeof record.description === 'string' ? { description: record.description } : {}),
+          ...(record.metadata &&
+          typeof record.metadata === 'object' &&
+          !Array.isArray(record.metadata)
+            ? { metadata: record.metadata as Record<string, ClaraJsonValue> }
+            : {}),
         })
       }
       result[session] = records
