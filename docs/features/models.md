@@ -22,13 +22,13 @@ prices, and variants so people can decide what to keep.
    date, status, and variants.
 8. Use **Disable all** to hide every provider on one harness at once, or
    **Enable all** / **Show all** to restore that harness.
-9. Open the composer model picker. The harness selector shows OpenCode,
-   Claude Code, and Pi; every row carries its harness icon and omits hidden
-   models. A live thread keeps its owning harness, while a new thread on a
-   directory several active harnesses can open uses the picker before the
-   thread exists.
-10. The new-thread list starts across every candidate adapter; selecting a
-    harness filters it. Search matches model, provider, harness, and host.
+9. Open the composer's **Model and settings** modal. An unsent draft shows one
+   icon tab for each harness on its Device; a started thread shows only its own
+   harness, with a lock. Every row carries its harness icon and omits hidden
+   models. Below the list are the current model's variants, the harness's modes
+   or agents, and its read-only subagents.
+10. A draft's list starts on its own harness; **All** lists every ready one.
+    Search matches model, provider, harness, and host.
 11. The picker pins the selected model's provider and model at the top. If the
     thread has no model or its model is hidden, **Set Model** turns red and
     Send stays disabled until a visible model is chosen.
@@ -59,14 +59,19 @@ prices, and variants so people can decide what to keep.
    visible model. The stored model is not changed until then. A new thread
    asks the adapter for the harness default at creation, so it normally arrives
    with a model already attached.
-8. A harness button needs one online adapter of its kind. Several online
-   adapters share the button; their rows stay distinct and name the host.
+8. A harness that is not on the draft's Device is hidden. One that is there but
+   offline, or whose adapter is connected while the harness does not answer, is
+   dimmed and says why; it cannot be selected. A kind is ready while any of its
+   adapters is, and their rows stay distinct.
 9. A live thread keeps its exact owning harness until fork handoff arrives.
-   An unsent draft offers every active harness on its Device.
+   An unsent draft offers every ready harness on its Device.
 10. The picker pins the selected model when it opens: its provider group moves
     to the top, and that adapter's model moves to the first row of the group.
     The rest of the list keeps provider-ID order and the catalog's model order.
     Selecting another model does not reorder the open picker.
+    It also keeps the modal open, so its variant can be set; selecting the model
+    in use, **Done**, or Esc closes it. Switching harness closes it because the
+    draft is recreated.
 11. A harness with no saved entry starts fully visible. Pairing a new harness
     never copies another harness's visibility.
 
@@ -82,9 +87,9 @@ prices, and variants so people can decide what to keep.
   free or paid models are available for that filter.
 - **Every model hidden** — the section offers **Show all**, and the composer
   picker shows its empty state and points back to Settings → Models.
-- **No active adapter** — the harness buttons for kinds without an online
-  connection are disabled, and the picker explains that no active adapter is
-  available. A stored thread model stays visible in the composer.
+- **Current harness offline** — a started thread shows its harness as offline and
+  the list explains that models load when it reconnects. A draft opens on the
+  only other ready harness, or on **All** when there are several.
 - **Two adapters share a provider and model** — both rows remain, keyed by
   harness, so choosing one cannot silently move the thread to the other host.
 - **Canonical or removed model reference** — a canonical model ID resolves to
@@ -131,12 +136,14 @@ prices, and variants so people can decide what to keep.
   `src/components/settings/model-provider-row.tsx`, and
   `src/components/settings/model-details.tsx`
 - Composer filtering: `src/components/chat/model-picker.tsx`,
-  `src/components/chat/harness-model-dialog.tsx`, and
+  `src/components/chat/harness-model-dialog.tsx`,
+  `src/components/chat/harness-selector.tsx`,
+  `src/components/chat/thread-settings-section.tsx`, and
   `src/components/chat/composer.tsx`
 - Harness catalogs and icons: `src/features/models/harness-models.ts`,
   `src/features/models/use-harness-models.ts`, and
   `src/components/harness/harness-icon.tsx`
-- New-thread picker: `src/components/chat/new-thread-model-dialog.tsx`
+- Case start picker: `src/components/chat/new-thread-model-dialog.tsx`
 - Model state and picker order: `src/features/models/thread-model.ts` and
   `src/features/models/picker-order.ts`
 - Thread inheritance: `src/features/threads/use-start-thread.ts` and

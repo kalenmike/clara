@@ -97,7 +97,7 @@ pushed or up to date with its remote:
 - **Internal output** is hidden by default. Turn it on to see reasoning, tool
   calls, commands, and system reminders.
 - The composer docks to the bottom right. It carries the prompt, slash commands,
-  mentions, attachments, and model and agent pickers.
+  mentions, attachments, and a model and settings picker.
 - The right panel has Info and Files tabs, with collapsible Thread info, Git,
   Tool Calls, Sub-agents, and Plan accordions on Info. Every
   accordion remembers whether it is open. Thread info shows

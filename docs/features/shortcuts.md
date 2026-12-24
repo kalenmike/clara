@@ -10,7 +10,7 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
 1. Press `ctrl+x` (the leader) with focus outside a text field. Clara waits two seconds for the next key.
 2. Press `n` to create a thread and focus its composer tab, `l` for the Space thread
    list, `s` to expand Thread info, `g` for Git Changes, or `` ` `` for the terminal.
-3. Press `m` for the model picker or `a` for the agent picker. Both restore the composer first
+3. Press `m` for the model picker or `a` for its mode and agent settings. Both restore the composer first
    if it is minimized.
 4. Press `c` to compact the context, `y` to copy the last reply, `h` to fold or open every
    message, or `t` to toggle light and dark mode without changing the selected color theme.
@@ -110,7 +110,7 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
 | `ctrl+x` `n`                    | New thread                                                            |
 | `ctrl+x` `l`                    | Space thread list                                                     |
 | `ctrl+x` `m`                    | Model picker                                                          |
-| `ctrl+x` `a`                    | Agent picker                                                          |
+| `ctrl+x` `a`                    | Mode and agent settings                                               |
 | `ctrl+x` `c`                    | Compact context                                                       |
 | `ctrl+x` `s`                    | Open panel and expand Thread info                                     |
 | `ctrl+x` `f`                    | Open panel on Files (tree)                                            |

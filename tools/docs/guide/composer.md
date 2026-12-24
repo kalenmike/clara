@@ -121,34 +121,35 @@ desktop app it uses a dictation app on your computer: today that is
 
 ## Choose the model and mode
 
-The bottom toolbar sets the model and mode for the thread. The model dialog
-includes a harness selector that shows which adapter owns the model. A new
-thread stays editable there until its first message is sent or saved as a draft:
-you can switch both the harness and model. After that the harness stays fixed and
-later changes only switch the model. A live thread stays on its harness. The
-icon-only settings gear opens the harness's own choices: modes and agents for
-OpenCode, permission modes for Claude Code, and model variants or read-only
-subagents where the harness has them. The **Plan/Act** pill beside the gear mutes
-read-only Plan, tints Act and custom mode icons, and stages the opposite mode for
-the next send. Attach is on the left. On the right, the
-model, settings gear, and Plan/Act pill sit together as the settings group, and a
-thin divider separates them from **Skip** when needed, Send, and the send-options
-chevron. Model and harness changes apply to the thread immediately; mode, agent,
-and variant choices wait until you send. There is no **To** row.
+The bottom toolbar sets the model and mode for the thread. The model button
+opens **Model and settings**, which holds the model list and everything that
+shapes the next reply.
 
-The settings gear always stays visible. While a harness loads its choices the
-menu shows a loading state; if the catalog cannot load or comes back empty, the
-menu offers a retry. OpenCode lists its primary agents as modes, with **Build
-(Act)** marking its normal write agent. Claude Code lists its permission modes,
-including Plan, Act (Claude's Auto mode by default), Default, and Accept Edits. Model-invoked subagents stay
-read-only under **Subagents**. Pi has no Plan mode or selectable agent, so it
-always runs Act.
+**Harness.** Until a new thread's first message is sent or saved as a draft, you
+can switch its harness and model. Each harness on that device is an icon; its
+name appears beside the icons. A dimmed icon is a harness that is offline or not
+responding: point at it or tap it to see why. A harness that is not on the device
+is not shown. After the first message the harness is fixed, so only its name
+appears, with a lock.
 
-Choosing a mode, agent, or variant stages it for the next send; the gear shows a
-small dot until the choice is applied. Sending applies the choices before the
-prompt, so cancelling an unsent message leaves the thread unchanged. Tab stages
-the next Plan/Act choice inside the message box, and `Ctrl+T` stages the next
-variant. The variant section is hidden when the model has no variants.
+**Model.** Picking a model applies it immediately and keeps the window open, so
+you can choose its variant. Pick the same model again, or choose **Done**, to
+close it. Switching harness closes the window.
+
+**Settings.** Below the list are the model's variants and the harness's own
+choices: agents for OpenCode and permission modes for Claude Code. OpenCode lists
+its primary agents as modes, with **Build (Act)** marking its normal write agent.
+Claude Code lists Plan, Act (Claude's Auto mode by default), Default, and Accept
+Edits. Subagents are listed for reference; the model invokes them. Pi has no Plan
+mode or selectable agent, so it always runs Act. If the choices cannot load, the
+window offers a retry.
+
+Choosing a mode, agent, or variant stages it for the next send. The model button
+shows the variant, and a small dot until the choices are applied. Sending applies
+them before the prompt, so cancelling an unsent message leaves the thread
+unchanged. The **Plan/Act** pill beside the model shows the mode and stages the
+opposite one. Tab does the same inside the message box, and `Ctrl+T` stages the
+next variant.
 
 To change only the mode, stage it and send with the message box empty. The thread
 switches without a message or a new run, even while the agent is working or a

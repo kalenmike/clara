@@ -8,12 +8,12 @@ sidebar_position: 7
 
 ## Pick a model
 
-The composer's model control opens the model picker. It lists only models the
-server has enabled and that you have not hidden. The harness selector at the top
-shows OpenCode, Claude Code, and Pi; a harness with no connected adapter is
-disabled, and the icon beside each model matches its harness. Choosing a model
-changes the thread immediately. If the model has variants, they appear under
-**Variant** in the composer's settings menu and are staged until the next send. When the thread already has a model,
+The composer's model button opens **Model and settings**. It lists only models the
+server has enabled and that you have not hidden, and the icon beside each model
+matches its harness. On a new thread, the icons at the top switch between the
+harnesses on that device; a dimmed one is offline. Choosing a model changes the
+thread immediately and keeps the window open. If the model has variants, they
+appear below the list under **Variant** and are staged until the next send. When the thread already has a model,
 the picker opens with that model's provider at the top and the model first in
 its group; choosing another model does not reshuffle the open list.
 
