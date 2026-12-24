@@ -53,7 +53,7 @@ across Projects; only a Case page changes Case state.
    the card's badge instead of moving it; new threads append to their harness.
 4. Thread totals and spend come from the thread record the harness returns.
    Spend is the amount the harness reports, not a price estimate.
-5. The plan is the newest completed `todowrite` call in the newest assistant
+5. The plan is the newest completed to-do call in the newest assistant
    messages. When that page has no plan and older messages exist, the hub reads
    the thread context the same way the thread panel does. An empty list means
    the agent cleared the plan.

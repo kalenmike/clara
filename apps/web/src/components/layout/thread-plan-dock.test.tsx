@@ -11,6 +11,12 @@ vi.mock('@/features/chat/use-chat', () => ({
   useSendSynthetic: () => ({ isPending: false, mutateAsync: vi.fn() }),
 }))
 
+vi.mock('@/features/spaces/use-spaces', () => ({
+  useHarnesses: () => ({ data: [{ harnessID: 'harness-1', capabilities: harness.capabilities }] }),
+}))
+
+const harness = vi.hoisted(() => ({ capabilities: {} as Record<string, unknown> }))
+
 const THREAD = {
   id: 'thread-1',
   harnessID: 'harness-1',
@@ -56,7 +62,19 @@ function planMessage(): ClaraThreadMessage {
 }
 
 describe('ThreadPlanDock', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    harness.capabilities = {}
+  })
+
+  it('does not offer a request the agent has no tool to answer', () => {
+    harness.capabilities = { todos: false }
+    const html = render()
+
+    expect(html).toContain('No plan yet.')
+    expect(html).not.toContain('Request Plan')
+    expect(render([planMessage()])).toContain('Request Update')
+  })
 
   it('renders an open collapsible Plan section by default', () => {
     const html = render()

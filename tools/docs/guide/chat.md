@@ -364,6 +364,17 @@ runs are active, the **Waiting on subagents** bar above the conversation opens t
 same list without the right panel. Once the parent has settled, the header's
 **Stop all sub-agents** button stops every running run in the thread, including nested ones.
 
+**Plan** shows the to-do list the agent keeps with its harness's own tool. Clara
+doesn't add one, so what you see depends on the harness:
+
+- **OpenCode** has a to-do tool, and Plan follows it.
+- **Claude Code** gives some models a to-do tool and not others. Plan follows it
+  when the model has one.
+- **Pi** has none of its own. Plan can follow a to-do extension you install.
+
+**Request Plan** appears only when the agent has a tool to answer with. An agent
+without one leaves Plan empty.
+
 ## Status and usage
 
 Each reply's footer shows its tokens and cost, including any hidden steps before
