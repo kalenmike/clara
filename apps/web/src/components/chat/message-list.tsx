@@ -609,10 +609,10 @@ export function MessageList({
                   THREAD_COLUMN,
                   next && 'border-b',
                   next && !grouped && 'border-border/60 dark:border-white/15',
-                  // The border keeps its height while a shorter line, starting at
-                  // the text edge, takes its place between rows of one sender.
+                  // The border keeps its height while a short centered line
+                  // takes its place between rows of one sender.
                   grouped &&
-                    'border-transparent after:pointer-events-none after:absolute after:inset-x-[23px] after:-bottom-px after:border-b after:border-border/60 sm:after:inset-x-[31px] dark:after:border-white/15'
+                    'border-transparent after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:mx-auto after:w-16 after:border-b after:border-border/60 dark:after:border-white/15'
                 )}
                 style={{ top: item.start }}
               >

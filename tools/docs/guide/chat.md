@@ -15,8 +15,9 @@ Messages sit in a centered column that keeps lines readable on a large monitor.
 Under each one, a muted line names the sender and how long ago it was sent;
 replies add the agent and token usage. Hover the time to see the full date. Your
 own messages have a left border in your profile color. A full line separates
-messages from different senders, such as you and the agent. A shorter line
-separates messages in a row from the same sender, so they read as a group.
+messages from different senders, such as you and the agent. A short
+centered line separates messages in a row from the same sender, so they read as a
+group.
 
 Select the muted line, or the arrow that appears when you hover a message, to
 fold or open it. A collapsed message shows a one-line summary
