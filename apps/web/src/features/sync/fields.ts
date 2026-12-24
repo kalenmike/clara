@@ -31,11 +31,6 @@ import {
   saveShowArchivedSpaces,
 } from '@/features/spaces/show-archived-spaces'
 import {
-  USER_PROFILE_KEY,
-  applyUserProfileValue,
-  readUserProfileValue,
-} from '@/features/profile/user-profile'
-import {
   COLOR_THEME_KEY,
   CUSTOM_THEMES_KEY,
   applyColorThemeValue,
@@ -110,14 +105,6 @@ function colorThemeField(): SyncField {
     key: COLOR_THEME_KEY,
     read: () => readColorThemeValue(),
     apply: (value) => applyColorThemeValue(value),
-  }
-}
-
-function userProfileField(): SyncField {
-  return {
-    key: USER_PROFILE_KEY,
-    read: () => readUserProfileValue(),
-    apply: (value) => applyUserProfileValue(value),
   }
 }
 
@@ -372,7 +359,7 @@ function orchestratorModeField(): SyncField {
 
 export function buildSyncFields(overrides: SyncFieldOverrides = {}): SyncFieldGroups {
   return {
-    theme: [themeModeField(overrides), customThemesField(), colorThemeField(), userProfileField()],
+    theme: [themeModeField(overrides), customThemesField(), colorThemeField()],
     preferences: [defaultModeField(), lastModeField(), costDisplayField(), verbosityField()],
     models: [hiddenModelsField()],
     notifications: [notificationsField()],

@@ -25,8 +25,8 @@ recolor the app but cannot inject a stylesheet.
    back to Clara.
 7. Reload Clara or return later; the selected palette and custom list are
    restored. `ctrl+x` then `t` toggles light and dark without changing palette.
-8. With **Theme** sync on, the custom list, selection, and your chat profile
-   color appear on the other paired devices; see [sync](sync.md).
+8. With **Theme** sync on, the custom list and selection appear on the other
+   paired devices; see [sync](sync.md).
 
 ## Core business rules
 
@@ -50,10 +50,9 @@ recolor the app but cannot inject a stylesheet.
 5. **Local first, sync opt-in.** The selection and custom list are stored in
    `localStorage`. With Theme sync on, the hub stores both keys plaintext and
    wins on a pull; the catalog applies before the selection so a theme that
-   arrived with the id can resolve. The Appearance profile color is
-   stored in `clara.userProfile` and rides the same category. Applying sets
-   allowlisted custom properties inline on the document root; a mode observer
-   swaps variants when `.dark` changes.
+   arrived with the id can resolve. Applying sets allowlisted custom properties
+   inline on the document root; a mode observer swaps variants when `.dark`
+   changes. Your message lines use the active palette's primary accent color.
 6. **Registry themes are data too.** The gallery reads the verified catalog from
    the hub, never from a registry source directly. A shadowed theme is shown but
    cannot be imported. An unsigned theme can be imported, but the card warns that
@@ -129,9 +128,9 @@ recolor the app but cannot inject a stylesheet.
   Settings page has a full example.
 
 - Stored catalog: `{ "version": 1, "themes": [{ "id": "custom-…", "name", "light", "dark" }] }`
-- Storage keys: `clara.theme` (mode), `clara.colorTheme` (palette id),
-  `clara.customThemes` (catalog), and `clara.userProfile` (chat profile color);
-  all four are eligible for settings sync with Theme
+- Storage keys: `clara.theme` (mode), `clara.colorTheme` (palette id), and
+  `clara.customThemes` (catalog); all three are eligible for settings sync with
+  Theme
 - Root markers: `class="dark"` (mode), `data-theme="<id>"` (palette marker);
   palette values are inline `--<token>` properties, never a generated stylesheet
 - Tokens: background, foreground, card, popover, primary, secondary, muted,

@@ -14,7 +14,7 @@ common controls in view and hides the detail rows that most people leave alone.
 1. Open **Settings** from the icon links at the bottom of the Space sidebar. It
    opens as a full-window surface: the Space sidebar and its banners are not
    shown, and the header's close button returns to chat.
-2. The page opens on **Appearance** with your profile, mode, and color theme.
+2. The page opens on **Appearance** with mode and color theme.
    **Browse themes** opens the registry gallery; **Import theme** adds a file.
 3. Use the sections to reach **Spaces** for the All Spaces list and a selected
    Space's detail, **Preferences** for the
@@ -54,8 +54,7 @@ common controls in view and hides the detail rows that most people leave alone.
 5. The Sync section contains category switches plus an isolated **Single
    setting** section. Each device stores its own choices; enabling a category or
    single setting can pull or push values, but the section itself is never
-   synchronized. Theme includes the chat profile color. See
-   [sync](sync.md).
+   synchronized. See [sync](sync.md).
 6. The Models section hides providers and models from the composer per harness. It
    lists every paired harness or filters to one; the whole per-harness group is
    stored locally and syncs with the Models category; see [models](models.md).
@@ -125,7 +124,6 @@ common controls in view and hides the detail rows that most people leave alone.
   [spaces](threads/spaces.md).
 - Simplify: `clara.simplifySettings` (`on`/`off`; missing means on) in
   `src/features/settings/simplify-settings.ts` and `use-simplify-settings.ts`
-- Profile store: `src/features/profile/user-profile.ts`; `clara.userProfile` (Theme sync)
 - Cost display card: `src/components/settings/cost-card.tsx`
 - Cost display storage: `clara.costDisplay` (`actual` or `estimated`; missing
   means `actual`), module in `src/features/cost/cost-display.ts`

@@ -24,7 +24,6 @@ import { AppCard } from '@/components/settings/app-card'
 import { CostCard } from '@/components/settings/cost-card'
 import { ModelsCard } from '@/components/settings/models-card'
 import { NotificationsCard } from '@/components/settings/notifications-card'
-import { ProfileCard } from '@/components/settings/profile-card'
 import { ServerCard } from '@/components/settings/server-card'
 import { SettingsFilter } from '@/components/settings/settings-filter'
 import { SettingsSearchField } from '@/components/settings/settings-search-field'
@@ -265,7 +264,6 @@ function SettingsScreen() {
         )}
 
         <TabsContent value="appearance" className={SECTION_CLASS}>
-          <ProfileCard />
           <ThemeCard />
         </TabsContent>
 

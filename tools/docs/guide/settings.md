@@ -81,7 +81,8 @@ Clara. Use the bin button on a custom theme to remove it.
 }
 ```
 
-Theme, mode, and your custom themes are stored on this device. Turn on
+Theme, mode, and your custom themes are stored on this device. The selected
+palette's accent color marks the left edge of your messages. Turn on
 **Theme** in **Settings → Sync** to store the list and the selected palette on
 your hub for your other paired devices. Remove a theme on one device and it
 disappears from the others. Press `ctrl+x` then `t` to toggle light and dark
@@ -94,11 +95,6 @@ follow, so it follows your system's light or dark setting.
 
 The panel and lab use the same controls as the main client, so buttons, fields,
 cards, and dialogs look and behave the same across surfaces.
-
-Your chat profile sits at the top of Appearance. Pick a color:
-**Theme color** follows the selected palette, and a custom color marks the left
-edge of your messages. The choice is stored on this device and travels with
-**Theme** in **Settings → Sync**.
 
 ## Spaces
 
@@ -130,9 +126,8 @@ test alerts. See [Notifications](notifications.md).
 
 ## Sync
 
-When the hub allows it, Sync shows per-category switches for Theme (including
-your chat profile color), Preferences, Models, Notifications,
-Space, and Inbox monitor. Each device stores its own choices. Enabling a
+When the hub allows it, Sync shows per-category switches for Theme, Preferences,
+Models, Notifications, Space, and Inbox monitor. Each device stores its own choices. Enabling a
 category can pull the hub's value and fill missing keys from this device.
 
 A separate **Single setting** section shares **Orchestrator mode** on its own. It
