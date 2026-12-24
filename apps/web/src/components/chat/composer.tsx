@@ -36,6 +36,7 @@ import {
 import { Separator } from '@clara/ui/components/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { AgentPicker } from '@/components/chat/agent-picker'
+import { ComposerPaletteDialog } from '@/components/chat/composer-palette-dialog'
 import { ComposerRequestList } from '@/components/chat/composer-request-list'
 import { ModePill } from '@/components/chat/mode-pill'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
@@ -50,6 +51,14 @@ import {
 import { primaryAgents } from '@/features/agents/default-agent'
 import { composerActions, type ComposerAction } from '@/features/chat/composer-actions'
 import type { ComposerMenuMode } from '@/features/chat/composer-menu'
+import {
+  buildPaletteGroups,
+  composerToken,
+  insertPaletteItem,
+  openedToken,
+  removeToken,
+  replaceTokenQuery,
+} from '@/features/chat/composer-palette'
 import { useNotificationSettings } from '@/features/notifications/use-notification-settings'
 import { playDoneSound } from '@/features/notifications/sounds'
 import { isArchivedThread } from '@/features/threads/thread-archive'
@@ -109,8 +118,6 @@ import { saveDraft } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
 import { cn } from '@clara/ui/lib/utils'
 import {
-  BookOpenIcon,
-  RobotIcon,
   CheckIcon,
   CaretDownIcon,
   FileTextIcon,
@@ -118,7 +125,6 @@ import {
   PencilIcon,
   FloppyDiskIcon,
   PaperPlaneTiltIcon,
-  SparkleIcon,
   TrashIcon,
   XIcon,
   ArchiveIcon,
@@ -126,15 +132,7 @@ import {
   PlayIcon,
   ArrowCounterClockwiseIcon,
   SkipForwardIcon,
-  LineSegmentIcon,
 } from '@phosphor-icons/react'
-
-type MenuItem = {
-  id: string
-  label: string
-  description?: string
-  kind: 'command' | 'file' | 'agent' | 'skill' | 'reference'
-}
 
 export function Composer({
   thread,
@@ -179,6 +177,7 @@ export function Composer({
   busy: boolean
   /** The thread's messages are known, so thread actions are available. */
   ready: boolean
+  /** Blocks sending. Unsent text stays editable so it can always be copied. */
   disabled?: boolean
   focusSignal: number
   modelRequest: number
@@ -226,8 +225,8 @@ export function Composer({
   const [selection, setSelection] = useState<ComposerRequestSelection>(null)
   const [formAnswers, setFormAnswers] = useState<ComposerRequestAnswers>({})
   const [touchedForms, setTouchedForms] = useState<Record<string, boolean>>({})
-  const [activeIndex, setActiveIndex] = useState(0)
-  const [dismissed, setDismissed] = useState(false)
+  /** Where the open palette's trigger sits in the text; null while closed. */
+  const [paletteStart, setPaletteStart] = useState<number | null>(null)
   const [modelOpen, setModelOpen] = useState(false)
   const [agentOpen, setAgentOpen] = useState(false)
   const [confirmReplace, setConfirmReplace] = useState<'steer' | 'queue' | null>(null)
@@ -295,7 +294,7 @@ export function Composer({
       setText(startText ?? '')
       setFiles(startFiles ?? [])
     }
-    setDismissed(false)
+    setPaletteStart(null)
     requestAnimationFrame(() => textareaRef.current?.focus())
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handoffID])
@@ -328,17 +327,11 @@ export function Composer({
     })
   }, [forms])
 
-  const token = useMemo(() => {
-    const match = /(^|\s)([/@])([^\s/@]*)$/.exec(text)
-    if (!match) return null
-    return {
-      kind: match[2] === '/' ? ('command' as const) : ('mention' as const),
-      query: match[3],
-      start: (match.index ?? 0) + match[1].length,
-    }
-  }, [text])
+  const token = useMemo(() => composerToken(text), [text])
+  const palette = token && token.start === paletteStart ? token : null
+  const paletteOpen = palette !== null
 
-  const mentionQuery = token?.kind === 'mention' ? token.query : ''
+  const mentionQuery = palette?.kind === 'mention' ? palette.query : ''
   const deferredMention = useDeferredValue(mentionQuery)
 
   const fileQuery = useQuery({
@@ -351,79 +344,44 @@ export function Composer({
         type: 'file',
         limit: 8,
       }),
-    enabled: Boolean(
-      client && directory && token?.kind === 'mention' && deferredMention.length > 0
-    ),
+    enabled: Boolean(client && directory && mentionQuery && deferredMention),
     select: (result) => result.data,
     staleTime: 10_000,
   })
 
-  const items = useMemo<MenuItem[]>(() => {
-    if (!token || dismissed) return []
-    const query = token.query.toLowerCase()
+  const paletteGroups = useMemo(
+    () =>
+      palette
+        ? buildPaletteGroups({
+            token: palette,
+            commands,
+            files: palette.query ? (fileQuery.data ?? []) : [],
+            agents,
+            skills,
+            references,
+          })
+        : [],
+    [palette, commands, fileQuery.data, agents, skills, references]
+  )
+  const paletteLoading =
+    palette?.kind === 'command'
+      ? commandsQuery.isLoading
+      : fileQuery.isLoading ||
+        agentsQuery.isLoading ||
+        skillsQuery.isLoading ||
+        referencesQuery.isLoading
 
-    if (token.kind === 'command') {
-      return commands
-        .filter(
-          (command) =>
-            command.name.toLowerCase().includes(query) ||
-            command.description?.toLowerCase().includes(query)
-        )
-        .map((command) => ({
-          id: `command:${command.name}`,
-          label: `/${command.name}`,
-          description: command.description,
-          kind: 'command',
-        }))
-    }
-
-    const next: MenuItem[] = []
-    for (const file of fileQuery.data ?? []) {
-      next.push({ id: `file:${file.path}`, label: `@${file.path}`, kind: 'file' })
-    }
-    for (const agent of agents) {
-      if (
-        query &&
-        !agent.id.toLowerCase().includes(query) &&
-        !agent.name.toLowerCase().includes(query)
-      ) {
-        continue
-      }
-      next.push({
-        id: `agent:${agent.id}`,
-        label: `@${agent.id}`,
-        description: agent.description,
-        kind: 'agent',
-      })
-    }
-    for (const skill of skills) {
-      if (query && !skill.name.toLowerCase().includes(query)) continue
-      next.push({
-        id: `skill:${skill.id}`,
-        label: `@${skill.name}`,
-        description: skill.description ?? 'skill',
-        kind: 'skill',
-      })
-    }
-    for (const reference of references) {
-      if (query && !reference.name.toLowerCase().includes(query)) continue
-      next.push({
-        id: `reference:${reference.path}`,
-        label: `@${reference.name}`,
-        description: reference.path,
-        kind: 'reference',
-      })
-    }
-    return next.slice(0, 12)
-  }, [token, dismissed, commands, fileQuery.data, agents, skills, references])
-
+  // Hand the caret back as soon as the palette closes, so typing carries on in
+  // the editor without dropping a keystroke.
+  const paletteWasOpen = useRef(false)
   useEffect(() => {
-    setActiveIndex(0)
-  }, [items.length])
-
-  useEffect(() => {
-    setDismissed(false)
-  }, [token?.query, token?.kind])
+    if (paletteWasOpen.current && !paletteOpen) {
+      const editor = textareaRef.current
+      editor?.focus()
+      editor?.setSelectionRange(editor.value.length, editor.value.length)
+    }
+    paletteWasOpen.current = paletteOpen
+  }, [paletteOpen])
 
   useEffect(() => {
     textRef.current = text
@@ -528,11 +486,22 @@ export function Composer({
     return () => observer.disconnect()
   }, [resizeEditor])
 
-  const selectItem = (item: MenuItem) => {
-    if (!token) return
-    setText(text.slice(0, token.start) + `${item.label} `)
-    setDismissed(true)
-    requestAnimationFrame(() => textareaRef.current?.focus())
+  const editText = (next: string) => {
+    setPaletteStart(openedToken(text, next)?.start ?? null)
+    setText(next)
+  }
+
+  const searchPalette = (query: string) => {
+    if (!palette) return
+    const next = replaceTokenQuery(text, palette, query)
+    // Whitespace ends the token, which closes the palette and keeps the text.
+    if (composerToken(next)?.start !== palette.start) setPaletteStart(null)
+    setText(next)
+  }
+
+  const closePalette = (next = text) => {
+    setPaletteStart(null)
+    setText(next)
   }
 
   const clear = () => {
@@ -1054,36 +1023,6 @@ export function Composer({
   }
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (items.length > 0 && !dismissed) {
-      if (event.key === 'ArrowDown') {
-        event.preventDefault()
-        setActiveIndex((index) => (index + 1) % items.length)
-        return
-      }
-      if (event.key === 'ArrowUp') {
-        event.preventDefault()
-        setActiveIndex((index) => (index - 1 + items.length) % items.length)
-        return
-      }
-      if (event.key === 'Enter' && !event.shiftKey && !isTouchDevice) {
-        event.preventDefault()
-        const item = items[activeIndex]
-        if (item) selectItem(item)
-        return
-      }
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        setDismissed(true)
-        return
-      }
-      if (event.key === 'Tab') {
-        event.preventDefault()
-        const item = items[activeIndex]
-        if (item) selectItem(item)
-        return
-      }
-    }
-
     if (event.key === 'Tab') {
       event.preventDefault()
       onCycleMode()
@@ -1138,23 +1077,25 @@ export function Composer({
           formTouched: activeFormTouched,
           hasActiveForm: activeForm != null,
         })))
-  const sendHint = modeOnly
-    ? `Switch to ${modePillLabel(threadModeOf(thread), stagedMode)}`
-    : needsModel
-      ? 'Choose a model before sending'
-      : edit
-        ? edit.files
-          ? 'Replace the message and restore files'
-          : 'Replace the message and resend'
-        : activeForm
-          ? hasText
-            ? 'Send the message and form answers'
-            : activeFormTouched
-              ? 'Send the form answers'
-              : 'Answer the form or add a message'
-          : busy
-            ? 'Send and steer the active run'
-            : 'Send and start a run'
+  const sendHint = disabled
+    ? 'This thread is unavailable. Your text is kept.'
+    : modeOnly
+      ? `Switch to ${modePillLabel(threadModeOf(thread), stagedMode)}`
+      : needsModel
+        ? 'Choose a model before sending'
+        : edit
+          ? edit.files
+            ? 'Replace the message and restore files'
+            : 'Replace the message and resend'
+          : activeForm
+            ? hasText
+              ? 'Send the message and form answers'
+              : activeFormTouched
+                ? 'Send the form answers'
+                : 'Answer the form or add a message'
+            : busy
+              ? 'Send and steer the active run'
+              : 'Send and start a run'
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -1212,41 +1153,6 @@ export function Composer({
       ) : null}
 
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {items.length > 0 && !dismissed && (
-          <div className="absolute inset-x-2 bottom-2 z-20 max-h-56 overflow-y-auto rounded-xl border bg-popover shadow-xl">
-            <div className="sticky top-0 border-b bg-popover px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-              {token?.kind === 'command' ? 'Commands' : 'Mentions'}
-            </div>
-            <div className="p-1">
-              {items.map((item, index) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onMouseDown={(event) => {
-                    event.preventDefault()
-                    selectItem(item)
-                  }}
-                  onMouseEnter={() => setActiveIndex(index)}
-                  className={cn(
-                    'flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left',
-                    index === activeIndex && 'bg-accent'
-                  )}
-                >
-                  <MenuIcon kind={item.kind} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-mono text-xs">{item.label}</span>
-                    {item.description && (
-                      <span className="block truncate text-[10px] text-muted-foreground">
-                        {item.description}
-                      </span>
-                    )}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
         <div
           ref={scrollRef}
           className={cn(
@@ -1290,7 +1196,7 @@ export function Composer({
           <textarea
             ref={textareaRef}
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => editText(event.target.value)}
             onKeyDown={onKeyDown}
             onPaste={(event) => {
               const pasted = Array.from(event.clipboardData.files)
@@ -1304,8 +1210,7 @@ export function Composer({
                 ? 'Write your first message…  / commands   @ files'
                 : 'Write your reply…  / commands   @ files'
             }
-            disabled={disabled}
-            className="min-h-24 w-full shrink-0 grow basis-auto resize-none overflow-y-hidden bg-transparent px-3 py-3 text-base outline-none placeholder:text-muted-foreground disabled:opacity-60 md:min-h-[5.25rem] md:text-sm"
+            className="min-h-24 w-full shrink-0 grow basis-auto resize-none overflow-y-hidden bg-transparent px-3 py-3 text-base outline-none placeholder:text-muted-foreground md:min-h-[5.25rem] md:text-sm"
           />
         </div>
       </div>
@@ -1468,6 +1373,18 @@ export function Composer({
         </div>
       </div>
 
+      {palette && (
+        <ComposerPaletteDialog
+          token={palette}
+          groups={paletteGroups}
+          loading={paletteLoading}
+          onQueryChange={searchPalette}
+          onSelect={(item) => closePalette(insertPaletteItem(text, palette, item))}
+          onRemove={() => closePalette(removeToken(text, palette))}
+          onClose={() => closePalette()}
+        />
+      )}
+
       <Dialog
         open={confirmReplace !== null}
         onOpenChange={(open) => {
@@ -1607,15 +1524,6 @@ function ComposerActionItem({
       <span className="flex-1">Reopen</span>
     </DropdownMenuItem>
   )
-}
-
-function MenuIcon({ kind }: { kind: MenuItem['kind'] }) {
-  if (kind === 'command')
-    return <LineSegmentIcon className="mt-0.5 size-3.5 text-muted-foreground" />
-  if (kind === 'file') return <FileTextIcon className="mt-0.5 size-3.5 text-muted-foreground" />
-  if (kind === 'agent') return <RobotIcon className="mt-0.5 size-3.5 text-muted-foreground" />
-  if (kind === 'skill') return <SparkleIcon className="mt-0.5 size-3.5 text-muted-foreground" />
-  return <BookOpenIcon className="mt-0.5 size-3.5 text-muted-foreground" />
 }
 
 function readAsDataUrl(file: File): Promise<string> {

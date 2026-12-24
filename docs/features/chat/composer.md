@@ -12,8 +12,9 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    for the current thread. Drag its top edge or use the arrow keys on the handle
    to change its height; double-click toggles the minimum and last set height.
 2. Type a prompt and press Enter to steer the active run, or Shift+Enter for a
-   new line. Type `/` and `@` for the command and mention palettes; the toolbar
-   no longer has commands or files buttons. Attach with the paperclip or paste.
+   new line. Type `/` or `@` at the end of the text for the command or mention
+   palette, a dialog in the center of the screen with its own search field. Enter,
+   Tab, or a click inserts the item. The toolbar has no commands or files buttons. Attach with the paperclip or paste.
 3. Open the send menu for **Start work**, **Done**, **Save as draft**, **Send as
    queued**, **Delete empty draft**, or **Reopen**. Start work switches the thread to Act and hands the plan to the
    working agent, Done archives an idle thread, Save as draft keeps a first
@@ -80,7 +81,17 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 
 - **Empty or whitespace-only prompt** — Send, Save as draft, and Send as queued
   are disabled, except that Send applies a staged mode that differs from the
-  thread's, even without a model or while a question waits; Done, Delete, and Reopen stay available where they apply.
+  thread's, even without a model or while a question waits; Done, Delete, and
+  Reopen stay available where they apply.
+- **Typing through a palette** — the search field edits the text after the
+  trigger, so a space closes the palette and typing continues in the editor.
+  Escape or an outside click also keeps the text and does not reopen for that
+  token; Backspace on an empty search removes the trigger.
+- **Restored text ending in a token** — a palette opens only when its trigger is
+  typed, never from a restored draft, a tab switch, or a handoff.
+- **Thread unavailable** — unsent text always stays editable and copyable. A failed
+  background refresh changes nothing while the thread is cached; a thread that
+  never loaded only blocks sending.
 - **Mobile Enter** — touch keyboards have no Shift key, so Enter inserts a new
   line and Send submits.
 - **Tab strip overflow** — desktop tabs scroll and truncate; a phone uses a
@@ -123,8 +134,9 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 <summary>Routes, data, and references</summary>
 
 - Components: `composer-panel.tsx`, `composer-tab-strip.tsx`, `composer.tsx`,
-  `composer-request-list.tsx`, `model-picker.tsx`, `agent-picker.tsx`, `mode-pill.tsx`
+  `composer-palette-dialog.tsx`, `composer-request-list.tsx`, `model-picker.tsx`, `agent-picker.tsx`, `mode-pill.tsx`
 - Layout and tabs: `composer-layout.ts` owns the shapes; `composer-tabs.ts` owns tabs; `composer-staging.ts` owns staged mode, agent, and variant matching
+- Palettes: `composer-palette.ts` owns token parsing, text edits, filtering, and grouping
 - Tab status: `use-composer-tab-status.ts` reads run, mailbox, and requests
 - State: `composer-provider.tsx` owns layout, tabs, drafts, staging, handoff, and focus
 - Send rules: `composer-requests.ts` owns `composerCanSend` and `composerModeOnly`

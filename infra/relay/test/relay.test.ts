@@ -494,11 +494,16 @@ describe('relay worker', () => {
   it('uses the signed grant kind, not a spoofed header', async () => {
     const room = 'adapter-kind-spoof'
     const agent = await connect(room, 'agent')
+    collectMessages(agent)
     const client = await connectWithResponse(room, 'client', await grantFor(room, 'device-kind'), {
       'x-clara-grant-kind': 'adapter',
     })
 
-    for (let index = 0; index < CLIENT_FRAME_BURST + 10; index += 1) {
+    // The budget refills while the burst is in flight, so overshoot it well
+    // past the refill but stay under the adapter budget the header asks for.
+    const sent = CLIENT_FRAME_BURST * 3
+    expect(sent).toBeLessThan(ADAPTER_FRAME_BURST)
+    for (let index = 0; index < sent; index += 1) {
       client.socket.send(`spoof-${index}`)
     }
 
