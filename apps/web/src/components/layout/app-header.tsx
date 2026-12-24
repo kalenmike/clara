@@ -13,7 +13,7 @@ import { ConnectionHealth } from '@/components/layout/connection-health'
 import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
 import { claraBuildStamp, claraSurfaceLabel, claraVersion } from '@/lib/build-info'
-import { isChatPath, isThreadPath } from '@/lib/routes'
+import { isChatPath, isThreadPath, returnRoutePath } from '@/lib/routes'
 import { cn } from '@clara/ui/lib/utils'
 import { ListIcon, XIcon } from '@phosphor-icons/react'
 
@@ -28,8 +28,10 @@ export function AppHeader({
   /** Opens the sidebar drawer. Omitted on full-window surfaces without one. */
   onOpenNav?: () => void
 }) {
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
   const navigate = useNavigate()
+  const closePath = returnRoutePath(location.state)
   const sidebarWidth = useSidebarWidthState()?.width
   const hasSidebar = sidebarWidth != null
   const sidePanel = useSidePanelWidthState()
@@ -115,7 +117,7 @@ export function AppHeader({
               variant="ghost"
               size="icon"
               className="size-11 shrink-0 md:size-8"
-              onClick={() => navigate('/')}
+              onClick={() => navigate(closePath, { replace: true })}
               title="Back to chat"
             >
               <XIcon className="size-5 md:size-4" />

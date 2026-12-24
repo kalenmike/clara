@@ -19,6 +19,24 @@ export function settingsSpacePath(spaceID: string): string {
   return `${SETTINGS_SPACES_PATH}/${encodeURIComponent(spaceID)}`
 }
 
+/** History state passed by sidebar links that open a full-window destination. */
+export type ReturnRouteState = { from?: string }
+
+/**
+ * Where a full-window destination's close button returns. Sidebar links carry
+ * the chat route they came from so closing lands back on that Thread; direct
+ * visits and invalid values fall back to chat.
+ */
+export function returnRoutePath(state: unknown): string {
+  if (!state || typeof state !== 'object') return CHAT_PATH
+  const from = (state as ReturnRouteState).from
+  if (typeof from !== 'string' || !from.startsWith('/') || from.startsWith('//')) {
+    return CHAT_PATH
+  }
+  const pathname = from.split(/[?#]/, 1)[0] ?? from
+  return isChatPath(pathname) ? from : CHAT_PATH
+}
+
 /** Routes that keep the space sidebar and the thread header. */
 export function isChatPath(pathname: string): boolean {
   return pathname === CHAT_PATH || /^\/s\/[^/]+(?:\/t\/[^/]+)?\/?$/.test(pathname)

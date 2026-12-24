@@ -107,7 +107,7 @@ import { errorMessage } from '@/lib/errors'
 import { labEngineReachable } from '@/lib/desktop-lab'
 import { isTextEntryTarget } from '@/lib/keyboard'
 import { isDesktop } from '@/lib/runtime'
-import { spaceHomePath } from '@/lib/routes'
+import { spaceHomePath, type ReturnRouteState } from '@/lib/routes'
 import {
   SIDEBAR_WIDTH_MAX,
   SIDEBAR_WIDTH_MIN,
@@ -211,7 +211,11 @@ export function SidebarContent({
 }) {
   const navigate = useNavigate()
   const navigateAfterDelete = useDeleteThreadNavigation()
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
+  const returnState: ReturnRouteState = {
+    from: location.pathname + location.search + location.hash,
+  }
   const { relayStatus } = useClaraConnection()
   const engineReachable = labEngineReachable(relayStatus)
   const navItems = visibleSidebarNavItems(isDesktop, engineReachable)
@@ -1317,6 +1321,7 @@ export function SidebarContent({
               <TooltipTrigger asChild>
                 <Link
                   to={item.to}
+                  state={returnState}
                   onClick={onNavigate}
                   aria-label={needsAttention ? `${label}, needs attention` : label}
                   aria-current={active ? 'page' : undefined}
