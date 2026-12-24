@@ -77,6 +77,7 @@ import { useModelVisibility } from '@/features/models/use-model-visibility'
 import { modelDisplayName } from '@/features/models/harness-models'
 import { resolveCatalogModel } from '@/features/models/model-resolution'
 import { isModelVisible } from '@/features/models/visibility'
+import { threadGitDirectory } from '@/features/git/thread-git-directory'
 import { HarnessScopeProvider } from '@/features/harness/harness-scope'
 import { harnessSupports } from '@/features/harness/capabilities'
 import { threadFromHistory } from '@/features/history/history-threads'
@@ -546,6 +547,8 @@ function ChatPageContent() {
 
   const directory =
     thread?.location.directory ?? targetLocation?.canonical ?? targetLocation?.directory
+  // The tree and the viewer must read the same copy as Git when a worktree is linked.
+  const filesDirectory = thread ? threadGitDirectory(thread) : directory
   const { startThread } = useStartThread({
     spaceID: spaceId,
     space: space ?? undefined,
@@ -773,7 +776,7 @@ function ChatPageContent() {
               thread={activeThread}
               snapshot={snapshot}
               messages={allMessages}
-              directory={directory}
+              directory={filesDirectory}
               spaceID={owningSpace?.id ?? spaceId}
               harness={harnessInfo}
               draft={isDraftThread}
@@ -855,8 +858,8 @@ function ChatPageContent() {
                     verbosity={verbosity}
                   />
                   <FileViewer
-                    key={openFilePath}
-                    directory={directory}
+                    key={`${filesDirectory}:${openFilePath}`}
+                    directory={filesDirectory}
                     path={openFilePath}
                     onClose={closeFile}
                   />
@@ -1002,7 +1005,7 @@ function ChatPageContent() {
               thread={activeThread}
               snapshot={snapshot}
               messages={allMessages}
-              directory={directory}
+              directory={filesDirectory}
               spaceID={owningSpace?.id ?? spaceId}
               harness={harnessInfo}
               draft={isDraftThread}

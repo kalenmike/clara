@@ -276,6 +276,10 @@ tables. Other text files open in the source viewer, where **Find in file** or
 `Ctrl+F`/`Command+F` highlights matches in the loaded text with the same bar
 controls as Find in a thread.
 
+While the thread is working in a linked worktree, **Files** shows that worktree,
+the same copy **Git** reports on, and returns to the thread's directory when the
+worktree is removed.
+
 The **Files** section folds away from its header. The eye button there shows or
 hides files and folders whose names start with a dot, in the list and in search,
 and Clara remembers your choice. When the directory is under version control,
