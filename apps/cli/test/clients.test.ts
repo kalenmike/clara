@@ -523,28 +523,22 @@ describe('client status hub API helper', () => {
 
   it('reports unreachable when the hub times out', async () => {
     const env = makeEnv()
-    let requests = 0
-    const server = createServer(() => {
-      requests += 1
-    })
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-    const port = (server.address() as AddressInfo).port
-    try {
-      env.CLARA_API_URL = `http://127.0.0.1:${port}`
-      env.CLARA_API_TOKEN = 'hub-token'
-      const started = Date.now()
-      const report = await fetchClientStatusReport({
-        env,
-        timeoutMs: 60,
-        now: NOW_MS,
-      })
-      expect(report).toMatchObject({ available: false, reason: 'unreachable' })
-      expect(requests).toBe(1)
-      expect(Date.now() - started).toBeLessThan(1_000)
-    } finally {
-      server.closeAllConnections()
-      await new Promise<void>((resolve) => server.close(() => resolve()))
-    }
+    env.CLARA_API_URL = 'http://127.0.0.1:1'
+    env.CLARA_API_TOKEN = 'hub-token'
+    // A hub that accepts the request and never answers, until the timeout aborts.
+    const fetchImpl = vi.fn<typeof fetch>(
+      (_input, init) =>
+        new Promise((_resolve, reject) => {
+          const signal = init?.signal
+          if (!signal) return reject(new Error('expected an abort signal'))
+          if (signal.aborted) return reject(signal.reason)
+          signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+        })
+    )
+    const report = await fetchClientStatusReport({ env, fetchImpl, timeoutMs: 60, now: NOW_MS })
+    expect(report).toMatchObject({ available: false, reason: 'unreachable' })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(fetchImpl.mock.calls[0]?.[1]?.signal?.aborted).toBe(true)
   })
 
   it.each([

@@ -1,4 +1,13 @@
-import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync, mkdirSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -221,6 +230,28 @@ describe('runtime state', () => {
     clearDeadRuntimeState(live)
     expect(readRuntimeState(live)?.state).toBe('running')
   })
+
+  it.runIf(process.platform === 'linux')(
+    'marks the runtime stopped when its process exited but was not reaped',
+    () => {
+      const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
+        stdio: 'ignore',
+      })
+      const file = tempFile()
+      writeRuntimeState(state({ pid: child.pid }), file)
+      child.kill('SIGKILL')
+
+      // Node reaps children from its event loop, so blocking the loop keeps the
+      // exited child in the process table as a zombie.
+      const pause = new Int32Array(new SharedArrayBuffer(4))
+      const zombie = () => /\) Z /.test(readFileSync(`/proc/${child.pid}/stat`, 'utf8'))
+      for (let attempt = 0; attempt < 400 && !zombie(); attempt += 1) Atomics.wait(pause, 0, 0, 10)
+      expect(zombie()).toBe(true)
+
+      clearDeadRuntimeState(file)
+      expect(readRuntimeState(file)?.state).toBe('stopped')
+    }
+  )
 
   it('serializes hub startup with a lock and replaces a stale lock', () => {
     const file = tempFile()

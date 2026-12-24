@@ -93,9 +93,27 @@ export function isProcessAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false
   try {
     process.kill(pid, 0)
-    return true
   } catch (cause) {
     return cause?.code === 'EPERM'
+  }
+  // An exited process stays in the table until its parent reaps it, and
+  // `kill(pid, 0)` still succeeds. `processAlive` in `@clara/service-control`
+  // applies the same rule; a stop needs both to agree.
+  return !isZombie(pid)
+}
+
+function isZombie(pid) {
+  if (process.platform !== 'linux') return false
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, 'utf8')
+    // The command name is parenthesised and may contain spaces or parens, so
+    // read the state field after the last closing paren.
+    const nameEnd = stat.lastIndexOf(')')
+    if (nameEnd < 0) return false
+    const state = stat.slice(nameEnd + 2, nameEnd + 3)
+    return state === 'Z' || state === 'X'
+  } catch {
+    return false
   }
 }
 
