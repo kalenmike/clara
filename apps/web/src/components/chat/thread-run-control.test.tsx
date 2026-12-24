@@ -1,13 +1,10 @@
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraThread } from '@clara/api-contract'
-import { ThreadStopButton } from '@/components/chat/thread-stop-button'
-import { useComposerTabStatus } from '@/features/chat/use-composer-tab-status'
+import { ThreadRunControl } from '@/components/chat/thread-run-control'
 import { useRunningSubagentThreads } from '@/features/threads/use-subagent-threads'
 
-vi.mock('@/features/chat/use-composer-tab-status', () => ({
-  useComposerTabStatus: vi.fn(),
-}))
 vi.mock('@/features/chat/use-chat', () => ({
   useInterruptThread: () => ({ mutate: vi.fn(), isPending: false }),
 }))
@@ -15,33 +12,45 @@ vi.mock('@/features/threads/use-subagent-threads', () => ({
   useRunningSubagentThreads: vi.fn(() => []),
   useInterruptThreadTree: () => ({ mutate: vi.fn(), isPending: false }),
 }))
+vi.mock('@clara/ui/components/tooltip', () => ({
+  Tooltip: ({ children }: { children: ReactNode }) => children,
+  TooltipTrigger: ({ children }: { children: ReactNode }) => children,
+  TooltipContent: ({ children }: { children: ReactNode }) => (
+    <span data-slot="tooltip-content">{children}</span>
+  ),
+}))
 
 const THREAD = { id: 'thread-1', agent: 'build' } as ClaraThread
 const CHILD = { id: 'child-1', parentID: 'thread-1' } as ClaraThread
-const STATUS = vi.mocked(useComposerTabStatus)
 const RUNNING = vi.mocked(useRunningSubagentThreads)
 
 function render(active: boolean) {
-  return renderToStaticMarkup(<ThreadStopButton thread={THREAD} active={active} />)
+  return renderToStaticMarkup(<ThreadRunControl thread={THREAD} active={active} />)
 }
 
-describe('ThreadStopButton', () => {
+describe('ThreadRunControl', () => {
   beforeEach(() => {
-    STATUS.mockReturnValue('idle')
     RUNNING.mockReturnValue([])
   })
 
-  it('is hidden on an idle thread', () => {
-    expect(render(false)).not.toContain('<button')
+  it('shows the custom idle tooltip without a stop action when nothing runs', () => {
+    const html = render(false)
+
+    expect(html).toContain('aria-label="Thread idle"')
+    expect(html).not.toContain('Stop run')
+    expect(html).not.toContain('Stop all sub-agents')
+    expect(html).not.toContain('title=')
   })
 
   it('stops the live run', () => {
-    STATUS.mockReturnValue('active')
-    expect(render(true)).toContain('Stop run')
+    const html = render(true)
+
+    expect(html).toContain('Stop run')
+    expect(html).toContain('data-slot="tooltip-content"')
+    expect(html).not.toContain('aria-label="Thread idle"')
   })
 
   it('stops the live run first when sub-agents are also running', () => {
-    STATUS.mockReturnValue('active')
     RUNNING.mockReturnValue([CHILD])
     const html = render(true)
 
@@ -55,12 +64,6 @@ describe('ThreadStopButton', () => {
 
     expect(html).toContain('Stop all sub-agents')
     expect(html).not.toContain('Stop run')
-  })
-
-  it('is hidden while the thread waits on the person', () => {
-    STATUS.mockReturnValue('question')
-    RUNNING.mockReturnValue([CHILD])
-
-    expect(render(true)).not.toContain('<button')
+    expect(html).not.toContain('aria-label="Thread idle"')
   })
 })

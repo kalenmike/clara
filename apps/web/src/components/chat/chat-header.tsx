@@ -31,7 +31,7 @@ import { MoveThreadDialog } from '@/components/chat/move-thread-dialog'
 import { ThreadCaseLink } from '@/components/chat/thread-case-link'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { ThreadParentLink } from '@/components/chat/thread-parent-link'
-import { ThreadStopButton } from '@/components/chat/thread-stop-button'
+import { ThreadRunControl } from '@/components/chat/thread-run-control'
 import { useCompactThread } from '@/features/chat/use-chat'
 import { useChatToolsSlot } from '@/features/chat/composer-header-slot'
 import { useCasesEnabled } from '@/features/cases/use-cases'
@@ -335,7 +335,7 @@ export function ChatHeader({
                 <PencilIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
               </button>
               {thread && (
-                <ThreadStopButton
+                <ThreadRunControl
                   key={thread.id}
                   thread={thread}
                   active={active}
