@@ -14,7 +14,7 @@ decision. You can read at your own pace; a running thread keeps filling in.
 Messages sit in a centered column that keeps lines readable on a large monitor.
 Under each one, a muted line names the sender and how long ago it was sent;
 replies add the agent and token usage. Hover the time to see the full date. Your
-own messages have a left border in your profile color. A full line separates
+own messages have a left border in the active theme's accent color. A full line separates
 messages from different senders, such as you and the agent. A short
 centered line separates messages in a row from the same sender, so they read as a
 group.
@@ -56,8 +56,8 @@ System notices use the same layout as messages, with a category where the
 sender name usually sits: **Announcement**, **Navigation**, **Plan**, **Skill**,
 **Model**, **Agent**, or **Compaction**. Question answers and confirmation
 handoffs are things you chose, so they use the normal **You** row; an expanded one
-adds its category beside the name: **Questions** or **Confirmation**. Your profile color
-marks the left edge of your rows; set it in **Settings → Appearance**. When a thread
+adds its category beside the name: **Questions** or **Confirmation**. The active
+theme's accent color marks the left edge of your rows. When a thread
 moves to another folder, a **Navigation** row names the new folder at the
 **Debug** level. Each row shows its first line and expands to the full text.
 

@@ -15,9 +15,8 @@ synchronized. See [connection](connection.md) for pairing and
 1. Pair Clara with a hub over the relay or its local WebSocket; direct HTTP mode
    has no sync because there is no hub to store the values.
 2. Open **Settings** and choose the **Sync** tab; see [settings](settings.md).
-3. Turn on the categories this device should share: **Theme** (with your chat
-   profile), **Preferences**, **Models**, **Notifications**, **Space**, or
-   **Inbox monitor**. The separate **Single setting** section can share
+3. Turn on the categories this device should share: **Theme**, **Preferences**,
+   **Models**, **Notifications**, **Space**, or **Inbox monitor**. The separate **Single setting** section can share
    **Orchestrator mode** on its own.
 4. The first time a category is turned on, Clara pulls the hub's copy: existing
    hub values win and keys the hub lacks are filled from this device.
@@ -61,11 +60,11 @@ synchronized. See [connection](connection.md) for pairing and
    never applies to another. Notifications sync only sounds, UI sounds, volume,
    per-state switches, and the desk idle window, while permission, the desktop
    switch, and push subscriptions stay local; see [notifications](notifications.md).
-5. **Themes and the profile move together.** The **Theme** category carries
-   `clara.theme`, `clara.colorTheme`, `clara.customThemes`, and `clara.userProfile`;
-   each list or profile is one value that a pull replaces whole, with the hub's
-   copy winning. The catalog applies before the selection so an arrived theme
-   resolves; a missing id falls back to Clara and repairs on the next push.
+5. **Themes move together.** The **Theme** category carries `clara.theme`,
+   `clara.colorTheme`, and `clara.customThemes`; each list is one value that a
+   pull replaces whole, with the hub's copy winning. The catalog applies before
+   the selection so an arrived theme resolves; a missing id falls back to Clara
+   and repairs on the next push.
 6. **Saved state and isolated choices.** A remote last Space updates the
    remembered value and never moves the current screen; the device's next Space
    selection can overwrite it normally. The isolated **Orchestrator mode** setting
@@ -121,8 +120,8 @@ synchronized. See [connection](connection.md) for pairing and
 - Check result: `{ namespace, revision }`; snapshot:
   `{ namespace, revision, entries: [{ key, value, updatedAt }] }`
 - Categories and keys:
-  - Theme: `clara.theme`, `clara.colorTheme`, `clara.customThemes`, and
-    `clara.userProfile` (v1); see [theme](theme.md)
+  - Theme: `clara.theme`, `clara.colorTheme`, and `clara.customThemes`;
+    see [theme](theme.md)
   - Preferences: `clara.defaultAgent`, `clara.lastAgent` (both v2, per harness),
     `clara.costDisplay`, `clara.verbosity`
   - Models: `clara.hiddenModels` (v2, per harness); see [models](models.md)

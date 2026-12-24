@@ -62,7 +62,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    skip system rows, first revealing a message start scrolled off the top edge.
 3. Each message sits above one muted line: sender, details, and relative time (full date on hover). The hover bar sits at a fixed offset in the row's bottom-right corner, folded or expanded, and ends with the fold caret. A full-width line separates rows of different sender types; a short centered line separates rows of the same type (person, assistant, peer agent, automation, shell, or system).
    **You** means the person sent it. Other user-role input reads **Agent**, **Automation**, or **Harness** from the message `origin`
-   (or `metadata.synthetic === true`), with no profile border, Edit, or Undo. A finished background task is one line with a status icon and summary, opening to its command, output file, note, and result.
+   (or `metadata.synthetic === true`), with no accent border, Edit, or Undo. A finished background task is one line with a status icon and summary, opening to its command, output file, note, and result.
    Assistant lines name the model, agent, and token usage; there are no avatars.
    System rows name a category beside a small tinted icon (**Announcement**, **Navigation**, **Plan**,
    **Skill**, **Model**, **Agent**, **Compaction**) and preview the first line. Question
