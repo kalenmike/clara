@@ -21,9 +21,9 @@ function render(overrides: Partial<ToolCall> = {}) {
 }
 
 describe('ToolCallRow', () => {
-  it('shows the command, then the description, then status and time', () => {
+  it('puts the status icon, command, and time above the description', () => {
     const html = render()
-    const positions = ['pnpm test</span>', 'Run the test suite', 'aria-label="Done"', '1.2s'].map(
+    const positions = ['aria-label="Done"', 'pnpm test</span>', '1.2s', 'Run the test suite'].map(
       (text) => html.indexOf(text)
     )
 
@@ -59,7 +59,8 @@ describe('ToolCallRow', () => {
     const html = render({ status: 'running', exit: undefined, completed: undefined })
 
     expect(html).toContain('aria-label="Running"')
-    expect(html).toMatch(/<\/svg><\/span><\/button>$/)
+    expect(html).toMatch(/text-emerald-500[^>]*><svg/)
+    expect(html).not.toContain('tabular-nums')
   })
 
   it('marks a running background call', () => {
@@ -71,7 +72,7 @@ describe('ToolCallRow', () => {
     })
 
     expect(html).toContain('aria-label="Running"')
-    expect(html).toContain('</svg>background</span>')
+    expect(html).toContain('>background</span>')
   })
 
   it('colors the tool name of a call that is not a command', () => {
@@ -79,6 +80,8 @@ describe('ToolCallRow', () => {
 
     expect(html).toContain(`<span class="${TOOL_TONE_CLASSES.look}">Read</span>`)
     expect(html).toContain('> src/app.ts</span>')
+    expect(html).not.toContain('$ ')
+    expect(render()).toContain('$ ')
   })
 })
 

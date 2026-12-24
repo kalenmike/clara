@@ -56,6 +56,30 @@ export function buildToolCalls(messages: ClaraThreadMessage[]): {
 }
 
 /**
+ * How many calls run right now. Background work comes from the harness, so it
+ * counts even when its call is not loaded. An idle thread runs no tools of its
+ * own, so a tool an interrupted run left open does not count.
+ */
+export function countRunningCalls(
+  messages: ClaraThreadMessage[],
+  backgroundWork: readonly { toolID?: string }[],
+  threadIdle: boolean
+): number {
+  const background = new Set(backgroundWork.map((work) => work.toolID))
+  return messages.reduce((count, message) => {
+    if (message.type === 'shell') return count + (message.status === 'running' ? 1 : 0)
+    if (message.type !== 'assistant' || threadIdle) return count
+    const running = message.content.filter(
+      (part) =>
+        part.type === 'tool' &&
+        (part.state.status === 'streaming' || part.state.status === 'running') &&
+        !background.has(part.id)
+    )
+    return count + running.length
+  }, backgroundWork.length)
+}
+
+/**
  * A backgrounded call completes in the transcript as soon as it returns control
  * to the model. Show it as running while the harness still reports its work.
  */

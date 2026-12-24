@@ -72,15 +72,15 @@ export function ToolCallList({
       <div
         ref={scrollRef}
         onScroll={onScroll}
-        className="max-h-64 overflow-y-auto px-2 pb-2 [scrollbar-gutter:stable] [scrollbar-width:thin]"
+        className="max-h-64 overflow-y-auto px-1.5 pb-2 [scrollbar-gutter:stable] [scrollbar-width:thin]"
       >
         {truncated && (
-          <div className="px-2 py-1 text-[10px] text-muted-foreground">
+          <div className="px-1.5 py-1 text-[11px] text-muted-foreground">
             Earlier tool calls are not shown.
           </div>
         )}
         {calls.length === 0 ? (
-          <div className="px-2 py-2 text-[11px] text-muted-foreground">No tool calls yet.</div>
+          <div className="px-1.5 py-2 text-[11px] text-muted-foreground">No tool calls yet.</div>
         ) : (
           calls.map((call) => (
             <ToolCallRow
@@ -95,32 +95,44 @@ export function ToolCallList({
   )
 }
 
+/** Status icon, call, and time on one line, with the description below. */
 export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () => void }) {
+  const status = statusLine(call)
   return (
     <button
       type="button"
       onClick={onSelect}
       title="Click to open in messages"
-      className="block w-full rounded-md px-2 py-1.5 text-left outline-none transition-colors hover:bg-sidebar-accent/60 focus-visible:ring-1 focus-visible:ring-ring"
+      className="block w-full rounded-md px-1.5 py-1 text-left text-[11px] outline-none transition-colors hover:bg-sidebar-accent/60 focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
     >
-      <span className="block truncate font-mono text-[11px]">
-        <span className="text-muted-foreground select-none">$ </span>
-        {call.toolName === undefined ? (
-          <CommandLabel command={call.label} />
-        ) : (
-          <>
-            <span className={TOOL_TONE_CLASSES[toolTone(call.toolName)]}>{call.toolName}</span>
-            <span className="text-muted-foreground">{call.label.slice(call.toolName.length)}</span>
-          </>
+      <span className="flex items-center gap-1.5">
+        <span className={cn('flex shrink-0', statusTone(call.status))}>
+          <ToolStatusIcon status={iconStatus(call.status)} />
+        </span>
+        <span className="min-w-0 flex-1 truncate font-mono">
+          {call.toolName === undefined ? (
+            <>
+              <span className="text-muted-foreground select-none">$ </span>
+              <CommandLabel command={call.label} />
+            </>
+          ) : (
+            <>
+              <span className={TOOL_TONE_CLASSES[toolTone(call.toolName)]}>{call.toolName}</span>
+              <span className="text-muted-foreground">
+                {call.label.slice(call.toolName.length)}
+              </span>
+            </>
+          )}
+        </span>
+        {status && (
+          <span className={cn('shrink-0 text-[10px] tabular-nums', statusTone(call.status))}>
+            {status}
+          </span>
         )}
       </span>
       {call.description && (
-        <span className="block truncate text-[10px] text-muted-foreground">{call.description}</span>
+        <span className="block truncate pl-4.5 text-muted-foreground">{call.description}</span>
       )}
-      <span className={cn('flex items-center gap-1 text-[10px]', statusTone(call.status))}>
-        <ToolStatusIcon status={iconStatus(call.status)} />
-        {statusLine(call)}
-      </span>
     </button>
   )
 }
