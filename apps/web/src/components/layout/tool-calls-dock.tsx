@@ -57,7 +57,7 @@ export function ToolCallsDock({
           />
           <TerminalWindowIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <span>Tool Calls</span>
-          <RunState status={status} backgroundCount={backgroundWork.length} />
+          <RunState status={status} hasBackgroundWork={backgroundWork.length > 0} />
         </CollapsibleTrigger>
         <CollapsibleContent>
           <ToolCallList
@@ -73,28 +73,26 @@ export function ToolCallsDock({
 }
 
 /**
- * Whether the thread is working, shown at the right edge of the header. An idle
- * thread can still have background work.
+ * Whether anything is running, shown at the right edge of the header. Background
+ * work counts even when the thread itself is idle.
  */
 function RunState({
   status,
-  backgroundCount,
+  hasBackgroundWork,
 }: {
   status: ChatSnapshot['status']
-  backgroundCount: number
+  hasBackgroundWork: boolean
 }) {
   const { live } = useClaraEvents()
-  const idle = status.type === 'idle' && backgroundCount === 0
+  const idle = status.type === 'idle' && !hasBackgroundWork
   const running = !idle && status.type !== 'retry' && live
   const label = idle
     ? 'idle'
     : status.type === 'retry'
       ? `retrying ${status.attempt}`
-      : !live
-        ? 'reconnecting'
-        : status.type === 'idle'
-          ? `${backgroundCount} in background`
-          : 'running'
+      : live
+        ? 'running'
+        : 'reconnecting'
 
   return (
     <span

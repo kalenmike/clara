@@ -73,11 +73,11 @@ describe('ToolCallsDock', () => {
     expect(render({ toolCalls: false }, busy)).toContain('reconnecting</span>')
   })
 
-  it('reports background work while the thread is idle', () => {
+  it('shows running for background work while the thread is idle', () => {
     background.work = [{ id: 'task-1', toolID: 'tool-1' }, { id: 'task-2' }] as ClaraRunningTool[]
     const retrying = { type: 'retry', attempt: 2 } as ChatSnapshot['status']
 
-    expect(render()).toContain('2 in background</span>')
+    expect(render()).toContain('running</span>')
     expect(listProps.current?.backgroundToolIDs).toEqual(new Set(['tool-1']))
     expect(render(undefined, retrying)).toContain('retrying 2</span>')
     events.live = false
