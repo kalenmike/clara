@@ -4,6 +4,7 @@ import type {
   ClaraProjectDeleteInput,
   ClaraProjectCreateInput,
   ClaraProjectMergeInput,
+  ClaraProjectMoveInput,
   ClaraProjectRelinkInput,
   ClaraProjectUpdateInput,
   ClaraSpaceDeleteInput,
@@ -169,6 +170,16 @@ export function useMergeProjects(spaceID: string) {
   return useMutation({
     mutationFn: (input: Omit<ClaraProjectMergeInput, 'spaceID'>) =>
       client!.space.project.merge({ spaceID, ...input }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useMoveProject(spaceID: string) {
+  const { client } = useClaraConnection()
+  const invalidate = useInvalidateSpaces()
+  return useMutation({
+    mutationFn: (input: Omit<ClaraProjectMoveInput, 'spaceID'>) =>
+      client!.space.project.move({ spaceID, ...input }),
     onSuccess: invalidate,
   })
 }

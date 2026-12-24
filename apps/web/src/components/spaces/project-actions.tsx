@@ -17,19 +17,23 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
+import { MoveProjectDialog } from '@/components/spaces/move-project-dialog'
 import { RelinkProjectDialog } from '@/components/spaces/relink-project-dialog'
 import { RenameProjectDialog } from '@/components/spaces/rename-project-dialog'
 import { otherDeviceNames, type ProjectFolder } from '@/features/projects/project-devices'
+import { moveTargets } from '@/features/projects/project-move'
 import { harnessesKeepingThreads } from '@/features/projects/project-removal'
 import { projectLabel } from '@/features/projects/project-locations'
 import {
   useHarnesses,
   useRemoveProject,
   useRemoveProjectDevice,
+  useSpaces,
   useUpdateProject,
   useUpdateSpace,
 } from '@/features/spaces/use-spaces'
 import {
+  ArrowRightIcon,
   DesktopIcon,
   DotsThreeOutlineIcon,
   FolderOpenIcon,
@@ -40,7 +44,7 @@ import {
   TrashIcon,
 } from '@phosphor-icons/react'
 
-type ProjectDialog = 'rename' | 'relink' | 'device' | 'remove' | 'delete'
+type ProjectDialog = 'rename' | 'relink' | 'move' | 'device' | 'remove' | 'delete'
 
 /** Every action on one project, and on its folder on this row's device. */
 export function ProjectActionsMenu({
@@ -59,6 +63,7 @@ export function ProjectActionsMenu({
   const [dialog, setDialog] = useState<ProjectDialog | null>(null)
   const updateSpace = useUpdateSpace(space.id)
   const updateProject = useUpdateProject(space.id)
+  const targets = moveTargets(useSpaces().data, project)
   const label = projectLabel(project)
   const close = () => setDialog(null)
   const failed = () => toast.error('Could not save the default')
@@ -119,6 +124,11 @@ export function ProjectActionsMenu({
           <DropdownMenuItem onSelect={() => setDialog('relink')}>
             <FolderOpenIcon className="size-3.5" /> Relink folder…
           </DropdownMenuItem>
+          {targets.length > 0 && (
+            <DropdownMenuItem onSelect={() => setDialog('move')}>
+              <ArrowRightIcon className="size-3.5" /> Move to another Space…
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           {severalDevices && (
             <DropdownMenuItem onSelect={() => setDialog('device')}>
@@ -138,6 +148,9 @@ export function ProjectActionsMenu({
 
       {dialog === 'rename' && <RenameProjectDialog project={project} onClose={close} />}
       {dialog === 'relink' && <RelinkProjectDialog folder={folder} onClose={close} />}
+      {dialog === 'move' && (
+        <MoveProjectDialog project={project} source={space} targets={targets} onClose={close} />
+      )}
       {dialog === 'device' && <RemoveFromDeviceDialog folder={folder} onClose={close} />}
       {(dialog === 'remove' || dialog === 'delete') && (
         <RemoveProjectDialog project={project} erase={dialog === 'delete'} onClose={close} />
@@ -216,7 +229,7 @@ function RemoveProjectDialog({
     >
       {erase
         ? 'This permanently deletes the project, its Cases, and all of its thread history saved in Clara, and asks each harness to delete its own threads. Work shared with another Space is kept. Files on disk are not touched.'
-        : 'Clara unlinks the project and deletes its Cases. Harness threads, saved history, and files on disk are not touched.'}
+        : 'Clara unlinks the project from this Space and permanently deletes its Cases here. To keep them, use Move to another Space instead. Harness threads, saved history, files on disk, and the same project in other Spaces are not touched.'}
       {kept.length > 0 && (
         <span className="mt-2 block">
           {kept.join(', ')} cannot delete threads right now, so the copies stored by{' '}

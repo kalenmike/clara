@@ -36,6 +36,18 @@ export const claraProjectDeleteResultSchema = passthroughObject({
   history: passthroughObject({ cleared: z.number(), failed: z.number() }),
 }).meta({ id: 'ClaraProjectDeleteResult' })
 
+/** Result of moving one project, with its Cases, to another space. */
+export const claraProjectMoveResultSchema = passthroughObject({
+  /** The space the project is in now. */
+  space: claraSpaceSchema,
+  /** The project that holds everything now; a new ID when it was combined. */
+  projectID: z.string(),
+  /** The space already had this folder, so both projects became one. */
+  merged: z.boolean(),
+  /** How many Cases moved. */
+  cases: z.number(),
+}).meta({ id: 'ClaraProjectMoveResult' })
+
 /** A harness project record that can be added as a location under a space. */
 export const claraAvailableProjectSchema = passthroughObject({
   harnessID: z.string(),
@@ -51,4 +63,5 @@ export type ClaraSpaceHarnessResult = z.infer<typeof claraSpaceHarnessResultSche
 export type ClaraSpaceArchiveResult = z.infer<typeof claraSpaceArchiveResultSchema>
 export type ClaraSpaceDeleteResult = z.infer<typeof claraSpaceDeleteResultSchema>
 export type ClaraProjectDeleteResult = z.infer<typeof claraProjectDeleteResultSchema>
+export type ClaraProjectMoveResult = z.infer<typeof claraProjectMoveResultSchema>
 export type ClaraAvailableProject = z.infer<typeof claraAvailableProjectSchema>

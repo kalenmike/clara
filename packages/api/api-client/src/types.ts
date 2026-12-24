@@ -109,6 +109,7 @@ import type {
   ClaraSpace,
   ClaraSpaceArchiveResult,
   ClaraProjectDeleteResult,
+  ClaraProjectMoveResult,
   ClaraSpaceDeleteResult,
   ClaraThemeCatalog,
   ClaraThemeFile,
@@ -241,6 +242,13 @@ export type ClaraProjectMergeInput = {
   readonly projectID: string
   /** The project whose locations, threads, and Cases move. */
   readonly from: string
+}
+
+export type ClaraProjectMoveInput = {
+  /** The space the project is in. */
+  readonly spaceID: string
+  readonly projectID: string
+  readonly targetSpaceID: string
 }
 
 export type ClaraProjectRelinkInput = ClaraProjectDeviceInput & {
@@ -1017,6 +1025,11 @@ export type ClaraClient = {
     }
     project: {
       merge: (input: ClaraProjectMergeInput, options?: RequestOptions) => Promise<ClaraSpace>
+      /** Move a project, with its Cases and threads, to another space. */
+      move: (
+        input: ClaraProjectMoveInput,
+        options?: RequestOptions
+      ) => Promise<ClaraProjectMoveResult>
       relink: (input: ClaraProjectRelinkInput, options?: RequestOptions) => Promise<ClaraSpace>
       removeDevice: (
         input: ClaraProjectDeviceInput,

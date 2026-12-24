@@ -42,9 +42,7 @@ the rules.
    and harness marks, then its Projects with their paths. A link mark names the
    other Devices that hold a Project and highlights those rows. **Add device**
    lists the other paired Devices. A row's menu offers **Rename**, **Make Space
-   default**, **Use this device by default**, **Relink folder**, removal from
-   the Device or from Clara, and **Delete project and threads**. A folder that
-   is gone shows **Folder missing** and a **Relink** button.
+   default**, **Use this device by default**, **Relink folder**, **Move to another Space**, removal from the Device or from Clara, and **Delete project and threads**. A folder that is gone shows **Folder missing** and a **Relink** button.
 6. The header icon edit opens image and color settings; the startup script ends the card.
 
 ## Core business rules
@@ -93,6 +91,7 @@ the rules.
    a harness project another Clara Project links are left alone, and a
    `global` record is never deleted: only the Project's own threads in it are.
    Neither mode touches files on disk.
+   **Move to another Space** carries a Project's Cases, threads, retained history, and folders to another active Space and leaves the first. A Project there with the same folder on the same Device absorbs it, keeping its own name, after a warning that this cannot be undone; another clone only gets the merge suggestion. When the target holds the folders or harness records in other Projects, the move is refused and nothing changes. A folder can still be added to several Spaces: they share threads through the harness project, and each keeps its own Cases.
 7. Space settings are Clara metadata: a 128×128 PNG icon data URL, one of six
    avatar colors, and a startup command. Clara merges the harness snapshot
    favicon with custom image, then color, then favicon. Thread counts combine
@@ -120,7 +119,7 @@ the rules.
 ## Out of scope
 
 - Clara-hosted Space images beyond the icon override, or arbitrary avatar colors
-- Moving threads between Projects or Spaces, running the Space startup script, or creating, switching, or removing worktrees
+- Moving single threads or Cases between Projects or Spaces, limiting a shared folder's threads to one Space, running the Space startup script, or creating, switching, or removing worktrees
 
 ## Known gaps
 
@@ -134,7 +133,7 @@ the rules.
 
 - Routes: see the [routing table](../../architecture/overview.md#routing); `/spaces` redirects to Settings → Spaces, and `/settings/spaces/:spaceId` is the detail.
 - Spaces: `client.space.list()` returns containers sorted by `last_active_at`; `client.space.create({ name })` creates one without a Project; `client.space.available` lists harness projects not yet linked in the target Space, including one linked from another Space.
-- Projects and Locations: `client.space.device.add/remove({ spaceID, hostID })` sets the Devices; `client.space.project.add({ spaceID, hostID, directory, label?, projectID?, separate? })` adds a folder, and `merge`, `relink`, and `removeDevice` act on a Project; `removeLocation` and `location.update` edit it, and `client.space.sync({ spaceID })` resolves Locations. A second Space gets an independent Project, Location, and `harness_project_links` row.
+- Projects and Locations: `client.space.device.add/remove({ spaceID, hostID })` sets the Devices; `client.space.project.add({ spaceID, hostID, directory, label?, projectID?, separate? })` adds a folder, and `merge`, `move({ spaceID, projectID, targetSpaceID })`, `relink`, and `removeDevice` act on a Project; `removeLocation` and `location.update` edit it, and `client.space.sync({ spaceID })` resolves Locations. A second Space gets an independent Project, Location, and `harness_project_links` row.
 - Folder picker: `GET /v1/directories?harnessID=&path=` defaults to the adapter user's home and returns canonical folders capped at 500 with `truncated`; `POST /v1/directories` (`{ harnessID, parent, path }`) creates nested relative paths recursively and returns `already_exists` when the final target exists. Both forward to the adapter's `/directories`, gated on `directories.list` / `directories.create` (`409 unsupported`); the client calls `client.directory.list({ harnessID, path? })` and `client.directory.create({ harnessID, parent, path })`.
 - Space actions: `client.space.archive`, `unarchive`, and `remove({ mode })` return
   per-harness results; `mode: 'disconnect'` removes only Clara state. Harness projects

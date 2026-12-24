@@ -298,6 +298,166 @@ describe('merging projects', () => {
   })
 })
 
+describe('moving a project to another space', () => {
+  const TABLES = ['clara_threads', 'history_threads', 'clara_cases', 'harness_project_links']
+  let target: ClaraSpace
+
+  type Moved = { projectID: string; merged: boolean; cases: number; space: ClaraSpace }
+  const move = async (projectID: string, spaceID = target.id, from = space.id) => {
+    const result = await call('POST', `/${from}/projects/${projectID}/move`, { spaceID })
+    return { status: result.status, body: result.body as unknown as Moved & typeof result.body }
+  }
+  const addTo = async (spaceID: string, directory: string) => {
+    await call('POST', `/${spaceID}/devices`, { hostID: host('desktop') })
+    const { body } = await call('POST', `/${spaceID}/projects`, {
+      hostID: host('desktop'),
+      directory,
+    })
+    return body.projects.at(-1)!.id
+  }
+  const homes = (table: string) =>
+    db.prepare(`SELECT DISTINCT space_id, project_id FROM ${table}`).all()
+
+  /** One thread with history, its Case, and a draft Case with no thread. */
+  function seed(projectID: string) {
+    const location = spaces.locations(projectID)[0]!
+    db.prepare(
+      `INSERT INTO clara_threads
+         (id, harness_id, thread_id, space_id, project_id, location_id, first_seen_at, last_seen_at)
+       VALUES ('t1', ?, 'n1', ?, ?, ?, 1, 1)`
+    ).run(location.harnessID, space.id, projectID, location.id)
+    db.prepare(
+      `INSERT INTO history_threads
+         (thread_id, harness_id, space_id, project_id, location_id, created_at, updated_at)
+       VALUES ('t1', ?, ?, ?, ?, 1, 1)`
+    ).run(location.harnessID, space.id, projectID, location.id)
+    const insertCase = db.prepare(
+      `INSERT INTO clara_cases
+         (id, harness_id, thread_id, space_id, project_id, notes, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 'keep me', 1, 1)`
+    )
+    insertCase.run('c1', location.harnessID, 'n1', space.id, projectID)
+    insertCase.run('draft', null, null, space.id, projectID)
+    db.prepare(
+      `INSERT INTO clara_case_threads
+         (case_id, harness_id, thread_id, role, created_at, updated_at)
+       VALUES ('c1', ?, 'n1', 'root', 1, 1)`
+    ).run(location.harnessID)
+  }
+
+  beforeEach(async () => {
+    target = (await call('POST', '', { name: 'Target' })).body
+  })
+
+  it('keeps the project and everything it owns when the folder is new there', async () => {
+    const projectID = (await add('desktop', '/code/demo')).body.projects[0]!.id
+    const other = (await add('desktop', '/notes')).body.projects[1]!.id
+    spaces.update(space.id, { defaultProjectID: projectID })
+    seed(projectID)
+
+    // The move is Clara's own data, so an offline harness does not block it.
+    for (const item of harnesses) item.online = false
+    const { status, body } = await move(projectID)
+    expect(status).toBe(200)
+    expect(body).toMatchObject({ projectID, merged: false, cases: 2 })
+    expect(body.space).toMatchObject({ id: target.id, defaultProjectID: projectID })
+    expect(body.space.devices?.map((item) => item.hostID)).toEqual([host('desktop')])
+    expect(spaces.projects(space.id).map((item) => item.project.id)).toEqual([other])
+    expect(spaces.space(space.id)?.defaultProjectID).toBe(other)
+    for (const table of TABLES.slice(0, 3)) {
+      expect(homes(table), table).toEqual([{ space_id: target.id, project_id: projectID }])
+    }
+    expect(db.prepare('SELECT id, notes FROM clara_cases ORDER BY id').all()).toEqual([
+      { id: 'c1', notes: 'keep me' },
+      { id: 'draft', notes: 'keep me' },
+    ])
+    expect(db.prepare('SELECT case_id FROM clara_case_threads').all()).toEqual([{ case_id: 'c1' }])
+  })
+
+  it('combines with the project that already has the folder on every harness', async () => {
+    const projectID = (await add('desktop', '/code/demo')).body.projects[0]!.id
+    const existing = await addTo(target.id, '/code/demo')
+    const kept = spaces.locations(existing).map((item) => item.id)
+    spaces.updateProject(existing, { name: 'Existing' })
+    spaces.updateProject(projectID, { name: 'Moved' })
+    seed(projectID)
+
+    const { status, body } = await move(projectID)
+    expect(status).toBe(200)
+    expect(body).toMatchObject({ projectID: existing, merged: true, cases: 2 })
+    expect(body.space.projects).toHaveLength(1)
+    expect(body.space.projects[0]).toMatchObject({ id: existing, name: 'Existing' })
+    expect(body.space.projects[0]?.locations.every((item) => item.linked)).toBe(true)
+    expect(spaces.locations(existing).map((item) => item.id)).toEqual(kept)
+    expect(spaces.projects(space.id)).toEqual([])
+    expect(spaces.space(space.id)?.defaultProjectID).toBeUndefined()
+    for (const table of TABLES) {
+      expect(homes(table), table).toEqual([{ space_id: target.id, project_id: existing }])
+    }
+    for (const table of ['clara_threads', 'history_threads']) {
+      expect(db.prepare(`SELECT location_id FROM ${table}`).all()).toEqual([
+        { location_id: kept[0] },
+      ])
+    }
+    expect(db.prepare('SELECT COUNT(*) AS n FROM clara_project_locations').get()).toEqual({
+      n: kept.length,
+    })
+    expect(db.pragma('foreign_key_check')).toEqual([])
+  })
+
+  it('lets the folder be added to the first space again without its Cases', async () => {
+    const projectID = (await add('desktop', '/code/demo')).body.projects[0]!.id
+    seed(projectID)
+    await move(projectID)
+    const { status, body } = await add('desktop', '/code/demo')
+    expect(status).toBe(200)
+    expect(body.projects).toHaveLength(1)
+    expect(body.projects[0]?.id).not.toBe(projectID)
+    expect(homes('clara_cases')).toEqual([{ space_id: target.id, project_id: projectID }])
+  })
+
+  it('suggests, but does not make, a merge with another clone', async () => {
+    const projectID = (await add('desktop', '/code/demo')).body.projects[0]!.id
+    const copy = await addTo(target.id, '/code/copy')
+    const { status, body } = await move(projectID)
+    expect(status).toBe(200)
+    expect(body.merged).toBe(false)
+    expect(body.space.projects).toHaveLength(2)
+    expect(body.space.mergeSuggestions?.[0]?.projectIDs.toSorted()).toEqual(
+      [copy, projectID].toSorted()
+    )
+  })
+
+  it('refuses a move that matches two projects and changes nothing', async () => {
+    const projectID = (await add('desktop', '/code/demo')).body.projects[0]!.id
+    await add('desktop', '/code/copy', { projectID })
+    await addTo(target.id, '/code/demo')
+    await call('POST', `/${target.id}/projects`, {
+      hostID: host('desktop'),
+      directory: '/code/copy',
+      separate: true,
+    })
+    seed(projectID)
+    const before = TABLES.map(homes)
+
+    const { status, body } = await move(projectID)
+    expect(status).toBe(409)
+    expect(body.error?.code).toBe('project_conflict')
+    expect(TABLES.map(homes)).toEqual(before)
+    expect(spaces.projectState(projectID)?.spaceID).toBe(space.id)
+  })
+
+  it('refuses the same, a missing, or an archived space', async () => {
+    const projectID = (await add('desktop', '/code/demo')).body.projects[0]!.id
+    expect((await move(projectID, space.id)).body.error?.code).toBe('invalid_space')
+    expect((await move(projectID, 's_missing')).status).toBe(404)
+    expect((await move(projectID, space.id, target.id)).status).toBe(404)
+    spaces.setArchived(target.id, true)
+    expect((await move(projectID)).body.error?.code).toBe('space_archived')
+    expect(spaces.projectState(projectID)?.spaceID).toBe(space.id)
+  })
+})
+
 describe('relinking a folder', () => {
   const relink = (projectID: string, directory: string, extra: object = {}) =>
     call('POST', `/${space.id}/projects/${projectID}/relink`, {
