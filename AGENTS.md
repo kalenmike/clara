@@ -415,6 +415,7 @@ is never published.
 | Install, updates, offline caching      | [docs/features/install.md](docs/features/install.md)                           |
 | Desktop shell and native build         | [docs/features/desktop.md](docs/features/desktop.md)                           |
 | Inbox notifications and sounds         | [docs/features/notifications.md](docs/features/notifications.md)               |
+| Master Control command panel           | [docs/features/master-control.md](docs/features/master-control.md)             |
 | Keyboard behavior                      | [docs/features/shortcuts.md](docs/features/shortcuts.md)                       |
 | Everything else                        | [docs/README.md](docs/README.md)                                               |
 
