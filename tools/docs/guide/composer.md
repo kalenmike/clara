@@ -112,11 +112,12 @@ input**. A microphone button then appears beside the paperclip:
 - **Tap** it to start, talk, and tap again to finish.
 
 Your words are added to the end of the message so you can edit them. They are
-never sent for you, and Send waits until listening ends. Listening also ends by
-itself after a silence.
+never sent for you, and Send waits until listening ends. In a browser,
+listening also ends by itself after a silence.
 
-Voice input works in browsers with built-in speech recognition. It is not
-available in the desktop app yet.
+In a browser, voice input uses the browser's built-in speech recognition. In the
+desktop app it uses a dictation app on your computer: today that is
+[Hex](desktop.md#dictate-with-hex) on Linux.
 
 ## Choose the model and mode
 

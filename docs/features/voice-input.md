@@ -4,16 +4,19 @@
 
 Voice input adds a microphone button to the composer that turns speech into draft
 text and never sends it. It is off by default and turns on in Settings only after
-a check proves it works on that device. It runs in the web client and the PWA.
+a check proves it works on that device. The web client and PWA use the browser's
+speech recognition; the desktop app uses an installed dictation app, today Hex on
+Linux.
 
 ## User flow
 
 1. Open **Settings → Preferences → Voice input**. The card says where the audio
    goes before anything is turned on.
-2. Turn on **Use voice input**. Clara asks for the microphone and runs a short
-   recognition test. If it fails, the switch stays off and the card says why voice
+   In the desktop app, choose the dictation app.
+2. Turn on **Use voice input**. A browser asks for the microphone and runs a short
+   recognition test; a dictation app must be running, ready, and idle. If it fails, the switch stays off and the card says why voice
    input is not available.
-3. Choose a microphone where the browser allows it.
+3. Choose a microphone where the browser or app allows it.
 4. In the composer, hold the microphone button beside the paperclip, talk, and let
    go. Or tap it, talk, and tap again.
 5. Edit the added text and send it as usual.
@@ -21,18 +24,24 @@ a check proves it works on that device. It runs in the web client and the PWA.
 ## Core business rules
 
 1. The button renders only while the setting is on and the browser still has
-   speech recognition. The setting is device-local and never synced.
+   speech recognition, or the desktop shell is present. The setting is device-local and never synced.
 2. A press of 300 ms or more is a hold that ends on release. A shorter press keeps
    listening until the next press. Enter or Space on the button toggles.
 3. Words are appended to the end of the draft state, so the editor needs no focus
    and the caret does not matter.
 4. Nothing is sent automatically. Send, Enter, and the send menu are blocked until
    listening ends.
-5. Audio goes only to the browser's own speech service, which may be remote. The
-   card names Google, Apple, or Microsoft when the browser is known. The hub and
+5. Audio goes only to the browser's own speech service, which may be remote, or to
+   the chosen dictation app. For a browser the card names Google, Apple, or Microsoft when the browser is known. The hub and
    relay never receive audio.
 6. The microphone menu appears only when the check finds that the browser can
    record from a chosen device; otherwise the card says the system default is used.
+   A dictation app keeps its own choice: changing it in Clara changes it for the
+   whole app, and the card says so.
+7. A dictation app hands its text to Clara, so nothing is pasted and focus does not
+   matter. Clara ends or cancels only a recording it started.
+8. The web client names a dictation app by ID. The shell runs a fixed command
+   without a shell and never accepts a path, URL, or command from the page.
 
 ## Edge cases
 
@@ -44,7 +53,12 @@ a check proves it works on that device. It runs in the web client and the PWA.
   error. The setting stays on.
 - **Page hidden** — listening finishes and the text is added.
 - **Thread or tab changed** — the words heard so far are saved in the original
-  thread's draft.
+  thread's draft. A dictation app gives its words only after a stop, so there the
+  recording is cancelled instead.
+- **Dictation app missing, stopped, not set up, or already recording** — the card or
+  a toast says which, and that recording is left alone.
+- **Desktop window reloaded or closed** — a recording Clara started is cancelled.
+- **Silence in a dictation app** — listening continues until the button ends it.
 - **Chosen microphone missing** — the menu marks it as not connected, and a press
   reports it instead of recording from another device.
 - **iPhone home-screen app** — iOS may refuse recognition there; the check then
@@ -52,7 +66,9 @@ a check proves it works on that device. It runs in the web client and the PWA.
 
 ## Out of scope
 
-- The desktop app and external dictation apps
+- Dictation apps other than Hex, and Hex on macOS
+- Apps that can only paste into the focused field; one would need the composer
+  focused right before the paste
 - Sending by voice, spoken commands, or a language choice
 - Transcribing on the hub
 
@@ -62,7 +78,12 @@ a check proves it works on that device. It runs in the web client and the PWA.
 <summary>Code and references</summary>
 
 - `apps/web/src/features/voice/provider.ts` defines the provider interface;
-  `browser-provider.ts` implements it with the Web Speech API
+  `browser-provider.ts` implements it with the Web Speech API and
+  `desktop-provider.ts` with the shell's `dictation_*` commands
+- `apps/desktop/src-tauri/src/dictation.rs` runs dictation apps. To add one,
+  implement `DictationApp` and list it in `APPS` for its platforms
+- Hex: `hex status --json`, `hex dictation start`, `stop --print`, `cancel`,
+  `hex devices`, and `hex settings get|set microphone`
 - `press-gesture.ts` decides hold, tap, and toggle; `use-dictation.ts` joins it to
   the provider; `append-dictation.ts` adds the text
 - Setting: `clara.voiceInput` in `voice-settings.ts`
@@ -71,6 +92,6 @@ a check proves it works on that device. It runs in the web client and the PWA.
 - Every host of the web client must send `microphone=(self)` in
   `Permissions-Policy`: `apps/web/public/_headers` and
   `apps/cli/src/serve/static.ts`. The hub panel and Lab keep it blocked.
-- Related: [composer](chat/composer.md), [settings](settings.md)
+- Related: [desktop](desktop.md), [composer](chat/composer.md), [settings](settings.md)
 
 </details>

@@ -275,7 +275,7 @@ function SettingsScreen() {
         <TabsContent value="preferences" className={SECTION_CLASS}>
           <ModeCard />
           <CostCard />
-          {!isDesktop && <VoiceInputCard />}
+          <VoiceInputCard />
         </TabsContent>
 
         <TabsContent value="models" className={SECTION_CLASS}>

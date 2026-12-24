@@ -171,6 +171,21 @@ shared token and allow the remote bridge on the lab host. The
 Clara Lab is not part of the browser app or the home-screen install. It is
 available in Clara Desktop only.
 
+## Dictate with Hex
+
+On Linux, the composer's microphone button can use Hex,
+a dictation app that turns speech into text on your computer.
+
+1. Open Hex and finish its setup.
+2. In Clara, open **Settings → Preferences → Voice input**, choose **Hex**, and
+   turn on **Use voice input**.
+3. In the composer, hold the microphone button while you talk, or tap it to start
+   and again to finish.
+
+Hex sends the text straight to Clara, so it does not matter which field is
+focused. The microphone menu changes the microphone Hex uses everywhere. If you
+leave the thread while dictating, that recording is discarded.
+
 ## What is different
 
 - The app has its own window, taskbar or dock icon, and install location.

@@ -110,7 +110,7 @@ forgets the device locally; it does not revoke the key on the hub.
 - Voice input is off by default. When it is on, your browser may send the audio
   to its own speech service, such as Google for Chrome or Apple for Safari,
   outside Clara's encryption. The audio never goes to the hub; only the text you
-  send does.
+  send does. In the desktop app, the dictation app you choose handles the audio.
 - The hub panel is loopback-only. Do not expose it to the internet.
 
 ## Practical advice

@@ -15,14 +15,30 @@ const VOICE_ERROR_MESSAGES: Record<VoiceErrorCode, string> = {
 export class VoiceError extends Error {
   readonly code: VoiceErrorCode
 
-  constructor(code: VoiceErrorCode) {
-    super(VOICE_ERROR_MESSAGES[code])
+  constructor(code: VoiceErrorCode, message: string = VOICE_ERROR_MESSAGES[code]) {
+    super(message)
     this.name = 'VoiceError'
     this.code = code
   }
 }
 
 export type VoiceMicrophone = { id: string; label: string }
+
+export type VoiceMicrophones = {
+  items: VoiceMicrophone[]
+  /** Set only by a provider that keeps the choice itself; null is its default. */
+  selected?: VoiceMicrophone | null
+}
+
+/** What the settings card says about a provider before it is turned on. */
+export type VoiceProviderInfo = {
+  id: string
+  name: string
+  installed: boolean
+  /** Where the audio goes. */
+  privacy: string
+  microphoneNote?: string
+}
 
 type VoiceResult = {
   /** Everything heard, including words heard before an error. */
@@ -53,12 +69,12 @@ export type VoiceCheck = {
 /** One way to turn speech into text. The button and settings know only this. */
 export type VoiceProvider = {
   id: string
-  /** Where the audio goes, shown before the user turns voice input on. */
-  privacy: () => string
   /** A cheap test that decides whether the button can be shown at all. */
   supported: () => boolean
   /** Prove that recognition works here. Rejects with a `VoiceError`. */
   check: () => Promise<VoiceCheck>
-  microphones: () => Promise<VoiceMicrophone[]>
+  microphones: () => Promise<VoiceMicrophones>
+  /** Present when the provider, not Clara, keeps the microphone choice. */
+  selectMicrophone?: (microphone: VoiceMicrophone | null) => Promise<void>
   start: (options: VoiceStartOptions) => VoiceSession
 }

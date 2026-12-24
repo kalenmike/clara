@@ -498,6 +498,7 @@ version = "0.1.8"
 dependencies = [
  "dirs",
  "gethostname",
+ "serde",
  "serde_json",
  "tauri",
  "tauri-build",
