@@ -127,7 +127,7 @@ test alerts. See [Notifications](notifications.md).
 ## Sync
 
 When the hub allows it, Sync shows per-category switches for Theme, Preferences,
-Models, Notifications, Space, and Inbox monitor. Each device stores its own choices. Enabling a
+Models, Notifications, and Space. Each device stores its own choices. Enabling a
 category can pull the hub's value and fill missing keys from this device.
 
 A separate **Single setting** section shares **Orchestrator mode** on its own. It

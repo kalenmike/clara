@@ -304,13 +304,13 @@ automatically moves the thread to the Project's main or default Location on the
 same harness and retries once. If Clara cannot choose a Location, add or relink
 one for that Project, then choose **Move location…** from the thread menu.
 
-## Monitor the Inbox
+## Recent threads on the start view
 
-**Monitor Inbox** on the start view jumps to the newest Inbox thread. While it
-is on, Clara advances after Done, Send, Build, or saving a draft. It also opens a
-thread that newly enters the Inbox while the start view is open.
-
-The switch reports how many agents are working in the Space's Outbox.
+The card below **New thread** lists up to three recent threads in the selected
+Space, newest updates first. Choose a row to open that thread. Archived and
+snoozed threads stay in their sidebar sections, while drafts can appear in the
+list. The line below the list shows how many threads are currently in progress,
+or that none are.
 
 ## Keep thread history on the hub
 

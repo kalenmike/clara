@@ -433,17 +433,6 @@ export function saveSidePanelAccordions(accordions: Record<SidePanelAccordion, b
   window.localStorage.setItem(SIDE_PANEL_ACCORDIONS_KEY, JSON.stringify(accordions))
 }
 
-export const MONITOR_INBOX_KEY = 'clara.monitorInbox'
-
-export function readInboxMonitor(): boolean {
-  return window.localStorage.getItem(MONITOR_INBOX_KEY) === 'on'
-}
-
-export function saveInboxMonitor(active: boolean): void {
-  window.localStorage.setItem(MONITOR_INBOX_KEY, active ? 'on' : 'off')
-  notifySettingChanged(MONITOR_INBOX_KEY)
-}
-
 export function readDraft(threadID: string): string {
   return window.localStorage.getItem(`${DRAFT_PREFIX}${threadID}`) ?? ''
 }

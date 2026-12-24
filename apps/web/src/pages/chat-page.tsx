@@ -79,7 +79,6 @@ import { resolveCatalogModel } from '@/features/models/model-resolution'
 import { isModelVisible } from '@/features/models/visibility'
 import { HarnessScopeProvider } from '@/features/harness/harness-scope'
 import { harnessSupports } from '@/features/harness/capabilities'
-import { useInboxMonitor } from '@/features/threads/inbox-monitor'
 import { threadFromHistory } from '@/features/history/history-threads'
 import { useHistoryThreadLookup } from '@/features/history/use-history-threads'
 import { resolveSpaceLocationTarget } from '@/features/projects/project-locations'
@@ -138,7 +137,6 @@ function ChatPageContent() {
   const [searchParams, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
   const { client, status } = useClaraConnection()
-  const inboxMonitor = useInboxMonitor()
   const { setTheme, resolvedTheme } = useTheme()
   const spaceQuery = useSpace(spaceId)
   const space = spaceQuery.space
@@ -592,17 +590,9 @@ function ChatPageContent() {
     [client, closeTab, draftFor, spaceId, queryClient, setDraft, startThread]
   )
 
-  const advanceInbox = useCallback(() => {
-    if (inboxMonitor.active) inboxMonitor.advance(threadId)
-  }, [inboxMonitor, threadId])
-
   const handleComposerDone = useCallback(() => {
-    if (inboxMonitor.active) {
-      inboxMonitor.advance(threadId)
-      return
-    }
     navigate(spaceHomeOrChatPath(spaceId))
-  }, [inboxMonitor, navigate, spaceId, threadId])
+  }, [navigate, spaceId])
 
   /** After a stop, offer the prompt that started the run for correction. */
   const handleStopped = useCallback(() => {
@@ -622,9 +612,8 @@ function ChatPageContent() {
       return
     }
     handledSent.current = lastSent.nonce
-    advanceInbox()
     setScrollToEndRequest((value) => value + 1)
-  }, [advanceInbox, lastSent, threadId])
+  }, [lastSent, threadId])
 
   useEffect(() => {
     saveSidePanelTab(panelTab)

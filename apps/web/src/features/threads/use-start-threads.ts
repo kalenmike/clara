@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { ClaraProjectLocation } from '@clara/api-contract'
+import type { ClaraSpace, ClaraThread } from '@clara/api-contract'
 import { useLocationPendingPermissions } from '@/features/chat/use-permissions'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { groupThreadsByMailbox } from '@/features/threads/thread-sections'
@@ -8,17 +8,25 @@ import { threadRows } from '@/features/threads/thread-subagents'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useActiveThreads, useThreads } from '@/features/threads/use-threads'
 
-/** Inbox threads for a space, newest first, with the data needed to jump to them. */
-export function useInboxThreads(
-  spaceID: string | null,
-  locations: readonly ClaraProjectLocation[] | undefined
-) {
-  const hasLocation = Boolean(locations?.some((location) => location.linked))
-  const threadsQuery = useThreads(spaceID, '', Boolean(spaceID && hasLocation))
+const RECENT_START_THREAD_LIMIT = 3
+
+/** The newest active threads for the start-view card, newest first. */
+export function selectRecentStartThreads(threads: readonly ClaraThread[]): ClaraThread[] {
+  return [...threads]
+    .filter((thread) => !isArchivedThread(thread) && !isSnoozedThread(thread))
+    .sort((a, b) => b.time.updated - a.time.updated)
+    .slice(0, RECENT_START_THREAD_LIMIT)
+}
+
+export function useStartThreads(space: ClaraSpace | null) {
+  const locations = useMemo(
+    () => (space ? space.projects.flatMap((project) => project.locations) : []),
+    [space]
+  )
+  const enabled = Boolean(space && locations.some((location) => location.linked))
+  const threadsQuery = useThreads(space?.id ?? null, '', enabled)
   const activeQuery = useActiveThreads()
   const permissions = useLocationPendingPermissions(locations)
-  const permissionsPending = permissions.pending
-
   const threads = useMemo(() => threadRows(threadsQuery.data?.data ?? []), [threadsQuery.data])
   const mailboxThreads = useMemo(
     () => threads.filter((thread) => !isArchivedThread(thread) && !isSnoozedThread(thread)),
@@ -33,15 +41,15 @@ export function useInboxThreads(
     () => groupThreadsByMailbox(mailboxThreads, signals, activeQuery.data, awaitingInput),
     [mailboxThreads, signals, activeQuery.data, awaitingInput]
   )
+  const recent = useMemo(() => selectRecentStartThreads(mailboxThreads), [mailboxThreads])
 
   return {
-    inbox: groups.inbox,
+    recent,
     outboxCount: groups.outbox.length,
-    top: groups.inbox[0],
     pending:
-      threadsQuery.isPending ||
+      (enabled && threadsQuery.isPending) ||
       activeQuery.isPending ||
-      permissionsPending ||
+      permissions.pending ||
       (mailboxThreads.length > 0 && mailboxesPending),
     isError: threadsQuery.isError,
   }
