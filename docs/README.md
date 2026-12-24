@@ -88,6 +88,7 @@ Clara works; the guide describes how to use it.
 | [orchestration/index.md](features/orchestration/index.md) | You are working on the engine, packages, runs, or Clara Lab             |
 | [install.md](features/install.md)                         | You are working on install, updates, caching, or offline behavior       |
 | [desktop.md](features/desktop.md)                         | You are working on the native desktop shell or its build                |
+| [desktop-setup.md](features/desktop-setup.md)             | You are working on first-run hub setup from the desktop app             |
 | [tui.md](features/tui.md)                                 | You are working on the terminal client                                  |
 | [settings.md](features/settings.md)                       | You are working on the Settings page, tabs, or simplified view          |
 | [sync.md](features/sync.md)                               | You are working on client settings sync, its protocol, or the Sync tab  |

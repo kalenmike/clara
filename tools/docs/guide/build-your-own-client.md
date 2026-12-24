@@ -6,12 +6,15 @@ sidebar_position: 20
 
 # Build your own client
 
-The Clara web client is built on two reusable packages:
+The Clara web client is built on reusable packages:
 
 - `@clara/sdk` — connection lifecycle, pairing, encrypted transport, events,
   chat state, settings sync, and push primitives.
 - `@clara/sdk-react` — React providers and hooks, plus TanStack Query
   invalidation.
+- `@clara/sdk-onboarding` — first-run setup without a user interface, for clients
+  that run on the hub's computer. It creates the hub account and pairs without a
+  code. Browsers cannot use it.
 
 The packages are framework-agnostic in the core. A custom frontend can use the
 core directly, or mount the React bindings.

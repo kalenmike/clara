@@ -9,6 +9,7 @@ Clara's client runtime is available as reusable packages:
 @clara/shared-types      wire frames, pairing payloads, protocol version
 @clara/sdk               connection, pairing, transport, events, state, facade
 @clara/sdk-react         React providers/hooks and TanStack Query wiring
+@clara/sdk-onboarding    headless first-run setup for clients on the hub machine
 @clara/ui, @clara/theme  presentation
 ```
 
@@ -121,6 +122,19 @@ type ClaraPlatform = {
 `@clara/sdk/node` exports the file-backed and memory stores plus Node defaults.
 A frontend may inject `presence` and `scheduleNotify`; the web client keeps its
 notification and activity tracking in `apps/web` and passes them in.
+
+## First-run setup
+
+`@clara/sdk-onboarding` lets a client on the hub machine create the hub account
+and pair without a code. It is separate from `@clara/sdk` because a browser
+cannot use it. The `Onboarding` controller has no user interface: it publishes a
+`step`, and the client renders it.
+
+The client supplies an `OnboardingHost`. `createCommandHost` builds one from any
+function that runs `clara onboard <action>`: the desktop app passes its Tauri
+bridge, and `@clara/sdk-onboarding/node` spawns the command. The optional
+`./react` entry holds the `useOnboarding` hook, the only file that may import
+React.
 
 ## Terminal and non-browser hosts
 
