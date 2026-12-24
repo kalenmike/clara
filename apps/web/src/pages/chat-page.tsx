@@ -42,7 +42,7 @@ import { ThreadDock } from '@/components/layout/thread-dock'
 import { PermissionPanel } from '@/components/chat/permission-panel'
 import { ComposerPanel } from '@/components/chat/composer-panel'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
-import { ThreadStatusBar } from '@/components/chat/thread-status-bar'
+import { RunningSubagentsPanel } from '@/components/chat/running-subagents-panel'
 import { SidePanel } from '@/components/layout/side-panel'
 import { useReportDockedSidePanel } from '@/components/layout/side-panel-width'
 import { resolveDefaultModeRequest } from '@/features/agents/default-mode'
@@ -53,7 +53,6 @@ import { buildTimeline } from '@/features/chat/timeline'
 import { FIND_YIELD_SELECTOR, isFindShortcut } from '@/features/find/find-shortcut'
 import { useThreadFind } from '@/features/chat/use-thread-find'
 import { isTextEntryTarget } from '@/lib/keyboard'
-import { summarizeLatestTurn } from '@/features/chat/usage-summary'
 import { useDiscardEmptyDraft } from '@/features/chat/use-discard-empty-draft'
 import { estimateStepCost } from '@/features/cost/estimate'
 import { useCostDisplay } from '@/features/cost/use-cost-display'
@@ -286,13 +285,6 @@ function ChatPageContent() {
     return undefined
   }, [allMessages])
   const undoMessageID = canRetract ? latestUserMessageID : undefined
-  const activeSummary = useMemo(() => {
-    if (!busy) return undefined
-    const delivered = allMessages.filter((message) => !pendingMessageIDs.has(message.id))
-    return summarizeLatestTurn(delivered, {
-      estimateCost: costSource === 'estimated' ? estimateMessageCost : undefined,
-    })
-  }, [allMessages, busy, costSource, estimateMessageCost, pendingMessageIDs])
   const messagesPending =
     (messagesQuery.isPending || inboxQuery.isPending) && allMessages.length === 0
   const messagesReady = snapshot.messages.length > 0 || messagesQuery.isSuccess
@@ -841,12 +833,6 @@ function ChatPageContent() {
                 verbosity={verbosity}
                 onSetVerbosity={setVerbosityLevel}
               />
-              <ThreadStatusBar
-                thread={activeThread}
-                active={busy}
-                summary={activeSummary}
-                onModeChanged={() => threadId && setStagedMode(threadId, undefined)}
-              />
               {historyNotice && !historyEmpty ? (
                 <HistoryStateNotice
                   history={messagesQuery.data?.history}
@@ -854,6 +840,11 @@ function ChatPageContent() {
                   onRefresh={historyRefresh.refresh}
                 />
               ) : null}
+              <RunningSubagentsPanel
+                key={activeThread.id}
+                thread={activeThread}
+                spaceID={owningSpace?.id ?? spaceId}
+              />
               {openFilePath && directory ? (
                 <>
                   <PermissionPanel

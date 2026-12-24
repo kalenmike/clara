@@ -32,15 +32,6 @@ function unavailable(mode: ClaraThreadMode, base: string): string | undefined {
     : `${base} This harness does not support Plan mode, so the thread always has write access.`
 }
 
-/** The status line changes the thread immediately; Tab is not part of it. */
-export function modeQuickTooltip(mode: ClaraThreadMode): string {
-  const base = modeDescription(mode)
-  const blocked = unavailable(mode, base)
-  if (blocked) return blocked
-  const next = nextMode(mode) === 'plan' ? 'Plan' : 'Act'
-  return `${base} Click to switch to ${next} now.`
-}
-
 /** The composer stages the next send; Tab works only inside the composer. */
 export function modePillTooltip(mode: ClaraThreadMode, staged: boolean): string {
   const base = modeDescription(mode)

@@ -14,8 +14,8 @@ import { LockKeyIcon } from '@phosphor-icons/react'
 
 /**
  * The composer's staged Plan/Act pill. Clicking it, or pressing Tab inside the
- * message box, queues the next mode for the next send. The status line above
- * remains the immediate switch.
+ * message box, queues the next mode for the next send. Sending an empty message
+ * applies it on its own.
  */
 export function ModePill({
   thread,

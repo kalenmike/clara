@@ -584,7 +584,7 @@ export function MessageList({
           clearStepTimer()
         }}
         // The mirrored gutter keeps the scrollbar from pushing the rows off the
-        // center line they share with the header and status bar.
+        // center line they share with the header.
         className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-4 md:[scrollbar-gutter:stable_both-edges]"
       >
         <div
