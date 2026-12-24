@@ -3,9 +3,9 @@ import { Link, useParams } from 'react-router'
 import { harnessHostSummary } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import { EmptyThreadView } from '@/components/chat/empty-thread-view'
-import { InboxMonitorToggle } from '@/components/chat/inbox-monitor-toggle'
 import { MatrixRain } from '@/components/start/matrix-rain'
 import { MatrixRainToggle } from '@/components/start/matrix-rain-toggle'
+import { RecentThreadsCard } from '@/components/start/recent-threads-card'
 import { useMatrixRain } from '@/features/background/use-matrix-rain'
 import { resolveActiveSpace } from '@/features/spaces/active-space'
 import { spaceLabel } from '@/features/spaces/space-list'
@@ -102,7 +102,7 @@ export function HomePage() {
           .join(' · ')} is offline`}
         description={`Reconnect it, or choose another location from the project menu, before starting a new thread.`}
         secondaryAction={settingsAction}
-        footer={<InboxMonitorToggle />}
+        footer={<RecentThreadsCard space={space} />}
       />
     )
   }
@@ -116,7 +116,7 @@ export function HomePage() {
       onAction={() => startThread()}
       actionPending={pending}
       secondaryAction={settingsAction}
-      footer={<InboxMonitorToggle />}
+      footer={<RecentThreadsCard space={space} />}
       background={<MatrixRain enabled={matrixRain.enabled} />}
       corner={
         <MatrixRainToggle

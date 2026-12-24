@@ -14,7 +14,6 @@ import {
   subscribeSyncPreferences,
 } from '@/features/sync/preferences'
 import { SYNC_STANDALONE, type SyncStandalone } from '@/features/sync/standalone'
-import { useInboxMonitor } from '@/features/threads/inbox-monitor'
 import { THEME_KEY, isThemeMode } from '@/lib/storage'
 import { subscribeSettingChanged } from '@/lib/setting-events'
 
@@ -34,7 +33,6 @@ export type SettingsSyncContextValue = Omit<
  */
 export function SettingsSyncProvider({ children }: { children: ReactNode }) {
   const { setTheme, theme } = useTheme()
-  const { setActive } = useInboxMonitor()
 
   // next-themes rebuilds setTheme when the selected mode changes. Keep the
   // field callback stable so a theme change does not recreate the sync engine.
@@ -48,18 +46,7 @@ export function SettingsSyncProvider({ children }: { children: ReactNode }) {
     return true
   }, [])
 
-  const applyInboxMonitor = useCallback(
-    (active: boolean) => {
-      setActive(active)
-      return true
-    },
-    [setActive]
-  )
-
-  const fields = useMemo(
-    () => buildSyncFields({ themeMode: applyThemeMode, inboxMonitor: applyInboxMonitor }),
-    [applyInboxMonitor, applyThemeMode]
-  )
+  const fields = useMemo(() => buildSyncFields({ themeMode: applyThemeMode }), [applyThemeMode])
   const standaloneFields = useMemo(() => buildStandaloneSyncFields(), [])
 
   return (

@@ -38,15 +38,7 @@ import {
   readColorThemeValue,
   readCustomThemesValue,
 } from '@/features/theme/color-theme'
-import {
-  LAST_SPACE_KEY,
-  MONITOR_INBOX_KEY,
-  THEME_KEY,
-  isThemeMode,
-  saveInboxMonitor,
-  saveLastSpace,
-  saveTheme,
-} from '@/lib/storage'
+import { LAST_SPACE_KEY, THEME_KEY, isThemeMode, saveLastSpace, saveTheme } from '@/lib/storage'
 import type { ClaraSyncField } from '@clara/sdk'
 import type { SyncCategory } from './categories'
 import type { SyncStandalone } from './standalone'
@@ -56,8 +48,6 @@ type SyncField = ClaraSyncField
 export type SyncFieldOverrides = {
   /** Applies the light/dark/system mode through next-themes. */
   themeMode?: (value: string) => boolean
-  /** Applies the Inbox monitor through its React provider. */
-  inboxMonitor?: (active: boolean) => boolean
 }
 
 export type SyncFieldGroups = Record<SyncCategory, SyncField[]>
@@ -325,23 +315,6 @@ function showArchivedProjectsField(): SyncField {
   }
 }
 
-function inboxMonitorField(overrides: SyncFieldOverrides): SyncField {
-  return {
-    key: MONITOR_INBOX_KEY,
-    read: () => {
-      const raw = readRaw(MONITOR_INBOX_KEY)
-      return raw === 'on' || raw === 'off' ? raw : null
-    },
-    apply: (value) => {
-      if (value !== 'on' && value !== 'off') return false
-      const active = value === 'on'
-      if (overrides.inboxMonitor) return overrides.inboxMonitor(active)
-      saveInboxMonitor(active)
-      return true
-    },
-  }
-}
-
 function orchestratorModeField(): SyncField {
   return {
     key: ORCHESTRATOR_MODE_KEY,
@@ -364,7 +337,6 @@ export function buildSyncFields(overrides: SyncFieldOverrides = {}): SyncFieldGr
     models: [hiddenModelsField()],
     notifications: [notificationsField()],
     project: [lastProjectField(), showArchivedProjectsField()],
-    inbox: [inboxMonitorField(overrides)],
   }
 }
 

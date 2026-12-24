@@ -837,8 +837,8 @@ export function Composer({
 
   /**
    * An empty Send with a staged mode switches the thread without a prompt. It
-   * skips `clear`, because nothing was sent: the inbox monitor must not advance
-   * and an untouched question keeps waiting.
+   * skips `clear`, because nothing was sent and an untouched question keeps
+   * waiting.
    */
   const sendMode = async () => {
     sendRef.current = true

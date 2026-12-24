@@ -13,7 +13,6 @@ const DEFAULT_SYNC_PREFERENCES: SyncPreferences = {
     models: false,
     notifications: false,
     project: false,
-    inbox: false,
   },
   standalone: {
     orchestratorMode: false,

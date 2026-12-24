@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { ClaraPushProvider } from '@clara/sdk-react'
-import { InboxMonitorProvider } from '@/features/threads/inbox-monitor'
 import {
   readNotificationPermission,
   requestNotificationPermission,
@@ -14,18 +13,16 @@ import { SettingsSyncProvider } from '@/providers/settings-sync-provider'
 /**
  * The providers every connected surface needs. The chat shell mounts them
  * around its sidebar layout, and the full-window routes mount the same stack so
- * settings sync, push reconciliation, notifications, and Inbox monitoring keep
- * running while the project sidebar is not on screen.
+ * settings sync, push reconciliation, and notifications keep running while the
+ * project sidebar is not on screen.
  */
 export function ConnectedProviders({ children }: { children: ReactNode }) {
   return (
-    <InboxMonitorProvider>
-      <SettingsSyncProvider>
-        <PushBindings>
-          <NotificationProvider>{children}</NotificationProvider>
-        </PushBindings>
-      </SettingsSyncProvider>
-    </InboxMonitorProvider>
+    <SettingsSyncProvider>
+      <PushBindings>
+        <NotificationProvider>{children}</NotificationProvider>
+      </PushBindings>
+    </SettingsSyncProvider>
   )
 }
 

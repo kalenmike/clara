@@ -4,7 +4,6 @@ export const SYNC_CATEGORIES = [
   'models',
   'notifications',
   'project',
-  'inbox',
 ] as const
 
 export type SyncCategory = (typeof SYNC_CATEGORIES)[number]
@@ -41,10 +40,5 @@ export const SYNC_CATEGORY_INFO: SyncCategoryInfo[] = [
     id: 'project',
     label: 'Project',
     description: 'Last selected project and whether empty projects show.',
-  },
-  {
-    id: 'inbox',
-    label: 'Inbox monitor',
-    description: 'Whether the Inbox monitor is active.',
   },
 ]

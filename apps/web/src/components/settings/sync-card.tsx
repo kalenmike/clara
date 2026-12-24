@@ -26,7 +26,6 @@ import {
   PaletteIcon,
   SlidersHorizontalIcon,
   SpinnerIcon,
-  TrayIcon,
   TreeStructureIcon,
 } from '@phosphor-icons/react'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
@@ -37,7 +36,6 @@ const CATEGORY_ICONS: Record<SyncCategory, PhosphorIcon> = {
   models: CpuIcon,
   notifications: BellIcon,
   project: FolderSimpleIcon,
-  inbox: TrayIcon,
 }
 
 const STANDALONE_ICONS: Record<SyncStandalone, PhosphorIcon> = {

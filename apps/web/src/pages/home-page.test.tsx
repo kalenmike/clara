@@ -25,8 +25,8 @@ vi.mock('@/features/threads/use-start-thread', () => ({
 
 vi.mock('@/lib/storage', () => mocks)
 
-vi.mock('@/components/chat/inbox-monitor-toggle', () => ({
-  InboxMonitorToggle: () => null,
+vi.mock('@/components/start/recent-threads-card', () => ({
+  RecentThreadsCard: () => null,
 }))
 
 const spaceMocks = vi.hoisted(() => ({ space: null as ClaraSpace | null }))
