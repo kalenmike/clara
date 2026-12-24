@@ -199,15 +199,6 @@ describe('ChatHeader', () => {
     expect(portal(html, 'panel')).toBe('')
   })
 
-  it.each([true, false])('offers the background animation once (desktop: %s)', (desktop) => {
-    state.desktop = desktop
-    state.checkboxItems = []
-    const tools = portal(render(), 'tools')
-
-    expect(tools.match(/Background animation/g)).toHaveLength(1)
-    expect(state.checkboxItems).toHaveLength(desktop ? 2 : 3)
-  })
-
   it('closes the verbosity menu after toggling a level', () => {
     state.desktop = true
     state.docked = true

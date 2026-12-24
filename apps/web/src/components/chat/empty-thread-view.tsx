@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { Button } from '@clara/ui/components/button'
-import { cn } from '@clara/ui/lib/utils'
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { SpinnerIcon } from '@phosphor-icons/react'
 
@@ -13,7 +12,6 @@ export function EmptyThreadView({
   actionPending = false,
   secondaryAction,
   footer,
-  corner,
 }: {
   title: string
   description: string
@@ -24,16 +22,9 @@ export function EmptyThreadView({
   /** An extra control shown beside the primary action. */
   secondaryAction?: ReactNode
   footer?: ReactNode
-  /** A control pinned to the bottom-right corner, reserving space for it. */
-  corner?: ReactNode
 }) {
   return (
-    <div
-      className={cn(
-        'relative flex h-full flex-col items-center justify-center p-8 text-center',
-        corner && 'pb-20'
-      )}
-    >
+    <div className="relative flex h-full flex-col items-center justify-center p-8 text-center">
       <div
         data-rain="swipe"
         className="relative z-10 flex w-full max-w-sm flex-col items-center justify-center gap-4"
@@ -66,7 +57,6 @@ export function EmptyThreadView({
         )}
         {footer}
       </div>
-      {corner}
     </div>
   )
 }

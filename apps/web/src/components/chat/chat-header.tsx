@@ -18,7 +18,6 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
 import { Input } from '@clara/ui/components/input'
@@ -28,8 +27,6 @@ import { ThreadCaseLink } from '@/components/chat/thread-case-link'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { ThreadParentLink } from '@/components/chat/thread-parent-link'
 import { ThreadRunControl } from '@/components/chat/thread-run-control'
-import { MatrixRainToggle } from '@/components/start/matrix-rain-toggle'
-import { useMatrixRain } from '@/features/background/use-matrix-rain'
 import { useChatToolsSlot } from '@/features/chat/composer-header-slot'
 import { useCasesEnabled } from '@/features/cases/use-cases'
 import { useRenameThread } from '@/features/threads/use-threads'
@@ -44,7 +41,6 @@ import {
   ArrowsInLineVerticalIcon,
   SidebarSimpleIcon,
   SlidersHorizontalIcon,
-  WindIcon,
 } from '@phosphor-icons/react'
 
 export function ChatHeader({
@@ -85,7 +81,6 @@ export function ChatHeader({
   const headerSlot = useAppHeaderSlot()
   const sidePanel = useSidePanelWidthState()
   const chatToolsSlot = useChatToolsSlot()
-  const matrixRain = useMatrixRain()
   const casesEnabled = useCasesEnabled()
 
   const findShortcut = primaryShortcutLabel('F')
@@ -142,29 +137,8 @@ export function ChatHeader({
               </span>
             </DropdownMenuCheckboxItem>
           ))}
-          {/* The phone bar has no room for another button. */}
-          {!isDesktop && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuCheckboxItem
-                checked={matrixRain.enabled}
-                onCheckedChange={(checked) => matrixRain.setEnabled(checked === true)}
-              >
-                <WindIcon className="size-4" />
-                Background animation
-              </DropdownMenuCheckboxItem>
-            </>
-          )}
         </DropdownMenuContent>
       </DropdownMenu>
-
-      {isDesktop && (
-        <MatrixRainToggle
-          size="icon-sm"
-          enabled={matrixRain.enabled}
-          onEnabledChange={matrixRain.setEnabled}
-        />
-      )}
 
       <Button
         variant="ghost"
