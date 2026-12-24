@@ -12,11 +12,11 @@ import { useActiveThreads } from '@/features/threads/use-threads'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useSubagentThreads } from '@/features/threads/use-subagent-threads'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
-import { RobotIcon, CaretRightIcon, SpinnerIcon } from '@phosphor-icons/react'
+import { RobotIcon, CaretRightIcon } from '@phosphor-icons/react'
 
 /**
- * The open thread's delegated runs. A dock pinned below both Info and Files,
- * and every row opens its child thread.
+ * The open thread's delegated runs, or nothing when it has none. The dock is
+ * pinned below every tab, and each row opens its child thread.
  */
 export function SubagentDock({
   thread,
@@ -30,8 +30,8 @@ export function SubagentDock({
   const activeQuery = useActiveThreads()
 
   const children = useMemo(() => childrenQuery.data?.data ?? [], [childrenQuery.data])
-  const pending = childrenQuery.isPending
-  const failed = childrenQuery.isError
+  // A failed refresh keeps the rows it already has.
+  const failed = childrenQuery.isError && !childrenQuery.data
 
   const subagents = useMemo(() => subagentThreads(children), [children])
   const ordered = useMemo(
@@ -40,6 +40,10 @@ export function SubagentDock({
   )
   const { signals } = useThreadMailboxSignals(ordered)
   const targetSpace = spaceID ?? thread?.spaceID
+  const running = ordered.filter((child) => activeQuery.data?.[child.id]).length
+
+  // Most threads delegate nothing, so the dock appears with the first child run.
+  if (!failed && ordered.length === 0) return null
 
   return (
     <section aria-label="Sub-agents" className="shrink-0 border-t">
@@ -50,19 +54,22 @@ export function SubagentDock({
           />
           <RobotIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <span>Sub-agents</span>
-          <span className="ml-auto font-mono text-[10px] tabular-nums text-muted-foreground">
-            {pending ? '—' : ordered.length}
-          </span>
+          {!failed && (
+            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[11px] font-normal text-muted-foreground tabular-nums">
+              {running > 0 && (
+                <span
+                  aria-hidden
+                  className="size-1.5 animate-pulse rounded-full bg-emerald-500 motion-reduce:animate-none"
+                />
+              )}
+              {running > 0 ? `${running} of ${ordered.length} running` : ordered.length}
+            </span>
+          )}
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="max-h-56 overflow-y-auto px-2 pb-2 [scrollbar-gutter:stable] [scrollbar-width:thin]">
-            {pending ? (
-              <div className="flex items-center gap-2 px-2 py-2 text-[11px] text-muted-foreground">
-                <SpinnerIcon className="size-3.5 animate-spin" />
-                Loading sub-agents…
-              </div>
-            ) : failed ? (
-              <div className="px-2 py-2 text-[11px] text-muted-foreground">
+          <div className="max-h-56 overflow-y-auto px-1.5 pb-2 [scrollbar-gutter:stable] [scrollbar-width:thin]">
+            {failed ? (
+              <div className="px-1.5 py-2 text-[11px] text-muted-foreground">
                 Could not load sub-agents.{' '}
                 <button
                   type="button"
@@ -71,10 +78,6 @@ export function SubagentDock({
                 >
                   Retry
                 </button>
-              </div>
-            ) : ordered.length === 0 ? (
-              <div className="px-2 py-2 text-[11px] text-muted-foreground">
-                No sub-agents for this thread.
               </div>
             ) : (
               ordered.map((child) => (

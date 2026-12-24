@@ -1,12 +1,13 @@
 import { Link } from 'react-router'
 import type { ClaraThread } from '@clara/api-contract'
 import type { ThreadMailboxSignals } from '@clara/shared-types'
+import { Badge } from '@clara/ui/components/badge'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { threadModeOf } from '@/features/chat/thread-mode'
 import { resolveAttentionKind } from '@/features/notifications/attention'
 import { resolveThreadStatus } from '@/features/threads/thread-status'
 import { isThreadUnread } from '@/features/threads/thread-unread'
-import { formatRelativeTime } from '@/lib/format'
+import { formatCompactAge, formatFullDateTime } from '@/lib/format'
 
 /**
  * One delegated child run. The Sub-agents dock and the running bar above
@@ -28,26 +29,37 @@ export function SubagentRow({
   const unread = isThreadUnread(thread)
   const title = thread.title || thread.agent || 'Sub-agent'
   const content = (
-    <span className="min-w-0 flex-1">
+    <span className="min-w-0 flex-1 text-[11px]">
       <span className="flex items-center gap-1.5">
-        <span className="min-w-0 flex-1 truncate text-xs font-medium">{title}</span>
         <ThreadStatusIcon status={status} unread={unread} size="sm" />
+        <span className="min-w-0 flex-1 truncate text-xs font-medium" title={title}>
+          {title}
+        </span>
+        <span
+          className="shrink-0 text-muted-foreground tabular-nums"
+          title={formatFullDateTime(thread.time.updated)}
+        >
+          {formatCompactAge(thread.time.updated)}
+        </span>
       </span>
-      <span className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
-        <span className="shrink-0">{formatRelativeTime(thread.time.updated)}</span>
-        {thread.agent && <span className="truncate">{thread.agent}</span>}
-      </span>
+      {thread.agent && thread.agent !== title && (
+        <span className="mt-0.5 flex pl-3.5">
+          <Badge variant="outline" className="h-4 max-w-full px-1.5 text-[10px]">
+            <span className="truncate">{thread.agent}</span>
+          </Badge>
+        </span>
+      )}
     </span>
   )
 
   if (!spaceID) {
-    return <div className="px-2 py-1.5">{content}</div>
+    return <div className="px-1.5 py-1.5">{content}</div>
   }
 
   return (
     <Link
       to={`/s/${encodeURIComponent(spaceID)}/t/${encodeURIComponent(thread.id)}`}
-      className="group flex items-start gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className="group flex items-start gap-2.5 rounded-md px-1.5 py-1.5 transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
       {content}
     </Link>
