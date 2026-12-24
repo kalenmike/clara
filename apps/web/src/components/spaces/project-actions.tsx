@@ -1,11 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import type {
-  ClaraProject,
-  ClaraProjectDeleteResult,
-  ClaraProjectLocation,
-} from '@clara/api-contract'
-import { harnessHostSummary } from '@clara/shared-types'
+import type { ClaraProject, ClaraProjectDeleteResult, ClaraSpace } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
   Dialog,
@@ -19,46 +14,71 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
-import { HarnessIcon } from '@/components/harness/harness-icon'
-import { EditProjectDialog } from '@/components/spaces/edit-project-dialog'
+import { RelinkProjectDialog } from '@/components/spaces/relink-project-dialog'
 import { RenameProjectDialog } from '@/components/spaces/rename-project-dialog'
+import { otherDeviceNames, type ProjectFolder } from '@/features/projects/project-devices'
 import { harnessesKeepingThreads } from '@/features/projects/project-removal'
 import { projectLabel } from '@/features/projects/project-locations'
-import { useHarnesses, useRemoveLocation, useRemoveProject } from '@/features/spaces/use-spaces'
 import {
+  useHarnesses,
+  useRemoveProject,
+  useRemoveProjectDevice,
+  useUpdateProject,
+  useUpdateSpace,
+} from '@/features/spaces/use-spaces'
+import {
+  DesktopIcon,
   DotsThreeOutlineIcon,
   FolderOpenIcon,
   PencilIcon,
   PlugsIcon,
   SpinnerIcon,
+  StarIcon,
   TrashIcon,
 } from '@phosphor-icons/react'
 
-type ProjectDialog =
-  | { kind: 'rename' }
-  | { kind: 'edit' }
-  | { kind: 'location'; location: ClaraProjectLocation }
-  | { kind: 'remove' }
-  | { kind: 'delete' }
+type ProjectDialog = 'rename' | 'relink' | 'device' | 'remove' | 'delete'
 
-/** Every action on one project row, including removing a single harness. */
+/** Every action on one project, and on its folder on this row's device. */
 export function ProjectActionsMenu({
-  project,
+  space,
+  folder,
+  missing = false,
   disabled,
 }: {
-  project: ClaraProject
+  space: ClaraSpace
+  folder: ProjectFolder
+  /** The folder is gone, so relinking is offered beside the menu too. */
+  missing?: boolean
   disabled?: boolean
 }) {
+  const { project } = folder
   const [dialog, setDialog] = useState<ProjectDialog | null>(null)
+  const updateSpace = useUpdateSpace(space.id)
+  const updateProject = useUpdateProject(space.id)
   const label = projectLabel(project)
   const close = () => setDialog(null)
+  const failed = () => toast.error('Could not save the default')
+  const severalDevices = otherDeviceNames(space, folder).length > 0
+  const isDefaultDevice = folder.locations.some((item) => item.id === project.defaultLocationID)
+  const preferred = folder.locations.find((item) => item.linked) ?? folder.locations[0]
 
   return (
     <>
+      {missing && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="max-md:h-11"
+          disabled={disabled}
+          onClick={() => setDialog('relink')}
+        >
+          Relink
+        </Button>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -66,96 +86,96 @@ export function ProjectActionsMenu({
             size="icon"
             className="size-8 text-muted-foreground max-md:size-11"
             disabled={disabled}
-            aria-label={`Actions for ${label}`}
+            aria-label={`Actions for ${label} on ${folder.deviceName}`}
           >
             <DotsThreeOutlineIcon className="size-4 max-md:size-5" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
-          <DropdownMenuItem onSelect={() => setDialog({ kind: 'rename' })}>
+          <DropdownMenuItem onSelect={() => setDialog('rename')}>
             <PencilIcon className="size-3.5" /> Rename…
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setDialog({ kind: 'edit' })}>
-            <FolderOpenIcon className="size-3.5" /> Edit locations…
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          {project.locations.length > 1 ? (
-            <>
-              <DropdownMenuLabel>Remove from Clara</DropdownMenuLabel>
-              {project.locations.map((location) => (
-                <DropdownMenuItem
-                  key={location.id}
-                  onSelect={() => setDialog({ kind: 'location', location })}
-                >
-                  <HarnessIcon kind={location.harnessKind} className="size-3.5" />
-                  <span className="truncate">{locationName(location)}…</span>
-                </DropdownMenuItem>
-              ))}
-              <DropdownMenuItem onSelect={() => setDialog({ kind: 'remove' })}>
-                <PlugsIcon className="size-3.5" /> Entire project…
-              </DropdownMenuItem>
-            </>
-          ) : (
-            <DropdownMenuItem onSelect={() => setDialog({ kind: 'remove' })}>
-              <PlugsIcon className="size-3.5" /> Remove from Clara…
+          {space.defaultProjectID !== project.id && (
+            <DropdownMenuItem
+              onSelect={() =>
+                updateSpace.mutate({ defaultProjectID: project.id }, { onError: failed })
+              }
+            >
+              <StarIcon className="size-3.5" /> Make Space default
             </DropdownMenuItem>
           )}
+          {severalDevices && !isDefaultDevice && preferred && (
+            <DropdownMenuItem
+              onSelect={() =>
+                updateProject.mutate(
+                  { projectID: project.id, defaultLocationID: preferred.id },
+                  { onError: failed }
+                )
+              }
+            >
+              <DesktopIcon className="size-3.5" /> Use this device by default
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={() => setDialog('relink')}>
+            <FolderOpenIcon className="size-3.5" /> Relink folder…
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={() => setDialog({ kind: 'delete' })}>
+          {severalDevices && (
+            <DropdownMenuItem onSelect={() => setDialog('device')}>
+              <PlugsIcon className="size-3.5" /> Remove from {folder.deviceName}…
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={() => setDialog('remove')}>
+            <PlugsIcon className="size-3.5" />{' '}
+            {severalDevices ? 'Remove entire project…' : 'Remove from Clara…'}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onSelect={() => setDialog('delete')}>
             <TrashIcon className="size-3.5" /> Delete project and threads…
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {dialog?.kind === 'rename' && <RenameProjectDialog project={project} onClose={close} />}
-      {dialog?.kind === 'edit' && <EditProjectDialog project={project} onClose={close} />}
-      {dialog?.kind === 'location' && (
-        <RemoveLocationDialog project={project} location={dialog.location} onClose={close} />
-      )}
-      {(dialog?.kind === 'remove' || dialog?.kind === 'delete') && (
-        <RemoveProjectDialog project={project} erase={dialog.kind === 'delete'} onClose={close} />
+      {dialog === 'rename' && <RenameProjectDialog project={project} onClose={close} />}
+      {dialog === 'relink' && <RelinkProjectDialog folder={folder} onClose={close} />}
+      {dialog === 'device' && <RemoveFromDeviceDialog folder={folder} onClose={close} />}
+      {(dialog === 'remove' || dialog === 'delete') && (
+        <RemoveProjectDialog project={project} erase={dialog === 'delete'} onClose={close} />
       )}
     </>
   )
 }
 
-function locationName(location: ClaraProjectLocation): string {
-  return [location.harnessLabel || location.harnessKind, harnessHostSummary(location.harnessHost)]
-    .filter(Boolean)
-    .join(' · ')
-}
-
-function RemoveLocationDialog({
-  project,
-  location,
+function RemoveFromDeviceDialog({
+  folder,
   onClose,
 }: {
-  project: ClaraProject
-  location: ClaraProjectLocation
+  folder: ProjectFolder
   onClose: () => void
 }) {
-  const remove = useRemoveLocation(project.spaceID)
-  const confirm = () =>
-    remove.mutate(
-      { projectID: project.id, locationID: location.id },
-      {
-        onSuccess: () => {
-          toast.success('Location removed from Clara')
-          onClose()
-        },
-        onError: () => toast.error('Could not remove the location'),
-      }
-    )
+  const { project, hostID, deviceName } = folder
+  const remove = useRemoveProjectDevice(project.spaceID)
   return (
     <ConfirmDialog
-      title={`Remove ${location.harnessLabel || location.harnessKind} from ${projectLabel(project)}?`}
-      action="Remove location"
+      title={`Remove ${projectLabel(project)} from ${deviceName}?`}
+      action="Remove from device"
       pending={remove.isPending}
-      onConfirm={confirm}
+      onConfirm={() =>
+        remove.mutate(
+          { projectID: project.id, hostID },
+          {
+            onSuccess: () => {
+              toast.success(`Removed from ${deviceName}`)
+              onClose()
+            },
+            onError: () => toast.error('Could not remove the project from this device'),
+          }
+        )
+      }
       onClose={onClose}
     >
-      Clara unlinks {location.canonical ?? location.directory} on {locationName(location)}. The
-      harness keeps its threads, and the project’s other harnesses stay linked.
+      Clara unlinks the project on {deviceName} and keeps it on its other devices. Harness threads
+      and files on disk are not touched.
     </ConfirmDialog>
   )
 }

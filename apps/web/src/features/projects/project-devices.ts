@@ -1,4 +1,5 @@
 import type {
+  ClaraHarnessConnection,
   ClaraProject,
   ClaraProjectLocation,
   ClaraSpace,
@@ -11,6 +12,38 @@ import { isLocationStartable, threadLocation } from '@/features/projects/project
 /** The device a location is on. An older hub reports none, so its harness stands in. */
 export function locationHostID(location: ClaraProjectLocation): string {
   return location.hostID ?? `harness:${location.harnessID}`
+}
+
+export function harnessHostID(harness: ClaraHarnessConnection): string {
+  return harness.hostID ?? `harness:${harness.harnessID}`
+}
+
+export type PairedDevice = {
+  hostID: string
+  name: string
+  online: boolean
+  harnesses: ClaraHarnessConnection[]
+}
+
+/** Every paired device, each with the harnesses that run on it. */
+export function pairedDevices(harnesses: readonly ClaraHarnessConnection[]): PairedDevice[] {
+  const devices = new Map<string, PairedDevice>()
+  for (const harness of harnesses) {
+    const hostID = harnessHostID(harness)
+    const device = devices.get(hostID)
+    if (device) {
+      device.harnesses.push(harness)
+      device.online ||= harness.online
+      continue
+    }
+    devices.set(hostID, {
+      hostID,
+      name: harness.host?.hostname ?? harnessHostSummary(harness.host) ?? harness.label,
+      online: harness.online,
+      harnesses: [harness],
+    })
+  }
+  return [...devices.values()]
 }
 
 /** One folder of a project on one device, whatever number of harnesses open it. */

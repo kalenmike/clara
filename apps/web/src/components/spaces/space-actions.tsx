@@ -127,7 +127,11 @@ export function SpaceActionsMenu({
           <DropdownMenuItem onSelect={() => setRenameOpen(true)}>
             <PencilIcon className="size-3.5" /> Rename space
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setProjectOpen(true)}>
+          <DropdownMenuItem
+            disabled={!space.devices?.length}
+            title={space.devices?.length ? undefined : 'Add a device to this Space first'}
+            onSelect={() => setProjectOpen(true)}
+          >
             <FolderPlusIcon className="size-3.5" /> Add project
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setDialog(archived ? 'unarchive' : 'archive')}>
@@ -145,7 +149,7 @@ export function SpaceActionsMenu({
       </DropdownMenu>
 
       <RenameSpaceDialog space={space} open={renameOpen} onOpenChange={setRenameOpen} />
-      <AddProjectDialog space={space} open={projectOpen} onOpenChange={setProjectOpen} />
+      {projectOpen && <AddProjectDialog space={space} onClose={() => setProjectOpen(false)} />}
 
       <Dialog open={dialog !== null} onOpenChange={(open) => (open ? undefined : close())}>
         <DialogContent>

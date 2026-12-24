@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import type { ClaraSpace } from '@clara/api-contract'
-import { harnessHostSummary } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import {
   Dialog,
@@ -20,171 +19,139 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@clara/ui/components/select'
+import { DeviceFolderInput } from '@/components/spaces/device-folder-input'
+import { MergeProjectsDialog } from '@/components/spaces/merge-projects-dialog'
 import { projectLabel } from '@/features/projects/project-locations'
-import { harnessSupports } from '@/features/harness/capabilities'
-import {
-  directoryBrowserAvailability,
-  trimDirectoryPickerPath,
-} from '@/features/spaces/directory-picker'
-import { useAddProject, useAvailableProjects, useHarnesses } from '@/features/spaces/use-spaces'
-import { FolderPickerDialog } from '@/components/spaces/folder-picker-dialog'
-import { FolderOpenIcon, FolderPlusIcon, SpinnerIcon, HardDrivesIcon } from '@phosphor-icons/react'
+import { useAddProject, useAvailableFolders } from '@/features/spaces/use-spaces'
+import { errorCode } from '@/lib/error-code'
+import { FolderPlusIcon, HardDrivesIcon, SpinnerIcon } from '@phosphor-icons/react'
 
+const NEW_PROJECT = 'new'
+
+/** Mounted only while open, so its fields always start empty. */
 export function AddProjectDialog({
   space,
-  open,
-  onOpenChange,
+  hostID: initialHostID,
+  onClose,
 }: {
   space: ClaraSpace
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  /** The device whose Add button opened the dialog. */
+  hostID?: string
+  onClose: () => void
 }) {
-  const harnesses = useHarnesses()
   const add = useAddProject(space.id)
-  const firstLocation = space.projects[0]?.locations[0]
-  const [harnessID, setHarnessID] = useState<string | undefined>(firstLocation?.harnessID)
+  const devices = useMemo(() => space.devices ?? [], [space.devices])
+  const [hostID, setHostID] = useState(
+    initialHostID ?? (devices.length === 1 ? devices[0]?.hostID : undefined)
+  )
   const [directory, setDirectory] = useState('')
   const [label, setLabel] = useState('')
-  const [projectID, setProjectID] = useState('new')
-  const [pickerOpen, setPickerOpen] = useState(false)
+  const [projectID, setProjectID] = useState(NEW_PROJECT)
+  const [matchID, setMatchID] = useState<string | null>(null)
 
-  const available = useAvailableProjects(space.id, harnessID)
-  const selectedHarness = harnesses.data?.find((harness) => harness.harnessID === harnessID)
-  const browser = directoryBrowserAvailability(selectedHarness)
-  const canCreateDirectory = harnessSupports(selectedHarness, 'directories.create')
-  const initialHarnessID = useMemo(
-    () =>
-      firstLocation?.harnessID ??
-      harnesses.data?.find((harness) => harness.online)?.harnessID ??
-      harnesses.data?.[0]?.harnessID,
-    [firstLocation?.harnessID, harnesses.data]
+  const device = devices.find((item) => item.hostID === hostID)
+  const harnessIDs = useMemo(
+    () => device?.harnesses.filter((item) => item.online).map((item) => item.harnessID) ?? [],
+    [device]
   )
+  const available = useAvailableFolders(space.id, harnessIDs)
+  const match = space.projects.find((project) => project.id === matchID)
 
-  useEffect(() => {
-    if (!open) {
-      setPickerOpen(false)
-      return
-    }
-    setHarnessID(initialHarnessID)
-    setDirectory('')
-    setLabel('')
-    setProjectID('new')
-    setPickerOpen(false)
-  }, [initialHarnessID, open])
-
-  const submit = () => {
+  const submit = (answer: { projectID?: string; separate?: boolean } = {}) => {
     const value = directory.trim()
-    if (!harnessID || !value) return
+    if (!hostID || !value) return
+    const attachTo = projectID === NEW_PROJECT ? undefined : projectID
     add.mutate(
       {
-        harnessID,
+        hostID,
         directory: value,
         ...(label.trim() ? { label: label.trim() } : {}),
-        ...(projectID !== 'new' ? { projectID } : {}),
+        ...(attachTo ? { projectID: attachTo } : {}),
+        ...answer,
       },
       {
-        onSuccess: (updated) => {
-          const location = updated.projects
-            .flatMap((project) => project.locations)
-            .find((item) => item.directory === value && item.harnessID === harnessID)
-          if (location?.linked) {
-            toast.success(`Linked ${value}`)
-          } else {
-            toast.success(`Added ${value}`, {
-              description: 'The location will link when its harness is online.',
-            })
-          }
-          onOpenChange(false)
+        onSuccess: () => {
+          toast.success(
+            `Added ${value}`,
+            device?.online
+              ? undefined
+              : { description: `It links when ${device?.name ?? 'the device'} is online.` }
+          )
+          onClose()
         },
         onError: (error) => {
+          const matched = (error as { details?: { projectID?: unknown } }).details?.projectID
+          if (
+            errorCode(error) === 'repository_match' &&
+            space.projects.some((project) => project.id === matched)
+          ) {
+            setMatchID(matched as string)
+            return
+          }
+          setMatchID(null)
           toast.error(error instanceof Error ? error.message : 'Could not add the project')
         },
       }
     )
   }
 
+  if (match) {
+    return (
+      <MergeProjectsDialog
+        adding
+        name={projectLabel(match)}
+        pending={add.isPending}
+        onMerge={() => submit({ projectID: match.id })}
+        onKeepSeparate={() => submit({ separate: true })}
+        onClose={() => setMatchID(null)}
+      />
+    )
+  }
+
   return (
-    <>
-      <Dialog
-        open={open}
-        onOpenChange={(next) => {
-          if (!next) setPickerOpen(false)
-          onOpenChange(next)
-        }}
-      >
-        <DialogContent className="sm:max-w-lg">
+    <Dialog open onOpenChange={(open) => (open || add.isPending ? undefined : onClose())}>
+      <DialogContent className="sm:max-w-lg">
+        <form
+          className="grid gap-4"
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault()
+            submit()
+          }}
+        >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FolderPlusIcon className="size-4" /> Add project
             </DialogTitle>
             <DialogDescription>
-              Add a directory on a paired harness. Matching canonical paths join the same project;
-              choose an existing project to attach a different path.
+              Choose a folder on one of this Space’s devices. Every harness on that device can use
+              it.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Harness</Label>
-              {harnesses.isLoading ? (
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <SpinnerIcon className="size-3.5 animate-spin" /> Loading harnesses…
-                </div>
-              ) : (
-                <Select value={harnessID} onValueChange={setHarnessID}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Choose a harness" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(harnesses.data ?? []).map((harness) => {
-                      const host = harnessHostSummary(harness.host)
-                      return (
-                        <SelectItem key={harness.harnessID} value={harness.harnessID}>
-                          {[harness.label, host].filter(Boolean).join(' · ')}
-                          {harness.online ? '' : ' · offline'}
-                        </SelectItem>
-                      )
-                    })}
-                  </SelectContent>
-                </Select>
-              )}
-              {selectedHarness && !selectedHarness.online && (
-                <p className="text-[11px] text-muted-foreground">
-                  This harness is offline. The location is saved now and links when it reconnects.
-                </p>
-              )}
+              <Label>Device</Label>
+              <Select value={hostID} onValueChange={setHostID}>
+                <SelectTrigger className="w-full" aria-label="Device">
+                  <SelectValue placeholder="Choose a device" />
+                </SelectTrigger>
+                <SelectContent>
+                  {devices.map((item) => (
+                    <SelectItem key={item.hostID} value={item.hostID}>
+                      {item.name}
+                      {item.online ? '' : ' · offline'}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="project-directory">Directory</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="project-directory"
-                  className="min-w-0 flex-1"
-                  value={directory}
-                  placeholder="/path/on/the/harness"
-                  onChange={(event) => setDirectory(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') submit()
-                  }}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setPickerOpen(true)}
-                  disabled={!browser.available}
-                  title={browser.hint}
-                  aria-describedby={browser.hint ? 'project-directory-browse-hint' : undefined}
-                >
-                  <FolderOpenIcon className="size-4" /> Browse
-                </Button>
-              </div>
-              {browser.hint && (
-                <p id="project-directory-browse-hint" className="text-[11px] text-muted-foreground">
-                  {browser.hint}
-                </p>
-              )}
-            </div>
+            <DeviceFolderInput
+              id="project-directory"
+              hostID={hostID}
+              value={directory}
+              onChange={setDirectory}
+            />
 
             <div className="space-y-2">
               <Label htmlFor="project-label">Label (optional)</Label>
@@ -200,14 +167,14 @@ export function AddProjectDialog({
               <div className="space-y-2">
                 <Label>Project</Label>
                 <Select value={projectID} onValueChange={setProjectID}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Create a project" />
+                  <SelectTrigger className="w-full" aria-label="Project">
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="new">Create a project from this directory</SelectItem>
+                    <SelectItem value={NEW_PROJECT}>New project from this folder</SelectItem>
                     {space.projects.map((project) => (
                       <SelectItem key={project.id} value={project.id}>
-                        Attach to {projectLabel(project)}
+                        Add to {projectLabel(project)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -215,19 +182,16 @@ export function AddProjectDialog({
               </div>
             )}
 
-            {available.data && available.data.length > 0 && (
+            {available.length > 0 && (
               <div className="space-y-2">
-                <p className="text-xs font-medium">Import an existing harness project</p>
+                <p className="text-xs font-medium">Folders already used on this device</p>
                 <div className="max-h-44 space-y-1 overflow-y-auto rounded-lg border p-1">
-                  {available.data.map((candidate) => (
+                  {available.map((candidate) => (
                     <button
-                      key={`${candidate.harnessID}:${candidate.harnessProjectID}`}
+                      key={candidate.canonical}
                       type="button"
                       className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted"
-                      onClick={() => {
-                        setDirectory(candidate.canonical)
-                        if (!label.trim() && candidate.name) setLabel(candidate.name)
-                      }}
+                      onClick={() => setDirectory(candidate.canonical)}
                     >
                       <HardDrivesIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
                       <span className="min-w-0">
@@ -246,27 +210,16 @@ export function AddProjectDialog({
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => onOpenChange(false)} disabled={add.isPending}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={add.isPending}>
               Cancel
             </Button>
-            <Button onClick={submit} disabled={!harnessID || !directory.trim() || add.isPending}>
+            <Button type="submit" disabled={!hostID || !directory.trim() || add.isPending}>
               {add.isPending && <SpinnerIcon className="size-4 animate-spin" />}
               Add project
             </Button>
           </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      {pickerOpen && (
-        <FolderPickerDialog
-          harnessID={harnessID}
-          harnessLabel={selectedHarness?.label}
-          open={pickerOpen}
-          onOpenChange={setPickerOpen}
-          initialPath={trimDirectoryPickerPath(directory)}
-          canCreate={canCreateDirectory}
-          onSelect={setDirectory}
-        />
-      )}
-    </>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }

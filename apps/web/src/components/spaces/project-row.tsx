@@ -1,27 +1,60 @@
-import type { ClaraProject } from '@clara/api-contract'
-import { HarnessIcon } from '@/components/harness/harness-icon'
+import type { ClaraSpace } from '@clara/api-contract'
 import { ProjectActionsMenu } from '@/components/spaces/project-actions'
-import { harnessHostSummary } from '@clara/shared-types'
 import { Badge } from '@clara/ui/components/badge'
+import { otherDeviceNames, type ProjectFolder } from '@/features/projects/project-devices'
 import { projectLabel } from '@/features/projects/project-locations'
 import { cn } from '@clara/ui/lib/utils'
+import { LinkSimpleIcon } from '@phosphor-icons/react'
 
 /**
- * One project row under a space. A project is one directory grouped across
- * harnesses, so the row shows each location as a harness mark and keeps every
- * action in one menu.
+ * One project's folder on one device. The link mark names the other devices
+ * that hold the project, and pointing at it highlights those rows.
  */
-export function ProjectRow({ project, disabled }: { project: ClaraProject; disabled: boolean }) {
-  const name = projectLabel(project)
-  const vcs = project.locations.map((location) => location.vcs).find(Boolean)
-  const anyOnline = project.locations.some((location) => location.online)
-  const anyUnlinked = project.locations.some((location) => !location.linked)
+export function ProjectRow({
+  space,
+  folder,
+  disabled,
+  highlighted,
+  onHighlight,
+}: {
+  space: ClaraSpace
+  folder: ProjectFolder
+  disabled: boolean
+  highlighted: boolean
+  onHighlight: (projectID: string | null) => void
+}) {
+  const { project, locations } = folder
+  const vcs = locations.map((location) => location.vcs).find(Boolean)
+  const missing = locations.some((location) => location.missing)
+  const unresolved = !missing && locations.every((location) => !location.linked)
+  const others = otherDeviceNames(space, folder)
+  const linkLabel = `Also on ${others.join(', ')}`
 
   return (
-    <div className="flex items-start gap-3 rounded-lg border px-3 py-2">
-      <div className="min-w-0 flex-1 space-y-1">
+    <div
+      className={cn(
+        'flex items-center gap-3 px-3 py-2 transition-colors',
+        highlighted && 'bg-accent'
+      )}
+    >
+      <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="truncate text-sm font-medium">{name}</span>
+          <span className="truncate text-sm font-medium">{projectLabel(project)}</span>
+          {others.length > 0 && (
+            <span
+              role="img"
+              tabIndex={0}
+              aria-label={linkLabel}
+              title={linkLabel}
+              onPointerEnter={() => onHighlight(project.id)}
+              onPointerLeave={() => onHighlight(null)}
+              onFocus={() => onHighlight(project.id)}
+              onBlur={() => onHighlight(null)}
+              className="inline-flex rounded-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <LinkSimpleIcon className="size-3.5" />
+            </span>
+          )}
           {vcs && (
             <Badge
               variant="outline"
@@ -30,12 +63,17 @@ export function ProjectRow({ project, disabled }: { project: ClaraProject; disab
               {vcs.toUpperCase()}
             </Badge>
           )}
-          {!anyOnline && (
-            <Badge variant="secondary" className="text-[10px] text-muted-foreground">
-              offline
+          {space.defaultProjectID === project.id && (
+            <Badge variant="secondary" className="text-[10px]">
+              default
             </Badge>
           )}
-          {anyUnlinked && (
+          {missing && (
+            <Badge variant="destructive" className="text-[10px]">
+              Folder missing
+            </Badge>
+          )}
+          {unresolved && (
             <Badge variant="secondary" className="text-[10px]">
               unresolved
             </Badge>
@@ -43,43 +81,12 @@ export function ProjectRow({ project, disabled }: { project: ClaraProject; disab
         </div>
         <p
           className="truncate font-mono text-[11px] text-muted-foreground"
-          title={project.canonical}
+          title={folder.directory}
         >
-          {project.canonical}
-        </p>
-        <p className="truncate text-[11px] text-muted-foreground" title="Harnesses">
-          {project.locations
-            .map((location) => location.harnessLabel || location.harnessID)
-            .join(' · ')}
+          {folder.directory}
         </p>
       </div>
-      <div className="flex shrink-0 items-center gap-1">
-        <div className="flex items-center gap-1.5 pt-0.5">
-          {project.locations.map((location) => {
-            const host = harnessHostSummary(location.harnessHost)
-            const detail = [
-              location.harnessLabel || location.harnessKind,
-              host,
-              location.online ? 'online' : 'offline',
-              location.linked ? undefined : 'unresolved',
-            ]
-              .filter(Boolean)
-              .join(' · ')
-            return (
-              <span
-                key={location.id}
-                role="img"
-                aria-label={detail}
-                title={detail}
-                className={cn('inline-flex', !location.online && 'opacity-40 grayscale')}
-              >
-                <HarnessIcon kind={location.harnessKind} className="size-4" />
-              </span>
-            )
-          })}
-        </div>
-        <ProjectActionsMenu project={project} disabled={disabled} />
-      </div>
+      <ProjectActionsMenu space={space} folder={folder} missing={missing} disabled={disabled} />
     </div>
   )
 }

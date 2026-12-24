@@ -1,14 +1,18 @@
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
 import type {
   ClaraHarnessConnection,
   ClaraProject,
   ClaraProjectLocation,
+  ClaraSpace,
 } from '@clara/api-contract'
 import { ProjectActionsMenu } from '@/components/spaces/project-actions'
 import { harnessesKeepingThreads } from '@/features/projects/project-removal'
-import { locationDraft, locationEdit } from '@/features/projects/location-edits'
+import { projectFolders } from '@/features/projects/project-devices'
+
+vi.mock('@clara/sdk-react', () => ({ useClaraConnection: () => ({ client: null }) }))
 
 vi.mock('@clara/ui/components/dropdown-menu', () => {
   const Box = ({ children }: { children?: ReactNode }) => <div>{children}</div>
@@ -57,25 +61,59 @@ function makeHarness(harnessID: string, canDelete: boolean): ClaraHarnessConnect
   }
 }
 
-describe('ProjectActionsMenu', () => {
-  it('offers rename, edit, remove, and delete for a single location', () => {
-    const html = renderToStaticMarkup(
-      <ProjectActionsMenu project={makeProject([makeLocation('a')])} />
-    )
+function renderMenu(locations: ClaraProjectLocation[], missing = false) {
+  const project = makeProject(locations)
+  const space: ClaraSpace = {
+    id: 's1',
+    time: { created: 1, updated: 1, active: 1 },
+    defaultProjectID: 'other',
+    projects: [project],
+  }
+  return renderToStaticMarkup(
+    <QueryClientProvider client={new QueryClient()}>
+      <ProjectActionsMenu
+        space={space}
+        folder={projectFolders(space, project)[0]!}
+        missing={missing}
+      />
+    </QueryClientProvider>
+  )
+}
 
-    expect(html).toContain('Actions for app')
-    for (const text of ['Rename…', 'Edit locations…', 'Remove from Clara…', 'Delete project']) {
+describe('ProjectActionsMenu', () => {
+  it('offers rename, default, relink, remove, and delete on one device', () => {
+    const html = renderMenu([makeLocation('a')])
+    for (const text of [
+      'Rename…',
+      'Make Space default',
+      'Relink folder…',
+      'Remove from Clara…',
+      'Delete project',
+    ]) {
       expect(html).toContain(text)
     }
-    expect(html).not.toContain('Entire project')
+    expect(html).not.toContain('Use this device by default')
+    expect(html).not.toContain('Remove entire project')
   })
 
-  it('lists each harness when a project has several locations', () => {
-    const html = renderToStaticMarkup(
-      <ProjectActionsMenu project={makeProject([makeLocation('a'), makeLocation('b')])} />
-    )
+  it('separates the device from the whole project when it is on several', () => {
+    const html = renderMenu([
+      makeLocation('a', { hostID: 'desktop', harnessHost: { hostname: 'desktop' } }),
+      makeLocation('b', { hostID: 'laptop' }),
+    ])
+    for (const text of [
+      'Use this device by default',
+      'Remove from desktop…',
+      'Remove entire project…',
+    ]) {
+      expect(html).toContain(text)
+    }
+  })
 
-    for (const text of ['Harness a', 'Harness b', 'Entire project…']) expect(html).toContain(text)
+  it('offers relinking beside the menu when the folder is missing', () => {
+    const relinkButton = />Relink<\/button>/
+    expect(renderMenu([makeLocation('a')], true)).toMatch(relinkButton)
+    expect(renderMenu([makeLocation('a')])).not.toMatch(relinkButton)
   })
 })
 
@@ -94,22 +132,5 @@ describe('harnessesKeepingThreads', () => {
         makeHarness('offline', true),
       ])
     ).toEqual(['Harness unsupported', 'Harness offline'])
-  })
-})
-
-describe('locationEdit', () => {
-  const location = makeLocation('a', { label: 'Main' })
-
-  it('returns only the changed fields', () => {
-    const draft = locationDraft(location)
-    expect(locationEdit(location, draft)).toBeUndefined()
-    expect(locationEdit(location, { ...draft, label: ' ' })).toEqual({
-      locationID: 'a',
-      label: null,
-    })
-    expect(locationEdit(location, { ...draft, directory: ' /work/new ' })).toEqual({
-      locationID: 'a',
-      directory: '/work/new',
-    })
   })
 })

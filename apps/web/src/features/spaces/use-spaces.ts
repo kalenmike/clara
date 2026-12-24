@@ -1,8 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ClaraSpace } from '@clara/api-contract'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { ClaraAvailableProject, ClaraSpace } from '@clara/api-contract'
 import type {
   ClaraProjectDeleteInput,
-  ClaraProjectLocationUpdateInput,
+  ClaraProjectCreateInput,
+  ClaraProjectMergeInput,
+  ClaraProjectRelinkInput,
   ClaraProjectUpdateInput,
   ClaraSpaceDeleteInput,
   ClaraSpaceUpdateInput,
@@ -42,13 +44,26 @@ export function useHarnesses() {
   })
 }
 
-export function useAvailableProjects(spaceID: string | undefined, harnessID: string | undefined) {
+/** Folders the device's harnesses already know, one entry per path. */
+export function useAvailableFolders(
+  spaceID: string,
+  harnessIDs: readonly string[]
+): ClaraAvailableProject[] {
   const { client } = useClaraConnection()
-  return useQuery({
-    queryKey: queryKeys.spaceAvailable(spaceID ?? 'none', harnessID),
-    queryFn: () => client!.space.available({ spaceID: spaceID!, harnessID: harnessID! }),
-    enabled: Boolean(client && spaceID && harnessID),
-    staleTime: 15_000,
+  return useQueries({
+    queries: harnessIDs.map((harnessID) => ({
+      queryKey: queryKeys.spaceAvailable(spaceID, harnessID),
+      queryFn: () => client!.space.available({ spaceID, harnessID }),
+      enabled: Boolean(client),
+      staleTime: 15_000,
+    })),
+    combine: (results) => {
+      const folders = new Map<string, ClaraAvailableProject>()
+      for (const folder of results.flatMap((result) => result.data ?? [])) {
+        if (!folders.has(folder.canonical)) folders.set(folder.canonical, folder)
+      }
+      return [...folders.values()]
+    },
   })
 }
 
@@ -125,16 +140,15 @@ export function useDeleteSpace(spaceID: string) {
   })
 }
 
+type AddProjectInput = {
+  hostID: string
+} & Pick<ClaraProjectCreateInput, 'directory' | 'label' | 'projectID' | 'separate'>
+
 export function useAddProject(spaceID: string) {
   const { client } = useClaraConnection()
   const invalidate = useInvalidateSpaces()
   return useMutation({
-    mutationFn: (input: {
-      harnessID: string
-      directory: string
-      label?: string
-      projectID?: string
-    }) => client!.space.project.add({ spaceID, ...input }),
+    mutationFn: (input: AddProjectInput) => client!.space.project.add({ spaceID, ...input }),
     onSuccess: invalidate,
   })
 }
@@ -149,12 +163,40 @@ export function useUpdateProject(spaceID: string) {
   })
 }
 
-export function useUpdateLocation(spaceID: string) {
+export function useMergeProjects(spaceID: string) {
   const { client } = useClaraConnection()
   const invalidate = useInvalidateSpaces()
   return useMutation({
-    mutationFn: (input: Omit<ClaraProjectLocationUpdateInput, 'spaceID'>) =>
-      client!.space.project.location.update({ spaceID, ...input }),
+    mutationFn: (input: Omit<ClaraProjectMergeInput, 'spaceID'>) =>
+      client!.space.project.merge({ spaceID, ...input }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useRelinkProject(spaceID: string) {
+  const { client } = useClaraConnection()
+  const invalidate = useInvalidateSpaces()
+  return useMutation({
+    mutationFn: (input: Omit<ClaraProjectRelinkInput, 'spaceID'>) =>
+      client!.space.project.relink({ spaceID, ...input }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useAddSpaceDevice(spaceID: string) {
+  const { client } = useClaraConnection()
+  const invalidate = useInvalidateSpaces()
+  return useMutation({
+    mutationFn: (hostID: string) => client!.space.device.add({ spaceID, hostID }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useRemoveSpaceDevice(spaceID: string) {
+  const { client } = useClaraConnection()
+  const invalidate = useInvalidateSpaces()
+  return useMutation({
+    mutationFn: (hostID: string) => client!.space.device.remove({ spaceID, hostID }),
     onSuccess: invalidate,
   })
 }
@@ -169,12 +211,12 @@ export function useRemoveProject(spaceID: string) {
   })
 }
 
-export function useRemoveLocation(spaceID: string) {
+export function useRemoveProjectDevice(spaceID: string) {
   const { client } = useClaraConnection()
   const invalidate = useInvalidateSpaces()
   return useMutation({
-    mutationFn: (input: { projectID: string; locationID: string }) =>
-      client!.space.project.removeLocation({ spaceID, ...input }),
+    mutationFn: (input: { projectID: string; hostID: string }) =>
+      client!.space.project.removeDevice({ spaceID, ...input }),
     onSuccess: invalidate,
   })
 }

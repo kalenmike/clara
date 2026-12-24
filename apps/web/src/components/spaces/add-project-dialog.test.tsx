@@ -2,18 +2,19 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraHarnessConnection, ClaraProjectLocation, ClaraSpace } from '@clara/api-contract'
+import { MergeProjectsDialog } from '@/components/spaces/merge-projects-dialog'
 import { AddProjectDialog } from '@/components/spaces/add-project-dialog'
 
 const spaceMocks = vi.hoisted(() => ({
   useHarnesses: vi.fn(),
   useAddProject: vi.fn(),
-  useAvailableProjects: vi.fn(),
+  useAvailableFolders: vi.fn(),
 }))
 
 vi.mock('@/features/spaces/use-spaces', () => ({
   useHarnesses: spaceMocks.useHarnesses,
   useAddProject: spaceMocks.useAddProject,
-  useAvailableProjects: spaceMocks.useAvailableProjects,
+  useAvailableFolders: spaceMocks.useAvailableFolders,
 }))
 
 vi.mock('@clara/ui/components/dialog', () => ({
@@ -39,6 +40,7 @@ vi.mock('@clara/ui/components/select', () => ({
 function makeHarness(overrides: Partial<ClaraHarnessConnection> = {}): ClaraHarnessConnection {
   return {
     harnessID: 'harness-1',
+    hostID: 'laptop',
     kind: 'opencode',
     label: 'Laptop',
     online: true,
@@ -63,6 +65,15 @@ const space: ClaraSpace = {
   id: 'space-1',
   name: 'Clara',
   time: { created: 1, updated: 2, active: 3 },
+  devices: [
+    {
+      hostID: 'laptop',
+      name: 'work-laptop',
+      type: 'local',
+      online: true,
+      harnesses: [{ harnessID: 'harness-1', kind: 'opencode', label: 'OpenCode', online: true }],
+    },
+  ],
   projects: [
     {
       id: 'project-1',
@@ -89,34 +100,35 @@ function buttonIsDisabled(html: string, label: string): boolean {
 function renderDialog(harness: ClaraHarnessConnection) {
   spaceMocks.useHarnesses.mockReturnValue({ data: [harness], isLoading: false })
   spaceMocks.useAddProject.mockReturnValue({ mutate: vi.fn(), isPending: false })
-  spaceMocks.useAvailableProjects.mockReturnValue({ data: [] })
-  return renderToStaticMarkup(<AddProjectDialog space={space} open onOpenChange={vi.fn()} />)
+  spaceMocks.useAvailableFolders.mockReturnValue([])
+  return renderToStaticMarkup(<AddProjectDialog space={space} onClose={vi.fn()} />)
 }
 
 beforeEach(() => {
   spaceMocks.useHarnesses.mockReset()
   spaceMocks.useAddProject.mockReset()
-  spaceMocks.useAvailableProjects.mockReset()
+  spaceMocks.useAvailableFolders.mockReset()
 })
 
 describe('AddProjectDialog folder browser integration', () => {
   it('enables Browse for an online harness with directory listing', () => {
     const html = renderDialog(makeHarness())
 
-    expect(html).toContain('Directory')
+    expect(html).toContain('work-laptop')
+    expect(html).toContain('Folder')
     expect(html).toContain('id="project-directory"')
     expect(html).toContain('Add project')
     expect(html).toContain('Browse')
     expect(buttonIsDisabled(html, 'Browse')).toBe(false)
-    expect(html).not.toContain('project-directory-browse-hint')
+    expect(html).not.toContain('project-directory-hint')
   })
 
-  it('disables Browse and hints manual entry when the harness is offline', () => {
+  it('disables Browse and hints manual entry when the device is offline', () => {
     const html = renderDialog(makeHarness({ online: false }))
 
     expect(html).toContain('Browse')
     expect(buttonIsDisabled(html, 'Browse')).toBe(true)
-    expect(html).toContain('project-directory-browse-hint')
+    expect(html).toContain('project-directory-hint')
     expect(html).toContain('offline')
     expect(html).toContain('manually')
   })
@@ -126,5 +138,28 @@ describe('AddProjectDialog folder browser integration', () => {
 
     expect(buttonIsDisabled(html, 'Browse')).toBe(true)
     expect(html).toContain('update the adapter')
+  })
+})
+
+describe('MergeProjectsDialog', () => {
+  it('says what merging does, when not to, and that it is final', () => {
+    const html = renderToStaticMarkup(
+      <MergeProjectsDialog
+        name="clara"
+        pending={false}
+        onMerge={vi.fn()}
+        onKeepSeparate={vi.fn()}
+        onClose={vi.fn()}
+      />
+    )
+    for (const text of [
+      'Merge with clara?',
+      'combines their threads and Cases',
+      'live deployment',
+      'can’t be undone',
+      'Keep separate',
+    ]) {
+      expect(html).toContain(text)
+    }
   })
 })
