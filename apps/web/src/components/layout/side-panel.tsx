@@ -138,7 +138,7 @@ export function SidePanel({
               openRequest={gitOpenRequest}
             />
             <ToolCallsDock
-              threadID={thread?.id ?? ''}
+              thread={thread}
               messages={messages}
               status={snapshot.status}
               openRequest={toolCallsOpenRequest}

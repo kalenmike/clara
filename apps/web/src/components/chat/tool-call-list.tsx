@@ -1,7 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 
 import type { ClaraThreadMessage } from '@clara/api-contract'
-import { buildToolCalls, type ToolCall, type ToolCallTarget } from '@/features/chat/tool-calls'
+import { HighlightedText } from '@/components/chat/highlighted-text'
+import { ToolStatusIcon } from '@/components/chat/tool-status-icon'
+import { useCodeTokens } from '@/components/code/use-code-tokens'
+import {
+  applyBackgroundWork,
+  buildToolCalls,
+  type ToolCall,
+  type ToolCallTarget,
+} from '@/features/chat/tool-calls'
+import { TOOL_TONE_CLASSES, toolTone } from '@/features/chat/tool-tone'
 import { formatDuration } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -12,16 +21,23 @@ const FOLLOW_THRESHOLD = 24
 export function ToolCallList({
   threadID,
   messages,
+  backgroundToolIDs,
   onSelect,
 }: {
   threadID: string
   messages: ClaraThreadMessage[]
+  /** Calls whose background work still runs. */
+  backgroundToolIDs: ReadonlySet<string>
   onSelect: (target: ToolCallTarget) => void
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   const [scrolled, setScrolled] = useState(false)
-  const { calls, truncated } = useMemo(() => buildToolCalls(messages), [messages])
+  const { calls: transcriptCalls, truncated } = useMemo(() => buildToolCalls(messages), [messages])
+  const calls = useMemo(
+    () => applyBackgroundWork(transcriptCalls, backgroundToolIDs),
+    [backgroundToolIDs, transcriptCalls]
+  )
 
   useEffect(() => {
     follow.current = true
@@ -84,35 +100,51 @@ export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () =
     <button
       type="button"
       onClick={onSelect}
-      title={call.label}
+      title="Click to open in messages"
       className="block w-full rounded-md px-2 py-1.5 text-left outline-none transition-colors hover:bg-sidebar-accent/60 focus-visible:ring-1 focus-visible:ring-ring"
     >
       <span className="block truncate font-mono text-[11px]">
         <span className="text-muted-foreground select-none">$ </span>
-        {call.label}
+        {call.toolName === undefined ? (
+          <CommandLabel command={call.label} />
+        ) : (
+          <>
+            <span className={TOOL_TONE_CLASSES[toolTone(call.toolName)]}>{call.toolName}</span>
+            <span className="text-muted-foreground">{call.label.slice(call.toolName.length)}</span>
+          </>
+        )}
       </span>
       {call.description && (
         <span className="block truncate text-[10px] text-muted-foreground">{call.description}</span>
       )}
-      <span className={cn('block text-[10px]', statusTone(call.status))}>{statusLine(call)}</span>
+      <span className={cn('flex items-center gap-1 text-[10px]', statusTone(call.status))}>
+        <ToolStatusIcon status={iconStatus(call.status)} />
+        {statusLine(call)}
+      </span>
     </button>
   )
 }
 
+function CommandLabel({ command }: { command: string }) {
+  const tokens = useCodeTokens(command, { name: 'bash' })
+  return <HighlightedText text={command} ranges={[]} tokens={tokens} />
+}
+
 function statusLine(call: ToolCall): string {
-  const parts = [STATUS_LABELS[call.status]]
+  const parts: string[] = []
+  // These share the failed icon, so say which one it was.
+  if (call.status === 'timeout') parts.push('timed out')
+  if (call.status === 'killed') parts.push('killed')
+  if (call.background) parts.push('background')
   if (call.exit) parts.push(`exit ${call.exit}`)
   if (call.completed) parts.push(formatDuration(call.started, call.completed))
   return parts.join(' · ')
 }
 
-const STATUS_LABELS: Record<ToolCall['status'], string> = {
-  preparing: 'preparing',
-  running: 'running',
-  completed: 'done',
-  error: 'failed',
-  timeout: 'timed out',
-  killed: 'killed',
+function iconStatus(status: ToolCall['status']): ComponentProps<typeof ToolStatusIcon>['status'] {
+  if (status === 'preparing') return 'streaming'
+  if (status === 'timeout' || status === 'killed') return 'error'
+  return status
 }
 
 function statusTone(status: ToolCall['status']): string {

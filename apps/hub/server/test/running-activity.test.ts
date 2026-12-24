@@ -434,6 +434,7 @@ describe('RunningActivityService', () => {
       summary: 'Start the dev server',
       startedAt: 1_500,
       background: true,
+      toolID: 'tool-1',
       thread: { title: 's1 thread' },
     })
     expect(result.data.some((item) => item.harnessID === 'harness-a' && item.id === 'cmd-1')).toBe(
@@ -463,6 +464,7 @@ describe('RunningActivityService', () => {
       summary: 'Reading the test suite',
     })
     delete work.command
+    delete work.toolID
     service.handleEvent({
       harnessID: 'harness-a',
       event: event('thread.background.started', { threadID: 't1', work }),
@@ -475,6 +477,7 @@ describe('RunningActivityService', () => {
       background: true,
     })
     expect(row?.command).toBeUndefined()
+    expect(row).not.toHaveProperty('toolID')
   })
 
   it('reconciles background work from adapters that advertise it, even for idle threads', async () => {

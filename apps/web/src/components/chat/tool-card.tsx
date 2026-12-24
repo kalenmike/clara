@@ -3,12 +3,12 @@ import { useEffect, useState } from 'react'
 import type { ClaraThreadMessageAssistantTool } from '@clara/api-contract'
 import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
 import { useFindHighlight, useFindReveal } from '@/components/chat/find-highlight'
+import { ToolStatusIcon } from '@/components/chat/tool-status-icon'
 import { ToolCallBody } from '@/components/chat/tool-views/tool-call-body'
 import { toolArgumentText } from '@/features/chat/message-preview'
 import { TOOL_TONE_CLASSES, toolTone } from '@/features/chat/tool-tone'
 import { formatDuration } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
-import { WarningCircleIcon, CheckIcon, SpinnerIcon } from '@phosphor-icons/react'
 
 export function ToolCard({
   tool,
@@ -57,7 +57,7 @@ export function ToolCard({
           <span className="min-w-0 flex-1 truncate text-muted-foreground/60">
             {toolArgumentText(tool, directory)}
           </span>
-          <StatusIcon status={status} />
+          <ToolStatusIcon status={status} />
           {/* A steady width keeps the status icons in one column. */}
           <span className="min-w-10 shrink-0 text-right text-muted-foreground/60 tabular-nums">
             {duration}
@@ -67,34 +67,5 @@ export function ToolCard({
     >
       <ToolCallBody tool={tool} messageID={messageID} />
     </ActivityDisclosure>
-  )
-}
-
-/** Running, done, or failed. A call still streaming its input counts as running. */
-function StatusIcon({ status }: { status: ClaraThreadMessageAssistantTool['state']['status'] }) {
-  if (status === 'completed') {
-    return (
-      <CheckIcon
-        role="img"
-        aria-label="Done"
-        className="size-3 shrink-0 text-muted-foreground/60"
-      />
-    )
-  }
-  if (status === 'error') {
-    return (
-      <WarningCircleIcon
-        role="img"
-        aria-label="Failed"
-        className="size-3 shrink-0 text-destructive"
-      />
-    )
-  }
-  return (
-    <SpinnerIcon
-      role="img"
-      aria-label="Running"
-      className="size-3 shrink-0 animate-spin [animation-duration:2s] motion-reduce:animate-none"
-    />
   )
 }

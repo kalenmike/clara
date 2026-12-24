@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
-import type { ClaraThreadMessage } from '@clara/api-contract'
+import { useEffect, useMemo, useRef } from 'react'
+import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { ToolCallList } from '@/components/chat/tool-call-list'
 import type { ToolCallTarget } from '@/features/chat/tool-calls'
+import { useThreadBackgroundWork } from '@/features/running/use-thread-background-work'
 import {
   Collapsible,
   CollapsibleContent,
@@ -18,13 +19,13 @@ import { CaretRightIcon, TerminalWindowIcon } from '@phosphor-icons/react'
  * it and scrolls it into view.
  */
 export function ToolCallsDock({
-  threadID,
+  thread,
   messages,
   status,
   openRequest,
   onSelectCall,
 }: {
-  threadID: string
+  thread: ClaraThread | undefined
   messages: ClaraThreadMessage[]
   status: ChatSnapshot['status']
   openRequest?: number
@@ -32,6 +33,11 @@ export function ToolCallsDock({
 }) {
   const [open, setOpen] = usePersistentAccordion('toolCalls')
   const sectionRef = useRef<HTMLElement>(null)
+  const backgroundWork = useThreadBackgroundWork(thread)
+  const backgroundToolIDs = useMemo(
+    () => new Set(backgroundWork.flatMap((work) => (work.toolID ? [work.toolID] : []))),
+    [backgroundWork]
+  )
 
   useEffect(() => {
     if (!openRequest) return
@@ -51,28 +57,42 @@ export function ToolCallsDock({
           />
           <TerminalWindowIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <span>Tool Calls</span>
-          <RunState status={status} />
+          <RunState status={status} hasBackgroundWork={backgroundWork.length > 0} />
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <ToolCallList threadID={threadID} messages={messages} onSelect={onSelectCall} />
+          <ToolCallList
+            threadID={thread?.id ?? ''}
+            messages={messages}
+            backgroundToolIDs={backgroundToolIDs}
+            onSelect={onSelectCall}
+          />
         </CollapsibleContent>
       </Collapsible>
     </section>
   )
 }
 
-/** Whether the thread is working, shown at the right edge of the header. */
-function RunState({ status }: { status: ChatSnapshot['status'] }) {
+/**
+ * Whether anything is running, shown at the right edge of the header. Background
+ * work counts even when the thread itself is idle.
+ */
+function RunState({
+  status,
+  hasBackgroundWork,
+}: {
+  status: ChatSnapshot['status']
+  hasBackgroundWork: boolean
+}) {
   const { live } = useClaraEvents()
-  const running = status.type !== 'idle' && status.type !== 'retry' && live
-  const label =
-    status.type === 'idle'
-      ? 'idle'
-      : status.type === 'retry'
-        ? `retrying ${status.attempt}`
-        : live
-          ? 'running'
-          : 'reconnecting'
+  const idle = status.type === 'idle' && !hasBackgroundWork
+  const running = !idle && status.type !== 'retry' && live
+  const label = idle
+    ? 'idle'
+    : status.type === 'retry'
+      ? `retrying ${status.attempt}`
+      : live
+        ? 'running'
+        : 'reconnecting'
 
   return (
     <span
@@ -82,7 +102,7 @@ function RunState({ status }: { status: ChatSnapshot['status'] }) {
       <span
         className={cn(
           'size-1.5 rounded-full',
-          status.type === 'idle'
+          idle
             ? 'bg-muted-foreground/40'
             : running
               ? 'animate-pulse bg-emerald-500 motion-reduce:animate-none'

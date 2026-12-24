@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ClaraThreadMessage } from '@clara/api-contract'
+import type { ClaraRunningTool, ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
 import { ToolCallsDock } from '@/components/layout/tool-calls-dock'
 
@@ -18,6 +18,12 @@ vi.mock('@/components/chat/tool-call-list', () => ({
 const events = vi.hoisted(() => ({ live: true }))
 vi.mock('@clara/sdk-react', () => ({ useClaraEvents: () => events }))
 
+const background = vi.hoisted(() => ({ work: [] as unknown[] }))
+vi.mock('@/features/running/use-thread-background-work', () => ({
+  useThreadBackgroundWork: () => background.work,
+}))
+
+const THREAD = { id: 'thread-1', harnessID: 'harness-1' } as ClaraThread
 const STATUS: ChatSnapshot['status'] = { type: 'idle' }
 const onSelectCall = vi.fn()
 
@@ -32,7 +38,7 @@ function render(accordions?: Record<string, boolean>, status = STATUS) {
   }
   return renderToStaticMarkup(
     <ToolCallsDock
-      threadID="thread-1"
+      thread={THREAD}
       messages={[] as ClaraThreadMessage[]}
       status={status}
       onSelectCall={onSelectCall}
@@ -44,6 +50,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   listProps.current = undefined
   events.live = true
+  background.work = []
 })
 
 describe('ToolCallsDock', () => {
@@ -64,6 +71,17 @@ describe('ToolCallsDock', () => {
     expect(render({ toolCalls: false }, busy)).toContain('running</span>')
     events.live = false
     expect(render({ toolCalls: false }, busy)).toContain('reconnecting</span>')
+  })
+
+  it('shows running for background work while the thread is idle', () => {
+    background.work = [{ id: 'task-1', toolID: 'tool-1' }, { id: 'task-2' }] as ClaraRunningTool[]
+    const retrying = { type: 'retry', attempt: 2 } as ChatSnapshot['status']
+
+    expect(render()).toContain('running</span>')
+    expect(listProps.current?.backgroundToolIDs).toEqual(new Set(['tool-1']))
+    expect(render(undefined, retrying)).toContain('retrying 2</span>')
+    events.live = false
+    expect(render()).toContain('reconnecting</span>')
   })
 
   it('respects a stored closed state', () => {

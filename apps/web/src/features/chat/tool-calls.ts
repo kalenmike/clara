@@ -22,8 +22,12 @@ export type ToolCall = ToolCallTarget & {
   id: string
   /** The shell command, or the tool name with its main argument. */
   label: string
+  /** The tool name that starts the label. Absent when the label is a shell command. */
+  toolName?: string
   description?: string
   status: ToolCallStatus
+  /** Returned control to the model and still runs. */
+  background?: boolean
   exit?: number
   started: number
   completed?: number
@@ -49,6 +53,22 @@ export function buildToolCalls(messages: ClaraThreadMessage[]): {
 
   const truncated = calls.length > MAX_CALLS
   return { calls: truncated ? calls.slice(-MAX_CALLS) : calls, truncated }
+}
+
+/**
+ * A backgrounded call completes in the transcript as soon as it returns control
+ * to the model. Show it as running while the harness still reports its work.
+ */
+export function applyBackgroundWork(
+  calls: ToolCall[],
+  runningToolIDs: ReadonlySet<string>
+): ToolCall[] {
+  if (runningToolIDs.size === 0) return calls
+  return calls.map((call) =>
+    call.status === 'completed' && call.toolID !== undefined && runningToolIDs.has(call.toolID)
+      ? { ...call, status: 'running', background: true, exit: undefined, completed: undefined }
+      : call
+  )
 }
 
 /**
@@ -90,6 +110,7 @@ function toolCall(messageID: string, tool: ClaraThreadMessageAssistantTool): Too
     label: isCommand
       ? (command ?? tool.name)
       : [tool.name, summary].filter((part) => part !== undefined).join(' '),
+    toolName: isCommand ? undefined : tool.name,
     description: description === summary ? undefined : description,
     status: toolStatus(tool),
     exit: tool.state.status === 'streaming' ? undefined : exitCode(tool.state.metadata),

@@ -931,6 +931,7 @@ function backgroundRow(entry: StoredBackground, thread: ClaraThread): ClaraRunni
     startedAt: work.time.started,
     updatedAt: work.time.updated ?? entry.receivedAt,
     background: true,
+    ...(work.toolID ? { toolID: work.toolID } : {}),
   }
 }
 
