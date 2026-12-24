@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 
 import type { ClaraThreadMessage } from '@clara/api-contract'
 import { HighlightedText } from '@/components/chat/highlighted-text'
+import { ToolStatusIcon } from '@/components/chat/tool-status-icon'
 import { useCodeTokens } from '@/components/code/use-code-tokens'
 import {
   applyBackgroundWork,
@@ -116,7 +117,10 @@ export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () =
       {call.description && (
         <span className="block truncate text-[10px] text-muted-foreground">{call.description}</span>
       )}
-      <span className={cn('block text-[10px]', statusTone(call.status))}>{statusLine(call)}</span>
+      <span className={cn('flex items-center gap-1 text-[10px]', statusTone(call.status))}>
+        <ToolStatusIcon status={iconStatus(call.status)} />
+        {statusLine(call)}
+      </span>
     </button>
   )
 }
@@ -127,20 +131,20 @@ function CommandLabel({ command }: { command: string }) {
 }
 
 function statusLine(call: ToolCall): string {
-  const parts = [STATUS_LABELS[call.status]]
+  const parts: string[] = []
+  // These share the failed icon, so say which one it was.
+  if (call.status === 'timeout') parts.push('timed out')
+  if (call.status === 'killed') parts.push('killed')
   if (call.background) parts.push('background')
   if (call.exit) parts.push(`exit ${call.exit}`)
   if (call.completed) parts.push(formatDuration(call.started, call.completed))
   return parts.join(' · ')
 }
 
-const STATUS_LABELS: Record<ToolCall['status'], string> = {
-  preparing: 'preparing',
-  running: 'running',
-  completed: 'done',
-  error: 'failed',
-  timeout: 'timed out',
-  killed: 'killed',
+function iconStatus(status: ToolCall['status']): ComponentProps<typeof ToolStatusIcon>['status'] {
+  if (status === 'preparing') return 'streaming'
+  if (status === 'timeout' || status === 'killed') return 'error'
+  return status
 }
 
 function statusTone(status: ToolCall['status']): string {

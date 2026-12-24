@@ -23,8 +23,8 @@ function render(overrides: Partial<ToolCall> = {}) {
 describe('ToolCallRow', () => {
   it('shows the command, then the description, then status and time', () => {
     const html = render()
-    const positions = ['pnpm test</span>', 'Run the test suite', 'done · 1.2s'].map((text) =>
-      html.indexOf(text)
+    const positions = ['pnpm test</span>', 'Run the test suite', 'aria-label="Done"', '1.2s'].map(
+      (text) => html.indexOf(text)
     )
 
     expect(html).toContain('<button')
@@ -38,19 +38,40 @@ describe('ToolCallRow', () => {
   })
 
   it('shows the exit code of a failed command', () => {
-    expect(render({ status: 'error', exit: 2 })).toContain('failed · exit 2 · 1.2s')
+    const html = render({ status: 'error', exit: 2 })
+
+    expect(html).toContain('aria-label="Failed"')
+    expect(html).toContain('exit 2 · 1.2s')
+  })
+
+  it('names a timeout or kill beside the failed icon', () => {
+    for (const [status, text] of [
+      ['timeout', 'timed out · 1.2s'],
+      ['killed', 'killed · 1.2s'],
+    ] as const) {
+      const html = render({ status })
+      expect(html).toContain('aria-label="Failed"')
+      expect(html).toContain(text)
+    }
   })
 
   it('shows a running call without a time', () => {
-    expect(render({ status: 'running', exit: undefined, completed: undefined })).toContain(
-      '>running</span>'
-    )
+    const html = render({ status: 'running', exit: undefined, completed: undefined })
+
+    expect(html).toContain('aria-label="Running"')
+    expect(html).toMatch(/<\/svg><\/span><\/button>$/)
   })
 
   it('marks a running background call', () => {
-    expect(
-      render({ status: 'running', background: true, exit: undefined, completed: undefined })
-    ).toContain('>running · background</span>')
+    const html = render({
+      status: 'running',
+      background: true,
+      exit: undefined,
+      completed: undefined,
+    })
+
+    expect(html).toContain('aria-label="Running"')
+    expect(html).toContain('</svg>background</span>')
   })
 
   it('colors the tool name of a call that is not a command', () => {
