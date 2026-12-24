@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { basename, resolve } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -8,7 +9,7 @@ import { PROTOCOL_VERSION } from '@clara/shared-types/protocol'
 import { featureEnabled } from '../../tools/build/feature-flags.mjs'
 import { buildVersion, channelVersion } from '../../tools/build/version.mjs'
 
-const root = fileURLToPath(new URL('../..', import.meta.url))
+const root = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 
 function git(args: string[]): string | undefined {
   try {
@@ -63,6 +64,47 @@ function healthFile(version: string): Plugin {
   }
 }
 
+/** The checkout as it is now; read per request so the branch and count stay current. */
+function readDevInfo() {
+  const absolute = ['rev-parse', '--path-format=absolute']
+  const gitDir = git([...absolute, '--git-dir'])
+  // Read-only: a background status must not take the index lock from a commit.
+  const changes = git(['--no-optional-locks', 'status', '--porcelain'])
+  return {
+    root,
+    name: basename(root),
+    // A linked worktree has its own git directory inside the common one.
+    primary: gitDir !== undefined && gitDir === git([...absolute, '--git-common-dir']),
+    branch: git(['branch', '--show-current']) || null,
+    commit: git(['rev-parse', '--short=8', 'HEAD']) ?? null,
+    changedFiles: changes === undefined ? null : changes.split('\n').filter(Boolean).length,
+    startedAt: builtAt,
+  }
+}
+
+/**
+ * Tell the developer tools which checkout this server runs from. It is served
+ * rather than compiled in, so a local path can never reach a build.
+ */
+function claraDevInfo(): Plugin {
+  return {
+    name: 'clara-dev-info',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__clara/dev-info', (_request, response) => {
+        response.setHeader('Content-Type', 'application/json')
+        response.setHeader('Cache-Control', 'no-store')
+        response.end(JSON.stringify(readDevInfo()))
+      })
+    },
+    transformIndexHtml(html, context) {
+      // `vite preview` also counts as serve, but it only serves built files.
+      if (!context.server) return html
+      return html.replace('<title>', () => `<title>[${basename(root)}] `)
+    },
+  }
+}
+
 export default defineConfig(({ command, mode }) => {
   // The desktop shell bundles the same app without the service worker, into its
   // own directory so a Tauri build can never leak into the deployed web build.
@@ -81,6 +123,7 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       react(),
       tailwindcss(),
+      claraDevInfo(),
       ...(desktop
         ? []
         : [
