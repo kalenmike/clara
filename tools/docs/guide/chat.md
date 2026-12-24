@@ -45,8 +45,10 @@ When Case management is on and the thread is linked to a Case, a small Case icon
 beside the title opens that Case.
 On a phone the thread header drops the Clara logo and
 stream-health dot; the health dot moves into the navigation drawer beside its
-logo, while the thread controls stay at the right of the header. While the agent or
-its sub-agents are working, a stop button sits right after the title.
+logo, while the thread controls stay at the right of the header. Right after the title sits a stop button
+while the agent or its sub-agents are working. When nothing is running, a small
+moon marks the thread as idle; it performs no action, and hovering or tapping it
+explains the state.
 The arrows in the composer header, just left of the pin, step through messages;
 a press first brings the top of the message at the top edge into view, including
 the newest message when you are at the bottom. Double-press to jump to the
@@ -205,7 +207,9 @@ While a run is active:
 
 ## Stop a run
 
-Use the stop button beside the thread title while the agent is working. Escape
+Use the stop button beside the thread title while the agent is working. When
+neither the run nor its sub-agents are working, a moon appears in its place as
+an idle marker with no action. Escape
 closes open menus and dialogs, but it does not interrupt a run.
 
 While delegated sub-agents are working, a slim **Waiting on 1 subagent** bar (or
