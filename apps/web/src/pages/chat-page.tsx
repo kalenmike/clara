@@ -99,6 +99,7 @@ import type { ToolCallTarget } from '@/features/chat/tool-calls'
 import { useVerbosity } from '@/features/chat/use-verbosity'
 import { useCollapsedMessages } from '@/hooks/use-collapsed-messages'
 import { useKeybinds } from '@/hooks/use-keybinds'
+import type { SidePanelSection } from '@/hooks/use-section-open-request'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import {
   CHAT_PATH,
@@ -359,10 +360,7 @@ function ChatPageContent() {
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches
   )
   const [panelTab, setPanelTab] = useState<SidePanelTab>(readSidePanelTab)
-  const [infoOpenRequest, setInfoOpenRequest] = useState(0)
-  const [gitOpenRequest, setGitOpenRequest] = useState(0)
-  const [toolCallsOpenRequest, setToolCallsOpenRequest] = useState(0)
-  const [filesOpenRequest, setFilesOpenRequest] = useState(0)
+  const [openRequest, setOpenRequest] = useState<SidePanelSection>()
   const openFilePath = searchParams.get('file') ?? undefined
   const isDesktop = useMediaQuery('(min-width: 1280px)')
   useReportDockedSidePanel(thread != null && infoOpen && isDesktop)
@@ -634,25 +632,27 @@ function ChatPageContent() {
     saveSidePanelTab(panelTab)
   }, [panelTab])
 
+  const clearOpenRequest = useCallback(() => setOpenRequest(undefined), [])
+
   const togglePanel = useCallback(() => {
     setInfoOpen((open) => !open)
   }, [])
 
   const openFilesPanel = useCallback(() => {
     setPanelTab('files')
-    setFilesOpenRequest((request) => request + 1)
+    setOpenRequest('files')
     setInfoOpen(true)
   }, [])
 
   const openThreadInfo = useCallback(() => {
     setPanelTab('info')
-    setInfoOpenRequest((request) => request + 1)
+    setOpenRequest('threadInfo')
     setInfoOpen(true)
   }, [])
 
   const openGitPanel = useCallback(() => {
     setPanelTab('info')
-    setGitOpenRequest((request) => request + 1)
+    setOpenRequest('git')
     setInfoOpen(true)
   }, [])
 
@@ -722,7 +722,7 @@ function ChatPageContent() {
 
   const toggleTerminal = useCallback(() => {
     setPanelTab('info')
-    setToolCallsOpenRequest((request) => request + 1)
+    setOpenRequest('toolCalls')
     setInfoOpen(true)
   }, [])
 
@@ -809,10 +809,8 @@ function ChatPageContent() {
               draft={isDraftThread}
               tab={panelTab}
               onTabChange={setPanelTab}
-              infoOpenRequest={infoOpenRequest}
-              gitOpenRequest={gitOpenRequest}
-              toolCallsOpenRequest={toolCallsOpenRequest}
-              filesOpenRequest={filesOpenRequest}
+              openRequest={openRequest}
+              onOpenRequestHandled={clearOpenRequest}
               onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}
@@ -1036,10 +1034,8 @@ function ChatPageContent() {
               draft={isDraftThread}
               tab={panelTab}
               onTabChange={setPanelTab}
-              infoOpenRequest={infoOpenRequest}
-              gitOpenRequest={gitOpenRequest}
-              toolCallsOpenRequest={toolCallsOpenRequest}
-              filesOpenRequest={filesOpenRequest}
+              openRequest={openRequest}
+              onOpenRequestHandled={clearOpenRequest}
               onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}

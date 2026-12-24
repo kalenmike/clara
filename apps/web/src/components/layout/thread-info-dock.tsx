@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useRef } from 'react'
 import type { ClaraThread } from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
 import {
@@ -10,6 +10,7 @@ import { ThreadInfoPanel, type ThreadHarnessInfo } from '@/components/layout/thr
 import { useContextUsage } from '@/features/chat/use-context-usage'
 import { useThreadCost } from '@/features/cost/use-thread-cost'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
+import { useSectionOpenRequest } from '@/hooks/use-section-open-request'
 import { formatCost } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import { CaretRightIcon, ChartBarIcon } from '@phosphor-icons/react'
@@ -22,26 +23,30 @@ export function ThreadInfoDock({
   thread,
   snapshot,
   harness,
-  openRequest,
+  openRequested,
+  onOpenRequestHandled,
   onOpenRecords,
 }: {
   thread: ClaraThread | undefined
   snapshot: ChatSnapshot
   harness?: ThreadHarnessInfo
-  openRequest?: number
+  /** A shortcut asked for this section and it has not opened yet. */
+  openRequested?: boolean
+  onOpenRequestHandled?: () => void
   onOpenRecords?: () => void
 }) {
   const [open, setOpen] = usePersistentAccordion('threadInfo')
   const sectionRef = useRef<HTMLElement>(null)
 
-  useEffect(() => {
-    if (!openRequest) return
+  const openSection = useCallback(() => {
     setOpen(true)
-    const frame = window.requestAnimationFrame(() => {
-      sectionRef.current?.scrollIntoView({ block: 'nearest' })
-    })
-    return () => window.cancelAnimationFrame(frame)
-  }, [openRequest, setOpen])
+  }, [setOpen])
+  useSectionOpenRequest({
+    requested: openRequested,
+    open: openSection,
+    sectionRef,
+    onHandled: onOpenRequestHandled,
+  })
 
   return (
     <section ref={sectionRef} aria-label="Thread info" className="shrink-0 border-t">

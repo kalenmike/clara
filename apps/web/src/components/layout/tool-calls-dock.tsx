@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { ToolCallList } from '@/components/chat/tool-call-list'
 import { countRunningCalls, type ToolCallTarget } from '@/features/chat/tool-calls'
@@ -9,6 +9,7 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
+import { useSectionOpenRequest } from '@/hooks/use-section-open-request'
 import { formatCount } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import type { ChatSnapshot } from '@clara/sdk'
@@ -23,13 +24,16 @@ export function ToolCallsDock({
   thread,
   messages,
   status,
-  openRequest,
+  openRequested,
+  onOpenRequestHandled,
   onSelectCall,
 }: {
   thread: ClaraThread | undefined
   messages: ClaraThreadMessage[]
   status: ChatSnapshot['status']
-  openRequest?: number
+  /** A shortcut asked for this section and it has not opened yet. */
+  openRequested?: boolean
+  onOpenRequestHandled?: () => void
   onSelectCall: (target: ToolCallTarget) => void
 }) {
   const [open, setOpen] = usePersistentAccordion('toolCalls')
@@ -46,14 +50,15 @@ export function ToolCallsDock({
     [backgroundWork, messages, threadIdle]
   )
 
-  useEffect(() => {
-    if (!openRequest) return
+  const openSection = useCallback(() => {
     setOpen(true)
-    const frame = window.requestAnimationFrame(() => {
-      sectionRef.current?.scrollIntoView({ block: 'nearest' })
-    })
-    return () => window.cancelAnimationFrame(frame)
-  }, [openRequest, setOpen])
+  }, [setOpen])
+  useSectionOpenRequest({
+    requested: openRequested,
+    open: openSection,
+    sectionRef,
+    onHandled: onOpenRequestHandled,
+  })
 
   return (
     <section ref={sectionRef} aria-label="Tool Calls" className="shrink-0 border-t">
