@@ -56,6 +56,7 @@ export default defineConfig([
       'packages/panel/**/*.{ts,tsx}',
       'packages/ui/src/patterns/**/*.{ts,tsx}',
       'packages/client/sdk-react/**/*.{ts,tsx}',
+      'packages/client/sdk-onboarding/src/react.ts',
     ],
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
     languageOptions: {

@@ -70,6 +70,23 @@ const forbiddenManifestDependencies = [
     ],
   },
   {
+    // React is an optional peer for the `./react` entry only.
+    packageRoot: 'packages/client/sdk-onboarding',
+    forbidden: [
+      /^@tanstack\//,
+      /^@tauri-apps\//,
+      /^@opencode\/client$/,
+      /^@anthropic-ai\/claude-agent-sdk$/,
+      /^@earendil-works\/pi-coding-agent$/,
+      /^@clara\/hub-server$/,
+      /^@clara\/engine$/,
+      /^@clara\/adapter-/,
+      /^@clara\/panel$/,
+      /^@clara\/ui(\/|$)/,
+      /^@clara\/lab(\/|$)/,
+    ],
+  },
+  {
     packageRoot: 'packages/client/sdk-react',
     forbidden: [
       /^@tauri-apps\//,

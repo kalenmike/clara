@@ -44,6 +44,9 @@
     "packages/client/sdk-react": {
       "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"]
     },
+    "packages/client/sdk-onboarding": {
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    },
     "examples/minimal-client": {
       "entry": ["index.html"],
       "project": ["src/**/*.ts"]
