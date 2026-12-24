@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraFormField, ClaraForm } from '@clara/api-contract'
+import type { ClaraFormField, ClaraForm, ClaraThread } from '@clara/api-contract'
 import {
   composerCanSend,
+  composerModeOnly,
   composerRequestCount,
   defaultComposerSelection,
   initialFormAnswers,
@@ -36,6 +37,40 @@ describe('composerCanSend', () => {
     expect(composerCanSend({ ...base, hasActiveForm: true })).toBe(false)
     expect(composerCanSend({ ...base, hasActiveForm: true, formTouched: true })).toBe(true)
     expect(composerCanSend({ ...base, hasActiveForm: true, text: 'Hello' })).toBe(true)
+  })
+})
+
+describe('composerModeOnly', () => {
+  const base = {
+    thread: {
+      id: 'thread-1',
+      mode: { kind: 'act', label: 'Act', optionID: 'build', planAvailable: true },
+    } as ClaraThread,
+    stagedMode: { mode: 'plan' as const, label: 'Plan' },
+    text: '  ',
+    fileCount: 0,
+    editing: false,
+    formTouched: false,
+  }
+
+  it('allows an empty send for a staged Plan/Act or custom mode', () => {
+    expect(composerModeOnly(base)).toBe(true)
+    expect(composerModeOnly({ ...base, stagedMode: { optionID: 'auto', label: 'Auto' } })).toBe(
+      true
+    )
+  })
+
+  it('needs a mode that differs from the thread', () => {
+    expect(composerModeOnly({ ...base, stagedMode: undefined })).toBe(false)
+    expect(composerModeOnly({ ...base, stagedMode: { mode: 'act' } })).toBe(false)
+    expect(composerModeOnly({ ...base, thread: undefined })).toBe(false)
+  })
+
+  it('leaves every other send to the normal path', () => {
+    expect(composerModeOnly({ ...base, text: 'Hello' })).toBe(false)
+    expect(composerModeOnly({ ...base, fileCount: 1 })).toBe(false)
+    expect(composerModeOnly({ ...base, editing: true })).toBe(false)
+    expect(composerModeOnly({ ...base, formTouched: true })).toBe(false)
   })
 })
 

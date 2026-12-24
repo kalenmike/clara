@@ -21,14 +21,14 @@ row sits in a centered, width-limited column above a muted sender and time line.
 ## User flow
 
 1. Open a thread from the sidebar or Settings → Spaces. The app header hosts
-   the title, menus, and side-panel toggle. The title, more menu, and status bar
+   the title, menus, and side-panel toggle. The title and more menu
    share the transcript's centered column; a docked right panel continues its
    left border through the header so the more menu stays in its column while the
    panel toggle stays at the header's right edge. A subthread adds a parent link
-   and a linked thread adds a Case icon while Cases are on. The status bar names the Plan/Act mode, muting read-only Plan and tinting Act and custom modes, and shows the thread's state: thinking, idle, waiting on you, or waiting on sub-agents. Its mode control switches immediately; composer choices apply on send.
+   and a linked thread adds a Case icon while Cases are on. The stop button sits right after the title while the thread or its sub-agents run.
 2. Clara opens the thread at its newest output; sending or the step arrows move it. New output never moves it.
 3. Type in the composer and press Enter. The prompt appears immediately and the
-   status bar switches to the live thinking summary with a stop button after it.
+   stop button appears beside the title.
    A prompt sent while the agent works stays pending until the agent receives it.
 4. Assistant text streams in. Choose **Activity** or **Debug** in the composer
    header's Verbosity menu to see reasoning, tool calls, shell commands, and
@@ -38,8 +38,8 @@ row sits in a centered, width-limited column above a muted sender and time line.
    waiting on sub-agents. Sending steers the agent; the send menu queues the prompt.
 7. Click a message header to fold it; the composer header button folds or opens
    every message. The Verbosity menu beside it chooses detail levels.
-8. When the run is idle, the status bar reads **Idle**, **Waiting on you**, or
-   **Waiting on subagents** while a delegated child run is active. Choose **Done**
+8. While delegated child runs are active, a slim **Waiting on N subagents** bar sits
+   above the saved-draft and permission cards; expand it to open a run. Choose **Done**
    to archive the thread and its sub-agent tree, or **Reopen**; prompts and
    questions pause the thread; see [approvals.md](approvals.md).
 9. Choose **Undo** beside **You** on a new prompt, or **Edit and resend** on any
@@ -86,10 +86,10 @@ row sits in a centered, width-limited column above a muted sender and time line.
 6. Token and cost details sit in the muted line under the content, following the
    **Cost display** setting. **In** is the whole prompt, with its cached share.
    While **Activity** is off, the next visible reply absorbs hidden steps and shows
-   one combined footer. A live turn that ends on hidden work keeps only three typing
-   dots, even when system rows split the steps. The status bar shows the active
-   run's thinking, tokens, cost, tools, and turns, then **Idle**, **Waiting on
-   you**, or **Waiting on subagents** while a child run is active. Whole-thread totals stay in the [thread panel](../thread-panel.md).
+   one combined footer. A live turn that ends on hidden work shows three typing
+   dots with those steps' tokens, cost, tools, and turns below them, even when system
+   rows split the steps or a sent prompt is still pending. The next reply's footer
+   takes the figures over. Whole-thread totals stay in the [thread panel](../thread-panel.md).
 7. **Find in thread** stays local: the query never leaves the browser and there is no index.
    It matches conversation bodies at the current verbosity, including folded and **Activity**
    content; older pages buffer without moving the view, and an open file has its own [Find in file](../thread-panel.md).
@@ -140,8 +140,8 @@ row sits in a centered, width-limited column above a muted sender and time line.
   `chat-header.tsx` and portals into `composer-header-slot.tsx`
 - Verbosity: `verbosity.ts`, `use-verbosity.ts`, `message-visibility.ts`, `usage-summary.ts`, and `hidden-activity-row.tsx`
 - Tool calls: `tool-view.ts` and `tool-diff.ts` feed both `tool-views/` and find; `components/code/` loads the highlighter
-- Status bar: `thread-status-bar.tsx` with `mode-quick-switch.tsx`; active mode,
-  live turn summary, waiting state, stop control, and the `mode-pill.tsx` composer pill.
+- Run controls: `thread-stop-button.tsx` in the header, `running-subagents-panel.tsx`
+  above the request cards, and the `mode-pill.tsx` composer pill.
 - Find: `use-thread-find.ts`, `transcript-search.ts`, `markdown-find.ts`, and `thread-find-bar.tsx`
 - System events: `src/features/chat/system-events.ts`, `src/features/chat/questions.ts`, and `system-event-row.tsx`
 - Run state: `src/features/chat/use-thread-status.ts`

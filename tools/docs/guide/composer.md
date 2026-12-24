@@ -134,9 +134,9 @@ prompt, so cancelling an unsent message leaves the thread unchanged. Tab stages
 the next Plan/Act choice inside the message box, and `Ctrl+T` stages the next
 variant. The variant section is hidden when the model has no variants.
 
-The status bar's Plan/Act control is the immediate switch: clicking it changes the
-thread at once and drops any staged mode. It has no Tab shortcut. When the harness
-cannot enforce Plan, the control is dimmed and stays on **Act**; its tooltip
+To change only the mode, stage it and send with the message box empty. The thread
+switches without a message or a new run, even while the agent is working or a
+question is waiting. When the harness cannot enforce Plan, the pill is dimmed and stays on **Act**; its tooltip
 explains why. Models hidden in **Settings → Models** do not appear.
 
 ## Save, queue, finish, or steer

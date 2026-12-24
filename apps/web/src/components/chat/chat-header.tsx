@@ -31,6 +31,7 @@ import { MoveThreadDialog } from '@/components/chat/move-thread-dialog'
 import { ThreadCaseLink } from '@/components/chat/thread-case-link'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { ThreadParentLink } from '@/components/chat/thread-parent-link'
+import { ThreadStopButton } from '@/components/chat/thread-stop-button'
 import { useCompactThread } from '@/features/chat/use-chat'
 import { useChatToolsSlot } from '@/features/chat/composer-header-slot'
 import { useCasesEnabled } from '@/features/cases/use-cases'
@@ -68,6 +69,8 @@ import {
 export function ChatHeader({
   thread,
   spaceID,
+  active,
+  onStopped,
   infoOpen,
   onToggleInfo,
   onFork,
@@ -84,6 +87,9 @@ export function ChatHeader({
 }: {
   thread: ClaraThread | undefined
   spaceID: string | undefined
+  /** The thread's own run is live, so the stop button interrupts it. */
+  active: boolean
+  onStopped?: () => void
   infoOpen: boolean
   onToggleInfo: () => void
   onFork: () => void
@@ -326,6 +332,14 @@ export function ChatHeader({
                 </span>
                 <PencilIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
               </button>
+              {thread && (
+                <ThreadStopButton
+                  key={thread.id}
+                  thread={thread}
+                  active={active}
+                  onStopped={onStopped}
+                />
+              )}
               <ThreadParentLink thread={thread} spaceID={spaceID} />
               {casesEnabled && thread?.caseID && <ThreadCaseLink caseID={thread.caseID} />}
             </div>
