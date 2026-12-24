@@ -15,6 +15,7 @@ const EMPTY: ClaraThreadMailboxSignals = {
  * Listing threads and rendering the sidebar read this summary instead of
  * asking every harness session for its newest messages. Token and tool events
  * are ignored; only turn boundaries and metadata-changing events touch SQLite.
+ * A settled turn also stamps the idle time that unread marks compare against.
  */
 export class ThreadSignalProjector {
   private readonly harness: Pick<HarnessManager, 'metadata'>
@@ -108,6 +109,7 @@ export class ThreadSignalProjector {
           ...current,
           last: 'assistant',
         })
+        this.harness.metadata.setIdle(harnessID, target, Date.now())
         return
       case 'form.created':
         this.write(harnessID, target, {

@@ -61,7 +61,7 @@ export function SidebarProjectGroup({
           )}
         </CollapsibleTrigger>
         {canAdd && (
-          <span className="flex w-2 shrink-0 items-center justify-center md:w-1.5">
+          <span className="flex w-2 shrink-0 items-center justify-center">
             <Button
               type="button"
               variant="ghost"

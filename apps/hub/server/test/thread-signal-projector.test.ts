@@ -12,6 +12,7 @@ function setup() {
   const identities = createThreadIdentities()
   const signals = new Map<string, ThreadMailboxSignals>()
   const modes = new Map<string, 'plan' | 'act'>()
+  const idle = new Map<string, number>()
   const key = (harnessID: string, threadID: string) => `${harnessID}:${threadID}`
   let listener: ((frame: { harnessID: string; event: ClaraEvent }) => void) | undefined
 
@@ -22,6 +23,9 @@ function setup() {
     signals: (harnessID: string, threadID: string) => signals.get(key(harnessID, threadID)),
     setSignals: (harnessID: string, threadID: string, value: ThreadMailboxSignals) => {
       signals.set(key(harnessID, threadID), value)
+    },
+    setIdle: (harnessID: string, threadID: string, idleAt: number) => {
+      idle.set(key(harnessID, threadID), idleAt)
     },
     mode: (harnessID: string, threadID: string) => modes.get(key(harnessID, threadID)),
   } as unknown as HarnessMetadataStore
@@ -43,7 +47,7 @@ function setup() {
 
   const emit = (event: ClaraEvent) => listener?.({ harnessID: 'harness-a', event })
 
-  return { metadata, projector, emit, signals, modes }
+  return { metadata, projector, emit, signals, modes, idle }
 }
 
 function event<T extends ClaraEvent['type']>(type: T, data: Record<string, unknown>): ClaraEvent {
@@ -96,6 +100,16 @@ describe('ThreadSignalProjector', () => {
 
     ctx.emit(event('thread.idle', { threadID: 's1' }))
     expect(ctx.signals.get('harness-a:s1')?.lastError).toBe(true)
+  })
+
+  it('stamps the idle time only when a turn settles', () => {
+    const ctx = setup()
+    ctx.emit(event('thread.created', { threadID: 's1' }))
+    ctx.emit(event('thread.execution.started', { threadID: 's1' }))
+    expect(ctx.idle.has('harness-a:s1')).toBe(false)
+
+    ctx.emit(event('thread.idle', { threadID: 's1' }))
+    expect(ctx.idle.get('harness-a:s1')).toBeGreaterThan(0)
   })
 
   it('records a user prompt and refreshes from the newest opened page', () => {

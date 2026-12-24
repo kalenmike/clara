@@ -3,6 +3,7 @@ import type { ClaraPermissionRequest, ClaraThread } from '@clara/api-contract'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
 import { decodeMergedThreadCursor } from '../src/api/thread-pages.ts'
+import { HarnessEventHub, type HarnessEvent } from '../src/harness/events.ts'
 import type { HarnessManager } from '../src/harness/manager.ts'
 import {
   HarnessOfflineError,
@@ -325,7 +326,7 @@ function respond(
   return json({ error: { code: 'not_found', message: 'not found' } }, 404)
 }
 
-function createTestApi(harness: HarnessManager) {
+function createTestApi(harness: HarnessManager, events?: HarnessEventHub) {
   const deps: ApiDependencies = {
     harness,
     info: { version: '0.1.0', protocol: 1 },
@@ -333,6 +334,7 @@ function createTestApi(harness: HarnessManager) {
     canAccess: () => true,
     sessionCount: () => 0,
     log: () => undefined,
+    ...(events ? { events: () => events } : {}),
   }
   return createApiApp(deps, { token: 'secret' })
 }
@@ -768,6 +770,33 @@ describe('multi-harness threads and projects', () => {
       body: { idle: 42 },
     })
     expect(fake.metadata.viewed).toEqual([['harness-b', 's-b', 42]])
+  })
+
+  it('announces a view to every event consumer', async () => {
+    const fake = fixture({ threads: { 'harness-b:project-b': [thread('s-b', 'project-b', 10)] } })
+    const events = new HarnessEventHub({ harness: fake.harness })
+    const frames: HarnessEvent[] = []
+    events.subscribe((frame) => frames.push(frame))
+    const api = createTestApi(fake.harness, events)
+
+    await api.fetch(post(`/v1/threads/${threadPath('harness-b', 's-b')}/view`, { idle: 42 }))
+    expect(frames).toMatchObject([
+      {
+        harnessID: 'harness-b',
+        event: { type: 'thread.viewed', data: { threadID: 's-b', idle: 42 } },
+      },
+    ])
+  })
+
+  it('clears only the manual unread mark when a view has no idle time', async () => {
+    const fake = fixture({ threads: { 'harness-b:project-b': [thread('s-b', 'project-b', 10)] } })
+    const api = createTestApi(fake.harness)
+
+    const response = await api.fetch(post(`/v1/threads/${threadPath('harness-b', 's-b')}/view`, {}))
+    expect(response.status).toBe(204)
+    expect(fake.requests).toEqual([])
+    expect(fake.metadata.viewed).toEqual([])
+    expect(fake.metadata.unread).toEqual([['harness-b', 's-b', false]])
   })
 
   it('rejects a boolean idle flag at the view route', async () => {

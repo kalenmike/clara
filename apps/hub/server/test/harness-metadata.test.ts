@@ -80,6 +80,29 @@ describe('harness thread metadata', () => {
     expect(harnessAhead.time.viewed).toBe(40)
   })
 
+  it('supplies the hub idle time when the harness reports none', () => {
+    metadata.setIdle('harness-a', 's1', 100)
+    metadata.setIdle('harness-a', 's1', 50)
+    const finished = metadata.overlayThread('harness-a', thread())
+    expect(finished.time.idle).toBe(100)
+    expect(finished.time.viewed).toBeUndefined()
+
+    metadata.setViewed('harness-a', 's1', 100)
+    expect(metadata.overlayThread('harness-a', thread()).time).toMatchObject({
+      idle: 100,
+      viewed: 100,
+    })
+  })
+
+  it('prefers the idle time the harness reports', () => {
+    metadata.setIdle('harness-a', 's1', 100)
+    const overlaid = metadata.overlayThread('harness-a', {
+      ...thread(),
+      time: { created: 1, updated: 30, idle: 30 },
+    })
+    expect(overlaid.time.idle).toBe(30)
+  })
+
   it('keeps the archived and viewed overlays together', () => {
     metadata.setArchived('harness-a', 's1', true)
     metadata.setViewed('harness-a', 's1', 50)
