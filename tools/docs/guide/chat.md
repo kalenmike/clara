@@ -284,8 +284,8 @@ time.
 
 **Details** starts folded. Select Thread ID, Directory, Harness ID, or Parent ID
 to copy it, or hover to see the value. It also shows when the thread was created
-and updated. When Thread info itself is closed, its header shows the context
-percentage and cost.
+and updated. When Thread info itself is closed, its header shows the cost and context
+percentage.
 
 **Git** is a collapsible accordion at the top of Info. Its summary sits above
 **Changes** and **Commits** sub-accordions, which start collapsed. Each appears
