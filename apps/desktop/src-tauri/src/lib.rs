@@ -1,4 +1,6 @@
 mod dictation;
+mod onboarding;
+mod process;
 
 use std::{path::PathBuf, sync::Mutex};
 
@@ -146,6 +148,9 @@ pub fn run() {
             hub_runtime,
             adapter_take_link,
             focus_main_window,
+            onboarding::commands::onboarding_status,
+            onboarding::commands::onboarding_start,
+            onboarding::commands::onboarding_claim,
             dictation::commands::dictation_apps,
             dictation::commands::dictation_check,
             dictation::commands::dictation_microphones,

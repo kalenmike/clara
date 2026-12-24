@@ -4,17 +4,12 @@
 //! To support another app, implement `DictationApp` and add it to `APPS` for
 //! the platforms where it works; the web client needs no change.
 
-use std::{
-    io::Read,
-    path::{Path, PathBuf},
-    process::{Command, Stdio},
-    sync::Mutex,
-    thread,
-    time::{Duration, Instant},
-};
+use std::{path::PathBuf, sync::Mutex, time::Duration};
 
 use serde::Serialize;
 use serde_json::Value;
+
+use crate::process::{Output, run};
 
 /// Control commands answer at once; a transcription can take a while.
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(5);
@@ -140,54 +135,6 @@ impl Dictation {
     }
 }
 
-struct Output {
-    code: Option<i32>,
-    stdout: String,
-}
-
-/// Run a fixed program without a shell and give up after the timeout.
-fn run(program: &Path, args: &[&str], timeout: Duration) -> std::io::Result<Output> {
-    let mut command = Command::new(program);
-    command
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
-    // An AppImage points these at its own libraries, which break other programs.
-    if std::env::var_os("APPDIR").is_some() {
-        command
-            .env_remove("LD_LIBRARY_PATH")
-            .env_remove("LD_PRELOAD");
-    }
-
-    let mut child = command.spawn()?;
-    let mut pipe = child.stdout.take();
-    let reader = thread::spawn(move || {
-        let mut bytes = Vec::new();
-        if let Some(pipe) = pipe.as_mut() {
-            let _ = pipe.read_to_end(&mut bytes);
-        }
-        bytes
-    });
-
-    let started = Instant::now();
-    let status = loop {
-        if let Some(status) = child.try_wait()? {
-            break status;
-        }
-        if started.elapsed() >= timeout {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err(std::io::ErrorKind::TimedOut.into());
-        }
-        thread::sleep(Duration::from_millis(15));
-    };
-    Ok(Output {
-        code: status.code(),
-        stdout: String::from_utf8_lossy(&reader.join().unwrap_or_default()).into_owned(),
-    })
-}
-
 /// Hex, a local dictation app with a control command.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 struct Hex;
@@ -212,7 +159,7 @@ impl Hex {
                 "Hex is not installed on this computer.",
             )
         })?;
-        let output = run(&program, args, timeout)
+        let output = run(&program, args, None, timeout)
             .map_err(|_| error(ErrorCode::Unknown, "Hex did not answer."))?;
         hex_exit(output)
     }
@@ -452,15 +399,5 @@ mod tests {
         if let Some(app) = APPS.first() {
             assert_eq!(Dictation::default().stop(app.id()), Ok(String::new()));
         }
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn commands_return_output_and_time_out() {
-        let shell = Path::new("/bin/sh");
-        let output = run(shell, &["-c", "echo hi; exit 4"], COMMAND_TIMEOUT).unwrap();
-        assert_eq!((output.code, output.stdout.as_str()), (Some(4), "hi\n"));
-        let slow = run(shell, &["-c", "exec sleep 5"], Duration::from_millis(50));
-        assert_eq!(slow.err().unwrap().kind(), std::io::ErrorKind::TimedOut);
     }
 }
