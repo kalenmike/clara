@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { ToolCallList } from '@/components/chat/tool-call-list'
-import type { ToolCallTarget } from '@/features/chat/tool-calls'
+import { countToolCalls, type ToolCallTarget } from '@/features/chat/tool-calls'
 import { useThreadBackgroundWork } from '@/features/running/use-thread-background-work'
 import {
   Collapsible,
@@ -9,6 +9,7 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
+import { formatCount } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import type { ChatSnapshot } from '@clara/sdk'
 import { useClaraEvents } from '@clara/sdk-react'
@@ -22,16 +23,20 @@ export function ToolCallsDock({
   thread,
   messages,
   status,
+  hasOlder = false,
   openRequest,
   onSelectCall,
 }: {
   thread: ClaraThread | undefined
   messages: ClaraThreadMessage[]
   status: ChatSnapshot['status']
+  /** Older messages are not loaded, so the count is a minimum. */
+  hasOlder?: boolean
   openRequest?: number
   onSelectCall: (target: ToolCallTarget) => void
 }) {
   const [open, setOpen] = usePersistentAccordion('toolCalls')
+  const count = useMemo(() => countToolCalls(messages), [messages])
   const sectionRef = useRef<HTMLElement>(null)
   const backgroundWork = useThreadBackgroundWork(thread)
   const backgroundToolIDs = useMemo(
@@ -57,7 +62,18 @@ export function ToolCallsDock({
           />
           <TerminalWindowIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <span>Tool Calls</span>
-          <RunState status={status} hasBackgroundWork={backgroundWork.length > 0} />
+          <span className="ml-auto flex shrink-0 items-center gap-2 text-[11px] font-normal text-muted-foreground">
+            <RunState status={status} hasBackgroundWork={backgroundWork.length > 0} />
+            {count > 0 && (
+              <span
+                className="tabular-nums"
+                title={hasOlder ? 'Calls in the loaded messages' : undefined}
+              >
+                {formatCount(count)}
+                {hasOlder && '+'}
+              </span>
+            )}
+          </span>
         </CollapsibleTrigger>
         <CollapsibleContent>
           <ToolCallList
@@ -73,8 +89,8 @@ export function ToolCallsDock({
 }
 
 /**
- * Whether anything is running, shown at the right edge of the header. Background
- * work counts even when the thread itself is idle.
+ * What is running, shown at the right edge of the header, or nothing when idle.
+ * Background work counts even when the thread itself is idle.
  */
 function RunState({
   status,
@@ -84,29 +100,20 @@ function RunState({
   hasBackgroundWork: boolean
 }) {
   const { live } = useClaraEvents()
-  const idle = status.type === 'idle' && !hasBackgroundWork
-  const running = !idle && status.type !== 'retry' && live
-  const label = idle
-    ? 'idle'
-    : status.type === 'retry'
-      ? `retrying ${status.attempt}`
-      : live
-        ? 'running'
-        : 'reconnecting'
+  if (status.type === 'idle' && !hasBackgroundWork) return null
+  const running = status.type !== 'retry' && live
+  const label =
+    status.type === 'retry' ? `retrying ${status.attempt}` : live ? 'running' : 'reconnecting'
 
   return (
     <span
-      className="ml-auto flex shrink-0 items-center gap-1.5 text-[10px] font-normal text-muted-foreground"
+      className="flex shrink-0 items-center gap-1.5"
       title={live ? 'Live event stream connected' : 'Live event stream disconnected'}
     >
       <span
         className={cn(
           'size-1.5 rounded-full',
-          idle
-            ? 'bg-muted-foreground/40'
-            : running
-              ? 'animate-pulse bg-emerald-500 motion-reduce:animate-none'
-              : 'bg-amber-500'
+          running ? 'animate-pulse bg-emerald-500 motion-reduce:animate-none' : 'bg-amber-500'
         )}
       />
       {label}

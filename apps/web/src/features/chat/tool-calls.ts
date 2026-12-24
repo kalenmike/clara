@@ -55,6 +55,15 @@ export function buildToolCalls(messages: ClaraThreadMessage[]): {
   return { calls: truncated ? calls.slice(-MAX_CALLS) : calls, truncated }
 }
 
+/** How many calls the messages hold, without the list's cap. */
+export function countToolCalls(messages: ClaraThreadMessage[]): number {
+  return messages.reduce((count, message) => {
+    if (message.type === 'shell') return count + 1
+    if (message.type !== 'assistant') return count
+    return count + message.content.filter((part) => part.type === 'tool').length
+  }, 0)
+}
+
 /**
  * A backgrounded call completes in the transcript as soon as it returns control
  * to the model. Show it as running while the harness still reports its work.

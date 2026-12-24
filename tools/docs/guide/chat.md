@@ -327,8 +327,9 @@ limit, shows a note when a file is truncated, and refuses binary files. Nothing
 is saved from the browser.
 
 **Tool Calls** is the collapsible accordion below Git on Info. It lists the
-thread's commands and tool calls, each with its description, status, and
-duration, and shows whether the thread is running in its header. Select a call
+thread's commands and tool calls, each with its status, duration, and
+description. Its header shows how many there are and whether anything is running;
+a `+` means older messages are not loaded yet. Select a call
 to open it in the conversation. Clara turns on **Activity** if it is off.
 
 ## Sub-agents
