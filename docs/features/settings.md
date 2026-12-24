@@ -18,7 +18,7 @@ common controls in view and hides the detail rows that most people leave alone.
    **Browse themes** opens the registry gallery; **Import theme** adds a file.
 3. Use the sections to reach **Spaces** for the All Spaces list and a selected
    Space's detail, **Preferences** for the
-   default mode and cost display,
+   default mode, cost display, and [voice input](voice-input.md),
    **Models** for provider and model visibility, **Notifications** for alerts and
    sounds, **Sync** for per-category settings sync, **Shortcuts** for the
    keyboard reference, and **Advanced** for the server connection and app build.

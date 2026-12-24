@@ -14,7 +14,8 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 2. Type a prompt and press Enter to steer the active run, or Shift+Enter for a
    new line. Type `/` or `@` at the end of the text for the command or mention
    palette, a dialog in the center of the screen with its own search field. Enter,
-   Tab, or a click inserts the item. The toolbar has no commands or files buttons. Attach with the paperclip or paste.
+   Tab, or a click inserts the item. The toolbar has no commands or files buttons. Attach with the paperclip or paste,
+   or dictate with [voice input](../voice-input.md).
 3. Open the send menu for **Start work**, **Done**, **Save as draft**, **Send as
    queued**, **Delete empty draft**, or **Reopen**. Start work switches the thread to Act and hands the plan to the
    working agent, Done archives an idle thread, Save as draft keeps a first
@@ -118,7 +119,7 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 - Scheduling a send for a date or time
 - Email-style To/Cc/Bcc recipients
 - Rich text, signatures, or quoted replies
-- Shell mode (`!`), voice input, or prompt history navigation
+- Shell mode (`!`) or prompt history navigation
 - Creating or editing command templates in Clara
 
 ## Known gaps
