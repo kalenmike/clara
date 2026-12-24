@@ -19,6 +19,20 @@ import {
   MagnifyingGlassIcon,
 } from '@phosphor-icons/react'
 
+const INDENT = 12
+const ROW_PADDING = 4
+/** The arrow and its gap, so files line up with the folders beside them. */
+const ARROW_WIDTH = 18
+
+const ROW =
+  'flex w-full items-center gap-1.5 rounded-md py-1 pr-1.5 text-left text-[11px] outline-none transition-colors hover:bg-sidebar-accent/60 focus-visible:ring-1 focus-visible:ring-ring max-md:py-2 max-md:text-sm'
+const SELECTED = 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
+
+/** Lines a file or a note up with folder icons at the same depth. */
+function iconStyle(depth: number) {
+  return { paddingLeft: ROW_PADDING + depth * INDENT + ARROW_WIDTH }
+}
+
 /**
  * Lazy project location tree. Every expanded directory is its own query, so a large
  * repository never loads more than the branches the person opened.
@@ -111,7 +125,7 @@ function DirectoryChildren({
 
   if (query.isPending) {
     return (
-      <div className="space-y-1.5 py-1" style={{ paddingLeft: 8 + depth * 12 }}>
+      <div className="space-y-1.5 py-1" style={iconStyle(depth)}>
         <Skeleton className="h-4 w-3/4" />
         <Skeleton className="h-4 w-1/2" />
       </div>
@@ -121,8 +135,8 @@ function DirectoryChildren({
   if (query.isError) {
     return (
       <div
-        className="flex items-start gap-1.5 py-1 text-[10px] text-muted-foreground"
-        style={{ paddingLeft: 8 + depth * 12 }}
+        className="flex items-start gap-1.5 py-1 text-[11px] text-muted-foreground"
+        style={iconStyle(depth)}
       >
         <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
         <div className="min-w-0">
@@ -138,14 +152,22 @@ function DirectoryChildren({
   const entries = query.data?.entries ?? []
   if (entries.length === 0) {
     return (
-      <p className="py-1 text-[10px] text-muted-foreground" style={{ paddingLeft: 8 + depth * 12 }}>
+      <p className="py-1 text-[11px] text-muted-foreground" style={iconStyle(depth)}>
         Empty directory
       </p>
     )
   }
 
   return (
-    <ul>
+    <ul className="relative">
+      {/* A guide under the parent folder's arrow, above row highlights. */}
+      {depth > 0 && (
+        <li
+          role="presentation"
+          className="pointer-events-none absolute inset-y-0 z-10 w-px bg-border"
+          style={{ left: ROW_PADDING + (depth - 1) * INDENT + 6 }}
+        />
+      )}
       {entries.map((entry) => (
         <TreeEntryRow
           key={entry.path}
@@ -157,10 +179,7 @@ function DirectoryChildren({
         />
       ))}
       {query.data?.truncated && (
-        <li
-          className="pt-1 text-[10px] text-muted-foreground"
-          style={{ paddingLeft: 8 + depth * 12 }}
-        >
+        <li className="pt-1 text-[11px] text-muted-foreground" style={iconStyle(depth)}>
           Showing the first 500 entries.
         </li>
       )}
@@ -194,8 +213,8 @@ function TreeEntryRow({
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
-          className="flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left font-mono text-[11px] hover:bg-muted/60 max-md:py-2 max-md:text-sm"
-          style={{ paddingLeft: 4 + depth * 12 }}
+          className={ROW}
+          style={{ paddingLeft: ROW_PADDING + depth * INDENT }}
           aria-expanded={expanded}
         >
           {expanded ? (
@@ -204,9 +223,9 @@ function TreeEntryRow({
             <CaretRightIcon className="size-3 shrink-0 text-muted-foreground" />
           )}
           {expanded ? (
-            <FolderOpenIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <FolderOpenIcon className="size-3.5 shrink-0 text-muted-foreground" />
           ) : (
-            <FolderIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <FolderIcon className="size-3.5 shrink-0 text-muted-foreground" />
           )}
           <span className="truncate">{entry.name}</span>
         </button>
@@ -228,11 +247,9 @@ function TreeEntryRow({
       <button
         type="button"
         onClick={() => onOpen(entry.path)}
-        className={cn(
-          'flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left font-mono text-[11px] hover:bg-muted/60 max-md:py-2 max-md:text-sm',
-          selected === entry.path && 'bg-muted text-foreground'
-        )}
-        style={{ paddingLeft: 4 + depth * 12 }}
+        className={cn(ROW, selected === entry.path && SELECTED)}
+        style={iconStyle(depth)}
+        aria-current={selected === entry.path || undefined}
         title={entry.path}
       >
         <FileIcon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -265,7 +282,7 @@ function SearchResults({
 }) {
   if (pending) {
     return (
-      <div className="flex items-center gap-1.5 py-2 text-[10px] text-muted-foreground">
+      <div className="flex items-center gap-1.5 py-2 text-[11px] text-muted-foreground">
         <SpinnerIcon className="size-3.5 animate-spin" /> Searching…
       </div>
     )
@@ -273,7 +290,7 @@ function SearchResults({
 
   if (error) {
     return (
-      <div className="space-y-1 py-1 text-[10px] text-muted-foreground">
+      <div className="space-y-1 py-1 text-[11px] text-muted-foreground">
         <p>Could not search this location.</p>
         <button className="underline" onClick={onRetry}>
           Retry
@@ -284,7 +301,7 @@ function SearchResults({
 
   if (results.length === 0) {
     return (
-      <p className="py-2 text-[10px] text-muted-foreground">
+      <p className="py-2 text-[11px] text-muted-foreground">
         {fetching ? 'Searching…' : `No files match “${query}”.`}
       </p>
     )
@@ -303,17 +320,15 @@ function SearchResults({
             <button
               type="button"
               onClick={() => onOpen(path)}
-              className={cn(
-                'flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left hover:bg-muted/60 max-md:py-2',
-                selected === path && 'bg-muted'
-              )}
+              className={cn(ROW, 'pl-1.5', selected === path && SELECTED)}
+              aria-current={selected === path || undefined}
               title={path}
             >
               <FileIcon className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-mono text-[11px] max-md:text-sm">{name}</span>
+                <span className="block truncate">{name}</span>
                 {parent && (
-                  <span className="block truncate font-mono text-[9px] text-muted-foreground">
+                  <span className="block truncate font-mono text-[10px] font-normal text-muted-foreground">
                     {parent}
                   </span>
                 )}
