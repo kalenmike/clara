@@ -1,119 +1,154 @@
-import type { ReactNode } from 'react'
-import { NotepadIcon } from '@phosphor-icons/react'
+import { useRef, useState } from 'react'
+import { CaretRightIcon, ChatTextIcon, NotepadIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@clara/ui/components/collapsible'
+import { Skeleton } from '@clara/ui/components/skeleton'
 import { Textarea } from '@clara/ui/components/textarea'
-import { useThreadNotes, type ThreadNotesSaveStatus } from '@/features/notes/use-thread-notes'
+import { cn } from '@clara/ui/lib/utils'
+import {
+  NOTES_ACTION,
+  NotesConflict,
+  NotesCopyButton,
+  NotesMessage,
+  NotesStatus,
+} from '@/components/layout/notes-panel-parts'
+import { useThreadNotes } from '@/features/notes/use-thread-notes'
+import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 
-function statusLabel(status: ThreadNotesSaveStatus, revision: number): string {
-  switch (status) {
-    case 'saving':
-      return 'Saving…'
-    case 'saved':
-      return 'Saved'
-    case 'error':
-      return "Couldn't save"
-    case 'conflict':
-      return 'Unsaved changes'
-    case 'idle':
-      return revision > 0 ? 'Saved' : ''
-  }
-}
+const PLACEHOLDER = `Write something down for this thread…
 
-function NotesMessage({
-  title,
-  description,
-  action,
-}: {
-  title: string
-  description: string
-  action?: ReactNode
-}) {
-  return (
-    <div className="flex flex-col items-center gap-2 py-8 text-center">
-      <NotepadIcon className="size-5 text-muted-foreground" />
-      <div className="space-y-1">
-        <p className="text-[11px] font-medium">{title}</p>
-        <p className="break-words text-[10px] text-muted-foreground">{description}</p>
-      </div>
-      {action}
-    </div>
-  )
-}
+Only for you. Notes aren't sent to the agent.`
 
 /**
  * Plain-text scratch pad linked to one thread. Edits autosave to the hub and
  * survive across devices through a revision check instead of last-write-wins.
  */
-export function NotesPanel({ threadID }: { threadID: string | undefined }) {
+export function NotesPanel({
+  threadID,
+  onAddToMessage,
+}: {
+  threadID: string | undefined
+  /** Puts text at the end of the thread's unsent message. */
+  onAddToMessage: (text: string) => void
+}) {
   const notes = useThreadNotes(threadID)
+  const [open, setOpen] = usePersistentAccordion('notes')
+  const [hasSelection, setHasSelection] = useState(false)
+  const editorRef = useRef<HTMLTextAreaElement>(null)
+  const actionsRef = useRef<HTMLDivElement>(null)
+  const loaded = Boolean(threadID && notes.query.data)
 
-  if (!threadID) {
-    return (
-      <NotesMessage
-        title="No thread yet"
-        description="Notes are available once this thread exists."
-      />
-    )
+  const addToMessage = () => {
+    const editor = editorRef.current
+    const selected =
+      hasSelection && editor
+        ? editor.value.slice(editor.selectionStart, editor.selectionEnd).trim()
+        : ''
+    onAddToMessage(selected || notes.body)
   }
+  const addLabel = hasSelection ? 'Add selection to message' : 'Add note to message'
 
-  if (notes.query.isPending && !notes.query.data) {
-    return <NotesMessage title="Loading notes" description="Reading this thread's scratch pad." />
-  }
-
-  if (notes.query.isError && !notes.query.data) {
-    return (
-      <NotesMessage
-        title="Couldn't load notes"
-        description="The hub did not return this thread's note."
-        action={
-          <Button size="xs" variant="secondary" onClick={() => void notes.query.refetch()}>
-            Retry
-          </Button>
-        }
-      />
-    )
-  }
-
-  const { conflict, status } = notes
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col gap-2">
-      {conflict && (
-        <div
-          role="alert"
-          className="shrink-0 space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5"
-        >
-          <div className="space-y-0.5">
-            <p className="text-[11px] font-medium">This note changed on another device.</p>
-            <p className="text-[10px] text-muted-foreground">
-              Reload the latest note, or keep your edits and replace it.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            <Button size="xs" variant="secondary" onClick={notes.reloadLatest}>
-              Reload latest
-            </Button>
-            <Button size="xs" variant="ghost" onClick={notes.keepMine}>
-              Keep mine
-            </Button>
-          </div>
+    <section
+      aria-label="Notes"
+      className={cn('flex shrink-0 flex-col border-t', open && 'min-h-0 grow')}
+    >
+      <Collapsible
+        open={open}
+        onOpenChange={setOpen}
+        className={cn('flex flex-col', open && 'grow')}
+      >
+        <div className="flex shrink-0 items-center transition-colors hover:bg-sidebar-accent/60">
+          <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 px-3 py-2 text-xs font-medium">
+            <CaretRightIcon
+              className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
+            />
+            <NotepadIcon className="size-3.5 shrink-0 text-muted-foreground" />
+            <span className="truncate">Notes</span>
+          </CollapsibleTrigger>
+          {loaded && (
+            <NotesStatus
+              status={notes.status}
+              updatedAt={notes.query.data?.updatedAt}
+              onRetry={notes.retry}
+              onReview={() => setOpen(true)}
+            />
+          )}
+          {open && loaded && notes.body.trim() && (
+            <div ref={actionsRef} className="mr-1.5 flex shrink-0 items-center">
+              <NotesCopyButton value={notes.body} />
+              <Button
+                variant="ghost"
+                size="icon"
+                className={NOTES_ACTION}
+                // Keep the editor focused, so its selection stays visible.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={addToMessage}
+                title={addLabel}
+              >
+                <ChatTextIcon className="size-3.5 max-md:size-5" />
+                <span className="sr-only">{addLabel}</span>
+              </Button>
+            </div>
+          )}
         </div>
-      )}
-      <Textarea
-        aria-label="Thread notes"
-        placeholder="Jot down notes for this thread…"
-        value={notes.body}
-        onChange={(event) => notes.change(event.target.value)}
-        onBlur={notes.flush}
-        className="min-h-0 flex-1 resize-none border-0 bg-transparent px-0 py-0 text-base leading-relaxed shadow-none [field-sizing:fixed] focus-visible:ring-0 md:text-xs dark:bg-transparent"
-      />
-      <div className="flex shrink-0 items-center justify-between gap-2 text-[10px] text-muted-foreground">
-        <span aria-live="polite">{statusLabel(status, notes.revision)}</span>
-        {status === 'error' && (
-          <Button size="xs" variant="ghost" onClick={notes.retry}>
-            Retry
-          </Button>
-        )}
-      </div>
-    </div>
+        <CollapsibleContent className={cn('flex flex-col', open && 'grow')}>
+          {!threadID ? (
+            <NotesMessage
+              title="No thread yet"
+              description="Notes are available once this thread exists."
+            />
+          ) : !loaded && notes.query.isError ? (
+            <NotesMessage
+              title="Couldn't load notes"
+              description="The hub did not return this thread's note."
+              action={
+                <Button size="xs" variant="secondary" onClick={() => void notes.query.refetch()}>
+                  Retry
+                </Button>
+              }
+            />
+          ) : !loaded ? (
+            <div role="status" className="space-y-2 px-3 pt-1.5 pb-3">
+              <span className="sr-only">Loading notes</span>
+              <Skeleton className="h-3 w-5/6" />
+              <Skeleton className="h-3 w-2/3" />
+              <Skeleton className="h-3 w-3/4" />
+            </div>
+          ) : (
+            <>
+              {notes.conflict && (
+                <NotesConflict
+                  latest={notes.conflict}
+                  onUseLatest={notes.reloadLatest}
+                  onKeepMine={notes.keepMine}
+                />
+              )}
+              <Textarea
+                ref={editorRef}
+                aria-label="Thread notes"
+                placeholder={PLACEHOLDER}
+                value={notes.body}
+                onChange={(event) => notes.change(event.target.value)}
+                onSelect={(event) => {
+                  const { selectionStart, selectionEnd } = event.currentTarget
+                  setHasSelection(selectionStart !== selectionEnd)
+                }}
+                onBlur={(event) => {
+                  notes.flush()
+                  // Tabbing to the header actions keeps the selection in play.
+                  if (!actionsRef.current?.contains(event.relatedTarget)) setHasSelection(false)
+                }}
+                className="min-h-40 grow resize-none [scrollbar-width:thin] rounded-none border-0 bg-transparent px-3 pt-1 pb-3 text-base leading-relaxed shadow-none [field-sizing:fixed] focus-visible:ring-0 md:text-xs md:leading-relaxed dark:bg-transparent"
+              />
+            </>
+          )}
+        </CollapsibleContent>
+      </Collapsible>
+    </section>
   )
 }

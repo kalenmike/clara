@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraThreadNotes } from '@clara/api-contract'
 import type { ThreadNotesSaveStatus } from '@/features/notes/use-thread-notes'
 
@@ -53,19 +53,25 @@ function notes(overrides: Partial<NotesState> = {}): NotesState {
   }
 }
 
+function render(threadID: string | undefined = 'thread-1') {
+  return renderToStaticMarkup(<NotesPanel threadID={threadID} onAddToMessage={vi.fn()} />)
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
 describe('NotesPanel', () => {
   beforeEach(() => {
     state.notes = notes()
   })
 
   it('asks for a thread when none exists', () => {
-    const html = renderToStaticMarkup(<NotesPanel threadID={undefined} />)
+    const html = renderToStaticMarkup(<NotesPanel threadID={undefined} onAddToMessage={vi.fn()} />)
     expect(html).toContain('No thread yet')
     expect(html).not.toContain('<textarea')
   })
 
   it('renders the plain-text editor with the saved status', () => {
-    const html = renderToStaticMarkup(<NotesPanel threadID="thread-1" />)
+    const html = render()
     expect(html).toContain('aria-label="Thread notes"')
     expect(html).toContain('text-base')
     expect(html).toContain('md:text-xs')
@@ -75,18 +81,18 @@ describe('NotesPanel', () => {
 
   it('shows loading and load-error states with retry', () => {
     state.notes = notes({ query: { isPending: true, isError: false, refetch: vi.fn() } })
-    expect(renderToStaticMarkup(<NotesPanel threadID="thread-1" />)).toContain('Loading notes')
+    expect(render()).toContain('Loading notes')
 
     state.notes = notes({ query: { isPending: false, isError: true, refetch: vi.fn() } })
-    const html = renderToStaticMarkup(<NotesPanel threadID="thread-1" />)
+    const html = render()
     expect(html).toContain('load notes')
     expect(html).toContain('Retry')
   })
 
   it('shows a save error with retry and keeps the local text', () => {
     state.notes = notes({ status: 'error', body: 'unsaved text', dirty: true })
-    const html = renderToStaticMarkup(<NotesPanel threadID="thread-1" />)
-    expect(html).toContain('save</span>')
+    const html = render()
+    expect(html).toContain('Not saved')
     expect(html).toContain('unsaved text')
     expect(html).toContain('Retry')
   })
@@ -99,11 +105,41 @@ describe('NotesPanel', () => {
       updatedAt: 2,
     }
     state.notes = notes({ status: 'conflict', conflict: latest, body: 'mine', dirty: true })
-    const html = renderToStaticMarkup(<NotesPanel threadID="thread-1" />)
-    expect(html).toContain('This note changed on another device.')
-    expect(html).toContain('Reload latest')
+    const html = render()
+    expect(html).toContain('This note changed on another device')
+    expect(html).toContain('Use the other version')
     expect(html).toContain('Keep mine')
-    expect(html).toContain('mine')
-    expect(html).not.toContain('from other device')
+    expect(html).toMatch(/<textarea[^>]*>mine</)
+    expect(html).toContain('from other device')
+  })
+
+  it('says when the other version is empty', () => {
+    const latest: ClaraThreadNotes = { threadID: 'thread-1', body: '', revision: 2, updatedAt: 2 }
+    state.notes = notes({ status: 'conflict', conflict: latest, body: 'mine', dirty: true })
+    expect(render()).toContain('The other version is empty.')
+  })
+
+  it('offers copy and add to message only when there is text', () => {
+    expect(render()).toContain('Copy note')
+    expect(render()).toContain('Add note to message')
+
+    state.notes = notes({ body: '' })
+    const html = render()
+    expect(html).not.toContain('Copy note')
+    expect(html).not.toContain('Add note to message')
+    expect(html).toContain('sent to the agent')
+  })
+
+  it('folds to its header and still shows a save that needs attention', () => {
+    vi.stubGlobal('window', {
+      localStorage: { getItem: () => JSON.stringify({ notes: false }) },
+    })
+    state.notes = notes({ status: 'error', dirty: true })
+    const html = render()
+
+    expect(html).toContain('aria-expanded="false"')
+    expect(html).not.toContain('<textarea')
+    expect(html).not.toContain('Copy note')
+    expect(html).toContain('Not saved')
   })
 })

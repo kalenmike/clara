@@ -672,6 +672,16 @@ function ChatPageContent() {
     setSearchParams(next)
   }, [searchParams, setSearchParams])
 
+  /** The composer is hidden behind an open file, and the sheet covers it. */
+  const addToMessage = useCallback(
+    (text: string) => {
+      if (openFilePath) closeFile()
+      if (!isDesktop) setInfoOpen(false)
+      openComposer({ text, append: true })
+    },
+    [closeFile, isDesktop, openComposer, openFilePath]
+  )
+
   /** The sheet covers the thread that opens next, so close it on narrow screens. */
   const forkFromPanel = useCallback(() => {
     if (!isDesktop) setInfoOpen(false)
@@ -806,6 +816,7 @@ function ChatPageContent() {
               onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}
+              onAddToMessage={addToMessage}
               onFork={forkFromPanel}
               forkPending={forkPending}
               onDeleted={handlePanelDeleted}
@@ -1032,6 +1043,7 @@ function ChatPageContent() {
               onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}
+              onAddToMessage={addToMessage}
               onFork={forkFromPanel}
               forkPending={forkPending}
               onDeleted={handlePanelDeleted}

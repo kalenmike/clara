@@ -115,6 +115,7 @@ function render(
       tab={tab}
       onTabChange={vi.fn()}
       onOpenFile={vi.fn()}
+      onAddToMessage={vi.fn()}
       onFork={vi.fn()}
       forkPending={false}
       onDeleted={vi.fn()}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   appendDraftText,
+  initialComposerText,
   canCloseComposerTab,
   ensureComposerTab,
   hasComposerInput,
@@ -83,5 +84,13 @@ describe('composer tab persistence', () => {
   it('round-trips tabs and drops unknown fields', () => {
     const tabs = [A, B]
     expect(parseComposerTabs(serializeComposerTabs(tabs))).toEqual(tabs)
+  })
+})
+
+describe('initialComposerText', () => {
+  it('keeps the draft when mounting with an appended handoff', () => {
+    expect(initialComposerText('draft', { text: 'note', append: true })).toBe('draft\n\nnote')
+    expect(initialComposerText('draft', { text: 'forwarded' })).toBe('forwarded')
+    expect(initialComposerText('draft', {})).toBe('draft')
   })
 })
