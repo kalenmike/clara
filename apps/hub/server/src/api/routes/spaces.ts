@@ -7,6 +7,7 @@ import {
   claraHarnessConnectionListSchema,
   claraLocationSchema,
   claraProjectDeleteResultSchema,
+  claraProjectMoveResultSchema,
   claraProjectSchema,
   claraSpaceArchiveResultSchema,
   claraSpaceDeleteResultSchema,
@@ -41,7 +42,7 @@ import {
   signalSpaceDelete,
   syncSpace,
 } from '../space-service.ts'
-import { requireHost } from '../hosts.ts'
+import { deviceHarnessIDs, requireHost } from '../hosts.ts'
 import { addFolder, fillDeviceLocations, relinkProject } from '../space-devices.ts'
 import { emptyResponse, jsonResponse, responses, statusResponses } from '../schemas.ts'
 import {
@@ -90,6 +91,9 @@ const projectCreateBody = z
   })
 
 const projectMergeBody = z.object({ from: z.string().min(1) })
+
+/** The space to move the project to. */
+const projectMoveBody = z.object({ spaceID: z.string().min(1) })
 
 const projectRelinkBody = z.object({
   hostID: z.string().min(1),
@@ -430,6 +434,43 @@ export function registerSpaceRoutes(
       }
       spaces.mergeProjects(projectID, from)
       return c.json(present(spaceID))
+    }
+  )
+
+  app.post(
+    '/v1/spaces/:spaceID/projects/:projectID/move',
+    describeRoute({
+      tags: ['spaces'],
+      operationId: 'moveProject',
+      summary: 'Move a project with its Cases and threads to another space',
+      responses: responses(jsonResponse(resolver(claraProjectMoveResultSchema), 'Move result')),
+    }),
+    validator('param', z.object({ spaceID: z.string().min(1), projectID: z.string().min(1) })),
+    validator('json', projectMoveBody),
+    async (c) => {
+      const { spaceID, projectID } = c.req.valid('param')
+      const { spaceID: targetID } = c.req.valid('json')
+      if (spaces.projectState(projectID)?.spaceID !== spaceID) {
+        throw new ApiRequestError(404, 'not_found', 'That project no longer exists')
+      }
+      requireSpace(targetID)
+      if (targetID === spaceID) {
+        throw new ApiRequestError(400, 'invalid_space', 'That project is already in this space')
+      }
+      if (spaces.space(targetID)?.archivedAt) {
+        throw new ApiRequestError(400, 'space_archived', 'Restore that space before moving to it')
+      }
+      const result = spaces.moveProject(projectID, targetID, (id) => deviceHarnessIDs(deps, id))
+      if (result.status === 'conflict') {
+        throw new ApiRequestError(
+          409,
+          'project_conflict',
+          'Other projects in that space already use these folders',
+          { projectIDs: result.projectIDs }
+        )
+      }
+      const { projectID: movedID, merged, cases } = result
+      return c.json({ space: present(targetID), projectID: movedID, merged, cases })
     }
   )
 

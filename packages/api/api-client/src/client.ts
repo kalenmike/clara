@@ -116,6 +116,7 @@ import type {
   ClaraSpace,
   ClaraSpaceArchiveResult,
   ClaraProjectDeleteResult,
+  ClaraProjectMoveResult,
   ClaraSpaceDeleteResult,
   ClaraThemeCatalog,
   ClaraThemeFile,
@@ -873,6 +874,12 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
             'POST',
             `/v1/spaces/${encodeURIComponent(spaceID)}/projects/${encodeURIComponent(projectID)}/merge`,
             { body: { from }, options: requestOptions }
+          ),
+        move: ({ spaceID, projectID, targetSpaceID }, requestOptions) =>
+          request<ClaraProjectMoveResult>(
+            'POST',
+            `/v1/spaces/${encodeURIComponent(spaceID)}/projects/${encodeURIComponent(projectID)}/move`,
+            { body: { spaceID: targetSpaceID }, options: requestOptions }
           ),
         relink: ({ spaceID, projectID, ...body }, requestOptions) =>
           request<ClaraSpace>(

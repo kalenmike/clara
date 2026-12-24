@@ -42,6 +42,17 @@ describe('Clara API client', () => {
     expect(fake.requests[0]?.url).toBe('http://clara.api/v1/spaces?archived=true')
   })
 
+  it('moves a project to another space', async () => {
+    const fake = fakeFetch(() => json({ projectID: 'p1', merged: false, cases: 2 }))
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await client.space.project.move({ spaceID: 's1', projectID: 'p1', targetSpaceID: 's2' })
+
+    expect(fake.requests[0]?.method).toBe('POST')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/spaces/s1/projects/p1/move')
+    expect(JSON.parse(fake.requests[0]?.body ?? '')).toEqual({ spaceID: 's2' })
+  })
+
   it('removes a project with an explicit delete mode', async () => {
     const fake = fakeFetch(() =>
       json({ removed: true, harnesses: [], history: { cleared: 1, failed: 0 } })
