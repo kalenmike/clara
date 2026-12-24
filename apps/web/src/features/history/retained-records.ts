@@ -1,5 +1,6 @@
 import type { ClaraClient } from '@clara/sdk'
 import type { ClaraThreadMessage, ClaraThreadMessagesHistory } from '@clara/api-contract'
+import { messageOrigin, messageOriginName } from '@clara/shared-types'
 import { MESSAGE_PAGE_SIZE } from '@/features/chat/thread-history'
 
 /** One read-only page of retained log records, oldest first. */
@@ -51,11 +52,11 @@ export function retainedRecordCounts(messages: readonly ClaraThreadMessage[]): {
 export function retainedRecordRole(message: ClaraThreadMessage): string {
   switch (message.type) {
     case 'user':
-      return message.metadata?.synthetic === true ? 'Automation' : 'You'
+      return messageOriginName(messageOrigin(message) ?? { kind: 'user' })
     case 'assistant':
       return 'Agent'
     case 'synthetic':
-      return 'Clara'
+      return messageOrigin(message)?.kind === 'harness' ? 'Harness' : 'Clara'
     case 'system':
       return 'System'
     case 'skill':

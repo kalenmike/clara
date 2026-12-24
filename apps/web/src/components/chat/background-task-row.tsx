@@ -1,0 +1,115 @@
+import { useState } from 'react'
+
+import type { BackgroundTask } from '@clara/shared-types'
+import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
+import { Markdown } from '@/components/chat/markdown'
+import { CodeBlock } from '@/components/chat/tool-views/tool-call-body'
+import type { SystemEvent } from '@/features/chat/system-events'
+import { formatCompactAge, formatFullDateTime } from '@/lib/format'
+import { CheckCircleIcon, InfoIcon, StopCircleIcon, XCircleIcon } from '@phosphor-icons/react'
+
+/**
+ * A finished background task. It reads like a tool call but stands on its own
+ * row, because it arrives after the reply that started it and usually prompts
+ * the next one.
+ */
+export function BackgroundTaskRow({ event, task }: { event: SystemEvent; task: BackgroundTask }) {
+  const [open, setOpen] = useState(false)
+  const facts = [
+    { label: 'status', value: task.status },
+    { label: 'output', value: task.outputFile },
+  ].filter((fact) => fact.value)
+
+  return (
+    <article className="px-2 py-2 sm:px-4">
+      {/* The transparent border keeps the text on the message rows' left edge. */}
+      <div className="min-w-0 border-l-[3px] border-transparent pl-1.5">
+        <ActivityDisclosure
+          open={open}
+          onOpenChange={setOpen}
+          className="w-full"
+          label={
+            <>
+              <TaskStatusIcon status={task.status} />
+              <span className="min-w-0 flex-1 truncate text-xs text-foreground/80">
+                {event.message}
+              </span>
+              <time
+                className="shrink-0 text-muted-foreground/60 tabular-nums"
+                dateTime={new Date(event.time).toISOString()}
+                title={formatFullDateTime(event.time)}
+              >
+                {formatCompactAge(event.time)}
+              </time>
+            </>
+          }
+        >
+          <div className="space-y-2 py-1">
+            {/* The line above truncates, so the open row repeats it in full. */}
+            <p className="break-words whitespace-pre-wrap text-foreground/80">{event.message}</p>
+            {task.command ? (
+              <CodeBlock
+                text={task.command}
+                language="bash"
+                segmentID={`${event.id}:background-command`}
+              />
+            ) : null}
+            {facts.length > 0 ? (
+              <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                {facts.map((fact) => (
+                  <span key={fact.label} className="min-w-0 break-all">
+                    <span className="text-muted-foreground/60">{fact.label}: </span>
+                    {fact.value}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            {task.note ? <p className="break-words whitespace-pre-wrap">{task.note}</p> : null}
+            {task.result ? (
+              <div className="text-sm text-foreground">
+                <Markdown>{task.result}</Markdown>
+              </div>
+            ) : null}
+          </div>
+        </ActivityDisclosure>
+      </div>
+    </article>
+  )
+}
+
+function TaskStatusIcon({ status }: { status: BackgroundTask['status'] }) {
+  switch (status) {
+    case 'completed':
+      return (
+        <CheckCircleIcon
+          role="img"
+          aria-label="Completed"
+          className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+        />
+      )
+    case 'failed':
+      return (
+        <XCircleIcon
+          role="img"
+          aria-label="Failed"
+          className="size-3.5 shrink-0 text-destructive"
+        />
+      )
+    case 'stopped':
+      return (
+        <StopCircleIcon
+          role="img"
+          aria-label="Stopped"
+          className="size-3.5 shrink-0 text-muted-foreground"
+        />
+      )
+    default:
+      return (
+        <InfoIcon
+          role="img"
+          aria-label="Background task"
+          className="size-3.5 shrink-0 text-muted-foreground"
+        />
+      )
+  }
+}

@@ -54,6 +54,24 @@ describe('SystemEventRow', () => {
     expect(html).not.toContain('Wait for the plan handoff.')
   })
 
+  it('folds a background task to one line with its status', () => {
+    const html = renderMarkup(
+      <SystemEventRow
+        event={event({
+          kind: 'background-task',
+          title: 'Background task',
+          message: 'Background command "Check" failed with exit code 1',
+          task: { status: 'failed', command: 'pnpm check', outputFile: '/tmp/a.output' },
+        })}
+      />
+    )
+
+    expect(html).toContain('failed with exit code 1')
+    expect(html).toContain('aria-label="Failed"')
+    expect(html).toContain('aria-expanded="false"')
+    expect(html).not.toContain('pnpm check')
+  })
+
   it('names You under a confirmation summary', () => {
     const html = renderMarkup(
       <SystemEventRow

@@ -126,7 +126,7 @@ function Body({ body, messageID, toolID }: { body: ToolBody; messageID: string; 
   }
 }
 
-function CodeBlock({
+export function CodeBlock({
   text,
   language,
   segmentID,

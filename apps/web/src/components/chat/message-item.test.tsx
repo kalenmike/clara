@@ -276,6 +276,24 @@ describe('message row layout', () => {
     expect(html).not.toContain('border-primary')
   })
 
+  it('names the agent that sent a prompt', () => {
+    const html = renderMarkup(
+      <MessageItem
+        message={{
+          ...userMessage('Review this'),
+          origin: { kind: 'agent', label: 'reviewer' },
+        }}
+        streaming={false}
+        verbosity={BASE}
+        onToggle={() => {}}
+      />
+    )
+
+    expect(html).toContain('>Agent<')
+    expect(html).toContain('reviewer')
+    expect(html).not.toContain('border-primary')
+  })
+
   it('sums several tool calls by colored verb in a collapsed reply', () => {
     const message: ClaraThreadMessageAssistant = {
       ...assistantMessage(),

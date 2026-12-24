@@ -203,6 +203,36 @@ describe('buildTimeline', () => {
     expect(timeline([message], DEBUG_ON)).toEqual(expected)
   })
 
+  it('always shows a finished background task', () => {
+    const message = synthetic(
+      'Background command "Check" failed with exit code 1',
+      { backgroundTask: { status: 'failed', command: 'pnpm check' } },
+      2,
+      'Background command "Check" failed with exit code 1\nStatus: failed'
+    )
+    expect(timeline([{ ...message, origin: { kind: 'harness' } }])).toMatchObject([
+      {
+        type: 'event',
+        event: {
+          kind: 'background-task',
+          message: 'Background command "Check" failed with exit code 1',
+          task: { status: 'failed', command: 'pnpm check' },
+        },
+      },
+    ])
+  })
+
+  it('shows other harness notices with Activity only', () => {
+    const message = {
+      ...synthetic(undefined, undefined, 2, 'Deploy finished'),
+      origin: { kind: 'harness' as const, label: 'slack' },
+    }
+    expect(timeline([message], DEBUG_ON)).toEqual([])
+    expect(timeline([message], { activity: true, debug: false })).toMatchObject([
+      { type: 'event', event: { kind: 'harness-notice', title: 'Harness · slack' } },
+    ])
+  })
+
   it('keeps untagged synthetic messages behind the internal toggle', () => {
     const messages = [synthetic('Background job finished', undefined)]
 

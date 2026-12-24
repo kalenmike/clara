@@ -51,17 +51,43 @@ describe('PlanUsageDock', () => {
     expect(html).toContain('aria-label="Usage"')
     expect(html).toContain('aria-expanded="true"')
     expect(html).toContain('Claude Max')
-    expect(html).toContain('38% used')
-    expect(html).toContain('100% used')
-    expect(html).toContain('Limit reached · resets')
+    expect(html).toContain('>38%<')
+    expect(html).toContain('>100%<')
+    expect(html).toContain('>resets ')
+    expect(html.match(/Limit reached/g)).toHaveLength(1)
     expect(html.match(/bg-destructive/g)).toHaveLength(1)
   })
 
-  it('remembers a collapsed state', () => {
+  it('warns in amber before a limit turns red', () => {
+    query.data = {
+      ...USAGE,
+      windows: [
+        { id: 'a', label: 'A', usedPercent: 70 },
+        { id: 'b', label: 'B', usedPercent: 72 },
+        { id: 'c', label: 'C', usedPercent: 86 },
+      ],
+    }
+    const html = render()
+
+    expect(html.match(/bg-amber-500/g)).toHaveLength(1)
+    expect(html.match(/bg-destructive/g)).toHaveLength(1)
+  })
+
+  it('offers the exact reset time only when the plan reports one', () => {
+    const html = render()
+
+    expect(html).toContain('aria-label="Weekly limit details"')
+    expect(html).not.toContain('aria-label="5-hour limit details"')
+  })
+
+  it('shows the most used limit when collapsed', () => {
     vi.stubGlobal('window', {
       localStorage: { getItem: () => JSON.stringify({ usage: false }) },
     })
-    expect(render()).toContain('aria-expanded="false"')
+    const html = render()
+
+    expect(html).toContain('aria-expanded="false"')
+    expect(html).toContain('Claude Max · 100%')
   })
 
   it('renders nothing without a plan or before one loads', () => {

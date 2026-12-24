@@ -4,7 +4,13 @@ import type { Verbosity } from '@/features/chat/verbosity'
 import { isQuestionTool, questionEvent } from '@/features/chat/questions'
 import { assistantHasContent, getVisibleMessages } from '@/features/chat/message-visibility'
 import type { SystemEvent } from '@/features/chat/system-events'
-import { locationEvent, readClaraEvent, readSystemReminder } from '@/features/chat/system-events'
+import {
+  backgroundTaskEvent,
+  harnessNoticeEvent,
+  locationEvent,
+  readClaraEvent,
+  readSystemReminder,
+} from '@/features/chat/system-events'
 import { summarizeSteps, type UsageSummary } from '@/features/chat/usage-summary'
 
 export type TimelineItem =
@@ -25,6 +31,8 @@ export type TimelineOptions = {
   pendingMessageIDs?: ReadonlySet<string>
   /** Resolve estimated cost from model prices. Omit to use reported cost. */
   estimateCost?: (step: ClaraThreadMessageAssistant) => number | undefined
+  /** Names notices the harness wrote, such as Claude Code. */
+  harnessName?: string
 }
 
 /**
@@ -98,7 +106,11 @@ export function buildTimeline(
       // A prompt still waiting for delivery has not ended the live turn.
       if (message.type === 'user' && !options.pendingMessageIDs?.has(message.id)) flushHidden()
       if (message.type === 'synthetic') {
-        const event = readClaraEvent(message) ?? readSystemReminder(message)
+        const event =
+          readClaraEvent(message) ??
+          backgroundTaskEvent(message) ??
+          harnessNoticeEvent(message, options.harnessName) ??
+          readSystemReminder(message)
         if (event) {
           items.push({ type: 'event', key: `event:${event.id}`, event })
           return

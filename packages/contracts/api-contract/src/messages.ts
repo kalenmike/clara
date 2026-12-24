@@ -38,6 +38,16 @@ export const claraThreadErrorSchema = passthroughObject({
   }).optional(),
 }).meta({ id: 'ClaraThreadError' })
 
+/**
+ * Who sent a message that the harness stores as input. Absent on a user message
+ * means the person sent it.
+ */
+export const claraMessageOriginSchema = passthroughObject({
+  kind: z.enum(['user', 'agent', 'harness', 'automation']),
+  /** Sender or source name, such as a peer agent or an extension. */
+  label: z.string().optional(),
+}).meta({ id: 'ClaraMessageOrigin' })
+
 const messageBaseShape = {
   id: z.string(),
   metadata: z.record(z.string(), claraJsonValueSchema).optional(),
@@ -83,6 +93,7 @@ export const claraThreadMessageUserSchema = passthroughObject({
   ...messageBaseShape,
   time: createdTimeSchema,
   text: z.string(),
+  origin: claraMessageOriginSchema.optional(),
   files: z.array(claraPromptFileAttachmentSchema).optional(),
   agents: z.array(claraPromptAgentAttachmentSchema).optional(),
   skills: z.array(claraPromptSkillAttachmentSchema).optional(),
@@ -94,6 +105,7 @@ export const claraThreadMessageSyntheticSchema = passthroughObject({
   time: createdTimeSchema,
   text: z.string(),
   description: z.string().optional(),
+  origin: claraMessageOriginSchema.optional(),
   type: z.literal('synthetic'),
 }).meta({ id: 'ClaraThreadMessageSynthetic' })
 
@@ -330,6 +342,7 @@ export type ClaraThreadMessageModelSelected = z.infer<typeof claraThreadMessageM
 export type ClaraThreadMessageLocationSwitched = z.infer<
   typeof claraThreadMessageLocationSwitchedSchema
 >
+export type ClaraMessageOrigin = z.infer<typeof claraMessageOriginSchema>
 export type ClaraThreadMessageUser = z.infer<typeof claraThreadMessageUserSchema>
 export type ClaraThreadMessageSynthetic = z.infer<typeof claraThreadMessageSyntheticSchema>
 export type ClaraThreadMessageSystem = z.infer<typeof claraThreadMessageSystemSchema>

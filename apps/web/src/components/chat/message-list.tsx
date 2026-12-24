@@ -14,13 +14,13 @@ import {
   shouldOfferLoadOlder,
   type OlderPageResult,
 } from '@/features/chat/history-fill'
-import { timelineSender } from '@/features/chat/message-attribution'
 import { stepMessageIndex, type MessageStepDirection } from '@/features/chat/message-navigation'
 import { useMessageNavSlot } from '@/features/chat/composer-header-slot'
 import { hasScrollOverflow } from '@/features/chat/scroll-overflow'
 import { isScrolledToBottom } from '@/features/chat/scroll-position'
 import { canForwardMessage } from '@/features/threads/forward'
 import type { TimelineItem } from '@/features/chat/timeline'
+import { timelineSender } from '@/features/chat/timeline-sender'
 import { toolCallRowIndex, type ToolCallTarget } from '@/features/chat/tool-calls'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { cn } from '@clara/ui/lib/utils'

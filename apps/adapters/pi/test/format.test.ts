@@ -124,6 +124,38 @@ describe('Pi session format', () => {
     expect(messages[0]).toMatchObject({ id: 'inbox-1', type: 'user' })
   })
 
+  it('restores the metadata of a synthetic prompt', () => {
+    const session = parseSession(entries.map((entry) => JSON.stringify(entry)).join('\n'))
+    const metadata = { clara: { kind: 'build-start' } }
+    const messages = mapTranscript({
+      session,
+      providerID: 'fake',
+      agent: 'pi',
+      prompts: new Map([[1_700_000_001_000, { id: 'inbox-1', kind: 'synthetic', metadata }]]),
+    })
+    expect(messages[0]).toMatchObject({ id: 'inbox-1', type: 'synthetic', metadata })
+  })
+
+  it('attributes extension messages to the harness', () => {
+    const custom = {
+      type: 'custom_message',
+      id: 'c1',
+      parentId: null,
+      timestamp: '2026-01-01T00:00:01.000Z',
+      customType: 'reminder',
+      content: 'Tests are stale',
+      display: true,
+    }
+    const session = parseSession([header, custom].map((entry) => JSON.stringify(entry)).join('\n'))
+    expect(mapTranscript({ session, providerID: 'fake', agent: 'pi' })).toMatchObject([
+      {
+        type: 'synthetic',
+        text: 'Tests are stale',
+        origin: { kind: 'harness', label: 'reminder' },
+      },
+    ])
+  })
+
   it('sums full-session usage across entries', () => {
     const session = parseSession(entries.map((entry) => JSON.stringify(entry)).join('\n'))
     const usage = sessionUsage(session.entries)

@@ -8,8 +8,10 @@ import type {
   ClaraThreadMessageShell,
   ClaraThreadMessageSkill,
   ClaraThreadMessageSynthetic,
+  ClaraThreadMessageUser,
   ClaraToolContent,
 } from '@clara/sdk'
+import { messageOrigin, messageOriginName, readBackgroundTask } from '@clara/sdk'
 import type { AnsweredQuestion, TranscriptLine, Verbosity } from '../types.ts'
 import { renderMarkdown } from './markdown.ts'
 import {
@@ -86,7 +88,7 @@ function padUserBlock(lines: TranscriptLine[]): TranscriptLine[] {
 function formatMessage(message: ClaraThreadMessage, level: number): TranscriptLine[] {
   switch (message.type) {
     case 'user':
-      return formatUser(message.text)
+      return formatInput(message)
     case 'assistant':
       return formatAssistant(message, level)
     case 'shell':
@@ -110,7 +112,7 @@ function formatMessage(message: ClaraThreadMessage, level: number): TranscriptLi
         },
       ]
     case 'synthetic':
-      return [formatSynthetic(message)]
+      return formatSynthetic(message, level)
     case 'system':
     case 'idle':
       return []
@@ -133,6 +135,19 @@ function visibleAnsweredQuestions(
         entry.signature === signature && Math.abs(entry.time - record.time) <= LOCAL_ANSWER_MATCH_MS
     )
   })
+}
+
+/** The person's prompts fill a block; anyone else's name their sender. */
+function formatInput(message: ClaraThreadMessageUser): TranscriptLine[] {
+  const origin = messageOrigin(message)
+  if (!origin || origin.kind === 'user') return formatUser(message.text)
+  const name = messageOriginName(origin).toLowerCase()
+  const text = message.text.trim()
+  if (!text) return []
+  return [
+    { text: origin.label ? `${name} · ${origin.label}` : name, tone: 'system' },
+    ...text.split(/\r?\n/).map((line) => ({ text: line, tone: 'system' as const })),
+  ]
 }
 
 function formatUser(text: string): TranscriptLine[] {
@@ -271,9 +286,18 @@ function formatCompaction(message: ClaraThreadMessageCompaction): TranscriptLine
   return { text: `compaction running (${message.reason})`, tone: 'dim' }
 }
 
-function formatSynthetic(message: ClaraThreadMessageSynthetic): TranscriptLine {
+function formatSynthetic(message: ClaraThreadMessageSynthetic, level: number): TranscriptLine[] {
+  const task = readBackgroundTask(message)
+  const origin = messageOrigin(message)
+  if (origin && !task && level < 1) return []
   const text = message.description?.trim() || message.text.trim() || 'synthetic input'
-  return { text: `system  ${compact(text, ERROR_WIDTH)}`, tone: 'system' }
+  const sender = task ? 'task' : origin ? (origin.label ?? messageOriginName(origin)) : 'system'
+  return [
+    {
+      text: `${sender.toLowerCase()}  ${compact(text, ERROR_WIDTH)}`,
+      tone: task?.status === 'failed' ? 'error' : 'system',
+    },
+  ]
 }
 
 function shellFailed(message: ClaraThreadMessageShell): boolean {

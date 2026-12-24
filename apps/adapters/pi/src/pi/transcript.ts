@@ -1,5 +1,6 @@
 import type {
   ClaraJsonValue,
+  ClaraMessageOrigin,
   ClaraThreadMessage,
   ClaraToolContent,
   ClaraTokenUsage,
@@ -20,6 +21,7 @@ export type PromptIdentity = {
   id: string
   kind: 'user' | 'synthetic'
   description?: string
+  metadata?: Record<string, ClaraJsonValue>
 }
 
 export type TranscriptInput = {
@@ -87,9 +89,9 @@ export function mapTranscript(input: TranscriptInput): ClaraThreadMessage[] {
       if (text) {
         messages.push({
           id: entry.id ?? `custom-${messages.length}`,
-          type: 'system',
+          type: 'synthetic',
           text,
-          ...(typeof entry.customType === 'string' ? { description: entry.customType } : {}),
+          origin: extensionOrigin(entry.customType),
           time: { created: entryTime(entry) },
         })
       }
@@ -116,6 +118,7 @@ function mapMessage(
         type: 'synthetic',
         text,
         ...(identity.description ? { description: identity.description } : {}),
+        ...(identity.metadata ? { metadata: identity.metadata } : {}),
         time: { created: time },
       }
     }
@@ -229,9 +232,9 @@ function mapMessage(
     if (!text) return undefined
     return {
       id: entry.id ?? `custom-${time}`,
-      type: 'system',
+      type: 'synthetic',
       text,
-      ...(message.customType ? { description: message.customType } : {}),
+      origin: extensionOrigin(message.customType),
       time: { created: time },
     }
   }
@@ -255,6 +258,11 @@ function mapMessage(
     }
   }
   return undefined
+}
+
+/** A Pi extension's own message, named by the type the extension gave it. */
+function extensionOrigin(customType: string | undefined): ClaraMessageOrigin {
+  return { kind: 'harness', ...(customType ? { label: customType } : {}) }
 }
 
 function tokensOf(usage: PiUsage): ClaraTokenUsage {

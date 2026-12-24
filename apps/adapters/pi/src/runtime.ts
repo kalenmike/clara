@@ -53,6 +53,7 @@ export type PromptInput = {
 export type SyntheticInput = {
   text: string
   description?: string
+  metadata?: Record<string, ClaraJsonValue>
   delivery?: 'steer' | 'queue'
 }
 
@@ -189,6 +190,7 @@ export class PiRuntime {
       payload: {
         text: input.text,
         ...(input.description ? { description: input.description } : {}),
+        ...(input.metadata ? { metadata: input.metadata } : {}),
       },
       time: { created: Date.now() },
     }
@@ -196,6 +198,7 @@ export class PiRuntime {
       id: item.id,
       kind: 'synthetic',
       ...(input.description ? { description: input.description } : {}),
+      ...(input.metadata ? { metadata: input.metadata } : {}),
     }
     await this.submit(
       threadID,
@@ -543,6 +546,7 @@ export class PiRuntime {
         threadID,
         text,
         ...(identity.description ? { description: identity.description } : {}),
+        ...(identity.metadata ? { metadata: identity.metadata } : {}),
       })
     }
     void this.runPrompt(turn, message, images, announce ? item : undefined)

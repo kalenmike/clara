@@ -64,18 +64,23 @@ moves to another folder, a **Navigation** row names the new folder at the
 
 Use the **Verbosity** control in the composer header to choose how much extra
 detail the thread shows. Prompts, replies, provider errors, approvals, question
-answers, and plan or confirmation notices always appear; two extra levels can be
+answers, background task results, and plan or confirmation notices always appear; two extra levels can be
 turned on independently. The menu closes after each choice, so open **Verbosity**
 again to change the other level:
 
 - **Activity** adds the agent's thinking, tool calls and their results, shell
-  commands, and skill notices. Each tool call is a small line like **Thinking**, with
+  commands, skill notices, and notices from the agent's harness. Each tool call is a small line like **Thinking**, with
   its status and time at the right; it expands to show input and output (see
   [Tool call details](#tool-call-details)). Name colors hint at what a
   call can do: warm for commands and edits, cool for reading, searching, the web,
   and thinking.
 - **Debug** adds navigation between folders, model and agent switches, context
   compaction, and system reminders.
+
+**You** marks only the messages you sent. Input that came from somewhere else
+is labelled **Agent**, **Automation**, or with the harness's name. When a
+background task finishes, a single line shows whether it completed, failed, or
+stopped; open it for the command, output file, and any result.
 
 The token line reads like `77.3K in (95% cached) · 2.3K out`. **In** is the whole
 prompt sent to the model, and the percentage is the part served from the prompt

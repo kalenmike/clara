@@ -505,7 +505,65 @@ describe('adapter handler', () => {
     })
     expect(requests[0]?.method).toBe('POST')
     expect(requests[0]?.url.pathname).toBe('/api/session/s1/prompt')
-    expect(JSON.parse(requests[0]?.body ?? '{}')).toEqual({ text: 'hello' })
+    expect(JSON.parse(requests[0]?.body ?? '{}')).toEqual({
+      text: 'hello',
+      metadata: { clara: { origin: 'user' } },
+    })
+  })
+
+  it('attributes unstamped subagent prompts to the parent agent', async () => {
+    const message = (id: string, metadata?: Record<string, unknown>) => ({
+      id,
+      type: 'user',
+      text: id,
+      time: { created: 1 },
+      ...(metadata ? { metadata } : {}),
+    })
+    const messages = [
+      message('delegated'),
+      message('typed', { clara: { origin: 'user' } }),
+      message('automated', { source: 'clara', synthetic: true }),
+    ]
+    let session: Record<string, unknown> = { ...SESSION, parentID: 'parent' }
+    const { fetch, requests } = createFakeFetch((request) => {
+      switch (request.url.pathname) {
+        case '/api/session/s1/message':
+          return jsonResponse({ data: messages, cursor: {} })
+        case '/api/session/s1/inbox':
+          return jsonResponse({
+            data: [
+              {
+                id: 'q1',
+                sessionID: 's1',
+                time: { created: 1 },
+                type: 'user',
+                payload: { text: 'queued' },
+                delivery: 'queue',
+              },
+            ],
+          })
+        case '/api/session/s1':
+          return jsonResponse({ data: session })
+        default:
+          return emptyResponse(404)
+      }
+    })
+    const origins = async (app: ReturnType<typeof createApp>) => {
+      const response = await app.request('/harness/v1/threads/s1/messages')
+      const body = (await response.json()) as { data: { origin?: unknown }[] }
+      return body.data.map((entry) => entry.origin)
+    }
+
+    const app = createApp(fetch)
+    expect(await origins(app)).toEqual([{ kind: 'agent' }, undefined, undefined])
+    expect(await (await app.request('/harness/v1/threads/s1/inbox')).json()).toMatchObject([
+      { threadID: 's1', payload: { text: 'queued', origin: { kind: 'agent' } } },
+    ])
+    const lookups = requests.filter((request) => request.url.pathname === '/api/session/s1')
+    expect(lookups).toHaveLength(1)
+
+    session = { ...session, fork: { sessionID: 'parent', boundary: { type: 'end' } } }
+    expect(await origins(createApp(fetch))).toEqual([undefined, undefined, undefined])
   })
 
   it('maps queued synthetic, compaction, and inbox records to Clara thread IDs', async () => {
