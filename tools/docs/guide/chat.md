@@ -22,7 +22,9 @@ group.
 Select the muted line, or the arrow that appears when you hover a message, to
 fold or open it. A collapsed message shows a one-line summary
 above just the sender and a short time, such as `you · 2m`. The summary keeps
-bold, italic, and code styling, and shows links as plain text.
+bold, italic, and code styling, and shows links as plain text. When the summary
+shows only the start of a longer message, it ends with an ellipsis even if the
+text fits, so a short heading is not mistaken for the whole message.
 A reply that used one tool shows the call with its path or command, with paths
 trimmed from the start when long and commands from the end. A reply that used
 several counts each kind instead, such as `Thinking, shell ×3, edit`, in the same
