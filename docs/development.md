@@ -468,8 +468,11 @@ Leaving a shell keeps the machine running.
   programs in it can see and control your other windows. Run only Clara builds.
 
 It needs Linux, Docker 28 or newer, `xauth`, and a local X display (Wayland works
-through XWayland). Rendering is software-only. Two onboarding failures cannot
-appear here: containers have no FUSE, so the image sets
+through XWayland). The image sets `LIBGL_ALWAYS_SOFTWARE=1`: without it, Mesa
+tries the host's GPU driver and, with proprietary NVIDIA drivers, Clara Desktop
+opens a window that never paints. GPU rendering problems therefore cannot appear
+here. Two other onboarding failures cannot appear either: containers have no
+FUSE, so the image sets
 `APPIMAGE_EXTRACT_AND_RUN=1` for the official AppImage, and WebKitGTK is
 preinstalled for the raw `clara-desktop` binary in test releases.
 
