@@ -80,7 +80,13 @@ export function useArchivedThreads(spaceID: string | null, search: string, enabl
 
 export function useThread(threadID: string | null) {
   const { client } = useClaraConnection()
+  const pending = usePendingArchives()
+  const select = useCallback(
+    (thread: ClaraThread): ClaraThread => applyPendingArchives([thread], pending)[0]!,
+    [pending]
+  )
   return useQuery({
+    select,
     queryKey: threadID ? queryKeys.thread(threadID) : ['thread', 'none'],
     queryFn: () => client!.thread.get({ threadID: threadID! }),
     enabled: Boolean(client && threadID),
@@ -140,19 +146,6 @@ export function useRenameThread(threadID: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (title: string) => client!.thread.update({ threadID, title }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['threads'] })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.archivedThreadsRoot })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
-    },
-  })
-}
-
-export function useArchiveThread(threadID: string) {
-  const { client } = useClaraConnection()
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (archived: boolean) => client!.thread.update({ threadID, archived }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['threads'] })
       void queryClient.invalidateQueries({ queryKey: queryKeys.archivedThreadsRoot })

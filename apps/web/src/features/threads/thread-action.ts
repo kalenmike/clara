@@ -79,13 +79,17 @@ export async function runThreadAction(
   return { completed, failed }
 }
 
-/** Invalidate the list once and each successfully changed thread's query. */
+/**
+ * Invalidate the lists once and each successfully changed thread's query. The
+ * archived list goes first: a newly archived thread must be in it before the
+ * active list drops the row, or the row would vanish between the two reads.
+ */
 export async function invalidateThreadAction(
   queryClient: QueryClient,
   result: ThreadActionResult
 ): Promise<void> {
-  await queryClient.invalidateQueries({ queryKey: ['threads'] })
   await queryClient.invalidateQueries({ queryKey: queryKeys.archivedThreadsRoot })
+  await queryClient.invalidateQueries({ queryKey: ['threads'] })
   await Promise.all(
     result.completed.map((threadID) =>
       queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })

@@ -56,11 +56,14 @@ vi.mock('@/features/cases/use-cases', () => ({
 }))
 
 vi.mock('@/features/threads/use-threads', () => ({
-  useArchiveThread: () => ({ mutate: vi.fn() }),
   useDeleteThread: () => ({ mutate: vi.fn() }),
   useReopenThread: () => ({ mutate: vi.fn(), isPending: false }),
   useRenameThread: () => ({ mutate: vi.fn(), isPending: false }),
   useSnoozeThread: () => ({ mutate: vi.fn(), isPending: false }),
+}))
+
+vi.mock('@/features/threads/use-archive-threads', () => ({
+  useArchiveThreads: () => ({ mutate: vi.fn() }),
 }))
 
 vi.mock('@/features/spaces/use-spaces', () => ({

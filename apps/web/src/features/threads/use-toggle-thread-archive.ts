@@ -2,11 +2,15 @@ import type { ClaraThread } from '@clara/api-contract'
 import { toast } from 'sonner'
 import { usePendingArchives } from '@/features/threads/pending-archive'
 import { isArchivedThread } from '@/features/threads/thread-archive'
-import { useArchiveThread, useReopenThread } from '@/features/threads/use-threads'
+import { useArchiveThreads } from '@/features/threads/use-archive-threads'
+import { useReopenThread } from '@/features/threads/use-threads'
 
-/** Archive an open thread or reopen an archived one, with the matching toast. */
+/**
+ * Archive an open thread or reopen an archived one. Archiving moves the row at
+ * once and only reports a failure; reopening waits for the hub.
+ */
 export function useToggleThreadArchive(thread: ClaraThread) {
-  const archive = useArchiveThread(thread.id)
+  const archive = useArchiveThreads()
   const reopen = useReopenThread()
   const archiving = usePendingArchives().has(thread.id)
   const archived = isArchivedThread(thread)
@@ -23,17 +27,14 @@ export function useToggleThreadArchive(thread: ClaraThread) {
       return
     }
 
-    archive.mutate(true, {
-      onSuccess: () => toast.success('Thread archived'),
-      onError: () => toast.error('Could not archive the thread'),
-    })
+    archive.mutate([thread])
   }
 
   return {
     archived,
-    /** A bulk archive job still holds this thread. */
+    /** An archive job still holds this thread. */
     archiving,
-    pending: archive.isPending || reopen.isPending,
+    pending: reopen.isPending,
     toggle,
   }
 }
