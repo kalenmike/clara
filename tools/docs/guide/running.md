@@ -13,9 +13,9 @@ Choose **Running** in the sidebar footer. Its icon turns green and pulses
 gently while shell commands are confirmed running on the local machine within
 your pinned Spaces. It stays current while you are elsewhere in Clara and
 returns to normal when nothing is running. Hover over it to see the count.
-Remote machines, other tools, waiting approvals, and unconfirmed rows are not
-counted; if Clara cannot identify the local machine, the icon stays in its
-normal state.
+Closing Running returns you to the Thread or view you opened it from. Remote
+machines, other tools, waiting approvals, and unconfirmed rows are not counted;
+if Clara cannot identify the local machine, the icon stays in its normal state.
 
 ## Choose Local, Remote, or All
 

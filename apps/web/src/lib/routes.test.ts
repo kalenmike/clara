@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { isSpaceHomePath, isThreadPathFor, spaceHomeOrChatPath, spaceHomePath } from './routes'
+import {
+  isSpaceHomePath,
+  isThreadPathFor,
+  returnRoutePath,
+  spaceHomeOrChatPath,
+  spaceHomePath,
+} from './routes'
 
 describe('spaceHomePath', () => {
   it('encodes the project ID', () => {
@@ -47,5 +53,26 @@ describe('isThreadPathFor', () => {
 
   it('treats malformed encoding as not matching', () => {
     expect(isThreadPathFor('/s/%E0%A4%A/t/thread-1', 's/a', 'thread-1')).toBe(false)
+  })
+})
+
+describe('returnRoutePath', () => {
+  it('returns the chat route carried in history state', () => {
+    expect(returnRoutePath({ from: '/s/space-1/t/thread-1' })).toBe('/s/space-1/t/thread-1')
+    expect(returnRoutePath({ from: '/s/space-1?tab=files#summary' })).toBe(
+      '/s/space-1?tab=files#summary'
+    )
+    expect(returnRoutePath({ from: '/' })).toBe('/')
+  })
+
+  it('falls back to chat without valid chat state', () => {
+    expect(returnRoutePath(null)).toBe('/')
+    expect(returnRoutePath(undefined)).toBe('/')
+    expect(returnRoutePath({})).toBe('/')
+    expect(returnRoutePath({ from: 42 })).toBe('/')
+    expect(returnRoutePath({ from: 'https://example.com/s/space-1' })).toBe('/')
+    expect(returnRoutePath({ from: '//example.com/s/space-1' })).toBe('/')
+    expect(returnRoutePath({ from: '/running' })).toBe('/')
+    expect(returnRoutePath({ from: '/settings' })).toBe('/')
   })
 })

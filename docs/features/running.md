@@ -16,11 +16,9 @@ confirmed shell commands run on the local machine.
 
 ## User flow
 
-1. Choose **Running** in the sidebar footer. Its icon turns green and pulses
-   while confirmed local shell commands run in the pinned Spaces (no pulse with
-   reduced motion). The tooltip and accessible label give the count.
-2. The page opens on **Local + Commands**. Machine scope and view combine, stay
-   scoped to the pinned Spaces, and never change the open Space.
+1. Choose **Running** in the sidebar footer. Its icon turns green and pulses while
+   confirmed local shell commands run in the pinned Spaces (no pulse with reduced motion); tooltip and label give the count.
+2. The page opens on **Local + Commands**. Machine scope and view combine, stay scoped to the pinned Spaces, and never change the open Space. Closing returns to the Thread or Space view Running was opened from, or chat when opened directly.
 3. Devices use host cards like **Devices** in the hub panel. In All, local and
    remote devices share one list, with the local machine identified and first.
    The hub machine leads the remote devices.
