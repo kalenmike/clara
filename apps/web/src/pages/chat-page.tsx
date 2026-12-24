@@ -78,6 +78,7 @@ import { useModelVisibility } from '@/features/models/use-model-visibility'
 import { modelDisplayName } from '@/features/models/harness-models'
 import { resolveCatalogModel } from '@/features/models/model-resolution'
 import { isModelVisible } from '@/features/models/visibility'
+import { threadGitDirectory } from '@/features/git/thread-git-directory'
 import { HarnessScopeProvider } from '@/features/harness/harness-scope'
 import { harnessSupports } from '@/features/harness/capabilities'
 import { threadFromHistory } from '@/features/history/history-threads'
@@ -361,6 +362,7 @@ function ChatPageContent() {
   const [infoOpenRequest, setInfoOpenRequest] = useState(0)
   const [gitOpenRequest, setGitOpenRequest] = useState(0)
   const [toolCallsOpenRequest, setToolCallsOpenRequest] = useState(0)
+  const [filesOpenRequest, setFilesOpenRequest] = useState(0)
   const openFilePath = searchParams.get('file') ?? undefined
   const isDesktop = useMediaQuery('(min-width: 1280px)')
   useReportDockedSidePanel(thread != null && infoOpen && isDesktop)
@@ -545,6 +547,8 @@ function ChatPageContent() {
 
   const directory =
     thread?.location.directory ?? targetLocation?.canonical ?? targetLocation?.directory
+  // The tree and the viewer must read the same copy as Git when a worktree is linked.
+  const filesDirectory = thread ? threadGitDirectory(thread) : directory
   const { startThread } = useStartThread({
     spaceID: spaceId,
     space: space ?? undefined,
@@ -636,6 +640,7 @@ function ChatPageContent() {
 
   const openFilesPanel = useCallback(() => {
     setPanelTab('files')
+    setFilesOpenRequest((request) => request + 1)
     setInfoOpen(true)
   }, [])
 
@@ -788,7 +793,7 @@ function ChatPageContent() {
               thread={activeThread}
               snapshot={snapshot}
               messages={allMessages}
-              directory={directory}
+              directory={filesDirectory}
               spaceID={owningSpace?.id ?? spaceId}
               harness={harnessInfo}
               draft={isDraftThread}
@@ -797,6 +802,7 @@ function ChatPageContent() {
               infoOpenRequest={infoOpenRequest}
               gitOpenRequest={gitOpenRequest}
               toolCallsOpenRequest={toolCallsOpenRequest}
+              filesOpenRequest={filesOpenRequest}
               onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}
@@ -865,8 +871,8 @@ function ChatPageContent() {
                     verbosity={verbosity}
                   />
                   <FileViewer
-                    key={openFilePath}
-                    directory={directory}
+                    key={`${filesDirectory}:${openFilePath}`}
+                    directory={filesDirectory}
                     path={openFilePath}
                     onClose={closeFile}
                   />
@@ -1013,7 +1019,7 @@ function ChatPageContent() {
               thread={activeThread}
               snapshot={snapshot}
               messages={allMessages}
-              directory={directory}
+              directory={filesDirectory}
               spaceID={owningSpace?.id ?? spaceId}
               harness={harnessInfo}
               draft={isDraftThread}
@@ -1022,6 +1028,7 @@ function ChatPageContent() {
               infoOpenRequest={infoOpenRequest}
               gitOpenRequest={gitOpenRequest}
               toolCallsOpenRequest={toolCallsOpenRequest}
+              filesOpenRequest={filesOpenRequest}
               onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}

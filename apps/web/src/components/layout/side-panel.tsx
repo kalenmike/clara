@@ -34,6 +34,7 @@ export function SidePanel({
   infoOpenRequest,
   gitOpenRequest,
   toolCallsOpenRequest,
+  filesOpenRequest,
   onSelectToolCall,
   selectedFile,
   onOpenFile,
@@ -57,6 +58,7 @@ export function SidePanel({
   infoOpenRequest?: number
   gitOpenRequest?: number
   toolCallsOpenRequest?: number
+  filesOpenRequest?: number
   onSelectToolCall: (target: ToolCallTarget) => void
   selectedFile?: string
   onOpenFile: (path: string) => void
@@ -192,8 +194,19 @@ export function SidePanel({
             />
           </div>
         </TabsContent>
-        <TabsContent value="files" className="min-h-0 flex-1 overflow-y-auto p-3">
-          <FilesPanel directory={directory} selectedFile={selectedFile} onOpenFile={onOpenFile} />
+        <TabsContent
+          value="files"
+          className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]"
+        >
+          {/* Further Files sections stack here, as they do on Info. */}
+          <div className="flex flex-col [&>section:first-child]:border-t-0">
+            <FilesPanel
+              directory={directory}
+              selectedFile={selectedFile}
+              openRequest={filesOpenRequest}
+              onOpenFile={onOpenFile}
+            />
+          </div>
         </TabsContent>
         <TabsContent value="notes" className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3">
           <NotesPanel key={thread?.id ?? 'none'} threadID={thread?.id} />
