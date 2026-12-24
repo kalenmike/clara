@@ -319,8 +319,8 @@ export function desktopSupportForTarget(target) {
       supported: true,
       platform,
       bundles: 'appimage',
-      installerExtension: '.AppImage',
-      installerMatch: /\.AppImage$/,
+      artifactLabel: 'clara-desktop binary',
+      artifactMatch: /^clara-desktop$/,
     }
   }
   if (platform === 'darwin') {
@@ -328,8 +328,8 @@ export function desktopSupportForTarget(target) {
       supported: true,
       platform,
       bundles: 'app,dmg',
-      installerExtension: '.dmg',
-      installerMatch: /\.dmg$/i,
+      artifactLabel: '.dmg installer',
+      artifactMatch: /\.dmg$/i,
     }
   }
   if (platform === 'win32') {
@@ -337,8 +337,8 @@ export function desktopSupportForTarget(target) {
       supported: true,
       platform,
       bundles: 'nsis',
-      installerExtension: '.exe',
-      installerMatch: /setup\.exe$/i,
+      artifactLabel: '.exe installer',
+      artifactMatch: /setup\.exe$/i,
     }
   }
   return {
@@ -353,7 +353,7 @@ export function selectDesktopInstaller(files, platformOrTarget) {
   const support = desktopSupportForTarget(platformOrTarget)
   if (!support.supported) return undefined
   const matches = [...files]
-    .filter((file) => support.installerMatch.test(String(file)))
+    .filter((file) => support.artifactMatch.test(String(file)))
     .sort((left, right) => String(left).localeCompare(String(right)))
   return matches[0]
 }
@@ -877,6 +877,8 @@ export function createTestReleasePlan({
         ? join(root, 'apps/desktop/scripts/build-docker.mjs')
         : join(root, 'apps/desktop/scripts/build-release.mjs')
 
+    const args = [script, '--version', version, '--bundles', support.bundles, '--output', outputDir]
+    if (mode === 'host' && support.platform === 'linux') args.push('--include-binary')
     steps.push({
       type: 'spawn',
       id: 'desktop-build',
@@ -885,7 +887,7 @@ export function createTestReleasePlan({
           ? 'Building Clara desktop installer in Docker'
           : 'Building Clara desktop installer',
       command: process.execPath,
-      args: [script, '--version', version, '--bundles', support.bundles, '--output', outputDir],
+      args,
       cwd: root,
     })
 
@@ -894,7 +896,7 @@ export function createTestReleasePlan({
       platform: support.platform,
       bundles: support.bundles,
       outputDir,
-      installerExtension: support.installerExtension,
+      artifactLabel: support.artifactLabel,
       mode,
     }
     store.desktop = { version, publishedAt: published, artifacts: {} }

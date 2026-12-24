@@ -106,7 +106,7 @@ clara upgrade [--registry <id>] [--json] [--no-restart] [--force]
 clara upgrade --rollback | --file <archive> --version <v> [--no-restart]
 ```
 
-From a checkout, `pnpm task release test [channels...] [--serve]` builds signed host-only test builds into the local `dev` store as prereleases above current live and below the next stable release.
+From a checkout, `pnpm task release test [channels...] [--serve]` builds signed host-only test builds into the local `dev` store as prereleases above current live and below the next stable release. On Linux the desktop test artifact is the raw `clara-desktop` executable from the checkout or Docker build, matching `pnpm task desktop install`, so a test upgrade uses the system WebKitGTK and keeps the existing pairing; official Linux desktop releases remain AppImages.
 It requires an existing `dev` source whose URL becomes the store base URL and serve port and stays unchanged, updates only the source's public key, and takes no `--host` or `--port`; add `--no-check` to `clara registry add dev` before its first server is running.
 `--serve` binds loopback for a loopback URL or `0.0.0.0` on that port for a concrete non-loopback URL, rejects wildcard hosts and `https://`, and warns when serving beyond loopback.
 `pnpm build:adapters` + `pnpm dev:registry` remain legacy. `clara upgrade --registry dev` installs the signed test command (pass `--force` from an unpackaged checkout); official build, check, and deploy remain `pnpm build:registry`, `pnpm check:registry`, and `pnpm task deploy registry`.

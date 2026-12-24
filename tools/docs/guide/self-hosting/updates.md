@@ -76,7 +76,10 @@ reuses a running server at that address or starts one, and the server reads the
 refreshed store without a restart. A loopback URL serves on loopback only; a
 concrete non-loopback URL (such as a LAN, Tailscale, or WireGuard address)
 listens on all interfaces for that port and warns that it has no authentication.
-Wildcard hosts such as `0.0.0.0` and `https://` URLs are rejected.
+Wildcard hosts such as `0.0.0.0` and `https://` URLs are rejected. On Linux the
+dev store publishes the desktop app as the raw `clara-desktop` executable from
+the same build that the checkout install uses, not the AppImage, so test
+upgrades keep using the system WebKitGTK and the existing pairing.
 
 The legacy adapter-only flow is still available and stays unsigned:
 
