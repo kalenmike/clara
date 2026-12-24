@@ -48,6 +48,7 @@ import {
 } from '@/features/threads/use-threads'
 import { VERBOSITY_OPTIONS, type Verbosity, type VerbosityLevel } from '@/features/chat/verbosity'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { primaryShortcutLabel } from '@/lib/keyboard'
 import { cn } from '@clara/ui/lib/utils'
 import {
   ArchiveBoxIcon,
@@ -127,10 +128,7 @@ export function ChatHeader({
   const archived = thread != null && isArchivedThread(thread)
   const archiving = usePendingArchives().has(thread?.id ?? '')
   const snoozed = thread != null && isSnoozedThread(thread)
-  const findShortcut =
-    typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform)
-      ? '⌘F'
-      : 'Ctrl+F'
+  const findShortcut = primaryShortcutLabel('F')
 
   const toggleSnooze = () => {
     if (!thread) return

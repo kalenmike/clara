@@ -12,6 +12,7 @@ export const SETTINGS_SHORTCUTS: ReadonlyArray<readonly [keys: string, action: s
   ['ctrl+x then t', 'Toggle light/dark mode'],
   ['ctrl+x then y', 'Copy last reply'],
   ['tab', 'Stage the next Plan/Act mode'],
+  ['ctrl+p', 'Master Control'],
   ['ctrl+f', 'Find in thread or open file'],
   ['ctrl+t', 'Stage next model variant'],
   ['alt+1..5', 'Switch to a Spaces slot'],
