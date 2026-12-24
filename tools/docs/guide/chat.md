@@ -334,7 +334,8 @@ to open it in the conversation. Clara turns on **Activity** if it is off.
 ## Sub-agents
 
 When an agent delegates work, the child runs appear in the **Sub-agents** dock
-pinned below the tabs and above **Plan**. The top
+pinned below the tabs and above **Plan**. The dock is hidden until a thread has
+one, and its header shows how many there are and how many are running. The top
 accordions only appear on Info, while Sub-agents and Plan stay visible on every
 tab. Thread info, Git, Tool Calls, Sub-agents, and Plan all collapse from
 their headers; the Sub-agents and Plan counts stay visible while collapsed.
