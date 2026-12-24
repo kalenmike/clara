@@ -60,10 +60,17 @@ filled and hollow forms. When threads in that Space differ, a question comes
 first, then unread work, then a running agent, then work you have already seen. A
 Space with nothing to report shows no mark.
 
-On a computer, hover a row to preview its state, harness, provider, model, agent
-or variant, current branch, working folder, and cost. The preview also carries
-an archive icon, which reopens an archived thread. The line under each title
-shows only how long ago the thread changed.
+On a computer, hover a row to archive it with the icon beside its status mark.
+On an archived thread, the same icon reopens it. A card also opens from the mark
+with the thread's state, project, branch, provider, model, agent, harness, and
+host.
+
+The card shows whether the work has reached the base branch, such as `main`:
+
+- A green check means there are no uncommitted changes and no commits waiting.
+- A red cross counts the changed files and commits that are not there yet. Work
+  that was squash-merged or rebased can still show a cross.
+- No mark means Clara could not tell.
 
 ## The chat screen
 
