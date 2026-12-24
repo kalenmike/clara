@@ -160,6 +160,7 @@ export function MessageList({
   const wasFiltered = useRef(filtered)
   /** The top row of the unfiltered transcript, kept up to date by scrolling. */
   const readingPosition = useRef<{ key: string; offset: number } | null>(null)
+  const restoreFrame = useRef<number | null>(null)
   /** The last match revealed while filtered, shown in context afterwards. */
   const filteredMatch = useRef<string | null>(null)
   const handledHistoryRevision = useRef(historyRevision)
@@ -207,8 +208,15 @@ export function MessageList({
     scrollEndThreshold: endAnchored ? OPEN_SETTLE_THRESHOLD : NEVER_AT_END,
   })
 
+  const cancelRestore = () => {
+    if (restoreFrame.current !== null) cancelAnimationFrame(restoreFrame.current)
+    restoreFrame.current = null
+  }
+
   /** Stop pinning the newest edge; the opening position has been painted. */
   const releaseEndAnchor = () => {
+    // Every deliberate scroll starts here, and it outranks a pending restore.
+    cancelRestore()
     if (settleFrame.current !== null) {
       cancelAnimationFrame(settleFrame.current)
       settleFrame.current = null
@@ -462,6 +470,28 @@ export function MessageList({
     const target = virtualizer.getOffsetForIndex(index, 'start')
     if (target) virtualizer.scrollToOffset(target[0] + position.offset)
     else virtualizer.scrollToIndex(index, { align: 'start' })
+
+    // Pages loaded by the filter are unmeasured, so keep correcting the row
+    // until it holds still. A reader who scrolls first takes over.
+    let frames = 0
+    let stable = 0
+    const settle = () => {
+      frames += 1
+      const scroller = parentRef.current
+      const row = scroller?.querySelector(`[data-index="${index}"]`)
+      if (scroller && row) {
+        const top = row.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+        const drift = top + position.offset
+        stable = Math.abs(drift) < 1 ? stable + 1 : 0
+        if (stable === 0) virtualizer.scrollToOffset(scroller.scrollTop + drift)
+      }
+      restoreFrame.current =
+        stable >= REVEAL_STABLE_FRAMES || frames >= REVEAL_MAX_FRAMES
+          ? null
+          : requestAnimationFrame(settle)
+    }
+    restoreFrame.current = requestAnimationFrame(settle)
+    return cancelRestore
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtered])
 
@@ -493,13 +523,11 @@ export function MessageList({
     const first = firstVisibleIndex()
     const key = first >= 0 ? (items[first]?.key ?? null) : null
     onVisibleRowKeyChange?.(key)
-    if (!filtered && key) {
-      const row = virtualizer.getVirtualItems().find((item) => item.index === first)
-      readingPosition.current = {
-        key,
-        offset: row ? Math.max(0, element.scrollTop - row.start) : 0,
-      }
-    }
+    if (filtered || !key || restoreFrame.current !== null) return
+    // Just after a jump the rendered rows can still be those of the old place.
+    const row = virtualizer.getVirtualItems().find((item) => item.index === first)
+    if (!row || row.start > element.scrollTop + 1) return
+    readingPosition.current = { key, offset: Math.max(0, element.scrollTop - row.start) }
     // firstVisibleIndex reads the current virtualizer rows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtered, items, onVisibleRowKeyChange])
