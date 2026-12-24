@@ -1,9 +1,10 @@
-import type {
-  ClaraJsonValue,
-  ClaraMessageOrigin,
-  ClaraThreadMessage,
-  ClaraToolContent,
-  ClaraTokenUsage,
+import {
+  planMetadata,
+  type ClaraJsonValue,
+  type ClaraMessageOrigin,
+  type ClaraThreadMessage,
+  type ClaraToolContent,
+  type ClaraTokenUsage,
 } from '@clara/api-contract'
 import {
   activeBranch,
@@ -16,6 +17,7 @@ import {
   type PiUsage,
   type ParsedSession,
 } from './format.ts'
+import { planOf } from './plan.ts'
 
 export type PromptIdentity = {
   id: string
@@ -144,6 +146,7 @@ function mapMessage(
         const result = toolResults.get(block.id)
         const resultMessage = result?.message
         if (resultMessage) {
+          const plan = planOf(block.name, resultMessage.details)
           const toolContent = toolContentOf(resultMessage.content)
           content.push({
             type: 'tool',
@@ -164,6 +167,7 @@ function mapMessage(
                   status: 'completed',
                   input: block.arguments as Record<string, ClaraJsonValue>,
                   content: toolContent,
+                  ...(plan ? { metadata: planMetadata(plan) } : {}),
                 },
             time: { created: time, ...(result ? { completed: entryTime(result) } : {}) },
           })

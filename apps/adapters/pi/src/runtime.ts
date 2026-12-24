@@ -3,19 +3,20 @@ import { createLogger } from '@clara/logging'
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type {
-  ClaraEvent,
-  ClaraForm,
-  ClaraFormValue,
-  ClaraJsonValue,
-  ClaraModelRef,
-  ClaraPermissionRequest,
-  ClaraThread,
-  ClaraThreadInboxCompaction,
-  ClaraThreadInboxInfo,
-  ClaraThreadInboxSynthetic,
-  ClaraThreadInboxUser,
-  ClaraTokenUsage,
+import {
+  planMetadata,
+  type ClaraEvent,
+  type ClaraForm,
+  type ClaraFormValue,
+  type ClaraJsonValue,
+  type ClaraModelRef,
+  type ClaraPermissionRequest,
+  type ClaraThread,
+  type ClaraThreadInboxCompaction,
+  type ClaraThreadInboxInfo,
+  type ClaraThreadInboxSynthetic,
+  type ClaraThreadInboxUser,
+  type ClaraTokenUsage,
 } from '@clara/api-contract'
 import { AdapterError, ThreadWorktreeTracker } from '@clara/adapter-runtime'
 import type { PiConfig, PiThinkingLevel } from './config.ts'
@@ -24,6 +25,7 @@ import type { EventBus } from './events.ts'
 import { activeBranch, messageText, sessionUsage, type PiMessage } from './pi/format.ts'
 import type { PiRpcRecord, PiUiRequest } from './pi/client.ts'
 import { PiProcessManager, type PiSessionHandle } from './pi/manager.ts'
+import { planOf } from './pi/plan.ts'
 import type { PromptIdentity } from './pi/transcript.ts'
 import { finishOf, toolContentOf } from './pi/transcript.ts'
 import type { ThreadService } from './threads.ts'
@@ -981,11 +983,16 @@ export class PiRuntime {
       })
       return
     }
+    const plan = planOf(
+      typeof event.toolName === 'string' ? event.toolName : undefined,
+      result?.details
+    )
     this.emit('thread.tool.success', {
       threadID: turn.threadID,
       assistantMessageID,
       id,
       content,
+      ...(plan ? { metadata: planMetadata(plan) } : {}),
       executed: true,
     })
   }

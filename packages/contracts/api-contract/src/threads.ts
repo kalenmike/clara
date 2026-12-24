@@ -247,6 +247,11 @@ export const claraThreadSchema = passthroughObject({
    * stays in `location`. Only Git views follow it.
    */
   worktree: passthroughObject({ directory: z.string() }).optional(),
+  /**
+   * Whether the thread's agent has a native to-do tool, when that varies
+   * within a harness. Absent means the harness has not said.
+   */
+  todoTool: z.boolean().optional(),
 }).meta({ id: 'ClaraThread' })
 
 /** Per-harness result for a project-scoped thread list. */

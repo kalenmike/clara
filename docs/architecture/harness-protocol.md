@@ -274,7 +274,14 @@ again from `/info`. It branches on flags, never on harness kind:
 | `host.metrics`                                                    | `/host` samples in the panel                                 |
 | `background`                                                      | `/threads/background` snapshots for Running                  |
 | `usage`                                                           | `/usage` subscription plan usage in the thread panel         |
+| `todos`                                                           | Request Plan; an agent always has a native to-do tool        |
 | `maintenance.update`                                              | Remote adapter update in the panel                           |
+
+`todos: false` means the tool is absent or varies; a thread then reports
+`todoTool` once its session has started. An adapter without the flag predates it,
+and Clara still offers Request Plan. An adapter whose harness does not send the
+whole list in one call attaches it to the result as `metadata.clara.plan`, an
+array of `{ content, status }`.
 
 A missing flag is reported as `unsupported` for that route, not as a failure;
 Clara still applies its own Space and Project state. A flag that changes is refreshed

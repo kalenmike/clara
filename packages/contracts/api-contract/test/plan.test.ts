@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   findPlanTodos,
+  isPlanCall,
+  planMetadata,
   type ClaraJsonValue,
   type ClaraThreadMessageAssistant,
 } from '../src/index.ts'
@@ -43,6 +45,21 @@ describe('findPlanTodos', () => {
     ]
 
     expect(findPlanTodos(messages)).toEqual([{ content: 'New', status: 'in_progress' }])
+  })
+
+  it('reads the list an adapter attached to a call of any name', () => {
+    const part = todoCall([])
+    if (part.type !== 'tool' || part.state.status !== 'completed') throw new Error('unexpected')
+    const todos = [{ content: 'Attached', status: 'pending' as const }]
+    const call = {
+      ...part,
+      name: 'TaskCreate',
+      state: { ...part.state, input: {}, metadata: planMetadata(todos) },
+    }
+
+    expect(findPlanTodos([assistant([call])])).toEqual(todos)
+    expect(isPlanCall(call)).toBe(true)
+    expect(isPlanCall({ ...call, state: part.state })).toBe(false)
   })
 
   it('treats an empty list as a cleared plan', () => {
