@@ -23,6 +23,7 @@ import { renderThreadsHelp, runThreadsCommand } from './commands/threads.ts'
 import { renderRegistryHelp, runRegistryCommand } from './commands/registry.ts'
 import { renderInstallHelp } from './commands/install.ts'
 import { runRunnerCommand, renderRunnersHelp } from './commands/runner.ts'
+import { runOnboardCommand } from './commands/onboard.ts'
 import { runSetupCommand } from './commands/release.ts'
 import { runUpdateCommand, runUpgradeCommand } from './commands/upgrade.ts'
 import { runDoctorCommand, runUninstallCommand } from './commands/maintenance.ts'
@@ -125,6 +126,20 @@ const CORE_COMMANDS: Command[] = [
       { flags: '--no-start', description: 'prepare only; do not start the stack' },
     ],
     run: runSetupCommand,
+  },
+  {
+    name: 'onboard',
+    group: 'core',
+    summary: 'First-run setup for client apps on this machine (JSON)',
+    usage: 'status|start|claim [--no-service]',
+    options: [
+      {
+        flags: 'claim',
+        description: 'read {"username","password","token"} from stdin, then create the owner',
+      },
+      { flags: '--no-service', description: 'claim: do not install a login service' },
+    ],
+    run: runOnboardCommand,
   },
   {
     name: 'update',
