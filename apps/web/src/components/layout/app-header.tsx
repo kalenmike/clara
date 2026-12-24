@@ -7,6 +7,7 @@ import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import {
   AppHeaderActionsSlot,
   AppHeaderPanelActionsSlot,
+  AppHeaderPanelTabsSlot,
   AppHeaderSlot,
 } from '@/components/layout/app-header-slot'
 import { ConnectionHealth } from '@/components/layout/connection-health'
@@ -129,9 +130,10 @@ export function AppHeader({
         {showSidePanelDivider && (
           <div
             data-region="side-panel-header"
-            className="hidden md:flex md:w-[var(--side-panel-width)] md:shrink-0 md:self-stretch md:items-center md:justify-end md:border-l md:pr-4"
+            className="hidden md:flex md:w-[var(--side-panel-width)] md:shrink-0 md:self-stretch md:items-center md:gap-1 md:border-l md:bg-sidebar/40 md:pr-4 md:pl-2"
           >
-            <AppHeaderPanelActionsSlot />
+            <AppHeaderPanelTabsSlot />
+            <AppHeaderPanelActionsSlot className="shrink-0" />
           </div>
         )}
       </div>

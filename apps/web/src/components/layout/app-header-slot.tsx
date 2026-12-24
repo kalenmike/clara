@@ -7,6 +7,8 @@ type AppHeaderSlotContextValue = {
   setNode: (node: HTMLDivElement | null) => void
   actionsNode: HTMLDivElement | null
   setActionsNode: (node: HTMLDivElement | null) => void
+  panelTabsNode: HTMLDivElement | null
+  setPanelTabsNode: (node: HTMLDivElement | null) => void
   panelActionsNode: HTMLDivElement | null
   setPanelActionsNode: (node: HTMLDivElement | null) => void
 }
@@ -21,10 +23,20 @@ const AppHeaderSlotContext = createContext<AppHeaderSlotContextValue | null>(nul
 export function AppHeaderSlotProvider({ children }: { children: ReactNode }) {
   const [node, setNode] = useState<HTMLDivElement | null>(null)
   const [actionsNode, setActionsNode] = useState<HTMLDivElement | null>(null)
+  const [panelTabsNode, setPanelTabsNode] = useState<HTMLDivElement | null>(null)
   const [panelActionsNode, setPanelActionsNode] = useState<HTMLDivElement | null>(null)
   return (
     <AppHeaderSlotContext.Provider
-      value={{ node, setNode, actionsNode, setActionsNode, panelActionsNode, setPanelActionsNode }}
+      value={{
+        node,
+        setNode,
+        actionsNode,
+        setActionsNode,
+        panelTabsNode,
+        setPanelTabsNode,
+        panelActionsNode,
+        setPanelActionsNode,
+      }}
     >
       {children}
     </AppHeaderSlotContext.Provider>
@@ -43,6 +55,18 @@ export function AppHeaderSlot({ className }: { className?: string }) {
 export function AppHeaderActionsSlot({ className }: { className?: string }) {
   const context = useContext(AppHeaderSlotContext)
   return <div ref={context?.setActionsNode} className={cn('flex items-center', className)} />
+}
+
+/** The docked right panel's tabs, in the same row as its toggle. */
+export function AppHeaderPanelTabsSlot({ className }: { className?: string }) {
+  const context = useContext(AppHeaderSlotContext)
+  return (
+    <div
+      ref={context?.setPanelTabsNode}
+      data-region="side-panel-tabs"
+      className={cn('flex min-w-0 flex-1 items-center', className)}
+    />
+  )
 }
 
 /** Right-panel controls at the far right of a docked thread header. */

@@ -41,8 +41,9 @@ all collapsed it expands them again, and its icon shows which action comes next.
 
 The header shows the thread title and thread controls. When the right panel is
 open beside the thread on a wide screen, a divider continues its edge up through
-the header so the ellipsis menu stays with the thread column while the panel
-toggle remains at the header's right edge above the panel.
+the header so the ellipsis menu stays with the thread column while the panel's
+**Info**, **Files**, and **Notes** tabs sit in the header row beside the panel
+toggle.
 When Case management is on and the thread is linked to a Case, a small Case icon
 beside the title opens that Case.
 On a phone the thread header drops the Clara logo and
