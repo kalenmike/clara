@@ -12,6 +12,7 @@ import { ThreadPlanDock } from '@/components/layout/thread-plan-dock'
 import { SidePanelTabs } from '@/components/layout/side-panel-tabs'
 import { SubagentDock } from '@/components/layout/subagent-dock'
 import { ToolCallsDock } from '@/components/layout/tool-calls-dock'
+import type { SidePanelSection } from '@/hooks/use-section-open-request'
 import type { ToolCallTarget } from '@/features/chat/tool-calls'
 import { threadGitDirectory } from '@/features/git/thread-git-directory'
 import { Button } from '@clara/ui/components/button'
@@ -32,10 +33,8 @@ export function SidePanel({
   draft,
   tab,
   onTabChange,
-  infoOpenRequest,
-  gitOpenRequest,
-  toolCallsOpenRequest,
-  filesOpenRequest,
+  openRequest,
+  onOpenRequestHandled,
   onSelectToolCall,
   selectedFile,
   onOpenFile,
@@ -57,10 +56,9 @@ export function SidePanel({
   draft: boolean
   tab: SidePanelTab
   onTabChange: (tab: SidePanelTab) => void
-  infoOpenRequest?: number
-  gitOpenRequest?: number
-  toolCallsOpenRequest?: number
-  filesOpenRequest?: number
+  /** The section a shortcut asked for, until that section has opened. */
+  openRequest?: SidePanelSection
+  onOpenRequestHandled?: () => void
   onSelectToolCall: (target: ToolCallTarget) => void
   selectedFile?: string
   onOpenFile: (path: string) => void
@@ -147,20 +145,23 @@ export function SidePanel({
               thread={thread}
               snapshot={snapshot}
               harness={harness}
-              openRequest={infoOpenRequest}
+              openRequested={openRequest === 'threadInfo'}
+              onOpenRequestHandled={onOpenRequestHandled}
               onOpenRecords={onOpenRecords}
             />
             <PlanUsageDock thread={thread} />
             <ThreadGitSection
               directory={thread && threadGitDirectory(thread)}
               harnessID={thread?.harnessID}
-              openRequest={gitOpenRequest}
+              openRequested={openRequest === 'git'}
+              onOpenRequestHandled={onOpenRequestHandled}
             />
             <ToolCallsDock
               thread={thread}
               messages={messages}
               status={snapshot.status}
-              openRequest={toolCallsOpenRequest}
+              openRequested={openRequest === 'toolCalls'}
+              onOpenRequestHandled={onOpenRequestHandled}
               onSelectCall={onSelectToolCall}
             />
             <SubagentDock thread={thread} spaceID={spaceID} />
@@ -181,7 +182,8 @@ export function SidePanel({
             <FilesPanel
               directory={directory}
               selectedFile={selectedFile}
-              openRequest={filesOpenRequest}
+              openRequested={openRequest === 'files'}
+              onOpenRequestHandled={onOpenRequestHandled}
               onOpenFile={onOpenFile}
             />
           </div>

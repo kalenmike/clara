@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@clara/sdk'
 import { Button } from '@clara/ui/components/button'
@@ -18,6 +18,7 @@ import {
 import { FileTree } from '@/components/layout/file-tree'
 import { GitPanelMessage } from '@/components/layout/git-panel-parts'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
+import { useSectionOpenRequest } from '@/hooks/use-section-open-request'
 import { readShowHiddenFiles, saveShowHiddenFiles } from '@/lib/storage'
 
 const ACTION = 'size-6 shrink-0 text-muted-foreground max-md:size-11'
@@ -26,21 +27,29 @@ const ACTION = 'size-6 shrink-0 text-muted-foreground max-md:size-11'
 export function FilesPanel({
   directory,
   selectedFile,
-  openRequest,
+  openRequested,
+  onOpenRequestHandled,
   onOpenFile,
 }: {
   directory: string | undefined
   selectedFile?: string
-  openRequest?: number
+  /** A shortcut asked for this section and it has not opened yet. */
+  openRequested?: boolean
+  onOpenRequestHandled?: () => void
   onOpenFile: (path: string) => void
 }) {
   const [open, setOpen] = usePersistentAccordion('files')
   const [showHidden, setShowHidden] = useState(readShowHiddenFiles)
   const queryClient = useQueryClient()
 
-  useEffect(() => {
-    if (openRequest) setOpen(true)
-  }, [openRequest, setOpen])
+  const openSection = useCallback(() => {
+    setOpen(true)
+  }, [setOpen])
+  useSectionOpenRequest({
+    requested: openRequested,
+    open: openSection,
+    onHandled: onOpenRequestHandled,
+  })
 
   const toggleHidden = () => {
     setShowHidden(!showHidden)

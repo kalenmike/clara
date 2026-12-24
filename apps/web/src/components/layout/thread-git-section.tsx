@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import {
   Collapsible,
   CollapsibleContent,
@@ -13,6 +13,7 @@ import { ThreadVcsSection } from '@/components/layout/thread-vcs-section'
 import { useHarnessScope } from '@/features/harness/harness-scope'
 import { changesBaseRef, useGitChanges, useVcsSummary } from '@/features/git/use-git'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
+import { useSectionOpenRequest } from '@/hooks/use-section-open-request'
 import { formatCount } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import {
@@ -32,11 +33,14 @@ import {
 export function ThreadGitSection({
   directory,
   harnessID,
-  openRequest,
+  openRequested,
+  onOpenRequestHandled,
 }: {
   directory: string | undefined
   harnessID?: string
-  openRequest?: number
+  /** A shortcut asked for this section and it has not opened yet. */
+  openRequested?: boolean
+  onOpenRequestHandled?: () => void
 }) {
   const [open, setOpen] = usePersistentAccordion('git')
   const [changesOpen, setChangesOpen] = usePersistentAccordion('gitChanges')
@@ -66,15 +70,16 @@ export function ThreadGitSection({
     (showCommits ? undefined : (summary?.changedFiles ?? undefined))
   const sectionRef = useRef<HTMLElement>(null)
 
-  useEffect(() => {
-    if (!openRequest) return
+  const openSection = useCallback(() => {
     setOpen(true)
     setChangesOpen(true)
-    const frame = window.requestAnimationFrame(() => {
-      sectionRef.current?.scrollIntoView({ block: 'nearest' })
-    })
-    return () => window.cancelAnimationFrame(frame)
-  }, [openRequest, setOpen, setChangesOpen])
+  }, [setOpen, setChangesOpen])
+  useSectionOpenRequest({
+    requested: openRequested,
+    open: openSection,
+    sectionRef,
+    onHandled: onOpenRequestHandled,
+  })
 
   const refresh = () => {
     if (refreshing) return
