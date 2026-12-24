@@ -8,17 +8,17 @@ describe('pendingPromptStates', () => {
   ]
 
   it('separates steered and queued prompts during a run', () => {
-    expect([...pendingPromptStates([], inbox, true)]).toEqual([
+    expect([...pendingPromptStates(inbox, true)]).toEqual([
       ['steered', 'waiting'],
       ['queued', 'queued'],
     ])
   })
 
   it('treats inbox prompts on an idle thread as drafts', () => {
-    expect([...pendingPromptStates([], inbox, false).values()]).toEqual(['draft', 'draft'])
+    expect([...pendingPromptStates(inbox, false).values()]).toEqual(['draft', 'draft'])
   })
 
-  it.each([true, false])('keeps a delivered prompt waiting when busy is %s', (busy) => {
-    expect(pendingPromptStates([{ id: 'queued' }], inbox, busy).get('queued')).toBe('waiting')
+  it('stops waiting once the harness takes the prompt out of its inbox', () => {
+    expect(pendingPromptStates([], true).size).toBe(0)
   })
 })
