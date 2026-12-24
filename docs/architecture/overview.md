@@ -394,6 +394,8 @@ in the background. Within one Space, a folder is matched in this order:
 One path on two Devices is two Projects. Clara never merges existing Projects on
 its own: when copies turn out to share a repository, the Space reports a merge
 suggestion, and a refusal is stored on the Project. A merge cannot be undone.
+Moving a Project to another Space combines it only with a Project that has the
+same path on the same Device, after the dialog says so.
 
 Adapters of one user on one machine share a random `deviceID` from
 `device.json` in the Clara config directory. The hub derives `hostID` from it,

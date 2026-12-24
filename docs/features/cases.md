@@ -107,7 +107,7 @@ notes before a thread. The hub owns lifecycle, summary, and plan logic.
 - Attaching an arbitrary existing thread to a manual Draft after creation
 - Backfilling Cases for threads created before the feature was enabled
 - Manual status changes, manual summary editing, or cross-Space sharing
-- Changing a Case's Space or Project after creation
+- Changing one Case's Space or Project; **Move to another Space** on its Project carries every Case, and the same folder in two Spaces shares threads, not Cases
 - Sending user notes to the summarizer by default
 
 ## Technical appendix

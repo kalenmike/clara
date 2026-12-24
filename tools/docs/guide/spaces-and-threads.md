@@ -42,7 +42,8 @@ out to be the same repository.
 The same directory and harness project can be added to more than one Space.
 Each Space keeps its own Project and Location, and each one shows the work from
 the shared harness project. Removing or renaming one Space's Project does not
-change the other.
+change the other. Threads are shared this way, but Cases are not: each Space keeps
+its own.
 
 ## Find a Space
 
@@ -138,9 +139,15 @@ Open the Space in Settings → Spaces and use the menu on a Project row:
 - **Relink folder** points the project at a folder that moved. The device must be
   online. Threads, history, and settings stay, and no files are moved. A folder
   that Clara can no longer find shows **Folder missing** with a **Relink** button.
+- **Move to another Space** takes the project out of this Space and into another
+  one, with its Cases, threads, and saved history. If the other Space already has
+  the same folder on the same device, the two projects are combined, which can't be
+  undone. To use a project in both Spaces, add its folder to the other Space
+  instead of moving it.
 - **Remove from** a device keeps the project on its other devices.
 - **Remove from Clara** unlinks the entire project. Threads stay in the harness and
-  saved history is kept, but its Cases are deleted.
+  saved history is kept, but its Cases in this Space are deleted. Move the project
+  instead if you want to keep them.
 - **Delete project and threads** permanently deletes the Project, its Cases, and
   all of its thread history saved in Clara, for every harness. Clara also asks each
   harness to delete its own threads. Only the included OpenCode adapter can do
