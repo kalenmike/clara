@@ -433,6 +433,46 @@ Use `--adapters <dir>`, `--themes <dir>`, `--out <dir>`, `--host`, `--port`, and
 [architecture/registry.md](architecture/registry.md) and
 [features/registry.md](features/registry.md).
 
+### Onboarding sandbox
+
+`pnpm task sandbox` runs a disposable Debian 13 machine in Docker for testing
+onboarding on a computer that has never seen Clara. You drive the real installer
+from its shell, and Clara Desktop and Firefox open as windows on your display.
+
+```bash
+pnpm task release test             # build what you want to test
+pnpm task sandbox start            # clean machine and shell, dev registry
+pnpm task sandbox start --official # the published release instead
+pnpm task sandbox start --fresh    # replace the existing machine
+pnpm task sandbox shell            # another shell; starts a stopped machine
+pnpm task sandbox remove           # delete the machine and its X cookie
+```
+
+`start` prints the install command to paste. After it finishes, open a new shell
+so `~/.local/bin` is on `PATH`, then run `clara setup` and `clara-desktop`.
+Leaving a shell keeps the machine running.
+
+- **Dev registry.** The default never builds: it installs the last
+  `pnpm task release test` from this checkout, or from the primary checkout when
+  a worktree has none. For a loopback `dev` URL the sandbox serves the mounted
+  store itself, so `--serve` is not needed and a later test release is visible to
+  `clara update` inside it. For any other URL, keep
+  `pnpm task release test --serve` running. The sandbox starts with the `dev`
+  source in its `config.json`, because the desktop app and adapters resolve
+  through that file and would otherwise come from `official`.
+- **Login service.** systemd is PID 1 and the `dev` user has a user manager, so
+  `clara setup` installs its real systemd unit and `docker restart clara-sandbox`
+  behaves like a reboot.
+- **Isolation.** The container is unprivileged and publishes no ports, so its hub
+  cannot collide with yours. It does get a trusted cookie for your X display:
+  programs in it can see and control your other windows. Run only Clara builds.
+
+It needs Linux, Docker 28 or newer, `xauth`, and a local X display (Wayland works
+through XWayland). Rendering is software-only. Two onboarding failures cannot
+appear here: containers have no FUSE, so the image sets
+`APPIMAGE_EXTRACT_AND_RUN=1` for the official AppImage, and WebKitGTK is
+preinstalled for the raw `clara-desktop` binary in test releases.
+
 ### Panel UI and adapter installs
 
 `packages/panel` (`@clara/panel`) owns the shared panel UI. The optional panel
@@ -497,6 +537,7 @@ pnpm task desktop docker|package|reinstall|install|uninstall|icons
 pnpm task cli reinstall|install|uninstall|smoke
 pnpm task hub headless
 pnpm task icons
+pnpm task sandbox start|shell|remove
 ```
 
 `pnpm task deploy web` stamps the current `apps/cli` version into the bundle, so
