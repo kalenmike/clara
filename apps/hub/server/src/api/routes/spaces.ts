@@ -585,6 +585,7 @@ export function registerSpaceRoutes(
       const history = (await deps
         .history?.()
         ?.clearThreads(threads.map((thread) => thread.publicID))) ?? { cleared: 0, failed: 0 }
+      for (const thread of threads) deps.threadStars?.()?.removeThread(thread.publicID)
       spaces.removeProject(spaceID, projectID, threads)
       return c.json({ removed: true as const, harnesses, history })
     }

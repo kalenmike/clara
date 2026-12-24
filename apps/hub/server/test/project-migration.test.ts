@@ -454,7 +454,7 @@ describe('repository identity migration', () => {
     closeDatabase(openDatabase(path))
     const old = new Database(path)
     old.pragma('foreign_keys = OFF')
-    // Recreate the version 40 shape of the tables this migration changes.
+    // Recreate the version 41 shape of the tables this migration changes.
     old.exec(`
       DROP TABLE clara_space_devices;
       ALTER TABLE clara_project_locations DROP COLUMN repository_key;
@@ -485,7 +485,7 @@ describe('repository identity migration', () => {
       INSERT INTO clara_cases
         (id, harness_id, thread_id, space_id, project_id, created_at, updated_at)
         VALUES ('c1', 'h1', 'n1', 's1', 'p1', 1, 1);
-      PRAGMA user_version = 40;
+      PRAGMA user_version = 41;
     `)
     old.close()
 

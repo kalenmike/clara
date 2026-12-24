@@ -8,7 +8,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/to
 import {
   MessageActionMenu,
   MessageRail,
+  StarStateIcon,
   type MessageItemActions,
+  type MessageStar,
 } from '@/components/chat/message-actions'
 import type { PendingPromptState } from '@/features/chat/pending-prompts'
 import { formatCompactAge, formatFullDateTime, formatRelativeTime } from '@/lib/format'
@@ -35,6 +37,7 @@ export function MessageRow({
   previewAfter,
   collapsible = true,
   actions,
+  star,
   onToggle,
   children,
 }: {
@@ -59,6 +62,7 @@ export function MessageRow({
   /** Static rows keep their preview visible without a fold control. */
   collapsible?: boolean
   actions?: MessageItemActions
+  star?: MessageStar
   onToggle?: () => void
   children: React.ReactNode
 }) {
@@ -113,7 +117,7 @@ export function MessageRow({
               className={cn(
                 'relative flex items-end gap-2',
                 collapsible && 'pointer-events-none',
-                actions && 'max-md:pr-12'
+                (actions || star) && 'max-md:pr-12'
               )}
             >
               <div className="min-w-0 flex-1">
@@ -136,7 +140,13 @@ export function MessageRow({
                     'text-[11px] leading-5 break-words text-muted-foreground/80',
                     collapsed && 'lowercase',
                     // Keep the line clear of the rail in the same corner.
-                    actions ? 'md:pr-36' : collapsible && 'md:pr-10'
+                    actions
+                      ? 'md:pr-44'
+                      : star
+                        ? collapsible
+                          ? 'md:pr-22'
+                          : 'md:pr-12'
+                        : collapsible && 'md:pr-10'
                   )}
                 >
                   {senderIcon}
@@ -158,6 +168,7 @@ export function MessageRow({
                       />
                     </>
                   )}
+                  {star?.starred ? <StarredMark /> : null}
                   {footerAction ? (
                     <span className="pointer-events-auto ml-1.5">{footerAction}</span>
                   ) : null}
@@ -183,12 +194,23 @@ export function MessageRow({
 
         <MessageRail
           actions={actions}
+          star={star}
           collapsed={collapsed}
           onToggle={collapsible ? onToggle : undefined}
         />
-        {actions ? <MessageActionMenu {...actions} /> : null}
+        <MessageActionMenu actions={actions} star={star} />
       </article>
     </Collapsible>
+  )
+}
+
+/** Shows a star without hovering, so starred rows stand out while scrolling. */
+export function StarredMark() {
+  return (
+    <span className="ml-1.5 inline-flex align-[-1px]">
+      <StarStateIcon starred className="size-3" />
+      <span className="sr-only">Starred</span>
+    </span>
   )
 }
 

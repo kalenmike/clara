@@ -68,9 +68,9 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    Filled means unread and a hollow ring means seen, for every state; blocked,
    running, and sub-agent marks pulse. The subtitle adds the thread's Project
    when the Space has more than one Project: the Location label when one is set,
-   otherwise the Project folder. Every row also shows a small mode icon before the compact update time (`now`, `5m`, `3h`, `2d`, then month and day): muted for read-only Plan, theme-highlighted for Act and custom modes. A worktree
+   otherwise the Project folder. Every row ends with the compact update time (`now`, `5m`, `3h`, `2d`, then month and day). A worktree
    thread keeps naming its Project, not the branch-named folder. Hovering on a pointer device reveals an
-   archive or reopen button and a card over the mark: status, Project, branch, model, agent, harness, host.
+   archive or reopen button and a card over the mark: status, mode icon (muted for read-only Plan, theme-highlighted for Act and custom modes), Project, branch, model, agent, harness, host.
    A check means clean with no commits outside its local base branch, pushed or not; a cross counts what is pending, even squash-merged commits.
 7. In Clara Desktop, right-clicking a row opens Clara's own menu: **Mark as
    unread** on a read Inbox or Outbox row that is not open, **Snooze** (or

@@ -12,6 +12,7 @@ import { HistoryService } from '../src/history/service.ts'
 import { SpaceStore } from '../src/spaces/store.ts'
 import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/database.ts'
 import { SettingsStore } from '../src/store/settings.ts'
+import { ThreadStarsStore } from '../src/threads/stars.ts'
 
 const OPENCODE = 'harness-open'
 const CLAUDE = 'harness-claude'
@@ -105,6 +106,7 @@ beforeEach(() => {
     canAccess: () => true,
     sessionCount: () => 0,
     history: () => history,
+    threadStars: () => new ThreadStarsStore(db),
     log: () => undefined,
   }
   api = createApiApp(deps, { token: 'secret' })
@@ -217,8 +219,12 @@ describe('DELETE project', () => {
     const thread = await addThread(open, 't-open', 'hp-open')
     online = false
 
+    const stars = new ThreadStarsStore(db)
+    stars.add(thread, 'u1')
+
     const result = await remove(open.projectID, 'propagate')
 
+    expect(stars.list(thread).messageIDs).toEqual([])
     expect(result.harnesses).toEqual([expect.objectContaining({ ok: false, code: 'offline' })])
     expect(existsSync(logPath(thread))).toBe(false)
     expect(calls).toEqual([])

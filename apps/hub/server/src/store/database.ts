@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 41
+export const SCHEMA_VERSION = 42
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1702,6 +1702,20 @@ const MIGRATIONS: Migration[] = [
         revision INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
+      );
+    `)
+  },
+  /**
+   * Hub-owned message stars. Like notes, they stay keyed by the public thread
+   * ID without a foreign key so a saved thread keeps its stars.
+   */
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS thread_stars (
+        thread_id TEXT NOT NULL,
+        message_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (thread_id, message_id)
       );
     `)
   },

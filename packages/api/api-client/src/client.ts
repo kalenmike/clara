@@ -107,6 +107,7 @@ import type {
   ClaraThreadMode,
   ClaraThreadModes,
   ClaraThreadNotes,
+  ClaraThreadStars,
   ClaraThreadRetractResult,
   ClaraThreadArchiveResponse,
   ClaraThreadSignalsResponse,
@@ -133,6 +134,7 @@ import type {
   ClaraClient,
   ClaraClientOptions,
   ClaraThemeFileInput,
+  ClaraThreadStarInput,
   RequestOptions,
 } from './types.ts'
 
@@ -1124,6 +1126,18 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           )
         },
       },
+      stars: {
+        get: (input, requestOptions) =>
+          request<ClaraThreadStars>(
+            'GET',
+            `/v1/threads/${encodeURIComponent(input.threadID)}/stars`,
+            { options: requestOptions }
+          ),
+        add: (input, requestOptions) =>
+          request<ClaraThreadStars>('PUT', threadStarPath(input), { options: requestOptions }),
+        remove: (input, requestOptions) =>
+          request<ClaraThreadStars>('DELETE', threadStarPath(input), { options: requestOptions }),
+      },
       form: {
         list: (input, requestOptions) =>
           request<ClaraForm[]>('GET', `/v1/threads/${encodeURIComponent(input.threadID)}/forms`, {
@@ -1344,6 +1358,10 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
  * The hub serves a theme file under the registry coordinates and its relative
  * manifest path, so nested file segments stay recognizable but encoded.
  */
+function threadStarPath(input: ClaraThreadStarInput): string {
+  return `/v1/threads/${encodeURIComponent(input.threadID)}/stars/${encodeURIComponent(input.messageID)}`
+}
+
 function themeFilePath(input: ClaraThemeFileInput): string {
   const segments = [
     input.registryId,

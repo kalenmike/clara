@@ -57,4 +57,23 @@ describe('ThreadFindBar', () => {
     const html = render({ query: '', matchCount: 0, currentIndex: -1, status: 'idle' })
     expect(html).not.toContain('role="status"')
   })
+
+  it('offers the starred filter only when the thread has stars', () => {
+    expect(render()).not.toContain('Show starred messages only')
+    const off = render({ onToggleStarred: vi.fn() })
+    expect(off).toContain('aria-label="Show starred messages only"')
+    expect(off).toContain('aria-pressed="false"')
+    const on = render({ onToggleStarred: vi.fn(), starredOnly: true })
+    expect(on).toContain('aria-pressed="true"')
+    expect(on).toContain('title="Show all messages"')
+  })
+
+  it('reports starred messages loading without a query, then stays quiet', () => {
+    const view = { query: '', matchCount: 0, currentIndex: -1, starredOnly: true }
+    expect(render({ ...view, status: 'searching' })).toContain('Loading starred messages…')
+    expect(render({ ...view, status: 'complete' })).not.toContain('role="status"')
+    const failed = render({ ...view, status: 'failed', onRetry: vi.fn() })
+    expect(failed).toContain('Couldn’t load earlier starred messages')
+    expect(failed).toContain('Retry')
+  })
 })

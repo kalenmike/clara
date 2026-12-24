@@ -1,3 +1,5 @@
+import { Button } from '@clara/ui/components/button'
+import { StarStateIcon } from '@/components/chat/message-actions'
 import { FindBar } from '@/components/find/find-bar'
 
 export type ThreadFindBarStatus = 'idle' | 'searching' | 'complete' | 'failed'
@@ -17,6 +19,8 @@ export function ThreadFindBar({
   onNext,
   onClose,
   onRetry,
+  starredOnly = false,
+  onToggleStarred,
 }: {
   query: string
   onQueryChange: (query: string) => void
@@ -30,6 +34,10 @@ export function ThreadFindBar({
   onNext: () => void
   onClose: () => void
   onRetry?: () => void
+  /** Only starred messages are shown and searched. */
+  starredOnly?: boolean
+  /** Omitted while the thread has no stars to filter by. */
+  onToggleStarred?: () => void
 }) {
   const hasQuery = query.length > 0
   const hasMatches = matchCount > 0
@@ -51,6 +59,10 @@ export function ThreadFindBar({
     } else {
       statusText = `${currentIndex + 1} of ${matchCount}`
     }
+  } else if (starredOnly && failed) {
+    statusText = 'Couldn’t load earlier starred messages'
+  } else if (starredOnly && searching) {
+    statusText = 'Loading starred messages…'
   }
 
   return (
@@ -67,6 +79,26 @@ export function ThreadFindBar({
       onClose={onClose}
       onRetry={failed ? onRetry : undefined}
       placement="bottom"
+      controls={
+        onToggleStarred ? (
+          <Button
+            type="button"
+            variant={starredOnly ? 'secondary' : 'ghost'}
+            size="icon-sm"
+            onClick={onToggleStarred}
+            // The bar turns Enter into the next match, which would swallow the press.
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') event.stopPropagation()
+            }}
+            aria-pressed={starredOnly}
+            aria-label="Show starred messages only"
+            title={starredOnly ? 'Show all messages' : 'Show starred messages only'}
+            className="shrink-0 max-md:size-11"
+          >
+            <StarStateIcon starred={starredOnly} className="size-3.5 max-md:size-5" />
+          </Button>
+        ) : undefined
+      }
     />
   )
 }

@@ -119,4 +119,20 @@ describe('SystemEventRow', () => {
     expect(html).toContain('aria-label="Expand You message"')
     expect(html).not.toContain('Q: Which runtime?')
   })
+
+  it.each([
+    ['system', {}],
+    ['user', { actor: 'user' as const }],
+    ['background task', { task: { status: 'completed' as const, taskID: 't1' } }],
+  ])('can star a %s row', (_name, overrides) => {
+    const html = renderMarkup(
+      <SystemEventRow
+        event={event(overrides as Partial<SystemEvent>)}
+        star={{ starred: true, onToggle: () => {} }}
+      />
+    )
+
+    expect(html).toContain('title="Unstar message"')
+    expect(html).toContain('>Starred</span>')
+  })
 })

@@ -2,10 +2,13 @@ import { useState } from 'react'
 
 import type { BackgroundTask } from '@clara/shared-types'
 import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
+import { MessageActionMenu, MessageRail, type MessageStar } from '@/components/chat/message-actions'
+import { StarredMark } from '@/components/chat/message-row'
 import { Markdown } from '@/components/chat/markdown'
 import { CodeBlock } from '@/components/chat/tool-views/tool-call-body'
 import type { SystemEvent } from '@/features/chat/system-events'
 import { formatCompactAge, formatFullDateTime } from '@/lib/format'
+import { cn } from '@clara/ui/lib/utils'
 import { CheckCircleIcon, InfoIcon, StopCircleIcon, XCircleIcon } from '@phosphor-icons/react'
 
 /**
@@ -13,7 +16,15 @@ import { CheckCircleIcon, InfoIcon, StopCircleIcon, XCircleIcon } from '@phospho
  * row, because it arrives after the reply that started it and usually prompts
  * the next one.
  */
-export function BackgroundTaskRow({ event, task }: { event: SystemEvent; task: BackgroundTask }) {
+export function BackgroundTaskRow({
+  event,
+  task,
+  star,
+}: {
+  event: SystemEvent
+  task: BackgroundTask
+  star?: MessageStar
+}) {
   const [open, setOpen] = useState(false)
   const facts = [
     { label: 'status', value: task.status },
@@ -21,9 +32,9 @@ export function BackgroundTaskRow({ event, task }: { event: SystemEvent; task: B
   ].filter((fact) => fact.value)
 
   return (
-    <article className="px-2 py-2 sm:px-4">
+    <article className="group/row relative px-2 py-2 sm:px-4">
       {/* The transparent border keeps the text on the message rows' left edge. */}
-      <div className="min-w-0 border-l-[3px] border-transparent pl-1.5">
+      <div className={cn('min-w-0 border-l-[3px] border-transparent pl-1.5', star && 'pr-12')}>
         <ActivityDisclosure
           open={open}
           onOpenChange={setOpen}
@@ -34,6 +45,7 @@ export function BackgroundTaskRow({ event, task }: { event: SystemEvent; task: B
               <span className="min-w-0 flex-1 truncate text-xs text-foreground/80">
                 {event.message}
               </span>
+              {star?.starred ? <StarredMark /> : null}
               <time
                 className="shrink-0 text-muted-foreground/60 tabular-nums"
                 dateTime={new Date(event.time).toISOString()}
@@ -73,6 +85,8 @@ export function BackgroundTaskRow({ event, task }: { event: SystemEvent; task: B
           </div>
         </ActivityDisclosure>
       </div>
+      <MessageRail star={star} collapsed={!open} />
+      <MessageActionMenu star={star} />
     </article>
   )
 }

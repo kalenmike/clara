@@ -458,6 +458,21 @@ describe('Clara Cases API client', () => {
     expect(JSON.parse(fake.requests[6]?.body ?? '{}')).toEqual({ step: 'summary' })
   })
 
+  it('reads, adds, and removes message stars', async () => {
+    const fake = fakeFetch(() => json({ threadID: 't/1', messageIDs: [] }))
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await client.thread.stars.get({ threadID: 't/1' })
+    await client.thread.stars.add({ threadID: 't/1', messageID: 'question:a/b' })
+    await client.thread.stars.remove({ threadID: 't/1', messageID: 'question:a/b' })
+
+    expect(fake.requests.map((request) => `${request.method} ${request.url}`)).toEqual([
+      'GET http://clara.api/v1/threads/t%2F1/stars',
+      'PUT http://clara.api/v1/threads/t%2F1/stars/question%3Aa%2Fb',
+      'DELETE http://clara.api/v1/threads/t%2F1/stars/question%3Aa%2Fb',
+    ])
+  })
+
   it('creates a manual draft Case', async () => {
     const fake = fakeFetch(() => json(detail, 201))
     const client = createClaraClient({ fetch: fake.fetch })

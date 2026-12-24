@@ -50,7 +50,7 @@ packages/preview                     Pipeline preview, diagnostics, and snapshot
 packages/crypto                      Device-key derivation, AES-GCM envelopes, replay guard
 examples/minimal-client             Framework-free SDK example
 infra/relay                          Cloudflare Worker + RelayRoom Durable Object
-infra/docker                         Desktop build image and the OpenCode adapter container
+infra/docker                         Desktop build image, OpenCode adapter container, and onboarding sandbox
 ```
 
 ## Tech stack
@@ -174,6 +174,8 @@ pnpm task desktop reinstall # Build and install the desktop app (Linux)
 pnpm task desktop install|uninstall # Install or remove the desktop app
 pnpm task desktop icons # Regenerate the desktop icons from the web mark
 pnpm task icons # Regenerate the PWA, desktop, and docs icons from SVG
+pnpm task sandbox start # Clean Linux machine in Docker for testing onboarding, dev registry by default (--official, --fresh)
+pnpm task sandbox shell|remove # Reopen or delete the onboarding sandbox
 pnpm hub:binary     # Build the embedded-panel Bun hub executable
 pnpm task hub headless # Headless hub archive with install helpers, under dist/headless
 ```

@@ -15,7 +15,7 @@ import { HighlightedText } from '@/components/chat/highlighted-text'
 import { useFindHighlight, useFindReveal, useSegmentRanges } from '@/components/chat/find-highlight'
 import { InlineMarkdown, Markdown } from '@/components/chat/markdown'
 import { MarkdownSelectionProvider } from '@/components/chat/markdown-selection'
-import type { MessageItemActions } from '@/components/chat/message-actions'
+import type { MessageItemActions, MessageStar } from '@/components/chat/message-actions'
 import { MessageRow } from '@/components/chat/message-row'
 import { SystemRow } from '@/components/chat/system-event-row'
 import { ToolCard } from '@/components/chat/tool-card'
@@ -65,6 +65,7 @@ export function MessageItem({
   pending,
   collapsed = false,
   actions,
+  star,
   onToggle,
   onUndo,
   undoPending = false,
@@ -81,6 +82,7 @@ export function MessageItem({
   pending?: PendingPromptState
   collapsed?: boolean
   actions?: MessageItemActions
+  star?: MessageStar
   onToggle?: () => void
   /** Take a just-sent prompt back. Only the newest prompt receives this. */
   onUndo?: () => void
@@ -100,6 +102,7 @@ export function MessageItem({
           pending={pending}
           collapsed={collapsed}
           actions={actions}
+          star={star}
           onToggle={onToggle}
           onUndo={onUndo}
           undoPending={undoPending}
@@ -115,6 +118,7 @@ export function MessageItem({
           displayCost={displayCost}
           collapsed={collapsed}
           actions={actions}
+          star={star}
           onToggle={onToggle}
           modelName={modelName}
           directory={directory}
@@ -122,7 +126,9 @@ export function MessageItem({
         />
       )
     case 'shell':
-      return <ShellMessage message={message} collapsed={collapsed} onToggle={onToggle} />
+      return (
+        <ShellMessage message={message} collapsed={collapsed} star={star} onToggle={onToggle} />
+      )
     case 'synthetic':
       return (
         <SystemRow
@@ -130,6 +136,7 @@ export function MessageItem({
           icon={InfoIcon}
           tone="muted"
           time={message.time.created}
+          star={star}
           message={message.text}
         />
       )
@@ -140,6 +147,7 @@ export function MessageItem({
           icon={SparkleIcon}
           tone="accent"
           time={message.time.created}
+          star={star}
           message={`Skill ${message.name} activated`}
         />
       )
@@ -150,6 +158,7 @@ export function MessageItem({
           icon={RobotIcon}
           tone="muted"
           time={message.time.created}
+          star={star}
           message={`Model switched to ${modelName?.(message.model) ?? message.model.id}`}
         />
       )
@@ -160,6 +169,7 @@ export function MessageItem({
           icon={ArrowsClockwiseIcon}
           tone="muted"
           time={message.time.created}
+          star={star}
           message={`Context compaction ${message.status}`}
           detail={message.status !== 'failed' ? message.summary : undefined}
         />
@@ -171,6 +181,7 @@ export function MessageItem({
           icon={RobotIcon}
           tone="muted"
           time={message.time.created}
+          star={star}
           message={`Agent switched to ${message.agent}`}
         />
       )
@@ -220,6 +231,7 @@ function UserMessage({
   pending,
   collapsed,
   actions,
+  star,
   onToggle,
   onUndo,
   undoPending,
@@ -228,6 +240,7 @@ function UserMessage({
   pending?: PendingPromptState
   collapsed: boolean
   actions?: MessageItemActions
+  star?: MessageStar
   onToggle?: () => void
   onUndo?: () => void
   undoPending: boolean
@@ -266,6 +279,7 @@ function UserMessage({
       previewMore={preview.more}
       previewAfter={preview.after}
       actions={actions}
+      star={star}
       onToggle={onToggle}
     >
       <Markdown breaks segmentPrefix={transcriptSegmentIDs.userText(message.id)}>
@@ -311,6 +325,7 @@ function AssistantMessage({
   displayCost,
   collapsed,
   actions,
+  star,
   onToggle,
   modelName,
   directory,
@@ -323,6 +338,7 @@ function AssistantMessage({
   displayCost?: DisplayCost
   collapsed: boolean
   actions?: MessageItemActions
+  star?: MessageStar
   onToggle?: () => void
   modelName?: (model: ClaraModelRef) => string
   directory?: string
@@ -366,6 +382,7 @@ function AssistantMessage({
       previewMore={preview.more}
       previewAfter={preview.after}
       actions={actions}
+      star={star}
       onToggle={onToggle}
     >
       {message.error && (
@@ -546,10 +563,12 @@ function errorHint(type: string): string | null {
 function ShellMessage({
   message,
   collapsed,
+  star,
   onToggle,
 }: {
   message: ClaraThreadMessageShell
   collapsed: boolean
+  star?: MessageStar
   onToggle?: () => void
 }) {
   const commandSegmentID = transcriptSegmentIDs.shellCommand(message.id)
@@ -567,6 +586,7 @@ function ShellMessage({
       collapsed={collapsed}
       preview={preview.text}
       previewMore={preview.omitted && !endsWithEllipsis(preview.text)}
+      star={star}
       onToggle={onToggle}
     >
       <div className="overflow-hidden rounded-lg border bg-card">

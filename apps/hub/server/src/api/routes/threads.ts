@@ -2189,6 +2189,7 @@ function readHistoryThread(deps: ApiDependencies, threadID: string): LogHistoryR
 /** A parent filter and an explicit harness must agree, or the request is ambiguous. */
 async function deleteThreadHistory(deps: ApiDependencies, target: ThreadTarget): Promise<void> {
   deps.threadNotes?.()?.remove(target.publicID)
+  deps.threadStars?.()?.removeThread(target.publicID)
   const history = deps.history?.()
   if (!history) return
   try {
