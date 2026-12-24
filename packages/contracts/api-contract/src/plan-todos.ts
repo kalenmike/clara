@@ -1,8 +1,7 @@
 import type { ClaraJsonValue } from './json.ts'
-import type { ClaraThreadMessage } from './messages.ts'
+import type { ClaraThreadMessage, ClaraThreadMessageAssistantTool } from './messages.ts'
 import type { ClaraPlanTodo, ClaraPlanTodoStatus } from './plan.ts'
 
-const TODO_TOOL = 'todowrite'
 const STATUSES = new Set<ClaraPlanTodoStatus>(['pending', 'in_progress', 'completed', 'cancelled'])
 
 /**
@@ -11,11 +10,10 @@ const STATUSES = new Set<ClaraPlanTodoStatus>(['pending', 'in_progress', 'comple
  * type-only imports. Importing it must never pull a schema (and zod) into the
  * web bundle.
  *
- * The harness API does not expose todos. The current list lives in the input of
- * the newest completed `todowrite` tool call, so read it from the transcript.
- * An empty list means the agent cleared the plan.
+ * No harness API exposes todos, so read the newest completed to-do call in the
+ * transcript. An empty list means the agent cleared the plan.
  *
- * A fork copies the parent's transcript, including its `todowrite` calls, but
+ * A fork copies the parent's transcript, including its to-do calls, but
  * the copies keep the parent's creation times. `forkedAt` is the child's
  * creation time: plans written before it belong to the parent and stay hidden
  * so the branch starts with its own checklist.
@@ -30,16 +28,39 @@ export function findPlanTodos(
 
     for (let partIndex = message.content.length - 1; partIndex >= 0; partIndex -= 1) {
       const part = message.content[partIndex]
-      if (part.type !== 'tool' || part.name !== TODO_TOOL) continue
+      if (part.type !== 'tool' || !isPlanCall(part)) continue
       if (part.state.status !== 'completed') continue
       if (options.forkedAt !== undefined && message.time.created < options.forkedAt) {
         return undefined
       }
-      return parsePlanTodos(part.state.input.todos)
+      return planOf(part) ?? parsePlanTodos(part.state.input.todos)
     }
   }
 
   return undefined
+}
+
+/** Tool result metadata that carries the whole list after a call. */
+export function planMetadata(todos: readonly ClaraPlanTodo[]): Record<string, ClaraJsonValue> {
+  return {
+    clara: { plan: todos.map(({ content, status }) => ({ content, status })) },
+  }
+}
+
+/**
+ * Whether a call writes the agent's to-do list. OpenCode's `todowrite` and
+ * Claude Code's `TodoWrite` send the whole list as input. An adapter whose
+ * harness works any other way attaches the list with `planMetadata`.
+ */
+export function isPlanCall(part: ClaraThreadMessageAssistantTool): boolean {
+  return part.name.toLowerCase() === 'todowrite' || planOf(part) !== undefined
+}
+
+function planOf(part: ClaraThreadMessageAssistantTool): ClaraPlanTodo[] | undefined {
+  if (part.state.status !== 'completed') return undefined
+  const clara = part.state.metadata?.clara
+  if (typeof clara !== 'object' || clara === null || Array.isArray(clara)) return undefined
+  return parsePlanTodos(clara.plan)
 }
 
 /** Read a `todos` tool argument, dropping entries that are not valid todos. */

@@ -1,15 +1,17 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import type {
-  ClaraJsonValue,
-  ClaraThreadMessage,
-  ClaraThreadMessageAssistant,
-  ClaraThreadMessageAssistantTool,
-  ClaraTokenUsage,
+import {
+  planMetadata,
+  type ClaraJsonValue,
+  type ClaraThreadMessage,
+  type ClaraThreadMessageAssistant,
+  type ClaraThreadMessageAssistantTool,
+  type ClaraTokenUsage,
 } from '@clara/api-contract'
 import { classifyInjected, readTaskNotification, stripNonUserPrefix } from './injected.ts'
 import { emptyTokens, type SyntheticRecord } from './store.ts'
+import { TaskList } from './task-list.ts'
 
 export type TranscriptEntry = Record<string, unknown> & {
   type?: string
@@ -152,12 +154,14 @@ export function transcriptUsage(entries: TranscriptEntry[]): TranscriptUsage {
  * into the assistant tool part that requested them, and sidechain/subagent
  * content is skipped because Clara has no nested thread model. `synthetics`
  * holds what Clara recorded about its own synthetic inputs, by entry UUID.
+ * `tasks` ends up holding the agent's current task list.
  */
 export function mapTranscript(
   entries: TranscriptEntry[],
   fallbackStart: number,
   providerID: string,
-  synthetics: Record<string, SyntheticRecord> = {}
+  synthetics: Record<string, SyntheticRecord> = {},
+  tasks = new TaskList()
 ): ClaraThreadMessage[] {
   const messages: ClaraThreadMessage[] = []
   const tools = new Map<
@@ -229,6 +233,11 @@ export function mapTranscript(
         assistant.model = { id: message.model, providerID }
       }
       appendAssistantBlocks(assistant, message.content, time, tools)
+      for (const block of blocksOf(message.content)) {
+        if (block.type === 'tool_use' && block.id && block.name) {
+          tasks.called(block.id, block.name, block.input)
+        }
+      }
 
       if (!lastAssistant.pushed && assistant.content.length > 0) {
         messages.push(assistant)
@@ -263,7 +272,7 @@ export function mapTranscript(
     for (const block of blocksOf(content)) {
       if (block.type === 'tool_result' && block.tool_use_id) {
         sawToolResult = true
-        completeTool(tools.get(block.tool_use_id), block, time)
+        completeTool(tools.get(block.tool_use_id), block, time, tasks)
       } else if (block.type === 'text' && typeof block.text === 'string') {
         text.push(block.text)
       } else if (
@@ -445,7 +454,8 @@ function completeTool(
   owner:
     { message: ClaraThreadMessageAssistant; part: ClaraThreadMessageAssistantTool } | undefined,
   block: RawBlock,
-  time: number
+  time: number,
+  tasks: TaskList
 ): void {
   if (!owner) return
   const text = toolResultText(block.content)
@@ -458,11 +468,12 @@ function completeTool(
       ...(text ? { content: [{ type: 'text' as const, text }] } : {}),
     }
   } else {
+    const plan = tasks.completed(owner.part.id, text)
     owner.part.state = {
       status: 'completed',
       input: jsonRecordOf(owner.part.state.status === 'running' ? owner.part.state.input : {}),
       content: [{ type: 'text', text }],
-      metadata: {},
+      metadata: plan ? planMetadata(plan) : {},
     }
   }
 }

@@ -12,10 +12,10 @@ import { useSendSynthetic } from '@/features/chat/use-chat'
 
 /** Idle requests may set up a plan without starting work. */
 const PLAN_REQUEST =
-  'Create a short todo list for this task with todowrite. Do not implement or explain.'
+  'Create a short todo list for this task with your todo list tool. Do not implement or explain.'
 /** A running agent keeps going after refreshing its checklist. */
 const PLAN_REQUEST_BUSY =
-  'Create a todo list for the current task with todowrite, then continue the current work. Do not stop.'
+  'Create a todo list for the current task with your todo list tool, then continue the current work. Do not stop.'
 const UPDATE_REQUEST = 'Refresh the todo list with the current plan and progress. Do not explain.'
 const UPDATE_REQUEST_BUSY =
   'Refresh the todo list with current progress, then continue the current work. Do not stop.'

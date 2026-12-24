@@ -57,7 +57,7 @@ it to the thread's open composer. The source thread keeps running throughout.
 4. A fork inherits the parent's agent, model, metadata, and title prefix. Clara
    clears the inherited snooze marker so the branch appears in the mailbox
    immediately, and the fork starts with an empty Plan section: the copied
-   `todowrite` history stays in the transcript but only a checklist written in
+   to-do history stays in the transcript but only a checklist written in
    the branch is shown.
 5. Forward does not write a message to the server. Clara creates an empty
    standalone thread in the chosen active Project, saves the forwarded text as
@@ -91,7 +91,7 @@ it to the thread's open composer. The source thread keeps running throughout.
   of that message; when it is the first message, the child contains just it.
 - **Snoozed or archived parent** — the fork's snooze marker is cleared and the
   child is created as a normal, unarchived thread.
-- **Parent with a plan** — the copy keeps the parent's `todowrite` call in its
+- **Parent with a plan** — the copy keeps the parent's to-do calls in its
   history, but the Plan section hides it until the branch writes its own
   checklist.
 - **Forwarded assistant reply** — only text parts are carried over and the text
@@ -142,7 +142,7 @@ it to the thread's open composer. The source thread keeps running throughout.
   `appendDraftText` in `src/features/chat/composer-tabs.ts` joins the slice
 - Fork titles come from the server; `forwardTitleFromText` in
   `src/features/threads/forward.ts` derives forwarded titles
-- Plan filtering: `thread-plan.ts` hides pre-fork `todowrite` calls
+- Plan filtering: `thread-plan.ts` hides pre-fork to-do calls
 - Mutations: `use-fork-thread.ts` and `use-forward-message.ts`; actions in
   `chat-header.tsx` and `message-actions.tsx`
 - Related: [chat](index.md), [threads](../threads/index.md)

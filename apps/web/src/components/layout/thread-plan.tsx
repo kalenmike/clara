@@ -9,15 +9,26 @@ export function ThreadPlan({
   draft,
   pending,
   disabled,
+  canRequest,
   onRequest,
 }: {
   todos: readonly PlanTodo[]
   draft: boolean
   pending: boolean
   disabled: boolean
+  /** False when the agent has no to-do tool to answer with. */
+  canRequest: boolean
   onRequest: () => void
 }) {
   if (draft) return <p className="text-muted-foreground">Send your thread to view the plan.</p>
+
+  if (todos.length === 0 && !canRequest) {
+    return (
+      <p className="text-muted-foreground">
+        No plan yet. One shows here if the agent keeps a to-do list.
+      </p>
+    )
+  }
 
   if (todos.length === 0) {
     return (

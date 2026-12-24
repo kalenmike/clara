@@ -1,22 +1,23 @@
 import { randomUUID } from 'node:crypto'
 import { ThreadWorktreeTracker } from '@clara/adapter-runtime'
 import { createLogger } from '@clara/logging'
-import type {
-  ClaraEvent,
-  ClaraJsonValue,
-  ClaraForm,
-  ClaraFormField,
-  ClaraFormValue,
-  ClaraModelRef,
-  ClaraPermissionRequest,
-  ClaraThreadInboxCompaction,
-  ClaraThreadBackgroundWork,
-  ClaraThreadInboxInfo,
-  ClaraThreadInboxSynthetic,
-  ClaraThreadInboxUser,
-  ClaraThreadMode,
-  ClaraThreadModes,
-  ClaraTokenUsage,
+import {
+  planMetadata,
+  type ClaraEvent,
+  type ClaraJsonValue,
+  type ClaraForm,
+  type ClaraFormField,
+  type ClaraFormValue,
+  type ClaraModelRef,
+  type ClaraPermissionRequest,
+  type ClaraThreadInboxCompaction,
+  type ClaraThreadBackgroundWork,
+  type ClaraThreadInboxInfo,
+  type ClaraThreadInboxSynthetic,
+  type ClaraThreadInboxUser,
+  type ClaraThreadMode,
+  type ClaraThreadModes,
+  type ClaraTokenUsage,
 } from '@clara/api-contract'
 import { BackgroundWorkTracker } from './background.ts'
 import type { ClaudeConfig, ClaudePermissionMode } from './config.ts'
@@ -33,6 +34,7 @@ import type {
   ClaudeTurnEvent,
   ClaudeUsage,
 } from './sdk.ts'
+import type { TaskList } from './task-list.ts'
 import type { ThreadService } from './threads.ts'
 import { emptyTokens } from './store.ts'
 
@@ -140,6 +142,7 @@ type LiveSession = {
   agent: string
   model?: string
   permissionMode?: ClaudePermissionMode
+  tasks: TaskList
   idleTimer?: ReturnType<typeof setTimeout>
 }
 
@@ -661,6 +664,7 @@ export class ClaudeRuntime {
       this.dropSession(threadId, existing.session)
     }
 
+    const tasks = await this.threads.taskList(threadId, directory)
     const state: { session?: ClaudeSession; exited: boolean } = { exited: false }
     const session = await this.claude.openSession({
       sessionId: threadId,
@@ -687,6 +691,7 @@ export class ClaudeRuntime {
     const live: LiveSession = {
       session,
       directory,
+      tasks,
       agent: input.agent,
       ...(input.model ? { model: input.model } : {}),
       ...(input.permissionMode ? { permissionMode: input.permissionMode } : {}),
@@ -709,12 +714,14 @@ export class ClaudeRuntime {
   }
 
   private noteTools(threadId: string, event: ClaudeTurnEvent): void {
+    const tasks = this.sessions.get(threadId)?.tasks
     if (event.type === 'tool-input-started') {
       this.background.noteTool(threadId, event.toolID, {
         name: event.name,
         assistantMessageID: event.assistantMessageID,
       })
     } else if (event.type === 'tool-called') {
+      tasks?.called(event.toolID, event.name, event.input)
       this.background.noteTool(threadId, event.toolID, {
         input: event.input,
         assistantMessageID: event.assistantMessageID,
@@ -722,6 +729,7 @@ export class ClaudeRuntime {
     } else if (event.type === 'assistant') {
       for (const block of event.content) {
         if (block.type !== 'tool_use') continue
+        tasks?.called(block.id, block.name, block.input)
         this.background.noteTool(threadId, block.id, {
           name: block.name,
           input: block.input,
@@ -927,6 +935,7 @@ export class ClaudeRuntime {
       case 'init':
         active.model = event.model
         active.provider = event.provider
+        this.threads.noteTools(active.threadId, event.tools)
         return
       case 'message-start':
         active.streamed.add(event.assistantMessageID)
@@ -1181,11 +1190,13 @@ export class ClaudeRuntime {
         executed: true,
       })
     } else {
+      const plan = this.sessions.get(active.threadId)?.tasks.completed(toolID, content)
       this.emit('thread.tool.success', {
         threadID: active.threadId,
         assistantMessageID: owner.assistantMessageID,
         id: toolID,
         content: [{ type: 'text' as const, text }],
+        ...(plan ? { metadata: planMetadata(plan) } : {}),
         executed: true,
       })
     }
