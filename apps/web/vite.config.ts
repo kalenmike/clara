@@ -222,6 +222,11 @@ export default defineConfig(({ command, mode }) => {
               '@/pages/lab-page': fileURLToPath(
                 new URL('./src/lib/lab-absent-page.tsx', import.meta.url)
               ),
+              // First-run setup runs commands on the hub's machine, which only
+              // the desktop shell can do.
+              '@/components/desktop-onboarding/desktop-onboarding': fileURLToPath(
+                new URL('./src/lib/desktop-onboarding-absent.tsx', import.meta.url)
+              ),
             }),
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },

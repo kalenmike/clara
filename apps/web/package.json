@@ -18,6 +18,7 @@
     "@clara/lab": "workspace:*",
     "@clara/panel": "workspace:*",
     "@clara/sdk": "workspace:*",
+    "@clara/sdk-onboarding": "workspace:*",
     "@clara/sdk-react": "workspace:*",
     "@clara/shared-types": "workspace:*",
     "@clara/theme": "workspace:*",

@@ -517,6 +517,9 @@ importers:
       '@clara/sdk':
         specifier: workspace:*
         version: link:../../packages/client/sdk
+      '@clara/sdk-onboarding':
+        specifier: workspace:*
+        version: link:../../packages/client/sdk-onboarding
       '@clara/sdk-react':
         specifier: workspace:*
         version: link:../../packages/client/sdk-react
