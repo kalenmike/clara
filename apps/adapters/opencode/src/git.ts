@@ -1,6 +1,11 @@
 import { basename, resolve } from 'node:path'
 import type { ClaraVcsRemote, GitCommit } from '@clara/api-contract'
-import { sanitizeRemoteUrl } from '@clara/adapter-runtime'
+import {
+  CREATED_LOG_ARGS,
+  resolveLocalBase,
+  sanitizeRemoteUrl,
+  SWITCHES_LOG_ARGS,
+} from '@clara/adapter-runtime'
 import type { OpenCodeAccess } from './opencode.ts'
 
 const GIT_LOG_FORMAT = '%H%x1f%an%x1f%ae%x1f%aI%x1f%s%x1f%b%x1e'
@@ -141,6 +146,73 @@ async function loadCommitCount(
     if (signal.aborted) throw cause
     return null
   }
+}
+
+const LOCAL_BASE_MARKERS = {
+  current: '__CLARA_BASE_CURRENT__',
+  branches: '__CLARA_BASE_BRANCHES__',
+  created: '__CLARA_BASE_CREATED__',
+  switches: '__CLARA_BASE_SWITCHES__',
+  primarySwitches: '__CLARA_BASE_PRIMARY__',
+  primaryBranch: '__CLARA_BASE_PRIMARY_BRANCH__',
+  end: '__CLARA_BASE_DONE__',
+} as const
+
+/** Find the local branch the checkout's work started from, or null when unknown. */
+export async function loadLocalBase(
+  gateway: OpenCodeAccess,
+  input: { directory: string; defaultBranch: string | undefined },
+  signal: AbortSignal
+): Promise<{ name: string; source: 'reflog' | 'default' } | null> {
+  try {
+    const result = await runShell(
+      gateway,
+      { directory: input.directory, command: gitLocalBaseCommand(), label: 'git local base' },
+      signal
+    )
+    if (result.exit !== 0) return null
+    return parseLocalBase(result.output, input.defaultBranch) ?? null
+  } catch (cause) {
+    if (signal.aborted) throw cause
+    return null
+  }
+}
+
+/** A fixed command: branch names stay inside Git and never enter the shell text. */
+export function gitLocalBaseCommand(): string {
+  const quoted = (args: readonly string[]) => args.map((arg) => `'${arg}'`).join(' ')
+  const switches = quoted(SWITCHES_LOG_ARGS)
+  return [
+    `echo ${LOCAL_BASE_MARKERS.current}`,
+    'git symbolic-ref --short -q HEAD 2>/dev/null || true',
+    `echo ${LOCAL_BASE_MARKERS.branches}`,
+    "git for-each-ref '--format=%(refname:short)' refs/heads 2>/dev/null || true",
+    `echo ${LOCAL_BASE_MARKERS.created}`,
+    `git ${quoted(CREATED_LOG_ARGS)} "$(git symbolic-ref -q HEAD)" -- 2>/dev/null || true`,
+    `echo ${LOCAL_BASE_MARKERS.switches}`,
+    `git ${switches} HEAD -- 2>/dev/null || true`,
+    `echo ${LOCAL_BASE_MARKERS.primarySwitches}`,
+    `git --git-dir="$(git rev-parse --git-common-dir)" ${switches} HEAD -- 2>/dev/null || true`,
+    `echo ${LOCAL_BASE_MARKERS.primaryBranch}`,
+    'git --git-dir="$(git rev-parse --git-common-dir)" symbolic-ref --short -q HEAD 2>/dev/null || true',
+    `echo ${LOCAL_BASE_MARKERS.end}`,
+  ].join('; ')
+}
+
+export function parseLocalBase(output: string, defaultBranch: string | undefined) {
+  const text = output.replaceAll('\r\n', '\n')
+  const section = (start: string, end: string) =>
+    (text.split(`${start}\n`)[1] ?? '').split(end)[0]!.trim()
+  const markers = LOCAL_BASE_MARKERS
+  return resolveLocalBase({
+    current: section(markers.current, markers.branches) || undefined,
+    defaultBranch: defaultBranch?.replace(/^origin\//, ''),
+    localBranches: section(markers.branches, markers.created).split('\n').filter(Boolean),
+    created: section(markers.created, markers.switches),
+    switches: section(markers.switches, markers.primarySwitches),
+    primarySwitches: section(markers.primarySwitches, markers.primaryBranch),
+    primaryBranch: section(markers.primaryBranch, markers.end) || undefined,
+  })
 }
 
 export type GitSummaryInput = {

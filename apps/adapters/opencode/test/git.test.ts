@@ -1,13 +1,19 @@
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   gitAheadCommand,
   gitBehindCommand,
+  gitLocalBaseCommand,
   gitLogCommand,
   gitMergeBaseCommand,
   gitSummaryDetailsCommand,
   parseCommitCount,
   parseGitLog,
   parseGitSummaryDetails,
+  parseLocalBase,
 } from '../src/git.ts'
 
 describe('openCode adapter git helpers', () => {
@@ -48,6 +54,30 @@ describe('openCode adapter git helpers', () => {
     expect(() => gitMergeBaseCommand('-x')).toThrow()
     expect(() => gitMergeBaseCommand('HEAD^')).toThrow()
     expect(() => gitMergeBaseCommand('')).toThrow()
+  })
+
+  it('reads the local base of a worktree through one shell command', () => {
+    const root = mkdtempSync(join(tmpdir(), 'clara-opencode-base-'))
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: root, stdio: 'pipe' })
+    git('init', '-b', 'main')
+    git('config', 'user.email', 'test@example.com')
+    git('config', 'user.name', 'Test')
+    git('commit', '--allow-empty', '-m', 'initial')
+    git('switch', '-c', 'feature')
+    git('worktree', 'add', '-b', 'task', join(root, 'task'))
+
+    const read = (cwd: string) =>
+      parseLocalBase(
+        execFileSync('sh', ['-c', gitLocalBaseCommand()], { cwd, encoding: 'utf8' }),
+        'main'
+      )
+
+    expect(read(join(root, 'task'))).toEqual({ name: 'feature', source: 'reflog' })
+    expect(read(root)).toEqual({ name: 'main', source: 'reflog' })
+    git('switch', 'main')
+    expect(read(root)).toEqual({ name: 'main', source: 'default' })
+    git('switch', '--detach')
+    expect(read(root)).toEqual({ name: 'main', source: 'default' })
   })
 
   it('parses only numeric commit counts', () => {
