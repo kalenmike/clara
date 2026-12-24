@@ -564,6 +564,8 @@ without a summary keeps the Inbox fallback until opened or observed.
 
 `GET /v1/threads/:threadID/notes` returns the hub-owned scratch pad note as `{ threadID, body, revision, updatedAt }`; a thread with no saved note returns an empty `body`, revision `0`, and `null` `updatedAt`. `PUT` accepts `{ body, expectedRevision? }`, stores up to 64 KiB of UTF-8 plain text, increments `revision`, and returns the saved note. A supplied `expectedRevision` that no longer matches returns `409 thread_notes_conflict` with the current note in `error.details` instead of overwriting it. Notes are keyed by the public thread ID, never call an adapter, stay readable while the owning harness is offline, start empty for forked threads, and are removed when the thread is deleted.
 
+`GET /v1/threads/:threadID/stars` returns the hub-owned message stars as `{ threadID, messageIDs }`. `PUT` and `DELETE /v1/threads/:threadID/stars/:messageID` add and remove one star; both are idempotent and return the same shape, so two devices never overwrite each other. A question answer is starred as `question:<toolID>`. Each change publishes `thread.stars.updated` on the harness event stream. Like notes, stars never call an adapter, start empty for forked threads, and are removed with the thread.
+
 `GET /v1/usage?harnessID=&directory=` returns the harness account's subscription
 plan usage as `{ data }`: the plan's `providerID`, its name, and each limit
 window's used percentage and reset time. `data` is `null` when the account has no

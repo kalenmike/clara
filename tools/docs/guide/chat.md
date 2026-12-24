@@ -173,6 +173,27 @@ the terminal, and menus or other overlays, which keep their own shortcut
 behavior. Outside an open conversation it does nothing, leaving your browser's
 own Find.
 
+## Star messages
+
+Hover over any message and press the star in its menu. On a phone, open the
+message's **⋯** menu and choose **Star message**. You can star your own messages,
+replies, shell output, answers to questions, and system notices. A message you
+just sent can be starred once the agent has received it. Starred messages keep a
+small star beside their time, and pressing the star again removes it.
+
+Only you add stars, and a forked thread starts without any. Stars are saved with
+the thread and appear on your other devices.
+
+To see only what you starred, open Find and press the star next to the search
+box. It appears once the thread has a star. A filled star means only starred
+messages are showing, whatever your **Verbosity** settings are, and Find searches
+only those messages. Starred messages from earlier in the conversation load
+automatically.
+
+Press the star again to bring everything back. Clara takes you to the match you
+had selected, or to where you were reading. Closing Find, sending a message,
+opening a file, or changing threads also turns the filter off.
+
 ## Find in an open file
 
 With a file open from the thread panel, press `Ctrl+F` or `Command+F`, or select

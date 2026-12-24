@@ -66,6 +66,22 @@ describe('MessageRow rail', () => {
     expect(html).not.toContain('data-slot="separator"')
   })
 
+  it('offers starring alone on a row without other actions', () => {
+    const html = renderRow({ collapsible: false, star: { starred: false, onToggle: () => {} } })
+
+    expect(html).toContain('title="Star message"')
+    expect(html).toContain('aria-label="Message actions"')
+    expect(html).not.toContain('Forward this message')
+    expect(html).not.toContain('>Starred</span>')
+  })
+
+  it('marks a starred row without hovering', () => {
+    const html = renderRow({ actions, star: { starred: true, onToggle: () => {} } })
+
+    expect(html).toContain('title="Unstar message"')
+    expect(html).toContain('>Starred</span>')
+  })
+
   it('has no fold control on a static row', () => {
     expect(renderRow({ collapsible: false, onToggle: () => {} })).not.toContain('Expand message')
   })

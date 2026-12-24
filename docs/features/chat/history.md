@@ -30,7 +30,9 @@ scroll fill.
    results update incrementally. The bar reports **N found…** or **Searching
    earlier messages…** until the walk finishes; selecting an older match loads
    the pages through it and scrolls to it.
-8. Close the bar to clear highlights and cancel in-flight history requests. The
+8. Star any message from its hover menu, or the overflow menu on a phone. Once a thread has a star,
+   the find bar shows a star toggle that hides every other row and limits the search to starred ones.
+9. Close the bar to clear highlights and cancel in-flight history requests. The
    query stays for reopening on the same thread; changing threads clears it, and
    opening a file viewer closes find, which gives the file its own Find in file.
 
@@ -79,9 +81,20 @@ scroll fill.
     update matches without stealing the current match unless it disappears.
     Closing clears highlights and keeps the query for reopening on the same
     thread; a thread change clears it, and opening a file viewer closes find.
+11. **Stars** are hub-owned per thread and shared across devices, never automatic, and empty on fork.
+    Every row can be starred except the typing dots and a prompt the harness has not accepted yet.
+    A question answer has its own star, apart from the reply that asked.
+12. The **starred view** needs no query and ignores the detail level: rows render with Activity and
+    Debug on, and the saved levels do not change. Older pages load until every star is reachable.
+13. The view ends when it is turned off, find closes, the thread changes, a file opens, a prompt is
+    sent, a tool call is revealed, or the last star goes. The transcript then shows the selected
+    match in context, or the earlier reading position when there is none at this detail level.
 
 ## Edge cases
 
+- **Stars without rows** — a star lost to a rollback is skipped, and an empty view says so. A hub
+  without star support hides the controls.
+- **Harness offline** — starring works, but other devices see it on their next fetch.
 - **Hidden-only first page** — the feed mounts with no rows but keeps the
   fallback row, because older history may contain visible prompts or replies.
 - **Long hidden run** — ten pages load per pass; the fallback row starts another
@@ -124,6 +137,7 @@ scroll fill.
   `failed` from `loadOlder`; `chatStore` owns the cursor and generation.
 - `message-list.tsx` runs the pass, tracks `historyRevision`, and measures
   overflow against the whole list area so the fallback row cannot toggle itself.
+- `use-thread-stars.ts` toggles stars; `starred-timeline.ts` maps rows to star IDs and filters them.
 - `history-fill.ts` holds the page limit, the top threshold, and the pure
   decisions the list uses.
 - `thread-history.ts` holds `fetchOlderHistoryPage` (shared by scroll fill and

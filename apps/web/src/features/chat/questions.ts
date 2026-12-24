@@ -14,6 +14,11 @@ export function isQuestionTool(part: {
   return part.type === 'tool' && part.name === 'question'
 }
 
+/** The transcript ID of an answer, which the reply that asked does not share. */
+export function questionEventID(toolID: string): string {
+  return `question:${toolID}`
+}
+
 /**
  * Turn a completed question tool into a transcript event. The answers already
  * live in the tool result, so this needs no extra request and no model tokens.
@@ -38,7 +43,7 @@ export function questionEvent(tool: ClaraThreadMessageAssistantTool): SystemEven
         : `Answered ${answered} questions.`
 
   return {
-    id: `question:${tool.id}`,
+    id: questionEventID(tool.id),
     kind: dismissed ? 'question-dismissed' : 'question-answer',
     title: 'Questions',
     message: label,

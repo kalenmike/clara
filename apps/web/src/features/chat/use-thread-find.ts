@@ -13,6 +13,12 @@ import {
   type TranscriptMatchRange,
   type TranscriptSegment,
 } from '@/features/chat/transcript-search'
+import {
+  filterStarred,
+  missingStars,
+  oldestBufferedStar,
+  STARRED_VERBOSITY,
+} from '@/features/chat/starred-timeline'
 import { fetchOlderHistoryPage } from '@/features/chat/thread-history'
 import {
   combineLiveAndBufferedMessages,
@@ -47,15 +53,19 @@ function matchStartIndex(matches: readonly TranscriptMatch[], visibleRowIndex: n
  * transcript plus a find-owned history buffer; older pages are fetched without
  * touching the live transcript until a result outside the loaded window is
  * selected.
+ *
+ * The starred view narrows both the transcript and the search to starred rows.
+ * It needs every starred message loaded, so it walks history without a query.
  */
 export function useThreadFind({
   threadID,
   client,
   liveMessages,
-  verbosity,
+  verbosity: savedVerbosity,
   streaming,
   modelName,
   visibleRowKey,
+  starredIDs,
 }: {
   threadID: string
   client: ClaraClient | null | undefined
@@ -64,6 +74,7 @@ export function useThreadFind({
   streaming: boolean
   modelName?: (model: ClaraModelRef) => string
   visibleRowKey: string | null
+  starredIDs: ReadonlySet<string>
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -76,7 +87,24 @@ export function useThreadFind({
   const bufferRef = useRef<HistoryBuffer | null>(null)
   const currentIndexRef = useRef(-1)
   const lastQueryRef = useRef('')
+  /** Leaving the starred view must not jump to a match the reader never chose. */
+  const holdPositionRef = useRef(false)
+  const [starredOnly, setStarredOnly] = useState(false)
+  const starred = open && starredOnly && starredIDs.size > 0
+  const verbosity = starred ? STARRED_VERBOSITY : savedVerbosity
   const wantSearch = open && query.length > 0
+  const missing = useMemo(
+    () => (starred ? missingStars(liveMessages, starredIDs) : null),
+    [liveMessages, starred, starredIDs]
+  )
+  const wantHistory = missing ? missing.size > 0 : wantSearch
+
+  // Removing the last star ends the view, and a later star must not reopen it.
+  useEffect(() => {
+    if (starredIDs.size > 0 || !starredOnly) return
+    holdPositionRef.current = true
+    setStarredOnly(false)
+  }, [starredIDs, starredOnly])
 
   useEffect(() => {
     setOpen(false)
@@ -87,13 +115,15 @@ export function useThreadFind({
     setBuffer(null)
     setRetryKey(0)
     setRestartKey(0)
+    setStarredOnly(false)
+    holdPositionRef.current = false
     bufferRef.current = null
     currentIndexRef.current = -1
     lastQueryRef.current = ''
   }, [threadID])
 
   useEffect(() => {
-    if (!wantSearch || !client) {
+    if (!wantHistory || !client) {
       bufferRef.current = null
       setBuffer(null)
       setBackfill('idle')
@@ -139,7 +169,7 @@ export function useThreadFind({
     })
 
     return () => controller.abort()
-  }, [client, restartKey, retryKey, threadID, wantSearch])
+  }, [client, restartKey, retryKey, threadID, wantHistory])
 
   const searchMessages = useMemo(
     () =>
@@ -151,10 +181,11 @@ export function useThreadFind({
     [buffer, liveMessages, wantSearch]
   )
 
-  const searchTimeline = useMemo(
-    () => (wantSearch ? buildTimeline(searchMessages, { verbosity, streaming }) : []),
-    [searchMessages, streaming, verbosity, wantSearch]
-  )
+  const searchTimeline = useMemo(() => {
+    if (!wantSearch) return []
+    const items = buildTimeline(searchMessages, { verbosity, streaming })
+    return starred ? filterStarred(items, starredIDs) : items
+  }, [searchMessages, starred, starredIDs, streaming, verbosity, wantSearch])
 
   const segments = useMemo(
     () => (wantSearch ? buildTranscriptSegments(searchTimeline, { verbosity, modelName }) : []),
@@ -180,6 +211,7 @@ export function useThreadFind({
     }
 
     if (lastQueryRef.current !== query) {
+      holdPositionRef.current = false
       lastQueryRef.current = query
       const start = matchStartIndex(matches, visibleRowIndex)
       currentIndexRef.current = start
@@ -190,6 +222,12 @@ export function useThreadFind({
     const existing = currentMatchID ? matches.findIndex((match) => match.id === currentMatchID) : -1
     if (existing >= 0) {
       currentIndexRef.current = existing
+      holdPositionRef.current = false
+      return
+    }
+    if (holdPositionRef.current) {
+      currentIndexRef.current = -1
+      setCurrentMatchID(null)
       return
     }
 
@@ -228,6 +266,22 @@ export function useThreadFind({
     chatStore.prependOlder(threadID, plan.messages, plan.nextCursor, older.generation)
   }, [activeMatch?.id, activeMatch?.messageID, liveMessages, open, threadID])
 
+  useEffect(() => {
+    if (!buffer || !missing || missing.size === 0) return
+    const targetID = oldestBufferedStar(buffer, missing)
+    if (!targetID) return
+    const older = chatStore.getOlderPage(threadID)
+    if (!older.cursor || older.generation !== buffer.origin.generation) return
+    const plan = planHistoryPromotion({
+      buffer,
+      liveCursor: older.cursor,
+      targetID,
+      liveMessages,
+    })
+    if (!plan) return
+    chatStore.prependOlder(threadID, plan.messages, plan.nextCursor, older.generation)
+  }, [buffer, liveMessages, missing, threadID])
+
   const openFind = useCallback(() => {
     setOpen(true)
     setFocusRequest((value) => value + 1)
@@ -235,7 +289,21 @@ export function useThreadFind({
 
   const closeFind = useCallback(() => {
     setOpen(false)
+    setStarredOnly(false)
   }, [])
+
+  /** Leave the starred view for a scroll target other than the current match. */
+  const showAll = useCallback(() => {
+    if (!starred) return
+    holdPositionRef.current = true
+    setCurrentMatchID(null)
+    setStarredOnly(false)
+  }, [starred])
+
+  const toggleStarredOnly = useCallback(() => {
+    holdPositionRef.current = starred
+    setStarredOnly(!starred)
+  }, [starred])
 
   const step = useCallback(
     (direction: FindDirection) => {
@@ -247,6 +315,7 @@ export function useThreadFind({
       const match = matches[next]
       if (!match) return
       currentIndexRef.current = next
+      holdPositionRef.current = false
       setCurrentMatchID(match.id)
     },
     [currentMatchID, matches]
@@ -255,13 +324,16 @@ export function useThreadFind({
   const next = useCallback(() => step('next'), [step])
   const previous = useCallback(() => step('previous'), [step])
 
-  const status: ThreadFindBarStatus = !wantSearch
-    ? 'idle'
-    : backfill === 'failed'
-      ? 'failed'
-      : backfill === 'complete'
+  const status: ThreadFindBarStatus =
+    !wantSearch && !starred
+      ? 'idle'
+      : !wantHistory
         ? 'complete'
-        : 'searching'
+        : backfill === 'failed'
+          ? 'failed'
+          : backfill === 'complete'
+            ? 'complete'
+            : 'searching'
 
   const reveal = useMemo<ThreadFindReveal | null>(
     () =>
@@ -286,6 +358,9 @@ export function useThreadFind({
     currentIndex,
     activeMatchID: open ? (activeMatch?.id ?? null) : null,
     focusRequest,
+    starredOnly: starred,
+    toggleStarredOnly,
+    showAll,
     reveal,
     openFind,
     closeFind,

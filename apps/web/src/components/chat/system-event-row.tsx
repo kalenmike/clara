@@ -11,6 +11,7 @@ import {
 } from '@phosphor-icons/react'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { BackgroundTaskRow } from '@/components/chat/background-task-row'
+import type { MessageStar } from '@/components/chat/message-actions'
 import { MessageRow } from '@/components/chat/message-row'
 import { endsWithEllipsis, firstLinePreview } from '@/features/chat/message-preview'
 import type { SystemEvent, SystemEventKind } from '@/features/chat/system-events'
@@ -39,6 +40,7 @@ export function SystemRow({
   time,
   message,
   detail,
+  star,
 }: {
   title: string
   icon: PhosphorIcon
@@ -46,6 +48,7 @@ export function SystemRow({
   time: number
   message: string
   detail?: string
+  star?: MessageStar
 }) {
   const [open, setOpen] = useState(false)
   const preview = firstLinePreview(message)
@@ -66,6 +69,7 @@ export function SystemRow({
       preview={preview.text}
       previewMore={preview.omitted && !endsWithEllipsis(preview.text)}
       collapsible={hasMore}
+      star={star}
       onToggle={() => setOpen((value) => !value)}
     >
       <p className="break-words whitespace-pre-wrap">{message}</p>
@@ -76,9 +80,9 @@ export function SystemRow({
   )
 }
 
-export function SystemEventRow({ event }: { event: SystemEvent }) {
-  if (event.actor === 'user') return <UserEventRow event={event} />
-  if (event.task) return <BackgroundTaskRow event={event} task={event.task} />
+export function SystemEventRow({ event, star }: { event: SystemEvent; star?: MessageStar }) {
+  if (event.actor === 'user') return <UserEventRow event={event} star={star} />
+  if (event.task) return <BackgroundTaskRow event={event} task={event.task} star={star} />
 
   return (
     <SystemRow
@@ -88,6 +92,7 @@ export function SystemEventRow({ event }: { event: SystemEvent }) {
       time={event.time}
       message={event.message}
       detail={event.detail}
+      star={star}
     />
   )
 }
@@ -97,7 +102,7 @@ export function SystemEventRow({ event }: { event: SystemEvent }) {
  * or confirming a handoff. It keeps the user's color and sender, and names the
  * event category so it is not mistaken for a typed prompt.
  */
-function UserEventRow({ event }: { event: SystemEvent }) {
+function UserEventRow({ event, star }: { event: SystemEvent; star?: MessageStar }) {
   const [open, setOpen] = useState(false)
   const preview = event.preview ?? firstLinePreview(event.message).text
   const hasMore = Boolean(event.detail)
@@ -111,6 +116,7 @@ function UserEventRow({ event }: { event: SystemEvent }) {
       collapsed={!hasMore || !open}
       preview={preview}
       collapsible={hasMore}
+      star={star}
       onToggle={() => setOpen((value) => !value)}
     >
       {event.detail ? <p className="break-words whitespace-pre-wrap">{event.detail}</p> : null}

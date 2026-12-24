@@ -92,7 +92,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    reply's footer takes them over. Whole-thread totals stay in the [thread panel](../thread-panel.md).
 7. **Find in thread** stays local: the query never leaves the browser and there is no index.
    It matches conversation bodies at the current verbosity, including folded and **Activity**
-   content; older pages buffer without moving the view, and an open file has its own [Find in file](../thread-panel.md).
+   content; older pages buffer without moving the view, and an open file has its own [Find in file](../thread-panel.md). Any message can be starred, and find can narrow to [starred messages](history.md).
 
 ## Edge cases
 

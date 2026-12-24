@@ -73,6 +73,12 @@ export function invalidateForEvent(
       invalidateSoon('activity', queryKeys.activityThreads)
       return
 
+    case 'thread.stars.updated':
+      if (threadID) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.threadStars(threadID) })
+      }
+      return
+
     case 'thread.worktree.changed':
       // The thread names a new Git directory, and a removed worktree leaves
       // the old one's reads stale.

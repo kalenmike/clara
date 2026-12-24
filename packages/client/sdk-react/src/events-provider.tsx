@@ -40,7 +40,14 @@ const EventContext = createContext<EventContextValue>({
   subscribe: () => () => {},
 })
 
-const RECOVERED_QUERIES = ['threads', 'thread', 'spaces', 'harnesses', 'activity'] as const
+const RECOVERED_QUERIES = [
+  'threads',
+  'thread',
+  'thread-stars',
+  'spaces',
+  'harnesses',
+  'activity',
+] as const
 
 export type ClaraEventsProviderProps = {
   /** The harnesses that deserve a live stream; offline ones should be omitted. */

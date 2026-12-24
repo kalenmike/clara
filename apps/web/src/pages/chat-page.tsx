@@ -51,7 +51,9 @@ import { resolveDefaultModeRequest } from '@/features/agents/default-mode'
 import { useModels } from '@/features/catalog/use-catalog'
 import { ComposerProvider, useComposer } from '@/features/chat/composer-provider'
 import { inboxDraftToMessage, mergeThreadMessages } from '@/features/chat/thread-messages'
-import { buildTimeline } from '@/features/chat/timeline'
+import { filterStarred, STARRED_VERBOSITY } from '@/features/chat/starred-timeline'
+import { buildTimeline, type TimelineItem } from '@/features/chat/timeline'
+import { useThreadStars } from '@/features/chat/use-thread-stars'
 import { FIND_YIELD_SELECTOR, isFindShortcut } from '@/features/find/find-shortcut'
 import { useThreadFind } from '@/features/chat/use-thread-find'
 import { isTextEntryTarget } from '@/lib/keyboard'
@@ -122,6 +124,10 @@ import { describeConnectionError } from '@clara/sdk'
 import { ArrowLeftIcon, SpinnerIcon } from '@phosphor-icons/react'
 
 type ChatRouteState = ChatComposeState & { historyThread?: ClaraHistoryThread }
+
+function messagesOf(items: readonly TimelineItem[]): ClaraThreadMessage[] {
+  return items.flatMap((item) => (item.type === 'message' ? [item.message] : []))
+}
 
 const THREAD_FIND_YIELD_SELECTOR = `${FIND_YIELD_SELECTOR}, .cm-editor`
 
@@ -280,10 +286,7 @@ function ChatPageContent() {
       verbosity,
     ]
   )
-  const timelineMessages = useMemo(
-    () => timeline.flatMap((item) => (item.type === 'message' ? [item.message] : [])),
-    [timeline]
-  )
+  const timelineMessages = useMemo(() => messagesOf(timeline), [timeline])
   const historyNotice = historyNoticeFor(messagesQuery.data?.history)
   const historyEmpty =
     historyNotice !== undefined &&
@@ -315,14 +318,13 @@ function ChatPageContent() {
     !isArchivedThread(thread) &&
     !isSnoozedThread(thread)
   useDiscardEmptyDraft(threadId)
-  const { collapsedIDs, allCollapsed, canToggleAll, toggleMessage, toggleAll, expandMessage } =
-    useCollapsedMessages(threadId ?? '', timelineMessages)
   const [toolCallTarget, setToolCallTarget] = useState<ToolCallTarget | null>(null)
   const clearToolCallTarget = useCallback(() => setToolCallTarget(null), [])
   const [visibleRowKey, setVisibleRowKey] = useState<string | null>(null)
   const handleVisibleRowKeyChange = useCallback((key: string | null) => {
     setVisibleRowKey((current) => (current === key ? current : key))
   }, [])
+  const { starredIDs, toggleStar } = useThreadStars(threadId)
   const find = useThreadFind({
     threadID: threadId ?? '',
     client,
@@ -331,8 +333,31 @@ function ChatPageContent() {
     streaming: busy,
     modelName,
     visibleRowKey,
+    starredIDs,
   })
-  const { openFind, closeFind } = find
+  const { openFind, closeFind, showAll, starredOnly } = find
+  /** Null unless the starred view is on. */
+  const starredTimeline = useMemo(
+    () =>
+      starredOnly
+        ? filterStarred(
+            buildTimeline(allMessages, {
+              verbosity: STARRED_VERBOSITY,
+              streaming: busy,
+              estimateCost: costSource === 'estimated' ? estimateMessageCost : undefined,
+              harnessName,
+            }),
+            starredIDs
+          )
+        : null,
+    [allMessages, busy, costSource, estimateMessageCost, harnessName, starredIDs, starredOnly]
+  )
+  const shownMessages = useMemo(
+    () => (starredTimeline ? messagesOf(starredTimeline) : timelineMessages),
+    [starredTimeline, timelineMessages]
+  )
+  const { collapsedIDs, allCollapsed, canToggleAll, toggleMessage, toggleAll, expandMessage } =
+    useCollapsedMessages(threadId ?? '', timelineMessages, shownMessages)
   const findOpenerRef = useRef<HTMLElement | null>(null)
   const canFind = timeline.length > 0 || snapshot.hasOlder
   const handleOpenFind = useCallback(
@@ -626,8 +651,10 @@ function ChatPageContent() {
       return
     }
     handledSent.current = lastSent.nonce
+    // The starred view would hide the prompt that was just sent.
+    showAll()
     setScrollToEndRequest((value) => value + 1)
-  }, [lastSent, threadId])
+  }, [lastSent, showAll, threadId])
 
   useEffect(() => {
     saveSidePanelTab(panelTab)
@@ -706,9 +733,10 @@ function ChatPageContent() {
       if (!verbosity.activity) setVerbosityLevel('activity', true)
       if (openFilePath) closeFile()
       if (!isDesktop) setInfoOpen(false)
+      showAll()
       setToolCallTarget(target)
     },
-    [closeFile, isDesktop, openFilePath, setVerbosityLevel, verbosity.activity]
+    [closeFile, isDesktop, openFilePath, setVerbosityLevel, showAll, verbosity.activity]
   )
 
   const previousFileThread = useRef(threadId)
@@ -955,6 +983,8 @@ function ChatPageContent() {
                           onNext={find.next}
                           onClose={handleCloseFind}
                           onRetry={find.retry}
+                          starredOnly={starredOnly}
+                          onToggleStarred={starredIDs.size > 0 ? find.toggleStarredOnly : undefined}
                         />
                       )}
                       <FindHighlightProvider
@@ -965,15 +995,28 @@ function ChatPageContent() {
                         <SelectionBarSlotContext value={selectionBarSlot}>
                           <MessageList
                             threadID={threadId}
-                            items={timeline}
+                            items={starredTimeline ?? timeline}
                             scrollToEndRequest={scrollToEndRequest}
-                            streaming={busy}
-                            verbosity={verbosity}
+                            // Only the newest message can be the one being written.
+                            streaming={
+                              busy &&
+                              (!starredTimeline ||
+                                shownMessages.at(-1)?.id === allMessages.at(-1)?.id)
+                            }
+                            verbosity={starredTimeline ? STARRED_VERBOSITY : verbosity}
+                            filtered={starredOnly}
+                            emptyNotice={
+                              starredOnly && find.status === 'complete'
+                                ? 'The starred messages are no longer in this thread.'
+                                : undefined
+                            }
+                            starredIDs={starredIDs}
+                            onToggleStar={toggleStar}
                             revision={snapshot.revision}
                             historyRevision={snapshot.historyRevision}
                             collapsedIDs={collapsedIDs}
                             pendingStates={pendingStates}
-                            hasOlder={snapshot.hasOlder}
+                            hasOlder={snapshot.hasOlder && !starredOnly}
                             loadingOlder={messagesQuery.loadingOlder}
                             onLoadOlder={messagesQuery.loadOlder}
                             onToggleMessage={toggleMessage}
