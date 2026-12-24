@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useClaraConnection } from '@clara/sdk-react'
 import type { ClaraProject, ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
+import { harnessHostSummary } from '@clara/shared-types'
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -77,11 +78,7 @@ import {
   groupThreadsByProject,
   type ThreadProjectGroup,
 } from '@/features/threads/thread-project-groups'
-import {
-  groupThreadsByMailbox,
-  mergeThreadLists,
-  mergeThreadPages,
-} from '@/features/threads/thread-sections'
+import { groupThreadsByMailbox, mergeThreadLists } from '@/features/threads/thread-sections'
 import type { ThreadBatchAction } from '@/features/threads/thread-menu'
 import { resolveThreadStatus } from '@/features/threads/thread-status'
 import {
@@ -90,6 +87,7 @@ import {
   selectRange,
   type SelectionState,
 } from '@/features/threads/thread-selection'
+import { searchThreadRows } from '@/features/threads/thread-search'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
 import {
   runningSubagentParentIDs,
@@ -97,11 +95,13 @@ import {
   threadRows,
 } from '@/features/threads/thread-subagents'
 import { isThreadUnread } from '@/features/threads/thread-unread'
+import { useArchiveThreads } from '@/features/threads/use-archive-threads'
 import { useDeleteThreads } from '@/features/threads/use-delete-threads'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useActiveThreads, useArchivedThreads, useThreads } from '@/features/threads/use-threads'
 import { useStartThread } from '@/features/threads/use-start-thread'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { errorMessage } from '@/lib/errors'
 import { labEngineReachable } from '@/lib/desktop-lab'
@@ -160,6 +160,9 @@ function showThreadActionOutcome(outcome: ThreadActionOutcomeCopy): void {
     toast.error(outcome.title)
   }
 }
+
+/** Pause in typing before a search also asks the server. */
+const SEARCH_DEBOUNCE_MS = 200
 
 export function Sidebar() {
   const sidebar = useSidebarWidthState()
@@ -247,8 +250,13 @@ export function SidebarContent({
   const pendingOutcomeRef = useRef<ThreadActionOutcomeCopy | null>(null)
   const focusIntentRef = useRef<FocusIntent>({ kind: 'dismiss' })
   const batch = useThreadAction()
+  const archiveBatch = useArchiveThreads()
   const deleteBatch = useDeleteThreads()
-  const searching = search.trim().length > 0
+  const searchText = search.trim()
+  const searching = searchText.length > 0
+  const debouncedSearch = useDebouncedValue(searchText, SEARCH_DEBOUNCE_MS)
+  /** Text the server is asked for. Clearing the box never waits on the delay. */
+  const serverSearch = searching ? debouncedSearch : ''
   const setGroupByProject = useCallback((next: boolean) => {
     saveGroupThreadsByProject(next)
     setGroupByProjectState(next)
@@ -358,10 +366,25 @@ export function SidebarContent({
   }, [activeSpaceIDs, spaceOptions, selectedSpace, visibleSpaceOptions])
 
   const spaceHasLocations = Boolean(filteredLocationList.length)
-  const threadsQuery = useThreads(selectedSpace?.id ?? null, search, spaceHasLocations)
-  /** New-thread defaults must not follow the search filter. */
+  const threadsQuery = useThreads(selectedSpace?.id ?? null, serverSearch, spaceHasLocations)
+  /**
+   * The unsearched lists stay loaded so a search filters them at once, and so
+   * new-thread defaults do not follow the search. Without a search they share
+   * their cache entry with the queries beside them.
+   */
   const recentThreadsQuery = useThreads(selectedSpace?.id ?? null, '', spaceHasLocations)
-  const archivedQuery = useArchivedThreads(selectedSpace?.id ?? null, search, spaceHasLocations)
+  const archivedQuery = useArchivedThreads(
+    selectedSpace?.id ?? null,
+    serverSearch,
+    spaceHasLocations
+  )
+  const loadedArchivedQuery = useArchivedThreads(selectedSpace?.id ?? null, '', spaceHasLocations)
+  const searchCurrent = serverSearch === searchText
+  const threadsSettled = searchCurrent && !threadsQuery.isLoading && !threadsQuery.isPlaceholderData
+  const archivedSettled =
+    searchCurrent && !archivedQuery.isLoading && !archivedQuery.isPlaceholderData
+  const searchPending = searching && spaceHasLocations && !(threadsSettled && archivedSettled)
+  const archivedHasMore = archivedSettled && archivedQuery.hasNextPage
 
   // Only a space named by the route or chosen in the sidebar is remembered.
   // A derived fallback must never overwrite the person's last space.
@@ -369,14 +392,29 @@ export function SidebarContent({
     if (routeSpaceID) saveLastSpace(routeSpaceID)
   }, [routeSpaceID])
 
-  const threads = useMemo(() => threadsQuery.data?.data ?? [], [threadsQuery.data])
   const recentThreads = useMemo(
     () => recentThreadsQuery.data?.data ?? [],
     [recentThreadsQuery.data]
   )
+  const threads = useMemo(
+    () =>
+      searchThreadRows({
+        loaded: recentThreads,
+        server: threadsQuery.data?.data ?? [],
+        search: searchText,
+        serverSettled: threadsSettled,
+      }),
+    [recentThreads, searchText, threadsQuery.data, threadsSettled]
+  )
   const archivedThreads = useMemo(
-    () => mergeThreadPages(archivedQuery.data?.pages.map((page) => page.data) ?? []),
-    [archivedQuery.data]
+    () =>
+      searchThreadRows({
+        loaded: loadedArchivedQuery.data?.pages.flatMap((page) => page.data) ?? [],
+        server: archivedQuery.data?.pages.flatMap((page) => page.data) ?? [],
+        search: searchText,
+        serverSettled: archivedSettled,
+      }),
+    [archivedQuery.data, archivedSettled, loadedArchivedQuery.data, searchText]
   )
   const filteredThreads = useMemo(
     () => filterThreadsByProject(threads, projectFilter, spaceLocationList),
@@ -451,10 +489,10 @@ export function SidebarContent({
         id: 'archived',
         label: 'Archived',
         threads: grouped.archived,
-        hasMore: archivedQuery.hasNextPage,
+        hasMore: archivedHasMore,
       },
     ],
-    [archivedQuery.hasNextPage, grouped]
+    [archivedHasMore, grouped]
   )
 
   const displaySections = useMemo<SidebarSectionView[]>(() => {
@@ -553,9 +591,14 @@ export function SidebarContent({
     })
   }
 
-  const threadsLoading = threadsQuery.isLoading || archivedQuery.isLoading
+  const threadsLoading = recentThreadsQuery.isLoading || loadedArchivedQuery.isLoading
   const threadsError = threadsQuery.isError || archivedQuery.isError
-  const threadsAvailable = threadsQuery.data !== undefined || archivedQuery.data !== undefined
+  const threadsAvailable = [
+    threadsQuery,
+    archivedQuery,
+    recentThreadsQuery,
+    loadedArchivedQuery,
+  ].some((query) => query.data !== undefined)
   const threadsErrorDetail = threadsError
     ? errorMessage(threadsQuery.error ?? archivedQuery.error)
     : null
@@ -699,7 +742,15 @@ export function SidebarContent({
     const targets = snapshot
     const nextAction = action
     if (targets.length === 0) return
-    if (nextAction !== 'delete' && batch.isPending) return
+    if (nextAction === 'snooze' && batch.isPending) return
+
+    if (nextAction === 'archive') {
+      focusIntentRef.current = { kind: 'dismiss' }
+      setDialogOpen(false)
+      setSelection({ anchorID: null, selectedIDs: new Set() })
+      archiveBatch.mutate(targets)
+      return
+    }
 
     if (nextAction === 'delete') {
       setDialogOpen(false)
@@ -783,6 +834,7 @@ export function SidebarContent({
     )
   }, [
     action,
+    archiveBatch,
     batch,
     deleteBatch,
     navigate,
@@ -897,13 +949,21 @@ export function SidebarContent({
     const watchUnread = section.id === 'inbox' || section.id === 'outbox'
     const unread = watchUnread && isThreadUnread(thread)
     const location = findThreadLocation(thread, spaceLocationList)
-    const harnessLabel = location
-      ? locationLabels.get(location.id)
-      : harnesses.find((harness) => harness.harnessID === thread.harnessID)?.label
-    const projectLabel =
-      showProjectLabels && section.id !== 'drafts'
-        ? threadProjectLabel(thread, selectedSpace?.projects ?? [])
-        : undefined
+    const connection = harnesses.find((harness) => harness.harnessID === thread.harnessID)
+    const harness = location
+      ? {
+          label: location.harnessLabel.trim() || location.harnessID,
+          kind: location.harnessKind,
+          host: harnessHostSummary(location.harnessHost),
+          title: locationLabels.get(location.id),
+        }
+      : connection && {
+          label: connection.label,
+          kind: connection.kind,
+          host: harnessHostSummary(connection.host),
+        }
+    const projectName = threadProjectLabel(thread, selectedSpace?.projects ?? [])
+    const projectLabel = showProjectLabels && section.id !== 'drafts' ? projectName : undefined
     return (
       <SidebarThreadRow
         key={thread.id}
@@ -926,8 +986,8 @@ export function SidebarContent({
         onNavigate={onNavigate}
         onRequestAction={requestAction}
         onRequestDelete={requestDelete}
-        harnessLabel={harnessLabel}
-        canonicalDirectory={location?.canonical ?? location?.directory}
+        harness={harness}
+        projectName={projectName}
         projectLabel={projectLabel}
         supportsHover={supportsHover}
         linkRef={(element) => {
@@ -1017,7 +1077,7 @@ export function SidebarContent({
           </CollapsibleTrigger>
           <CollapsibleContent>
             {renderSectionBody(section)}
-            {section.id === 'archived' && archivedQuery.hasNextPage && (
+            {section.id === 'archived' && archivedHasMore && (
               <div className="px-2 pb-1">
                 <Button
                   variant="ghost"
@@ -1091,7 +1151,13 @@ export function SidebarContent({
 
       <div className="flex items-center gap-1.5 px-3 pb-2 pt-2 md:pt-3">
         <div className="relative min-w-0 flex-1">
-          <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground md:left-2.5 md:size-3.5" />
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground md:left-2.5">
+            {searchPending ? (
+              <SpinnerIcon className="size-4 animate-spin md:size-3.5" />
+            ) : (
+              <MagnifyingGlassIcon className="size-4 md:size-3.5" />
+            )}
+          </span>
           <Input
             ref={searchInputRef}
             value={search}
@@ -1120,6 +1186,7 @@ export function SidebarContent({
         />
         <NewThreadMenu
           directories={directoryRows}
+          projects={shownProjects}
           noun="thread"
           disabled={!selectedSpace || shownProjects.length === 0}
           pending={createPending}
@@ -1202,7 +1269,9 @@ export function SidebarContent({
 
           {!listPending && !listChecking && !threadsError && renderableThreads.length === 0 && (
             <div className="p-3 text-sm text-muted-foreground md:text-xs">
-              {search ? (
+              {searchPending ? (
+                `Searching…`
+              ) : searching ? (
                 `No threads match your search.`
               ) : projectFilter !== null ? (
                 <>
@@ -1260,15 +1329,13 @@ export function SidebarContent({
                   )}
                 >
                   <span className="relative inline-flex">
-                    <Icon className="size-5 md:size-4" />
-                    {count > 0 ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute -right-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[9px] leading-none text-primary-foreground ring-2 ring-sidebar"
-                      >
-                        {count > 99 ? '99+' : count}
-                      </span>
-                    ) : needsAttention ? (
+                    <Icon
+                      className={cn(
+                        'size-5 md:size-4',
+                        count > 0 && 'clara-running-icon text-emerald-500'
+                      )}
+                    />
+                    {needsAttention ? (
                       <span
                         aria-hidden="true"
                         className="absolute -right-1 -top-1 size-2 rounded-full bg-amber-500 ring-2 ring-sidebar"
@@ -1306,7 +1373,7 @@ export function SidebarContent({
         action={action}
         open={dialogOpen}
         threads={snapshot}
-        pending={action === 'delete' ? false : batch.isPending}
+        pending={action === 'snooze' && batch.isPending}
         onOpenChange={(open) => {
           if (!open) closeDialog()
         }}

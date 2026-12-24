@@ -1,6 +1,8 @@
+import { useCallback } from 'react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ClaraThread } from '@clara/api-contract'
+import type { ClaraThread, ClaraThreadsResponse } from '@clara/api-contract'
 import { saveLastMode } from '@/features/agents/default-mode'
+import { applyPendingArchives, usePendingArchives } from '@/features/threads/pending-archive'
 import { isSnoozedThread, snoozeMetadata, unsnoozeMetadata } from '@/features/threads/thread-snooze'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -8,33 +10,68 @@ import { useClaraConnection } from '@clara/sdk-react'
 /** Archived rows are older and read on demand instead of with the active list. */
 const ARCHIVED_THREADS_PAGE_SIZE = 20
 
+/**
+ * While a search loads, keep showing the previous result from the same Space.
+ * Both list keys hold the Space at index 1, so rows never cross Spaces.
+ */
+function keepsPreviousRows(
+  previousKey: readonly unknown[] | undefined,
+  key: readonly unknown[],
+  text: string
+): boolean {
+  return text !== '' && previousKey?.[1] === key[1]
+}
+
 export function useThreads(spaceID: string | null, search: string, enabled = true) {
   const { client } = useClaraConnection()
+  const pending = usePendingArchives()
+  const select = useCallback(
+    (response: ClaraThreadsResponse): ClaraThreadsResponse => {
+      const data = applyPendingArchives(response.data, pending)
+      return data === response.data ? response : { ...response, data }
+    },
+    [pending]
+  )
+  const text = search.trim()
+  const queryKey = [...queryKeys.threads(spaceID), text]
   return useQuery({
-    queryKey: [...queryKeys.threads(spaceID), search],
-    queryFn: () =>
-      client!.thread.list({
-        space: spaceID ?? undefined,
-        search: search.trim() || undefined,
-        archived: false,
-        limit: 50,
-      }),
+    select,
+    queryKey,
+    queryFn: ({ signal }) =>
+      client!.thread.list(
+        {
+          space: spaceID ?? undefined,
+          search: text || undefined,
+          archived: false,
+          limit: 50,
+        },
+        { signal }
+      ),
+    placeholderData: (previous, query) =>
+      keepsPreviousRows(query?.queryKey, queryKey, text) ? previous : undefined,
     enabled: Boolean(client) && enabled,
   })
 }
 
 export function useArchivedThreads(spaceID: string | null, search: string, enabled = true) {
   const { client } = useClaraConnection()
+  const text = search.trim()
+  const queryKey = [...queryKeys.archivedThreads(spaceID), text]
   return useInfiniteQuery({
-    queryKey: [...queryKeys.archivedThreads(spaceID), search],
-    queryFn: ({ pageParam }) =>
-      client!.thread.list({
-        space: spaceID ?? undefined,
-        search: search.trim() || undefined,
-        archived: true,
-        limit: ARCHIVED_THREADS_PAGE_SIZE,
-        cursor: pageParam,
-      }),
+    queryKey,
+    queryFn: ({ pageParam, signal }) =>
+      client!.thread.list(
+        {
+          space: spaceID ?? undefined,
+          search: text || undefined,
+          archived: true,
+          limit: ARCHIVED_THREADS_PAGE_SIZE,
+          cursor: pageParam,
+        },
+        { signal }
+      ),
+    placeholderData: (previous, query) =>
+      keepsPreviousRows(query?.queryKey, queryKey, text) ? previous : undefined,
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.cursor?.next ?? undefined,
     enabled: Boolean(client) && enabled,

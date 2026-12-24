@@ -1,6 +1,11 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import {
   defaultTaskName,
+  linkThread,
   managedWorktrees,
   parseWorktreeList,
   selectWorktree,
@@ -87,4 +92,31 @@ it('requires a name when several worktrees exist', () => {
   expect(() =>
     selectWorktree(parseWorktreeList(porcelain), '/work/clara-worktrees', '/work/clara', 'missing')
   ).toThrow(/No task worktree named "missing"/)
+})
+
+it('links a worktree to the thread that runs the command', () => {
+  const root = mkdtempSync(join(tmpdir(), 'clara-link-thread-'))
+  const repo = join(root, 'repo')
+  const path = join(root, 'fix')
+  const run = (...args) => execFileSync('git', args, { stdio: 'pipe' })
+  run('init', '-b', 'main', repo)
+  run(
+    '-C',
+    repo,
+    '-c',
+    'user.name=T',
+    '-c',
+    'user.email=t@e.co',
+    'commit',
+    '--allow-empty',
+    '-m',
+    'x'
+  )
+  run('-C', repo, 'worktree', 'add', '-b', 'task/fix', path)
+  const file = join(repo, '.git', 'worktrees', 'fix', 'clara-thread')
+
+  expect(linkThread(path, {})).toBe(false)
+  expect(existsSync(file)).toBe(false)
+  expect(linkThread(path, { CLARA_THREAD_ID: 'thread-1' })).toBe(true)
+  expect(readFileSync(file, 'utf8')).toBe('thread-1\n')
 })

@@ -91,7 +91,13 @@ import {
 import type { HarnessManager } from '../harness/manager.ts'
 import type { HostMetricsCache } from '../harness/host-metrics.ts'
 import { HarnessEventHub } from '../harness/events.ts'
-import { readHarnessRunner, runHarnessRunnerAction } from '../harness/runner-control.ts'
+import {
+  readHarnessRunner,
+  readHarnessRunnerDetails,
+  readHarnessRunnerLogs,
+  runHarnessRunnerAction,
+  stopHarnessRunnerWorkspace,
+} from '../harness/runner-control.ts'
 import { HistoryService } from '../history/service.ts'
 import { HarnessOfflineError, HarnessValidationError } from '../harness/types.ts'
 import { broadcast, LocalTransport } from '../local-server.ts'
@@ -344,6 +350,10 @@ export class RuntimeController {
         harnessRunner: (id) => readHarnessRunner(this.options.harness, id),
         harnessRunnerAction: (id, action) =>
           runHarnessRunnerAction(this.options.harness, id, action),
+        harnessRunnerDetails: (id) => readHarnessRunnerDetails(this.options.harness, id),
+        stopHarnessRunnerWorkspace: (id, workspace) =>
+          stopHarnessRunnerWorkspace(this.options.harness, id, workspace),
+        harnessRunnerLogs: (id, tail) => readHarnessRunnerLogs(this.options.harness, id, tail),
         setHarnessOfflineAlerts: (id, enabled) => this.setHarnessOfflineAlerts(id, enabled),
         forgetHarness: (id) => this.forgetHarness(id),
         deleteHarness: (id) => this.deleteHarness(id),

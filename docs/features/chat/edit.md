@@ -2,7 +2,7 @@
 
 ## Summary
 
-A sent prompt can be taken back. **Undo** beside the sender on the newest prompt
+A sent prompt can be taken back. **Undo** after the time on the newest prompt
 stops the run and puts the prompt back in the composer for the first 30 seconds
 after it was sent, and **Edit** on any user message starts the same rollback
 from that point. Sending the replacement removes the old message and everything
@@ -11,8 +11,8 @@ discarded, including after a reload or from another device.
 
 ## User flow
 
-1. Send a prompt. For its first 30 seconds, **Undo** appears beside **You** on
-   that prompt.
+1. Send a prompt. For its first 30 seconds, **Undo** appears after the time
+   under that prompt.
 2. Choose Undo. Clara cancels the prompt if it is still queued; otherwise it
    stops the run, waits for it to settle, and rolls the conversation back to
    that message. The text and attachments return to the composer.

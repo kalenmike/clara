@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ClaraVcsSummary } from '@clara/api-contract'
 import { ThreadGitSection } from '@/components/layout/thread-git-section'
 
 vi.mock('@/components/layout/thread-vcs-section', () => ({
@@ -11,6 +12,27 @@ vi.mock('@/components/layout/git-panel', () => ({
   GitChangesPanel: () => <div>Git changes content</div>,
   GitCommitsPanel: () => <div>Git commits content</div>,
 }))
+
+const vcs = vi.hoisted(() => ({
+  data: undefined as ClaraVcsSummary | null | undefined,
+  isPending: false,
+  isError: false,
+}))
+
+vi.mock('@/features/git/use-git', () => ({ useVcsSummary: () => vcs }))
+
+function summary(overrides: Partial<ClaraVcsSummary> = {}): ClaraVcsSummary {
+  return {
+    provider: 'git',
+    branch: { current: 'feature', default: 'main' },
+    base: { name: 'main', ref: 'abc123', source: 'default' },
+    dirty: true,
+    changedFiles: 1,
+    ahead: 1,
+    behind: 0,
+    ...overrides,
+  }
+}
 
 function render(accordions?: Record<string, boolean>) {
   if (accordions) {
@@ -28,6 +50,12 @@ function render(accordions?: Record<string, boolean>) {
     </QueryClientProvider>
   )
 }
+
+beforeEach(() => {
+  vcs.data = summary()
+  vcs.isPending = false
+  vcs.isError = false
+})
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -69,5 +97,33 @@ describe('ThreadGitSection', () => {
 
     expect(html).not.toContain('Git changes content')
     expect(html).toContain('Git commits content')
+  })
+
+  it.each([
+    ['no repository', null, false, false],
+    ['a summary still loading', undefined, false, false],
+    ['a clean tree with no commits', summary({ dirty: false, ahead: 0 }), false, false],
+    ['uncommitted changes only', summary({ ahead: 0 }), true, false],
+    ['uncommitted changes without a base', summary({ base: null, ahead: null }), true, false],
+    ['commits on a clean tree', summary({ dirty: false }), true, true],
+    ['an unknown working tree state', summary({ dirty: null, ahead: 0 }), true, false],
+  ])('shows only useful sub-accordions for %s', (_name, data, changes, commits) => {
+    vcs.data = data
+
+    const html = render({ gitChanges: true, gitCommits: true })
+
+    expect(html).toContain('Git summary content')
+    expect(html.includes('>Changes</span>')).toBe(changes)
+    expect(html.includes('>Commits</span>')).toBe(commits)
+  })
+
+  it('hides both sub-accordions when the summary fails, even with stale data', () => {
+    vcs.isError = true
+
+    const html = render()
+
+    expect(html).toContain('Git summary content')
+    expect(html).not.toContain('>Changes</span>')
+    expect(html).not.toContain('>Commits</span>')
   })
 })

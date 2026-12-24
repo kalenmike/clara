@@ -1,9 +1,10 @@
 import type {
+  ModelUsage,
   SDKAssistantMessage,
   SDKPartialAssistantMessage,
 } from '@anthropic-ai/claude-agent-sdk'
 import { describe, expect, it } from 'vitest'
-import { ClaudeStreamTranslator } from '../src/stream.ts'
+import { ClaudeStreamTranslator, modelUsageOf } from '../src/stream.ts'
 
 const SESSION = '11111111-1111-4111-8111-111111111111'
 
@@ -271,6 +272,7 @@ describe('Claude stream translation', () => {
       type: 'tool-called',
       assistantMessageID: 'msg_4',
       toolID: 'tool-1',
+      name: 'Bash',
       input: { command: 'ls' },
     })
     expect(events.at(-1)).toMatchObject({
@@ -281,5 +283,32 @@ describe('Claude stream translation', () => {
         { type: 'tool_use', id: 'tool-1', name: 'Bash' },
       ],
     })
+  })
+})
+
+describe('Claude model usage', () => {
+  const usage: ModelUsage = {
+    inputTokens: 2,
+    outputTokens: 2_285,
+    cacheReadInputTokens: 73_557,
+    cacheCreationInputTokens: 3_759,
+    webSearchRequests: 0,
+    costUSD: 0.1,
+    contextWindow: 200_000,
+    maxOutputTokens: 32_000,
+  }
+
+  it('splits thinking tokens out of the output total', () => {
+    expect(modelUsageOf({ ...usage, thinkingTokens: 125 })).toEqual({
+      input: 2,
+      output: 2_160,
+      reasoning: 125,
+      cacheRead: 73_557,
+      cacheWrite: 3_759,
+    })
+  })
+
+  it('keeps the full output when thinking is not reported', () => {
+    expect(modelUsageOf(usage)).toMatchObject({ output: 2_285, reasoning: 0 })
   })
 })

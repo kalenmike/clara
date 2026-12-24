@@ -1,4 +1,5 @@
 import type {
+  ModelUsage,
   SDKAssistantMessage,
   SDKPartialAssistantMessage,
 } from '@anthropic-ai/claude-agent-sdk'
@@ -160,6 +161,7 @@ export class ClaudeStreamTranslator {
           type: 'tool-called',
           assistantMessageID,
           toolID: block.id,
+          name: block.name,
           input: recordOf(block.input),
         })
       }
@@ -234,6 +236,21 @@ export function usageOf(value: unknown): ClaudeUsage {
     reasoning: numberValue(usage?.thinking_tokens),
     cacheRead: numberValue(usage?.cache_read_input_tokens),
     cacheWrite: numberValue(usage?.cache_creation_input_tokens),
+  }
+}
+
+/**
+ * Map one model's totals. The SDK counts thinking tokens inside outputTokens,
+ * while Clara adds reasoning to output, so split them to count each token once.
+ */
+export function modelUsageOf(value: ModelUsage): ClaudeUsage {
+  const reasoning = value.thinkingTokens ?? 0
+  return {
+    input: value.inputTokens,
+    output: Math.max(0, value.outputTokens - reasoning),
+    reasoning,
+    cacheRead: value.cacheReadInputTokens ?? 0,
+    cacheWrite: value.cacheCreationInputTokens ?? 0,
   }
 }
 

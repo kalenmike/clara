@@ -1,0 +1,237 @@
+import {
+  ATTENTION_DESCRIPTIONS,
+  ATTENTION_KINDS,
+  ATTENTION_LABELS,
+} from '@/features/notifications/attention'
+import type { SettingsSection, SettingsTab } from '@/features/settings/sections'
+import { SETTINGS_SHORTCUTS } from '@/features/settings/shortcuts'
+import { SYNC_CATEGORY_INFO } from '@/features/sync/categories'
+import { SYNC_STANDALONE_INFO } from '@/features/sync/standalone'
+
+export type SettingsSearchEntry = {
+  /** Unique within the index, and the React key of the result. */
+  id: string
+  section: SettingsTab
+  title: string
+  description?: string
+  /** Words people type for this setting that its visible copy does not use. */
+  keywords?: string
+  /** DOM id of the control, revealed once its section is open. */
+  anchor?: string
+  /** Set for a Space, which opens its own detail instead of an anchor. */
+  spaceID?: string
+  /** Rendered only while Simplify settings is off. */
+  detail?: boolean
+}
+
+export type SettingsSearchContext = {
+  isTouchDevice: boolean
+  /** The desktop notification row stays on touch devices that enabled it. */
+  desktopAlerts: boolean
+  /** The desktop shell has no web push and no cached app data to clear. */
+  isDesktop: boolean
+  installed: boolean
+  themeNames: readonly string[]
+  spaces: ReadonlyArray<{ id: string; name: string }>
+}
+
+export type SettingsSearchGroup = { section: SettingsSection; entries: SettingsSearchEntry[] }
+
+export const syncAnchor = (id: string) => `setting-sync-${id}`
+export const soundAnchor = (kind: string) => `setting-sound-${kind}`
+export const shortcutAnchor = (index: number) => `setting-shortcut-${index}`
+
+export function buildSettingsIndex(context: SettingsSearchContext): SettingsSearchEntry[] {
+  const entries: Array<SettingsSearchEntry | false> = [
+    {
+      id: 'profile',
+      section: 'appearance',
+      title: 'Your profile',
+      description: 'The color Clara uses for you in chat.',
+      keywords: 'user message',
+      anchor: 'setting-profile',
+    },
+    {
+      id: 'mode',
+      section: 'appearance',
+      title: 'Mode',
+      description: 'Follow light, dark, or your system.',
+      keywords: 'theme night',
+      anchor: 'setting-theme-mode',
+    },
+    {
+      id: 'color-theme',
+      section: 'appearance',
+      title: 'Color theme',
+      description: 'Choose, browse, or import a color theme.',
+      keywords: `palette gallery custom ${context.themeNames.join(' ')}`,
+      anchor: 'setting-color-theme',
+    },
+    {
+      id: 'spaces',
+      section: 'spaces',
+      title: 'All spaces',
+      description: 'Browse, add, rename, archive, and delete Spaces.',
+      keywords: 'projects archived new',
+    },
+    ...context.spaces.map((space): SettingsSearchEntry => ({
+      id: `space:${space.id}`,
+      section: 'spaces',
+      title: space.name,
+      description: 'Open this Space.',
+      spaceID: space.id,
+    })),
+    {
+      id: 'default-mode',
+      section: 'preferences',
+      title: 'Default mode',
+      description: 'Choose how a new thread starts.',
+      keywords: 'plan act last used',
+      anchor: 'setting-default-mode',
+    },
+    {
+      id: 'cost-display',
+      section: 'preferences',
+      title: 'Cost display',
+      description: 'Show the reported cost or an estimate from model prices.',
+      keywords: 'actual estimated money tokens usage',
+      anchor: 'setting-cost-display',
+    },
+    {
+      id: 'models',
+      section: 'models',
+      title: 'Model visibility',
+      description: 'Choose which providers and models appear in the composer.',
+      keywords: 'harness free paid hide show enable disable',
+      anchor: 'setting-models',
+    },
+    context.desktopAlerts && {
+      id: 'desktop-notifications',
+      section: 'notifications',
+      title: 'Desktop notifications',
+      description: 'Show a system notification when a thread needs you.',
+      keywords: 'alerts browser permission test',
+      anchor: 'setting-desktop-notifications',
+    },
+    !context.isDesktop && {
+      id: 'push-notifications',
+      section: 'notifications',
+      title: 'Push notifications',
+      description: 'Receive alerts when Clara is closed or in the background.',
+      keywords: 'phone mobile test',
+      anchor: 'setting-push-notifications',
+    },
+    !context.isTouchDevice && {
+      id: 'hold-phone-alerts',
+      section: 'notifications',
+      title: 'Hold phone alerts',
+      description: 'Stop mobile pushes while you are active in this window.',
+      keywords: 'idle inactivity minutes notifications',
+      anchor: 'setting-hold-phone-alerts',
+    },
+    {
+      id: 'inbox-sounds',
+      section: 'notifications',
+      title: 'Inbox notification sounds',
+      description: 'Play a distinct sound for each Inbox state.',
+      keywords: 'audio mute alert',
+      anchor: 'setting-inbox-sounds',
+    },
+    {
+      id: 'volume',
+      section: 'notifications',
+      title: 'Sound volume',
+      description: 'How loud Inbox and UI sounds play.',
+      keywords: 'audio mute',
+      anchor: 'setting-sound-volume',
+      detail: true,
+    },
+    ...ATTENTION_KINDS.map((kind): SettingsSearchEntry => ({
+      id: `sound:${kind}`,
+      section: 'notifications',
+      title: `${ATTENTION_LABELS[kind]} sound`,
+      description: ATTENTION_DESCRIPTIONS[kind],
+      keywords: 'audio inbox',
+      anchor: soundAnchor(kind),
+      detail: true,
+    })),
+    {
+      id: 'ui-sounds',
+      section: 'notifications',
+      title: 'UI sounds',
+      description: 'Play a chime for UI actions, like marking a thread Done.',
+      keywords: 'audio mute',
+      anchor: 'setting-ui-sounds',
+    },
+    ...[...SYNC_CATEGORY_INFO, ...SYNC_STANDALONE_INFO].map((info): SettingsSearchEntry => ({
+      id: `sync:${info.id}`,
+      section: 'sync',
+      title: `Sync ${info.label}`,
+      description: info.description,
+      keywords: 'devices share',
+      anchor: syncAnchor(info.id),
+    })),
+    ...SETTINGS_SHORTCUTS.map(([keys, action], index): SettingsSearchEntry => ({
+      id: `shortcut:${keys}`,
+      section: 'shortcuts',
+      title: action,
+      description: keys,
+      keywords: 'keyboard keybind hotkey',
+      anchor: shortcutAnchor(index),
+    })),
+    {
+      id: 'server',
+      section: 'advanced',
+      title: 'Server',
+      description: 'Reconnect to the hub, or disconnect this browser.',
+      keywords: 'connection harness relay url transport sign out log out',
+      anchor: 'setting-server',
+    },
+    {
+      id: 'app',
+      section: 'advanced',
+      title: 'App version and updates',
+      description: 'The installed Clara build and its update state.',
+      keywords: 'about release',
+      anchor: 'setting-app',
+    },
+    !context.installed && {
+      id: 'clear-cache',
+      section: 'advanced',
+      title: 'Clear cached app data',
+      description: 'Reload Clara and download the current build.',
+      keywords: 'reset stale storage',
+      anchor: 'setting-clear-cache',
+    },
+  ]
+  return entries.filter((entry) => entry !== false)
+}
+
+const normalize = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+
+/**
+ * Groups the matches by section, in menu order. Every typed word must appear in
+ * the setting or its section name, so a section name alone lists all it holds.
+ */
+export function searchSettings(
+  query: string,
+  sections: readonly SettingsSection[],
+  index: readonly SettingsSearchEntry[]
+): SettingsSearchGroup[] {
+  const words = normalize(query).split(/\s+/).filter(Boolean)
+  if (words.length === 0) return []
+  return sections.flatMap((section) => {
+    const entries = index.filter((entry) => {
+      if (entry.section !== section.value) return false
+      const text = normalize(
+        [section.label, entry.title, entry.description, entry.keywords].filter(Boolean).join(' ')
+      )
+      return words.every((word) => text.includes(word))
+    })
+    return entries.length > 0 ? [{ section, entries }] : []
+  })
+}

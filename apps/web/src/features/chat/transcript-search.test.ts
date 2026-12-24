@@ -16,6 +16,7 @@ import {
   transcriptSegmentIDs,
   type TranscriptSegment,
 } from './transcript-search'
+import { summarizeSteps } from './usage-summary'
 import type { Verbosity } from './verbosity'
 
 const OFF: Verbosity = { activity: false, debug: false }
@@ -218,13 +219,13 @@ describe('buildTranscriptSegments', () => {
 
     expect(segments.map((segment) => segment.id)).toEqual([
       'a3:tool:stream:input',
-      'a3:tool:broken:input',
+      'a3:tool:broken:detail:0',
       'a3:tool:broken:error',
       'a3:tool:empty:content:0',
     ])
     expect(segments.map((segment) => segment.text)).toEqual([
       '{"command":"ls',
-      '{\n  "path": "secret.txt"\n}',
+      'secret.txt',
       'permission denied',
       'only result',
     ])
@@ -312,7 +313,7 @@ describe('buildTranscriptSegments', () => {
     }
     const items: TimelineItem[] = [
       event,
-      { type: 'hidden-activity', key: 'hidden:a1' },
+      { type: 'hidden-activity', key: 'hidden:a1', usageSummary: summarizeSteps([]) },
       messageItem(synthetic),
       messageItem(user('u2', 'Hello')),
     ]

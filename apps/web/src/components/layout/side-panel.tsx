@@ -1,11 +1,14 @@
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { FilesPanel } from '@/components/layout/files-panel'
 import type { ThreadHarnessInfo } from '@/components/layout/thread-info-panel'
+import { PlanUsageDock } from '@/components/layout/plan-usage-dock'
 import { ThreadInfoDock } from '@/components/layout/thread-info-dock'
 import { ThreadGitSection } from '@/components/layout/thread-git-section'
 import { ThreadPlanDock } from '@/components/layout/thread-plan-dock'
 import { SubagentDock } from '@/components/layout/subagent-dock'
 import { ToolCallsDock } from '@/components/layout/tool-calls-dock'
+import type { ToolCallTarget } from '@/features/chat/tool-calls'
+import { threadGitDirectory } from '@/features/git/thread-git-directory'
 import { Button } from '@clara/ui/components/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import type { ChatSnapshot } from '@clara/sdk'
@@ -27,6 +30,7 @@ export function SidePanel({
   infoOpenRequest,
   gitOpenRequest,
   toolCallsOpenRequest,
+  onSelectToolCall,
   selectedFile,
   onOpenFile,
   onClose,
@@ -45,6 +49,7 @@ export function SidePanel({
   infoOpenRequest?: number
   gitOpenRequest?: number
   toolCallsOpenRequest?: number
+  onSelectToolCall: (target: ToolCallTarget) => void
   selectedFile?: string
   onOpenFile: (path: string) => void
   /** Shown as an in-panel close control when the panel is a sheet. */
@@ -126,18 +131,18 @@ export function SidePanel({
               harness={harness}
               openRequest={infoOpenRequest}
             />
+            <PlanUsageDock thread={thread} />
             <ThreadGitSection
-              directory={thread?.location.directory}
+              directory={thread && threadGitDirectory(thread)}
               harnessID={thread?.harnessID}
               openRequest={gitOpenRequest}
             />
             <ToolCallsDock
               threadID={thread?.id ?? ''}
-              title={thread?.title}
-              directory={directory}
               messages={messages}
               status={snapshot.status}
               openRequest={toolCallsOpenRequest}
+              onSelectCall={onSelectToolCall}
             />
           </div>
         </TabsContent>

@@ -7,11 +7,8 @@ import {
 } from '@clara/ui/components/card'
 import { Button } from '@clara/ui/components/button'
 import { cn } from '@clara/ui/lib/utils'
-import { UserAvatar } from '@/components/profile/user-avatar'
 import { useUserProfile } from '@/features/profile/use-user-profile'
 import {
-  DEFAULT_USER_AVATAR,
-  USER_AVATAR_OPTIONS,
   USER_PROFILE_COLORS,
   saveUserProfile,
   type UserProfile,
@@ -22,23 +19,21 @@ export function ProfileCard() {
   const profile = useUserProfile()
 
   return (
-    <Card>
+    <Card id="setting-profile">
       <CardHeader>
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1.5">
             <CardTitle className="flex items-center gap-2 text-sm">
               <UserIcon className="size-4" /> Your profile
             </CardTitle>
-            <CardDescription>
-              Choose the color and character Clara uses for you in chat.
-            </CardDescription>
+            <CardDescription>Choose the color Clara uses for you in chat.</CardDescription>
           </div>
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => saveUserProfile({ color: null, avatar: null })}
-            disabled={profile.color === null && profile.avatar === DEFAULT_USER_AVATAR}
+            onClick={() => saveUserProfile({ color: null })}
+            disabled={profile.color === null}
           >
             <ArrowCounterClockwiseIcon className="size-3.5" />
             Reset
@@ -48,7 +43,6 @@ export function ProfileCard() {
       <CardContent className="space-y-5">
         <ProfilePreview profile={profile} />
         <ProfileColorPicker color={profile.color} />
-        <ProfileAvatarPicker profile={profile} />
       </CardContent>
     </Card>
   )
@@ -56,18 +50,13 @@ export function ProfileCard() {
 
 function ProfilePreview({ profile }: { profile: UserProfile }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border bg-muted/30 p-3">
-      <UserAvatar
-        avatar={profile.avatar}
-        color={profile.color}
-        className="size-10"
-        artClassName="size-5"
-      />
-      <div className="min-w-0">
-        <div className="text-sm font-medium">You</div>
-        <p className="text-xs text-muted-foreground">
-          This is how your messages and confirmations look.
-        </p>
+    <div className="rounded-lg border bg-muted/30 p-3">
+      <div
+        className="border-l-[3px] border-primary pl-3"
+        style={profile.color ? { borderLeftColor: profile.color } : undefined}
+      >
+        <p className="text-sm">This is how your messages and confirmations look.</p>
+        <p className="text-[11px] leading-5 text-muted-foreground">You</p>
       </div>
     </div>
   )
@@ -116,8 +105,8 @@ function ProfileColorPicker({ color }: { color: string | null }) {
         <CustomColorInput color={color} presetSelected={presetSelected} />
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Theme color follows the selected palette. A custom color applies to your avatar only, with a
-        text color chosen for contrast.
+        Theme color follows the selected palette. A custom color marks the left edge of your
+        messages.
       </p>
     </div>
   )
@@ -153,47 +142,5 @@ function CustomColorInput({
         className="absolute inset-0 size-full cursor-pointer opacity-0"
       />
     </label>
-  )
-}
-
-function ProfileAvatarPicker({ profile }: { profile: UserProfile }) {
-  return (
-    <div className="space-y-2">
-      <div className="text-xs font-medium">Profile picture</div>
-      <div className="grid grid-cols-5 gap-2" role="group" aria-label="Profile picture">
-        {USER_AVATAR_OPTIONS.map((option) => {
-          const active = profile.avatar === option.id
-          return (
-            <button
-              key={option.id}
-              type="button"
-              title={option.label}
-              aria-label={`Use ${option.label} profile picture`}
-              aria-pressed={active}
-              onClick={() => saveUserProfile({ avatar: option.id })}
-              className={cn(
-                'flex flex-col items-center gap-1 rounded-lg p-1.5 transition',
-                active ? 'bg-accent' : 'hover:bg-muted'
-              )}
-            >
-              <span className="relative">
-                <UserAvatar
-                  avatar={option.id}
-                  color={profile.color}
-                  className="size-10"
-                  artClassName="size-5"
-                />
-                {active && (
-                  <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-foreground text-background">
-                    <CheckIcon className="size-2.5" />
-                  </span>
-                )}
-              </span>
-              <span className="text-[10px] text-muted-foreground">{option.label}</span>
-            </button>
-          )
-        })}
-      </div>
-    </div>
   )
 }

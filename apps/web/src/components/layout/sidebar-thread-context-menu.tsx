@@ -16,12 +16,8 @@ import {
   type ThreadMenuAction,
 } from '@/features/threads/thread-menu'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
-import {
-  useArchiveThread,
-  useMarkThreadUnread,
-  useReopenThread,
-  useSnoozeThread,
-} from '@/features/threads/use-threads'
+import { useMarkThreadUnread, useSnoozeThread } from '@/features/threads/use-threads'
+import { useToggleThreadArchive } from '@/features/threads/use-toggle-thread-archive'
 import {
   ArchiveIcon,
   EnvelopeIcon,
@@ -68,8 +64,7 @@ export function SidebarThreadContextMenu({
 }) {
   const markUnread = useMarkThreadUnread()
   const snooze = useSnoozeThread()
-  const archive = useArchiveThread(thread.id)
-  const reopen = useReopenThread()
+  const { archiving, toggle: toggleArchive } = useToggleThreadArchive(thread)
   const snoozed = isSnoozedThread(thread)
   const batch = targets.length > 1
 
@@ -102,19 +97,8 @@ export function SidebarThreadContextMenu({
         )
         return
       case 'archive':
-        archive.mutate(true, {
-          onSuccess: () => toast.success('Thread archived'),
-          onError: () => toast.error('Could not archive the thread'),
-        })
-        return
       case 'reopen':
-        reopen.mutate(
-          { thread },
-          {
-            onSuccess: () => toast.success('Thread reopened'),
-            onError: () => toast.error('Could not reopen the thread'),
-          }
-        )
+        toggleArchive()
         return
       case 'delete':
         onRequestDelete(thread)
@@ -134,6 +118,7 @@ export function SidebarThreadContextMenu({
             {entry.destructive && <ContextMenuSeparator />}
             <ContextMenuItem
               variant={entry.destructive ? 'destructive' : 'default'}
+              disabled={entry.action === 'reopen' && archiving}
               onSelect={() => run(entry.action)}
             >
               {menuIcon(entry.action)}

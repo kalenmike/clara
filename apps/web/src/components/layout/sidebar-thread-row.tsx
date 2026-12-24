@@ -2,14 +2,18 @@ import type { KeyboardEvent, MouseEvent, ReactElement, Ref } from 'react'
 import { Link } from 'react-router'
 import type { ClaraThread } from '@clara/api-contract'
 import { HoverCard, HoverCardTrigger } from '@clara/ui/components/hover-card'
-import { SidebarThreadCard } from '@/components/layout/sidebar-thread-card'
+import { SidebarThreadArchiveButton } from '@/components/layout/sidebar-thread-archive-button'
+import {
+  SidebarThreadCard,
+  type SidebarThreadHarness,
+} from '@/components/layout/sidebar-thread-card'
 import { SidebarThreadContextMenu } from '@/components/layout/sidebar-thread-context-menu'
 import { ThreadModeIcon } from '@/components/threads/thread-mode-icon'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { threadModeOf } from '@/features/chat/thread-mode'
 import type { ThreadBatchAction } from '@/features/threads/thread-menu'
 import type { ThreadStatusKind } from '@/features/threads/thread-status'
-import { formatRelativeTime } from '@/lib/format'
+import { formatCompactAge } from '@/lib/format'
 import { isDesktop } from '@/lib/runtime'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -30,8 +34,8 @@ export function SidebarThreadRow({
   onRequestDelete,
   onNavigate,
   linkRef,
-  harnessLabel,
-  canonicalDirectory,
+  harness,
+  projectName,
   projectLabel,
   supportsHover,
 }: {
@@ -51,9 +55,10 @@ export function SidebarThreadRow({
   onRequestDelete: (thread: ClaraThread) => void
   onNavigate?: () => void
   linkRef?: Ref<HTMLAnchorElement>
-  harnessLabel?: string
-  canonicalDirectory?: string
-  /** The thread's project name, shown only when the space has several projects. */
+  harness?: SidebarThreadHarness
+  /** The thread's project name, always named in the hover card. */
+  projectName?: string
+  /** The project name in the row, set only when the space has several projects. */
   projectLabel?: string
   supportsHover?: boolean
 }) {
@@ -88,18 +93,23 @@ export function SidebarThreadRow({
       to={`/s/${spaceID}/t/${thread.id}`}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
-      onContextMenu={onContextTarget}
       data-sidebar-thread-id={thread.id}
       aria-keyshortcuts="Shift+Enter"
       className={cn(
-        'group flex items-start gap-2.5 rounded-md px-2.5 py-2 transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:gap-2 md:px-2 md:py-1.5',
+        'flex items-start gap-2.5 rounded-md px-2.5 py-2 transition-colors group-hover/thread:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:gap-2 md:px-2 md:py-1.5',
         selected && 'bg-sidebar-accent',
-        bulkSelected && 'bg-primary/10 ring-1 ring-inset ring-primary/40 hover:bg-primary/15'
+        bulkSelected &&
+          'bg-primary/10 ring-1 ring-inset ring-primary/40 group-hover/thread:bg-primary/15'
       )}
     >
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium md:text-xs">
+          <span
+            className={cn(
+              'min-w-0 flex-1 truncate text-sm font-medium md:text-xs',
+              supportsHover && 'group-hover/thread:pr-6 group-has-focus-visible/thread:pr-6'
+            )}
+          >
             {thread.title || 'Untitled thread'}
           </span>
           <ThreadStatusIcon
@@ -125,7 +135,7 @@ export function SidebarThreadRow({
               <span aria-hidden="true">·</span>
             </>
           )}
-          <span className="shrink-0">{formatRelativeTime(thread.time.updated)}</span>
+          <span className="shrink-0">{formatCompactAge(thread.time.updated)}</span>
           {saved && (
             <>
               <span aria-hidden="true">·</span>
@@ -138,6 +148,15 @@ export function SidebarThreadRow({
       </span>
       {bulkSelected && <span className="sr-only">Selected</span>}
     </Link>
+  )
+
+  // The archive button sits beside the link, not in it: a button inside an anchor
+  // is invalid, and its clicks would open the thread.
+  const row = (
+    <div className="group/thread relative" onContextMenu={onContextTarget}>
+      {link}
+      {supportsHover && <SidebarThreadArchiveButton thread={thread} />}
+    </div>
   )
 
   const contextMenu = (child: ReactElement) =>
@@ -155,15 +174,15 @@ export function SidebarThreadRow({
       child
     )
 
-  if (!supportsHover) return contextMenu(link)
+  if (!supportsHover) return contextMenu(row)
 
   return (
     <HoverCard openDelay={350} closeDelay={80}>
-      {contextMenu(<HoverCardTrigger asChild>{link}</HoverCardTrigger>)}
+      {contextMenu(<HoverCardTrigger asChild>{row}</HoverCardTrigger>)}
       <SidebarThreadCard
         thread={thread}
-        harnessLabel={harnessLabel}
-        canonicalDirectory={canonicalDirectory}
+        harness={harness}
+        projectName={projectName}
         status={status}
         unread={unread}
         subagentsRunning={subagentsRunning}

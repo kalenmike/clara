@@ -20,7 +20,7 @@ export function MatrixRain({ enabled }: { enabled: boolean }) {
         ref={canvasRef}
         draggable={false}
         onDragStart={(event) => event.preventDefault()}
-        className="block size-full cursor-default opacity-60 [-webkit-user-drag:none] [mask-image:linear-gradient(to_bottom,transparent,black_12%,black_88%,transparent)]"
+        className="block size-full cursor-default [-webkit-user-drag:none]"
       />
     </div>
   )

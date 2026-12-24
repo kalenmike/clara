@@ -16,7 +16,6 @@ import {
   restoreComposer,
   toggleComposerCollapse,
   type ComposerLayout,
-  type ExpandedComposerMode,
 } from '@/features/chat/composer-layout'
 import {
   routeComposerTarget,
@@ -36,6 +35,7 @@ import {
 } from '@/features/chat/composer-tabs'
 import type { ComposerStaging, StagedMode, StagedVariant } from '@/features/chat/composer-staging'
 import type { PromptFile } from '@/features/chat/use-chat'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { readComposerTabsRaw, readDraft, saveComposerTabsRaw } from '@/lib/storage'
 
 type ComposerHandoff = {
@@ -81,7 +81,6 @@ type SentSignal = {
 
 type ComposerContextValue = {
   mode: ComposerMode
-  expanded: ExpandedComposerMode
   tabs: ComposerTab[]
   currentThreadID: string | undefined
   selectedThreadID: string | null
@@ -140,6 +139,7 @@ function initialComposerTabs(route: ComposerTarget | null): ComposerTab[] {
 
 export function ComposerProvider({ children }: { children: ReactNode }) {
   const route = useComposerRoute()
+  const isDesktop = useMediaQuery('(min-width: 768px)')
   const [layout, setLayout] = useState<ComposerLayout>(COMPOSER_LAYOUT_DEFAULT)
   const [tabs, setTabs] = useState<ComposerTab[]>(() => initialComposerTabs(route))
   const [selectedThreadID, setSelectedThreadID] = useState<string | null>(route?.threadID ?? null)
@@ -155,6 +155,14 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
   const sentSeq = useRef(0)
   const draftsRef = useRef<Record<string, ComposerDraft>>({})
   const previousRoute = useRef<ComposerTarget | null>(route)
+
+  /**
+   * Only the mobile layout can collapse the composer. Widening the window past
+   * the breakpoint restores it, because the desktop strip has no restore control.
+   */
+  useEffect(() => {
+    if (isDesktop) setLayout((current) => restoreComposer(current))
+  }, [isDesktop])
 
   const stagedFor = useCallback(
     (threadID: string): ComposerStaging => staging[threadID] ?? {},
@@ -406,7 +414,6 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       mode: layout.mode,
-      expanded: layout.expanded,
       tabs,
       currentThreadID: route?.threadID,
       selectedThreadID,
@@ -450,7 +457,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
       focusSignal,
       handoff,
       lastSent,
-      layout,
+      layout.mode,
       toggleCollapse,
       modelRequest,
       notifySent,

@@ -26,6 +26,16 @@ export const claraSpaceDeleteResultSchema = passthroughObject({
   harnesses: z.array(claraSpaceHarnessResultSchema),
 }).meta({ id: 'ClaraSpaceDeleteResult' })
 
+/**
+ * Result of removing one project. `history` counts the threads whose retained
+ * history was erased, and those whose files the hub still has to finish.
+ */
+export const claraProjectDeleteResultSchema = passthroughObject({
+  removed: z.literal(true),
+  harnesses: z.array(claraSpaceHarnessResultSchema),
+  history: passthroughObject({ cleared: z.number(), failed: z.number() }),
+}).meta({ id: 'ClaraProjectDeleteResult' })
+
 /** A harness project record that can be added as a location under a space. */
 export const claraAvailableProjectSchema = passthroughObject({
   harnessID: z.string(),
@@ -40,4 +50,5 @@ export const claraAvailableProjectSchema = passthroughObject({
 export type ClaraSpaceHarnessResult = z.infer<typeof claraSpaceHarnessResultSchema>
 export type ClaraSpaceArchiveResult = z.infer<typeof claraSpaceArchiveResultSchema>
 export type ClaraSpaceDeleteResult = z.infer<typeof claraSpaceDeleteResultSchema>
+export type ClaraProjectDeleteResult = z.infer<typeof claraProjectDeleteResultSchema>
 export type ClaraAvailableProject = z.infer<typeof claraAvailableProjectSchema>

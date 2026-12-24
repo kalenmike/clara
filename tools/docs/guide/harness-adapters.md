@@ -429,7 +429,8 @@ always runs on the harness that owns its Location.
 ## Devices
 
 The **Devices** view shows how many devices and adapters are online next to its
-title, then a separate full-width card for each host with an adapter. A card names
+title, then a separate full-width card for the hub machine and each host with an adapter.
+The hub machine carries a **Hub** badge and is listed even with no adapter. A card names
 the host and its connection type — **local**, **SSH**, or **Docker** — with a
 status dot in front: green when online, orange on an error, red when offline.
 When an adapter on that host was paired over Forward, the shared reverse forward
@@ -444,12 +445,22 @@ adapter on that device. When no adapter on the device is online, or an adapter
 is too old to control its runner from the panel, the button is disabled and its
 tooltip says what to run or update instead. A forgotten adapter adds no
 host card; it appears in a **Forgotten** card at the end of the list instead. Every card stays
-expanded. The view also has a **Hub runner** card for the shared device runner:
-engine and hub state, managers, consumers, engine registrations, desired and
-disabled workspaces, **Start**, **Stop**, **Restart**, per-workspace **Stop
-workspace**, and a bounded runner log tail.
+expanded.
 
-A host with no online adapter shows a red dot and no resource bars. If an
+Select **⋯** on a **Runner** card for its details: the process, the engine URL
+that device uses and whether it answers, live consumers, engine registrations,
+desired and disabled workspaces, and logs. **Stop workspace** keeps one path
+stopped while the rest go on; the modal shows the command that resumes it.
+Details load when you open the modal and stay for five minutes, with their age
+next to a refresh button. Logs load when you expand them. If an adapter is too old
+to send details, the modal shows its basic status and asks you to update it.
+
+On the hub machine, **Start** and **Stop** are off in the panel because the hub
+and the adapters there share one runner. Use `clara runners start` and
+`clara runners stop` on that machine.
+
+A host with no online adapter shows a red dot and no resource bars, except the hub
+machine, which stays green. If an
 adapter on the host is online but no resource sample is available, the dot is
 orange. Hover the dot to see the state. Devices are
 sorted online first, then error, then offline. Samples describe the machine or

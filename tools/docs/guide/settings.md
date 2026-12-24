@@ -13,6 +13,15 @@ Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On larger
 screens they form a left sidebar beside the settings; on a phone they become a
 section menu.
 
+## Search settings
+
+Type in **Search settings** above the sections to find a section or any setting
+inside one, including your Spaces, installed themes, and shortcuts. Choose a
+result, or press Enter for the first, to jump to that setting. Press Escape to
+clear the search. If **Simplify settings** hides a result, opening it turns
+simplification off. Individual models are not searched; browse them under
+**Models**.
+
 ## Simplify settings
 
 The filter icon in the header opens **Simplify settings**, which is on by
@@ -86,10 +95,10 @@ follow, so it follows your system's light or dark setting.
 The panel and lab use the same controls as the main client, so buttons, fields,
 cards, and dialogs look and behave the same across surfaces.
 
-Your chat profile sits at the top of Appearance. Pick a color and one of five
-character avatars: Astronaut, Robot, Fox, Cat, or Owl. **Theme color** follows
-the selected palette; a custom color applies to your avatar only. The choice is
-stored on this device and travels with **Theme** in **Settings → Sync**.
+Your chat profile sits at the top of Appearance. Pick a color:
+**Theme color** follows the selected palette, and a custom color marks the left
+edge of your messages. The choice is stored on this device and travels with
+**Theme** in **Settings → Sync**.
 
 ## Spaces
 
@@ -105,11 +114,6 @@ all happen here. See [Spaces and threads](spaces-and-threads.md).
   or **Last used**. New threads follow it; existing threads keep their mode. Last
   used follows each harness and falls back to Plan when that mode is gone, then
   Act when the harness has no Plan mode.
-- **Auto-hide composer** — keep the composer folded to its title bar. Point at
-  the composer to expand it. Point at the message history above it to collapse
-  it, or use the pin in the bar to keep it open. Moving into the sidebar or
-  header leaves it as it is. Saved on this device and available with a mouse or
-  trackpad.
 - **Cost display** — **Actual** or **Estimated**. Estimates are marked with `~`.
 
 ## Models
@@ -127,7 +131,7 @@ test alerts. See [Notifications](notifications.md).
 ## Sync
 
 When the hub allows it, Sync shows per-category switches for Theme (including
-your chat profile color and avatar), Preferences, Models, Notifications,
+your chat profile color), Preferences, Models, Notifications,
 Space, and Inbox monitor. Each device stores its own choices. Enabling a
 category can pull the hub's value and fill missing keys from this device.
 

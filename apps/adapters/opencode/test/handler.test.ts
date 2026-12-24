@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mkdirSync, mkdtempSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { gitLocalBaseCommand } from '../src/git.ts'
 import { createAdapterApp } from '../src/handler.ts'
 import {
   OpenCodeGateway,
@@ -1319,6 +1320,59 @@ describe('adapter handler', () => {
     expect(shellCommands).not.toContain('git rev-list --count refs/remotes/origin/main..HEAD')
   })
 
+  it('counts against the local base branch instead of the remote copy OpenCode reports', async () => {
+    const location = { directory: '/repo' }
+    const commit = 'abcdef1234567890abcdef1234567890abcdef12'
+    const shellMock = createShellController(location)
+    const { fetch } = createFakeFetch((request) => {
+      if (request.url.pathname === '/api/vcs' && request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: { provider: 'git', branch: { current: 'feat/vcs', default: 'main' } },
+        })
+      }
+      if (request.url.pathname === '/api/vcs/base' && request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: { name: 'main', ref: 'refs/remotes/origin/main', source: 'default' },
+        })
+      }
+      if (request.url.pathname === '/api/vcs/status' && request.method === 'GET') {
+        return jsonResponse({ location, data: [] })
+      }
+      const shellResponse = shellMock.respond(request, (command) => {
+        if (command === gitLocalBaseCommand()) {
+          return {
+            output: [
+              '__CLARA_BASE_CURRENT__',
+              'feat/vcs',
+              '__CLARA_BASE_BRANCHES__',
+              'feat/vcs',
+              'main',
+              '__CLARA_BASE_CREATED__',
+              '__CLARA_BASE_SWITCHES__',
+              '__CLARA_BASE_PRIMARY__',
+              '__CLARA_BASE_DONE__',
+            ].join('\n'),
+          }
+        }
+        if (command === 'git merge-base HEAD refs/heads/main') return { output: `${commit}\n` }
+        if (command === `git rev-list --count ${commit}..HEAD`) return { output: '0\n' }
+        if (command === 'git rev-list --count HEAD..main') return { output: '6\n' }
+        return { output: '', exit: 1 }
+      })
+      if (shellResponse) return shellResponse
+      return jsonResponse({ message: 'unexpected request' }, 500)
+    })
+
+    const response = await createApp(fetch).request('/harness/v1/vcs/summary?directory=%2Frepo')
+
+    expect(await response.json()).toMatchObject({
+      data: { base: { name: 'main', ref: commit }, ahead: 0, behind: 6 },
+    })
+    expect(shellMock.commands).not.toContain('git merge-base HEAD refs/remotes/origin/main')
+  })
+
   it('falls back to the default branch when OpenCode cannot supply a base', async () => {
     const location = { directory: '/repo' }
     const commit = '1234567890abcdef1234567890abcdef12345678'
@@ -1377,7 +1431,7 @@ describe('adapter handler', () => {
     const location = { directory: '/repo' }
     const commit = 'fedcba9876543210fedcba9876543210fedcba98'
     const shellMock = createShellController(location)
-    const { fetch, requests } = createFakeFetch((request) => {
+    const { fetch } = createFakeFetch((request) => {
       if (request.url.pathname === '/api/vcs/base' && request.method === 'GET') {
         return jsonResponse({
           location,
@@ -1400,8 +1454,7 @@ describe('adapter handler', () => {
       location,
       data: { name: 'main', ref: commit, source: 'default' },
     })
-    expect(shellMock.commands).toEqual(['git merge-base HEAD refs/heads/main'])
-    expect(requests.some((request) => request.url.pathname === '/api/vcs')).toBe(false)
+    expect(shellMock.commands).toContain('git merge-base HEAD refs/heads/main')
   })
 
   it('falls back to the default branch on the VCS base route when OpenCode fails', async () => {
@@ -1437,7 +1490,7 @@ describe('adapter handler', () => {
       location,
       data: { name: 'main', ref: commit, source: 'default' },
     })
-    expect(shellMock.commands).toEqual(['git merge-base HEAD main'])
+    expect(shellMock.commands).toContain('git merge-base HEAD main')
   })
 })
 
@@ -1543,6 +1596,7 @@ function createSwitchableAccess(fetches: {
     },
     probe: (timeoutMs, options) => active.probe(timeoutMs, options),
     reload: (timeoutMs) => active.reload(timeoutMs),
+    usageLimits: (input) => active.usageLimits(input),
   }
   return {
     access,

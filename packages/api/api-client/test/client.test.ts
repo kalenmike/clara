@@ -42,6 +42,17 @@ describe('Clara API client', () => {
     expect(fake.requests[0]?.url).toBe('http://clara.api/v1/spaces?archived=true')
   })
 
+  it('removes a project with an explicit delete mode', async () => {
+    const fake = fakeFetch(() =>
+      json({ removed: true, harnesses: [], history: { cleared: 1, failed: 0 } })
+    )
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await client.space.project.remove({ spaceID: 's1', projectID: 'p1', mode: 'propagate' })
+    expect(fake.requests[0]?.method).toBe('DELETE')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/spaces/s1/projects/p1?mode=propagate')
+  })
+
   it('reads inbox and outbox activity across paired harnesses', async () => {
     const fake = fakeFetch(() => json({ data: [], harnesses: [] }))
     const client = createClaraClient({ fetch: fake.fetch })
@@ -74,6 +85,23 @@ describe('Clara API client', () => {
     const url = new URL(fake.requests[0]!.url)
     expect(url.pathname).toBe('/v1/threads/signals')
     expect(url.searchParams.get('threads')).toBe('s/1@10,s2@20')
+  })
+
+  it('archives many threads in one request', async () => {
+    const fake = fakeFetch(() => json({ jobID: 'job-1', failed: ['t2'] }))
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await expect(
+      client.thread.archiveMany({ jobID: 'job-1', threadIDs: ['t1', 't2'] })
+    ).resolves.toEqual({ jobID: 'job-1', failed: ['t2'] })
+
+    expect(fake.requests).toHaveLength(1)
+    expect(fake.requests[0]?.method).toBe('POST')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/threads/archive')
+    expect(JSON.parse(fake.requests[0]?.body ?? '{}')).toEqual({
+      jobID: 'job-1',
+      threadIDs: ['t1', 't2'],
+    })
   })
 
   it('lists captured history threads and requests superseded messages explicitly', async () => {
@@ -159,6 +187,17 @@ describe('Clara API client', () => {
 
     await client.vcs.summary()
     expect(fake.requests[1]?.url).toBe('http://clara.api/v1/vcs/summary')
+  })
+
+  it('reads plan usage for a harness location', async () => {
+    const fake = fakeFetch(() => json({ data: null }))
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await expect(
+      client.usage.get({ location: { directory: '/repo' }, harnessID: 'h1' })
+    ).resolves.toEqual({ data: null })
+    expect(fake.requests[0]?.method).toBe('GET')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/usage?directory=%2Frepo&harnessID=h1')
   })
 
   it('maps VCS diff and Git log to read-only GET requests', async () => {

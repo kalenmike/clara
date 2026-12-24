@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { TooltipProvider } from '@clara/ui/components/tooltip'
 import type {
   ClaraThreadMessage,
   ClaraThreadMessageAssistant,
@@ -11,7 +12,12 @@ import type {
 import { FindHighlightProvider } from '@/components/chat/find-highlight'
 import { MessageItem } from '@/components/chat/message-item'
 import type { FindHighlightRange } from '@/features/chat/markdown-find'
+import { TOOL_TONE_CLASSES } from '@/features/chat/tool-tone'
 import type { Verbosity } from '@/features/chat/verbosity'
+
+function renderMarkup(node: React.ReactNode) {
+  return renderToStaticMarkup(<TooltipProvider>{node}</TooltipProvider>)
+}
 
 const BASE = { activity: false, debug: false }
 const ACTIVITY_ON = { activity: true, debug: false }
@@ -56,13 +62,13 @@ function userMessageWithFile(name: string): ClaraThreadMessageUser {
 }
 
 function renderUser(text: string, pending = false) {
-  return renderToStaticMarkup(
+  return renderMarkup(
     <MessageItem message={userMessage(text)} streaming={false} verbosity={BASE} pending={pending} />
   )
 }
 
 function renderUserUndo(created: number, metadata?: ClaraThreadMessageUser['metadata']) {
-  return renderToStaticMarkup(
+  return renderMarkup(
     <MessageItem
       message={{ ...userMessage('take me back'), time: { created }, metadata }}
       streaming={false}
@@ -73,7 +79,7 @@ function renderUserUndo(created: number, metadata?: ClaraThreadMessageUser['meta
 }
 
 describe('user message undo', () => {
-  it('offers Undo beside You for a just-sent prompt', () => {
+  it('offers Undo for a just-sent prompt', () => {
     const html = renderUserUndo(Date.now())
 
     expect(html).toContain('>You<')
@@ -130,8 +136,8 @@ describe('message row layout', () => {
     expect(html).toContain('clara-pending-message')
   })
 
-  it('spans the row with its collapse trigger, not the message text', () => {
-    const html = renderToStaticMarkup(
+  it('covers the whole line with its collapse trigger, not the message text', () => {
+    const html = renderMarkup(
       <MessageItem
         message={userMessage('short')}
         streaming={false}
@@ -141,11 +147,11 @@ describe('message row layout', () => {
       />
     )
 
-    expect(html).toMatch(/<button[^>]*class="[^"]*\bw-full\b[^"]*"/)
+    expect(html).toMatch(/<button[^>]*class="[^"]*\babsolute\b[^"]*"/)
   })
 
-  it('shows only the icon, timestamp, and summary in a collapsed user row', () => {
-    const html = renderToStaticMarkup(
+  it('shows the summary above the sender and time in a collapsed user row', () => {
+    const html = renderMarkup(
       <MessageItem
         message={userMessage('first line\nsecond line')}
         streaming={false}
@@ -155,15 +161,67 @@ describe('message row layout', () => {
       />
     )
 
-    expect(html).not.toContain('>You<')
     expect(html).toContain('1970-01-01T00:00:00.001Z')
-    expect(html).toContain(' · ')
-    expect(html).not.toContain(') (')
-    expect(html).toContain('first line')
+    expect(html).not.toContain('second line')
+    expect(html.indexOf('first line')).toBeGreaterThan(-1)
+    expect(html.indexOf('first line')).toBeLessThan(html.indexOf('>You<'))
   })
 
-  it('hides the model and agent in a collapsed assistant row', () => {
-    const html = renderToStaticMarkup(
+  it.each(['user', 'assistant'] as const)(
+    'renders inline Markdown in a collapsed %s summary',
+    (type) => {
+      const text = '## **Fixed** the `parser`, see [docs](https://example.com)'
+      const html = renderMarkup(
+        <MessageItem
+          message={
+            type === 'user'
+              ? userMessage(text)
+              : { ...assistantMessage(), content: [{ type: 'text', text }] }
+          }
+          streaming={false}
+          verbosity={BASE}
+          collapsed
+          onToggle={() => {}}
+        />
+      )
+
+      expect(html).toContain('<strong>Fixed</strong> the <code')
+      expect(html).toContain('>parser</code>, see docs</p>')
+      expect(html).not.toMatch(/<h2|<a |##|\*\*/)
+    }
+  )
+
+  it('keeps Markdown characters in a collapsed tool call literal', () => {
+    const html = renderMarkup(
+      <MessageItem
+        message={{
+          ...assistantMessage(),
+          content: [
+            {
+              id: 'tool-1',
+              type: 'tool',
+              name: 'glob',
+              state: {
+                status: 'completed',
+                input: { pattern: '**/*.ts, **/*.tsx' },
+                content: [{ type: 'text', text: 'ok' }],
+              },
+              time: { created: 3 },
+            },
+          ],
+        }}
+        streaming={false}
+        verbosity={ACTIVITY_ON}
+        collapsed
+        onToggle={() => {}}
+      />
+    )
+
+    expect(html).toContain('glob</span> **/*.ts, **/*.tsx')
+  })
+
+  it('keeps the model but not the agent under a collapsed assistant row', () => {
+    const html = renderMarkup(
       <MessageItem
         message={assistantMessage()}
         streaming={false}
@@ -174,16 +232,16 @@ describe('message row layout', () => {
       />
     )
 
-    expect(html).not.toContain('>GPT-5<')
+    expect(html).toContain('>GPT-5<')
+    expect(html).not.toContain('build')
     expect(html).not.toContain('openai/gpt-5')
-    expect(html).not.toContain('Agent build')
     expect(html).toContain('aria-label="Expand GPT-5 message"')
     expect(html).toContain('1970-01-01T00:00:00.002Z')
     expect(html).toContain('Visible reply')
   })
 
   it('keeps the model and agent in an expanded assistant row', () => {
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem
         message={assistantMessage()}
         streaming={false}
@@ -198,8 +256,8 @@ describe('message row layout', () => {
     expect(html).toContain('Visible reply')
   })
 
-  it('prefixes a collapsed automation summary with its chip instead of You', () => {
-    const html = renderToStaticMarkup(
+  it('names Automation instead of You under a collapsed automation summary', () => {
+    const html = renderMarkup(
       <MessageItem
         message={{
           ...userMessage('Automated check'),
@@ -215,10 +273,10 @@ describe('message row layout', () => {
     expect(html).not.toContain('>You<')
     expect(html).toContain('Automation')
     expect(html).toContain('Automated check')
-    expect(html.indexOf('Automation')).toBeLessThan(html.indexOf('Automated check'))
+    expect(html).not.toContain('border-primary')
   })
 
-  it('lists every tool call with a session-relative path in a collapsed reply', () => {
+  it('sums several tool calls by colored verb in a collapsed reply', () => {
     const message: ClaraThreadMessageAssistant = {
       ...assistantMessage(),
       content: [
@@ -247,9 +305,20 @@ describe('message row layout', () => {
           },
           time: { created: 4 },
         },
+        {
+          id: 'tool-shell-2',
+          type: 'tool',
+          name: 'shell',
+          state: {
+            status: 'completed',
+            input: { command: 'git status' },
+            content: [{ type: 'text', text: 'ok' }],
+          },
+          time: { created: 5 },
+        },
       ],
     }
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem
         message={message}
         streaming={false}
@@ -261,9 +330,41 @@ describe('message row layout', () => {
     )
 
     expect(html).toContain(
-      'grep(docs/features/capabilities.md), shell(git status --short &amp;&amp; pnpm task session start....)'
+      `<span class="opacity-80 ${TOOL_TONE_CLASSES.look}">grep</span>, <span class="opacity-80 ${TOOL_TONE_CLASSES.command}">shell ×2</span>`
     )
-    expect(html).not.toContain('/home/jet/Projects/clara')
+    expect(html).not.toContain('capabilities.md')
+    expect(html).not.toContain('git status')
+
+    const single = renderMarkup(
+      <MessageItem
+        message={{ ...message, content: message.content.slice(0, 1) }}
+        streaming={false}
+        verbosity={ACTIVITY_ON}
+        collapsed
+        directory="/home/jet/Projects/clara"
+        onToggle={() => {}}
+      />
+    )
+
+    expect(single).toContain(
+      `<span class="opacity-80 ${TOOL_TONE_CLASSES.look}">grep</span> docs/features/capabilities.md`
+    )
+
+    const withText = renderMarkup(
+      <MessageItem
+        message={{
+          ...message,
+          content: [{ type: 'text', text: 'Checking the tree' }, ...message.content],
+        }}
+        streaming={false}
+        verbosity={ACTIVITY_ON}
+        collapsed
+        onToggle={() => {}}
+      />
+    )
+
+    expect(withText.indexOf('Checking the tree')).toBeGreaterThan(-1)
+    expect(withText.indexOf('Checking the tree')).toBeLessThan(withText.indexOf('shell ×2'))
   })
 })
 
@@ -277,7 +378,7 @@ describe('system notices', () => {
       name: 'review',
       text: '',
     }
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem message={message} streaming={false} verbosity={ACTIVITY_ON} />
     )
 
@@ -288,8 +389,8 @@ describe('system notices', () => {
 })
 
 describe('model names', () => {
-  it('shows the catalog model name in the assistant header', () => {
-    const html = renderToStaticMarkup(
+  it('shows the catalog model name in the assistant footer', () => {
+    const html = renderMarkup(
       <MessageItem
         message={assistantMessage()}
         streaming={false}
@@ -302,8 +403,8 @@ describe('model names', () => {
     expect(html).not.toContain('openai/gpt-5')
   })
 
-  it('keeps the model id in the assistant header when no catalog name is available', () => {
-    const html = renderToStaticMarkup(
+  it('keeps the model id in the assistant footer when no catalog name is available', () => {
+    const html = renderMarkup(
       <MessageItem message={assistantMessage()} streaming={false} verbosity={BASE} />
     )
 
@@ -317,7 +418,7 @@ describe('model names', () => {
       time: { created: 1 },
       model: { id: 'gpt-5', providerID: 'openai' },
     }
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem
         message={message}
         streaming={false}
@@ -332,7 +433,7 @@ describe('model names', () => {
 
 describe('assistant verbosity', () => {
   it('always shows text with Activity off', () => {
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem message={assistantMessage()} streaming={false} verbosity={BASE} />
     )
 
@@ -342,7 +443,7 @@ describe('assistant verbosity', () => {
   })
 
   it('adds reasoning and tool cards at Activity', () => {
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem message={assistantMessage()} streaming={false} verbosity={ACTIVITY_ON} />
     )
 
@@ -355,7 +456,7 @@ describe('assistant verbosity', () => {
 describe('user message attachments', () => {
   it('caps a long attachment name instead of widening the transcript', () => {
     const name = `${'a'.repeat(120)}.png`
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <MessageItem message={userMessageWithFile(name)} streaming={false} verbosity={BASE} />
     )
 
@@ -376,7 +477,7 @@ function renderWithFind(
   ranges: ReadonlyMap<string, readonly FindHighlightRange[]>,
   options: { verbosity?: Verbosity; currentMatchID?: string | null } = {}
 ) {
-  return renderToStaticMarkup(
+  return renderMarkup(
     <FindHighlightProvider
       ranges={ranges}
       currentMatchID={options.currentMatchID ?? null}
@@ -439,7 +540,6 @@ describe('message find highlights', () => {
 
   it('highlights error tool input and error text with tool segment ids', () => {
     const input = { path: 'README.md' }
-    const inputText = JSON.stringify(input, null, 2)
     const message: ClaraThreadMessageAssistant = {
       ...assistantMessage(),
       id: 'assistant-tool',
@@ -458,7 +558,10 @@ describe('message find highlights', () => {
       ],
     }
     const ranges = new Map<string, readonly FindHighlightRange[]>([
-      ['assistant-tool:tool:tool-1:input', [findRange(inputText, 'README.md', 'tool-input', true)]],
+      [
+        'assistant-tool:tool:tool-1:detail:0',
+        [findRange(input.path, 'README.md', 'tool-input', true)],
+      ],
       ['assistant-tool:tool:tool-1:error', [findRange('Missing file', 'Missing', 'tool-error')]],
     ])
 
@@ -468,7 +571,7 @@ describe('message find highlights', () => {
     })
 
     expect(html).toContain(
-      '<mark data-find-match="tool-input" data-find-segment="assistant-tool:tool:tool-1:input" data-find-current="true">README.md</mark>'
+      '<mark data-find-match="tool-input" data-find-segment="assistant-tool:tool:tool-1:detail:0" data-find-current="true">README.md</mark>'
     )
     expect(html).toContain(
       '<mark data-find-match="tool-error" data-find-segment="assistant-tool:tool:tool-1:error" data-find-current="false">Missing</mark>'

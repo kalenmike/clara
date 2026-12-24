@@ -244,7 +244,7 @@ describe('missingDirectoryRecoveryLocation', () => {
 })
 
 describe('projectLabel', () => {
-  it('uses a location label before the project name and folder', () => {
+  it('uses a custom project name before a location label and folder', () => {
     const project = {
       ...makeProject([
         makeLocation({
@@ -257,7 +257,8 @@ describe('projectLabel', () => {
       name: 'Project name',
     }
 
-    expect(projectLabel(project)).toBe('Dog food')
+    expect(projectLabel(project)).toBe('Project name')
+    expect(projectLabel({ ...project, name: undefined })).toBe('Dog food')
   })
 
   it('uses the project name when no location has a label', () => {
@@ -707,6 +708,16 @@ describe('directory display helpers', () => {
     expect(directoryDisplayName(unix!)).toBe('clara')
     expect(directoryDisplayName(windows!)).toBe('clara')
     expect(directoryDisplayName(root!)).toBe('/')
+  })
+
+  it('uses the project name only when the project has one directory', () => {
+    const main = makeLocation({ id: 'main', harnessID: 'harness-a', directory: '/work/app' })
+    const extra = makeLocation({ id: 'extra', harnessID: 'harness-a', directory: '/work/copy' })
+    const single = { ...makeProject([main]), id: main.projectID, name: 'Renamed' }
+    const [directory] = uniqueLocationDirectories([main])
+
+    expect(directoryDisplayName(directory!, [single])).toBe('Renamed')
+    expect(directoryDisplayName(directory!, [{ ...single, locations: [main, extra] }])).toBe('app')
   })
 
   it('uses a label from any harness in the directory', () => {

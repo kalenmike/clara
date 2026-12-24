@@ -425,9 +425,12 @@ class TuiStore {
       this.#onChat(thread.id, token)
       this.#syncForms(forms)
       await this.#loadCatalog()
-      if (isThreadUnread(thread) && thread.time.idle !== undefined) {
+      if (isThreadUnread(thread)) {
         await runtime.client.thread
-          .view({ threadID: thread.id, idle: thread.time.idle })
+          .view({
+            threadID: thread.id,
+            ...(thread.time.idle !== undefined ? { idle: thread.time.idle } : {}),
+          })
           .catch(() => undefined)
         this.#scheduleRefresh(250)
       }

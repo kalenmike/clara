@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ClaraHarnessRunnerAction, ClaraHarnessRunnerStatus } from '@clara/api-contract'
 import { fetchDeviceRunner, runDeviceRunnerAction } from './device-runner.ts'
 
-const POLL_MS = 10_000
+/** The card is a glance; the modal and refresh button read on demand. */
+const POLL_MS = 60_000
 
 /**
  * Owns one device's runner status, read through its first online adapter, and

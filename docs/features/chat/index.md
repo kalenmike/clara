@@ -6,7 +6,7 @@ The chat view reads and steers one Thread, backed by a harness session: an
 email-style timeline that streams new output, exposes tool activity behind a
 Verbosity menu, and pauses for approval. Prompt and reply text renders as
 GitHub-flavored Markdown with preserved line breaks; wide tables scroll. Each
-full-width, left-aligned row carries a small avatar, sender, and timestamp.
+row sits in a centered, width-limited column above a muted sender and time line.
 
 ## Read when
 
@@ -21,13 +21,14 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
 ## User flow
 
 1. Open a thread from the sidebar or Settings → Spaces. The app header hosts
-   the title, menus, and side-panel toggle; a docked right panel continues its
+   the title, menus, and side-panel toggle. The title and more menu
+   share the transcript's centered column; a docked right panel continues its
    left border through the header so the more menu stays in its column while the
    panel toggle stays at the header's right edge. A subthread adds a parent link
-   and a linked thread adds a Case icon while Cases are on. The status bar names the Plan/Act mode, muting read-only Plan and tinting Act and custom modes, and shows the thread's state: thinking, idle, waiting on you, or waiting on sub-agents. Its mode control switches immediately; composer choices apply on send.
+   and a linked thread adds a Case icon while Cases are on. The stop button sits right after the title while the thread or its sub-agents run.
 2. Clara opens the thread at its newest output; sending or the step arrows move it. New output never moves it.
 3. Type in the composer and press Enter. The prompt appears immediately and the
-   status bar switches to the live thinking summary with a stop button after it.
+   stop button appears beside the title.
    A prompt sent while the agent works stays pending until the agent receives it.
 4. Assistant text streams in. Choose **Activity** or **Debug** in the composer
    header's Verbosity menu to see reasoning, tool calls, shell commands, and
@@ -37,8 +38,8 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    waiting on sub-agents. Sending steers the agent; the send menu queues the prompt.
 7. Click a message header to fold it; the composer header button folds or opens
    every message. The Verbosity menu beside it chooses detail levels.
-8. When the run is idle, the status bar reads **Idle**, **Waiting on you**, or
-   **Waiting on subagents** while a delegated child run is active. Choose **Done**
+8. While delegated child runs are active, a slim **Waiting on N subagents** bar sits
+   above the saved-draft and permission cards; expand it to open a run. Choose **Done**
    to archive the thread and its sub-agent tree, or **Reopen**; prompts and
    questions pause the thread; see [approvals.md](approvals.md).
 9. Choose **Undo** beside **You** on a new prompt, or **Edit and resend** on any
@@ -58,22 +59,21 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    normal flow, so the newest message starts just below it. New output never
    moves the view; the down arrow lights when output lands below the fold, and
    sending a prompt scrolls to the newest output. The arrows step by message and
-   skip system rows, first revealing a header scrolled off the top edge.
-3. Each message renders as one row with an avatar, sender name, timestamp, and fold control.
-   A user message with `metadata.synthetic === true` uses a Zap avatar and **Automation**
-   instead of your chosen profile avatar and **You**; this attribution is not gated by orchestration.
-   Assistant headers show the model name, an agent chip, and the owning harness's mark.
-   System rows use a tinted category avatar (**Announcement**, **Navigation**, **Plan**,
+   skip system rows, first revealing a message start scrolled off the top edge.
+3. Each message sits above one muted line: sender, details, and relative time (full date on hover). The hover bar sits at a fixed offset in the row's bottom-right corner, folded or expanded, and ends with the fold caret.
+   A user message with `metadata.synthetic === true` reads **Automation**
+   instead of **You** and has no left border in your profile color; this attribution is not gated by orchestration.
+   Assistant lines name the model, agent, and token usage; there are no avatars.
+   System rows name a category beside a small tinted icon (**Announcement**, **Navigation**, **Plan**,
    **Skill**, **Model**, **Agent**, **Compaction**) and preview the first line. Question
-   answers and confirmation handoffs use the **You** row with a **Questions** or
-   **Confirmation** chip, previewing **Answered N questions.** or **Confirmed. Start Work**.
+   answers and confirmation handoffs use the **You** row and, expanded, name **Questions** or
+   **Confirmation**, previewing **Answered N questions.** or **Confirmed. Start Work**.
 4. The newest prompt or reply starts expanded and earlier replies start collapsed. An
    assistant step does not count as a reply until it has text or fails, so the prompt stays
-   expanded while the agent thinks. A collapsed row shows the avatar, timestamp, and one
-   summary line without the sender header; system and automation rows prefix it with their
-   chip, and a tool reply lists every call like `grep(path), shell(command)` with
-   session-relative paths, trimming long paths from the start and commands from the end.
-   Expanded rows keep their header; collapse state is per open thread and fold-all folds or reopens every message.
+   expanded while the agent thinks. A collapsed row shows one summary line above a
+   lowercase sender and short time (`you · 2m`). One tool call reads like `grep path`,
+   with a clipped session-relative path or command; several sum by verb in their expanded colors, like `Thinking, grep, shell ×3`, on a second line when the reply has text.
+   Prose summaries render inline Markdown with links as plain text; tool calls and errors stay literal. Collapse state is per open thread and fold-all folds or reopens every message.
 5. The composer header's **Verbosity** menu independently switches **Activity**
    and **Debug**, closing after each choice. Prompts, replies, provider errors, approvals, question answers,
    and Clara plan or confirmation rows are always shown. **Activity** adds
@@ -81,30 +81,29 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    model and agent switches, compaction, reminders, and untagged notices. The
    choice persists locally and syncs with **Preferences**. Pending approvals
    always stay visible; their **Agent's thinking** block follows **Activity**. Failed turns stay visible.
-6. Token and cost details sit in a muted footer under the content, following the
-   **Cost display** setting. While **Activity** is off, the next visible reply
-   absorbs hidden steps and shows one combined footer. A live turn that ends on
-   hidden work keeps only three typing dots, even when system rows split the
-   steps. The status bar shows the active run's thinking, tokens, cost, tools,
-   and turns, then **Idle**, **Waiting on you**, or **Waiting on subagents** while
-   a child run is active. Whole-thread totals stay in the [thread panel](../thread-panel.md).
+   An expanded tool call uses a view for its tool: highlighted code for commands, a numbered file for reads, a diff for edits and
+   writes, a checklist for todos, and labeled text for searches, web calls, and delegations. Anything unrecognized shows input JSON.
+6. Token and cost details sit in the muted line under the content, following the
+   **Cost display** setting. **In** is the whole prompt, with its cached share.
+   While **Activity** is off, the next visible reply absorbs hidden steps and shows
+   one combined footer. A live turn that ends on hidden work shows three typing
+   dots with those steps' tokens, cost, tools, and turns below them, even when system
+   rows split the steps or a sent prompt is still pending. The next reply's footer
+   takes the figures over. Whole-thread totals stay in the [thread panel](../thread-panel.md).
 7. **Find in thread** stays local: the query never leaves the browser and there is no index.
    It matches conversation bodies at the current verbosity, including folded and **Activity**
    content; older pages buffer without moving the view, and an open file has its own [Find in file](../thread-panel.md).
 
 ## Edge cases
 
-- **Provider failure** — a turn that fails at the provider shows its structured
-  error, HTTP status, and a plain-language next step instead of a blank reply,
-  even while **Activity** is off. The error stays attached after a reload.
-- **Stream disconnect** — the header health indicator becomes **Retry**, the
-  provider reconnects with backoff, and missed queries refetch.
+- **Provider failure** — a failed turn shows its structured error, HTTP status, and a plain-language
+  next step, even while **Activity** is off. The error stays attached after a reload.
+- **Stream disconnect** — the health indicator becomes **Retry**, the provider reconnects, and missed queries refetch.
 - **Thread missing** — a "Thread not found" state returns to the Space view in Settings.
 - **Empty draft** — the New message view replaces the message list; the composer
   stays open and the send menu offers **Delete empty draft**.
 - **Running thread opened mid-run** — the stop button appears from the active map and clears when the run ends.
-- **History changed** — compaction or a rollback clears cached pages and reloads
-  the newest page; a staged rollback also hides its boundary and everything after it.
+- **History changed** — compaction or a rollback reloads the newest page; a staged rollback hides its boundary and what follows.
 - **No preview text** — a collapsed row falls back to its tool calls or attachment count.
 - **Streaming while collapsed** — a folded message stays folded as text streams in.
 - **Narrow viewport** — the thread header keeps the drawer button, title, menus,
@@ -115,12 +114,13 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
 
 ## Out of scope
 
-- Diff review, revert, or snapshot browsing
+- Repository diff review, revert, or snapshot browsing
 - Todos, worktrees, interactive PTY threads, or MCP management
 - Server-side message search, search indexes, or searching across threads
 
 ## Known gaps
 
+- Adapters do not send replaced content, so a write shows every line as added; only OpenCode edits have line numbers.
 - `idle` system messages are hidden to reduce noise; double-press navigation
   gestures are pointer-only, so keyboard activation performs a single step.
 
@@ -130,8 +130,7 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
 <summary>Routes, data, and references</summary>
 
 - Route: `/s/:spaceId/t/:threadId`; start views `/` and `/s/:spaceId`
-- History: `message.list` loads the newest 100 in reverse; older pages use the
-  cursor form and merge by ID into `chatStore`
+- History: `message.list` loads the newest 100 in reverse; older cursor pages merge by ID into `chatStore`
 - Stream: `client.event.subscribe()` through `EventProvider`
 - Send: `client.thread.prompt({ threadID, text, files, delivery })`
 - Store: `chat-store.ts`; timeline rows come from `timeline.ts`
@@ -140,8 +139,9 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
 - Collapse: `src/hooks/use-collapsed-messages.ts`; the all-messages button is in
   `chat-header.tsx` and portals into `composer-header-slot.tsx`
 - Verbosity: `verbosity.ts`, `use-verbosity.ts`, `message-visibility.ts`, `usage-summary.ts`, and `hidden-activity-row.tsx`
-- Status bar: `thread-status-bar.tsx` with `mode-quick-switch.tsx`; active mode,
-  live turn summary, waiting state, stop control, and the `mode-pill.tsx` composer pill.
+- Tool calls: `tool-view.ts` and `tool-diff.ts` feed both `tool-views/` and find; `components/code/` loads the highlighter
+- Run controls: `thread-stop-button.tsx` in the header, `running-subagents-panel.tsx`
+  above the request cards, and the `mode-pill.tsx` composer pill.
 - Find: `use-thread-find.ts`, `transcript-search.ts`, `markdown-find.ts`, and `thread-find-bar.tsx`
 - System events: `src/features/chat/system-events.ts`, `src/features/chat/questions.ts`, and `system-event-row.tsx`
 - Run state: `src/features/chat/use-thread-status.ts`

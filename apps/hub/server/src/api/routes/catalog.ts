@@ -5,6 +5,7 @@ import {
   claraAgentListOutputSchema,
   claraCommandListOutputSchema,
   claraModelListOutputSchema,
+  claraPlanUsageOutputSchema,
   claraProviderListOutputSchema,
   claraReferenceListOutputSchema,
   claraSkillListOutputSchema,
@@ -15,6 +16,7 @@ import {
   parseClaraAgentList,
   parseClaraCommandList,
   parseClaraModelList,
+  parseClaraPlanUsage,
   parseClaraProviderList,
   parseClaraReferenceList,
   parseClaraSkillList,
@@ -174,6 +176,29 @@ export function registerCatalogRoutes(
         },
         c.req.raw.signal,
         parseClaraReferenceList
+      )
+      return c.json(result)
+    }
+  )
+
+  app.get(
+    '/v1/usage',
+    describeRoute({
+      tags: ['catalog'],
+      operationId: 'getPlanUsage',
+      summary: 'Read subscription plan usage for a harness',
+      responses: responses(jsonResponse(resolver(claraPlanUsageOutputSchema), 'Plan usage')),
+    }),
+    validator('query', locationCatalogQuery),
+    async (c) => {
+      const { directory, harnessID } = c.req.valid('query')
+      const harness = resolveHarnessForDirectory(deps, directory, harnessID)
+      const result = await forwardDtoTo(
+        deps,
+        harness,
+        { method: 'GET', path: '/usage', search: locationQuery(directory) },
+        c.req.raw.signal,
+        parseClaraPlanUsage
       )
       return c.json(result)
     }

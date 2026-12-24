@@ -12,8 +12,9 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    for the current thread. Drag its top edge or use the arrow keys on the handle
    to change its height; double-click toggles the minimum and last set height.
 2. Type a prompt and press Enter to steer the active run, or Shift+Enter for a
-   new line. Type `/` and `@` for the command and mention palettes; the toolbar
-   no longer has commands or files buttons. Attach with the paperclip or paste.
+   new line. Type `/` or `@` at the end of the text for the command or mention
+   palette, a dialog in the center of the screen with its own search field. Enter,
+   Tab, or a click inserts the item. The toolbar has no commands or files buttons. Attach with the paperclip or paste.
 3. Open the send menu for **Start work**, **Done**, **Save as draft**, **Send as
    queued**, **Delete empty draft**, or **Reopen**. Start work switches the thread to Act and hands the plan to the
    working agent, Done archives an idle thread, Save as draft keeps a first
@@ -22,14 +23,12 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    previous thread keeps its tab when it still has text or attachments.
 5. Select another tab to edit its draft without leaving the chat, read its status
    mark, open that thread, or close the tab while keeping the local draft.
-6. Expand the composer to fill the screen, or collapse it to the tab strip with
-   the leading chevron. The chevron restores the last expanded shape, while
-   Expand always goes fullscreen, including from a collapsed composer. Selecting
-   a tab while minimized restores the composer before focusing the editor.
-7. With **Auto-hide the composer** on, the dock rests as its title bar. Pointing
-   at the composer expands it; pointing at the message history collapses it.
-   Moving to the sidebar or header leaves it as is; the chevron becomes a pin.
-8. When a question form waits, select its card above the editor. Send answers it
+6. Expand the composer to fill the screen, and use the same control to return to
+   the dock. On desktop the composer is always visible. On the mobile layout a
+   chevron also collapses it to the tab strip and restores the last expanded
+   shape; Expand goes fullscreen from there, and selecting a tab restores the
+   composer before focusing the editor.
+7. When a question form waits, select its card above the editor. Send answers it
    with an optional message; Skip sits beside Send. A finished plan replaces the
    card with Start work in the send menu. See [approvals.md](approvals.md).
 
@@ -37,11 +36,13 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 
 1. The composer has three shapes. **Pinned** docks at the bottom of the thread
    and resizes from a three-line minimum to 720px. **Maximized** is fullscreen
-   with no margin or radius. **Minimized** shows only the tab strip and controls.
-   The leading chevron collapses an expanded composer and restores the last
-   expanded shape; expand only toggles fullscreen and the pinned dock. The strip
+   with no margin or radius. **Minimized** shows only the tab strip and controls
+   and exists only on the mobile layout, below 768px. There a chevron collapses
+   an expanded composer and restores the last expanded shape. Desktop has no
+   collapse control, and widening a collapsed composer past the breakpoint
+   restores it. Expand only toggles fullscreen and the pinned dock. The strip
    groups the transcript's step arrows, the thread's Verbosity and collapse-all
-   controls, and the pin/expand controls behind thin dividers. Fullscreen hides
+   controls, and the shape controls behind thin dividers. Fullscreen hides
    the thread controls. Height persists, but the shape resets to pinned on
    reload and reduced-motion users get the change without animation.
 2. The thread on screen always has a highlighted tab and cannot close it, so the
@@ -68,30 +69,33 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    pill stages the opposite Plan/Act choice; its mode icons mute read-only Plan and tint Act and custom modes. Mode, agent,
    and variant choices wait for the next send, which applies them in order; Start
    work applies the variant but switches Plan to Act. Tab inside the message box
-   stages the next Plan/Act choice, `ctrl+t` the next variant, the status bar's
-   Plan/Act control switches immediately and drops the staged mode, and there is
-   no To row. A failed send keeps text, attachments, and any choice
+   stages the next Plan/Act choice, `ctrl+t` the next variant, and there is
+   no To row. With a mode staged and nothing else in the composer, Send and Enter
+   switch the mode alone: no prompt, no run, and no inbox advance. A failed send keeps text, attachments, and any choice
    that could not be applied; a missing model shows **Set Model** in red. If the
    thread folder was deleted, a directory-bound action moves the thread to a
    Project Location on the same harness and retries once; if none matches, the
    failure points to **Move location…** in the thread menu.
-6. **Auto-hide the composer** is a device-local preference. With it on, entering
-   the composer opens the dock and entering the message history closes it; moving
-   into the sidebar, header, or anywhere else leaves its shape unchanged. A select
-   or menu opened from it holds it open until the popup closes; keyboard focus and
-   a send never do. The chevron becomes a pin toggle; a pinned composer stays open
-   across reloads until the pin is turned off, while turning auto-hide off clears
-   the pin. A maximized composer never auto-hides, and touch-first devices ignore
-   it.
 
 ## Edge cases
 
 - **Empty or whitespace-only prompt** — Send, Save as draft, and Send as queued
-  are disabled; Done, Delete, and Reopen stay available where they apply.
+  are disabled, except that Send applies a staged mode that differs from the
+  thread's, even without a model or while a question waits; Done, Delete, and
+  Reopen stay available where they apply.
+- **Typing through a palette** — the search field edits the text after the
+  trigger, so a space closes the palette and typing continues in the editor.
+  Escape or an outside click also keeps the text and does not reopen for that
+  token; Backspace on an empty search removes the trigger.
+- **Restored text ending in a token** — a palette opens only when its trigger is
+  typed, never from a restored draft, a tab switch, or a handoff.
+- **Thread unavailable** — unsent text always stays editable and copyable. A failed
+  background refresh changes nothing while the thread is cached; a thread that
+  never loaded only blocks sending.
 - **Mobile Enter** — touch keyboards have no Shift key, so Enter inserts a new
   line and Send submits.
 - **Tab strip overflow** — desktop tabs scroll and truncate; a phone uses a
-  selector. The step, go-to, close, pin or collapse, and expand controls stay right.
+  selector. The step, go-to, close, and shape controls stay right.
 - **Tall question forms** — cards and the editor share one scroll region; it
   shows a scrollbar only when they actually overflow, including during a shape
   change.
@@ -101,12 +105,7 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
   restored after a reload because attachments are not persisted.
 - **Switching tabs with staged choices** — form answers reset with the mounted
   composer; staged choices stay with their tab, but closing the tab or leaving it
-  without input drops them. A model switch drops its variant; an immediate
-  status-bar switch drops the staged mode.
-- **Auto-hide while typing or choosing** — the draft and form answers are kept;
-  pointing at the composer again restores the last expanded shape.
-- **Auto-hide on a touch device** — the Preferences switch is hidden and a stored
-  auto-hide choice is ignored because there is no hover.
+  without input drops them. A model switch drops its variant.
 - **Deleted thread** — a restored tab whose thread no longer loads shows the
   untitled fallback and can be closed unless it is the current thread.
 - **Editing with an unsent draft** — opening a message for edit asks first.
@@ -135,16 +134,16 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 <summary>Routes, data, and references</summary>
 
 - Components: `composer-panel.tsx`, `composer-tab-strip.tsx`, `composer.tsx`,
-  `composer-request-list.tsx`, `model-picker.tsx`, `agent-picker.tsx`, `mode-pill.tsx`,
-  `mode-quick-switch.tsx`
+  `composer-palette-dialog.tsx`, `composer-request-list.tsx`, `model-picker.tsx`, `agent-picker.tsx`, `mode-pill.tsx`
 - Layout and tabs: `composer-layout.ts` owns the shapes; `composer-tabs.ts` owns tabs; `composer-staging.ts` owns staged mode, agent, and variant matching
-- Auto-hide: `composer-auto-hide.ts` stores the choice and pin; `use-composer-menu-open.ts` detects an open popup
+- Palettes: `composer-palette.ts` owns token parsing, text edits, filtering, and grouping
 - Tab status: `use-composer-tab-status.ts` reads run, mailbox, and requests
 - State: `composer-provider.tsx` owns layout, tabs, drafts, staging, handoff, and focus
+- Send rules: `composer-requests.ts` owns `composerCanSend` and `composerModeOnly`
 - Actions: `src/features/chat/composer-actions.ts` decides send-menu items; send is `client.thread.prompt({ ..., delivery: 'steer' })`, queue uses `delivery: 'queue'`, and Save as draft uses `resume: false`
 - Location recovery: `src/features/chat/location-recovery.ts` moves a thread after `LocationNotFoundError` and retries once
 - Edit state: `ComposerProvider` keeps one edit per thread; send retracts first
-- Storage: `clara.draft.<threadID>`, `clara.composerTabs`, `clara.composerHeight`, `clara.composerHeightCustom`, `clara.composerAutoHide`, `clara.composerPinned`
+- Storage: `clara.draft.<threadID>`, `clara.composerTabs`, `clara.composerHeight`, `clara.composerHeightCustom`
 - Related: [chat](index.md), [approvals](approvals.md), [connection](../connection.md)
 
 </details>

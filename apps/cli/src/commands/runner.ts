@@ -228,9 +228,9 @@ type HubRunnerReport = {
     live: boolean
     workspace: string
     runnerId: string
-    platform: string
-    machine: string
-    version: string
+    platform: string | null
+    machine: string | null
+    version: string | null
     ageMs: number
   }[]
 }
@@ -339,7 +339,7 @@ export async function runRunnerStatus(args: readonly string[]): Promise<number> 
             managerPid,
           },
           device: {
-            managed: managed ?? null,
+            managed: managed && isAlive(managed.pid) ? managed : null,
             lock: lock ?? null,
             consumers,
             desired,

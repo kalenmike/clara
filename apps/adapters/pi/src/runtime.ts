@@ -17,7 +17,7 @@ import type {
   ClaraThreadInboxUser,
   ClaraTokenUsage,
 } from '@clara/api-contract'
-import { AdapterError } from '@clara/adapter-runtime'
+import { AdapterError, ThreadWorktreeTracker } from '@clara/adapter-runtime'
 import type { PiConfig, PiThinkingLevel } from './config.ts'
 import { sessionDirFor } from './config.ts'
 import type { EventBus } from './events.ts'
@@ -128,6 +128,7 @@ export class PiRuntime {
   private readonly threads: ThreadService
   private readonly bus: EventBus
   private readonly manager: PiProcessManager
+  private readonly worktrees: ThreadWorktreeTracker
   private readonly turns = new Map<string, ActiveTurn>()
   private readonly pendingPermissions = new Map<string, PendingPermission>()
   private readonly pendingForms = new Map<string, PendingForm>()
@@ -139,6 +140,12 @@ export class PiRuntime {
     this.config = config
     this.threads = threads
     this.bus = bus
+    this.worktrees = new ThreadWorktreeTracker((threadID, directory) =>
+      this.emit('thread.worktree.changed', {
+        threadID,
+        worktree: directory ? { directory } : null,
+      })
+    )
     this.manager = new PiProcessManager({
       config,
       binary,
@@ -690,6 +697,7 @@ export class PiRuntime {
         return
       case 'tool_execution_end':
         this.onToolEnd(turn, event)
+        this.worktrees.check(turn.threadID, handle.cwd)
         return
       case 'compaction_start':
         if (turn.compactionCommand) return
@@ -930,6 +938,7 @@ export class PiRuntime {
       threadID: turn.threadID,
       assistantMessageID,
       id,
+      ...(typeof event.toolName === 'string' ? { name: event.toolName } : {}),
       input: input as Record<string, ClaraJsonValue>,
       executed: true,
     })
@@ -1100,6 +1109,7 @@ export class PiRuntime {
     this.turns.delete(turn.threadID)
     this.manager.markBusy(turn.handle, false)
     this.cancelUiRequests(turn.threadID, 'The run finished')
+    this.worktrees.check(turn.threadID, turn.handle.cwd)
     if (turn.assistantMessageID && !turn.endedSteps.has(turn.assistantMessageID)) {
       turn.endedSteps.add(turn.assistantMessageID)
       this.emit('thread.step.ended', {
@@ -1144,6 +1154,7 @@ export class PiRuntime {
     this.turns.delete(turn.threadID)
     this.manager.markBusy(turn.handle, false)
     this.cancelUiRequests(turn.threadID, 'The run failed')
+    this.worktrees.check(turn.threadID, turn.handle.cwd)
     if (turn.assistantMessageID && !turn.endedSteps.has(turn.assistantMessageID)) {
       turn.endedSteps.add(turn.assistantMessageID)
       this.emit('thread.step.failed', {

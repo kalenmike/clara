@@ -501,7 +501,10 @@ export class HistoryService {
       if (!(cause instanceof ThreadNotFoundError)) logError = errorMessage(cause)
     }
 
-    const state = resolveCaptureState(metadata, snapshot, logError)
+    const state = settleEmptyThread(
+      resolveCaptureState(metadata, snapshot, logError),
+      this.options.harness.metadata.threadInfoForPublicId(threadID)
+    )
 
     const messages = snapshot ? currentMessages(snapshot) : []
     return {
@@ -631,7 +634,10 @@ export class HistoryService {
   ): HistoryThreadListing {
     const liveInfo =
       options.liveInfo ?? this.options.harness.metadata.threadInfoForPublicId(threadID)
-    const state = resolveListingCaptureState(metadata, manifest, options.logError)
+    const state = settleEmptyThread(
+      resolveListingCaptureState(metadata, manifest, options.logError),
+      liveInfo
+    )
     const projection = metadataProjection(metadata) ?? options.derivedProjection
     const harnessID = liveInfo?.harnessID ?? metadata?.harnessID
     const harnessThreadID = liveInfo?.threadID ?? metadata?.harnessThreadID
@@ -731,6 +737,20 @@ export class HistoryService {
       if (this.markAndRemoveThread(threadID, mapping)) cleared = true
     })
     return cleared
+  }
+
+  /**
+   * Clear several threads' saved history. `failed` counts threads whose files
+   * could not be removed yet; their tombstones finish the delete on next start.
+   */
+  async clearThreads(threadIDs: readonly string[]): Promise<{ cleared: number; failed: number }> {
+    let cleared = 0
+    let failed = 0
+    for (const threadID of threadIDs) {
+      if (await this.clearThread(threadID)) cleared += 1
+      else if (this.threadKnown(threadID)) failed += 1
+    }
+    return { cleared, failed }
   }
 
   /** Clear every saved transcript and metadata row, leaving live threads alone. */
@@ -1621,11 +1641,23 @@ function mappingFromMetadata(
   }
 }
 
+type CaptureState = { status: HistoryCaptureStatus; gap?: string; lastError?: string }
+
+/**
+ * A new thread has nothing to import until its first message, so an uncaptured
+ * draft is empty rather than pending. Threads without a summary stay pending
+ * because the hub cannot tell whether they hold messages.
+ */
+function settleEmptyThread(state: CaptureState, info: StoredThreadInfo | undefined): CaptureState {
+  if (state.status !== 'pending' || state.gap || state.lastError) return state
+  return info?.signals?.last === 'none' ? { status: 'ready' } : state
+}
+
 function resolveCaptureState(
   metadata: HistoryThreadMetadata | undefined,
   snapshot: TranscriptSnapshot | null,
   logError: string | undefined
-): { status: HistoryCaptureStatus; gap?: string; lastError?: string } {
+): CaptureState {
   let gap = metadata?.gap
   let lastError = metadata?.lastError
   let status: HistoryCaptureStatus
@@ -1656,7 +1688,7 @@ function resolveListingCaptureState(
   metadata: HistoryThreadMetadata | undefined,
   manifest: ThreadManifest | undefined,
   logError: string | undefined
-): { status: HistoryCaptureStatus; gap?: string; lastError?: string } {
+): CaptureState {
   let gap = metadata?.gap
   let lastError = metadata?.lastError
   let status: HistoryCaptureStatus

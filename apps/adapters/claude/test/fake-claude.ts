@@ -1,3 +1,4 @@
+import type { ClaraPlanUsage } from '@clara/api-contract'
 import type { ClaudePermissionMode } from '../src/config.ts'
 import type {
   ClaudeCatalog,
@@ -40,6 +41,7 @@ export class FakeClaudeGateway implements ClaudeGateway {
   interruptScript?: Script
   providerValue: ClaudeProvider = { id: 'anthropic', name: 'Anthropic' }
   defaultModelValue?: string
+  planUsageValue: ClaraPlanUsage | null = null
   private readonly live = new Map<string, FakeSession>()
 
   async probe() {
@@ -157,6 +159,10 @@ export class FakeClaudeGateway implements ClaudeGateway {
       tools: [],
       terminalCommands: [],
     }
+  }
+
+  async planUsage(): Promise<ClaraPlanUsage | null> {
+    return this.planUsageValue
   }
 
   lastInit(): ClaudeCatalog | undefined {

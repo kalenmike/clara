@@ -1,0 +1,305 @@
+import { HardDrivesIcon } from '@phosphor-icons/react'
+import { ClaraApiError } from '@clara/api-client'
+import type {
+  ClaraHarnessRunnerStatus,
+  ClaraRunnerConsumer,
+  ClaraRunnerEngine,
+  ClaraRunnerSnapshot,
+} from '@clara/api-contract'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@clara/ui/components/dialog'
+import { deviceRunnerView } from '../lib/device-runner.ts'
+import { formatDuration } from '../lib/format.ts'
+import type { HarnessDevice } from '../lib/harness-devices.ts'
+import { usePeek } from '../lib/peek-context.tsx'
+import { runnerDetailsStatus, type RunnerDetails } from '../lib/runner-details.ts'
+import { formatEpoch, runnerEngineState, runnerWorkspacePaths } from '../lib/runners.ts'
+import type { RunnerDetailsState } from '../lib/use-runner-details.ts'
+import { Badge, EmptyState, KeyValue, Notice } from './primitives.tsx'
+import { RefreshButton, Section, Updated } from './runner-details-parts.tsx'
+import { RunnerLogs } from './runner-logs.tsx'
+import { RunnerWorkspaces } from './runner-workspaces.tsx'
+
+const ENGINE_ROUTES: Record<NonNullable<ClaraRunnerEngine['route']>, string> = {
+  override: 'set by environment',
+  direct: 'direct',
+  proxy: 'through the hub',
+  default: 'default address',
+}
+
+type RunnerDialogProps = {
+  device: HarnessDevice
+  /** The card's small status; all an older adapter can report. */
+  status?: ClaraHarnessRunnerStatus
+  report: RunnerDetailsState
+  now: number
+  onRefresh: () => void
+  onStopWorkspace: (path: string) => void
+}
+
+/** Everything about one device's runner, for the hub and adapters alike. */
+export function RunnerDialog({
+  open,
+  onClose,
+  ...props
+}: RunnerDialogProps & { open: boolean; onClose: () => void }) {
+  const { device, report, now, onRefresh } = props
+  const { value, loadedAt, loading } = report.details
+  const view = deviceRunnerView(device, value ? runnerDetailsStatus(value) : props.status)
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+    >
+      <DialogContent className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)] sm:max-w-2xl">
+        <DialogHeader>
+          <div className="flex items-start gap-3 pr-8">
+            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/30">
+              <HardDrivesIcon className="size-5 text-muted-foreground" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <DialogTitle className="break-all">Runner on {device.hostname}</DialogTitle>
+                <Badge tone={view.tone}>{view.label}</Badge>
+                {device.hub ? <Badge tone="info">Hub</Badge> : null}
+              </div>
+              <DialogDescription>
+                Runs scripts for {device.hub ? 'the hub and ' : ''}every adapter on this device.
+              </DialogDescription>
+            </div>
+            <div className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+              {loadedAt !== undefined ? <Updated at={loadedAt} now={now} /> : null}
+              <RefreshButton
+                label="Refresh the runner details"
+                loading={loading}
+                disabled={!report.available}
+                onClick={onRefresh}
+              />
+            </div>
+          </div>
+        </DialogHeader>
+        <div className="-mr-2 min-h-0 overflow-y-auto pr-2">
+          <RunnerDetailsBody {...props} />
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** The modal content, apart from the dialog portal so it can render in tests. */
+export function RunnerDetailsBody({
+  device,
+  status,
+  report,
+  now,
+  onStopWorkspace,
+}: Omit<RunnerDialogProps, 'onRefresh'>) {
+  const { redact } = usePeek()
+  const { value, error, loading } = report.details
+  const unsupported =
+    status?.state === 'unsupported' ||
+    (error instanceof ClaraApiError && error.code === 'runner_unsupported')
+
+  return (
+    <div className="space-y-3">
+      {report.stopError ? <Notice tone="danger">{redact(report.stopError)}</Notice> : null}
+      {unsupported ? (
+        <Notice tone="info">
+          Update the adapters on this device to see full runner details, logs, and workspace
+          controls.
+        </Notice>
+      ) : error !== undefined ? (
+        <Notice tone="danger">
+          {redact(error instanceof Error ? error.message : String(error))}
+        </Notice>
+      ) : null}
+
+      {value ? (
+        <>
+          <RunnerSummary details={value} now={now} />
+          <RunnerWorkspaces
+            device={device}
+            details={value}
+            stopping={report.stopping}
+            onStop={onStopWorkspace}
+          />
+          <RunnerConsumers consumers={value.device.consumers} now={now} />
+          <RunnerRegistrations runners={value.runners} />
+          <RunnerLogs
+            logs={report.logs}
+            path={value.device.log}
+            now={now}
+            onLoad={report.loadLogs}
+          />
+        </>
+      ) : !report.available ? (
+        <EmptyState>No adapter on this device is online, so its runner cannot be read.</EmptyState>
+      ) : loading ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          Reading the runner…
+        </p>
+      ) : status && unsupported ? (
+        <BasicStatus status={status} now={now} />
+      ) : null}
+    </div>
+  )
+}
+
+/** The fields every adapter with a runner route reports. */
+function BasicStatus({ status, now }: { status: ClaraHarnessRunnerStatus; now: number }) {
+  const { redact } = usePeek()
+  return (
+    <div className="min-w-0">
+      <KeyValue label="Process">
+        {status.pid !== undefined
+          ? `pid ${status.pid}${
+              status.startedAt !== undefined
+                ? ` · started ${formatEpoch(status.startedAt, now)}`
+                : ''
+            }`
+          : 'Not running'}
+      </KeyValue>
+      <KeyValue label="Lock owner">{status.owner ?? 'None'}</KeyValue>
+      <KeyValue label="Consumers">{status.consumers ?? 'Unknown'}</KeyValue>
+      <KeyValue label="Workspaces" mono>
+        {status.workspaces.length > 0 ? redact(status.workspaces.join(', ')) : 'None'}
+      </KeyValue>
+    </div>
+  )
+}
+
+function RunnerSummary({ details, now }: { details: RunnerDetails; now: number }) {
+  const { redact } = usePeek()
+  const { engine, device, hub, managers } = details
+  const engineState = runnerEngineState(engine)
+  const { managed, lock } = device
+  const processes = managers
+    ? [
+        managers.supervisorPid !== null ? `supervisor pid ${managers.supervisorPid}` : undefined,
+        managers.managerPid !== null ? `detached pid ${managers.managerPid}` : undefined,
+      ].filter((entry): entry is string => entry !== undefined)
+    : []
+
+  return (
+    <div className="min-w-0">
+      <KeyValue label="Process">
+        {managed
+          ? `pid ${managed.pid} · started ${formatEpoch(managed.startedAt, now)}`
+          : 'Not running'}
+      </KeyValue>
+      <KeyValue label="Engine URL">
+        <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
+          <Badge tone={engineState.tone}>{engineState.label}</Badge>
+          <span className="font-mono text-xs break-all">{redact(engine.url)}</span>
+          {engine.route ? (
+            <span className="text-xs text-muted-foreground">{ENGINE_ROUTES[engine.route]}</span>
+          ) : null}
+        </span>
+      </KeyValue>
+      {!engine.reachable && engine.error ? (
+        <div className="border-b border-border py-1.5">
+          <Notice tone="warning">{redact(engine.error)}</Notice>
+        </div>
+      ) : null}
+      {hub ? (
+        <>
+          <KeyValue label="Hub control">
+            <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
+              <Badge tone={hub.enabled ? 'success' : 'neutral'}>
+                {hub.enabled ? 'Enabled' : 'Disabled'}
+              </Badge>
+              <span className="font-mono text-xs break-all">{redact(hub.base)}</span>
+            </span>
+          </KeyValue>
+          <KeyValue label="Hub wanted" mono>
+            {hub.wanted.length > 0 ? redact(runnerWorkspacePaths(hub.wanted).join(', ')) : 'None'}
+          </KeyValue>
+        </>
+      ) : null}
+      {managers ? (
+        <KeyValue label="Managers">
+          {processes.length > 0 ? processes.join(' · ') : 'None'}
+        </KeyValue>
+      ) : null}
+      <KeyValue label="Device lock">
+        {lock
+          ? `${lock.adapter || lock.owner} pid ${lock.pid}${
+              lock.childPid !== undefined ? ` · child pid ${lock.childPid}` : ''
+            } · heartbeat ${formatEpoch(lock.heartbeatAt, now)}`
+          : 'Unlocked'}
+      </KeyValue>
+      <KeyValue label="Log" mono>
+        {redact(device.log)}
+      </KeyValue>
+    </div>
+  )
+}
+
+function RunnerConsumers({ consumers, now }: { consumers: ClaraRunnerConsumer[]; now: number }) {
+  const { redact } = usePeek()
+  return (
+    <Section title="Consumers">
+      {consumers.length === 0 ? (
+        <p className="text-xs text-muted-foreground">No live consumers are registered.</p>
+      ) : (
+        <ul className="divide-y divide-border" aria-label="Runner consumers">
+          {consumers.map((consumer) => (
+            <li key={consumer.id} className="py-1.5 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge tone={consumer.kind === 'hub' ? 'info' : 'neutral'}>
+                  {consumer.kind}
+                  {consumer.name ? ` · ${consumer.name}` : ''}
+                </Badge>
+                <span className="text-muted-foreground">
+                  pid {consumer.pid} · updated {formatEpoch(consumer.updatedAt, now)}
+                </span>
+              </div>
+              {consumer.workspaces.length > 0 ? (
+                <div className="mt-0.5 font-mono text-[11px] break-all text-muted-foreground">
+                  {redact(runnerWorkspacePaths(consumer.workspaces).join(', '))}
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  )
+}
+
+function RunnerRegistrations({ runners }: { runners: ClaraRunnerSnapshot[] }) {
+  const { redact } = usePeek()
+  if (runners.length === 0) return null
+  return (
+    <Section title="Engine registrations">
+      <ul className="divide-y divide-border" aria-label="Runner registrations">
+        {runners.map((runner) => (
+          <li key={runner.id} className="flex flex-wrap items-center gap-1.5 py-1.5 text-xs">
+            <Badge tone={runner.live ? 'success' : 'warning'}>
+              {runner.live ? 'live' : 'stale'}
+            </Badge>
+            <span className="font-mono break-all">{redact(runner.workspace)}</span>
+            <span className="text-muted-foreground">
+              {[
+                runner.platform,
+                runner.version ? `v${runner.version}` : '',
+                `age ${formatDuration(runner.ageMs)}`,
+                runner.uptimeMs !== null ? `uptime ${formatDuration(runner.uptimeMs)}` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  )
+}

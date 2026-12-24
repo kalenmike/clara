@@ -93,12 +93,12 @@ If you mean a Clara Project or Location, write **Project** or **Location**, not
 "Session" still appears for harness-native and platform concepts. Keep these
 uses and never apply them to the Clara Thread object:
 
-| Use                     | What it means                                                                                                             |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Harness session**     | The harness's native conversation record (OpenCode, Claude Code, Pi). Always qualify it; use `HarnessSession` in code.    |
-| **`pnpm task session`** | The developer worktree command that creates, lists, and closes a task worktree. It is a tool command, not a Clara object. |
-| **`sessionStorage`**    | The browser storage API. Keep the platform name exactly.                                                                  |
-| **`mcp-session-id`**    | The MCP transport header. Keep the protocol name exactly.                                                                 |
+| Use                     | What it means                                                                                                                    |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Harness session**     | The harness's native conversation record (OpenCode, Claude Code, Pi). Always qualify it; use `HarnessSession` in code.           |
+| **`pnpm task session`** | The developer worktree command that creates, lists, links, and closes a task worktree. It is a tool command, not a Clara object. |
+| **`sessionStorage`**    | The browser storage API. Keep the platform name exactly.                                                                         |
+| **`mcp-session-id`**    | The MCP transport header. Keep the protocol name exactly.                                                                        |
 
 If you mean a Clara conversation, write **Thread**, not "session". If you mean
 auth or transport, write **connection** or **panel login**.

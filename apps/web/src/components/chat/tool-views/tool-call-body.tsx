@@ -1,0 +1,189 @@
+import type { ReactNode } from 'react'
+
+import type { ClaraThreadMessageAssistantTool } from '@clara/api-contract'
+import { useSegmentRanges } from '@/components/chat/find-highlight'
+import { HighlightedText } from '@/components/chat/highlighted-text'
+import { PlanTodoList } from '@/components/chat/plan-todo-list'
+import { ToolDiffView } from '@/components/chat/tool-views/tool-diff-view'
+import { ToolFileView } from '@/components/chat/tool-views/tool-file-view'
+import { useCodeTokens } from '@/components/code/use-code-tokens'
+import {
+  toolView,
+  type ToolBody,
+  type ToolDetail,
+  type ToolOutput,
+} from '@/features/chat/tool-view'
+import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
+import { cn } from '@clara/ui/lib/utils'
+import { SpinnerIcon } from '@phosphor-icons/react'
+
+/** An opened tool call: its arguments, then its result, error, or progress. */
+export function ToolCallBody({
+  tool,
+  messageID,
+}: {
+  tool: ClaraThreadMessageAssistantTool
+  messageID: string
+}) {
+  const { details, body, outputs } = toolView(tool)
+  const errorSegmentID = transcriptSegmentIDs.toolError(messageID, tool.id)
+
+  return (
+    <div className="space-y-2 py-1">
+      {details.length > 0 && (
+        <div className="flex max-h-40 flex-wrap gap-x-3 gap-y-0.5 overflow-auto">
+          {details.map((detail, index) => (
+            <Detail
+              key={index}
+              detail={detail}
+              segmentID={transcriptSegmentIDs.toolDetail(messageID, tool.id, index)}
+            />
+          ))}
+        </div>
+      )}
+
+      {body && <Body body={body} messageID={messageID} toolID={tool.id} />}
+
+      {outputs.map(
+        (output, index) =>
+          output && (
+            <Output
+              key={index}
+              output={output}
+              segmentID={transcriptSegmentIDs.toolContent(messageID, tool.id, index)}
+              noteSegmentID={transcriptSegmentIDs.toolContentNote(messageID, tool.id, index)}
+            />
+          )
+      )}
+
+      {tool.state.status === 'error' && (
+        <div className="max-h-72 overflow-auto rounded-md border border-destructive/30 bg-destructive/5 p-2 text-[11px] break-words whitespace-pre-wrap text-destructive">
+          <FindText text={tool.state.error.message} segmentID={errorSegmentID} />
+        </div>
+      )}
+
+      {tool.state.status === 'running' && (
+        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+          <SpinnerIcon className="size-3 animate-spin" /> Running…
+        </div>
+      )}
+    </div>
+  )
+}
+
+function FindText({ text, segmentID }: { text: string; segmentID: string }) {
+  const ranges = useSegmentRanges(segmentID)
+  return <HighlightedText text={text} ranges={ranges} segmentID={segmentID} />
+}
+
+function Detail({ detail, segmentID }: { detail: ToolDetail; segmentID: string }) {
+  return (
+    <span className="min-w-0 break-words whitespace-pre-wrap">
+      {detail.label && <span className="text-muted-foreground/60">{detail.label}: </span>}
+      <span className={cn(detail.label === 'exit' && 'text-destructive')}>
+        <FindText text={detail.value} segmentID={segmentID} />
+      </span>
+    </span>
+  )
+}
+
+function Body({ body, messageID, toolID }: { body: ToolBody; messageID: string; toolID: string }) {
+  const segmentID = transcriptSegmentIDs.toolInput(messageID, toolID)
+  switch (body.kind) {
+    case 'diff':
+      return <ToolDiffView diff={body.diff} filename={body.filename} segmentID={segmentID} />
+    case 'code':
+      return <CodeBlock text={body.text} language={body.language} segmentID={segmentID} />
+    case 'todos':
+      return (
+        <PlanTodoList
+          todos={body.todos}
+          renderContent={(todo, index) => (
+            <FindText
+              text={todo.content}
+              segmentID={transcriptSegmentIDs.toolTodo(messageID, toolID, index)}
+            />
+          )}
+        />
+      )
+    case 'prompt':
+      return (
+        <TextBlock className="font-sans">
+          <FindText text={body.text} segmentID={segmentID} />
+        </TextBlock>
+      )
+    case 'raw':
+      return (
+        <div>
+          <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+            Input
+          </div>
+          <TextBlock className="max-h-56">
+            <FindText text={body.text} segmentID={segmentID} />
+          </TextBlock>
+        </div>
+      )
+  }
+}
+
+function CodeBlock({
+  text,
+  language,
+  segmentID,
+}: {
+  text: string
+  language: 'bash' | 'javascript'
+  segmentID: string
+}) {
+  const ranges = useSegmentRanges(segmentID)
+  const tokens = useCodeTokens(text, { name: language })
+  return (
+    <TextBlock className="text-foreground">
+      <HighlightedText text={text} ranges={ranges} segmentID={segmentID} tokens={tokens} />
+    </TextBlock>
+  )
+}
+
+function Output({
+  output,
+  segmentID,
+  noteSegmentID,
+}: {
+  output: ToolOutput
+  segmentID: string
+  noteSegmentID: string
+}) {
+  if (output.kind === 'file') {
+    return <ToolFileView file={output} segmentID={segmentID} noteSegmentID={noteSegmentID} />
+  }
+  if (output.kind === 'text') {
+    return (
+      <TextBlock>
+        <FindText text={output.text} segmentID={segmentID} />
+      </TextBlock>
+    )
+  }
+  return (
+    <a
+      href={output.uri}
+      target="_blank"
+      rel="noreferrer"
+      className="block truncate rounded-md border px-2 py-1 text-[11px] underline"
+    >
+      <FindText text={output.text} segmentID={segmentID} />
+    </a>
+  )
+}
+
+function TextBlock({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <pre
+      className={cn(
+        'max-h-72 overflow-auto rounded-md bg-muted/50 p-2 font-mono text-[11px] leading-relaxed break-words whitespace-pre-wrap',
+        className
+      )}
+    >
+      {children}
+    </pre>
+  )
+}

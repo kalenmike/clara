@@ -27,9 +27,9 @@ missing parent folders in one step. If the harness is offline or its adapter
 does not support browsing, type the directory path manually; **Browse** and
 **New folder** are disabled. The same directory on another harness becomes
 another Location of the same Project.
-Labels are what menus and Project rows show, so name a Location when its folder
-name would not say which machine it is on. When a Space has several Projects,
-**New thread** lists each by label or folder name, adds a VCS chip when one is
+Menus and Project rows show a Project's custom name, then a Location label, then
+the folder name. When a Space has several Projects,
+**New thread** lists each by that name, adds a VCS chip when one is
 detected, and shows the machine below it; hover a row to see its harness marks,
 their online state, and the full path. If a harness is offline, Clara still
 saves the Project and links its Location when the harness reconnects. Use
@@ -48,12 +48,12 @@ header always shows and always collapses: with one Space or none, the chevron
 still closes the list, and an empty section shows **No spaces selected** so the
 picker stays reachable. Kept Spaces appear in the sidebar's **Spaces** section in the
 order you set: the Space you are viewing is highlighted, and the others show a
-small mark when they need you, such as a question, a failed run, a ready plan, or
-an unread reply, or while one of their agents or sub-agents is still running.
-Delegated sub-agent runs set only the running spinner, never a question, plan,
-failure, or unread mark. These marks use the same colors as thread status:
-violet for a question, red for a failed run, blue for a ready plan, amber for an
-unread reply, and a muted spinner while an agent runs. Choose a Space in that
+small mark for a question, a failed run, a ready plan, or a reply, or while one
+of their agents or sub-agents is still running. Delegated sub-agent runs set only
+the running mark, never a question, plan, failure, or unread mark. These are the
+same marks threads use: violet for a question, red for a failed run, blue for a
+ready plan, amber for a reply, and green while an agent runs. A filled mark is
+unread and a hollow ring is already seen. Choose a Space in that
 section to switch to it; on a phone the navigation drawer stays open after you
 choose a Space, so you can pick another or open one of its threads. Drag a Space by its icon to reorder the list, or focus
 the Space and press `Alt+ArrowUp` or `Alt+ArrowDown`; reordering does not switch
@@ -69,11 +69,12 @@ work. The settings button beside **New thread** opens that Space's settings; it
 stays available when the selected Location's harness is offline, so you can
 check what is going on. The
 placeholder sits over a faint, palette-colored rain where each glyph falls
-straight down, flows around your pointer with a little inertia while it touches
-it, and then falls straight again. Clicking the rain drops a short burst of
-fresh streams at the pointer; the rain itself cannot be selected or dragged,
-while the placeholder content stays selectable. **Matrix rain** in the
-bottom-right corner turns it off, and the choice is remembered on this device.
+straight down. Swipe through it to knock rain away: what you hit scatters and
+keeps falling from where it ends up, and the rest just falls. Click to pour a
+little more rain out of the pointer, or hold to keep pouring; the rain itself
+cannot be selected or dragged, while the placeholder content stays selectable.
+The animation icon in the bottom-right corner turns it on or off, with a slash
+while it is off, and the choice is remembered on this device.
 
 The filter icon beside the sidebar search opens a list of the open Space's
 Projects. Every Project is checked until you uncheck one; the last checked
@@ -91,8 +92,8 @@ to the list. The detail covers the Space's Projects and startup script, plus a
 details card for its ID and timestamps; its threads stay in the sidebar.
 
 The edit button on the Space icon opens a dialog for a custom image or an avatar
-color. The detail groups its Project rows by directory across harnesses: the Location
-label or folder name, a VCS chip when one is detected, the full path, the
+color. The detail groups its Project rows by directory across harnesses: the Project
+name, a VCS chip when one is detected, the full path, the
 machine, and one harness mark per adapter that can open it. Offline marks stay
 visible but dimmed. The Space carries its own name, icon, avatar color, and
 startup script; a Project carries its directory, label, and Locations. Clara
@@ -121,8 +122,27 @@ The Space menu offers three different actions:
   Locations. Harness project records and harness sessions stay untouched.
 
 Clara always applies its own change and reports any harness that was offline or
-does not support the action. Removing a Location from the Space detail only
-unlinks it from Clara, and removing the last Location removes that Project.
+does not support the action.
+
+## Change or remove a Project
+
+Open the Space in Settings → Spaces and use the menu on a Project row:
+
+- **Rename** sets a custom name. Leave it blank to go back to the Location label
+  or folder name.
+- **Edit locations** changes the label or directory for each harness. The harness
+  must be online to change its directory. This changes where Clara looks; it does
+  not move files or threads.
+- **Remove from Clara** unlinks one harness or the entire Project. Threads stay in
+  the harness and saved history is kept. Removing the entire Project, or its last
+  harness, also deletes its Cases.
+- **Delete project and threads** permanently deletes the Project, its Cases, and
+  all of its thread history saved in Clara, for every harness. Clara also asks each
+  harness to delete its own threads. Only the included OpenCode adapter can do
+  that; Claude Code, Pi, and offline harnesses keep the copies they store
+  themselves. Work shared with another Space is left alone.
+
+None of these touch the files in the directory.
 
 ## Work the mailbox
 
@@ -150,7 +170,7 @@ arrives; Clara does not load its messages just to sort the sidebar.
 
 The filter beside the sidebar search also has a **Group by project** switch.
 Turn it on and every section splits into project headings in your Space's
-order, named with the Project's label or, when it has none, its folder name;
+order, named with the Project's custom name, label, or folder name;
 threads whose project is not known gather under **Other**. A project heading
 only appears while it holds threads, and its thread count sits beside the name.
 Click a heading to collapse or expand its threads; Clara remembers the switch
@@ -161,11 +181,12 @@ Each row ends its title line with one status mark that says why it needs you, or
 why it is quiet; [Concepts](concepts.md) explains the colors. An Inbox row keeps
 its hue and pulses while its delegated sub-agents are still running.
 
-Below the title, a row shows when it last changed and always shows a small
+Below the title, a row shows when it last changed in a short form, such as `5m`,
+`3h`, or `2d`, then the month and day after a week. It always shows a small
 mode icon just before the time: Plan is muted, while Act and custom modes
 use the theme highlight. When the Space has more than
-one Project, the row also names its Project, such as `doggyfood · this minute`.
-The name is the Location label when one is set, otherwise the Project folder.
+one Project, the row also names its Project, such as `doggyfood · now`.
+The name is the Project's custom name, then its Location label, then its folder.
 A thread that runs in a harness worktree keeps naming its Project rather than
 the worktree folder, which is usually named after its branch; hover the row to
 see the active branch. With **Group by project** on, rows drop that line because
@@ -176,7 +197,9 @@ Delegated sub-agent runs do not appear as separate mailbox rows. Open the thread
 that started them to see its **Sub-agents** dock in the right panel.
 
 The search box filters by title and expands every collapsible section while it
-is active. Archived loads 20 threads at a time; **Load more** at the bottom of
+is active. Threads already in the sidebar filter as you type, and older matches
+from the server join them a moment later; the search icon spins until they
+arrive. Archived loads 20 threads at a time; **Load more** at the bottom of
 the section fetches older ones.
 
 ## Start a thread
@@ -243,6 +266,9 @@ the run.
   Right-click any selected row to snooze, archive, or delete the whole selection.
   The menu uses plural labels and asks for confirmation before applying the
   action. Right-clicking a row outside the selection selects only that row.
+- Archiving a selection moves the threads to Archived immediately. If some could
+  not be archived, only those return to where they were and Clara asks you to try
+  again.
 - **Done** in the composer's send menu archives the thread without renaming it.
   Archiving a thread also archives the sub-agent runs below it, and reopening
   the thread restores them.

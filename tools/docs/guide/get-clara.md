@@ -342,9 +342,10 @@ and starts once the engine becomes reachable; your saved intent is kept.
 brings it back. `restart` restarts the hub consumer. `status` shows the hub
 control, managers, the device child, live consumers, desired and disabled
 workspaces, the runner lock, and the log path; add `--json` for scripts. `log`
-follows the device runner log. The hub panel's **Devices → Hub runner** card
-shows the same consumer and workspaces and offers Start, Stop, Restart,
-per-workspace Stop, and a bounded log tail.
+follows the device runner log. In the hub panel, the **Runner** card on
+the hub machine shows the same consumers, workspaces, and log behind its **⋯**
+button and can stop single workspaces; starting and stopping the hub runner itself
+is a command-line action for now.
 
 The runner serves the hub and every adapter on the machine. Stopping an adapter
 releases only its consumer: the runner keeps running while the hub or another

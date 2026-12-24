@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { basename } from 'node:path'
 import { realpathSync } from 'node:fs'
+import { threadWorktree } from '@clara/adapter-runtime'
 import type {
   ClaraEvent,
   ClaraHarnessProject,
@@ -141,7 +142,7 @@ export class ThreadService {
     const offset = cursorOffset(input.cursor)
     const page = threads.slice(offset, offset + limit)
     const next = offset + limit < threads.length ? `offset:${offset + limit}` : null
-    return { data: page, cursor: { previous: null, next } }
+    return { data: page.map(withWorktree), cursor: { previous: null, next } }
   }
 
   /** The stored (canonical) directory for a thread, if it has a record. */
@@ -153,12 +154,14 @@ export class ThreadService {
     const record = await this.lookup(threadId, directory)
     if (!record) throw notFound(threadId)
     const usage = await this.transcriptUsage(record.info, record.stored)
-    return toClaraThread(
-      record.info,
-      record.stored,
-      usage,
-      this.claude.provider().id,
-      this.modeOf(record.stored)
+    return withWorktree(
+      toClaraThread(
+        record.info,
+        record.stored,
+        usage,
+        this.claude.provider().id,
+        this.modeOf(record.stored)
+      )
     )
   }
 
@@ -593,6 +596,12 @@ function toClaraThread(
     ...(model ? { model } : {}),
     location: { directory },
   }
+}
+
+/** Claude Code stays in its own directory, so report the worktree it works in. */
+function withWorktree(thread: ClaraThread): ClaraThread {
+  const directory = threadWorktree(thread.location.directory, thread.id)
+  return directory ? { ...thread, worktree: { directory } } : thread
 }
 
 function toTranscriptEntry(message: ClaudeSessionMessage): TranscriptEntry {

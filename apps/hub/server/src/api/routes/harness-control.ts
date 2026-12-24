@@ -1,18 +1,25 @@
 import type { Hono } from 'hono'
 import { describeRoute, resolver, validator } from 'hono-openapi'
+import { z } from 'zod'
 import {
   claraHarnessMutationResponseSchema,
   claraHarnessOfflineAlertsRequestSchema,
   claraHarnessRunnerActionSchema,
+  claraHarnessRunnerDetailsSchema,
   claraHarnessRunnerStatusSchema,
+  claraHarnessRunnerWorkspaceRequestSchema,
   claraHarnessTestResultSchema,
   claraHarnessUpdateResultSchema,
+  claraRunnerLogsResponseSchema,
 } from '@clara/api-contract'
 import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
 import { jsonResponse, responses } from '../schemas.ts'
-import { invalidBodyHook } from '../validation.ts'
+import { invalidBodyHook, invalidQueryHook } from '../validation.ts'
 
 const HARNESS_TAG = 'harness'
+const runnerLogsQuerySchema = z.object({
+  tail: z.coerce.number().int().min(1).max(500).optional(),
+})
 
 export function registerHarnessControlRoutes(
   app: Hono<{ Variables: ApiVariables }>,
@@ -69,6 +76,57 @@ export function registerHarnessControlRoutes(
     async (c) => {
       const id = harnessId(c.req.param('id'))
       return c.json(await control().harnessRunner(id))
+    }
+  )
+
+  app.get(
+    '/v1/harnesses/:id/runner/details',
+    describeRoute({
+      tags: [HARNESS_TAG],
+      operationId: 'getHarnessRunnerDetails',
+      summary: 'Read the full device runner report through one adapter',
+      responses: responses(
+        jsonResponse(resolver(claraHarnessRunnerDetailsSchema), 'Device runner details')
+      ),
+    }),
+    async (c) => {
+      const id = harnessId(c.req.param('id'))
+      return c.json(await control().harnessRunnerDetails(id))
+    }
+  )
+
+  app.get(
+    '/v1/harnesses/:id/runner/logs',
+    describeRoute({
+      tags: [HARNESS_TAG],
+      operationId: 'getHarnessRunnerLogs',
+      summary: 'Read the tail of the device runner log through one adapter',
+      responses: responses(
+        jsonResponse(resolver(claraRunnerLogsResponseSchema), 'Runner log tail')
+      ),
+    }),
+    validator('query', runnerLogsQuerySchema, invalidQueryHook),
+    async (c) => {
+      const id = harnessId(c.req.param('id'))
+      return c.json(await control().harnessRunnerLogs(id, c.req.valid('query').tail))
+    }
+  )
+
+  app.post(
+    '/v1/harnesses/:id/runner/workspaces/stop',
+    describeRoute({
+      tags: [HARNESS_TAG],
+      operationId: 'stopHarnessRunnerWorkspace',
+      summary: 'Stop serving one workspace on the machine that runs one adapter',
+      responses: responses(
+        jsonResponse(resolver(claraHarnessRunnerDetailsSchema), 'Device runner details')
+      ),
+    }),
+    validator('json', claraHarnessRunnerWorkspaceRequestSchema, invalidBodyHook),
+    async (c) => {
+      const id = harnessId(c.req.param('id'))
+      const { workspace } = c.req.valid('json')
+      return c.json(await control().stopHarnessRunnerWorkspace(id, workspace))
     }
   )
 

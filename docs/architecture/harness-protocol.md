@@ -149,6 +149,16 @@ errors the caller's stream when an adapter disconnects.
   workspaces), releases its consumer, and stops the child only when no other
   consumer on the machine still wants it. An adapter without the route answers
   `404`, which the hub reports as `unsupported`.
+- `/runner/details` is the full device report, read on demand: `{ machine, engine,
+device, runners }`, where `engine` is `{ url, reachable, error, route? }` and
+  `runners` holds only this machine's registrations. It is built from local files
+  and the adapter's last 10-second engine probe, so a read adds no engine traffic,
+  and it never carries the engine token. `/runner/logs?tail=` returns
+  `{ path, lines, truncated }` (1–500 lines, default 200, 256 KB window).
+  `POST /runner/workspaces/stop` with `{ workspace }` (an absolute path) keeps that
+  path stopped for every consumer on the device and returns fresh details. It has
+  its own path because an older adapter would ignore a body on `/runner/stop` and
+  stop everything; there it answers `404` instead.
 - `/projects` is the harness project list and update; `POST /projects/:id/archive`,
   `.../unarchive`, and `DELETE /projects/:id` are capability-gated. These are
   harness project records, identified by `harnessProjectID`, not Clara Projects.
@@ -181,22 +191,58 @@ errors the caller's stream when an adapter disconnects.
   canonical, and answers `already_exists` when the final target exists. Neither
   call runs a shell command. `/vcs/base` returns the branch base's `name` and
   `ref`; `ref` is always a merge-base commit hash, and adapters normalize
-  symbolic refs before returning. `/vcs/summary` returns the provider, branch or
+  symbolic refs before returning. The base is the **local** branch the work
+  started from, so commits merged locally but not pushed are not ahead. Adapters
+  read it from the branch's creation reflog entry, then the branch that checkout
+  or the primary checkout had out at the time (`source: reflog`), then the local
+  default branch (`source: default`). `/vcs/summary` returns the provider, branch or
   detached short commit, the same normalized `base`, dirty state and
   changed-file count, commits ahead of and behind the base (nullable
   nonnegative counts), linked worktree name, and primary remote fetch and push
   URLs, or `null` when the directory has no version control. `/vcs/diff` is a
   `GET` that accepts `mode`, `base`, and a nonnegative `context` including `0`
   (the adapter runtime clamps context to `0..20`). `/git/log` takes a validated
-  base commit hash and returns up to ten commits in `<base>..HEAD`. `/events` is
+  base commit hash and returns up to ten commits in `<base>..HEAD`. `/usage`
+  returns `{ data }` with the plan's `providerID`, `plan` name, and `windows`
+  (`id`, `label`, `usedPercent` 0-100, optional `resetsAt` in epoch milliseconds
+  and `limited`), or `data: null` when the account has no readable plan. Claude
+  Code reads it from the Agent SDK's experimental usage call, cached for 60
+  seconds; OpenCode reads its experimental `/api/experimental/usage/limits`
+  route and treats a missing route as `null`. `/events` is
   a Server-Sent Events stream of Clara events translated from the harness.
 
-  The OpenCode adapter resolves OpenCode's symbolic base ref (for example
+  The OpenCode adapter reads those facts with one fixed shell command. Only when
+  no local base exists does it use OpenCode's own: it resolves the symbolic ref (for example
   `refs/remotes/origin/main`) to the merge-base commit hash with a validated
   fixed `git merge-base HEAD <ref>` shell command, returns an incoming commit
   hash without a shell call, and falls back to the default branch from
   `/api/vcs` via `git merge-base HEAD <defaultBranch>` when OpenCode's base is
   absent or unresolvable (OpenCode can return `503` "Choose a review base").
+
+## Thread worktrees
+
+OpenCode moves its session into a worktree and reports a new
+`location.directory`. Claude Code and Pi stay in the directory they started in,
+which their resume, transcripts, and permissions depend on, so their adapters
+report a separate optional `worktree: { directory }` on the thread. Only Git
+views use it.
+
+The link is a file, not adapter state:
+
+- Each adapter sets `CLARA_THREAD_ID` to its own thread ID in the harness
+  process, so every command the agent runs inherits it.
+- The script that creates a worktree writes that ID to `clara-thread` in the
+  worktree's private Git directory (`git rev-parse --absolute-git-dir`).
+  `pnpm task session start` and `attach` do this, and another repository's
+  script can do the same.
+- The Claude Code adapter writes the same file when Claude uses `EnterWorktree`
+  and removes it on `ExitWorktree`.
+- After each tool result and at the end of a turn, the adapter looks for its
+  thread ID among the repository's worktrees. The newest link wins. A change
+  publishes `thread.worktree.changed`, with `worktree: null` when none remains.
+
+`git worktree remove` deletes the file, so closing a worktree needs no cleanup.
+OpenCode serves every thread from one process and sets no variable.
 
 ## Capability mapping
 
@@ -217,6 +263,7 @@ again from `/info`. It branches on flags, never on harness kind:
 | `events`                                                          | The event stream                                             |
 | `host.metrics`                                                    | `/host` samples in the panel                                 |
 | `background`                                                      | `/threads/background` snapshots for Running                  |
+| `usage`                                                           | `/usage` subscription plan usage in the thread panel         |
 | `maintenance.update`                                              | Remote adapter update in the panel                           |
 
 A missing flag is reported as `unsupported` for that route, not as a failure;
@@ -237,6 +284,7 @@ new routes without a new pairing.
 | `directories.list/create` | yes      | yes         | yes |
 | `host.metrics`            | yes      | yes         | yes |
 | `background`              | no       | yes         | no  |
+| `usage`                   | yes      | yes         | no  |
 
 ## Sealed-frame limits
 

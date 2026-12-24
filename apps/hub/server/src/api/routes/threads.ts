@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { describeRoute, resolver, validator } from 'hono-openapi'
 import type { Hono } from 'hono'
 import { z } from 'zod'
@@ -5,6 +6,8 @@ import {
   claraFormSchema,
   claraPermissionRequestListOutputSchema,
   claraThreadActiveOutputSchema,
+  claraThreadArchiveInputSchema,
+  claraThreadArchiveResponseSchema,
   claraThreadInboxCompactionSchema,
   claraThreadInboxInfoSchema,
   claraThreadInboxSyntheticSchema,
@@ -35,7 +38,10 @@ import {
 } from '../../activity/thread-signals.ts'
 import {
   applyArchiveState,
+  archiveThreads,
   collectArchiveDescendants,
+  finishThreadArchive,
+  type ArchiveTarget,
   type ThreadArchiveDeps,
 } from '../../threads/archive.ts'
 import {
@@ -96,6 +102,9 @@ const threadPermissionParam = z.object({
   threadID: z.string().min(1),
   requestID: z.string().min(1),
 })
+
+/** Answer before the relay client gives up on a response at 30 seconds. */
+const ARCHIVE_JOB_TIMEOUT_MS = 20_000
 
 const createBody = z
   .object({
@@ -558,6 +567,58 @@ export function registerThreadRoutes(
     }
   )
 
+  app.post(
+    '/v1/threads/archive',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'archiveThreads',
+      summary: 'Archive many threads at once',
+      description:
+        'Archives each thread independently and returns the IDs that failed, with the ' +
+        'request `jobID`. A partial failure is still a 200 response. Threads not finished ' +
+        'within 20 seconds are reported as failed. Sub-agent threads and Cases follow ' +
+        'after the response.',
+      responses: responses(
+        jsonResponse(resolver(claraThreadArchiveResponseSchema), 'Archive result')
+      ),
+    }),
+    validator('json', claraThreadArchiveInputSchema),
+    async (c) => {
+      if (!deps.canAccess()) {
+        throw new ApiRequestError(403, 'disabled', 'Harness access is disabled by an admin setting')
+      }
+      const { jobID, threadIDs } = c.req.valid('json')
+      const requested = [...new Set(threadIDs)]
+      const archiveDeps: ThreadArchiveDeps = {
+        harness: deps.harness,
+        log: (message, detail) => deps.log(`archive job ${jobID}: ${message}`, detail),
+      }
+      const targets: ArchiveTarget[] = []
+      for (const threadID of requested) {
+        try {
+          targets.push(resolveThreadTarget(deps, threadID))
+        } catch (cause) {
+          archiveDeps.log(`could not archive thread ${threadID}`, cause)
+        }
+      }
+
+      // The job outlives a dropped connection, so it keeps its own deadline
+      // instead of the request signal.
+      const trees = await archiveThreads(
+        archiveDeps,
+        targets,
+        AbortSignal.timeout(ARCHIVE_JOB_TIMEOUT_MS)
+      )
+      for (const tree of trees) deps.history?.()?.recordThreadDisplay(tree.publicID)
+      void finishThreadArchive(archiveDeps, trees, async (target) => {
+        await getCaseService()?.notifyThreadArchived(target.harnessID, target.harnessThreadID, true)
+      })
+
+      const archived = new Set(trees.map((tree) => tree.publicID))
+      return c.json({ jobID, failed: requested.filter((threadID) => !archived.has(threadID)) })
+    }
+  )
+
   app.get(
     '/v1/threads/:threadID',
     describeRoute({
@@ -664,6 +725,21 @@ export function registerThreadRoutes(
       }
       if (typeof unread === 'boolean') {
         deps.harness.metadata.setUnread(target.harnessID, target.harnessThreadID, unread)
+        // No harness knows about this marker, so the hub tells every other
+        // device to refresh the row.
+        deps.events?.()?.publish({
+          harnessID: target.harnessID,
+          event: {
+            id: `evt_${randomUUID()}`,
+            created: Date.now(),
+            type: 'thread.metadata.updated',
+            data: {
+              threadID: target.harnessThreadID,
+              metadata: deps.harness.metadata.thread(target.harnessID, target.harnessThreadID)
+                .metadata,
+            },
+          },
+        })
       }
       deps.history?.()?.recordThreadDisplay(threadID)
       if (typeof body.archived === 'boolean' && descendants.length > 0) {
@@ -839,20 +915,41 @@ export function registerThreadRoutes(
       const { threadID } = c.req.valid('param')
       const body = c.req.valid('json')
       const target = resolveThreadTarget(deps, threadID)
-      await forwardScopedResult(
-        deps,
-        target.harnessID,
-        {
-          method: 'POST',
-          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/view`,
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(body),
+      const { idle } = body
+      if (idle === undefined) {
+        // Without a settled turn there is no watermark to report. The only thing
+        // a view can clear is the hub-owned manual marker.
+        deps.harness.metadata.setUnread(target.harnessID, target.harnessThreadID, false)
+      } else {
+        await forwardScopedResult(
+          deps,
+          target.harnessID,
+          {
+            method: 'POST',
+            path: `/threads/${encodeURIComponent(target.harnessThreadID)}/view`,
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+          },
+          c.req.raw.signal
+        )
+        // Record the watermark the viewer actually saw, not the hub wall clock:
+        // the adapter may run on a machine with a different clock.
+        deps.harness.metadata.setViewed(target.harnessID, target.harnessThreadID, idle)
+      }
+      // Not every harness announces a view, and none knows about the manual
+      // marker, so the hub tells every client to refresh the row.
+      deps.events?.()?.publish({
+        harnessID: target.harnessID,
+        event: {
+          id: `evt_${randomUUID()}`,
+          created: Date.now(),
+          type: 'thread.viewed',
+          data: {
+            threadID: target.harnessThreadID,
+            ...(idle !== undefined ? { idle } : {}),
+          },
         },
-        c.req.raw.signal
-      )
-      // Record the watermark the viewer actually saw, not the hub wall clock:
-      // the adapter may run on a machine with a different clock.
-      deps.harness.metadata.setViewed(target.harnessID, target.harnessThreadID, body.idle)
+      })
       return c.body(null, 204)
     }
   )

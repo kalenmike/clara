@@ -132,6 +132,9 @@ describe('Clara API client Phase 4 host and harness calls', () => {
     await client.harness.test({ id: 'h/1' })
     await client.harness.update({ id: 'h1' })
     await client.harness.setOfflineAlerts({ id: 'h1', enabled: false })
+    await client.harness.runnerDetails({ id: 'h/1' })
+    await client.harness.stopRunnerWorkspace({ id: 'h1', workspace: '/work/app' })
+    await client.harness.runnerLogs({ id: 'h1', tail: 20 })
     await client.harness.forget({ id: 'h1' })
     await client.harness.remove({ id: 'h1' })
     await client.sshLinks.list()
@@ -154,6 +157,9 @@ describe('Clara API client Phase 4 host and harness calls', () => {
       'POST http://clara.api/v1/harnesses/h%2F1/test',
       'POST http://clara.api/v1/harnesses/h1/update',
       'POST http://clara.api/v1/harnesses/h1/offline-alerts',
+      'GET http://clara.api/v1/harnesses/h%2F1/runner/details',
+      'POST http://clara.api/v1/harnesses/h1/runner/workspaces/stop',
+      'GET http://clara.api/v1/harnesses/h1/runner/logs?tail=20',
       'POST http://clara.api/v1/harnesses/h1/forget',
       'DELETE http://clara.api/v1/harnesses/h1',
       'GET http://clara.api/v1/ssh-links',
@@ -168,11 +174,12 @@ describe('Clara API client Phase 4 host and harness calls', () => {
       'DELETE http://clara.api/v1/ssh-links/link-2',
     ])
     expect(JSON.parse(fake.requests[2]?.body ?? '{}')).toEqual({ enabled: false })
-    expect(JSON.parse(fake.requests[6]?.body ?? '{}')).toEqual({
+    expect(JSON.parse(fake.requests[4]?.body ?? '{}')).toEqual({ workspace: '/work/app' })
+    expect(JSON.parse(fake.requests[9]?.body ?? '{}')).toEqual({
       alias: 'build-box',
       remotePort: 8788,
     })
-    expect(JSON.parse(fake.requests[7]?.body ?? '{}')).toEqual({ name: 'Renamed' })
+    expect(JSON.parse(fake.requests[10]?.body ?? '{}')).toEqual({ name: 'Renamed' })
   })
 
   it('calls orchestration, services, interfaces, and runners', async () => {

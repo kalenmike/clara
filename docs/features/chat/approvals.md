@@ -55,7 +55,8 @@ than fake prompts.
 3. Only two request kinds sit above the thread: permission approvals and the
    saved-draft Start card. Both are in normal document flow, so the newest
    message starts just below them, and each starts expanded and folds
-   independently. Question forms and the plan-ready handoff live in the composer
+   independently. The [Select part](fork.md) bar uses the same place while a
+   selection is active. Question forms and the plan-ready handoff live in the composer
    so they never push the thread down.
 4. A question form is a selectable card in the composer. Send answers the
    selected form alone when it has no message, or admits the message with resume

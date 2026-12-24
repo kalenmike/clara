@@ -33,6 +33,7 @@ import {
   HistoryConversationFallback,
   HistoryStateNotice,
 } from '@/components/chat/history-state-notice'
+import { SelectionBarSlotContext } from '@/components/chat/markdown-selection'
 import { MessageList } from '@/components/chat/message-list'
 import { ThreadFindBar } from '@/components/chat/thread-find-bar'
 import { FileViewer } from '@/components/files/file-viewer'
@@ -41,7 +42,7 @@ import { ThreadDock } from '@/components/layout/thread-dock'
 import { PermissionPanel } from '@/components/chat/permission-panel'
 import { ComposerPanel } from '@/components/chat/composer-panel'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
-import { ThreadStatusBar } from '@/components/chat/thread-status-bar'
+import { RunningSubagentsPanel } from '@/components/chat/running-subagents-panel'
 import { SidePanel } from '@/components/layout/side-panel'
 import { useReportDockedSidePanel } from '@/components/layout/side-panel-width'
 import { resolveDefaultModeRequest } from '@/features/agents/default-mode'
@@ -52,7 +53,6 @@ import { buildTimeline } from '@/features/chat/timeline'
 import { FIND_YIELD_SELECTOR, isFindShortcut } from '@/features/find/find-shortcut'
 import { useThreadFind } from '@/features/chat/use-thread-find'
 import { isTextEntryTarget } from '@/lib/keyboard'
-import { summarizeLatestTurn } from '@/features/chat/usage-summary'
 import { useDiscardEmptyDraft } from '@/features/chat/use-discard-empty-draft'
 import { estimateStepCost } from '@/features/cost/estimate'
 import { useCostDisplay } from '@/features/cost/use-cost-display'
@@ -94,6 +94,7 @@ import { useForwardMessage } from '@/features/threads/use-forward-message'
 import { useMarkThreadViewed } from '@/features/threads/use-mark-thread-viewed'
 import { useThread } from '@/features/threads/use-threads'
 import { useStartThread, type ChatComposeState } from '@/features/threads/use-start-thread'
+import type { ToolCallTarget } from '@/features/chat/tool-calls'
 import { useVerbosity } from '@/features/chat/use-verbosity'
 import { useCollapsedMessages } from '@/hooks/use-collapsed-messages'
 import { useKeybinds } from '@/hooks/use-keybinds'
@@ -190,7 +191,6 @@ function ChatPageContent() {
     targetLocation?.harnessHost,
     targetLocation?.harnessKind,
   ])
-  const harnessKind = harness?.kind || targetLocation?.harnessKind
   const canRetract = harnessSupports(harness, 'threads.retract')
   useMarkThreadViewed(thread)
   const snapshot = useChatSnapshot(threadId ?? '')
@@ -201,25 +201,8 @@ function ChatPageContent() {
   const historyRefreshing = historyRefresh.refreshing || messagesQuery.isFetching
   const busy = snapshot.status.type !== 'idle'
   const { verbosity, setLevel: setVerbosityLevel } = useVerbosity()
+  const [selectionBarSlot, setSelectionBarSlot] = useState<HTMLElement | null>(null)
   const [scrollToEndRequest, setScrollToEndRequest] = useState(0)
-  const [historyHovered, setHistoryHovered] = useState(false)
-  /**
-   * Header controls are portaled into the composer from the transcript, so
-   * React's synthetic enter events would report a timeline hover when the
-   * pointer is really over the composer header. Attach native listeners so the
-   * actual DOM decides which box the pointer is in.
-   */
-  const historyRef = useCallback((node: HTMLDivElement | null) => {
-    if (!node) return
-    const enter = () => setHistoryHovered(true)
-    const leave = () => setHistoryHovered(false)
-    node.addEventListener('pointerenter', enter)
-    node.addEventListener('pointerleave', leave)
-    return () => {
-      node.removeEventListener('pointerenter', enter)
-      node.removeEventListener('pointerleave', leave)
-    }
-  }, [])
   const {
     open: openComposer,
     draftState,
@@ -278,9 +261,10 @@ function ChatPageContent() {
       buildTimeline(allMessages, {
         verbosity,
         streaming: busy,
+        pendingMessageIDs,
         estimateCost: costSource === 'estimated' ? estimateMessageCost : undefined,
       }),
-    [allMessages, busy, costSource, estimateMessageCost, verbosity]
+    [allMessages, busy, costSource, estimateMessageCost, pendingMessageIDs, verbosity]
   )
   const timelineMessages = useMemo(
     () => timeline.flatMap((item) => (item.type === 'message' ? [item.message] : [])),
@@ -301,13 +285,6 @@ function ChatPageContent() {
     return undefined
   }, [allMessages])
   const undoMessageID = canRetract ? latestUserMessageID : undefined
-  const activeSummary = useMemo(() => {
-    if (!busy) return undefined
-    const delivered = allMessages.filter((message) => !pendingMessageIDs.has(message.id))
-    return summarizeLatestTurn(delivered, {
-      estimateCost: costSource === 'estimated' ? estimateMessageCost : undefined,
-    })
-  }, [allMessages, busy, costSource, estimateMessageCost, pendingMessageIDs])
   const messagesPending =
     (messagesQuery.isPending || inboxQuery.isPending) && allMessages.length === 0
   const messagesReady = snapshot.messages.length > 0 || messagesQuery.isSuccess
@@ -326,6 +303,8 @@ function ChatPageContent() {
   useDiscardEmptyDraft(threadId)
   const { collapsedIDs, allCollapsed, canToggleAll, toggleMessage, toggleAll, expandMessage } =
     useCollapsedMessages(threadId ?? '', timelineMessages)
+  const [toolCallTarget, setToolCallTarget] = useState<ToolCallTarget | null>(null)
+  const clearToolCallTarget = useCallback(() => setToolCallTarget(null), [])
   const [visibleRowKey, setVisibleRowKey] = useState<string | null>(null)
   const handleVisibleRowKeyChange = useCallback((key: string | null) => {
     setVisibleRowKey((current) => (current === key ? current : key))
@@ -361,8 +340,8 @@ function ChatPageContent() {
     if (opener?.isConnected) requestAnimationFrame(() => opener.focus())
   }, [closeFind])
   useEffect(() => {
-    setHistoryHovered(false)
     setVisibleRowKey(null)
+    setToolCallTarget(null)
   }, [threadId])
   const [infoOpen, setInfoOpen] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches
@@ -691,6 +670,17 @@ function ChatPageContent() {
     setSearchParams(next)
   }, [searchParams, setSearchParams])
 
+  /** Show a call from the side panel in the transcript, which needs Activity on. */
+  const revealToolCall = useCallback(
+    (target: ToolCallTarget) => {
+      if (!verbosity.activity) setVerbosityLevel('activity', true)
+      if (openFilePath) closeFile()
+      if (!isDesktop) setInfoOpen(false)
+      setToolCallTarget(target)
+    },
+    [closeFile, isDesktop, openFilePath, setVerbosityLevel, verbosity.activity]
+  )
+
   const previousFileThread = useRef(threadId)
   useEffect(() => {
     if (previousFileThread.current === threadId) return
@@ -776,7 +766,7 @@ function ChatPageContent() {
   }
 
   return (
-    <HarnessScopeProvider harnessID={harnessID} kind={harnessKind}>
+    <HarnessScopeProvider harnessID={harnessID}>
       <ThreadDock
         aside={
           activeThread && infoOpen && isDesktop ? (
@@ -793,6 +783,7 @@ function ChatPageContent() {
               infoOpenRequest={infoOpenRequest}
               gitOpenRequest={gitOpenRequest}
               toolCallsOpenRequest={toolCallsOpenRequest}
+              onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}
             />
@@ -822,6 +813,8 @@ function ChatPageContent() {
               <ChatHeader
                 thread={activeThread}
                 spaceID={spaceId}
+                active={busy}
+                onStopped={handleStopped}
                 infoOpen={infoOpen}
                 onToggleInfo={togglePanel}
                 onFork={handleForkThread}
@@ -840,13 +833,6 @@ function ChatPageContent() {
                 verbosity={verbosity}
                 onSetVerbosity={setVerbosityLevel}
               />
-              <ThreadStatusBar
-                thread={activeThread}
-                active={busy}
-                summary={activeSummary}
-                onStopped={handleStopped}
-                onModeChanged={() => threadId && setStagedMode(threadId, undefined)}
-              />
               {historyNotice && !historyEmpty ? (
                 <HistoryStateNotice
                   history={messagesQuery.data?.history}
@@ -854,6 +840,11 @@ function ChatPageContent() {
                   onRefresh={historyRefresh.refresh}
                 />
               ) : null}
+              <RunningSubagentsPanel
+                key={activeThread.id}
+                thread={activeThread}
+                spaceID={owningSpace?.id ?? spaceId}
+              />
               {openFilePath && directory ? (
                 <>
                   <PermissionPanel
@@ -882,6 +873,8 @@ function ChatPageContent() {
                     messages={allMessages}
                     verbosity={verbosity}
                   />
+
+                  <div ref={setSelectionBarSlot} className="shrink-0" />
 
                   {messagesPending ? (
                     <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
@@ -921,7 +914,7 @@ function ChatPageContent() {
                       />
                     )
                   ) : (
-                    <div ref={historyRef} className="relative flex min-h-0 flex-1 flex-col">
+                    <div className="relative flex min-h-0 flex-1 flex-col">
                       {find.open && (
                         <ThreadFindBar
                           query={find.query}
@@ -941,37 +934,41 @@ function ChatPageContent() {
                         currentMatchID={find.activeMatchID}
                         reveal={find.reveal}
                       >
-                        <MessageList
-                          threadID={threadId}
-                          items={timeline}
-                          scrollToEndRequest={scrollToEndRequest}
-                          streaming={busy}
-                          verbosity={verbosity}
-                          revision={snapshot.revision}
-                          historyRevision={snapshot.historyRevision}
-                          collapsedIDs={collapsedIDs}
-                          pendingMessageIDs={pendingMessageIDs}
-                          hasOlder={snapshot.hasOlder}
-                          loadingOlder={messagesQuery.loadingOlder}
-                          onLoadOlder={messagesQuery.loadOlder}
-                          onToggleMessage={toggleMessage}
-                          onForkMessage={handleForkMessage}
-                          onForwardMessage={handleForwardMessage}
-                          onAddSelection={handleAddSelection}
-                          onEditMessage={requestEdit}
-                          onUndoMessage={undoMessage}
-                          undoMessageID={undoMessageID}
-                          undoPending={retract.isPending}
-                          canActOnMessage={canActOnMessage}
-                          canEditMessage={canEditMessage}
-                          canFork
-                          actionsDisabled={forkPending || forwardPending}
-                          modelName={modelName}
-                          directory={directory}
-                          findTarget={find.reveal}
-                          onRevealMessage={expandMessage}
-                          onVisibleRowKeyChange={handleVisibleRowKeyChange}
-                        />
+                        <SelectionBarSlotContext value={selectionBarSlot}>
+                          <MessageList
+                            threadID={threadId}
+                            items={timeline}
+                            scrollToEndRequest={scrollToEndRequest}
+                            streaming={busy}
+                            verbosity={verbosity}
+                            revision={snapshot.revision}
+                            historyRevision={snapshot.historyRevision}
+                            collapsedIDs={collapsedIDs}
+                            pendingMessageIDs={pendingMessageIDs}
+                            hasOlder={snapshot.hasOlder}
+                            loadingOlder={messagesQuery.loadingOlder}
+                            onLoadOlder={messagesQuery.loadOlder}
+                            onToggleMessage={toggleMessage}
+                            onForkMessage={handleForkMessage}
+                            onForwardMessage={handleForwardMessage}
+                            onAddSelection={handleAddSelection}
+                            onEditMessage={requestEdit}
+                            onUndoMessage={undoMessage}
+                            undoMessageID={undoMessageID}
+                            undoPending={retract.isPending}
+                            canActOnMessage={canActOnMessage}
+                            canEditMessage={canEditMessage}
+                            canFork
+                            actionsDisabled={forkPending || forwardPending}
+                            modelName={modelName}
+                            directory={directory}
+                            findTarget={find.reveal}
+                            onRevealMessage={expandMessage}
+                            toolCallTarget={toolCallTarget}
+                            onToolCallRevealed={clearToolCallTarget}
+                            onVisibleRowKeyChange={handleVisibleRowKeyChange}
+                          />
+                        </SelectionBarSlotContext>
                       </FindHighlightProvider>
                     </div>
                   )}
@@ -983,7 +980,6 @@ function ChatPageContent() {
           {!(openFilePath && directory) && (
             <ComposerPanel
               harnessID={harnessID}
-              historyHovered={historyHovered}
               onDone={handleComposerDone}
               onSwitchDraftLocation={switchDraftLocation}
             />
@@ -1015,6 +1011,7 @@ function ChatPageContent() {
               infoOpenRequest={infoOpenRequest}
               gitOpenRequest={gitOpenRequest}
               toolCallsOpenRequest={toolCallsOpenRequest}
+              onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}
               onClose={() => setInfoOpen(false)}

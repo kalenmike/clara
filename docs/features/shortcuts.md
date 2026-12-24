@@ -14,8 +14,8 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
    if it is minimized.
 4. Press `c` to compact the context, `y` to copy the last reply, `h` to fold or open every
    message, or `t` to toggle light and dark mode without changing the selected color theme.
-5. Press Tab in the message box to stage the next Plan/Act mode without leaving the field. The
-   status bar's Plan/Act control is the immediate switch.
+5. Press Tab in the message box to stage the next Plan/Act mode without leaving the field.
+   Press Enter on an empty message to apply only the mode.
 6. Press `ctrl+t` to stage the current model's next variant.
 7. Press `Alt+1` through `Alt+5` to open a sidebar Space slot. The slots follow the saved order,
    so reordering Spaces changes the mapping.
@@ -64,7 +64,7 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
 - **No model variants** — `ctrl+t` is a no-op.
 - **Fewer than five Spaces** — an empty slot does nothing; numbers never wrap or fall back.
 - **Reordered Spaces** — the numbers follow the new order as soon as a move is committed.
-- **Running agent** — Escape does not interrupt; use the stop button after the status line.
+- **Running agent** — Escape does not interrupt; use the stop button beside the thread title.
 - **Menu open in the composer** — Escape closes the menu first, and Tab selects the highlighted
   item instead of cycling agents.
 - **Browser-reserved keys** — the browser or desktop shell may intercept `ctrl+t` or
@@ -115,7 +115,7 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
 | `ctrl+x` `s`                    | Open panel and expand Thread info                                     |
 | `ctrl+x` `f`                    | Open panel on Files (tree)                                            |
 | `ctrl+x` `g`                    | Open panel on Git Changes                                             |
-| `ctrl+x` `` ` ``                | Toggle pair terminal                                                  |
+| `ctrl+x` `` ` ``                | Open Tool Calls                                                       |
 | `ctrl+x` `h`                    | Collapse messages                                                     |
 | `ctrl+x` `t`                    | Toggle light/dark mode                                                |
 | `ctrl+x` `y`                    | Copy last reply                                                       |

@@ -4,6 +4,11 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ClaraThread } from '@clara/api-contract'
 import { SidebarThreadRow } from '@/components/layout/sidebar-thread-row'
 
+vi.mock('@/features/threads/use-threads', () => ({
+  useArchiveThread: () => ({ isPending: false, mutate: vi.fn() }),
+  useReopenThread: () => ({ isPending: false, mutate: vi.fn() }),
+}))
+
 const THREAD = {
   id: 'thread-1',
   harnessProjectID: 'harness-project-1',
@@ -14,7 +19,7 @@ const THREAD = {
   location: { directory: '/work/doggyfood' },
 } as ClaraThread
 
-function render(projectLabel?: string, thread: ClaraThread = THREAD) {
+function render(projectLabel?: string, thread: ClaraThread = THREAD, supportsHover = false) {
   return renderToStaticMarkup(
     <MemoryRouter>
       <SidebarThreadRow
@@ -32,6 +37,7 @@ function render(projectLabel?: string, thread: ClaraThread = THREAD) {
         onRequestAction={vi.fn()}
         onRequestDelete={vi.fn()}
         projectLabel={projectLabel}
+        supportsHover={supportsHover}
       />
     </MemoryRouter>
   )
@@ -43,9 +49,9 @@ describe('SidebarThreadRow', () => {
 
     expect(html).toContain('doggyfood')
     expect(html).toContain('·')
-    expect(html).toContain('this minute')
+    expect(html).toContain('>now<')
     expect(html.indexOf('Plan mode')).toBeLessThan(html.indexOf('doggyfood'))
-    expect(html.indexOf('doggyfood')).toBeLessThan(html.indexOf('this minute'))
+    expect(html.indexOf('doggyfood')).toBeLessThan(html.indexOf('>now<'))
   })
 
   it('hides the label and separator when no project is known', () => {
@@ -53,7 +59,7 @@ describe('SidebarThreadRow', () => {
 
     expect(html).not.toContain('doggyfood')
     expect(html).not.toContain('·')
-    expect(html).toContain('this minute')
+    expect(html).toContain('>now<')
   })
 
   it('shows every mode icon before the project label and relative time', () => {
@@ -66,7 +72,7 @@ describe('SidebarThreadRow', () => {
     expect(planHtml).toContain('title="Plan mode"')
     expect(planHtml).not.toContain('text-primary/80')
     expect(planHtml.indexOf('Plan mode')).toBeLessThan(planHtml.indexOf('doggyfood'))
-    expect(planHtml.indexOf('doggyfood')).toBeLessThan(planHtml.indexOf('this minute'))
+    expect(planHtml.indexOf('doggyfood')).toBeLessThan(planHtml.indexOf('>now<'))
 
     const act = {
       ...THREAD,
@@ -77,7 +83,7 @@ describe('SidebarThreadRow', () => {
     expect(actHtml).toContain('title="Act mode"')
     expect(actHtml).toContain('text-primary/80')
     expect(actHtml.indexOf('Act mode')).toBeLessThan(actHtml.indexOf('doggyfood'))
-    expect(actHtml.indexOf('doggyfood')).toBeLessThan(actHtml.indexOf('this minute'))
+    expect(actHtml.indexOf('doggyfood')).toBeLessThan(actHtml.indexOf('>now<'))
 
     const custom = {
       ...THREAD,
@@ -88,7 +94,14 @@ describe('SidebarThreadRow', () => {
     expect(customHtml).toContain('title="Auto mode"')
     expect(customHtml).toContain('text-primary/80')
     expect(customHtml.indexOf('Auto mode')).toBeLessThan(customHtml.indexOf('doggyfood'))
-    expect(customHtml.indexOf('doggyfood')).toBeLessThan(customHtml.indexOf('this minute'))
+    expect(customHtml.indexOf('doggyfood')).toBeLessThan(customHtml.indexOf('>now<'))
+  })
+
+  it('shortens the update time to match folded messages', () => {
+    const updated = Date.now() - 2 * 24 * 60 * 60_000
+    const html = render(undefined, { ...THREAD, time: { created: updated, updated } })
+
+    expect(html).toContain('>2d<')
   })
 
   it('marks a hub-saved offline row without inventing running state', () => {
@@ -103,5 +116,21 @@ describe('SidebarThreadRow', () => {
     expect(html).toContain('Recovered plan')
     expect(html).toContain('Saved')
     expect(html).toContain('title="Saved on this hub"')
+  })
+
+  it('offers quick archive beside the link on hover devices only', () => {
+    expect(render()).not.toContain('Archive thread')
+
+    const html = render(undefined, THREAD, true)
+    expect(html).toContain('aria-label="Archive thread"')
+    expect(html.indexOf('</a>')).toBeLessThan(html.indexOf('<button'))
+  })
+
+  it('offers to reopen an archived thread', () => {
+    const archived = { ...THREAD, time: { ...THREAD.time, archived: Date.now() } } as ClaraThread
+    const html = render(undefined, archived, true)
+
+    expect(html).toContain('aria-label="Reopen thread"')
+    expect(html).not.toContain('Archive thread')
   })
 })

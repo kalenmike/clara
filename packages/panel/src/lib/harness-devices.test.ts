@@ -244,6 +244,54 @@ describe('groupHarnessDevices state and fallback', () => {
   })
 })
 
+describe('groupHarnessDevices hub placement', () => {
+  const hub = { hostname: 'goose' }
+
+  it('joins the local device with the hub hostname', () => {
+    const devices = groupHarnessDevices(
+      [harness({ harnessId: 'one', host: { hostname: 'goose', installMethod: 'local' } })],
+      [],
+      hub
+    )
+    expect(devices).toHaveLength(1)
+    expect(devices[0]).toMatchObject({ key: 'host:goose:local', hub, status: 'error' })
+  })
+
+  it('does not take an SSH or Docker device with the same hostname for the hub', () => {
+    const devices = groupHarnessDevices(
+      [
+        harness({ harnessId: 'ssh', host: { hostname: 'goose', installMethod: 'ssh' } }),
+        harness({ harnessId: 'docker', host: { hostname: 'goose', installMethod: 'docker' } }),
+      ],
+      [],
+      hub
+    )
+    expect(devices.filter((device) => device.hub).map((device) => device.key)).toEqual([
+      'host:goose:local',
+    ])
+    expect(devices).toHaveLength(3)
+  })
+
+  it('creates an online device for a hub that runs alone', () => {
+    expect(groupHarnessDevices([], [], hub)).toMatchObject([
+      { key: 'host:goose:local', hostname: 'goose', harnesses: [], status: 'online', hub },
+    ])
+    expect(groupHarnessDevices([], [], { ...hub, container: true })).toMatchObject([
+      { key: 'host:goose:docker', connectionType: 'docker' },
+    ])
+    expect(groupHarnessDevices([], [], {})).toMatchObject([{ key: 'hub', hostname: 'Hub' }])
+  })
+
+  it('keeps the hub device online while its adapters are offline', () => {
+    const devices = groupHarnessDevices(
+      [harness({ harnessId: 'off', online: false, host: { hostname: 'goose' } })],
+      [],
+      hub
+    )
+    expect(devices).toMatchObject([{ status: 'online', hub }])
+  })
+})
+
 describe('harnessDeviceCounts', () => {
   it('counts online devices and online, unforgotten adapters', () => {
     const harnesses = [

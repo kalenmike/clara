@@ -17,7 +17,9 @@ import type {
   ClaraHarnessOfflineAlertsRequest,
   ClaraHarnessTestResult,
   ClaraHarnessUpdateResult,
+  ClaraHarnessRunnerDetails,
   ClaraHarnessRunnerStatus,
+  ClaraHarnessRunnerWorkspaceRequest,
   ClaraInstallInfo,
   ClaraInstallTargets,
   ClaraInterfaceMutationResponse,
@@ -79,6 +81,7 @@ import type {
   ClaraCaseDetail,
   ClaraCasesResponse,
   ClaraProject,
+  ClaraPlanUsageOutput,
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
   ClaraRegistryCatalog,
@@ -104,11 +107,13 @@ import type {
   ClaraThreadMode,
   ClaraThreadModes,
   ClaraThreadRetractResult,
+  ClaraThreadArchiveResponse,
   ClaraThreadSignalsResponse,
   ClaraThreadsResponse,
   ClaraSkillListOutput,
   ClaraSpace,
   ClaraSpaceArchiveResult,
+  ClaraProjectDeleteResult,
   ClaraSpaceDeleteResult,
   ClaraThemeCatalog,
   ClaraThemeFile,
@@ -488,6 +493,30 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           `/v1/harnesses/${encodeURIComponent(input.id)}/runner/${encodeURIComponent(input.action)}`,
           { options: requestOptions }
         ),
+      runnerDetails: (input, requestOptions) =>
+        request<ClaraHarnessRunnerDetails>(
+          'GET',
+          `/v1/harnesses/${encodeURIComponent(input.id)}/runner/details`,
+          { options: requestOptions }
+        ),
+      stopRunnerWorkspace: (input, requestOptions) =>
+        request<ClaraHarnessRunnerDetails>(
+          'POST',
+          `/v1/harnesses/${encodeURIComponent(input.id)}/runner/workspaces/stop`,
+          {
+            body: { workspace: input.workspace } satisfies ClaraHarnessRunnerWorkspaceRequest,
+            options: requestOptions,
+          }
+        ),
+      runnerLogs: (input, requestOptions) =>
+        request<ClaraRunnerLogsResponse>(
+          'GET',
+          `/v1/harnesses/${encodeURIComponent(input.id)}/runner/logs`,
+          {
+            ...(input.tail !== undefined ? { query: { tail: input.tail } } : {}),
+            options: requestOptions,
+          }
+        ),
       setOfflineAlerts: (input, requestOptions) =>
         request<ClaraHarnessMutationResponse>(
           'POST',
@@ -838,6 +867,12 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
             { body, options: requestOptions }
           )
         },
+        remove: (input, requestOptions) =>
+          request<ClaraProjectDeleteResult>(
+            'DELETE',
+            `/v1/spaces/${encodeURIComponent(input.spaceID)}/projects/${encodeURIComponent(input.projectID)}`,
+            { query: { mode: input.mode }, options: requestOptions }
+          ),
         removeLocation: (input, requestOptions) =>
           request<void>(
             'DELETE',
@@ -908,6 +943,11 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           options: requestOptions,
         })
       },
+      archiveMany: (input, requestOptions) =>
+        request<ClaraThreadArchiveResponse>('POST', '/v1/threads/archive', {
+          body: input,
+          options: requestOptions,
+        }),
       remove: (input, requestOptions) =>
         request<void>('DELETE', `/v1/threads/${encodeURIComponent(input.threadID)}`, {
           options: requestOptions,
@@ -1148,6 +1188,13 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
     reference: {
       list: (input, requestOptions) =>
         request<ClaraReferenceListOutput>('GET', '/v1/references', {
+          query: { directory: input?.location?.directory, harnessID: input?.harnessID },
+          options: requestOptions,
+        }),
+    },
+    usage: {
+      get: (input, requestOptions) =>
+        request<ClaraPlanUsageOutput>('GET', '/v1/usage', {
           query: { directory: input?.location?.directory, harnessID: input?.harnessID },
           options: requestOptions,
         }),

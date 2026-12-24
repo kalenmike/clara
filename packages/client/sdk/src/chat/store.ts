@@ -105,6 +105,26 @@ function mergeMessages(
   return [...byID.values()].sort((a, b) => a.time.created - b.time.created)
 }
 
+/**
+ * The transcript trails the live stream: a call whose input is still streaming
+ * is not written yet. While a run is active, keep the calls it has not caught up
+ * with, or their later events would find nothing to update.
+ */
+function keepLiveTools(
+  live: ClaraThreadMessage[],
+  incoming: ClaraThreadMessage[]
+): ClaraThreadMessage[] {
+  const liveByID = new Map(live.map((message) => [message.id, message]))
+  return incoming.map((message) => {
+    const current = liveByID.get(message.id)
+    if (!current || !isAssistant(current) || !isAssistant(message)) return message
+    const missing = current.content.filter(
+      (part) => part.type === 'tool' && !findTool(message, part.id)
+    )
+    return missing.length > 0 ? { ...message, content: [...message.content, ...missing] } : message
+  })
+}
+
 export class ChatStore {
   private snapshots = new Map<string, ChatSnapshot>()
   private histories = new Map<string, HistoryState>()
@@ -149,7 +169,14 @@ export class ChatStore {
       replaceOnHydrate: false,
       generation: history?.generation ?? 0,
     })
-    const hydrated = replace ? messages : mergeMessages(previous.messages, messages)
+    const running = previous !== undefined && previous.status.type !== 'idle'
+    const incoming = running ? keepLiveTools(previous.messages, messages) : messages
+    // Before the first page, the snapshot holds only what the stream delivered.
+    const unsaved =
+      running && !history
+        ? previous.messages.filter((message) => isAssistant(message) && !message.time.completed)
+        : []
+    const hydrated = mergeMessages(replace ? unsaved : previous.messages, incoming)
     const ids = new Set(hydrated.map((message) => message.id))
     this.snapshots.set(threadID, {
       messages: hydrated,
@@ -390,7 +417,7 @@ export class ChatStore {
           message.content.push({
             type: 'tool',
             id: event.data.id,
-            name: typeof event.data.input.tool === 'string' ? event.data.input.tool : 'tool',
+            name: event.data.name ?? 'tool',
             executed: event.data.executed,
             state: { status: 'running', input: event.data.input, metadata: {} },
             time: { created: event.created },

@@ -356,6 +356,45 @@ describe('history-backed message routes', () => {
     expect(fixture.fake.requests).toHaveLength(0)
   })
 
+  it.each(['offline', 'missing'] as const)(
+    'serves an uncaptured draft as empty when its adapter read is %s',
+    async (failure) => {
+      const fixture = createFixture({ history: true })
+      const publicID = fixture.metadata.ensureThread(HARNESS, 'ses_draft')
+      fixture.metadata.setSignals(HARNESS, 'ses_draft', {
+        last: 'none',
+        awaitingInput: false,
+        lastError: false,
+        planReply: false,
+      })
+      if (failure === 'offline') fixture.fake.online = false
+      else {
+        fixture.fake.requestFor = async () =>
+          Response.json({ error: { code: 'not_found', message: 'not found' } }, { status: 404 })
+      }
+      const read = async () => {
+        const response = await fixture.api.fetch(
+          request(`/v1/threads/${encodeURIComponent(publicID)}/messages`)
+        )
+        expect(response.status).toBe(200)
+        return messagePage(await response.json())
+      }
+
+      const draft = await read()
+      expect(draft.data).toEqual([])
+      expect(draft.history).toEqual({ source: 'log', status: 'ready' })
+
+      // Once the thread has a message, a missing capture is a real import again.
+      fixture.metadata.setSignals(HARNESS, 'ses_draft', {
+        last: 'user',
+        awaitingInput: false,
+        lastError: false,
+        planReply: false,
+      })
+      expect((await read()).history).toEqual({ source: 'log', status: 'pending' })
+    }
+  )
+
   it('reports incomplete history with partial or empty log data and no adapter read', async () => {
     const fixture = createFixture({ history: true })
     const partialID = fixture.metadata.ensureThread(HARNESS, 'ses_partial')

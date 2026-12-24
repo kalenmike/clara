@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { HarnessRequestInput } from '@clara/harness-protocol'
 import {
   readHarnessRunner,
+  readHarnessRunnerDetails,
+  readHarnessRunnerLogs,
   runHarnessRunnerAction,
+  stopHarnessRunnerWorkspace,
   toRunnerStatus,
   type HarnessRunnerSource,
 } from '../src/harness/runner-control.ts'
@@ -85,5 +88,57 @@ describe('harness runner control', () => {
     await expect(runHarnessRunnerAction(harness, 'missing', 'start')).rejects.toBeInstanceOf(
       PanelControlError
     )
+  })
+
+  const details = {
+    machine: 'build-box',
+    engine: { url: 'http://127.0.0.1:8789', reachable: true, error: null, route: 'proxy' },
+    device: {
+      managed: null,
+      lock: null,
+      consumers: [],
+      desired: [{ path: '/work/app' }],
+      disabled: [],
+      log: '/data/runner.log',
+    },
+    runners: [],
+  }
+
+  it('reads details and logs, and drops fields outside the contract', async () => {
+    const harness = source((input) =>
+      input.path === '/runner/logs'
+        ? Response.json({ path: '/data/runner.log', lines: ['up'], truncated: false })
+        : Response.json({ ...details, engine: { ...details.engine, token: 'secret' } })
+    )
+    expect(await readHarnessRunnerDetails(harness, 'c1')).toEqual(details)
+    expect(await readHarnessRunnerLogs(harness, 'c1', 50)).toMatchObject({ lines: ['up'] })
+    expect(harness.requests).toMatchObject([
+      { method: 'GET', path: '/runner/details' },
+      { method: 'GET', path: '/runner/logs', search: '?tail=50' },
+    ])
+  })
+
+  it('stops one workspace on its own path', async () => {
+    const harness = source(() => Response.json(details))
+    await stopHarnessRunnerWorkspace(harness, 'c1', '/work/app')
+    expect(harness.requests).toMatchObject([
+      { method: 'POST', path: '/runner/workspaces/stop', body: '{"workspace":"/work/app"}' },
+    ])
+  })
+
+  it('names an old adapter and refuses a report it cannot read', async () => {
+    const old = source(() => new Response('not found', { status: 404 }))
+    await expect(readHarnessRunnerDetails(old, 'c1')).rejects.toMatchObject({
+      status: 409,
+      code: 'runner_unsupported',
+    })
+    await expect(stopHarnessRunnerWorkspace(old, 'c1', '/work/app')).rejects.toMatchObject({
+      code: 'runner_unsupported',
+    })
+    const broken = source(() => Response.json({ machine: 1 }))
+    await expect(readHarnessRunnerDetails(broken, 'c1')).rejects.toMatchObject({
+      status: 502,
+      code: 'runner_invalid',
+    })
   })
 })

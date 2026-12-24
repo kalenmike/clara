@@ -11,13 +11,16 @@ export type ThreadStatusMarkSize = 'sm' | 'md'
 
 /** Box classes stay fixed per size, so a mark never resizes when it changes state. */
 const BOX: Record<ThreadStatusMarkSize, string> = {
-  sm: 'size-2 md:size-1.5',
+  sm: 'size-2',
   md: 'size-3 md:size-2.5',
 }
 
-/** A hollow ring keeps the same outer box as a filled dot. */
+/**
+ * A hollow ring keeps the same outer box as a filled dot. The compact ring stays
+ * thin so its centre reads as open beside a dot of the same hue.
+ */
 const RING: Record<ThreadStatusMarkSize, string> = {
-  sm: 'border md:border-[1.5px]',
+  sm: 'border',
   md: 'border-2 md:border-[1.5px]',
 }
 

@@ -1,4 +1,10 @@
+import { isAbsolute } from 'node:path'
 import type { Hono } from 'hono'
+import {
+  claraHarnessRunnerWorkspaceRequestSchema,
+  type ClaraHarnessRunnerDetails,
+  type ClaraRunnerLogsResponse,
+} from '@clara/api-contract'
 import type { AdapterRunnerControl, AdapterRunnerStatus } from './runner-consumer.ts'
 
 /** The device runner as one adapter sees it, served at `/harness/v1/runner`. */
@@ -28,7 +34,13 @@ export type AdapterRunnerHandle = {
   writeControl(control: AdapterRunnerControl): void
   reconcile(): Promise<void>
   stopIdle(): Promise<number | undefined>
+  details(): ClaraHarnessRunnerDetails
+  stopWorkspace(workspace: string): Promise<void>
+  logs(tail: number): ClaraRunnerLogsResponse
 }
+
+const DEFAULT_LOG_LINES = 200
+const MAX_LOG_LINES = 500
 
 function adapterRunnerReport(handle: AdapterRunnerHandle): AdapterRunnerReport {
   const { control, device, log } = handle.status()
@@ -68,6 +80,45 @@ export function registerAdapterRunnerRoutes(app: Hono, handle: AdapterRunnerHand
     c.header('cache-control', 'no-store')
     return c.json(adapterRunnerReport(handle))
   })
+  app.get('/harness/v1/runner/details', (c) => {
+    c.header('cache-control', 'no-store')
+    return c.json(handle.details())
+  })
+  app.get('/harness/v1/runner/logs', (c) => {
+    c.header('cache-control', 'no-store')
+    const tail = Number(c.req.query('tail') ?? DEFAULT_LOG_LINES)
+    if (!Number.isInteger(tail) || tail < 1 || tail > MAX_LOG_LINES) {
+      return c.json(
+        {
+          error: {
+            code: 'invalid_request',
+            message: `The tail must be between 1 and ${MAX_LOG_LINES}`,
+          },
+        },
+        400
+      )
+    }
+    return c.json(handle.logs(tail))
+  })
+  // A separate path on purpose: an adapter without it answers 404, where a body
+  // on `/runner/stop` would be ignored and stop every workspace.
+  app.post('/harness/v1/runner/workspaces/stop', async (c) => {
+    const parsed = claraHarnessRunnerWorkspaceRequestSchema.safeParse(
+      await c.req.json().catch(() => undefined)
+    )
+    if (!parsed.success || !isAbsolute(parsed.data.workspace)) {
+      return c.json(
+        { error: { code: 'invalid_request', message: 'Name one absolute workspace path' } },
+        400
+      )
+    }
+    try {
+      await handle.stopWorkspace(parsed.data.workspace)
+      return c.json(handle.details())
+    } catch (cause) {
+      return c.json(runnerFailure(cause), 500)
+    }
+  })
   app.post('/harness/v1/runner/:action', async (c) => {
     const action = c.req.param('action')
     if (action !== 'start' && action !== 'stop') {
@@ -81,15 +132,16 @@ export function registerAdapterRunnerRoutes(app: Hono, handle: AdapterRunnerHand
       else await stopAdapterRunner(handle)
       return c.json(adapterRunnerReport(handle))
     } catch (cause) {
-      return c.json(
-        {
-          error: {
-            code: 'runner_failed',
-            message: cause instanceof Error ? cause.message : String(cause),
-          },
-        },
-        500
-      )
+      return c.json(runnerFailure(cause), 500)
     }
   })
+}
+
+function runnerFailure(cause: unknown): { error: { code: string; message: string } } {
+  return {
+    error: {
+      code: 'runner_failed',
+      message: cause instanceof Error ? cause.message : String(cause),
+    },
+  }
 }

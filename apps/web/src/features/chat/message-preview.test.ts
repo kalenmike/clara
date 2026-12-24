@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraThreadMessageAssistantTool } from '@clara/api-contract'
-import { assistantPreview, toolCallPreview } from '@/features/chat/message-preview'
+import { assistantPreview, toolCallDetail, userPreview } from '@/features/chat/message-preview'
 import type { Verbosity } from '@/features/chat/verbosity'
 
 const ACTIVITY_ON: Verbosity = { activity: true, debug: false }
@@ -24,44 +24,49 @@ function tool(
   }
 }
 
-describe('toolCallPreview', () => {
+describe('toolCallDetail', () => {
   it('strips the session directory from a path argument', () => {
     expect(
-      toolCallPreview(
+      toolCallDetail(
         tool('grep', {
           pattern: 'capabilities',
           path: '/home/jet/Projects/clara/docs/features/capabilities.md',
         }),
         '/home/jet/Projects/clara'
       )
-    ).toBe('grep(docs/features/capabilities.md)')
+    ).toBe('docs/features/capabilities.md')
+  })
+
+  it('names a search of the whole directory by its pattern', () => {
+    const search = tool('Grep', { pattern: 'toolView', path: '/repo' })
+    expect(toolCallDetail(search, '/repo')).toBe('toolView')
   })
 
   it('keeps the end of a long path', () => {
     const path = `/home/jet/Projects/clara/${'deep/'.repeat(20)}capabilities.md`
-    const preview = toolCallPreview(tool('read', { filePath: path }), '/home/jet/Projects/clara')
+    const preview = toolCallDetail(tool('read', { filePath: path }), '/home/jet/Projects/clara')
 
-    expect(preview.startsWith('read(…')).toBe(true)
-    expect(preview.endsWith('capabilities.md)')).toBe(true)
+    expect(preview.startsWith('…')).toBe(true)
+    expect(preview.endsWith('capabilities.md')).toBe(true)
     expect(preview).not.toContain('/home/jet/Projects/clara')
   })
 
   it('keeps the start of a long command', () => {
     const command = `git status --short && ${'pnpm task session start '.repeat(8)}`
-    const preview = toolCallPreview(tool('shell', { command }))
+    const preview = toolCallDetail(tool('shell', { command }))
 
-    expect(preview.startsWith('shell(git status --short && ')).toBe(true)
-    expect(preview.endsWith('…)')).toBe(true)
+    expect(preview.startsWith('git status --short && ')).toBe(true)
+    expect(preview.endsWith('…')).toBe(true)
   })
 
-  it('keeps the tool name when the input has no string argument', () => {
+  it('is empty when the input has no string argument', () => {
     const part = tool('execute', {})
-    expect(toolCallPreview(part)).toBe('execute')
+    expect(toolCallDetail(part)).toBe('')
   })
 })
 
 describe('assistantPreview', () => {
-  it('lists every tool call with commas when the reply has no text', () => {
+  it('sums the calls by verb when the reply made several', () => {
     const preview = assistantPreview(
       {
         id: 'assistant-1',
@@ -69,6 +74,8 @@ describe('assistantPreview', () => {
         agent: 'build',
         model: { id: 'gpt-5', providerID: 'openai' },
         content: [
+          { type: 'reasoning', text: 'Look for the page first' },
+          { type: 'reasoning', text: '  ' },
           tool(
             'grep',
             {
@@ -78,6 +85,7 @@ describe('assistantPreview', () => {
             'tool-1'
           ),
           tool('shell', { command: 'git status --short' }, 'tool-2'),
+          tool('grep', { pattern: 'fold' }, 'tool-3'),
         ],
         time: { created: 1 },
       },
@@ -85,7 +93,33 @@ describe('assistantPreview', () => {
       '/home/jet/Projects/clara'
     )
 
-    expect(preview).toBe('grep(docs/features/capabilities.md), shell(git status --short)')
+    expect(preview).toEqual({
+      kind: 'verbs',
+      verbs: [
+        { verb: 'Thinking', count: 1 },
+        { verb: 'grep', count: 2 },
+        { verb: 'shell', count: 1 },
+      ],
+    })
+  })
+
+  it('keeps the argument of a single tool call', () => {
+    const preview = assistantPreview(
+      {
+        id: 'assistant-4',
+        type: 'assistant',
+        agent: 'build',
+        model: { id: 'gpt-5', providerID: 'openai' },
+        content: [
+          { type: 'reasoning', text: 'Check the tree' },
+          tool('shell', { command: 'git status --short' }),
+        ],
+        time: { created: 1 },
+      },
+      ACTIVITY_ON
+    )
+
+    expect(preview).toEqual({ kind: 'call', name: 'shell', detail: 'git status --short' })
   })
 
   it('keeps tool calls behind Activity', () => {
@@ -102,10 +136,10 @@ describe('assistantPreview', () => {
       '/home/jet/Projects/clara'
     )
 
-    expect(preview).toBe('')
+    expect(preview).toEqual({ kind: 'text', text: '' })
   })
 
-  it('prefers text over tool calls in the same reply', () => {
+  it('adds the verb counts to a reply that also has text', () => {
     const preview = assistantPreview(
       {
         id: 'assistant-3',
@@ -122,6 +156,41 @@ describe('assistantPreview', () => {
       '/home/jet/Projects/clara'
     )
 
-    expect(preview).toBe('Found the file')
+    expect(preview).toEqual({
+      kind: 'markdown',
+      text: 'Found the file',
+      verbs: [{ verb: 'grep', count: 1 }],
+    })
+  })
+
+  it('leaves the verbs off a reply with text while Activity is off', () => {
+    const preview = assistantPreview(
+      {
+        id: 'assistant-5',
+        type: 'assistant',
+        agent: 'build',
+        model: { id: 'gpt-5', providerID: 'openai' },
+        content: [{ type: 'text', text: 'Found the file' }, tool('grep', { path: 'README.md' })],
+        time: { created: 1 },
+      },
+      BASE
+    )
+
+    expect(preview).toEqual({ kind: 'markdown', text: 'Found the file' })
+  })
+})
+
+describe('userPreview', () => {
+  it.each([
+    ['```ts\nconst a = 1\n```', 'const a = 1'],
+    ['---\n\n**Done**', '**Done**'],
+    ['* * *\nNext', 'Next'],
+    ['**Bold** start\nmore', '**Bold** start'],
+    ['- item', '- item'],
+  ])('skips lines that render no text in %j', (text, expected) => {
+    expect(userPreview({ id: 'user-1', type: 'user', time: { created: 1 }, text })).toEqual({
+      kind: 'markdown',
+      text: expected,
+    })
   })
 })

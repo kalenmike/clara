@@ -17,7 +17,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 
 ## User flow
 
-1. After connecting, Clara opens the start view with the last Space, or the first when none has been used. Its placeholder content sits over a faint, palette-colored matrix rain where each glyph falls straight down, flows around the pointer with a little inertia while it touches it, and then falls straight again; clicking the rain drops a short burst of fresh streams at the pointer, the canvas is neither selectable nor draggable, and the placeholder content above it stays selectable; a **Matrix rain** switch in the bottom-right corner turns it off, and the device remembers the choice.
+1. After connecting, Clara opens the start view with the last Space, or the first when none has been used. Its placeholder content sits over a faint, palette-colored matrix rain where each glyph falls straight down until the pointer hits it: a swipe throws it along with its momentum, a resting pointer makes it slide off, and it then keeps falling from where it ended up, while rain that was not hit is unaffected; clicking the rain pours a short burst of fresh streams out of the pointer, and holding keeps pouring as the pointer moves, the canvas is neither selectable nor draggable, and the placeholder content above it stays selectable; an animation icon button in the bottom-right corner turns it off, showing a slash while it is off, and the device remembers the choice.
 2. The sidebar order is the Spaces section, separator, search row, then threads.
    The Spaces header always renders and collapses, shows **No spaces selected**
    when empty, and reorders by dragging or `Alt+ArrowUp`/`Alt+ArrowDown`
@@ -51,9 +51,9 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    **Snoozed** holds `metadata.snoozed` threads, and **Archived** holds threads with
    a server `archived` timestamp; archived wins. Title text, including legacy
    `[DONE]`, never moves a thread; archiving also archives non-fork descendants.
-3. Search matches titles and opens every collapsible section without overwriting
-   saved collapse state, while Inbox stays expanded. Counts stay visible, except
-   an empty Inbox hides its count.
+3. Search filters loaded active and archived threads by title on each keystroke, then asks the server after a 200 ms pause, cancelling older requests, and adds what it finds. The list never returns to placeholders; the search icon spins until the server answers.
+   It opens every collapsible section without overwriting saved collapse state, while Inbox stays expanded.
+   Counts stay visible, except an empty Inbox hides its count.
 4. Monitor Inbox targets the newest Inbox thread by update time, independent of
    the sidebar search. It jumps when turned on, after Done, Send, Build, or a
    draft save, and when a thread enters the Inbox while the start view is open.
@@ -70,20 +70,20 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    Filled means unread and a hollow ring means seen, for every state; blocked,
    running, and sub-agent marks pulse. The subtitle adds the thread's Project
    when the Space has more than one Project: the Location label when one is set,
-   otherwise the Project folder. Every row also shows a small mode icon before the relative update time: muted for read-only Plan, theme-highlighted for Act and custom modes. A worktree
-   thread keeps naming its Project, not the branch-named folder. Hovering on a pointer device previews its status
-   label and mark, harness, provider, model, agent or variant, active branch,
-   worktree folder, cost, and an archive or reopen shortcut.
+   otherwise the Project folder. Every row also shows a small mode icon before the compact update time (`now`, `5m`, `3h`, `2d`, then month and day): muted for read-only Plan, theme-highlighted for Act and custom modes. A worktree
+   thread keeps naming its Project, not the branch-named folder. Hovering on a pointer device reveals an
+   archive or reopen button and a card over the mark: status, Project, branch, model, agent, harness, host.
+   A check means clean with no commits outside its local base branch, pushed or not; a cross counts what is pending, even squash-merged commits.
 7. In Clara Desktop, right-clicking a row opens Clara's own menu: **Mark as
    unread** on a read Inbox or Outbox row that is not open, **Snooze** (or
    **Remove from Snoozed**), **Archive** (or **Reopen**), and **Delete**. A manual
    mark fills the status mark until the thread is opened; a multi-row menu offers
    **Snooze N**, **Archive N**, and **Delete N** after confirmation, and a browser
    keeps the native link menu.
-8. The sidebar keeps at most five Spaces and always includes the open one; at
-   five the selector disables other rows, and opening an outside Space drops the
-   first other one. Inactive Spaces show thread-row marks plus a spinner. Drag
-   or use `Alt+ArrowUp`/`Alt+ArrowDown` to reorder without switching;
+8. The sidebar keeps at most five Spaces, always including the open one; at five
+   the selector disables other rows, and opening an outside Space drops the first
+   other one. Inactive Spaces show one row mark: question, unread, running, then
+   seen. Drag or use `Alt+ArrowUp`/`Alt+ArrowDown` to reorder without switching;
    `Alt+1` through `Alt+5` open a slot in that order.
 9. The project filter lists every Project in the open Space and starts checked.
    No stored filter shows all; the last checked Project cannot be unchecked and
@@ -100,7 +100,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 - **Filter edge** — the last Project cannot be unchecked; **Show all** clears it;
   removed IDs are pruned, and no matches offers **Show all projects**; a Project group with no threads is hidden, Inbox returns to **Nothing to review**, and a collapsed group keeps its state per Space and section.
 - **Open Space outside the selection** — added automatically; full drops the first.
-- **No threads or search misses** — the list says so and keeps the query.
+- **No threads or search misses** — the list says so and keeps the query. A search with no loaded match reads **Searching…** until the server answers; if it fails, loaded matches stay beside the refresh notice.
 - **Monitoring or refresh trouble** — the switch, view, and last list stay put.
 - **Thread without a mailbox summary** — it stays in Inbox until opened or a live
   event writes its summary, with no message fetch on load. Non-fork children never
@@ -124,7 +124,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 
 - Routes: see the [routing table](../../architecture/overview.md#routing).
 - List: `client.thread.list({ space, project, search, archived, limit })`; active
-  reads 50 and archived pages read 20 with a cursor and **Load more**.
+  reads 50 and archived pages read 20 with a cursor and **Load more**. Search merges both sources in `src/features/threads/thread-search.ts`.
 - Mailbox signals arrive inline as optional `signals`, persisted and updated from
   turn/form events, prompts, and the newest opened message page. Grouping makes no
   message request; missing signals keep the Inbox fallback. `GET /v1/threads/signals`
@@ -144,7 +144,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
   `src/features/threads/empty-draft.ts`. Project grouping stores `clara.groupThreadsByProject` (`on`/`off`) in `src/lib/storage.ts` and collapsed headings at `clara.collapsedProjectGroups` (`src/features/threads/collapsed-project-groups.ts`); `src/features/threads/thread-project-groups.ts` emits only populated Projects plus unresolved **Other** threads, and `SidebarProjectGroup` draws the collapsible heading, count, and Inbox **+**.
 - Inbox monitor: `src/features/threads/inbox-monitor.tsx`, `use-inbox-threads.ts`.
 - Unread: `isThreadUnread` honors `time.unread`, then compares `time.idle` with
-  `time.viewed`; `useMarkThreadViewed` reports the newest idle watermark and clears it. The row menu writes `client.thread.update({ unread: true })`.
+  `time.viewed`. The hub stamps `clara_threads.idle_at` on `thread.idle` and supplies it when a harness reports no idle time (Claude Code, Pi). `useMarkThreadViewed` reports the newest idle watermark, or none to clear only a manual mark, and the hub then publishes `thread.viewed`. The row menu writes `client.thread.update({ unread: true })`, which the hub announces as `thread.metadata.updated`.
 - Related: [lifecycle](lifecycle.md), [spaces](spaces.md), [history](history.md), [activity](activity.md), [chat](../chat/index.md).
 
 </details>

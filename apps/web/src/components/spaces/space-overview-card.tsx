@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { toast } from 'sonner'
-import type { ClaraProjectLocation, ClaraSpace } from '@clara/api-contract'
+import type { ClaraSpace } from '@clara/api-contract'
 import { AddProjectDialog } from '@/components/spaces/add-project-dialog'
 import { ProjectRow } from '@/components/spaces/project-row'
 import { SpaceActionsMenu } from '@/components/spaces/space-actions'
@@ -10,19 +9,11 @@ import { SpaceStartupScript } from '@/components/spaces/space-startup-script'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@clara/ui/components/dialog'
 import { Separator } from '@clara/ui/components/separator'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { spaceLabel, spaceProjectSummary } from '@/features/spaces/space-list'
 import { describePartialHarnesses, type SpaceStats } from '@/features/spaces/space-stats'
-import { useRemoveLocation, useSyncSpace } from '@/features/spaces/use-spaces'
+import { useSyncSpace } from '@/features/spaces/use-spaces'
 import { formatCount } from '@/lib/format'
 import { SETTINGS_SPACES_PATH } from '@/lib/routes'
 import {
@@ -44,26 +35,9 @@ export function SpaceOverviewCard({
   statsFailed: boolean
 }) {
   const sync = useSyncSpace(space.id)
-  const removeLocation = useRemoveLocation(space.id)
   const [projectOpen, setProjectOpen] = useState(false)
-  const [removing, setRemoving] = useState<ClaraProjectLocation | null>(null)
-  const pending = sync.isPending || removeLocation.isPending
   const label = spaceLabel(space)
   const archived = space.time.archived !== undefined
-
-  const confirmRemove = () => {
-    if (!removing) return
-    removeLocation.mutate(
-      { projectID: removing.projectID, locationID: removing.id },
-      {
-        onSuccess: () => {
-          toast.success('Location removed from Clara')
-          setRemoving(null)
-        },
-        onError: () => toast.error('Could not remove the location'),
-      }
-    )
-  }
 
   return (
     <>
@@ -176,12 +150,7 @@ export function SpaceOverviewCard({
             ) : (
               <div className="space-y-2">
                 {space.projects.map((project) => (
-                  <ProjectRow
-                    key={project.id}
-                    project={project}
-                    disabled={pending}
-                    onRemove={setRemoving}
-                  />
+                  <ProjectRow key={project.id} project={project} disabled={sync.isPending} />
                 ))}
               </div>
             )}
@@ -194,39 +163,6 @@ export function SpaceOverviewCard({
       </Card>
 
       <AddProjectDialog space={space} open={projectOpen} onOpenChange={setProjectOpen} />
-
-      <Dialog
-        open={removing !== null}
-        onOpenChange={(open) => (open ? undefined : setRemoving(null))}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Remove this location?</DialogTitle>
-            <DialogDescription>
-              {removing?.canonical ?? removing?.directory} on{' '}
-              {removing?.harnessLabel || removing?.harnessKind || 'its harness'} is removed from
-              this Clara project. The harness project and its threads stay untouched.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setRemoving(null)}
-              disabled={removeLocation.isPending}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={confirmRemove}
-              disabled={removeLocation.isPending}
-            >
-              {removeLocation.isPending && <SpinnerIcon className="size-4 animate-spin" />}
-              Remove location
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   )
 }

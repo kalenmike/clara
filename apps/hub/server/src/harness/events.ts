@@ -60,6 +60,11 @@ export class HarnessEventHub {
     }
   }
 
+  /** Send a hub-originated event, naming the thread by its harness ID, to every consumer. */
+  publish(frame: HarnessEvent): void {
+    this.dispatch(frame.harnessID, frame.event)
+  }
+
   /** The request client for one supervised stream, when that harness is online. */
   client(harnessID: string): HarnessRequest | undefined {
     return this.streams.get(harnessID)?.client

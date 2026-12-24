@@ -5,7 +5,8 @@
 Settings groups every Clara preference into eight sections: Appearance, Spaces,
 Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On screens
 wider than a phone they form a left sidebar beside the cards; on a phone the
-same list becomes a section menu. A device-local simplify switch keeps the
+same list becomes a section menu. A search field above the sections finds any
+setting by name. A device-local simplify switch keeps the
 common controls in view and hides the detail rows that most people leave alone.
 
 ## User flow
@@ -17,19 +18,22 @@ common controls in view and hides the detail rows that most people leave alone.
    **Browse themes** opens the registry gallery; **Import theme** adds a file.
 3. Use the sections to reach **Spaces** for the All Spaces list and a selected
    Space's detail, **Preferences** for the
-   default mode, the auto-hide composer choice, and cost display,
+   default mode and cost display,
    **Models** for provider and model visibility, **Notifications** for alerts and
    sounds, **Sync** for per-category settings sync, **Shortcuts** for the
    keyboard reference, and **Advanced** for the server connection and app build.
    On larger screens the sections sit in a left sidebar beside the cards; on a
    phone that sidebar becomes a section menu.
-4. Press the filter icon in the header to open **Filter settings**.
-5. **Simplify settings** is on by default. Turn it off to see the full page.
-6. With it on, the Notifications card shows one Inbox sounds switch instead of
+4. Type in **Search settings** above the sections to find a section or a setting
+   inside one. Matches replace the cards; choose one, or press Enter for the
+   first, to jump to that control. Escape or the clear button ends the search.
+5. Press the filter icon in the header to open **Filter settings**.
+6. **Simplify settings** is on by default. Turn it off to see the full page.
+7. With it on, the Notifications card shows one Inbox sounds switch instead of
    the four-state breakdown and volume slider, the Server card shows only
    Reconnect and Disconnect, and the App card shows only the version, update
    state, and cache reset.
-7. Reload Clara or open it later; the same simplify choice is restored. The Sync
+8. Reload Clara or open it later; the same simplify choice is restored. The Sync
    section is hidden when the hub admin disables settings sync, and the
    Shortcuts section is hidden on touch-first devices.
 
@@ -50,7 +54,7 @@ common controls in view and hides the detail rows that most people leave alone.
 5. The Sync section contains category switches plus an isolated **Single
    setting** section. Each device stores its own choices; enabling a category or
    single setting can pull or push values, but the section itself is never
-   synchronized. Theme includes the chat profile color and avatar. See
+   synchronized. Theme includes the chat profile color. See
    [sync](sync.md).
 6. The Models section hides providers and models from the composer per harness. It
    lists every paired harness or filters to one; the whole per-harness group is
@@ -63,17 +67,17 @@ common controls in view and hides the detail rows that most people leave alone.
    from model prices. The composer header's **Verbosity** choice is stored under
    `clara.verbosity`, defaults to both extra levels off, and is part of the same
    Preferences sync category.
-9. **Auto-hide the composer** is stored under `clara.composerAutoHide`, defaults
-   to off, and is not part of any sync category. The pin lives under
-   `clara.composerPinned`; turning auto-hide off clears it. The card is hidden on
-   touch-first devices because it needs a hover pointer.
-10. The **Spaces** section carries the All Spaces list and its empty and
-    archived filters. Opening a Space shows its detail in place with a back
-    arrow to the list; `/spaces` redirects here, and `/s/:spaceId` opens the
-    Space's start view. The settings button beside New thread on the start view
-    opens the selected Space's detail directly. See [spaces](threads/spaces.md).
-11. **Appearance** hosts the registry theme gallery; it filters by source and
+9. The **Spaces** section carries the All Spaces list and its empty and
+   archived filters. Opening a Space shows its detail in place with a back
+   arrow to the list; `/spaces` redirects here, and `/s/:spaceId` opens the
+   Space's start view. The settings button beside New thread on the start view
+   opens the selected Space's detail directly. See [spaces](threads/spaces.md).
+10. **Appearance** hosts the registry theme gallery; it filters by source and
     provider and imports a custom theme, including shadowed-aware rules. See [theme](theme.md).
+11. Search matches every typed word against a setting's text, related words, and
+    section name. It covers Space names, installed themes, and shortcuts, but
+    not individual models, and skips settings this device does not show.
+    Opening a result hidden by Simplify settings turns simplification off.
 
 ## Edge cases
 
@@ -91,11 +95,8 @@ common controls in view and hides the detail rows that most people leave alone.
   the person can act on it.
 - **Update ready** — the update row and **Update and reload** button stay in
   simplified mode.
-- **Touch-first device** — the Shortcuts section and the auto-hide composer card
-  are absent, and the Notifications card keeps its existing desktop-only row
+- **Touch-first device** — the Shortcuts section is absent, and the Notifications card keeps its existing desktop-only row
   rules.
-- **Auto-hide pin** — a stored pin survives a reload, but turning auto-hide off
-  clears it so enabling it again rests on the title bar.
 - **Sync disabled by the hub** — the Sync section disappears and the active
   section falls back to Appearance. Re-enabling sync makes it available again.
 - **Older stored values** — a missing or unknown simplify value counts as on;
@@ -128,12 +129,10 @@ common controls in view and hides the detail rows that most people leave alone.
 - Cost display card: `src/components/settings/cost-card.tsx`
 - Cost display storage: `clara.costDisplay` (`actual` or `estimated`; missing
   means `actual`), module in `src/features/cost/cost-display.ts`
-- Auto-hide storage: `clara.composerAutoHide` and `clara.composerPinned` (`on` or
-  `off`; missing means off), modules in
-  `src/features/settings/composer-auto-hide.ts` and
-  `src/features/settings/use-composer-auto-hide.ts`
-- Auto-hide card: `src/components/settings/composer-card.tsx`
 - Cost estimation: `src/features/cost/estimate.ts`
+- Sections and icons: `src/features/settings/sections.ts`
+- Search: `src/features/settings/search.ts` holds the index; add an entry, with
+  the control's DOM id as its `anchor`, for each new setting
 - Filter control: `src/components/settings/settings-filter.tsx`
 - Page and sections: `src/pages/settings-page.tsx`; the section list is a
   vertical `Tabs` list from `sm` up, and a dropdown below `sm`

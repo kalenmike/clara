@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 
 import type {
   ClaraModelRef,
@@ -9,37 +9,42 @@ import type {
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
+import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
 import { HighlightedText } from '@/components/chat/highlighted-text'
 import { useFindHighlight, useFindReveal, useSegmentRanges } from '@/components/chat/find-highlight'
-import { Markdown } from '@/components/chat/markdown'
+import { InlineMarkdown, Markdown } from '@/components/chat/markdown'
 import { MarkdownSelectionProvider } from '@/components/chat/markdown-selection'
-import {
-  MessageAvatar,
-  MessageChip,
-  MessageRow,
-  type MessageItemActions,
-} from '@/components/chat/message-row'
+import type { MessageItemActions } from '@/components/chat/message-actions'
+import { MessageRow } from '@/components/chat/message-row'
 import { SystemRow } from '@/components/chat/system-event-row'
 import { ToolCard } from '@/components/chat/tool-card'
+import { useCodeTokens } from '@/components/code/use-code-tokens'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
-import { assistantPreview, firstLine, userPreview } from '@/features/chat/message-preview'
+import {
+  assistantPreview,
+  firstLine,
+  THINKING_VERB,
+  userPreview,
+  type MessagePreview,
+  type VerbCount,
+} from '@/features/chat/message-preview'
 import { assistantHasContent, assistantHasFailed } from '@/features/chat/message-visibility'
+import { TOOL_TONE_CLASSES, toolTone } from '@/features/chat/tool-tone'
+import { stripAnsi } from '@/features/chat/tool-view'
 import { useUndoWindow } from '@/features/chat/undo-window'
 import type { Verbosity } from '@/features/chat/verbosity'
-import { formatUsageSummary, type UsageSummary } from '@/features/chat/usage-summary'
+import {
+  formatTokenUsage,
+  formatUsageSummary,
+  summarizeSteps,
+  type UsageSummary,
+} from '@/features/chat/usage-summary'
 import type { DisplayCost } from '@/features/cost/estimate'
-import { formatCost, formatTokens } from '@/lib/format'
+import { formatCost } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import {
   RobotIcon,
-  BrainIcon,
-  CaretRightIcon,
   WarningCircleIcon,
   FileTextIcon,
   InfoIcon,
@@ -63,6 +68,7 @@ export function MessageItem({
   undoPending = false,
   modelName,
   directory,
+  revealToolID,
 }: {
   message: ClaraThreadMessage
   streaming: boolean
@@ -81,6 +87,8 @@ export function MessageItem({
   modelName?: (model: ClaraModelRef) => string
   /** The thread directory used to shorten tool paths in collapsed summaries. */
   directory?: string
+  /** The tool call being revealed, so its card opens. */
+  revealToolID?: string
 }) {
   switch (message.type) {
     case 'user':
@@ -108,6 +116,7 @@ export function MessageItem({
           onToggle={onToggle}
           modelName={modelName}
           directory={directory}
+          revealToolID={revealToolID}
         />
       )
     case 'shell':
@@ -171,6 +180,31 @@ export function MessageItem({
   }
 }
 
+function renderPreview(preview: MessagePreview): React.ReactNode {
+  switch (preview.kind) {
+    case 'markdown':
+      if (!preview.verbs) return <InlineMarkdown>{preview.text}</InlineMarkdown>
+      return (
+        <>
+          <span className="block truncate">
+            <InlineMarkdown>{preview.text}</InlineMarkdown>
+          </span>
+          <ActivityVerbs verbs={preview.verbs} />
+        </>
+      )
+    case 'verbs':
+      return <ActivityVerbs verbs={preview.verbs} />
+    case 'call':
+      return (
+        <ActivityLine>
+          <ToolName name={preview.name} /> {preview.detail}
+        </ActivityLine>
+      )
+    case 'text':
+      return preview.text
+  }
+}
+
 function UserMessage({
   message,
   pending,
@@ -194,10 +228,9 @@ function UserMessage({
 
   return (
     <MessageRow
-      avatar={<MessageAvatar role={automation ? 'automation' : 'user'} />}
       sender={automation ? 'Automation' : 'You'}
-      summaryPrefix={automation ? <MessageChip>Automation</MessageChip> : undefined}
-      senderAction={
+      fromUser={!automation}
+      footerAction={
         showUndo ? (
           <Button
             type="button"
@@ -216,7 +249,7 @@ function UserMessage({
       timestamp={message.time.created}
       pending={pending}
       collapsed={collapsed}
-      preview={userPreview(message)}
+      preview={renderPreview(userPreview(message))}
       actions={actions}
       onToggle={onToggle}
     >
@@ -266,6 +299,7 @@ function AssistantMessage({
   onToggle,
   modelName,
   directory,
+  revealToolID,
 }: {
   message: ClaraThreadMessageAssistant
   streaming: boolean
@@ -277,6 +311,8 @@ function AssistantMessage({
   onToggle?: () => void
   modelName?: (model: ClaraModelRef) => string
   directory?: string
+  /** The tool call being revealed, so its card opens. */
+  revealToolID?: string
 }) {
   const hasContent = assistantHasContent(message, verbosity)
   const thinking = !hasContent && streaming
@@ -297,40 +333,20 @@ function AssistantMessage({
   const costValue = displayCost ? displayCost.value : message.cost
   const costEstimated = displayCost?.estimated ?? false
   const ownUsage = [
-    message.tokens
-      ? `${formatTokens(message.tokens.input)} in · ${formatTokens(message.tokens.output)} out`
-      : null,
+    message.tokens ? formatTokenUsage(summarizeSteps([message])) : null,
     costValue ? formatCost(costValue, { estimated: costEstimated }) : null,
   ]
     .filter(Boolean)
     .join(' · ')
   const usage = usageSummary ? formatUsageSummary(usageSummary) : ownUsage
 
-  // A visible question-only step can still be waiting for text. Keep usage
-  // inline so streaming token counts do not add and remove a footer row, which
-  // would jolt the scroll position.
-  const inlineUsage = thinking && !verbosity.activity && !usageSummary ? usage : ''
-
   return (
     <MessageRow
-      avatar={<MessageAvatar role="agent" />}
       sender={modelName?.(message.model) ?? message.model.id}
-      senderSuffix={
-        message.agent ? (
-          <Badge
-            variant="secondary"
-            className="h-4 shrink-0 gap-1 px-1.5 text-[10px] font-normal text-muted-foreground"
-            title={`Agent ${message.agent}`}
-          >
-            <RobotIcon className="size-3" />
-            {message.agent}
-          </Badge>
-        ) : undefined
-      }
+      details={[message.agent, usage]}
       timestamp={message.time.created}
-      meta={inlineUsage ? '' : usage}
       collapsed={collapsed && !assistantHasFailed(message)}
-      preview={assistantPreview(message, verbosity, directory)}
+      preview={renderPreview(assistantPreview(message, verbosity, directory))}
       actions={actions}
       onToggle={onToggle}
     >
@@ -366,7 +382,6 @@ function AssistantMessage({
         <div className="flex items-center gap-2 py-1 text-xs text-muted-foreground">
           <span className="size-1.5 animate-pulse rounded-full bg-foreground/50" />
           <span>Thinking…</span>
-          {inlineUsage ? <span>{inlineUsage}</span> : null}
         </div>
       )}
 
@@ -404,7 +419,13 @@ function AssistantMessage({
             if (part.type === 'tool') {
               if (!verbosity.activity) return null
               return (
-                <ToolCard key={`tool-${part.id}-${index}`} tool={part} messageID={message.id} />
+                <ToolCard
+                  key={`tool-${part.id}-${index}`}
+                  tool={part}
+                  messageID={message.id}
+                  directory={directory}
+                  revealed={part.id === revealToolID}
+                />
               )
             }
             return null
@@ -412,6 +433,37 @@ function AssistantMessage({
         </div>
       </MarkdownSelectionProvider>
     </MessageRow>
+  )
+}
+
+/** What a collapsed reply did, in the colors its expanded activity uses. */
+function ActivityVerbs({ verbs }: { verbs: readonly VerbCount[] }) {
+  return (
+    <ActivityLine>
+      {verbs.map(({ verb, count }, index) => (
+        <Fragment key={verb}>
+          {index > 0 ? ', ' : null}
+          <ToolName name={verb} count={count} />
+        </Fragment>
+      ))}
+    </ActivityLine>
+  )
+}
+
+/** Tool activity in a folded row, kept quieter than the prose around it. */
+function ActivityLine({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="block truncate text-[11px] leading-5 text-muted-foreground/60">
+      {children}
+    </span>
+  )
+}
+
+function ToolName({ name, count = 1 }: { name: string; count?: number }) {
+  return (
+    <span className={cn('opacity-80', TOOL_TONE_CLASSES[toolTone(name)])}>
+      {count > 1 ? `${name} ×${count}` : name}
+    </span>
   )
 }
 
@@ -436,26 +488,20 @@ function ReasoningPart({
   }, [revealActive, revealMatchID, revealSegmentID, segmentPrefix])
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="my-1">
-      <CollapsibleTrigger asChild>
-        <button
-          type="button"
-          className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <CaretRightIcon className={cn('size-3 transition-transform', open && 'rotate-90')} />
-          <BrainIcon className="size-3" />
-          Thinking
+    <ActivityDisclosure
+      open={open}
+      onOpenChange={setOpen}
+      label={
+        <>
+          <span className={TOOL_TONE_CLASSES.think}>{THINKING_VERB}</span>
           <span className="text-muted-foreground/60">({text.length.toLocaleString()} chars)</span>
-        </button>
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <div className="ml-5 border-l pl-3 text-[11px] leading-relaxed text-muted-foreground">
-          <Markdown className="text-xs" segmentPrefix={segmentPrefix}>
-            {text}
-          </Markdown>
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+        </>
+      }
+    >
+      <Markdown className="text-xs" segmentPrefix={segmentPrefix}>
+        {text}
+      </Markdown>
+    </ActivityDisclosure>
   )
 }
 
@@ -492,11 +538,11 @@ function ShellMessage({
   const outputSegmentID = transcriptSegmentIDs.shellOutput(message.id)
   const commandRanges = useSegmentRanges(commandSegmentID)
   const outputRanges = useSegmentRanges(outputSegmentID)
-  const output = message.output?.output
+  const commandTokens = useCodeTokens(message.command, { name: 'bash' })
+  const output = stripAnsi(message.output?.output ?? '')
 
   return (
     <MessageRow
-      avatar={<MessageAvatar role="agent" />}
       sender="Shell"
       timestamp={message.time.created}
       collapsed={collapsed}
@@ -504,18 +550,19 @@ function ShellMessage({
       onToggle={onToggle}
     >
       <div className="overflow-hidden rounded-lg border bg-card">
-        <div className="flex items-center gap-2 border-b px-3 py-1.5 text-[11px]">
-          <TerminalIcon className="size-3.5 text-muted-foreground" />
-          <span className="font-mono">
+        <div className="flex items-start gap-2 border-b px-3 py-1.5 text-[11px]">
+          <TerminalIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 font-mono break-words whitespace-pre-wrap">
             <HighlightedText
               text={message.command}
               ranges={commandRanges}
               segmentID={commandSegmentID}
+              tokens={commandTokens}
             />
           </span>
           <span className="ml-auto text-muted-foreground">{message.status}</span>
         </div>
-        {output && (
+        {output.trim() && (
           <pre className="max-h-64 overflow-auto whitespace-pre-wrap p-2 font-mono text-[11px]">
             <HighlightedText text={output} ranges={outputRanges} segmentID={outputSegmentID} />
           </pre>

@@ -122,7 +122,7 @@ export function HomePage() {
         <MatrixRainToggle
           enabled={matrixRain.enabled}
           onEnabledChange={matrixRain.setEnabled}
-          className="absolute right-4 bottom-4 z-20 max-md:right-3 max-md:bottom-3 max-md:py-2"
+          className="absolute right-4 bottom-4 z-20 max-md:right-3 max-md:bottom-3"
         />
       }
     />

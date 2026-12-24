@@ -26,19 +26,6 @@ export type ConventionalHeader = {
   description: string
 }
 
-export function useGitInfo(directory: string | undefined, harnessID?: string) {
-  const { client } = useClaraConnection()
-  const scope = useHarnessScope()
-  const target = harnessID ?? scope
-  return useQuery({
-    queryKey: queryKeys.vcsInfo(directory, target),
-    queryFn: () => client!.vcs.get(harnessLocation(directory, target)),
-    enabled: Boolean(client && directory),
-    select: (result) => result.data,
-    staleTime: 15_000,
-  })
-}
-
 export function useVcsSummary(directory: string | undefined, harnessID?: string) {
   const { client } = useClaraConnection()
   const scope = useHarnessScope()

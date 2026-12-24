@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraThread } from '@clara/api-contract'
 import type { ThreadMailboxSignals } from '@clara/shared-types'
-import {
-  countRunningSubagentThreads,
-  filterSpaceAttentionThreads,
-  summarizeSpaceAttention,
-} from './space-attention'
+import { filterSpaceAttentionThreads, summarizeSpaceAttention } from './space-attention'
 
 function thread(
   id: string,
@@ -64,121 +60,125 @@ describe('filterSpaceAttentionThreads', () => {
   })
 })
 
-describe('countRunningSubagentThreads', () => {
-  it('counts a running child without waiting on a catalog', () => {
-    const child = thread('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' })
+type SummaryInput = Parameters<typeof summarizeSpaceAttention>[0]
 
-    expect(countRunningSubagentThreads([child], running('child'))).toBe(1)
+function summarize(input: Partial<SummaryInput>) {
+  return summarizeSpaceAttention({
+    threads: [],
+    signals: new Map(),
+    running: undefined,
+    awaitingInput: new Set(),
+    runningSubagentParents: new Set(),
+    ...input,
   })
+}
 
-  it('counts every running non-fork child and ignores forks and roots', () => {
-    const threads = [
-      thread('idle', { harnessID: 'h1', parentID: 'parent', agent: 'explore' }),
-      thread('fork', {
-        harnessID: 'h1',
-        parentID: 'parent',
-        agent: 'explore',
-        fork: { threadID: 'parent', boundary: { type: 'before', messageID: 'm1' } },
-      }),
-      thread('primary-child', { harnessID: 'h1', parentID: 'parent', agent: 'build' }),
-      thread('root', { harnessID: 'h1', agent: 'build' }),
-    ]
-
-    expect(countRunningSubagentThreads(threads, running('fork', 'primary-child', 'root'))).toBe(1)
-  })
-})
+const seen = { idle: 10, viewed: 10 }
+const signals = new Map<string, ThreadMailboxSignals>([
+  ['question', { ...assistantReply, awaitingInput: true }],
+  ['error', { ...assistantReply, lastError: true }],
+  ['plan', { ...assistantReply, planReply: true }],
+  ['review', assistantReply],
+])
 
 describe('summarizeSpaceAttention', () => {
-  it('counts an unread finished reply as review', () => {
-    const summary = summarizeSpaceAttention({
-      threads: [thread('run')],
-      signals: new Map([['run', assistantReply]]),
-      running: undefined,
-      awaitingInput: new Set(),
-      runningSubagents: 0,
-    })
-
-    expect(summary.kind).toBe('review')
-    expect(summary.counts.review).toBe(1)
+  it('reports nothing for a quiet space', () => {
+    expect(summarize({})).toEqual({ status: null, unread: false, subagentsRunning: false })
+    expect(summarize({ threads: [thread('quiet')] }).status).toBeNull()
   })
 
-  it('ignores a finished reply that has already been viewed', () => {
-    const summary = summarizeSpaceAttention({
-      threads: [thread('run', { idle: 10, viewed: 10 })],
-      signals: new Map([['run', assistantReply]]),
-      running: undefined,
-      awaitingInput: new Set(),
-      runningSubagents: 0,
-    })
+  it.each(['question', 'error', 'plan', 'review'] as const)(
+    'keeps a %s thread marked whether or not it was seen',
+    (status) => {
+      const agent = status === 'plan' ? 'plan' : undefined
 
-    expect(summary.kind).toBeNull()
-    expect(summary.counts.review).toBe(0)
-  })
+      expect(summarize({ threads: [thread(status, { agent })], signals })).toMatchObject({
+        status,
+        unread: true,
+      })
+      expect(summarize({ threads: [thread(status, { agent, ...seen })], signals })).toMatchObject({
+        status,
+        unread: false,
+      })
+    }
+  )
 
   it('shows a question even while the run is still active', () => {
-    const summary = summarizeSpaceAttention({
-      threads: [thread('ask')],
-      signals: new Map([['ask', { ...assistantReply, awaitingInput: true }]]),
-      running: running('ask'),
-      awaitingInput: new Set(),
-      runningSubagents: 0,
+    const summary = summarize({
+      threads: [thread('question', seen), thread('error')],
+      signals,
+      running: running('question'),
     })
 
-    expect(summary.kind).toBe('question')
-    expect(summary.counts.question).toBe(1)
-    expect(summary.running).toBe(1)
+    expect(summary).toMatchObject({ status: 'question', unread: false })
+  })
+
+  it('picks a pending permission as a question', () => {
+    const summary = summarize({
+      threads: [thread('review')],
+      signals,
+      awaitingInput: new Set(['review']),
+    })
+
+    expect(summary.status).toBe('question')
+  })
+
+  it('orders unread states by urgency', () => {
+    const review = thread('review')
+    const plan = thread('plan', { agent: 'plan' })
+    const error = thread('error')
+
+    expect(summarize({ threads: [review, plan], signals }).status).toBe('plan')
+    expect(summarize({ threads: [review, plan, error], signals }).status).toBe('error')
+  })
+
+  it('puts an unread reply ahead of a failure that was already seen', () => {
+    const summary = summarize({ threads: [thread('error', seen), thread('review')], signals })
+
+    expect(summary).toMatchObject({ status: 'review', unread: true })
+  })
+
+  it('places running work between unread and seen states', () => {
+    const active = running('run')
+
+    expect(
+      summarize({ threads: [thread('run', seen), thread('review')], signals, running: active })
+        .status
+    ).toBe('review')
+    expect(
+      summarize({ threads: [thread('run', seen), thread('error', seen)], signals, running: active })
+        .status
+    ).toBe('active')
   })
 
   it('does not call a running thread a finished review', () => {
-    const summary = summarizeSpaceAttention({
-      threads: [thread('run')],
-      signals: new Map([['run', assistantReply]]),
-      running: running('run'),
-      awaitingInput: new Set(),
-      runningSubagents: 0,
+    const summary = summarize({
+      threads: [thread('review')],
+      signals,
+      running: running('review'),
     })
 
-    expect(summary.kind).toBeNull()
-    expect(summary.counts.review).toBe(0)
-    expect(summary.running).toBe(1)
+    expect(summary.status).toBe('active')
   })
 
-  it('picks the most urgent kind and keeps every count', () => {
-    const summary = summarizeSpaceAttention({
-      threads: [
-        thread('question'),
-        thread('error'),
-        thread('plan', { agent: 'plan' }),
-        thread('review'),
-        thread('review-2'),
-      ],
-      signals: new Map([
-        ['question', { ...assistantReply, awaitingInput: true }],
-        ['error', { ...assistantReply, lastError: true }],
-        ['plan', { ...assistantReply, planReply: true }],
-        ['review', assistantReply],
-        ['review-2', assistantReply],
-      ]),
-      running: undefined,
-      awaitingInput: new Set(['question']),
-      runningSubagents: 0,
-    })
+  it('marks a space whose only running work is a child run', () => {
+    const summary = summarize({ runningSubagentParents: new Set(['parent']) })
 
-    expect(summary.kind).toBe('question')
-    expect(summary.counts).toEqual({ error: 1, question: 1, plan: 1, review: 2 })
+    expect(summary).toEqual({ status: 'active', unread: false, subagentsRunning: false })
   })
 
-  it('lights a space whose only running work is a child run', () => {
-    const child = thread('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' })
-    const summary = summarizeSpaceAttention({
-      threads: filterSpaceAttentionThreads([child]),
-      signals: new Map([]),
-      running: running('child'),
-      awaitingInput: new Set(),
-      runningSubagents: countRunningSubagentThreads([child], running('child')),
-    })
+  it('pulses only when the thread behind the mark has a running child', () => {
+    const threads = [thread('review'), thread('error', seen)]
 
-    expect(summary.kind).toBeNull()
-    expect(summary.running).toBe(1)
+    expect(summarize({ threads, signals, runningSubagentParents: new Set(['review']) })).toEqual({
+      status: 'review',
+      unread: true,
+      subagentsRunning: true,
+    })
+    expect(summarize({ threads, signals, runningSubagentParents: new Set(['error']) })).toEqual({
+      status: 'review',
+      unread: true,
+      subagentsRunning: false,
+    })
   })
 })

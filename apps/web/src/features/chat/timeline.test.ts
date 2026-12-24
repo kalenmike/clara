@@ -315,6 +315,7 @@ describe('buildTimeline', () => {
     expect(message.usageSummary).toEqual({
       chars: 8,
       input: 150,
+      cacheRead: 0,
       output: 15,
       cost: 0.03,
       costEstimated: false,
@@ -357,7 +358,43 @@ describe('buildTimeline', () => {
     const hidden = assistant([{ type: 'reasoning', text: 'working' }], 3)
     const items = timeline([user('Go'), hidden], BASE, true)
 
-    expect(items[1]).toEqual({ type: 'hidden-activity', key: 'hidden:assistant-3' })
+    expect(items[1]).toMatchObject({ type: 'hidden-activity', key: 'hidden:assistant-3' })
+  })
+
+  it('counts only the steps after the last reply in the live usage', () => {
+    const reply = priced(assistant([{ type: 'text', text: 'On it' }], 3), 100, 10, 0.01)
+    const first = priced(assistant([toolPart('tool-1')], 4), 200, 20, 0.02)
+    const second = priced(assistant([toolPart('tool-2')], 5), 300, 30, 0.03)
+
+    const live = timeline([user('Go'), reply, first, second], BASE, true).at(-1)
+
+    expect(live).toMatchObject({
+      type: 'hidden-activity',
+      usageSummary: { input: 500, output: 50, tools: 2, turns: 2, costEstimated: false },
+    })
+  })
+
+  it('estimates the live cost from model prices', () => {
+    const hidden = priced(assistant([toolPart('tool-1')], 3), 100, 10, 0.01)
+    const live = buildTimeline([user('Go'), hidden], {
+      verbosity: BASE,
+      streaming: true,
+      estimateCost: () => 0.5,
+    }).at(-1)
+
+    expect(live).toMatchObject({ usageSummary: { cost: 0.5, costEstimated: true } })
+  })
+
+  it('keeps the typing dots below a prompt the agent has not received', () => {
+    const hidden = priced(assistant([toolPart('tool-1')], 3), 100, 10)
+    const pending = user('One more thing', 9)
+    const items = buildTimeline([user('Go'), hidden, pending], {
+      verbosity: BASE,
+      streaming: true,
+      pendingMessageIDs: new Set([pending.id]),
+    })
+
+    expect(items.map((item) => item.type)).toEqual(['message', 'message', 'hidden-activity'])
   })
 
   it('keeps one thinking row when a system event splits hidden work', () => {

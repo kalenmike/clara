@@ -35,14 +35,15 @@ export function findPlanTodos(
       if (options.forkedAt !== undefined && message.time.created < options.forkedAt) {
         return undefined
       }
-      return parseTodos(part.state.input.todos)
+      return parsePlanTodos(part.state.input.todos)
     }
   }
 
   return undefined
 }
 
-function parseTodos(value: ClaraJsonValue | undefined): ClaraPlanTodo[] | undefined {
+/** Read a `todos` tool argument, dropping entries that are not valid todos. */
+export function parsePlanTodos(value: ClaraJsonValue | undefined): ClaraPlanTodo[] | undefined {
   if (!Array.isArray(value)) return undefined
 
   const todos: ClaraPlanTodo[] = []

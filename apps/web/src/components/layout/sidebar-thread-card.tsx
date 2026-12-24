@@ -1,143 +1,184 @@
+import type { CSSProperties } from 'react'
 import type { ClaraThread } from '@clara/api-contract'
-import { toast } from 'sonner'
-import { Button } from '@clara/ui/components/button'
+import { CheckIcon, GitBranchIcon, XIcon } from '@phosphor-icons/react'
+import { Badge } from '@clara/ui/components/badge'
 import { HoverCardContent } from '@clara/ui/components/hover-card'
+import { Skeleton } from '@clara/ui/components/skeleton'
+import { HarnessIcon } from '@/components/harness/harness-icon'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { useModels, useProviders } from '@/features/catalog/use-catalog'
-import { useGitInfo } from '@/features/git/use-git'
+import { branchHeadLabel, branchState } from '@/features/git/branch-state'
+import { threadGitDirectory } from '@/features/git/thread-git-directory'
+import { useVcsSummary } from '@/features/git/use-git'
 import { resolveCatalogModel } from '@/features/models/model-resolution'
 import { providerDisplayName } from '@/features/models/visibility'
-import { isArchivedThread } from '@/features/threads/thread-archive'
 import { THREAD_STATUS_LABELS, type ThreadStatusKind } from '@/features/threads/thread-status'
-import { useArchiveThread, useReopenThread } from '@/features/threads/use-threads'
-import { formatCost } from '@/lib/format'
-import { pathBasename, samePath } from '@/lib/path'
-import { ArchiveIcon, SpinnerIcon } from '@phosphor-icons/react'
+
+export type SidebarThreadHarness = {
+  label: string
+  kind?: string
+  host?: string
+  /** The unambiguous name, for harnesses that share a label and host. */
+  title?: string
+}
 
 /**
- * The rich preview for a sidebar thread. It loads its model catalog and git
- * branch only while the card is open, then lets the person archive the thread
- * without leaving the list. The status line repeats the row's mark so the
- * preview names the same state the sidebar shows.
+ * Offsets that put the card's status mark exactly over the row's own mark: the
+ * row's 8px end padding, the 8px mark, and the card's 6px start padding; then
+ * the 4px of extra top padding the card has over the row.
+ */
+const SIDE_OFFSET = -22
+const ALIGN_OFFSET = -4
+
+/** Fade in place. The shared zoom and slide would make the mark appear to jump. */
+const FADE_ONLY = {
+  '--tw-enter-scale': '1',
+  '--tw-enter-translate-x': '0',
+  '--tw-enter-translate-y': '0',
+  '--tw-exit-scale': '1',
+} as CSSProperties
+
+/**
+ * The rich preview for a sidebar thread. It opens over the row's status mark,
+ * so the mark reads as one dot that gains its label. The model catalog and git
+ * summary load only while the card is open.
  */
 export function SidebarThreadCard({
   thread,
-  harnessLabel,
-  canonicalDirectory,
+  harness,
+  projectName,
   status,
   unread = false,
   subagentsRunning = false,
 }: {
   thread: ClaraThread
-  harnessLabel?: string
-  canonicalDirectory?: string
+  harness?: SidebarThreadHarness
+  projectName?: string
   status: ThreadStatusKind
   unread?: boolean
   subagentsRunning?: boolean
 }) {
-  const archived = isArchivedThread(thread)
-  const archive = useArchiveThread(thread.id)
-  const reopen = useReopenThread()
-  const git = useGitInfo(thread.location.directory, thread.harnessID)
-  const models = useModels(thread.harnessID)
-  const providers = useProviders(thread.harnessID)
-
-  const model = resolveCatalogModel(models.data, thread.model)
-  const provider = providers.data?.find((item) => item.id === thread.model?.providerID)
-  const providerLabel = thread.model
-    ? providerDisplayName(thread.model.providerID, provider?.name)
-    : '—'
-  const modelLabel = model?.name || thread.model?.id || 'default'
-  const branch = git.data?.branch.current
-  const directoryName = pathBasename(thread.location.directory)
-  const isWorktree =
-    Boolean(canonicalDirectory) && !samePath(canonicalDirectory, thread.location.directory)
-  const pending = archived ? reopen.isPending : archive.isPending
-
-  const runArchive = () => {
-    if (archived) {
-      reopen.mutate(
-        { thread },
-        {
-          onSuccess: () => toast.success('Thread reopened'),
-          onError: () => toast.error('Could not reopen the thread'),
-        }
-      )
-      return
-    }
-
-    archive.mutate(true, {
-      onSuccess: () => toast.success('Thread archived'),
-      onError: () => toast.error('Could not archive the thread'),
-    })
-  }
-
   return (
-    <HoverCardContent>
-      <div className="flex items-start gap-2">
-        <p className="min-w-0 flex-1 truncate text-xs font-medium">
-          {thread.title || 'Untitled thread'}
-        </p>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="-mt-1 -mr-1 size-6 shrink-0 [&_svg]:size-3.5"
-          aria-label={archived ? 'Reopen thread' : 'Archive thread'}
-          title={archived ? 'Reopen thread' : 'Archive thread'}
-          disabled={pending}
-          onClick={runArchive}
-        >
-          {pending ? (
-            <SpinnerIcon className="animate-spin" />
-          ) : archived ? (
-            <ArchiveIcon />
-          ) : (
-            <ArchiveIcon />
-          )}
-        </Button>
-      </div>
-
-      <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+    <HoverCardContent
+      sideOffset={SIDE_OFFSET}
+      alignOffset={ALIGN_OFFSET}
+      collisionPadding={{ bottom: 8 }}
+      style={FADE_ONLY}
+      className="w-80 py-2.5 pr-3 pl-1.5 text-[11px]"
+    >
+      <div className="flex h-4 items-center gap-1.5 text-xs font-medium">
         <ThreadStatusIcon
           status={status}
           unread={unread}
           size="sm"
           subagentsRunning={subagentsRunning}
         />
-        <span>{THREAD_STATUS_LABELS[status]}</span>
+        <span className="truncate">{THREAD_STATUS_LABELS[status]}</span>
       </div>
 
-      <dl className="mt-2 grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 text-[11px]">
-        <CardRow label="Harness" value={harnessLabel || '—'} />
-        <CardRow label="Provider" value={providerLabel} />
-        <CardRow label="Model" value={modelLabel} />
-        {thread.agent && <CardRow label="Agent" value={thread.agent} />}
-        {thread.model?.variant && <CardRow label="Variant" value={thread.model.variant} />}
-        {thread.saved && <CardRow label="Source" value="Saved on this hub" />}
-        {git.isPending ? (
-          <CardRow label="Branch" value="Loading…" />
-        ) : branch ? (
-          <CardRow label="Branch" value={branch} />
-        ) : null}
-        <CardRow
-          label={isWorktree ? 'Worktree' : 'Directory'}
-          value={directoryName || '—'}
-          title={thread.location.directory}
-        />
-        <CardRow label="Cost" value={formatCost(thread.cost)} />
-      </dl>
+      <div className="mt-2 space-y-2 pl-3.5">
+        <div className="space-y-1">
+          {projectName && (
+            <p className="truncate text-sm font-semibold" title={projectName}>
+              {projectName}
+            </p>
+          )}
+          <BranchLine thread={thread} />
+        </div>
+        <div className="space-y-1.5 border-t border-border/60 pt-2">
+          <ModelLine thread={thread} />
+          {harness && <HarnessLine harness={harness} />}
+        </div>
+      </div>
     </HoverCardContent>
   )
 }
 
-function CardRow({ label, value, title }: { label: string; value: string; title?: string }) {
+function BranchLine({ thread }: { thread: ClaraThread }) {
+  const directory = threadGitDirectory(thread)
+  const query = useVcsSummary(directory, thread.harnessID)
+
+  if (query.isPending) {
+    return (
+      <div aria-busy="true" aria-label="Loading branch" className="flex h-4 items-center">
+        <Skeleton className="h-3 w-2/3" />
+      </div>
+    )
+  }
+
+  const summary = query.data
+  if (!summary) return null
+
+  const head = branchHeadLabel(summary)
+  const state = branchState(summary)
+
   return (
-    <>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="truncate text-right font-mono" title={title}>
-        {value}
-      </dd>
-    </>
+    <div className="flex h-4 min-w-0 items-center gap-1.5">
+      <GitBranchIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden />
+      <span className="min-w-0 truncate font-mono" title={`${head}\n${directory}`}>
+        {head}
+      </span>
+      {state.kind === 'landed' && (
+        <span className="inline-flex shrink-0 items-center gap-1 text-emerald-600 dark:text-emerald-400">
+          <CheckIcon className="size-3" weight="bold" aria-hidden />
+          {state.label}
+        </span>
+      )}
+      {state.kind === 'pending' && (
+        <span className="inline-flex shrink-0 items-center gap-1 text-destructive">
+          <XIcon className="size-3" weight="bold" aria-hidden />
+          {state.label}
+        </span>
+      )}
+    </div>
+  )
+}
+
+function ModelLine({ thread }: { thread: ClaraThread }) {
+  const models = useModels(thread.harnessID)
+  const providers = useProviders(thread.harnessID)
+  const model = thread.model
+  const catalogName = model ? resolveCatalogModel(models.data, model)?.name : undefined
+  const provider = model
+    ? providerDisplayName(
+        model.providerID,
+        providers.data?.find((item) => item.id === model.providerID)?.name
+      )
+    : undefined
+  const agent = thread.agent || 'default'
+
+  return (
+    <div className="flex min-w-0 items-center gap-1.5">
+      <span className="min-w-0 truncate" title={catalogName ?? model?.id}>
+        {provider && <span className="text-muted-foreground">{provider} · </span>}
+        <span className="font-medium">{model?.id ?? 'Default model'}</span>
+        {model?.variant && <span className="text-muted-foreground"> · {model.variant}</span>}
+      </span>
+      <Badge
+        variant="outline"
+        className="h-4 max-w-24 shrink-0 px-1.5 text-[10px]"
+        title={`Agent: ${agent}`}
+      >
+        <span className="truncate">{agent}</span>
+      </Badge>
+    </div>
+  )
+}
+
+function HarnessLine({ harness }: { harness: SidebarThreadHarness }) {
+  return (
+    <div
+      className="flex min-w-0 items-center gap-1.5 text-muted-foreground"
+      title={harness.title ?? harness.label}
+    >
+      <HarnessIcon kind={harness.kind} className="size-3" />
+      <span className="min-w-0 truncate">{harness.label}</span>
+      {harness.host && (
+        <>
+          <span aria-hidden="true" className="h-3 w-px shrink-0 bg-border" />
+          <span className="min-w-0 truncate">{harness.host}</span>
+        </>
+      )}
+    </div>
   )
 }

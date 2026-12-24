@@ -11,13 +11,21 @@ decision. You can read at your own pace; a running thread keeps filling in.
 
 ## Read the thread
 
-Each message is full width with a fold control. An expanded message shows the
-sender, timestamp, and content; a collapsed message stays compact with just the
-icon, timestamp, and a one-line summary. Collapsed system rows lead the summary
-with their category chip, automation prompts with **Automation**, and a reply
-that used tools lists each call with its path or command—paths trimmed from the
-start when long, commands from the end. Prompts
-and replies render as Markdown, and single line breaks in prompts are preserved.
+Messages sit in a centered column that keeps lines readable on a large monitor.
+Under each one, a muted line names the sender and how long ago it was sent;
+replies add the agent and token usage. Hover the time to see the full date. Your
+own messages have a left border in your profile color.
+
+Select the muted line, or the arrow that appears when you hover a message, to
+fold or open it. A collapsed message shows a one-line summary
+above just the sender and a short time, such as `you · 2m`. The summary keeps
+bold, italic, and code styling, and shows links as plain text.
+A reply that used one tool shows the call with its path or command, with paths
+trimmed from the start when long and commands from the end. A reply that used
+several counts each kind instead, such as `Thinking, shell ×3, edit`, in the same
+colors as the expanded calls. When a reply has both text and tool calls, the
+counts sit on a second line under the text. Prompts and replies
+render as Markdown, and single line breaks in prompts are preserved.
 Wide tables scroll horizontally inside the message instead of squeezing their
 columns.
 Older messages start collapsed so the newest reply is visible. A chat opens at
@@ -31,14 +39,11 @@ open beside the thread on a wide screen, a divider continues its edge up through
 the header so the ellipsis menu stays with the thread column while the panel
 toggle remains at the header's right edge above the panel.
 When Case management is on and the thread is linked to a Case, a small Case icon
-beside the title opens that Case. The agent's avatar is that harness's own mark.
+beside the title opens that Case.
 On a phone the thread header drops the Clara logo and
 stream-health dot; the health dot moves into the navigation drawer beside its
-logo, while the thread controls stay at the right of the header. The status bar
-below the header names the effective mode, keeping read-only Plan muted and
-tinting Act and custom modes with the theme highlight, and says whether it is
-thinking, idle, waiting on you, or waiting on its sub-agents. Select the mode to
-switch immediately; when the harness cannot enforce Plan, it is dimmed and stays on Act.
+logo, while the thread controls stay at the right of the header. While the agent or
+its sub-agents are working, a stop button sits right after the title.
 The arrows in the composer header, just left of the pin, step through messages;
 a press first brings the top of the message at the top edge into view, including
 the newest message when you are at the bottom. Double-press to jump to the
@@ -47,10 +52,9 @@ newest output or the top of the loaded history.
 System notices use the same layout as messages, with a category where the
 sender name usually sits: **Announcement**, **Navigation**, **Plan**, **Skill**,
 **Model**, **Agent**, or **Compaction**. Question answers and confirmation
-handoffs are things you chose, so they use the normal **You** row with a
-category chip beside the name: **Questions** or **Confirmation**. Your chosen
-profile picture and color appear on your rows; set them in **Settings →
-Appearance**. When a thread
+handoffs are things you chose, so they use the normal **You** row; an expanded one
+adds its category beside the name: **Questions** or **Confirmation**. Your profile color
+marks the left edge of your rows; set it in **Settings → Appearance**. When a thread
 moves to another folder, a **Navigation** row names the new folder at the
 **Debug** level. Each row shows its first line and expands to the full text.
 
@@ -63,24 +67,47 @@ turned on independently. The menu closes after each choice, so open **Verbosity*
 again to change the other level:
 
 - **Activity** adds the agent's thinking, tool calls and their results, shell
-  commands, and skill notices. Tool cards expand to show input, output,
-  duration, and status.
+  commands, and skill notices. Each tool call is a small line like **Thinking**, with
+  its status and time at the right; it expands to show input and output (see
+  [Tool call details](#tool-call-details)). Name colors hint at what a
+  call can do: warm for commands and edits, cool for reading, searching, the web,
+  and thinking.
 - **Debug** adds navigation between folders, model and agent switches, context
   compaction, and system reminders.
+
+The token line reads like `77.3K in (95% cached) · 2.3K out`. **In** is the whole
+prompt sent to the model, and the percentage is the part served from the prompt
+cache. A line that covers several steps adds up the prompt of each one, so it can
+be larger than the context window.
 
 Token and cost totals from hidden steps roll into the next visible reply, so
 turning **Activity** off does not lose usage. Hiding steps never changes what
 history is fetched: scrolling up keeps loading earlier pages until a visible
 prompt or reply appears, even when several pages contain only hidden steps. If
 the thread is too short to scroll at all, a **Load earlier messages** row appears
-above the feed. While the agent is working, the
-status bar below the header shows the live turn's thinking characters, tokens,
-cost, tools, and turns; the feed keeps only three animated dots. Once the run
-settles, the bar reads **Idle**, **Waiting on you** when an approval or question
-needs you, or **Waiting on subagents** while a delegated child run is still
-active. Pending approvals stay visible at every level; **Agent's thinking**
+above the feed. While the agent is working on
+hidden steps, three animated dots stay in the feed with the tokens, cost, tools,
+and turns so far below them. The next reply's footer takes those figures over.
+Pending approvals stay visible at every level; **Agent's thinking**
 follows **Activity**. The choice is saved on this device and syncs with
 **Settings → Sync → Preferences**.
+
+### Tool call details
+
+Clara shows common tool calls in a readable form:
+
+- **Commands** appear as colored code, with the output below and the exit code
+  when the harness reports a failure.
+- **File reads** show the path and the lines the agent read, with line numbers.
+- **Edits and new files** appear as a diff, with the number of added and removed
+  lines. Line numbers appear when the harness reports them. A write shows every
+  line as added, even when it replaced an existing file.
+- **Searches, web requests, skills, to-do lists, and sub-agents** show their
+  main details as text or a checklist.
+
+Long content scrolls inside the call, and a long diff ends with **Show all
+lines**. Any other tool, including MCP tools, shows its input as JSON and its
+output as text.
 
 ## Find in a thread
 
@@ -102,7 +129,7 @@ prompts and replies, code blocks, assistant error messages and hints, and, when
 **Activity** is on, reasoning, tool details, and shell commands and output.
 System notices, timestamps, sender, model, and tool headers, attachments, agent
 badges, and content hidden at the current verbosity are not searched. Folded
-messages and tool cards open automatically when a match lands in them.
+messages and tool calls open automatically when a match lands in them.
 
 Clara searches earlier messages while you wait without moving your place in the
 conversation. Until older pages finish loading, the bar shows a partial count
@@ -165,18 +192,18 @@ While a run is active:
 - A prompt the agent has not received yet gently pulses in the thread.
 - Before the first reply, **Save as draft** stores the prompt without starting.
 - For the first 30 seconds after you send the newest prompt, **Undo** appears
-  beside **You** on that row. Choosing it cancels a queued send or rolls the
+  after the time under that message. Choosing it cancels a queued send or rolls the
   conversation back and returns the text and files to the composer.
 
 ## Stop a run
 
-Use the stop button after the status line while the agent is working. Escape
+Use the stop button beside the thread title while the agent is working. Escape
 closes open menus and dialogs, but it does not interrupt a run.
 
-When the run settles but delegated sub-agents are still working, the status bar
-shows **Waiting on 1 subagent** (or however many are running) and the same
-button becomes **Stop all sub-agents**. Select the count to open the same
-running rows in a dialog and jump to any one. The stop button asks for
+While delegated sub-agents are working, a slim **Waiting on 1 subagent** bar (or
+however many are running) sits above the conversation, on top of any permission
+request. Select it to list the running sub-agents and open one. When the run
+itself has settled, the stop button becomes **Stop all sub-agents**. It asks for
 confirmation, then stops every running sub-agent in the thread, including
 nested runs. Stopping the parent run first leaves this control available, so
 the two actions stay separate.
@@ -207,12 +234,12 @@ adjustment. Start work is hidden while a question is waiting.
 ## Fork and forward
 
 The thread header can fork the whole thread. Each user or assistant message
-has fork and forward actions in a vertical rail at its right edge. On a long
-message the rail stays pinned below the header until the message ends, so you
-never have to scroll back up to reach it. On a phone, the same actions live in
-the message's overflow menu. **Select part** on a long reply lets you pick one
-paragraph, list, code block, table, quote, or heading section. The floating bar
-then copies the slice, forwards it into a new thread, or adds it to the current
+shows its fork and forward actions and the fold arrow in a bar at its
+bottom-right corner while you hover it. The bar is in the same place whether the
+message is collapsed or expanded. On a phone, the same actions live in the
+message's overflow menu. **Select part** on a long reply lets you pick one
+paragraph, list, code block, table, quote, or heading section. The bar above
+the thread then copies the slice, forwards it into a new thread, or adds it to the current
 composer after any text already there. When more than one Project in the Space
 is active, forwarding asks which Project to start the new thread in; with one
 active Project it uses it automatically. Fork and forward stay available while the
@@ -250,17 +277,23 @@ lists the Thread ID, directory, harness ID, parent thread when present, and when
 the thread was created and updated.
 
 **Git** is a collapsible accordion at the top of Info. Its summary sits above
-**Changes** and **Commits** sub-accordions, which start collapsed. Both open
+**Changes** and **Commits** sub-accordions, which start collapsed. Each appears
+only when it has something to list, so a clean branch with no commits, or a
+directory without a repository, shows neither. Both open
 into a fixed-height scrollable area of about ten lines and show the branch,
-base, commits ahead or behind, worktree, and remote. **Changes** compares the
+base, commits ahead or behind, worktree, and remote. It follows the worktree
+a thread is working in and returns to the thread's directory when that worktree
+is removed. Claude Code and Pi threads need the worktree to be linked to the
+thread, which Claude Code's own worktree tool does for you. **Changes** compares the
 base branch with your working tree, and **Commits** lists up to ten commits
 since the base branch. Files are read-only: Clara opens text files up to a size
 limit, shows a note when a file is truncated, and refuses binary files. Nothing
 is saved from the browser.
 
-**Tool Calls** is the collapsible accordion below Git on Info. It shows the
-read-only pair terminal log with folded command output and **Jump to live** to
-resume following after scrolling up.
+**Tool Calls** is the collapsible accordion below Git on Info. It lists the
+thread's commands and tool calls, each with its description, status, and
+duration, and shows whether the thread is running in its header. Select a call
+to open it in the conversation. Clara turns on **Activity** if it is off.
 
 ## Sub-agents
 
@@ -272,22 +305,16 @@ their headers; the Sub-agents and Plan counts stay visible while collapsed.
 The Info tab scrolls its top accordions together, and the bounded bottom dock
 stack scrolls Sub-agents and Plan together. Each
 row carries the same status mark as the sidebar. Select a row to open that run's transcript;
-an arrow beside the child run's title returns to its parent thread. When the
-parent has settled, the status bar names the running count; select it
-to open the same list in a dialog and jump to a run without opening the right
-panel. While child runs are active, the status bar's **Stop all sub-agents**
-button stops every running run in the thread, including nested ones.
+an arrow beside the child run's title returns to its parent thread. While child
+runs are active, the **Waiting on subagents** bar above the conversation opens the
+same list without the right panel. Once the parent has settled, the header's
+**Stop all sub-agents** button stops every running run in the thread, including nested ones.
 
 ## Status and usage
 
-While a run is active, the bar just below the chat header shows the current
-turn's thinking, input and output tokens, cost, tools, and turns. On a phone the
-stop button stays pinned at the right while the thinking text scrolls. When the
-run settles it reads **Idle**, **Waiting on you** for an approval or question, or
-**Waiting on 1 subagent** (or however many are running) while a delegated child
-run is still active. Select that count to list the running sub-agents. While
-waiting on sub-agents, the stop button confirms once and then stops the whole
-descendant tree. Whole-thread totals and context detail stay in the thread
+Each reply's footer shows its tokens and cost, including any hidden steps before
+it. While the agent works on hidden steps, the same figures appear live below the
+three dots. Whole-thread totals and context detail stay in the thread
 panel. See
 [Models and usage](models-and-usage.md) for the cost display modes.
 

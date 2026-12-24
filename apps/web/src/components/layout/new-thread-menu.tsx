@@ -1,3 +1,4 @@
+import type { ClaraProject } from '@clara/api-contract'
 import { harnessHostSummary } from '@clara/shared-types'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
@@ -23,6 +24,7 @@ import { SpinnerIcon, PlusIcon } from '@phosphor-icons/react'
 
 type NewThreadMenuProps = {
   directories: LocationDirectory[]
+  projects: readonly ClaraProject[]
   noun: string
   disabled: boolean
   pending: boolean
@@ -36,6 +38,7 @@ type NewThreadMenuProps = {
  */
 export function NewThreadMenu({
   directories,
+  projects,
   noun,
   disabled,
   pending,
@@ -83,7 +86,12 @@ export function NewThreadMenu({
         <DropdownMenuLabel>New {noun} in</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {directories.map((directory) => (
-          <NewThreadDirectoryItem key={directory.key} directory={directory} onChoose={onChoose} />
+          <NewThreadDirectoryItem
+            key={directory.key}
+            directory={directory}
+            name={directoryDisplayName(directory, projects)}
+            onChoose={onChoose}
+          />
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -92,13 +100,14 @@ export function NewThreadMenu({
 
 function NewThreadDirectoryItem({
   directory,
+  name,
   onChoose,
 }: {
   directory: LocationDirectory
+  name: string
   onChoose: (directory: LocationDirectory) => void
 }) {
   const startable = directory.locations.some(isLocationStartable)
-  const name = directoryDisplayName(directory)
   const vcs = directoryVcsLabel(directory)
   const machines = directoryMachineLabels(directory).join(' · ')
 

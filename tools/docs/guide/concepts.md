@@ -55,20 +55,29 @@ its delegated sub-agents are still running. In Clara Desktop, right-click a read
 Inbox or Outbox row and choose **Mark as unread** to fill its mark again until
 you open the thread.
 
-The Spaces list repeats those attention hues beside each inactive Space. When
-several threads in that Space need the same attention, the number appears before
-the icon; a single thread shows only the icon.
+The Spaces list shows the same mark beside each inactive Space, including its
+filled and hollow forms. When threads in that Space differ, a question comes
+first, then unread work, then a running agent, then work you have already seen. A
+Space with nothing to report shows no mark.
 
-On a computer, hover a row to preview its state, harness, provider, model, agent
-or variant, current branch, working folder, and cost. The preview also carries
-an archive icon, which reopens an archived thread. The line under each title
-shows only how long ago the thread changed.
+On a computer, hover a row to archive it with the icon beside its status mark.
+On an archived thread, the same icon reopens it. A card also opens from the mark
+with the thread's state, project, branch, provider, model, agent, harness, and
+host.
+
+The card shows whether the work is merged into the local branch it started from,
+such as `main` or a feature branch. It does not matter whether that branch is
+pushed or up to date with its remote:
+
+- A green check means there are no uncommitted changes and no commits waiting.
+- A red cross counts the changed files and commits that are not there yet. Work
+  that was squash-merged or rebased can still show a cross.
+- No mark means Clara could not tell.
 
 ## The chat screen
 
-- The app header shows the thread title and thread controls. The status bar
-  below it names the active agent and whether it is thinking, idle, or waiting
-  on you, with a stop button while it is working. The title starts at the chat
+- The app header shows the thread title and thread controls. A stop
+  button sits right after the title while the agent is working. The title starts at the chat
   column and follows the sidebar edge while it is resized. On a phone, the
   thread header drops the Clara logo and stream-health control, the control
   moves into the navigation drawer, and the thread controls stay at the right
@@ -97,7 +106,8 @@ shows only how long ago the thread changed.
   with its base branch, a behind count when the base is ahead, the worktree with
   commits ahead or no commits, and the primary remote URLs when configured.
   Changes always compares the base branch with the working tree, and Commits
-  lists up to ten commits since the base branch. Tool Calls shows the pair
+  lists up to ten commits since the base branch. Each appears only when it has
+  something to list. Tool Calls shows the pair
   terminal with each command's output folded until you select it. The Plan dock
   follows the agent's todo list. Markdown files opened from Files render as
   formatted Markdown.
@@ -112,8 +122,8 @@ work becomes the first prompt for the working agent.
 
 ## Automation
 
-Messages created by Clara or orchestration are labelled **Automation** with a Zap
-avatar. They are still part of the conversation, but they were not typed by a
+Messages created by Clara or orchestration are labelled **Automation** and have
+no colored border. They are still part of the conversation, but they were not typed by a
 person.
 
 ## Next steps

@@ -69,6 +69,7 @@ import type {
   ClaraCaseRetryBody,
   ClaraCasesResponse,
   ClaraProject,
+  ClaraPlanUsageOutput,
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
   ClaraRegistryCatalog,
@@ -97,11 +98,14 @@ import type {
   ClaraThreadMode,
   ClaraThreadModes,
   ClaraThreadRetractResult,
+  ClaraThreadArchiveInput,
+  ClaraThreadArchiveResponse,
   ClaraThreadSignalsResponse,
   ClaraThreadsResponse,
   ClaraSkillListOutput,
   ClaraSpace,
   ClaraSpaceArchiveResult,
+  ClaraProjectDeleteResult,
   ClaraSpaceDeleteResult,
   ClaraThemeCatalog,
   ClaraThemeFile,
@@ -121,7 +125,9 @@ import type {
   ClaraHarnessTestResult,
   ClaraHarnessUpdateResult,
   ClaraHarnessRunnerAction,
+  ClaraHarnessRunnerDetails,
   ClaraHarnessRunnerStatus,
+  ClaraHarnessRunnerWorkspaceRequest,
   ClaraInstallInfo,
   ClaraInstallTargets,
   ClaraInterfaceAction,
@@ -219,6 +225,13 @@ export type ClaraProjectUpdateInput = {
   readonly projectID: string
   readonly name?: string
   readonly defaultLocationID?: string | null
+}
+
+export type ClaraProjectDeleteInput = {
+  readonly spaceID: string
+  readonly projectID: string
+  /** `disconnect` (the default) only unlinks; `propagate` also erases threads. */
+  readonly mode?: 'propagate' | 'disconnect'
 }
 
 export type ClaraProjectLocationRemoveInput = {
@@ -389,7 +402,8 @@ export type ClaraThreadMoveInput = {
 
 export type ClaraThreadViewInput = {
   readonly threadID: string
-  readonly idle: number
+  /** The idle time the viewer saw; omit it to clear only a manual unread mark. */
+  readonly idle?: number
 }
 
 export type ClaraThreadPromptInput = {
@@ -785,6 +799,20 @@ export type ClaraClient = {
       input: { readonly id: string; readonly action: ClaraHarnessRunnerAction },
       options?: RequestOptions
     ) => Promise<ClaraHarnessRunnerStatus>
+    /** Read the full runner report of one adapter's machine, on demand. */
+    runnerDetails: (
+      input: { readonly id: string },
+      options?: RequestOptions
+    ) => Promise<ClaraHarnessRunnerDetails>
+    /** Stop serving one workspace on the adapter's machine. */
+    stopRunnerWorkspace: (
+      input: { readonly id: string } & ClaraHarnessRunnerWorkspaceRequest,
+      options?: RequestOptions
+    ) => Promise<ClaraHarnessRunnerDetails>
+    runnerLogs: (
+      input: { readonly id: string; readonly tail?: number },
+      options?: RequestOptions
+    ) => Promise<ClaraRunnerLogsResponse>
     setOfflineAlerts: (
       input: { readonly id: string } & ClaraHarnessOfflineAlertsRequest,
       options?: RequestOptions
@@ -936,6 +964,10 @@ export type ClaraClient = {
     project: {
       add: (input: ClaraProjectCreateInput, options?: RequestOptions) => Promise<ClaraSpace>
       update: (input: ClaraProjectUpdateInput, options?: RequestOptions) => Promise<ClaraProject>
+      remove: (
+        input: ClaraProjectDeleteInput,
+        options?: RequestOptions
+      ) => Promise<ClaraProjectDeleteResult>
       removeLocation: (
         input: ClaraProjectLocationRemoveInput,
         options?: RequestOptions
@@ -960,6 +992,11 @@ export type ClaraClient = {
     get: (input: { threadID: string }, options?: RequestOptions) => Promise<ClaraThread>
     create: (input?: ClaraThreadCreateInput, options?: RequestOptions) => Promise<ClaraThread>
     update: (input: ClaraThreadUpdateInput, options?: RequestOptions) => Promise<void>
+    /** Archive many threads in one request; the response names the ones that failed. */
+    archiveMany: (
+      input: ClaraThreadArchiveInput,
+      options?: RequestOptions
+    ) => Promise<ClaraThreadArchiveResponse>
     remove: (input: { threadID: string }, options?: RequestOptions) => Promise<void>
     fork: (input: ClaraThreadForkInput, options?: RequestOptions) => Promise<ClaraThread>
     move: (input: ClaraThreadMoveInput, options?: RequestOptions) => Promise<void>
@@ -1051,6 +1088,13 @@ export type ClaraClient = {
       input: ClaraLocatedCatalogInput,
       options?: RequestOptions
     ) => Promise<ClaraSkillListOutput>
+  }
+  usage: {
+    /** Subscription plan usage; `data` is null when the account has none to report. */
+    get: (
+      input: ClaraLocatedCatalogInput,
+      options?: RequestOptions
+    ) => Promise<ClaraPlanUsageOutput>
   }
   reference: {
     list: (

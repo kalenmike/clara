@@ -2,13 +2,13 @@ import type {
   ClaraModelRef,
   ClaraThreadMessageAssistantTool,
   ClaraThreadMessageShell,
-  ClaraToolContent,
 } from '@clara/api-contract'
 import type { FindHighlightRange, FindRangeLookup } from '@/features/chat/markdown-find'
 import { markdownBlockSegmentID, projectMarkdown } from '@/features/chat/markdown-find'
 import { findLiteralMatches } from '@/features/find/literal-search'
 import { isQuestionTool } from '@/features/chat/questions'
 import type { TimelineItem } from '@/features/chat/timeline'
+import { stripAnsi, toolView } from '@/features/chat/tool-view'
 import type { Verbosity } from '@/features/chat/verbosity'
 
 type TranscriptReveal = {
@@ -58,8 +58,15 @@ export const transcriptSegmentIDs = {
   assistantError: (messageID: string) => `${messageID}:error`,
   assistantErrorHint: (messageID: string) => `${messageID}:error-hint`,
   toolInput: (messageID: string, toolID: string) => `${messageID}:tool:${toolID}:input`,
+  toolDetail: (messageID: string, toolID: string, index: number) =>
+    `${messageID}:tool:${toolID}:detail:${index}`,
+  toolTodo: (messageID: string, toolID: string, index: number) =>
+    `${messageID}:tool:${toolID}:todo:${index}`,
   toolContent: (messageID: string, toolID: string, contentIndex: number) =>
     `${messageID}:tool:${toolID}:content:${contentIndex}`,
+  /** The harness's remark under a file it read, such as a truncation notice. */
+  toolContentNote: (messageID: string, toolID: string, contentIndex: number) =>
+    `${messageID}:tool:${toolID}:content:${contentIndex}:note`,
   toolError: (messageID: string, toolID: string) => `${messageID}:tool:${toolID}:error`,
   shellCommand: (messageID: string) => `${messageID}:command`,
   shellOutput: (messageID: string) => `${messageID}:output`,
@@ -120,17 +127,6 @@ function assistantErrorHint(type: string): string | null {
   return null
 }
 
-function toolInputText(tool: ClaraThreadMessageAssistantTool): string {
-  const state = tool.state
-  const input = state.status === 'streaming' ? state.input : JSON.stringify(state.input, null, 2)
-  return input && input !== '{}' ? input : ''
-}
-
-function toolContentText(item: ClaraToolContent): string {
-  if (item.type === 'text') return item.text
-  return item.name ?? item.uri
-}
-
 function toolSegments(
   context: RowContext,
   tool: ClaraThreadMessageAssistantTool,
@@ -148,17 +144,27 @@ function toolSegments(
     if (segment) segments.push(segment)
   }
 
-  add(transcriptSegmentIDs.toolInput(context.messageID, tool.id), toolInputText(tool))
+  const { details, body, outputs } = toolView(tool)
+  details.forEach((detail, index) => {
+    add(transcriptSegmentIDs.toolDetail(context.messageID, tool.id, index), detail.value)
+  })
+  if (body?.kind === 'todos') {
+    body.todos.forEach((todo, index) => {
+      add(transcriptSegmentIDs.toolTodo(context.messageID, tool.id, index), todo.content)
+    })
+  } else if (body) {
+    const text = body.kind === 'diff' ? body.diff.text : body.text
+    add(transcriptSegmentIDs.toolInput(context.messageID, tool.id), text)
+  }
+  outputs.forEach((output, index) => {
+    if (!output) return
+    add(transcriptSegmentIDs.toolContent(context.messageID, tool.id, index), output.text)
+    if (output.kind === 'file' && output.note) {
+      add(transcriptSegmentIDs.toolContentNote(context.messageID, tool.id, index), output.note)
+    }
+  })
 
   const state = tool.state
-  if (state.status === 'completed') {
-    state.content.forEach((item, index) => {
-      add(
-        transcriptSegmentIDs.toolContent(context.messageID, tool.id, index),
-        toolContentText(item)
-      )
-    })
-  }
   if (state.status === 'error') {
     add(transcriptSegmentIDs.toolError(context.messageID, tool.id), state.error.message)
   }
@@ -248,7 +254,7 @@ function shellSegments(
     const segment = plainSegment(
       context,
       transcriptSegmentIDs.shellOutput(message.id),
-      output,
+      stripAnsi(output),
       reveal
     )
     if (segment) segments.push(segment)

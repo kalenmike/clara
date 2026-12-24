@@ -1,7 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { TooltipProvider } from '@clara/ui/components/tooltip'
 import { SystemEventRow } from '@/components/chat/system-event-row'
 import type { SystemEvent } from '@/features/chat/system-events'
+
+function renderMarkup(node: React.ReactNode) {
+  return renderToStaticMarkup(<TooltipProvider>{node}</TooltipProvider>)
+}
 
 function event(overrides: Partial<SystemEvent> = {}): SystemEvent {
   return {
@@ -15,25 +20,25 @@ function event(overrides: Partial<SystemEvent> = {}): SystemEvent {
 }
 
 describe('SystemEventRow', () => {
-  it('prefixes the summary with the category and message', () => {
-    const html = renderToStaticMarkup(<SystemEventRow event={event()} />)
+  it('shows the message above its category', () => {
+    const html = renderMarkup(<SystemEventRow event={event()} />)
 
     expect(html).toContain('Navigation')
     expect(html).toContain('Location changed to /workspace/clara')
-    expect(html.indexOf('Navigation')).toBeLessThan(
-      html.indexOf('Location changed to /workspace/clara')
+    expect(html.indexOf('Location changed to /workspace/clara')).toBeLessThan(
+      html.indexOf('Navigation')
     )
   })
 
   it('uses the message row chrome instead of dividers', () => {
-    const html = renderToStaticMarkup(<SystemEventRow event={event()} />)
+    const html = renderMarkup(<SystemEventRow event={event()} />)
 
     expect(html).not.toContain('h-px')
     expect(html).not.toContain('max-w-[min(34rem,80%)]')
   })
 
   it('folds a multi-line reminder behind its first-line preview', () => {
-    const html = renderToStaticMarkup(
+    const html = renderMarkup(
       <SystemEventRow
         event={event({
           id: 'reminder-1',
@@ -49,8 +54,8 @@ describe('SystemEventRow', () => {
     expect(html).not.toContain('Wait for the plan handoff.')
   })
 
-  it('prefixes a confirmation summary with its category chip instead of You', () => {
-    const html = renderToStaticMarkup(
+  it('names You under a confirmation summary', () => {
+    const html = renderMarkup(
       <SystemEventRow
         event={event({
           id: 'confirmation-1',
@@ -63,17 +68,16 @@ describe('SystemEventRow', () => {
       />
     )
 
-    expect(html).not.toContain('>You<')
-    expect(html).toContain('Confirmation')
+    expect(html).toContain('>You<')
+    expect(html).not.toContain(' · Confirmation')
     expect(html).toContain('Confirmed. Start Work')
-    expect(html.indexOf('Confirmation')).toBeLessThan(html.indexOf('Confirmed. Start Work'))
-    expect(html).toContain('bg-primary')
+    expect(html).toContain('border-primary')
     expect(html).not.toContain('User confirmed. Starting work.')
     expect(html).not.toContain('aria-label="Expand')
   })
 
-  it('renders a collapsed question answer with its chip prefix and folds its detail', () => {
-    const html = renderToStaticMarkup(
+  it('folds the category and detail of a collapsed question answer', () => {
+    const html = renderMarkup(
       <SystemEventRow
         event={event({
           id: 'question-1',
@@ -87,11 +91,10 @@ describe('SystemEventRow', () => {
       />
     )
 
-    expect(html).not.toContain('>You<')
-    expect(html).toContain('Questions')
-    expect(html.indexOf('Questions')).toBeLessThan(html.indexOf('Answered 2 questions.'))
+    expect(html).toContain('>You<')
+    expect(html).not.toContain(' · Questions')
     expect(html).toContain('Answered 2 questions.')
-    expect(html).toContain('bg-primary')
+    expect(html).toContain('border-primary')
     expect(html).toContain('aria-label="Expand You message"')
     expect(html).not.toContain('Q: Which runtime?')
   })

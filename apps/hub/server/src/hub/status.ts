@@ -1,4 +1,5 @@
 import { accessSync, constants, statSync } from 'node:fs'
+import { hostname } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { ClaraHubLogs, ClaraHubRelayDeployment, ClaraHubStatus } from '@clara/api-contract'
 import {
@@ -141,6 +142,8 @@ export class HubStatusService {
     const localAddresses = this.options.localAddresses?.() ?? []
     const containerUrl = localAddresses.find((entry) => entry.scope === 'docker')?.url
 
+    const machine = hostname().trim()
+
     const snapshot: PanelSnapshot = {
       apiVersion: PANEL_API_VERSION,
       generatedAt: new Date(now).toISOString(),
@@ -159,6 +162,7 @@ export class HubStatusService {
         pairedDevices: this.options.pairedDevices(),
         stopped: controls.stopped,
         container: isContainerized(),
+        ...(machine ? { hostname: machine } : {}),
       },
       auth,
       config: panelConfigInfo(config),

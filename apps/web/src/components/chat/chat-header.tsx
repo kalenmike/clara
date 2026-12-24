@@ -29,7 +29,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/to
 import { DeleteThreadDialog } from '@/components/threads/delete-thread-dialog'
 import { MoveThreadDialog } from '@/components/chat/move-thread-dialog'
 import { ThreadCaseLink } from '@/components/chat/thread-case-link'
+import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { ThreadParentLink } from '@/components/chat/thread-parent-link'
+import { ThreadStopButton } from '@/components/chat/thread-stop-button'
 import { useCompactThread } from '@/features/chat/use-chat'
 import { useChatToolsSlot } from '@/features/chat/composer-header-slot'
 import { useCasesEnabled } from '@/features/cases/use-cases'
@@ -67,6 +69,8 @@ import {
 export function ChatHeader({
   thread,
   spaceID,
+  active,
+  onStopped,
   infoOpen,
   onToggleInfo,
   onFork,
@@ -83,6 +87,9 @@ export function ChatHeader({
 }: {
   thread: ClaraThread | undefined
   spaceID: string | undefined
+  /** The thread's own run is live, so the stop button interrupts it. */
+  active: boolean
+  onStopped?: () => void
   infoOpen: boolean
   onToggleInfo: () => void
   onFork: () => void
@@ -298,12 +305,6 @@ export function ChatHeader({
 
   const panelActionsNode =
     isDesktop && sidePanel?.docked ? (headerSlot?.panelActionsNode ?? null) : null
-  const actions = (
-    <>
-      {moreMenu}
-      {panelActionsNode == null && panelToggle}
-    </>
-  )
 
   if (!headerSlot?.node) return null
 
@@ -312,9 +313,12 @@ export function ChatHeader({
       {chatToolsSlot?.node && createPortal(chatTools, chatToolsSlot.node)}
       {panelActionsNode != null && createPortal(panelToggle, panelActionsNode)}
       {createPortal(
-        <div className="flex h-full min-w-0 flex-1 items-center gap-1.5">
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-1">
+        <div className="flex h-full min-w-0 flex-1 items-center">
+          {/* Equal side gutters center the title over the transcript. The panel
+              toggle lives in the right one so it stays at the header's edge. */}
+          <div className="flex-1 basis-0 max-md:hidden" />
+          <div className={cn(THREAD_COLUMN, 'flex min-w-0 items-center gap-1.5 md:px-4')}>
+            <div className="flex min-w-0 flex-1 items-center gap-1">
               <button
                 type="button"
                 onClick={() => {
@@ -328,15 +332,32 @@ export function ChatHeader({
                 </span>
                 <PencilIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
               </button>
+              {thread && (
+                <ThreadStopButton
+                  key={thread.id}
+                  thread={thread}
+                  active={active}
+                  onStopped={onStopped}
+                />
+              )}
               <ThreadParentLink thread={thread} spaceID={spaceID} />
               {casesEnabled && thread?.caseID && <ThreadCaseLink caseID={thread.caseID} />}
             </div>
+            {isDesktop && moreMenu}
+          </div>
+          <div className="flex flex-1 basis-0 justify-end max-md:hidden">
+            {isDesktop && panelActionsNode == null && <div className="pr-4">{panelToggle}</div>}
           </div>
 
-          {isDesktop && actions}
           {!isDesktop &&
             headerSlot.actionsNode != null &&
-            createPortal(actions, headerSlot.actionsNode)}
+            createPortal(
+              <>
+                {moreMenu}
+                {panelToggle}
+              </>,
+              headerSlot.actionsNode
+            )}
 
           <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
             <DialogContent>

@@ -4,6 +4,7 @@
 // here so the command handlers read as a sequence of steps.
 
 import { spawnSync } from 'node:child_process'
+import { writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve, sep } from 'node:path'
 import { root as repoRoot } from './router.mjs'
 
@@ -143,6 +144,20 @@ export function commitCount(from, to, cwd = repoRoot) {
 
 export function headShort(cwd = repoRoot) {
   return gitOutput(['rev-parse', '--short', 'HEAD'], cwd).trim()
+}
+
+/**
+ * Record which Clara thread works in a worktree, so its Git panel can follow.
+ * Claude Code and Pi cannot move into a worktree themselves; their adapters
+ * set CLARA_THREAD_ID and read this file back. Keep the file name in step with
+ * packages/adapters/runtime/src/thread-worktree.ts.
+ */
+export function linkThread(path, env = process.env) {
+  const threadID = env.CLARA_THREAD_ID?.trim()
+  if (!threadID) return false
+  const gitDirectory = gitOutput(['rev-parse', '--absolute-git-dir'], path).trim()
+  writeFileSync(join(gitDirectory, 'clara-thread'), `${threadID}\n`)
+  return true
 }
 
 export function pruneWorktrees(cwd = repoRoot) {

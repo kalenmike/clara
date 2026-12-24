@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 38
+export const SCHEMA_VERSION = 39
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1673,6 +1673,20 @@ const MIGRATIONS: Migration[] = [
     )
     if (!columns.has('signals_json')) {
       db.exec("ALTER TABLE clara_threads ADD COLUMN signals_json TEXT NOT NULL DEFAULT '{}'")
+    }
+  },
+  /**
+   * Not every harness reports when a turn settled, so the hub keeps the time it
+   * saw the idle event. Existing threads stay empty and therefore read as seen.
+   */
+  (db) => {
+    const exists = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'clara_threads'")
+      .get()
+    if (!exists) return
+    const columns = db.prepare('PRAGMA table_info(clara_threads)').all() as Array<{ name: string }>
+    if (!columns.some((column) => column.name === 'idle_at')) {
+      db.exec('ALTER TABLE clara_threads ADD COLUMN idle_at INTEGER')
     }
   },
 ]

@@ -74,6 +74,7 @@ pnpm task                     # Workflow index: worktrees, deploy, release, and 
 pnpm task scripts             # Show grouped direct pnpm scripts
 pnpm task session start <name> # Create a worktree under ../clara-worktrees
 pnpm task session list         # List task worktrees
+pnpm task session attach <name> # Link an existing task worktree to the current Clara thread
 pnpm task session close <name> # Check, merge, and remove a task worktree
 pnpm dev            # Web on :5173 and the hub service on :8788
 pnpm dev:web        # Web only
@@ -186,7 +187,10 @@ checkout or commit on `main`.
    `../clara-worktrees/<name>` on branch `task/<name>` and installs
    dependencies. A name is optional, but name parallel work explicitly.
 2. Move the OpenCode agent session (the harness session) into the printed directory (or `cd` there) and do
-   all edits, tests, and commits there.
+   all edits, tests, and commits there. In a Claude Code or Pi thread, `start`
+   links the worktree to the thread so Clara's Git panel follows it. When you
+   continue an existing worktree from another thread, run
+   `pnpm task session attach <name>` first.
 3. Run `pnpm check` and `pnpm build` before finishing.
 4. From the primary checkout, run `pnpm task session close <name>`. It refuses
    dirty trees, re-runs both gates, merges into the primary `HEAD`, removes the

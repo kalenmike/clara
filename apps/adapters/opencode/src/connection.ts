@@ -138,6 +138,10 @@ export class OpenCodeService implements OpenCodeAccess {
     await this.activeGateway().reload(timeoutMs)
   }
 
+  async usageLimits(input: { directory?: string; signal?: AbortSignal }): Promise<unknown> {
+    return this.activeGateway().usageLimits(input)
+  }
+
   async close(): Promise<void> {
     this.closed = true
     this.clearRestartTimer()
@@ -269,6 +273,9 @@ export class OpenCodeService implements OpenCodeAccess {
     this.restartTimer = setTimeout(() => {
       this.restartTimer = undefined
       if (this.closed) return
+      // The delay has passed. Timers can fire just before the wall-clock
+      // deadline, and a start refused here would never be rescheduled.
+      this.nextStartAt = 0
       void this.probe(2_000)
     }, delay)
     this.restartTimer.unref?.()

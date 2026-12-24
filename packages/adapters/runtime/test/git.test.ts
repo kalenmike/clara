@@ -22,6 +22,16 @@ function repository() {
   return directory
 }
 
+function committedRepository() {
+  const directory = repository()
+  const git = (...args: string[]) =>
+    execFileSync('git', args, { cwd: directory, stdio: 'pipe' }).toString().trim()
+  const commit = (message: string) => git('commit', '--allow-empty', '-m', message)
+  git('add', '-A')
+  commit('main state')
+  return { directory, git, commit }
+}
+
 describe('Claude git helpers', () => {
   it('reports branch, base, and status', async () => {
     const directory = repository()
@@ -90,13 +100,59 @@ describe('Claude git helpers', () => {
     expect(summary.data).toEqual({
       provider: 'git',
       branch: { current: 'feature', default: 'main' },
-      base: { name: 'main', ref: initial, source: 'default' },
+      base: { name: 'main', ref: initial, source: 'reflog' },
       dirty: false,
       changedFiles: 0,
       ahead: 2,
       behind: 1,
       worktreeName: null,
       remote: null,
+    })
+  })
+
+  it('treats work merged into the local base as landed, whatever the remote has', async () => {
+    const { directory, git, commit } = committedRepository()
+    const initial = git('rev-parse', 'HEAD')
+    git('remote', 'add', 'origin', 'git@example.com:owner/repo.git')
+    git('update-ref', 'refs/remotes/origin/main', initial)
+    git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main')
+    git('switch', '-c', 'task')
+    commit('task work')
+    expect((await vcsSummary(directory)).data).toMatchObject({ ahead: 1 })
+
+    git('switch', 'main')
+    git('merge', '--no-ff', '--no-edit', 'task')
+    git('switch', 'task')
+    expect((await vcsSummary(directory)).data).toMatchObject({
+      base: { name: 'main' },
+      ahead: 0,
+      behind: 1,
+    })
+  })
+
+  it('compares a branch with the feature branch it started from', async () => {
+    const { directory, git, commit } = committedRepository()
+    git('switch', '-c', 'feature')
+    commit('feature work')
+    git('switch', '-c', 'task')
+    expect((await vcsSummary(directory)).data).toMatchObject({
+      base: { name: 'feature', source: 'reflog' },
+      ahead: 0,
+    })
+    commit('task work')
+    expect((await vcsSummary(directory)).data?.ahead).toBe(1)
+  })
+
+  it('compares a worktree with the branch the primary checkout had out', async () => {
+    const { git, commit } = committedRepository()
+    git('switch', '-c', 'feature')
+    commit('feature work')
+    const linked = join(mkdtempSync(join(tmpdir(), 'clara-git-worktree-')), 'linked')
+    git('worktree', 'add', '-b', 'task', linked)
+
+    expect((await vcsSummary(linked)).data).toMatchObject({
+      base: { name: 'feature', source: 'reflog' },
+      ahead: 0,
     })
   })
 

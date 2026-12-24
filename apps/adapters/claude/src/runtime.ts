@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { ThreadWorktreeTracker } from '@clara/adapter-runtime'
 import { createLogger } from '@clara/logging'
 import type {
   ClaraEvent,
@@ -173,6 +174,7 @@ export class ClaudeRuntime {
     'stop' | 'length' | 'tool-calls' | 'content-filter' | 'error' | 'unknown'
   >()
   private readonly background: BackgroundWorkTracker
+  private readonly worktrees: ThreadWorktreeTracker
   private closed = false
 
   constructor(claude: ClaudeGateway, threads: ThreadService, bus: EventBus, config: ClaudeConfig) {
@@ -181,6 +183,12 @@ export class ClaudeRuntime {
     this.bus = bus
     this.config = config
     this.background = new BackgroundWorkTracker((type, data) => this.emit(type, data))
+    this.worktrees = new ThreadWorktreeTracker((threadID, directory) =>
+      this.emit('thread.worktree.changed', {
+        threadID,
+        worktree: directory ? { directory } : null,
+      })
+    )
   }
 
   private modelFor(thread: { model?: { id: string } }): string | undefined {
@@ -872,6 +880,7 @@ export class ClaudeRuntime {
     if (this.activeTurns.get(threadId) === active) this.activeTurns.delete(threadId)
     this.lastFinish.delete(threadId)
     this.cancelPermissions(active)
+    this.worktrees.check(threadId, directory)
     // The SDK's maxTurns and maxBudgetUsd counters span one query process, so
     // reopen between prompts when a per-prompt cap is configured. Background
     // work dies with the process, so wait until it has finished.
@@ -994,6 +1003,7 @@ export class ClaudeRuntime {
           threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           id: event.toolID,
+          name: event.name,
           input: event.input as Record<string, ClaraJsonValue>,
           executed: !active.deniedTools.has(event.toolID),
           ...(active.deniedTools.has(event.toolID)
@@ -1013,6 +1023,7 @@ export class ClaudeRuntime {
         return
       case 'tool-result':
         this.toolResult(active, event.toolID, event.content, event.isError)
+        this.worktrees.check(active.threadId, active.directory)
         return
       case 'compact':
         this.emit('thread.compaction.ended', {
@@ -1134,6 +1145,7 @@ export class ClaudeRuntime {
           threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           id: block.id,
+          name: block.name,
           input: block.input as Record<string, ClaraJsonValue>,
           executed: !active.deniedTools.has(block.id),
         })

@@ -27,6 +27,10 @@ vi.mock('@/components/layout/thread-info-dock', () => ({
   ThreadInfoDock: () => <section aria-label="Thread info">Thread info content</section>,
 }))
 
+vi.mock('@/components/layout/plan-usage-dock', () => ({
+  PlanUsageDock: () => <section aria-label="Usage">Usage content</section>,
+}))
+
 vi.mock('@/components/layout/thread-git-section', () => ({
   ThreadGitSection: (props: Record<string, unknown>) => {
     gitProps.current = props
@@ -67,6 +71,8 @@ const SNAPSHOT: ChatSnapshot = {
   hasOlder: false,
 }
 
+const onSelectToolCall = vi.fn()
+
 function render(tab: 'info' | 'files' = 'info') {
   return renderToStaticMarkup(
     <SidePanel
@@ -79,6 +85,7 @@ function render(tab: 'info' | 'files' = 'info') {
       tab={tab}
       onTabChange={vi.fn()}
       onOpenFile={vi.fn()}
+      onSelectToolCall={onSelectToolCall}
     />
   )
 }
@@ -111,16 +118,16 @@ describe('SidePanel', () => {
 
     expect(toolCallsProps.current).toMatchObject({
       threadID: 'thread-1',
-      title: 'Fix the sidebar',
-      directory: '/work/repo',
       status: { type: 'idle' },
+      onSelectCall: onSelectToolCall,
     })
   })
 
-  it('pins Thread info, Git, and Tool Calls above Sub-agents and Plan on Info', () => {
+  it('pins Thread info, Usage, Git, and Tool Calls above Sub-agents and Plan on Info', () => {
     const html = render('info')
     const order = [
       'Thread info content',
+      'Usage content',
       'Git content',
       'Tool Calls content',
       'Sub-agents content',
@@ -136,6 +143,7 @@ describe('SidePanel', () => {
 
     expect(html).toContain('Files content')
     expect(html).not.toContain('Thread info content')
+    expect(html).not.toContain('Usage content')
     expect(html).not.toContain('Git content')
     expect(html).not.toContain('Tool Calls content')
     expect(html.indexOf('Sub-agents content')).toBeGreaterThanOrEqual(0)

@@ -242,6 +242,11 @@ export const claraThreadSchema = passthroughObject({
   permissions: z.array(claraPermissionRuleSchema).optional(),
   revert: claraThreadRevertSchema.optional(),
   location: claraLocationRefSchema,
+  /**
+   * The linked Git worktree the agent is working in, when the harness itself
+   * stays in `location`. Only Git views follow it.
+   */
+  worktree: passthroughObject({ directory: z.string() }).optional(),
 }).meta({ id: 'ClaraThread' })
 
 /** Per-harness result for a project-scoped thread list. */
@@ -299,6 +304,27 @@ export const claraThreadSignalsResponseSchema = passthroughObject({
 export type ClaraThreadSignals = z.infer<typeof claraThreadSignalsSchema>
 
 export type ClaraThreadSignalsResponse = z.infer<typeof claraThreadSignalsResponseSchema>
+
+/** The most threads one archive job can carry. */
+export const CLARA_THREAD_ARCHIVE_LIMIT = 500
+
+export const claraThreadArchiveInputSchema = z
+  .object({
+    /** Client-chosen ID that ties the response to the client's pending rows. */
+    jobID: z.string().min(1).max(128),
+    threadIDs: z.array(z.string().min(1)).min(1).max(CLARA_THREAD_ARCHIVE_LIMIT),
+  })
+  .meta({ id: 'ClaraThreadArchiveInput' })
+
+export type ClaraThreadArchiveInput = z.infer<typeof claraThreadArchiveInputSchema>
+
+export const claraThreadArchiveResponseSchema = passthroughObject({
+  jobID: z.string(),
+  /** Requested threads that were not archived; empty when every one was. */
+  failed: z.array(z.string()),
+}).meta({ id: 'ClaraThreadArchiveResponse' })
+
+export type ClaraThreadArchiveResponse = z.infer<typeof claraThreadArchiveResponseSchema>
 
 export const claraThreadInboxDeliverySchema = z.enum(['steer', 'queue'])
 
