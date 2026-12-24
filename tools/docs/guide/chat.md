@@ -42,11 +42,8 @@ When Case management is on and the thread is linked to a Case, a small Case icon
 beside the title opens that Case.
 On a phone the thread header drops the Clara logo and
 stream-health dot; the health dot moves into the navigation drawer beside its
-logo, while the thread controls stay at the right of the header. The status bar
-below the header names the effective mode, keeping read-only Plan muted and
-tinting Act and custom modes with the theme highlight, and says whether it is
-thinking, idle, waiting on you, or waiting on its sub-agents. Select the mode to
-switch immediately; when the harness cannot enforce Plan, it is dimmed and stays on Act.
+logo, while the thread controls stay at the right of the header. While the agent or
+its sub-agents are working, a stop button sits right after the title.
 The arrows in the composer header, just left of the pin, step through messages;
 a press first brings the top of the message at the top edge into view, including
 the newest message when you are at the bottom. Double-press to jump to the
@@ -88,12 +85,10 @@ turning **Activity** off does not lose usage. Hiding steps never changes what
 history is fetched: scrolling up keeps loading earlier pages until a visible
 prompt or reply appears, even when several pages contain only hidden steps. If
 the thread is too short to scroll at all, a **Load earlier messages** row appears
-above the feed. While the agent is working, the
-status bar below the header shows the live turn's thinking characters, tokens,
-cost, tools, and turns; the feed keeps only three animated dots. Once the run
-settles, the bar reads **Idle**, **Waiting on you** when an approval or question
-needs you, or **Waiting on subagents** while a delegated child run is still
-active. Pending approvals stay visible at every level; **Agent's thinking**
+above the feed. While the agent is working on
+hidden steps, three animated dots stay in the feed with the tokens, cost, tools,
+and turns so far below them. The next reply's footer takes those figures over.
+Pending approvals stay visible at every level; **Agent's thinking**
 follows **Activity**. The choice is saved on this device and syncs with
 **Settings → Sync → Preferences**.
 
@@ -202,13 +197,13 @@ While a run is active:
 
 ## Stop a run
 
-Use the stop button after the status line while the agent is working. Escape
+Use the stop button beside the thread title while the agent is working. Escape
 closes open menus and dialogs, but it does not interrupt a run.
 
-When the run settles but delegated sub-agents are still working, the status bar
-shows **Waiting on 1 subagent** (or however many are running) and the same
-button becomes **Stop all sub-agents**. Select the count to open the same
-running rows in a dialog and jump to any one. The stop button asks for
+While delegated sub-agents are working, a slim **Waiting on 1 subagent** bar (or
+however many are running) sits above the conversation, on top of any permission
+request. Select it to list the running sub-agents and open one. When the run
+itself has settled, the stop button becomes **Stop all sub-agents**. It asks for
 confirmation, then stops every running sub-agent in the thread, including
 nested runs. Stopping the parent run first leaves this control available, so
 the two actions stay separate.
@@ -310,22 +305,16 @@ their headers; the Sub-agents and Plan counts stay visible while collapsed.
 The Info tab scrolls its top accordions together, and the bounded bottom dock
 stack scrolls Sub-agents and Plan together. Each
 row carries the same status mark as the sidebar. Select a row to open that run's transcript;
-an arrow beside the child run's title returns to its parent thread. When the
-parent has settled, the status bar names the running count; select it
-to open the same list in a dialog and jump to a run without opening the right
-panel. While child runs are active, the status bar's **Stop all sub-agents**
-button stops every running run in the thread, including nested ones.
+an arrow beside the child run's title returns to its parent thread. While child
+runs are active, the **Waiting on subagents** bar above the conversation opens the
+same list without the right panel. Once the parent has settled, the header's
+**Stop all sub-agents** button stops every running run in the thread, including nested ones.
 
 ## Status and usage
 
-While a run is active, the bar just below the chat header shows the current
-turn's thinking, input and output tokens, cost, tools, and turns. On a phone the
-stop button stays pinned at the right while the thinking text scrolls. When the
-run settles it reads **Idle**, **Waiting on you** for an approval or question, or
-**Waiting on 1 subagent** (or however many are running) while a delegated child
-run is still active. Select that count to list the running sub-agents. While
-waiting on sub-agents, the stop button confirms once and then stops the whole
-descendant tree. Whole-thread totals and context detail stay in the thread
+Each reply's footer shows its tokens and cost, including any hidden steps before
+it. While the agent works on hidden steps, the same figures appear live below the
+three dots. Whole-thread totals and context detail stay in the thread
 panel. See
 [Models and usage](models-and-usage.md) for the cost display modes.
 
