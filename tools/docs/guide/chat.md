@@ -276,6 +276,13 @@ tables. Other text files open in the source viewer, where **Find in file** or
 `Ctrl+F`/`Command+F` highlights matches in the loaded text with the same bar
 controls as Find in a thread.
 
+The **Files** section folds away from its header. The eye button there shows or
+hides files and folders whose names start with a dot, in the list and in search,
+and Clara remembers your choice. When the directory is under version control,
+new files are green with an **A** and modified files are amber with an **M**.
+Folders above a changed file are colored and carry a dot, so you can follow them
+down to it. Deleted files are listed only under **Changes** on **Info**.
+
 ## Notes
 
 **Notes** is a plain-text scratch pad for the current thread. Type in the editor

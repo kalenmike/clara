@@ -394,6 +394,7 @@ export type SidePanelAccordion =
   | 'toolCalls'
   | 'gitChanges'
   | 'gitCommits'
+  | 'files'
   | 'subagents'
   | 'plan'
 
@@ -406,6 +407,7 @@ const SIDE_PANEL_ACCORDIONS_DEFAULT: Record<SidePanelAccordion, boolean> = {
   toolCalls: true,
   gitChanges: false,
   gitCommits: false,
+  files: true,
   subagents: true,
   plan: true,
 }
@@ -431,6 +433,19 @@ export function readSidePanelAccordions(): Record<SidePanelAccordion, boolean> {
 export function saveSidePanelAccordions(accordions: Record<SidePanelAccordion, boolean>): void {
   if (typeof window === 'undefined') return
   window.localStorage.setItem(SIDE_PANEL_ACCORDIONS_KEY, JSON.stringify(accordions))
+}
+
+const SHOW_HIDDEN_FILES_KEY = 'clara.showHiddenFiles'
+
+/** Whether the file tree lists dotfiles and dot folders; on until turned off. */
+export function readShowHiddenFiles(): boolean {
+  if (typeof window === 'undefined') return true
+  return window.localStorage.getItem(SHOW_HIDDEN_FILES_KEY) !== 'off'
+}
+
+export function saveShowHiddenFiles(show: boolean): void {
+  if (typeof window === 'undefined') return
+  window.localStorage.setItem(SHOW_HIDDEN_FILES_KEY, show ? 'on' : 'off')
 }
 
 export function readDraft(threadID: string): string {

@@ -457,6 +457,7 @@ describe('side panel tab storage', () => {
       toolCalls: true,
       gitChanges: false,
       gitCommits: false,
+      files: true,
       subagents: true,
       plan: true,
     })

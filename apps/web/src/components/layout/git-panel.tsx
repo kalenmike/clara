@@ -5,24 +5,13 @@ import { GitCommitList } from '@/components/layout/git-commit-list'
 import { GitPanelMessage } from '@/components/layout/git-panel-parts'
 import { Button } from '@clara/ui/components/button'
 import { Skeleton } from '@clara/ui/components/skeleton'
+import { FILE_STATUS_COLOR, FILE_STATUS_LABEL } from '@/features/git/file-status'
 import { changesBaseRef, useGitChanges, useVcsSummary } from '@/features/git/use-git'
 import { errorMessage } from '@/lib/errors'
 import { formatCount } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import { useClaraConnection } from '@clara/sdk-react'
 import { WarningCircleIcon, GitCommitIcon } from '@phosphor-icons/react'
-
-const STATUS_COLOR: Record<ClaraVcsFileStatus['status'], string> = {
-  added: 'text-emerald-600 dark:text-emerald-400',
-  modified: 'text-amber-600 dark:text-amber-400',
-  deleted: 'text-rose-600 dark:text-rose-400',
-}
-
-const STATUS_LABEL: Record<ClaraVcsFileStatus['status'], string> = {
-  added: 'A',
-  modified: 'M',
-  deleted: 'D',
-}
 
 export function GitChangesPanel({
   directory,
@@ -228,11 +217,11 @@ function FileRow({ file }: { file: ClaraVcsFileStatus }) {
       <span
         className={cn(
           'w-3 shrink-0 font-mono text-[10px] font-semibold',
-          STATUS_COLOR[file.status]
+          FILE_STATUS_COLOR[file.status]
         )}
         title={file.status}
       >
-        {STATUS_LABEL[file.status]}
+        {FILE_STATUS_LABEL[file.status]}
       </span>
       <span className="min-w-0 flex-1 truncate" title={file.file}>
         {name}

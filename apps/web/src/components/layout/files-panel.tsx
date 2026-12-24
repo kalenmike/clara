@@ -1,27 +1,120 @@
+import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { queryKeys } from '@clara/sdk'
+import { Button } from '@clara/ui/components/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@clara/ui/components/collapsible'
+import { cn } from '@clara/ui/lib/utils'
+import {
+  ArrowsClockwiseIcon,
+  CaretRightIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  TreeStructureIcon,
+} from '@phosphor-icons/react'
 import { FileTree } from '@/components/layout/file-tree'
 import { GitPanelMessage } from '@/components/layout/git-panel-parts'
+import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
+import { readShowHiddenFiles, saveShowHiddenFiles } from '@/lib/storage'
 
-/**
- * The Files tab is the lazy file tree for the thread location. Git views live
- * in the pinned Git dock, so the two no longer share a view switch.
- */
+const ACTION = 'size-6 shrink-0 text-muted-foreground max-md:size-11'
+
+/** The Files tab's collapsible section: the lazy file tree for the thread location. */
 export function FilesPanel({
   directory,
   selectedFile,
+  openRequest,
   onOpenFile,
 }: {
   directory: string | undefined
   selectedFile?: string
+  openRequest?: number
   onOpenFile: (path: string) => void
 }) {
-  if (!directory) {
-    return (
-      <GitPanelMessage
-        title="No directory"
-        description="This thread is not attached to a project directory."
-      />
-    )
+  const [open, setOpen] = usePersistentAccordion('files')
+  const [showHidden, setShowHidden] = useState(readShowHiddenFiles)
+  const queryClient = useQueryClient()
+
+  useEffect(() => {
+    if (openRequest) setOpen(true)
+  }, [openRequest, setOpen])
+
+  const toggleHidden = () => {
+    setShowHidden(!showHidden)
+    saveShowHiddenFiles(!showHidden)
   }
 
-  return <FileTree directory={directory} selected={selectedFile} onOpen={onOpenFile} />
+  const refresh = () => {
+    for (const queryKey of [
+      queryKeys.files,
+      ['file-find'],
+      ['vcs', 'summary'],
+      ['vcs', 'changes'],
+    ]) {
+      void queryClient.invalidateQueries({ queryKey })
+    }
+  }
+
+  return (
+    <section aria-label="Files" className="shrink-0 border-t">
+      <Collapsible open={open} onOpenChange={setOpen}>
+        <div className="flex items-center transition-colors hover:bg-sidebar-accent/60">
+          <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 px-3 py-2 text-xs font-medium">
+            <CaretRightIcon
+              className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
+            />
+            <TreeStructureIcon className="size-3.5 shrink-0 text-muted-foreground" />
+            <span>Files</span>
+          </CollapsibleTrigger>
+          {open && directory && (
+            <div className="mr-1.5 flex shrink-0 items-center">
+              <Button
+                variant="ghost"
+                size="icon"
+                className={ACTION}
+                onClick={toggleHidden}
+                aria-pressed={showHidden}
+                aria-label="Show hidden files"
+                title={showHidden ? 'Hide hidden files' : 'Show hidden files'}
+              >
+                {showHidden ? (
+                  <EyeIcon className="size-3.5 max-md:size-5" />
+                ) : (
+                  <EyeSlashIcon className="size-3.5 max-md:size-5" />
+                )}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className={ACTION}
+                onClick={refresh}
+                title="Refresh files"
+              >
+                <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
+                <span className="sr-only">Refresh files</span>
+              </Button>
+            </div>
+          )}
+        </div>
+        <CollapsibleContent className="px-3 pt-1 pb-3">
+          {directory ? (
+            <FileTree
+              directory={directory}
+              selected={selectedFile}
+              showHidden={showHidden}
+              onOpen={onOpenFile}
+            />
+          ) : (
+            <GitPanelMessage
+              title="No directory"
+              description="This thread is not attached to a project directory."
+            />
+          )}
+        </CollapsibleContent>
+      </Collapsible>
+    </section>
+  )
 }

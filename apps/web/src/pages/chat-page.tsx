@@ -361,6 +361,7 @@ function ChatPageContent() {
   const [infoOpenRequest, setInfoOpenRequest] = useState(0)
   const [gitOpenRequest, setGitOpenRequest] = useState(0)
   const [toolCallsOpenRequest, setToolCallsOpenRequest] = useState(0)
+  const [filesOpenRequest, setFilesOpenRequest] = useState(0)
   const openFilePath = searchParams.get('file') ?? undefined
   const isDesktop = useMediaQuery('(min-width: 1280px)')
   useReportDockedSidePanel(thread != null && infoOpen && isDesktop)
@@ -636,6 +637,7 @@ function ChatPageContent() {
 
   const openFilesPanel = useCallback(() => {
     setPanelTab('files')
+    setFilesOpenRequest((request) => request + 1)
     setInfoOpen(true)
   }, [])
 
@@ -780,6 +782,7 @@ function ChatPageContent() {
               infoOpenRequest={infoOpenRequest}
               gitOpenRequest={gitOpenRequest}
               toolCallsOpenRequest={toolCallsOpenRequest}
+              filesOpenRequest={filesOpenRequest}
               onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}
@@ -1008,6 +1011,7 @@ function ChatPageContent() {
               infoOpenRequest={infoOpenRequest}
               gitOpenRequest={gitOpenRequest}
               toolCallsOpenRequest={toolCallsOpenRequest}
+              filesOpenRequest={filesOpenRequest}
               onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}
