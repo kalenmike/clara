@@ -38,6 +38,7 @@ import { SelectionBarSlotContext } from '@/components/chat/markdown-selection'
 import { MessageList } from '@/components/chat/message-list'
 import { ThreadFindBar } from '@/components/chat/thread-find-bar'
 import { FileViewer } from '@/components/files/file-viewer'
+import { messageFilePath } from '@/features/files/file-lines'
 import { RetainedRecordsPanel } from '@/components/history/retained-records-panel'
 import { ThreadDock } from '@/components/layout/thread-dock'
 import { PermissionPanel } from '@/components/chat/permission-panel'
@@ -911,6 +912,8 @@ function ChatPageContent() {
                     key={`${filesDirectory}:${openFilePath}`}
                     directory={filesDirectory}
                     path={openFilePath}
+                    messagePath={messageFilePath(openFilePath, filesDirectory, directory)}
+                    onSend={addToMessage}
                     onClose={closeFile}
                   />
                 </>

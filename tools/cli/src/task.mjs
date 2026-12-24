@@ -15,6 +15,7 @@
 //   pnpm task cli reinstall
 //   pnpm task hub headless
 //   pnpm task icons
+//   pnpm task sandbox start
 //
 // All new work happens in a worktree under ../clara-worktrees. `close` refuses
 // dirty trees, runs the checks and build, merges into the primary HEAD, and
@@ -34,6 +35,7 @@ import { desktopCommand } from './task/desktop.mjs'
 import { hubCommand } from './task/hub.mjs'
 import { iconsCommand } from './task/icons.mjs'
 import { releaseCommand } from './task/release.mjs'
+import { sandboxCommand } from './task/sandbox.mjs'
 import { STANDARD_SCRIPT_GROUPS, standardScriptSections } from './task/scripts.mjs'
 import { tuiCommand } from './task/tui.mjs'
 import {
@@ -468,6 +470,7 @@ const workflows = [
   tuiCommand,
   hubCommand,
   iconsCommand,
+  sandboxCommand,
 ].map((command) => ({ ...command, group: 'Workflows' }))
 
 const task = {

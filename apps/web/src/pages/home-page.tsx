@@ -3,9 +3,7 @@ import { Link, useParams } from 'react-router'
 import { harnessHostSummary } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import { EmptyThreadView } from '@/components/chat/empty-thread-view'
-import { MatrixRainToggle } from '@/components/start/matrix-rain-toggle'
 import { RecentThreadsCard } from '@/components/start/recent-threads-card'
-import { useMatrixRain } from '@/features/background/use-matrix-rain'
 import { resolveActiveSpace } from '@/features/spaces/active-space'
 import { spaceLabel } from '@/features/spaces/space-list'
 import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
@@ -42,14 +40,6 @@ export function HomePage() {
     space: space ?? undefined,
     location,
   })
-  const matrixRain = useMatrixRain()
-  const rainToggle = (
-    <MatrixRainToggle
-      enabled={matrixRain.enabled}
-      onEnabledChange={matrixRain.setEnabled}
-      className="absolute right-4 bottom-4 z-20 max-md:right-3 max-md:bottom-3"
-    />
-  )
 
   if (status !== 'connected' || spacesQuery.isLoading || archivedSpacesQuery.isLoading) {
     return (
@@ -64,7 +54,6 @@ export function HomePage() {
     if (spaceId) {
       return (
         <EmptyThreadView
-          corner={rainToggle}
           title="Space not found"
           description="It may have been removed from the server."
         />
@@ -72,7 +61,6 @@ export function HomePage() {
     }
     return (
       <EmptyThreadView
-        corner={rainToggle}
         title="No spaces yet"
         description="Create a Clara space from the sidebar, then add a project on a paired harness."
       />
@@ -82,7 +70,6 @@ export function HomePage() {
   if (!location) {
     return (
       <EmptyThreadView
-        corner={rainToggle}
         title="Add a project"
         description="This space has no project location yet. Add a directory from Settings → Spaces."
       />
@@ -106,7 +93,6 @@ export function HomePage() {
   if (!target.startable) {
     return (
       <EmptyThreadView
-        corner={rainToggle}
         title={`${[location.harnessLabel || 'The harness', harnessHostSummary(location.harnessHost)]
           .filter(Boolean)
           .join(' · ')} is offline`}
@@ -119,7 +105,6 @@ export function HomePage() {
 
   return (
     <EmptyThreadView
-      corner={rainToggle}
       title="What's next on the list?"
       description="Give Clara something to work on!"
       actionLabel={`New thread`}

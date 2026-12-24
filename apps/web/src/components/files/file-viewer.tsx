@@ -9,8 +9,19 @@ import {
   type ReactNode,
 } from 'react'
 import { Button } from '@clara/ui/components/button'
+import { Tabs, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
+import { cn } from '@clara/ui/lib/utils'
 import { Markdown } from '@/components/chat/markdown'
+import { THREAD_COLUMN } from '@/components/chat/thread-column'
+import { FileSelectionBar } from '@/components/files/file-selection-bar'
+import { SvgPreview } from '@/components/files/svg-preview'
 import { FindBar } from '@/components/find/find-bar'
+import {
+  filePreviewKind,
+  fileQuoteText,
+  fileReferenceText,
+  type LineRange,
+} from '@/features/files/file-lines'
 import { useFileRead } from '@/features/files/use-files'
 import { fileFindStatusText, useFileFind } from '@/features/files/use-file-find'
 import { FIND_YIELD_SELECTOR, isFindShortcut } from '@/features/find/find-shortcut'
@@ -19,6 +30,8 @@ import { errorMessage } from '@/lib/errors'
 import {
   WarningCircleIcon,
   ArrowLeftIcon,
+  CodeIcon,
+  EyeIcon,
   FileIcon,
   SpinnerIcon,
   ArrowsClockwiseIcon,
@@ -36,19 +49,32 @@ const CodeViewer = lazy(() => import('./code-viewer'))
 export function FileViewer({
   directory,
   path,
+  messagePath,
+  onSend,
   onClose,
 }: {
   directory: string | undefined
   path: string
+  /** The path to name in a message, when it differs from the one shown. */
+  messagePath?: string
+  /** Add text to the composer's draft. */
+  onSend: (text: string) => void
   onClose: () => void
 }) {
   const file = useFileRead(directory, path)
   const [wrap, setWrap] = useState(false)
   const data = file.data
-  const markdown = isMarkdownFile(path)
   const content =
     !file.isPending && !file.isError && data && !data.binary ? data.content : undefined
-  const canFind = content !== undefined && !markdown
+  const [view, setView] = useState<'preview' | 'source'>('preview')
+  const [lines, setLines] = useState<LineRange[]>([])
+  const kind = filePreviewKind(path)
+  // Part of an SVG is not an image; part of a Markdown file still reads.
+  const previewKind =
+    content === undefined || (kind === 'svg' && data?.truncated) ? undefined : kind
+  const preview = view === 'preview' ? previewKind : undefined
+  const showSource = content !== undefined && !preview
+  const canFind = showSource
   const find = useFileFind({ fileKey: path, content: canFind ? content : undefined })
   const { open, query, setQuery, matches, currentIndex, focusRequest, openFind, closeFind } = find
   const findOpenerRef = useRef<HTMLElement | null>(null)
@@ -72,6 +98,13 @@ export function FileViewer({
     if (opener?.isConnected) requestAnimationFrame(() => opener.focus())
   }, [closeFind])
 
+  const clearLines = useCallback(() => setLines([]), [])
+  const changeView = (next: string) => {
+    setView(next === 'source' ? 'source' : 'preview')
+    clearLines()
+    closeFind()
+  }
+
   useEffect(() => {
     findOpenerRef.current = null
   }, [path])
@@ -80,17 +113,18 @@ export function FileViewer({
     if (!canFind) return
     const handleShortcut = (event: KeyboardEvent) => {
       const findShortcut = isFindShortcut(event)
-      if (!findShortcut && !(event.key === 'Escape' && open)) return
+      if (!findShortcut && !(event.key === 'Escape' && (open || lines.length > 0))) return
       if (!findShortcut && isTextEntryTarget(event.target)) return
       const target = event.target
       if (target instanceof Element && target.closest(FIND_YIELD_SELECTOR)) return
       event.preventDefault()
       if (findShortcut) handleOpenFind()
-      else handleCloseFind()
+      else if (open) handleCloseFind()
+      else clearLines()
     }
     window.addEventListener('keydown', handleShortcut)
     return () => window.removeEventListener('keydown', handleShortcut)
-  }, [canFind, handleCloseFind, handleOpenFind, open])
+  }, [canFind, clearLines, handleCloseFind, handleOpenFind, lines.length, open])
 
   const statusText = fileFindStatusText(query, matches.length, currentIndex)
   const viewerFind = useMemo(
@@ -100,66 +134,90 @@ export function FileViewer({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-region="file-viewer" data-rain="none">
-      <div className="flex shrink-0 items-center gap-1.5 border-b px-2 py-1.5">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={onClose}
-          title="Back to conversation"
-          className="max-md:size-11"
-        >
-          <ArrowLeftIcon className="size-4 max-md:size-5" />
-          <span className="sr-only">Back to conversation</span>
-        </Button>
-        <FileIcon className="size-3.5 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 flex-1 truncate font-mono text-[11px] max-md:text-sm" title={path}>
-          {path}
-        </span>
-        {data && (
-          <span className="shrink-0 text-[10px] text-muted-foreground">
-            {formatBytes(data.size)}
+      <div className="shrink-0 border-b px-2 py-1.5">
+        <div className={cn(THREAD_COLUMN, 'flex items-center gap-1.5')}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onClose}
+            title="Back to conversation"
+            className="max-md:size-11"
+          >
+            <ArrowLeftIcon className="size-4 max-md:size-5" />
+            <span className="sr-only">Back to conversation</span>
+          </Button>
+          <FileIcon className="size-3.5 shrink-0 text-muted-foreground" />
+          <span
+            className="min-w-0 flex-1 truncate font-mono text-[11px] max-md:text-sm"
+            title={path}
+          >
+            {path}
           </span>
-        )}
-        {canFind && (
-          <Button
-            variant={open ? 'secondary' : 'ghost'}
-            size="icon-sm"
-            onClick={(event) => handleOpenFind(event.currentTarget)}
-            title="Find in file"
-            aria-keyshortcuts="Control+F Meta+F"
-            className="max-md:size-11"
-          >
-            <MagnifyingGlassIcon className="size-3.5 max-md:size-5" />
-            <span className="sr-only">Find in file</span>
-          </Button>
-        )}
-        {data && !data.binary && !markdown && (
-          <Button
-            variant={wrap ? 'secondary' : 'ghost'}
-            size="icon-sm"
-            onClick={() => setWrap((value) => !value)}
-            title={wrap ? 'Disable line wrap' : 'Wrap long lines'}
-            className="max-md:size-11"
-          >
-            <ArrowUDownLeftIcon className="size-3.5 max-md:size-5" />
-            <span className="sr-only">{wrap ? 'Disable line wrap' : 'Wrap long lines'}</span>
-          </Button>
-        )}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => void file.refetch()}
-          disabled={file.isFetching}
-          title="Reload file"
-          className="max-md:size-11"
-        >
-          {file.isFetching ? (
-            <SpinnerIcon className="size-3.5 animate-spin max-md:size-5" />
-          ) : (
-            <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
+          {data && (
+            <span
+              className={cn(
+                'shrink-0 text-[10px] text-muted-foreground',
+                previewKind && 'max-md:hidden'
+              )}
+            >
+              {formatBytes(data.size)}
+            </span>
           )}
-          <span className="sr-only">Reload file</span>
-        </Button>
+          {previewKind && (
+            <Tabs value={view} onValueChange={changeView}>
+              <TabsList aria-label="File view" className="max-md:h-11!">
+                <TabsTrigger value="preview" title="Preview" className="text-xs max-md:w-10">
+                  <EyeIcon className="size-3.5 max-md:size-5" />
+                  <span className="max-md:sr-only">Preview</span>
+                </TabsTrigger>
+                <TabsTrigger value="source" title="Source" className="text-xs max-md:w-10">
+                  <CodeIcon className="size-3.5 max-md:size-5" />
+                  <span className="max-md:sr-only">Source</span>
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          )}
+          {canFind && (
+            <Button
+              variant={open ? 'secondary' : 'ghost'}
+              size="icon-sm"
+              onClick={(event) => handleOpenFind(event.currentTarget)}
+              title="Find in file"
+              aria-keyshortcuts="Control+F Meta+F"
+              className="max-md:size-11"
+            >
+              <MagnifyingGlassIcon className="size-3.5 max-md:size-5" />
+              <span className="sr-only">Find in file</span>
+            </Button>
+          )}
+          {showSource && (
+            <Button
+              variant={wrap ? 'secondary' : 'ghost'}
+              size="icon-sm"
+              onClick={() => setWrap((value) => !value)}
+              title={wrap ? 'Disable line wrap' : 'Wrap long lines'}
+              className="max-md:size-11"
+            >
+              <ArrowUDownLeftIcon className="size-3.5 max-md:size-5" />
+              <span className="sr-only">{wrap ? 'Disable line wrap' : 'Wrap long lines'}</span>
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => void file.refetch()}
+            disabled={file.isFetching}
+            title="Reload file"
+            className="max-md:size-11"
+          >
+            {file.isFetching ? (
+              <SpinnerIcon className="size-3.5 animate-spin max-md:size-5" />
+            ) : (
+              <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
+            )}
+            <span className="sr-only">Reload file</span>
+          </Button>
+        </div>
       </div>
 
       {!directory ? (
@@ -193,9 +251,11 @@ export function FileViewer({
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
           {data?.truncated && (
-            <p className="shrink-0 border-b bg-muted/40 px-3 py-1 text-[10px] text-muted-foreground">
-              Showing the first {formatBytes(data.content.length)} of {formatBytes(data.size)}.
-            </p>
+            <div className="shrink-0 border-b bg-muted/40 px-2 py-1">
+              <p className={cn(THREAD_COLUMN, 'px-1 text-[10px] text-muted-foreground')}>
+                Showing the first {formatBytes(data.content.length)} of {formatBytes(data.size)}.
+              </p>
+            </div>
           )}
           <div className="relative flex min-h-0 flex-1 flex-col">
             {open && (
@@ -211,10 +271,14 @@ export function FileViewer({
                 onClose={handleCloseFind}
               />
             )}
-            {markdown ? (
-              <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-                <Markdown className="text-sm">{content ?? ''}</Markdown>
+            {preview === 'markdown' ? (
+              <div className="min-h-0 flex-1 overflow-y-auto py-3">
+                <div className={cn(THREAD_COLUMN, 'px-4')}>
+                  <Markdown className="text-sm">{content ?? ''}</Markdown>
+                </div>
               </div>
+            ) : preview === 'svg' ? (
+              <SvgPreview key={content} path={path} content={content ?? ''} />
             ) : (
               <Suspense
                 fallback={
@@ -228,8 +292,19 @@ export function FileViewer({
                   value={data?.content ?? ''}
                   wrap={wrap}
                   find={viewerFind}
+                  lines={lines}
+                  onLinesChange={setLines}
+                  className={THREAD_COLUMN}
                 />
               </Suspense>
+            )}
+            {showSource && lines.length > 0 && (
+              <FileSelectionBar
+                ranges={lines}
+                onQuote={() => onSend(fileQuoteText(messagePath ?? path, content, lines))}
+                onReference={() => onSend(fileReferenceText(messagePath ?? path, lines))}
+                onClear={clearLines}
+              />
             )}
           </div>
         </div>
@@ -244,10 +319,6 @@ function Centered({ children }: { children: ReactNode }) {
       {children}
     </div>
   )
-}
-
-function isMarkdownFile(path: string): boolean {
-  return /\.(?:md|markdown)$/i.test(path)
 }
 
 function formatBytes(bytes: number): string {

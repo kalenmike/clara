@@ -15,10 +15,6 @@ vi.mock('@clara/sdk-react', () => ({
   useClaraConnection: () => ({ status: 'connected' }),
 }))
 
-vi.mock('@/features/background/use-matrix-rain', () => ({
-  useMatrixRain: () => ({ enabled: false, setEnabled: () => {} }),
-}))
-
 vi.mock('@/features/threads/use-start-thread', () => ({
   useStartThread: () => ({ startThread: () => {}, pending: false }),
 }))

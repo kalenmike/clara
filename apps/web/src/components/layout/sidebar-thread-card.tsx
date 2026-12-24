@@ -6,8 +6,10 @@ import { HoverCardContent } from '@clara/ui/components/hover-card'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import { BranchStateLabel } from '@/components/layout/branch-state-label'
+import { ThreadModeIcon } from '@/components/threads/thread-mode-icon'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { useModels, useProviders } from '@/features/catalog/use-catalog'
+import { threadModeOf } from '@/features/chat/thread-mode'
 import { branchHeadLabel } from '@/features/git/branch-state'
 import { threadGitDirectory } from '@/features/git/thread-git-directory'
 import { useVcsSummary } from '@/features/git/use-git'
@@ -59,6 +61,8 @@ export function SidebarThreadCard({
   unread?: boolean
   subagentsRunning?: boolean
 }) {
+  const mode = threadModeOf(thread)
+
   return (
     <HoverCardContent
       sideOffset={SIDE_OFFSET}
@@ -75,6 +79,14 @@ export function SidebarThreadCard({
           subagentsRunning={subagentsRunning}
         />
         <span className="truncate">{THREAD_STATUS_LABELS[status]}</span>
+        <span
+          role="img"
+          aria-label={`${mode.label} mode`}
+          title={`${mode.label} mode`}
+          className="inline-flex shrink-0"
+        >
+          <ThreadModeIcon kind={mode.kind} className="size-3" />
+        </span>
       </div>
 
       <div className="mt-2 space-y-2 pl-3.5">

@@ -3,7 +3,7 @@ const MATRIX_RAIN_KEY = 'clara.matrixRain'
 let cache: boolean | null = null
 const listeners = new Set<() => void>()
 
-/** Device-local: the start view draws the rain until this device turns it off. */
+/** Device-local: the rain falls until this device turns it off in Settings. */
 export function readMatrixRain(): boolean {
   if (cache !== null) return cache
 
