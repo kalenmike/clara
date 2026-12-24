@@ -69,7 +69,7 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
   item instead of cycling agents.
 - **Browser-reserved keys** — the browser or desktop shell may intercept `ctrl+t` or
   `Alt+1..5` before Clara sees them. Clara leaves `ctrl+x` to the browser while a text field has focus.
-- **Dialog or menu open** — Escape closes it; the Space slots wait until it closes.
+- **Dialog or menu open** — Escape closes it; the Space slots wait until it closes. With lines selected in an open file, Escape closes Find first, then clears them.
 - **Part selection active** — Escape cancels the selection and leaves the run alone, even while
   the agent is working.
 - **Shift+Enter in the composer** — inserts a newline; range selection applies only to a focused
