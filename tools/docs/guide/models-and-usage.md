@@ -103,7 +103,8 @@ when there is no repository and offers **Retry** when it cannot be read.
 staged, unstaged, and untracked files. **Commits** lists up to ten commits
 since the base branch. Each sub-accordion appears only when it has something to
 list. Tool Calls lists commands and tool calls; select one to open it in the
-conversation.
+conversation. A call the agent moved to the background stays **running** until
+it ends, when the harness reports background work; Claude Code does.
 
 ## Actual or estimated cost
 
