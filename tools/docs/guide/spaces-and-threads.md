@@ -256,9 +256,9 @@ the run.
 
 ## Snooze, archive, and reopen
 
-- The buttons at the top of the right panel's **Info** tab **Fork**, **Snooze**,
-  **Archive**, or delete the open thread. An archived thread shows **Reopen**
-  instead of Snooze and Archive.
+- The buttons at the bottom of the right panel **Fork**, **Snooze**, delete, or
+  **Archive** the open thread. They stay in place on every tab. An archived
+  thread shows **Reopen** instead of Snooze and Archive.
 - In Clara Desktop, right-click a thread row for **Snooze** (or **Remove from
   Snoozed**), **Archive** (or **Reopen**), and **Delete**. Delete asks for
   confirmation first. On a read Inbox or Outbox row that is not open, the menu
@@ -283,9 +283,8 @@ the run.
 The thread header can rename the thread. Renaming changes only the Clara title;
 the harness session underneath is unchanged.
 
-To delete one thread, use the trash button at the top of the right
-panel's **Info** tab and confirm the dialog. To delete
-several, select rows with Shift-click or Shift+Enter, then press Delete or
+To delete one thread, use the trash button at the bottom of the right panel and
+confirm the dialog. To delete several, select rows with Shift-click or Shift+Enter, then press Delete or
 Backspace. A confirmation lists the count. The dialog closes as soon as you
 confirm while Clara finishes deleting in the background, then reports the
 result. Partial failures keep the failed rows selected; deleting the open thread

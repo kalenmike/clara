@@ -1050,7 +1050,7 @@ function ChatPageContent() {
               onOpenRecords={openRecords}
               onClose={() => setInfoOpen(false)}
               resizable={false}
-              className="w-full"
+              className="w-full pb-[env(safe-area-inset-bottom)]"
             />
           </SheetContent>
         </Sheet>
