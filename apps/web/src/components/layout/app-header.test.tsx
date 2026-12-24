@@ -21,6 +21,10 @@ vi.mock('@/components/layout/connection-health', () => ({
   ConnectionHealth: () => null,
 }))
 
+vi.mock('@/components/master-control/master-control-dialog', () => ({
+  MasterControlDialog: () => null,
+}))
+
 vi.mock('@clara/ui/components/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => children,
   TooltipTrigger: ({ children }: { children: ReactNode }) => children,
@@ -43,8 +47,15 @@ describe('AppHeader', () => {
     expect(html).toContain('data-region="side-panel-header"')
     expect(html).toContain('--side-panel-width:320px')
     expect(html).toContain('md:border-l')
-    expect(html).toContain('md:justify-end')
     expect(html).toContain('md:pr-4')
+  })
+
+  it('puts the panel tabs slot before the toggle slot in the panel column', () => {
+    state.sidePanel = { width: 320, docked: true }
+    const html = render('/s/space-1/t/thread-1')
+    const column = html.slice(html.indexOf('data-region="side-panel-header"'))
+
+    expect(column).toMatch(/data-region="side-panel-tabs"[^>]*><\/div><div class="[^"]*shrink-0/)
   })
 
   it('keeps the header flush without the divider when the right panel is closed', () => {
@@ -52,6 +63,7 @@ describe('AppHeader', () => {
     const html = render('/s/space-1/t/thread-1')
 
     expect(html).not.toContain('data-region="side-panel-header"')
+    expect(html).not.toContain('data-region="side-panel-tabs"')
     expect(html).not.toContain('--side-panel-width')
   })
 
@@ -60,6 +72,12 @@ describe('AppHeader', () => {
     const html = render('/s/space-1/t/thread-1')
 
     expect(html).toContain('--side-panel-width:480px')
+  })
+
+  it('offers Master Control on thread and full-window routes', () => {
+    for (const pathname of ['/s/space-1/t/thread-1', '/settings']) {
+      expect(render(pathname)).toContain('aria-keyshortcuts="Control+P Meta+P"')
+    }
   })
 
   it('omits the divider outside thread routes', () => {

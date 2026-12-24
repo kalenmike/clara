@@ -41,8 +41,9 @@ all collapsed it expands them again, and its icon shows which action comes next.
 
 The header shows the thread title and thread controls. When the right panel is
 open beside the thread on a wide screen, a divider continues its edge up through
-the header so the title stays with the thread column while the panel
-toggle remains at the header's right edge above the panel.
+the header so the title stays with the thread column while the panel's
+**Info**, **Files**, and **Notes** tabs sit in the header row beside the panel
+toggle.
 When Case management is on and the thread is linked to a Case, a small Case icon
 beside the title opens that Case.
 On a phone the thread header drops the Clara logo and
@@ -328,17 +329,20 @@ limit, shows a note when a file is truncated, and refuses binary files. Nothing
 is saved from the browser.
 
 **Tool Calls** is the collapsible accordion below Git on Info. It lists the
-thread's commands and tool calls, each with its description, status, and
-duration, and shows whether the thread is running in its header. Select a call
+thread's commands and tool calls, each with its status, duration, and
+description. Its header shows how many are running now, or **idle** when none are. Select a call
 to open it in the conversation. Clara turns on **Activity** if it is off.
 
 ## Sub-agents
 
 When an agent delegates work, the child runs appear in the **Sub-agents** dock
-pinned below the tabs and above **Plan**. The top
+pinned below the tabs and above **Plan**. The dock is hidden until a thread has
+one, and its header shows how many there are and how many are running. The top
 accordions only appear on Info, while Sub-agents and Plan stay visible on every
 tab. Thread info, Git, Tool Calls, Sub-agents, and Plan all collapse from
-their headers; the Sub-agents and Plan counts stay visible while collapsed.
+their headers; the Sub-agents and Plan counts stay visible while collapsed,
+and Plan also names the current step. With a plan open, the refresh icon in its
+header asks the agent to update it.
 The Info tab scrolls its top accordions together, and the bounded bottom dock
 stack scrolls Sub-agents and Plan together. Each
 row carries the same status mark as the sidebar. Select a row to open that run's transcript;

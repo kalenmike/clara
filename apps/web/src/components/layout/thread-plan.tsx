@@ -1,129 +1,66 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ClaraThreadMessage } from '@clara/api-contract'
-
-import { toast } from 'sonner'
 import { PlanTodoList } from '@/components/chat/plan-todo-list'
 import { Button } from '@clara/ui/components/button'
-import { isLocationRecoveryError } from '@/features/chat/location-recovery'
-import {
-  findLatestPlanRequest,
-  planRequestProgress,
-  type PlanRequest,
-} from '@/features/chat/plan-request'
-import type { PlanTodo } from '@/features/chat/thread-plan'
-import { claraEventMetadata } from '@/features/chat/system-events'
-import { useSendSynthetic } from '@/features/chat/use-chat'
-import { SpinnerIcon, ArrowsClockwiseIcon, ListChecksIcon } from '@phosphor-icons/react'
+import { planProgress, type PlanTodo } from '@/features/chat/thread-plan'
+import { SpinnerIcon, ListChecksIcon } from '@phosphor-icons/react'
 
-/** Idle requests may set up a plan without starting work. */
-const PLAN_REQUEST =
-  'Create a short todo list for this task with todowrite. Do not implement or explain.'
-/** A running agent keeps going after refreshing its checklist. */
-const PLAN_REQUEST_BUSY =
-  'Create a todo list for the current task with todowrite, then continue the current work. Do not stop.'
-const UPDATE_REQUEST = 'Refresh the todo list with the current plan and progress. Do not explain.'
-const UPDATE_REQUEST_BUSY =
-  'Refresh the todo list with current progress, then continue the current work. Do not stop.'
-
+/** The open Plan dock: progress above the steps, or a way to ask for a plan. */
 export function ThreadPlan({
-  threadID,
   todos,
-  messages,
   draft,
-  busy,
+  pending,
+  disabled,
+  onRequest,
 }: {
-  threadID: string
-  todos: PlanTodo[] | undefined
-  messages: ClaraThreadMessage[]
+  todos: readonly PlanTodo[]
   draft: boolean
-  busy: boolean
+  pending: boolean
+  disabled: boolean
+  onRequest: () => void
 }) {
-  const [submitting, setSubmitting] = useState<'plan' | 'update' | null>(null)
-  const [requested, setRequested] = useState<PlanRequest | null>(null)
-  const [sawBusy, setSawBusy] = useState(false)
-  const inFlight = useRef(false)
-  const sendSynthetic = useSendSynthetic(threadID)
-  const list = todos ?? []
-  const hasPlan = list.length > 0
+  if (draft) return <p className="text-muted-foreground">Send your thread to view the plan.</p>
 
-  const latest = useMemo(() => findLatestPlanRequest(messages), [messages])
-  const activeRequest = latest && (!requested || latest.time >= requested.time) ? latest : requested
-  const progress = activeRequest ? planRequestProgress(messages, activeRequest) : 'responded'
-  const inTranscript = Boolean(activeRequest && latest?.id === activeRequest.id)
-  const stopped = !busy && (inTranscript || sawBusy)
-  const awaiting = progress === 'waiting' && !stopped
-  const pending = sendSynthetic.isPending || submitting !== null || awaiting
-
-  useEffect(() => {
-    if (busy) setSawBusy(true)
-  }, [busy])
-
-  const request = async () => {
-    if (!threadID || pending || inFlight.current) return
-    inFlight.current = true
-    const kind = hasPlan ? 'update' : 'plan'
-    setSubmitting(kind)
-    setSawBusy(busy)
-    try {
-      const result = await sendSynthetic.mutateAsync({
-        text:
-          kind === 'update'
-            ? busy
-              ? UPDATE_REQUEST_BUSY
-              : UPDATE_REQUEST
-            : busy
-              ? PLAN_REQUEST_BUSY
-              : PLAN_REQUEST,
-        description: kind === 'update' ? 'Requested a plan update' : 'Requested a plan',
-        metadata: claraEventMetadata(kind === 'update' ? 'plan-update' : 'plan-request'),
-        delivery: 'steer',
-        resume: true,
-      })
-      setRequested({ id: result.id, time: result.time.created })
-    } catch (cause) {
-      if (isLocationRecoveryError(cause)) return
-      toast.error(
-        kind === 'update'
-          ? 'Could not request an update. Try again.'
-          : 'Could not request a plan. Try again.'
-      )
-    } finally {
-      inFlight.current = false
-      setSubmitting(null)
-    }
+  if (todos.length === 0) {
+    return (
+      <div className="space-y-2">
+        <p className="text-muted-foreground">No plan yet.</p>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          className="h-7 w-full gap-1 text-[11px] max-md:h-11 max-md:text-sm"
+          onClick={onRequest}
+          disabled={disabled}
+        >
+          {pending ? (
+            <SpinnerIcon className="size-3.5 animate-spin" />
+          ) : (
+            <ListChecksIcon className="size-3.5" />
+          )}
+          {pending ? 'Requesting…' : 'Request Plan'}
+        </Button>
+      </div>
+    )
   }
 
+  const { done, total } = planProgress(todos)
   return (
-    <div className="space-y-2">
-      {draft ? (
-        <p className="text-[10px] text-muted-foreground">Send your thread to view the plan.</p>
-      ) : (
-        <>
-          {hasPlan ? (
-            <PlanTodoList todos={list} />
-          ) : (
-            <p className="text-[10px] text-muted-foreground">No plan yet.</p>
-          )}
-
-          <Button
-            type="button"
-            size="sm"
-            variant={hasPlan ? 'outline' : 'secondary'}
-            className="h-7 w-full gap-1 text-[11px] max-md:h-11 max-md:text-sm"
-            onClick={() => void request()}
-            disabled={pending || !threadID}
-          >
-            {pending ? (
-              <SpinnerIcon className="size-3.5 animate-spin" />
-            ) : hasPlan ? (
-              <ArrowsClockwiseIcon className="size-3.5" />
-            ) : (
-              <ListChecksIcon className="size-3.5" />
-            )}
-            {pending ? 'Requesting…' : hasPlan ? 'Request Update' : 'Request Plan'}
-          </Button>
-        </>
+    <div className="space-y-2.5">
+      {total > 0 && (
+        <div
+          className="h-1 overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+          aria-label="Plan progress"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={done}
+        >
+          <div
+            className="h-full rounded-full bg-emerald-500 transition-all"
+            style={{ width: `${(done / total) * 100}%` }}
+          />
+        </div>
       )}
+      <PlanTodoList todos={todos} />
     </div>
   )
 }

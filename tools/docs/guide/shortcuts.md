@@ -37,6 +37,7 @@ The leader expires silently after two seconds. An unknown key resets it.
 | ------------------------------- | -------------------------------------------------- |
 | `Tab`                           | Stage the next Plan/Act mode                       |
 | `Ctrl+F` / `Command+F`          | Find in thread, or in the open file                |
+| `Ctrl+P` / `Command+P`          | Open or close Master Control                       |
 | `ctrl+t`                        | Stage the current model's next variant             |
 | `Escape`                        | Close a menu or dialog, or cancel a part selection |
 | `Shift+Enter`                   | New line in the composer                           |
@@ -66,6 +67,20 @@ outside a conversation or open file it leaves your browser's own Find. See
 [Find in a thread](chat.md#find-in-a-thread) and
 [Find in an open file](chat.md#find-in-an-open-file) for the bar controls and
 history search.
+
+## Master Control
+
+Press `Ctrl+P` (or `Command+P` on a Mac) on any connected screen, or choose the
+command icon in the header, to open Master Control. Type to filter the list, then
+press `Enter` to run a command:
+
+- **Find thread…** opens a thread by its ID. See
+  [Open a thread by its ID](spaces-and-threads.md#open-a-thread-by-its-id).
+- **Go to** opens Activity, Running, Panel, Settings, and Lab where it is available.
+- **Switch to light mode** or **Switch to dark mode** changes the appearance.
+
+The shortcut works from the composer and replaces the browser's print shortcut.
+It does nothing while another dialog or menu is open.
 
 ## Sidebar selection
 

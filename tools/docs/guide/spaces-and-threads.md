@@ -308,10 +308,28 @@ same harness and retries once. If Clara cannot choose a Location, add or relink
 one for that Project, then choose **Move location…** under **Thread info →
 Details**.
 
+## Open a thread by its ID
+
+Choose **Copy thread ID** from a thread's menu to get its ID. To open a thread
+from an ID, press `Ctrl+P` (or `Command+P` on a Mac), choose **Find thread…**,
+paste the ID or a link to the thread, and press `Enter`. The thread opens in its
+own Space, whichever Space you are viewing, and archived threads open too.
+
+You can also paste the ID straight into the Master Control search and choose
+**Open thread**. This is Clara's thread ID; a session ID from the harness itself
+is not recognized.
+
 ## Recent threads on the start view
 
 The card below **New thread** lists up to three recent threads in the selected
-Space, newest updates first. Choose a row to open that thread. Archived and
+Space, newest updates first. Choose a row to open that thread.
+
+The colored mark before each title is the same one the sidebar shows. Its color
+tells you whether the thread is running, has a question, failed, has a plan
+ready, has a reply to review, or is idle. A filled mark is unread and a hollow
+one is already seen; hover over it to read the state.
+
+Archived and
 snoozed threads stay in their sidebar sections, while drafts can appear in the
 list. The line below the list shows how many threads are currently in progress,
 or that none are.

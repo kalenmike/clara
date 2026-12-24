@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
@@ -9,6 +10,22 @@ const gitProps = vi.hoisted(() => ({
 }))
 const toolCallsProps = vi.hoisted(() => ({
   current: undefined as Record<string, unknown> | undefined,
+}))
+
+const header = vi.hoisted(() => ({ panelTabsNode: null as string | null }))
+
+vi.mock('react-dom', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-dom')>()
+  return {
+    ...actual,
+    createPortal: (children: ReactNode, container: unknown) => (
+      <section data-portal={String(container)}>{children}</section>
+    ),
+  }
+})
+
+vi.mock('@/components/layout/app-header-slot', () => ({
+  useAppHeaderSlot: () => header,
 }))
 
 vi.mock('@/components/layout/side-panel-width', () => ({
@@ -83,7 +100,10 @@ const SNAPSHOT: ChatSnapshot = {
 
 const onSelectToolCall = vi.fn()
 
-function render(tab: 'info' | 'files' | 'notes' = 'info') {
+function render(
+  tab: 'info' | 'files' | 'notes' = 'info',
+  props: { resizable?: boolean; onClose?: () => void } = {}
+) {
   return renderToStaticMarkup(
     <SidePanel
       thread={THREAD}
@@ -99,12 +119,14 @@ function render(tab: 'info' | 'files' | 'notes' = 'info') {
       forkPending={false}
       onDeleted={vi.fn()}
       onSelectToolCall={onSelectToolCall}
+      {...props}
     />
   )
 }
 
 describe('SidePanel', () => {
   beforeEach(() => {
+    header.panelTabsNode = null
     gitProps.current = undefined
     toolCallsProps.current = undefined
   })
@@ -127,6 +149,24 @@ describe('SidePanel', () => {
     expect(html.indexOf('Thread actions content')).toBeGreaterThan(-1)
     expect(html.indexOf('Thread actions content')).toBeLessThan(html.indexOf('Thread info content'))
     expect(render('files')).not.toContain('Thread actions content')
+  })
+
+  it('moves the docked tabs into the app header row', () => {
+    header.panelTabsNode = 'panel-tabs'
+    const html = render('info')
+    const portal = html.match(/data-portal="panel-tabs">(.*?)<\/section>/)?.[1] ?? ''
+
+    expect(portal).toContain('>Notes</button>')
+    expect(html.match(/role="tablist"/g)).toHaveLength(1)
+    expect(html).not.toContain('border-b p-2')
+  })
+
+  it('keeps the sheet tabs beside its close button', () => {
+    header.panelTabsNode = 'panel-tabs'
+    const html = render('info', { resizable: false, onClose: vi.fn() })
+
+    expect(html).not.toContain('data-portal')
+    expect(html).toMatch(/role="tablist".*Close panel.*Thread info content/)
   })
 
   it('passes only the thread directory and harness to the Git dock', () => {

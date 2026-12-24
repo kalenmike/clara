@@ -1,4 +1,6 @@
+import { createPortal } from 'react-dom'
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
+import { useAppHeaderSlot } from '@/components/layout/app-header-slot'
 import { FilesPanel } from '@/components/layout/files-panel'
 import { NotesPanel } from '@/components/layout/notes-panel'
 import type { ThreadHarnessInfo } from '@/components/layout/thread-info-panel'
@@ -69,8 +71,29 @@ export function SidePanel({
   className?: string
 }) {
   const panel = useSidePanelWidthState()
+  const headerSlot = useAppHeaderSlot()
   if (!panel) throw new Error('SidePanel must be used inside SidePanelWidthProvider')
   const { width, dragging, handleProps } = panel
+  // A docked panel shares the app header's row with its toggle; a sheet covers
+  // the header, so it keeps the tabs beside its own close button. The portaled
+  // list sets its height because the `group/tabs` ancestor is not in its DOM.
+  const tabsNode = resizable ? (headerSlot?.panelTabsNode ?? null) : null
+  const tabsList = (
+    <TabsList className={cn('min-w-0 flex-1', tabsNode ? 'h-8' : 'max-md:h-[51px]!')}>
+      <TabsTrigger value="info" className="text-[11px]">
+        <ChartBarIcon className="size-3.5" />
+        Info
+      </TabsTrigger>
+      <TabsTrigger value="files" className="text-[11px]">
+        <TreeStructureIcon className="size-3.5" />
+        Files
+      </TabsTrigger>
+      <TabsTrigger value="notes" className="text-[11px]">
+        <NotepadIcon className="size-3.5" />
+        Notes
+      </TabsTrigger>
+    </TabsList>
+  )
 
   return (
     <aside
@@ -110,34 +133,25 @@ export function SidePanel({
         onValueChange={(value) => onTabChange(value as SidePanelTab)}
         className="min-h-0 flex-1 gap-0"
       >
-        <div className="flex shrink-0 items-center gap-1 border-b p-2">
-          <TabsList className="min-w-0 flex-1 max-md:h-[51px]!">
-            <TabsTrigger value="info" className="text-[11px]">
-              <ChartBarIcon className="size-3.5" />
-              Info
-            </TabsTrigger>
-            <TabsTrigger value="files" className="text-[11px]">
-              <TreeStructureIcon className="size-3.5" />
-              Files
-            </TabsTrigger>
-            <TabsTrigger value="notes" className="text-[11px]">
-              <NotepadIcon className="size-3.5" />
-              Notes
-            </TabsTrigger>
-          </TabsList>
-          {onClose && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={onClose}
-              title="Close panel"
-              className="shrink-0 max-md:size-11"
-            >
-              <XIcon className="size-4 max-md:size-5" />
-              <span className="sr-only">Close panel</span>
-            </Button>
-          )}
-        </div>
+        {tabsNode ? (
+          createPortal(tabsList, tabsNode)
+        ) : (
+          <div className="flex shrink-0 items-center gap-1 border-b p-2">
+            {tabsList}
+            {onClose && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={onClose}
+                title="Close panel"
+                className="shrink-0 max-md:size-11"
+              >
+                <XIcon className="size-4 max-md:size-5" />
+                <span className="sr-only">Close panel</span>
+              </Button>
+            )}
+          </div>
+        )}
         <TabsContent value="info" className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
           <div className="flex flex-col [&>section:first-child]:border-t-0">
             {thread && (

@@ -1,10 +1,15 @@
 import { useMemo } from 'react'
 import type { ClaraSpace, ClaraThread } from '@clara/api-contract'
+import { resolveThreadMailbox, type ThreadMailboxSignals } from '@clara/shared-types'
+import { threadModeOf } from '@/features/chat/thread-mode'
 import { useLocationPendingPermissions } from '@/features/chat/use-permissions'
+import { resolveAttentionKind } from '@/features/notifications/attention'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { groupThreadsByMailbox } from '@/features/threads/thread-sections'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
-import { threadRows } from '@/features/threads/thread-subagents'
+import { resolveThreadStatus, type ThreadStatusKind } from '@/features/threads/thread-status'
+import { runningSubagentParentIDs, threadRows } from '@/features/threads/thread-subagents'
+import { isThreadUnread } from '@/features/threads/thread-unread'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useActiveThreads, useThreads } from '@/features/threads/use-threads'
 
@@ -16,6 +21,40 @@ export function selectRecentStartThreads(threads: readonly ClaraThread[]): Clara
     .filter((thread) => !isArchivedThread(thread) && !isSnoozedThread(thread))
     .sort((a, b) => b.time.updated - a.time.updated)
     .slice(0, RECENT_START_THREAD_LIMIT)
+}
+
+export type StartThreadMark = {
+  status: ThreadStatusKind
+  unread: boolean
+  subagentsRunning: boolean
+}
+
+/**
+ * Resolve the mark a start-view row shows. It follows the sidebar row's rules:
+ * drafts are never unread, and only an Inbox thread pulses for its sub-agents.
+ */
+export function resolveStartThreadMark(
+  thread: ClaraThread,
+  input: {
+    signals: ReadonlyMap<string, ThreadMailboxSignals>
+    running: Readonly<Record<string, unknown>> | undefined
+    awaitingInput: ReadonlySet<string>
+    runningSubagentParents: ReadonlySet<string>
+  }
+): StartThreadMark {
+  const signals = input.signals.get(thread.id)
+  const running = Boolean(input.running?.[thread.id])
+  const awaitingInput = input.awaitingInput.has(thread.id)
+  const mailbox = resolveThreadMailbox(signals, { running, awaitingInput })
+
+  return {
+    status: resolveThreadStatus({
+      active: running,
+      attention: resolveAttentionKind(signals, threadModeOf(thread).kind, awaitingInput),
+    }),
+    unread: mailbox !== 'draft' && isThreadUnread(thread),
+    subagentsRunning: mailbox === 'inbox' && input.runningSubagentParents.has(thread.id),
+  }
 }
 
 export function useStartThreads(space: ClaraSpace | null) {
@@ -41,7 +80,24 @@ export function useStartThreads(space: ClaraSpace | null) {
     () => groupThreadsByMailbox(mailboxThreads, signals, activeQuery.data, awaitingInput),
     [mailboxThreads, signals, activeQuery.data, awaitingInput]
   )
-  const recent = useMemo(() => selectRecentStartThreads(mailboxThreads), [mailboxThreads])
+  // Children are read from the unfiltered list, since `threadRows` drops them.
+  const runningSubagentParents = useMemo(
+    () => runningSubagentParentIDs(threadsQuery.data?.data ?? [], activeQuery.data),
+    [threadsQuery.data, activeQuery.data]
+  )
+  const recent = useMemo(
+    () =>
+      selectRecentStartThreads(mailboxThreads).map((thread) => ({
+        thread,
+        ...resolveStartThreadMark(thread, {
+          signals,
+          running: activeQuery.data,
+          awaitingInput,
+          runningSubagentParents,
+        }),
+      })),
+    [mailboxThreads, signals, activeQuery.data, awaitingInput, runningSubagentParents]
+  )
 
   return {
     recent,

@@ -32,6 +32,7 @@ import { useCasesEnabled } from '@/features/cases/use-cases'
 import { useRenameThread } from '@/features/threads/use-threads'
 import { VERBOSITY_OPTIONS, type Verbosity, type VerbosityLevel } from '@/features/chat/verbosity'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { primaryShortcutLabel } from '@/lib/keyboard'
 import { cn } from '@clara/ui/lib/utils'
 import {
   CaretUpDownIcon,
@@ -82,10 +83,7 @@ export function ChatHeader({
   const chatToolsSlot = useChatToolsSlot()
   const casesEnabled = useCasesEnabled()
 
-  const findShortcut =
-    typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform)
-      ? '⌘F'
-      : 'Ctrl+F'
+  const findShortcut = primaryShortcutLabel('F')
 
   const findButton = (
     <Button

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraThread } from '@clara/api-contract'
-import { selectRecentStartThreads } from './use-start-threads'
+import type { ThreadMailboxSignals } from '@clara/shared-types'
+import { resolveStartThreadMark, selectRecentStartThreads } from './use-start-threads'
 
 function thread(
   id: string,
@@ -37,5 +38,63 @@ describe('selectRecentStartThreads', () => {
 
   it('returns no rows for an empty list', () => {
     expect(selectRecentStartThreads([])).toEqual([])
+  })
+})
+
+describe('resolveStartThreadMark', () => {
+  const reply = { last: 'assistant' } as ThreadMailboxSignals
+
+  function mark(
+    options: {
+      signals?: ThreadMailboxSignals
+      running?: boolean
+      awaitingInput?: boolean
+      subagents?: boolean
+      mode?: string
+      time?: Partial<ClaraThread['time']>
+    } = {}
+  ) {
+    const item = {
+      ...thread('t', 1),
+      agent: options.mode,
+      time: { created: 1, updated: 1, ...options.time },
+    } as ClaraThread
+    return resolveStartThreadMark(item, {
+      signals: new Map(options.signals ? [['t', options.signals]] : []),
+      running: options.running ? { t: {} } : {},
+      awaitingInput: new Set(options.awaitingInput ? ['t'] : []),
+      runningSubagentParents: new Set(options.subagents ? ['t'] : []),
+    })
+  }
+
+  it('marks a running thread, and lets a question win over it', () => {
+    expect(mark({ signals: reply, running: true }).status).toBe('active')
+    expect(mark({ signals: reply, running: true, awaitingInput: true }).status).toBe('question')
+  })
+
+  it('marks failed runs, ready plans, and replies', () => {
+    expect(mark({ signals: { ...reply, lastError: true } }).status).toBe('error')
+    expect(mark({ signals: { ...reply, planReply: true }, mode: 'plan' }).status).toBe('plan')
+    expect(mark({ signals: reply }).status).toBe('review')
+  })
+
+  it('separates unread replies from seen ones', () => {
+    expect(mark({ signals: reply, time: { idle: 5 } }).unread).toBe(true)
+    expect(mark({ signals: reply, time: { idle: 5, viewed: 5 } }).unread).toBe(false)
+  })
+
+  it('keeps a draft idle and never unread', () => {
+    const signals = { last: 'none' } as ThreadMailboxSignals
+
+    expect(mark({ signals, time: { idle: 5 } })).toEqual({
+      status: 'idle',
+      unread: false,
+      subagentsRunning: false,
+    })
+  })
+
+  it('reports running sub-agents only for an Inbox thread', () => {
+    expect(mark({ signals: reply, subagents: true }).subagentsRunning).toBe(true)
+    expect(mark({ signals: reply, running: true, subagents: true }).subagentsRunning).toBe(false)
   })
 })
