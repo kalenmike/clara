@@ -308,6 +308,10 @@ export function useSwitchMode(threadID: string) {
     onSuccess: (mode) => {
       const thread = queryClient.getQueryData<ClaraThread>(queryKeys.thread(threadID))
       saveLastMode(thread?.harnessID, mode)
+      // Show the new mode at once instead of the old one until the refetch.
+      if (thread) {
+        queryClient.setQueryData<ClaraThread>(queryKeys.thread(threadID), { ...thread, mode })
+      }
       void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
       void queryClient.invalidateQueries({ queryKey: ['threads'] })
       void queryClient.invalidateQueries({ queryKey: ['thread-modes', threadID] })

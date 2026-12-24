@@ -79,6 +79,11 @@ vi.mock('@/components/chat/thread-parent-link', () => ({
   ThreadParentLink: () => null,
 }))
 
+vi.mock('@/components/chat/thread-stop-button', () => ({
+  ThreadStopButton: ({ active }: { active: boolean }) =>
+    active ? <button>Stop run</button> : null,
+}))
+
 vi.mock('@clara/ui/components/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => children,
   TooltipTrigger: ({ children }: { children: ReactNode }) => children,
@@ -120,12 +125,14 @@ const thread = {
 
 function render(
   activeThread: ClaraThread | undefined = undefined,
-  onSetVerbosity: (level: VerbosityLevel, enabled: boolean) => void = vi.fn()
+  onSetVerbosity: (level: VerbosityLevel, enabled: boolean) => void = vi.fn(),
+  active = false
 ) {
   return renderToStaticMarkup(
     <ChatHeader
       thread={activeThread}
       spaceID="space-1"
+      active={active}
       infoOpen={state.docked}
       onToggleInfo={vi.fn()}
       onFork={vi.fn()}
@@ -184,6 +191,17 @@ describe('ChatHeader', () => {
     expect(column).toContain('More actions')
     expect(column).not.toContain('Toggle side panel')
     expect(gutter).toContain('Toggle side panel')
+  })
+
+  it.each([true, false])('puts Stop right after the title (desktop: %s)', (desktop) => {
+    state.desktop = desktop
+    state.docked = true
+    state.panelActionsNode = 'panel'
+    const header = portal(render(thread, vi.fn(), true), 'header')
+    const column = header.slice(header.indexOf('max-w-3xl'))
+
+    expect(column.indexOf('Stop run')).toBeGreaterThan(column.indexOf('Fix the build'))
+    if (desktop) expect(column.indexOf('Stop run')).toBeLessThan(column.indexOf('More actions'))
   })
 
   it('keeps the mobile header actions together', () => {

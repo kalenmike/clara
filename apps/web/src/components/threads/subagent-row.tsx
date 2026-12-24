@@ -1,4 +1,3 @@
-import type { MouseEvent } from 'react'
 import { Link } from 'react-router'
 import type { ClaraThread } from '@clara/api-contract'
 import type { ThreadMailboxSignals } from '@clara/shared-types'
@@ -10,22 +9,19 @@ import { isThreadUnread } from '@/features/threads/thread-unread'
 import { formatRelativeTime } from '@/lib/format'
 
 /**
- * One delegated child run. The Sub-agents dock and the status bar's running
- * list share it so both carry the same sidebar status mark and open the child.
+ * One delegated child run. The Sub-agents dock and the running bar above
+ * the thread share it so both carry the same sidebar status mark and open the child.
  */
 export function SubagentRow({
   thread,
   spaceID,
   active,
   signals,
-  onNavigate,
 }: {
   thread: ClaraThread
   spaceID: string | undefined
   active: boolean
   signals: ThreadMailboxSignals | undefined
-  /** Called for a plain left click before the route change, to dismiss a host. */
-  onNavigate?: () => void
 }) {
   const attention = resolveAttentionKind(signals, threadModeOf(thread).kind, false)
   const status = resolveThreadStatus({ active, attention })
@@ -48,16 +44,9 @@ export function SubagentRow({
     return <div className="px-2 py-1.5">{content}</div>
   }
 
-  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.button !== 0) return
-    if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return
-    onNavigate?.()
-  }
-
   return (
     <Link
       to={`/s/${encodeURIComponent(spaceID)}/t/${encodeURIComponent(thread.id)}`}
-      onClick={handleClick}
       className="group flex items-start gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
       {content}

@@ -69,9 +69,9 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    pill stages the opposite Plan/Act choice; its mode icons mute read-only Plan and tint Act and custom modes. Mode, agent,
    and variant choices wait for the next send, which applies them in order; Start
    work applies the variant but switches Plan to Act. Tab inside the message box
-   stages the next Plan/Act choice, `ctrl+t` the next variant, the status bar's
-   Plan/Act control switches immediately and drops the staged mode, and there is
-   no To row. A failed send keeps text, attachments, and any choice
+   stages the next Plan/Act choice, `ctrl+t` the next variant, and there is
+   no To row. With a mode staged and nothing else in the composer, Send and Enter
+   switch the mode alone: no prompt, no run, and no inbox advance. A failed send keeps text, attachments, and any choice
    that could not be applied; a missing model shows **Set Model** in red. If the
    thread folder was deleted, a directory-bound action moves the thread to a
    Project Location on the same harness and retries once; if none matches, the
@@ -80,7 +80,9 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 ## Edge cases
 
 - **Empty or whitespace-only prompt** — Send, Save as draft, and Send as queued
-  are disabled; Done, Delete, and Reopen stay available where they apply.
+  are disabled, except that Send applies a staged mode that differs from the
+  thread's, even without a model or while a question waits; Done, Delete, and
+  Reopen stay available where they apply.
 - **Typing through a palette** — the search field edits the text after the
   trigger, so a space closes the palette and typing continues in the editor.
   Escape or an outside click also keeps the text and does not reopen for that
@@ -103,8 +105,7 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
   restored after a reload because attachments are not persisted.
 - **Switching tabs with staged choices** — form answers reset with the mounted
   composer; staged choices stay with their tab, but closing the tab or leaving it
-  without input drops them. A model switch drops its variant; an immediate
-  status-bar switch drops the staged mode.
+  without input drops them. A model switch drops its variant.
 - **Deleted thread** — a restored tab whose thread no longer loads shows the
   untitled fallback and can be closed unless it is the current thread.
 - **Editing with an unsent draft** — opening a message for edit asks first.
@@ -133,12 +134,12 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 <summary>Routes, data, and references</summary>
 
 - Components: `composer-panel.tsx`, `composer-tab-strip.tsx`, `composer.tsx`,
-  `composer-palette-dialog.tsx`, `composer-request-list.tsx`, `model-picker.tsx`, `agent-picker.tsx`, `mode-pill.tsx`,
-  `mode-quick-switch.tsx`
+  `composer-palette-dialog.tsx`, `composer-request-list.tsx`, `model-picker.tsx`, `agent-picker.tsx`, `mode-pill.tsx`
 - Layout and tabs: `composer-layout.ts` owns the shapes; `composer-tabs.ts` owns tabs; `composer-staging.ts` owns staged mode, agent, and variant matching
 - Palettes: `composer-palette.ts` owns token parsing, text edits, filtering, and grouping
 - Tab status: `use-composer-tab-status.ts` reads run, mailbox, and requests
 - State: `composer-provider.tsx` owns layout, tabs, drafts, staging, handoff, and focus
+- Send rules: `composer-requests.ts` owns `composerCanSend` and `composerModeOnly`
 - Actions: `src/features/chat/composer-actions.ts` decides send-menu items; send is `client.thread.prompt({ ..., delivery: 'steer' })`, queue uses `delivery: 'queue'`, and Save as draft uses `resume: false`
 - Location recovery: `src/features/chat/location-recovery.ts` moves a thread after `LocationNotFoundError` and retries once
 - Edit state: `ComposerProvider` keeps one edit per thread; send retracts first

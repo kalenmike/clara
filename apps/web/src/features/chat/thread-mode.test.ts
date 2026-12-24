@@ -5,7 +5,6 @@ import {
   modeKind,
   modePillLabel,
   modePillTooltip,
-  modeQuickTooltip,
   nextMode,
   threadModeOf,
 } from './thread-mode'
@@ -48,20 +47,12 @@ describe('thread mode', () => {
     expect(nextMode({ ...act, kind: 'custom', label: 'Auto' })).toBe('plan')
   })
 
-  it('keeps Tab out of the immediate status-line tooltip', () => {
-    expect(modeQuickTooltip(act)).toContain('Click to switch to Plan now')
-    expect(modeQuickTooltip(act)).not.toContain('Tab')
-  })
-
   it('describes Tab as a composer-only staged action', () => {
     expect(modePillTooltip(act, false)).toContain('Tab in the composer')
     expect(modePillTooltip(act, true)).toContain('waiting for your next send')
   })
 
-  it('explains when Plan is unavailable on both surfaces', () => {
-    expect(modeQuickTooltip({ ...act, planAvailable: false })).toContain(
-      'does not support Plan mode'
-    )
+  it('explains when Plan is unavailable', () => {
     expect(modePillTooltip({ ...act, planAvailable: false }, false)).toContain(
       'does not support Plan mode'
     )

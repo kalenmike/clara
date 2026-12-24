@@ -76,13 +76,14 @@ import {
 } from '@/features/chat/composer-staging'
 import {
   composerCanSend,
+  composerModeOnly,
   initialFormAnswers,
   resolveComposerSelection,
   type ComposerRequestAnswers,
   type ComposerRequestSelection,
 } from '@/features/chat/composer-requests'
 import { isLocationRecoveryError } from '@/features/chat/location-recovery'
-import { threadModeOf } from '@/features/chat/thread-mode'
+import { modePillLabel, threadModeOf } from '@/features/chat/thread-mode'
 import { resolveCatalogModel } from '@/features/models/model-resolution'
 import { threadModelState } from '@/features/models/thread-model'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
@@ -274,6 +275,14 @@ export function Composer({
       : undefined
   const activeFormTouched = activeForm ? Boolean(touchedForms[activeForm.id]) : false
   const hasText = text.trim().length > 0
+  const modeOnly = composerModeOnly({
+    thread,
+    stagedMode,
+    text,
+    fileCount: files.length,
+    editing: edit != null,
+    formTouched: activeFormTouched,
+  })
 
   // A forward, selection insert, or edit handoff can land while this thread's
   // composer is already mounted, so the initial state alone is not enough.
@@ -822,9 +831,25 @@ export function Composer({
     clear()
   }
 
+  /**
+   * An empty Send with a staged mode switches the thread without a prompt. It
+   * skips `clear`, because nothing was sent: the inbox monitor must not advance
+   * and an untouched question keeps waiting.
+   */
+  const sendMode = async () => {
+    sendRef.current = true
+    setSubmittingForms(true)
+    if (await applyStagedSelection()) onStageMode(undefined)
+    releaseSend()
+  }
+
   const send = async (delivery: 'steer' | 'queue') => {
     const value = text.trim()
     if (disabled || sendRef.current) return
+    if (modeOnly) {
+      if (!pending) await sendMode()
+      return
+    }
     if (
       !composerCanSend({
         text,
@@ -1009,7 +1034,7 @@ export function Composer({
       // there. The Send button submits on touch devices.
       if (isTouchDevice) return
       event.preventDefault()
-      if (text.trim().length > 0) submit()
+      if (hasText || modeOnly) submit()
     }
   }
 
@@ -1043,31 +1068,34 @@ export function Composer({
     switchModel.isPending ||
     submittingForms
   const canSend =
-    composerCanSend({
-      text,
-      formTouched: activeFormTouched,
-      hasActiveForm: activeForm != null,
-    }) &&
     !pending &&
     !disabled &&
-    modelReady
+    (modeOnly ||
+      (modelReady &&
+        composerCanSend({
+          text,
+          formTouched: activeFormTouched,
+          hasActiveForm: activeForm != null,
+        })))
   const sendHint = disabled
     ? 'This thread is unavailable. Your text is kept.'
-    : needsModel
-      ? 'Choose a model before sending'
-      : edit
-        ? edit.files
-          ? 'Replace the message and restore files'
-          : 'Replace the message and resend'
-        : activeForm
-          ? hasText
-            ? 'Send the message and form answers'
-            : activeFormTouched
-              ? 'Send the form answers'
-              : 'Answer the form or add a message'
-          : busy
-            ? 'Send and steer the active run'
-            : 'Send and start a run'
+    : modeOnly
+      ? `Switch to ${modePillLabel(threadModeOf(thread), stagedMode)}`
+      : needsModel
+        ? 'Choose a model before sending'
+        : edit
+          ? edit.files
+            ? 'Replace the message and restore files'
+            : 'Replace the message and resend'
+          : activeForm
+            ? hasText
+              ? 'Send the message and form answers'
+              : activeFormTouched
+                ? 'Send the form answers'
+                : 'Answer the form or add a message'
+            : busy
+              ? 'Send and steer the active run'
+              : 'Send and start a run'
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">

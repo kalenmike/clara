@@ -27,8 +27,8 @@ export function useSubagentThreads(parentID: string | null | undefined) {
 
 /**
  * Direct sub-agent children of the open thread that are running. The parent
- * turn can settle while delegated children still work, so the status line
- * reads this instead of assuming the whole thread is quiet.
+ * turn can settle while delegated children still work, so the stop button
+ * and the running bar read this instead of assuming the whole thread is quiet.
  */
 export function useRunningSubagentThreads(thread: ClaraThread | undefined): ClaraThread[] {
   const children = useSubagentThreads(thread?.id)
