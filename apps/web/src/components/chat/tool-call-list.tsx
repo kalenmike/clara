@@ -99,7 +99,7 @@ export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () =
     <button
       type="button"
       onClick={onSelect}
-      title={call.label}
+      title="Click to open in messages"
       className="block w-full rounded-md px-2 py-1.5 text-left outline-none transition-colors hover:bg-sidebar-accent/60 focus-visible:ring-1 focus-visible:ring-ring"
     >
       <span className="block truncate font-mono text-[11px]">

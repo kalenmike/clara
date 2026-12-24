@@ -32,6 +32,11 @@ describe('ToolCallRow', () => {
     expect(positions).toEqual([...positions].sort((left, right) => left - right))
   })
 
+  it('keeps the command out of the tooltip', () => {
+    expect(render()).toContain('title="Click to open in messages"')
+    expect(render()).not.toContain('title="pnpm test"')
+  })
+
   it('shows the exit code of a failed command', () => {
     expect(render({ status: 'error', exit: 2 })).toContain('failed · exit 2 · 1.2s')
   })
