@@ -595,9 +595,10 @@ pnpm docs:typecheck      # typecheck the documentation site
 ```
 
 The web dev server names its checkout in the tab title and in a floating button
-in the corner of every screen; the primary checkout is highlighted. Open the
+on every screen; the primary checkout is highlighted. Open the
 button for the folder path, branch, commit, and uncommitted file count, or to
-hide it. Drag it to move it; it snaps to the nearest corner. It describes the web code only: the hub on :8788 can be running
+hide it. Drag it to move it; it snaps to the nearest corner or to the
+top or bottom middle. It describes the web code only: the hub on :8788 can be running
 from another checkout. The panel lives in `apps/web/src/components/dev-tools`,
 and the bundle check fails if it reaches a build.
 

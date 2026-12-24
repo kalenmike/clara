@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from '@clara/ui/components/select'
 import { cn } from '@clara/ui/lib/utils'
-import { CORNERS, isCorner, nearestCorner, type Corner } from './corners'
+import { POSITIONS, isPosition, nearestPosition, type Position } from './positions'
 
 /** Served by the `clara-dev-info` plugin in `vite.config.ts`. */
 export type DevInfo = {
@@ -23,15 +23,15 @@ export type DevInfo = {
   startedAt: string
 }
 
-const CORNER_KEY = 'clara.dev.toolsCorner'
+const POSITION_KEY = 'clara.dev.toolsCorner'
 
 /** Movement below this many pixels is still a click. */
 const DRAG_THRESHOLD = 5
 
-function readCorner(): Corner {
+function readPosition(): Position {
   try {
-    const saved = window.localStorage.getItem(CORNER_KEY)
-    return isCorner(saved) ? saved : 'bottom-left'
+    const saved = window.localStorage.getItem(POSITION_KEY)
+    return isPosition(saved) ? saved : 'bottom-left'
   } catch {
     return 'bottom-left'
   }
@@ -50,7 +50,7 @@ async function fetchDevInfo(): Promise<DevInfo> {
 export function DevTools() {
   const [info, setInfo] = useState<DevInfo | null>(null)
   const [failed, setFailed] = useState(false)
-  const [corner, setCorner] = useState(readCorner)
+  const [position, setPosition] = useState(readPosition)
   const [hidden, setHidden] = useState(false)
   const [open, setOpen] = useState(false)
   const [offset, setOffset] = useState<{ x: number; y: number } | null>(null)
@@ -71,10 +71,10 @@ export function DevTools() {
   }, [refresh])
 
   const moveTo = (value: string) => {
-    if (!isCorner(value)) return
-    setCorner(value)
+    if (!isPosition(value)) return
+    setPosition(value)
     try {
-      window.localStorage.setItem(CORNER_KEY, value)
+      window.localStorage.setItem(POSITION_KEY, value)
     } catch {
       // Without storage the choice lasts until reload.
     }
@@ -101,7 +101,7 @@ export function DevTools() {
     if (!event.isPrimary) return
     if (dragStart.current && dragged.current) {
       moveTo(
-        nearestCorner(
+        nearestPosition(
           { x: event.clientX, y: event.clientY },
           { width: window.innerWidth, height: window.innerHeight }
         )
@@ -149,7 +149,7 @@ export function DevTools() {
           className={cn(
             'fixed z-50 flex touch-none select-none max-w-60 items-center gap-1.5 rounded-full border bg-popover px-2.5 py-1 font-mono text-[11px] text-popover-foreground opacity-80 shadow-md transition-opacity hover:opacity-100 focus-visible:opacity-100',
             info?.primary && 'border-amber-500 text-amber-600 dark:text-amber-400',
-            CORNERS[corner].className,
+            POSITIONS[position].className,
             offset && 'cursor-grabbing opacity-100'
           )}
         >
@@ -157,7 +157,7 @@ export function DevTools() {
           <span className="truncate">{label}</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" collisionPadding={8} className="w-80 max-w-[calc(100vw-1rem)]">
+      <PopoverContent collisionPadding={8} className="w-80 max-w-[calc(100vw-1rem)]">
         <p className="font-medium">Developer tools</p>
         {failed && (
           <p className="text-xs text-destructive">
@@ -166,12 +166,12 @@ export function DevTools() {
         )}
         {info && <DevInfoDetails info={info} />}
         <div className="flex items-center justify-between gap-2 border-t pt-2.5">
-          <Select value={corner} onValueChange={moveTo}>
+          <Select value={position} onValueChange={moveTo}>
             <SelectTrigger size="sm" aria-label="Button position">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(CORNERS).map(([value, option]) => (
+              {Object.entries(POSITIONS).map(([value, option]) => (
                 <SelectItem key={value} value={value}>
                   {option.label}
                 </SelectItem>
