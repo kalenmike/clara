@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { ClaraProjectLocation, ClaraSpace } from '@clara/api-contract'
+import { TooltipProvider } from '@clara/ui/components/tooltip'
 import { HomePage } from '@/pages/home-page'
 
 const mocks = vi.hoisted(() => ({
@@ -68,11 +69,13 @@ const space: ClaraSpace = {
 
 function renderHomePage(): string {
   return renderToStaticMarkup(
-    <MemoryRouter initialEntries={['/s/space-1']}>
-      <Routes>
-        <Route path="/s/:spaceId" element={<HomePage />} />
-      </Routes>
-    </MemoryRouter>
+    <TooltipProvider>
+      <MemoryRouter initialEntries={['/s/space-1']}>
+        <Routes>
+          <Route path="/s/:spaceId" element={<HomePage />} />
+        </Routes>
+      </MemoryRouter>
+    </TooltipProvider>
   )
 }
 
