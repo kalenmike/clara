@@ -22,7 +22,9 @@ vi.mock('@/features/files/use-files', () => ({
 }))
 
 function render(path: string) {
-  return renderToStaticMarkup(<FileViewer directory="/work/repo" path={path} onClose={vi.fn()} />)
+  return renderToStaticMarkup(
+    <FileViewer directory="/work/repo" path={path} onSend={vi.fn()} onClose={vi.fn()} />
+  )
 }
 
 describe('FileViewer Markdown', () => {
@@ -49,5 +51,15 @@ describe('FileViewer Markdown', () => {
 
     expect(html).not.toContain('>Release notes</h1>')
     expect(html).toContain('Find in file')
+    expect(html).not.toContain('aria-label="File view"')
+  })
+
+  it('offers Preview and Source for markdown and SVG, starting in Preview', () => {
+    expect(render('docs/README.md')).toContain('aria-label="File view"')
+
+    const svg = render('logo.svg')
+    expect(svg).toContain('aria-label="File view"')
+    expect(svg).toContain('src="data:image/svg+xml')
+    expect(svg).not.toContain('Find in file')
   })
 })
