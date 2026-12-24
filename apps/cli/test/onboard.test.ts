@@ -244,6 +244,16 @@ describe('onboard start and input', () => {
     })
   })
 
+  it('waits for a started hub to answer before reporting it', async () => {
+    const context = makeContext()
+    writeFileSync(join(context.paths.dataDir, 'clara.db'), '')
+    const start = async () => {
+      setTimeout(() => void startHub(context, { owner: false }), 150)
+      return 0
+    }
+    expect(await onboardStart({ ...context, start })).toEqual({ state: 'needs-owner' })
+  })
+
   it('reads credentials without echoing them in errors', () => {
     expect(parseCredentials(`{"username":" kim ","password":" ${PASSWORD} "}`)).toEqual({
       username: 'kim',

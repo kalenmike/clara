@@ -49,6 +49,22 @@ export function panelBackendClient(
 }
 
 /**
+ * Wait for a hub that was just started to open its private backend. The
+ * supervisor reports the process as running before it can answer.
+ */
+export async function waitForPanelBackend(
+  env: NodeJS.ProcessEnv = process.env,
+  timeoutMs = 20_000
+): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs
+  while (!livePanelBackendHandoff(panelBackendFile(env))) {
+    if (Date.now() >= deadline) return false
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  return true
+}
+
+/**
  * Create the hub owner over the live hub's private panel backend API. The
  * stack must be running first; a hub without an owner only serves setup.
  */

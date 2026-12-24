@@ -2,7 +2,12 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isRuntimeLive, readRuntimeState, runtimeFile } from '@clara/runtime-state'
 import { resolveHubClient } from '../hub/client.ts'
-import { claimOwner, panelBackendClient, type ClaimOwnerResult } from '../hub/setup.ts'
+import {
+  claimOwner,
+  panelBackendClient,
+  waitForPanelBackend,
+  type ClaimOwnerResult,
+} from '../hub/setup.ts'
 import type { ClaraPaths } from '../paths.ts'
 import { resolvePorts } from '../ports.ts'
 import { defaultServices, startStack } from '../service/lifecycle.ts'
@@ -84,6 +89,8 @@ export async function onboardStart(context: OnboardContext): Promise<OnboardStat
   if (code !== 0) {
     throw new OnboardError('start_failed', 'The hub did not start. Run `clara log` for details.')
   }
+  // Asked too early, a hub without an owner looks like one that has stopped.
+  await waitForPanelBackend(context.env, context.listenerTimeoutMs)
   return onboardStatus(context)
 }
 

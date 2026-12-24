@@ -6,7 +6,7 @@ import { defaultServices, startStack } from '../service/lifecycle.ts'
 import { detectService, installPlan, applyPlan } from '../service-manager/index.ts'
 import type { ServiceKind } from '../service-manager/index.ts'
 import { loginServiceExecPath } from '../service-manager/refresh.ts'
-import { createOwner } from '../hub/setup.ts'
+import { createOwner, waitForPanelBackend } from '../hub/setup.ts'
 
 export type SetupOptions = {
   paths: ClaraPaths
@@ -74,6 +74,7 @@ export async function runSetup(options: SetupOptions): Promise<SetupResult> {
   const username = options.username
   const password = options.password
   if (username && password && options.start) {
+    await waitForPanelBackend()
     const result = await (options.createOwner ?? createOwner)(username, password, {
       ...(options.token ? { token: options.token } : {}),
     })
