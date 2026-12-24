@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
 import { CheckIcon, CopyIcon, GitBranchIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@clara/ui/components/popover'
@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from '@clara/ui/components/select'
 import { cn } from '@clara/ui/lib/utils'
+import { CORNERS, isCorner, nearestCorner, type Corner } from './corners'
 
 /** Served by the `clara-dev-info` plugin in `vite.config.ts`. */
 export type DevInfo = {
@@ -22,19 +23,10 @@ export type DevInfo = {
   startedAt: string
 }
 
-const CORNERS = {
-  'bottom-left': { label: 'Bottom left', className: 'bottom-2 left-2' },
-  'bottom-right': { label: 'Bottom right', className: 'right-2 bottom-2' },
-  'top-left': { label: 'Top left', className: 'top-2 left-2' },
-  'top-right': { label: 'Top right', className: 'top-2 right-2' },
-} as const
-type Corner = keyof typeof CORNERS
-
 const CORNER_KEY = 'clara.dev.toolsCorner'
 
-function isCorner(value: string | null): value is Corner {
-  return value !== null && Object.hasOwn(CORNERS, value)
-}
+/** Movement below this many pixels is still a click. */
+const DRAG_THRESHOLD = 5
 
 function readCorner(): Corner {
   try {
@@ -60,6 +52,10 @@ export function DevTools() {
   const [failed, setFailed] = useState(false)
   const [corner, setCorner] = useState(readCorner)
   const [hidden, setHidden] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [offset, setOffset] = useState<{ x: number; y: number } | null>(null)
+  const dragStart = useRef<{ x: number; y: number } | null>(null)
+  const dragged = useRef(false)
 
   const refresh = useCallback(async () => {
     try {
@@ -84,6 +80,41 @@ export function DevTools() {
     }
   }
 
+  const startDrag = (event: PointerEvent<HTMLButtonElement>) => {
+    dragged.current = false
+    if (event.button !== 0 || !event.isPrimary) return
+    dragStart.current = { x: event.clientX, y: event.clientY }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  const drag = (event: PointerEvent<HTMLButtonElement>) => {
+    if (!dragStart.current || !event.isPrimary) return
+    const x = event.clientX - dragStart.current.x
+    const y = event.clientY - dragStart.current.y
+    if (!dragged.current && Math.hypot(x, y) < DRAG_THRESHOLD) return
+    dragged.current = true
+    setOpen(false)
+    setOffset({ x, y })
+  }
+
+  const drop = (event: PointerEvent<HTMLButtonElement>) => {
+    if (!event.isPrimary) return
+    if (dragStart.current && dragged.current) {
+      moveTo(
+        nearestCorner(
+          { x: event.clientX, y: event.clientY },
+          { width: window.innerWidth, height: window.innerHeight }
+        )
+      )
+    }
+    cancelDrag()
+  }
+
+  const cancelDrag = () => {
+    dragStart.current = null
+    setOffset(null)
+  }
+
   if (hidden) return null
 
   const label = failed
@@ -93,16 +124,33 @@ export function DevTools() {
       : 'dev'
 
   return (
-    <Popover onOpenChange={(open) => open && void refresh()}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (next) void refresh()
+      }}
+    >
       <PopoverTrigger asChild>
         <button
           type="button"
           data-clara-dev-tools
-          title="Clara developer tools"
+          title="Clara developer tools (drag to move)"
+          style={offset ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}
+          onPointerDown={startDrag}
+          onPointerMove={drag}
+          onPointerUp={drop}
+          onPointerCancel={cancelDrag}
+          onClick={(event) => {
+            // Releasing a drag also clicks; preventing it keeps the panel closed.
+            if (dragged.current) event.preventDefault()
+            dragged.current = false
+          }}
           className={cn(
-            'fixed z-50 flex max-w-60 items-center gap-1.5 rounded-full border bg-popover px-2.5 py-1 font-mono text-[11px] text-popover-foreground opacity-80 shadow-md transition-opacity hover:opacity-100 focus-visible:opacity-100',
+            'fixed z-50 flex touch-none select-none max-w-60 items-center gap-1.5 rounded-full border bg-popover px-2.5 py-1 font-mono text-[11px] text-popover-foreground opacity-80 shadow-md transition-opacity hover:opacity-100 focus-visible:opacity-100',
             info?.primary && 'border-amber-500 text-amber-600 dark:text-amber-400',
-            CORNERS[corner].className
+            CORNERS[corner].className,
+            offset && 'cursor-grabbing opacity-100'
           )}
         >
           <GitBranchIcon className="size-3.5 shrink-0" />
