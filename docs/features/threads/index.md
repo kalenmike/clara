@@ -17,7 +17,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 
 ## User flow
 
-1. After connecting, Clara opens the start view with the last Space, or the first when none has been used. Its placeholder content sits over a faint, palette-colored matrix rain where each glyph falls straight down until the pointer hits it: a swipe throws it along with its momentum, a resting pointer makes it slide off, and it then keeps falling from where it ended up, while rain that was not hit is unaffected; clicking the rain pours a short burst of fresh streams out of the pointer, and holding keeps pouring as the pointer moves, the canvas is neither selectable nor draggable, and the placeholder content above it stays selectable; an animation icon button in the bottom-right corner turns it off, showing a slash while it is off, and the device remembers the choice.
+1. After connecting, Clara opens the start view with the last Space, or the first when none has been used. Its placeholder content sits over a faint, palette-colored matrix rain where each glyph falls straight down until the pointer hits it: a swipe throws it along with its momentum, a resting pointer makes it slide off, and it then keeps falling from where it ended up, while rain that was not hit is unaffected; clicking the rain pours a short burst of fresh streams out of the pointer, and holding keeps pouring as the pointer moves, the canvas is neither selectable nor draggable, and the placeholder content above it stays selectable; an animation icon button in the bottom-right corner turns it off, showing a slash while it is off, and the device remembers the choice. A card in the start view lists the three most recently updated active threads and reports how many threads are in progress.
 2. The sidebar order is the Spaces section, separator, search row, then threads.
    The Spaces header always renders and collapses, shows **No spaces selected**
    when empty, and reorders by dragging or `Alt+ArrowUp`/`Alt+ArrowDown`
@@ -31,8 +31,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 5. The search box filters by title and temporarily opens every collapsible
    section. The plus button creates a thread and opens its composer: one
    filtered Project starts there, more offer the project/directory dropdown; each Inbox project heading has its own **+** button.
-6. Opening a thread loads the chat or the New message view. **Monitor Inbox**
-   jumps to the newest Inbox thread and advances as each one is handled.
+6. Opening a thread loads the chat or the New message view.
 
 ## Core business rules
 
@@ -54,12 +53,11 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 3. Search filters loaded active and archived threads by title on each keystroke, then asks the server after a 200 ms pause, cancelling older requests, and adds what it finds. The list never returns to placeholders; the search icon spins until the server answers.
    It opens every collapsible section without overwriting saved collapse state, while Inbox stays expanded.
    Counts stay visible, except an empty Inbox hides its count.
-4. Monitor Inbox targets the newest Inbox thread by update time, independent of
-   the sidebar search. It jumps when turned on, after Done, Send, Build, or a
-   draft save, and when a thread enters the Inbox while the start view is open.
-   Threads already in the Inbox when the view opens never redirect, and manual
-   navigation is never redirected. The device remembers the switch and shows the
-   Space's Outbox count as "N agents working".
+4. The start-view card lists up to three top-level active threads from the
+   Space, newest update first, excluding archived and snoozed rows and including
+   drafts. Each row links to its thread. Below the list it shows the Space's
+   Outbox count as "N threads in progress", or "No threads in progress." when
+   none is working.
 5. Every Clara conversation is a **Thread**. The interface uses that noun in
    every label, placeholder, toast, and notification; there is no configurable
    naming. The harness keeps its own **harness session** behind the Thread, and
@@ -101,7 +99,8 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
   removed IDs are pruned, and no matches offers **Show all projects**; a Project group with no threads is hidden, Inbox returns to **Nothing to review**, and a collapsed group keeps its state per Space and section.
 - **Open Space outside the selection** — added automatically; full drops the first.
 - **No threads or search misses** — the list says so and keeps the query. A search with no loaded match reads **Searching…** until the server answers; if it fails, loaded matches stay beside the refresh notice.
-- **Monitoring or refresh trouble** — the switch, view, and last list stay put.
+- **Start-view card loading** — the card shows a loading line until the thread
+  list settles, and an error line when the list fails.
 - **Thread without a mailbox summary** — it stays in Inbox until opened or a live
   event writes its summary, with no message fetch on load. Non-fork children never
   become mailbox rows regardless of catalog or lookup failures.
@@ -130,8 +129,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
   message request; missing signals keep the Inbox fallback. `GET /v1/threads/signals`
   stays as a compatibility summary read. `/v1/events` invalidates the list on turn,
   form, and metadata events only, not token, delta, or tool-progress events.
-- Section state: `clara.sidebarSections`; Inbox never stores a collapsed state;
-  monitor `clara.monitorInbox`.
+- Section state: `clara.sidebarSections`; Inbox never stores a collapsed state.
 - Active Spaces: `clara.activeSpaces` (max five); drag or `Alt+ArrowUp`/`Alt+ArrowDown`
   rewrites the order without switching, and `Alt+1` through `Alt+5` open that rendered
   slot (`src/features/spaces/use-space-shortcuts.ts`); inactive probes read the newest 12
@@ -142,7 +140,8 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
   `use-project-filter.ts` prunes stale IDs, and `ProjectFilterPopover` sits beside
   the search. New-thread draft reuse uses `selectDraftScopeThreads` in
   `src/features/threads/empty-draft.ts`. Project grouping stores `clara.groupThreadsByProject` (`on`/`off`) in `src/lib/storage.ts` and collapsed headings at `clara.collapsedProjectGroups` (`src/features/threads/collapsed-project-groups.ts`); `src/features/threads/thread-project-groups.ts` emits only populated Projects plus unresolved **Other** threads, and `SidebarProjectGroup` draws the collapsible heading, count, and Inbox **+**.
-- Inbox monitor: `src/features/threads/inbox-monitor.tsx`, `use-inbox-threads.ts`.
+- Start-view card: `src/components/start/recent-threads-card.tsx`,
+  `src/features/threads/use-start-threads.ts`.
 - Unread: `isThreadUnread` honors `time.unread`, then compares `time.idle` with
   `time.viewed`. The hub stamps `clara_threads.idle_at` on `thread.idle` and supplies it when a harness reports no idle time (Claude Code, Pi). `useMarkThreadViewed` reports the newest idle watermark, or none to clear only a manual mark, and the hub then publishes `thread.viewed`. The row menu writes `client.thread.update({ unread: true })`, which the hub announces as `thread.metadata.updated`.
 - Related: [lifecycle](lifecycle.md), [spaces](spaces.md), [history](history.md), [activity](activity.md), [chat](../chat/index.md).

@@ -102,7 +102,7 @@ than fake prompts.
 - **Plan reply without `stop`** — a Plan run that ends on a tool call, an error,
   or a non-stop finish does not show the handoff. A failed mode switch leaves
   Start work in place; a failed handoff asks the person to send from the reply
-  box and Monitor Inbox does not advance.
+  box.
 
 ## Out of scope
 

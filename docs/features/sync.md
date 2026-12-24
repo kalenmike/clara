@@ -16,8 +16,8 @@ synchronized. See [connection](connection.md) for pairing and
    has no sync because there is no hub to store the values.
 2. Open **Settings** and choose the **Sync** tab; see [settings](settings.md).
 3. Turn on the categories this device should share: **Theme**, **Preferences**,
-   **Models**, **Notifications**, **Space**, or **Inbox monitor**. The separate **Single setting** section can share
-   **Orchestrator mode** on its own.
+   **Models**, **Notifications**, or **Space**. The separate **Single setting**
+   section can share **Orchestrator mode** on its own.
 4. The first time a category is turned on, Clara pulls the hub's copy: existing
    hub values win and keys the hub lacks are filled from this device.
 5. Change a synced setting normally. Clara writes local storage immediately,
@@ -128,7 +128,6 @@ synchronized. See [connection](connection.md) for pairing and
   - Notifications: `clara.notifications` (sounds, UI sounds, volume,
     `soundKinds`, `deskIdleMs` only)
   - Space: `clara.lastSpace`, `clara.showArchivedSpaces`
-  - Inbox: `clara.monitorInbox`
   - Single setting: Orchestrator mode: `clara.orchestratorMode`
 - Per-client state: `clara.sync` with `{ categories, standalone, revision, dirty }`;
   never uploaded

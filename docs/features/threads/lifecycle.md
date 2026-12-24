@@ -25,8 +25,8 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 4. Sending the first prompt moves the thread to Outbox as soon as the harness
    accepts it.
 5. **Done** in the composer's send menu archives the thread without renaming it
-   and returns to the Space's start view, or opens the next Inbox thread while
-   Monitor Inbox is active. An empty draft offers **Delete empty draft** instead.
+   and returns to the Space's start view. An empty draft offers **Delete empty
+   draft** instead.
 6. Snooze postpones a thread until it is reopened or engaged. Sending a reply,
    starting work, saving a draft, or answering a request also unarchives it, and
    an archived or snoozed thread still offers **Reopen** in the send menu.
@@ -55,8 +55,8 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
    work, requesting a plan, running a command, saving a draft, or answering a
    permission or question clears the snooze marker. The same actions clear an
    archive marker first, so an archived thread that resumes work returns to
-   Inbox or Outbox. Snoozed threads do not trigger desktop notifications, inbox
-   sounds, or Monitor Inbox.
+   Inbox or Outbox. Snoozed threads do not trigger desktop notifications or
+   inbox sounds.
 6. **Reopen** clears the archived flag and any snooze metadata without changing
    the title, and restores its sub-agent tree. It works while idle and adds no
    new turn; the more menu offers it on an archived thread regardless of state.
