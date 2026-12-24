@@ -86,7 +86,7 @@ export const claraRunningHarnessSchema = passthroughObject({
 
 /** One in-flight harness tool call, linked to the Thread that owns it. */
 export const claraRunningToolSchema = passthroughObject({
-  /** Tool call ID, unique within the Thread. */
+  /** Tool call ID, or the harness task ID for background work. Unique within the Thread. */
   id: z.string(),
   harnessID: z.string(),
   thread: claraThreadSchema,
@@ -99,6 +99,8 @@ export const claraRunningToolSchema = passthroughObject({
   updatedAt: z.number(),
   /** The call returned control to the model and keeps running in the background. */
   background: z.boolean().optional(),
+  /** The tool call that started background work, when the harness reports it. */
+  toolID: z.string().optional(),
 }).meta({ id: 'ClaraRunningTool' })
 
 /** One actively running Thread. Threads waiting on input or approval are omitted. */
