@@ -24,9 +24,8 @@ prices, and variants so people can decide what to keep.
    **Enable all** / **Show all** to restore that harness.
 9. Open the composer's **Model and settings** modal. An unsent draft shows one
    icon tab for each harness on its Device; a started thread shows only its own
-   harness, with a lock. Every row carries its harness icon and omits hidden
-   models. Below the list are the current model's variants, the harness's modes
-   or agents, and its read-only subagents.
+   harness, with a lock. Below the visible models are the current model's
+   variants, the harness's modes or agents, and its read-only subagents.
 10. A draft's list starts on its own harness; **All** lists every ready one.
     Search matches model, provider, harness, and host.
 11. The picker pins the selected model's provider and model at the top. If the
@@ -69,9 +68,8 @@ prices, and variants so people can decide what to keep.
     to the top, and that adapter's model moves to the first row of the group.
     The rest of the list keeps provider-ID order and the catalog's model order.
     Selecting another model does not reorder the open picker.
-    It also keeps the modal open, so its variant can be set; selecting the model
-    in use, **Done**, or Esc closes it. Switching harness closes it because the
-    draft is recreated.
+    It keeps the modal open to set a variant; selecting the model in use closes
+    it, and so does switching harness, which recreates the draft.
 11. A harness with no saved entry starts fully visible. Pairing a new harness
     never copies another harness's visibility.
 
@@ -87,8 +85,7 @@ prices, and variants so people can decide what to keep.
   free or paid models are available for that filter.
 - **Every model hidden** — the section offers **Show all**, and the composer
   picker shows its empty state and points back to Settings → Models.
-- **Current harness offline** — a started thread shows its harness as offline and
-  the list explains that models load when it reconnects. A draft opens on the
+- **Current harness offline** — a started thread says so. A draft opens on the
   only other ready harness, or on **All** when there are several.
 - **Two adapters share a provider and model** — both rows remain, keyed by
   harness, so choosing one cannot silently move the thread to the other host.
@@ -113,11 +110,9 @@ prices, and variants so people can decide what to keep.
 ## Out of scope
 
 - Installing, authenticating, enabling, or editing providers.
-- Per-model sync switches or merging individual visibility changes across
-  devices.
+- Per-model sync switches or merging individual visibility changes across devices.
 - Automatically switching a hidden thread to a fallback model.
-- Hiding historical messages, token usage, or thread metadata that mention a
-  hidden model.
+- Hiding historical messages, token usage, or thread metadata that mention a hidden model.
 - Reordering providers by hand or pinning models other than the thread's
   selected model.
 
@@ -136,10 +131,8 @@ prices, and variants so people can decide what to keep.
   `src/components/settings/model-provider-row.tsx`, and
   `src/components/settings/model-details.tsx`
 - Composer filtering: `src/components/chat/model-picker.tsx`,
-  `src/components/chat/harness-model-dialog.tsx`,
-  `src/components/chat/harness-selector.tsx`,
-  `src/components/chat/thread-settings-section.tsx`, and
-  `src/components/chat/composer.tsx`
+  `harness-model-dialog.tsx`, `harness-selector.tsx`,
+  `thread-settings-section.tsx`, and `composer.tsx` beside it
 - Harness catalogs and icons: `src/features/models/harness-models.ts`,
   `src/features/models/use-harness-models.ts`, and
   `src/components/harness/harness-icon.tsx`

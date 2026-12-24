@@ -65,9 +65,8 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 5. Unsent text is stored per thread in local storage; attachments and staged
    mode, agent, and variant choices stay with the open tab. Attach is left; on
    the right, one outlined control joins the model button and Plan/Act pill (icon-only on phones beside Skip),
-   then Skip, voice input, Send, and send options. The model button names
-   the model and any non-default variant, and shows a dot while choices are staged. Its modal
-   holds the model list, the current model's variants, the harness's modes or agents, and read-only subagents. The
+   then Skip, voice input, Send, and send options. The model button names the model and any
+   non-default variant, with a dot while choices are staged. Its modal holds models, variants, modes or agents, and read-only subagents. The
    pill stages the opposite Plan/Act choice; its mode icons mute read-only Plan and tint Act and custom modes. Mode, agent,
    and variant choices wait for the next send, which applies them in order; Start
    work applies the variant but switches Plan to Act. Tab inside the message box
