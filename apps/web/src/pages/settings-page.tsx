@@ -30,6 +30,7 @@ import { SettingsSearchField } from '@/components/settings/settings-search-field
 import { SettingsSearchResults } from '@/components/settings/settings-search-results'
 import { SyncCard } from '@/components/settings/sync-card'
 import { ThemeCard } from '@/components/settings/theme-card'
+import { VoiceInputCard } from '@/components/settings/voice-input-card'
 import { useNotificationSettings } from '@/features/notifications/use-notification-settings'
 import { revealSetting } from '@/features/settings/reveal-setting'
 import {
@@ -274,6 +275,7 @@ function SettingsScreen() {
         <TabsContent value="preferences" className={SECTION_CLASS}>
           <ModeCard />
           <CostCard />
+          {!isDesktop && <VoiceInputCard />}
         </TabsContent>
 
         <TabsContent value="models" className={SECTION_CLASS}>

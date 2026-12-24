@@ -48,6 +48,8 @@ describe('settings search', () => {
     expect(find('hold phone', touch)).toEqual([])
     expect(find('push', { isDesktop: true })).not.toContain('push-notifications')
     expect(find('clear cached', { installed: true })).toEqual([])
+    expect(find('dictation')).toEqual(['voice-input'])
+    expect(find('dictation', { isDesktop: true })).toEqual([])
 
     const withoutSync = SETTINGS_SECTIONS.filter((section) => section.value !== 'sync')
     const groups = searchSettings('sync', withoutSync, buildSettingsIndex(context))
