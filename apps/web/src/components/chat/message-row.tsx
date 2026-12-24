@@ -48,7 +48,7 @@ export function MessageRow({
   /** Marks what the person said or chose with the theme accent. */
   fromUser?: boolean
   timestamp: number
-  /** A prompt this client sent that the agent has not picked up yet. */
+  /** A prompt the harness has not accepted yet. */
   pending?: PendingPromptState
   collapsed: boolean
   preview: React.ReactNode
@@ -198,7 +198,7 @@ const PENDING_LABELS: Record<PendingPromptState, string> = {
   draft: 'Draft',
 }
 
-/** Stands in for the time until the agent picks the prompt up. */
+/** Stands in for the time until the harness accepts the prompt. */
 function PendingLabel({ state }: { state: PendingPromptState }) {
   return (
     <span className="clara-pending-label whitespace-nowrap">

@@ -38,4 +38,6 @@ export const PI_CAPABILITIES = {
   events: true,
   maintenance: { update: true },
   host: { metrics: true },
+  /** Pi has no to-do tool; an installed extension's list is still read. */
+  todos: false,
 }

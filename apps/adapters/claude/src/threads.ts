@@ -15,6 +15,7 @@ import type { ClaudeConfig, ClaudePermissionMode } from './config.ts'
 import { AdapterError } from './errors.ts'
 import { permissionModeFor, threadModeFor } from './mode.ts'
 import type { ClaudeGateway, ClaudeSessionInfo, ClaudeSessionMessage } from './sdk.ts'
+import { TaskList } from './task-list.ts'
 import { ThreadStore, emptyTokens, type StoredThread, type SyntheticRecord } from './store.ts'
 import {
   claudeProjectsDirectory,
@@ -76,6 +77,8 @@ export class ThreadService {
   private readonly version: string
   private readonly publish: (event: ClaraEvent) => void
   private readonly config: ClaudeConfig
+  /** Whether each thread's last session offered a to-do tool. */
+  private readonly todoTools = new Map<string, boolean>()
 
   constructor(
     claude: ClaudeGateway,
@@ -89,6 +92,27 @@ export class ThreadService {
     this.version = version
     this.publish = publish
     this.config = config
+  }
+
+  /** Claude Code decides per session, by model and settings, and says so at init. */
+  noteTools(threadId: string, tools: readonly string[]): void {
+    this.todoTools.set(
+      threadId,
+      tools.some((tool) => tool === 'TodoWrite' || tool === 'TaskCreate')
+    )
+  }
+
+  /** The thread's task list so far, for a session that continues it. */
+  async taskList(threadId: string, directory: string): Promise<TaskList> {
+    const tasks = new TaskList()
+    const entries = await this.transcriptEntries(threadId, directory).catch(() => [])
+    mapTranscript(entries, 0, '', {}, tasks)
+    return tasks
+  }
+
+  private withLiveState(thread: ClaraThread): ClaraThread {
+    const todoTool = this.todoTools.get(thread.id)
+    return { ...withWorktree(thread), ...(todoTool === undefined ? {} : { todoTool }) }
   }
 
   private modeOf(stored: StoredThread | undefined) {
@@ -143,7 +167,10 @@ export class ThreadService {
     const offset = cursorOffset(input.cursor)
     const page = threads.slice(offset, offset + limit)
     const next = offset + limit < threads.length ? `offset:${offset + limit}` : null
-    return { data: page.map(withWorktree), cursor: { previous: null, next } }
+    return {
+      data: page.map((thread) => this.withLiveState(thread)),
+      cursor: { previous: null, next },
+    }
   }
 
   /** The stored (canonical) directory for a thread, if it has a record. */
@@ -155,7 +182,7 @@ export class ThreadService {
     const record = await this.lookup(threadId, directory)
     if (!record) throw notFound(threadId)
     const usage = await this.transcriptUsage(record.info, record.stored)
-    return withWorktree(
+    return this.withLiveState(
       toClaraThread(
         record.info,
         record.stored,
@@ -440,6 +467,12 @@ export class ThreadService {
       ...existing,
       synthetics: Object.fromEntries(Object.entries(synthetics).slice(-MAX_SYNTHETICS)),
     })
+  }
+
+  /** Claude Code has the first prompt, so its transcript can be read mid-turn. */
+  markStarted(threadId: string): void {
+    if (this.store.get(threadId)?.started !== false) return
+    this.store.patch(threadId, { started: true })
   }
 
   recordTurn(

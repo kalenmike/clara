@@ -182,6 +182,11 @@ export function invalidateForEvent(
     case 'thread.inbox.delivered':
       void queryClient.invalidateQueries({ queryKey: ['threads'] })
       if (threadID) {
+        // The harness has the prompt, so stop showing it as pending right away.
+        const { inboxID } = event.data
+        queryClient.setQueryData<Array<{ id: string }>>(queryKeys.threadInbox(threadID), (inbox) =>
+          inbox?.filter((item) => item.id !== inboxID)
+        )
         invalidateSoon(`inbox:${threadID}`, queryKeys.threadInbox(threadID))
         invalidateSoon(`messages:${threadID}`, queryKeys.messages(threadID))
         invalidateSoon(`mailbox:${threadID}`, queryKeys.threadMailbox(threadID))

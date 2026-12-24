@@ -46,6 +46,7 @@ const CAPABILITIES = {
   projects: { list: true, update: true },
   threads: { list: true, create: true, update: true, delete: true, fork: true, retract: true },
   messages: true,
+  todos: true,
   forms: true,
   inbox: true,
   permissions: true,

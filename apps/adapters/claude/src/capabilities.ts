@@ -42,4 +42,6 @@ export const CLAUDE_CAPABILITIES = {
   host: { metrics: true },
   /** Reports subscription plan usage at `/harness/v1/usage`. */
   usage: true,
+  /** Depends on the model and settings, so each thread reports `todoTool`. */
+  todos: false,
 }

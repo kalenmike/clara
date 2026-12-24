@@ -475,7 +475,7 @@ export class CaseService {
     const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     const text = [
       instruction?.trim() ||
-        'Review the work so far and update your plan. Use the todowrite tool so Clara can read it. Do not ask questions.',
+        'Review the work so far and update your plan. Use your todo list tool so Clara can read it. Do not ask questions.',
       '',
       'Keep the plan short and mark finished items completed.',
     ].join('\n')

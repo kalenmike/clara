@@ -205,8 +205,9 @@ While a run is active:
 
 - **Send** steers the current run.
 - The send menu's **Send as queued** waits for the active run to settle.
-- A prompt the agent has not picked up yet is dimmed and shows **Waiting for agent**
-  or **Queued** where its time will appear. A saved draft shows **Draft**.
+- A prompt the agent has not accepted yet is dimmed and shows **Waiting for agent**
+  or **Queued** where its time will appear. The label clears as soon as the agent
+  accepts the prompt, before any reply. A saved draft shows **Draft**.
 - Before the first reply, **Save as draft** stores the prompt without starting.
 - For the first 30 seconds after you send the newest prompt, **Undo** appears
   after the time under that message. Choosing it cancels a queued send or rolls the
@@ -363,6 +364,17 @@ an arrow beside the child run's title returns to its parent thread. While child
 runs are active, the **Waiting on subagents** bar above the conversation opens the
 same list without the right panel. Once the parent has settled, the header's
 **Stop all sub-agents** button stops every running run in the thread, including nested ones.
+
+**Plan** shows the to-do list the agent keeps with its harness's own tool. Clara
+doesn't add one, so what you see depends on the harness:
+
+- **OpenCode** has a to-do tool, and Plan follows it.
+- **Claude Code** gives some models a to-do tool and not others. Plan follows it
+  when the model has one.
+- **Pi** has none of its own. Plan can follow a to-do extension you install.
+
+**Request Plan** appears only when the agent has a tool to answer with. An agent
+without one leaves Plan empty.
 
 ## Status and usage
 

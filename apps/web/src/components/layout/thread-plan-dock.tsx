@@ -7,9 +7,10 @@ import {
 } from '@clara/ui/components/collapsible'
 import { Button } from '@clara/ui/components/button'
 import { cn } from '@clara/ui/lib/utils'
-import { findPlanTodos, planProgress } from '@/features/chat/thread-plan'
+import { canRequestPlan, findPlanTodos, planProgress } from '@/features/chat/thread-plan'
 import { usePlanRequest } from '@/features/chat/use-plan-request'
 import { useThreadContext } from '@/features/chat/use-thread-context'
+import { useHarnesses } from '@/features/spaces/use-spaces'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { useMemo } from 'react'
 import {
@@ -48,6 +49,8 @@ function PlanDock({ thread, messages, draft, busy }: ThreadPlanDockProps) {
   const { done, total, current } = planProgress(todos)
   const { pending, request } = usePlanRequest({ threadID, messages, hasPlan, busy })
   const disabled = pending || !threadID
+  const harness = useHarnesses().data?.find((item) => item.harnessID === thread?.harnessID)
+  const canRequest = canRequestPlan(harness, thread)
 
   return (
     <section aria-label="Plan" className="shrink-0 border-t">
@@ -72,7 +75,7 @@ function PlanDock({ thread, messages, draft, busy }: ThreadPlanDockProps) {
               </span>
             )}
           </CollapsibleTrigger>
-          {open && hasPlan && !draft && (
+          {open && hasPlan && !draft && thread?.todoTool !== false && (
             <Button
               variant="ghost"
               size="icon"
@@ -96,6 +99,7 @@ function PlanDock({ thread, messages, draft, busy }: ThreadPlanDockProps) {
             draft={draft}
             pending={pending}
             disabled={disabled}
+            canRequest={canRequest}
             onRequest={() => void request()}
           />
         </CollapsibleContent>

@@ -84,8 +84,7 @@ export function MessageList({
   revision: number
   historyRevision: number
   collapsedIDs: ReadonlySet<string>
-  /** User messages the agent has not received yet. */
-  /** Prompts the agent has not picked up yet, by message ID. */
+  /** Prompts the harness has not accepted yet, by message ID. */
   pendingStates: ReadonlyMap<string, PendingPromptState>
   hasOlder: boolean
   loadingOlder: boolean

@@ -331,6 +331,16 @@ export class ChatStore {
         if (event.data.item?.type === 'user') this.deliverUser(threadID, event.data.item)
         return
 
+      case 'thread.inbox.cancelled': {
+        // A cancelled prompt was never accepted, so it must not look sent.
+        const { inboxID } = event.data
+        this.update(threadID, (snapshot) => ({
+          ...snapshot,
+          sent: snapshot.sent.filter((message) => message.id !== inboxID),
+        }))
+        return
+      }
+
       case 'thread.step.started':
         this.update(threadID, (snapshot) => {
           const messages = [...snapshot.messages]

@@ -605,7 +605,7 @@ threads in the Inbox or Outbox; archived and snoozed threads are dropped.
 Per-harness status stays in the response so offline or partially failing Space
 harnesses do not hide results from the others. Each thread also carries the
 hub's inline mailbox signals and, within the per-harness plan budget, its newest
-completed `todowrite` plan from a bounded assistant-message page, falling back to
+completed to-do plan from a bounded assistant-message page, falling back to
 the thread context when the plan predates that page. Plan lookups are cached per
 harness and thread; pass `?refresh=true` to bypass the plan cache. The browser
 polls this endpoint rather than expecting a cross-harness event stream.

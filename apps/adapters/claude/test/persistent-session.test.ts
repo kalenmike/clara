@@ -86,6 +86,32 @@ describe('Claude persistent sessions', () => {
     expect(gateway.closedSessions).toEqual([])
   })
 
+  it('reads the first prompt from the transcript while its turn still runs', async () => {
+    const { gateway, threads, runtime } = fixture()
+    const thread = await create(threads)
+    let held: ((event: ClaudeTurnEvent) => void) | undefined
+    gateway.script = async (_request, emit) => {
+      held = emit
+    }
+
+    const item = await runtime.prompt(thread.id, { text: 'First' })
+    await waitUntil(() => held !== undefined)
+    gateway.messages = [
+      {
+        type: 'user',
+        uuid: String(item.id),
+        sessionId: thread.id,
+        parentToolUseID: null,
+        parentAgentID: null,
+        message: { role: 'user', content: 'First' },
+      },
+    ]
+
+    const page = await threads.messages(thread.id, {})
+    expect(page.data).toMatchObject([{ id: item.id, type: 'user', text: 'First' }])
+    held?.(result(thread.id))
+  })
+
   it('steers into the active session without opening another', async () => {
     const { gateway, received, threads, runtime } = fixture()
     const thread = await create(threads)

@@ -1,4 +1,4 @@
-import type { ClaraThreadMessage } from '@clara/api-contract'
+import { isPlanCall, type ClaraThreadMessage } from '@clara/api-contract'
 import { readClaraEvent } from './system-events'
 
 /** Stop waiting after this many assistant messages and tool calls. */
@@ -26,7 +26,7 @@ export function findLatestPlanRequest(messages: ClaraThreadMessage[]): PlanReque
 }
 
 /**
- * A plan request is answered by a `todowrite` call. When the agent keeps
+ * A plan request is answered by a to-do call. When the agent keeps
  * working without one, give up after five assistant messages or tool calls so
  * the person can ask again. A locally created request that is not in the
  * transcript yet falls back to its creation time.
@@ -49,7 +49,7 @@ export function planRequestProgress(
       if (requestIndex < 0 && (part.time?.created ?? message.time.created) < request.time) {
         continue
       }
-      if (part.name === 'todowrite') return 'responded'
+      if (isPlanCall(part)) return 'responded'
       units += 1
       if (units >= PLAN_REQUEST_MAX_UNITS) return 'timed-out'
     }

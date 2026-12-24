@@ -38,7 +38,7 @@ export type PlanCompletion = {
 
 /**
  * Read the latest plan from a thread transcript. The harness does not expose
- * todos, so the newest completed `todowrite` call is the source of truth. This
+ * todos, so the newest completed to-do call is the source of truth. This
  * service owns the read, cache, and pruned lifecycle so Activity and Cases
  * share one parser instead of growing separate copies.
  */

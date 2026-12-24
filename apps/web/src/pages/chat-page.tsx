@@ -230,8 +230,8 @@ function ChatPageContent() {
     [inboxQuery.data]
   )
   const pendingStates = useMemo(
-    () => pendingPromptStates(snapshot.sent, pendingDrafts, busy),
-    [busy, pendingDrafts, snapshot.sent]
+    () => pendingPromptStates(pendingDrafts, busy),
+    [busy, pendingDrafts]
   )
   const pendingMessageIDs = useMemo(() => new Set(pendingStates.keys()), [pendingStates])
   const drafts = useMemo(

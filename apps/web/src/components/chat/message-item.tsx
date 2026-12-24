@@ -77,7 +77,7 @@ export function MessageItem({
   verbosity: Verbosity
   usageSummary?: UsageSummary
   displayCost?: DisplayCost
-  /** A sent prompt the agent has not written into the transcript yet. */
+  /** A prompt the harness has not accepted yet. */
   pending?: PendingPromptState
   collapsed?: boolean
   actions?: MessageItemActions
