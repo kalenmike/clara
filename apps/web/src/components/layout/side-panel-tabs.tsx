@@ -31,7 +31,7 @@ export function SidePanelTabs({ className }: { className?: string }) {
             <TabsTrigger
               value={value}
               aria-label={label}
-              className="group/panel-tab h-full w-8 flex-none px-0 text-muted-foreground after:hidden hover:text-foreground aria-selected:text-foreground max-md:w-11 dark:aria-selected:text-foreground"
+              className="group/panel-tab h-full w-8 flex-none px-0 text-muted-foreground after:hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset aria-selected:text-foreground max-md:w-11 dark:aria-selected:text-foreground"
             >
               <TabIcon className="size-4 max-md:size-5" />
               <span
