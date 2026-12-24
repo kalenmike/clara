@@ -311,9 +311,11 @@ percentage.
 **Git** is a collapsible accordion at the top of Info. Its summary sits above
 **Changes** and **Commits** sub-accordions, which start collapsed. Each appears
 only when it has something to list, so a clean branch with no commits, or a
-directory without a repository, shows neither. Both open
-into a fixed-height scrollable area of about ten lines and show the branch,
-base, commits ahead or behind, worktree, and remote. It follows the worktree
+directory without a repository, shows neither. Each shows a count and scrolls
+past about ten lines. The summary shows the branch and whether its work is
+already in the base branch, then the base, commits behind, worktree, and remote.
+Hover or tap it for the full names and remote URLs. When Git is closed, its
+header shows the branch state. It follows the worktree
 a thread is working in and returns to the thread's directory when that worktree
 is removed. Claude Code and Pi threads need the worktree to be linked to the
 thread, which Claude Code's own worktree tool does for you. **Changes** compares the

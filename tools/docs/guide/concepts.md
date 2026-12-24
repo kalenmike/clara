@@ -103,10 +103,10 @@ pushed or up to date with its remote:
   the model and harness, Context, Cost, and Activity; its folded Details section
   copies the Thread ID, directory, harness ID, and parent ID, and shows created
   and updated times. Git's summary
-  sits above collapsed Changes and Commits sub-accordions, each scrolling in a
-  ten-line height: a clean or changed icon, current branch or detached commit
-  with its base branch, a behind count when the base is ahead, the worktree with
-  commits ahead or no commits, and the primary remote URLs when configured.
+  sits above collapsed Changes and Commits sub-accordions, each scrolling
+  past ten lines: the current branch or detached commit, whether its work is in
+  the base branch, a behind count when the base is ahead, the worktree, and the
+  primary remote when configured.
   Changes always compares the base branch with the working tree, and Commits
   lists up to ten commits since the base branch. Each appears only when it has
   something to list. Tool Calls shows the pair

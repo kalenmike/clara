@@ -1,13 +1,14 @@
 import type { CSSProperties } from 'react'
 import type { ClaraThread } from '@clara/api-contract'
-import { CheckIcon, GitBranchIcon, XIcon } from '@phosphor-icons/react'
+import { GitBranchIcon } from '@phosphor-icons/react'
 import { Badge } from '@clara/ui/components/badge'
 import { HoverCardContent } from '@clara/ui/components/hover-card'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { HarnessIcon } from '@/components/harness/harness-icon'
+import { BranchStateLabel } from '@/components/layout/branch-state-label'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { useModels, useProviders } from '@/features/catalog/use-catalog'
-import { branchHeadLabel, branchState } from '@/features/git/branch-state'
+import { branchHeadLabel } from '@/features/git/branch-state'
 import { threadGitDirectory } from '@/features/git/thread-git-directory'
 import { useVcsSummary } from '@/features/git/use-git'
 import { resolveCatalogModel } from '@/features/models/model-resolution'
@@ -110,7 +111,6 @@ function BranchLine({ thread }: { thread: ClaraThread }) {
   if (!summary) return null
 
   const head = branchHeadLabel(summary)
-  const state = branchState(summary)
 
   return (
     <div className="flex h-4 min-w-0 items-center gap-1.5">
@@ -118,18 +118,7 @@ function BranchLine({ thread }: { thread: ClaraThread }) {
       <span className="min-w-0 truncate font-mono" title={`${head}\n${directory}`}>
         {head}
       </span>
-      {state.kind === 'landed' && (
-        <span className="inline-flex shrink-0 items-center gap-1 text-emerald-600 dark:text-emerald-400">
-          <CheckIcon className="size-3" weight="bold" aria-hidden />
-          {state.label}
-        </span>
-      )}
-      {state.kind === 'pending' && (
-        <span className="inline-flex shrink-0 items-center gap-1 text-destructive">
-          <XIcon className="size-3" weight="bold" aria-hidden />
-          {state.label}
-        </span>
-      )}
+      <BranchStateLabel summary={summary} />
     </div>
   )
 }

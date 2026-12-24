@@ -4,9 +4,8 @@ import type { ClaraVcsFileStatus, ClaraVcsSummary } from '@clara/api-contract'
 import { GitCommitList } from '@/components/layout/git-commit-list'
 import { GitPanelMessage } from '@/components/layout/git-panel-parts'
 import { Button } from '@clara/ui/components/button'
-import { Separator } from '@clara/ui/components/separator'
 import { Skeleton } from '@clara/ui/components/skeleton'
-import { useGitChanges, useVcsSummary } from '@/features/git/use-git'
+import { changesBaseRef, useGitChanges, useVcsSummary } from '@/features/git/use-git'
 import { errorMessage } from '@/lib/errors'
 import { formatCount } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
@@ -64,9 +63,7 @@ function GitChangesContent({
   harnessID: string | undefined
   summary: ClaraVcsSummary
 }) {
-  const baseLabel = summary.base?.name ?? summary.branch.default
-  const baseRef = summary.base?.ref ?? summary.branch.default
-  const changesQuery = useGitChanges(directory, baseRef, harnessID)
+  const changesQuery = useGitChanges(directory, changesBaseRef(summary), harnessID)
   const files = useMemo(() => changesQuery.data ?? [], [changesQuery.data])
   const totals = useMemo(
     () =>
@@ -86,20 +83,9 @@ function GitChangesContent({
       ),
     [files]
   )
-  const maxChurn = useMemo(
-    () => Math.max(1, ...files.map((file) => file.additions + file.deletions)),
-    [files]
-  )
-  const rangeLabel = `${changesHead(summary)} ← ${baseLabel ?? 'HEAD'}`
 
   return (
-    <div className="space-y-3">
-      <p className="truncate font-mono text-[10px] text-muted-foreground" title={rangeLabel}>
-        {rangeLabel}
-      </p>
-
-      <Separator />
-
+    <div className="space-y-2">
       {changesQuery.isPending ? (
         <div className="space-y-2">
           <Skeleton className="h-4 w-1/2" />
@@ -119,21 +105,9 @@ function GitChangesContent({
         </div>
       ) : (
         <>
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[10px]">
-              <span className="text-muted-foreground">
-                {formatCount(files.length)} file{files.length === 1 ? '' : 's'}
-              </span>
-              <span className="font-mono">
-                <span className="text-emerald-600 dark:text-emerald-400">
-                  +{formatCount(totals.additions)}
-                </span>{' '}
-                <span className="text-rose-600 dark:text-rose-400">
-                  −{formatCount(totals.deletions)}
-                </span>
-              </span>
-            </div>
-            <div className="flex h-1.5 overflow-hidden rounded-full bg-muted">
+          <div className="flex items-center gap-2">
+            <Churn additions={totals.additions} deletions={totals.deletions} />
+            <div className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
               <div
                 className="h-full bg-emerald-500"
                 style={{
@@ -149,9 +123,9 @@ function GitChangesContent({
             </div>
           </div>
 
-          <ul className="space-y-2">
+          <ul className="space-y-1">
             {sorted.map((file) => (
-              <FileRow key={file.file} file={file} maxChurn={maxChurn} />
+              <FileRow key={file.file} file={file} />
             ))}
           </ul>
         </>
@@ -197,7 +171,14 @@ export function GitCommitsPanel({
     )
   }
 
-  return <GitCommitList directory={directory} harnessID={harnessID} baseRef={summary.base?.ref} />
+  return (
+    <GitCommitList
+      directory={directory}
+      harnessID={harnessID}
+      baseRef={summary.base?.ref}
+      total={summary.ahead}
+    />
+  )
 }
 
 function GitLoading() {
@@ -237,61 +218,42 @@ function NotGitRepository({ directory }: { directory: string }) {
   )
 }
 
-function changesHead(summary: ClaraVcsSummary): string {
-  if (summary.worktreeName) return summary.worktreeName
-  if (summary.branch.current) return summary.branch.current
-  if (summary.branch.detached) return `detached @${summary.branch.detached}`
-  return 'no branch'
-}
-
-function FileRow({ file, maxChurn }: { file: ClaraVcsFileStatus; maxChurn: number }) {
+function FileRow({ file }: { file: ClaraVcsFileStatus }) {
   const slash = file.file.lastIndexOf('/')
   const directory = slash >= 0 ? file.file.slice(0, slash) : ''
-  const name = slash >= 0 ? file.file.slice(slash + 1) : file.file
-  const churn = file.additions + file.deletions
+  const name = file.file.slice(slash + 1)
 
   return (
-    <li className="space-y-1">
-      <div className="flex items-start gap-1.5">
-        <span
-          className={cn(
-            'mt-0.5 w-3 shrink-0 font-mono text-[10px] font-semibold',
-            STATUS_COLOR[file.status]
-          )}
-          title={file.status}
-        >
-          {STATUS_LABEL[file.status]}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-1.5">
-            <span className="truncate font-mono text-[10px]" title={file.file}>
-              {name}
-            </span>
-            <span className="ml-auto shrink-0 font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
-              +{formatCount(file.additions)}
-            </span>
-            <span className="shrink-0 font-mono text-[10px] text-rose-600 dark:text-rose-400">
-              −{formatCount(file.deletions)}
-            </span>
-          </div>
-          {directory && (
-            <p className="truncate font-mono text-[9px] text-muted-foreground">{directory}</p>
-          )}
-        </div>
-      </div>
-      <div className="ml-[18px] h-0.5 overflow-hidden rounded-full bg-muted/60">
-        <div className="flex h-full" style={{ width: `${Math.max(4, (churn / maxChurn) * 100)}%` }}>
-          <div
-            className="h-full bg-emerald-500/70"
-            style={{ width: `${(file.additions / Math.max(1, churn)) * 100}%` }}
-          />
-          <div
-            className="h-full bg-rose-500/70"
-            style={{ width: `${(file.deletions / Math.max(1, churn)) * 100}%` }}
-          />
-        </div>
-      </div>
+    <li className="flex items-baseline gap-1.5">
+      <span
+        className={cn(
+          'w-3 shrink-0 font-mono text-[10px] font-semibold',
+          STATUS_COLOR[file.status]
+        )}
+        title={file.status}
+      >
+        {STATUS_LABEL[file.status]}
+      </span>
+      <span className="min-w-0 flex-1 truncate" title={file.file}>
+        {name}
+        {directory && <span className="text-[10px] text-muted-foreground"> {directory}</span>}
+      </span>
+      <Churn additions={file.additions} deletions={file.deletions} />
     </li>
+  )
+}
+
+/** Added and removed line counts, leaving out a zero side. */
+function Churn({ additions, deletions }: { additions: number; deletions: number }) {
+  return (
+    <span className="flex shrink-0 gap-1.5 font-mono text-[10px]">
+      {additions > 0 && (
+        <span className="text-emerald-600 dark:text-emerald-400">+{formatCount(additions)}</span>
+      )}
+      {deletions > 0 && (
+        <span className="text-rose-600 dark:text-rose-400">−{formatCount(deletions)}</span>
+      )}
+    </span>
   )
 }
 
