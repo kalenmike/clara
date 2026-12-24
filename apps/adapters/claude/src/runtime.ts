@@ -48,6 +48,7 @@ export type PromptInput = {
 export type SyntheticInput = {
   text: string
   description?: string
+  metadata?: Record<string, ClaraJsonValue>
   delivery?: 'steer' | 'queue'
 }
 
@@ -275,6 +276,7 @@ export class ClaudeRuntime {
       payload: {
         text: input.text,
         ...(input.description ? { description: input.description } : {}),
+        ...(input.metadata ? { metadata: input.metadata } : {}),
       },
       time: { created: Date.now() },
     }
@@ -286,6 +288,7 @@ export class ClaudeRuntime {
       synthetic: true,
       compact: false,
       ...(input.description ? { syntheticDescription: input.description } : {}),
+      ...(input.metadata ? { syntheticMetadata: input.metadata } : {}),
     }
     const active = this.activeTurns.get(threadId)
     if (active) {
@@ -818,6 +821,16 @@ export class ClaudeRuntime {
       item,
     })
     if (active.synthetic) {
+      if (input.syntheticDescription || input.syntheticMetadata) {
+        this.threads.recordSynthetic(threadId, {
+          id: String(item.id),
+          directory,
+          record: {
+            ...(input.syntheticDescription ? { description: input.syntheticDescription } : {}),
+            ...(input.syntheticMetadata ? { metadata: input.syntheticMetadata } : {}),
+          },
+        })
+      }
       this.emit('thread.synthetic', {
         threadID: threadId,
         text: input.text,
@@ -852,7 +865,7 @@ export class ClaudeRuntime {
             text: input.text,
             ...(input.files.length > 0 ? { files: input.files } : {}),
             ...(input.synthetic ? { synthetic: true } : {}),
-            ...(item.type === 'user' ? { userMessageID: String(item.id) } : {}),
+            ...(item.type !== 'compaction' ? { userMessageID: String(item.id) } : {}),
           })
           if (active.synthetic) {
             const timer = setTimeout(() => {
