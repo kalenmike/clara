@@ -204,7 +204,8 @@ While a run is active:
 
 - **Send** steers the current run.
 - The send menu's **Send as queued** waits for the active run to settle.
-- A prompt the agent has not received yet gently pulses in the thread.
+- A prompt the agent has not picked up yet is dimmed and shows **Waiting for agent**
+  or **Queued** where its time will appear. A saved draft shows **Draft**.
 - Before the first reply, **Save as draft** stores the prompt without starting.
 - For the first 30 seconds after you send the newest prompt, **Undo** appears
   after the time under that message. Choosing it cancels a queued send or rolls the

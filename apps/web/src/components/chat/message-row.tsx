@@ -10,6 +10,7 @@ import {
   MessageRail,
   type MessageItemActions,
 } from '@/components/chat/message-actions'
+import type { PendingPromptState } from '@/features/chat/pending-prompts'
 import { formatCompactAge, formatFullDateTime, formatRelativeTime } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import { CaretRightIcon } from '@phosphor-icons/react'
@@ -27,7 +28,7 @@ export function MessageRow({
   footerAction,
   fromUser = false,
   timestamp,
-  pending = false,
+  pending,
   collapsed,
   preview,
   previewMore = false,
@@ -48,7 +49,7 @@ export function MessageRow({
   fromUser?: boolean
   timestamp: number
   /** A prompt this client sent that the agent has not picked up yet. */
-  pending?: boolean
+  pending?: PendingPromptState
   collapsed: boolean
   preview: React.ReactNode
   /** The preview shows the start of longer text, so it ends with an ellipsis. */
@@ -61,6 +62,8 @@ export function MessageRow({
   onToggle?: () => void
   children: React.ReactNode
 }) {
+  const awaitingAgent = pending === 'waiting' || pending === 'queued'
+
   return (
     <Collapsible
       open={!collapsed}
@@ -69,19 +72,24 @@ export function MessageRow({
       }}
     >
       <article
-        aria-busy={pending || undefined}
-        className={cn('group/row relative px-2 py-3 sm:px-4', pending && 'clara-pending-message')}
+        aria-busy={awaitingAgent || undefined}
+        className="group/row relative px-2 py-3 sm:px-4"
       >
         {/* Every row reserves the border so all text shares one left edge. */}
         <div
           className={cn(
             'min-w-0 border-l-[3px] pl-3',
-            fromUser ? 'border-primary' : 'border-transparent'
+            fromUser ? 'border-primary' : 'border-transparent',
+            awaitingAgent && 'clara-pending-bar'
           )}
         >
           {collapsible ? (
             <CollapsibleContent>
-              <div className="pb-3 text-sm leading-relaxed">{children}</div>
+              <div
+                className={cn('pb-3 text-sm leading-relaxed', pending && 'clara-pending-content')}
+              >
+                {children}
+              </div>
             </CollapsibleContent>
           ) : null}
 
@@ -111,7 +119,12 @@ export function MessageRow({
               <div className="min-w-0 flex-1">
                 {collapsed && preview ? (
                   <>
-                    <p className="truncate pb-1.5 text-sm text-foreground/80">
+                    <p
+                      className={cn(
+                        'truncate pb-1.5 text-sm text-foreground/80',
+                        pending && 'clara-pending-content'
+                      )}
+                    >
                       {preview}
                       {previewMore ? <span aria-hidden="true">…</span> : null}
                     </p>
@@ -133,12 +146,18 @@ export function MessageRow({
                     : details
                         .filter(Boolean)
                         .map((detail, index) => <Fragment key={index}> · {detail}</Fragment>)}
-                  {' · '}
-                  <MessageTime
-                    timestamp={timestamp}
-                    compact={collapsed}
-                    onClick={collapsible ? onToggle : undefined}
-                  />
+                  {pending ? (
+                    <PendingLabel state={pending} />
+                  ) : (
+                    <>
+                      {' · '}
+                      <MessageTime
+                        timestamp={timestamp}
+                        compact={collapsed}
+                        onClick={collapsible ? onToggle : undefined}
+                      />
+                    </>
+                  )}
                   {footerAction ? (
                     <span className="pointer-events-auto ml-1.5">{footerAction}</span>
                   ) : null}
@@ -170,6 +189,33 @@ export function MessageRow({
         {actions ? <MessageActionMenu {...actions} /> : null}
       </article>
     </Collapsible>
+  )
+}
+
+const PENDING_LABELS: Record<PendingPromptState, string> = {
+  waiting: 'Waiting for agent',
+  queued: 'Queued',
+  draft: 'Draft',
+}
+
+/** Stands in for the time until the agent picks the prompt up. */
+function PendingLabel({ state }: { state: PendingPromptState }) {
+  return (
+    <span className="clara-pending-label whitespace-nowrap">
+      {' · '}
+      <span className="font-medium text-primary">{PENDING_LABELS[state]}</span>
+      {state === 'draft' ? null : (
+        <span aria-hidden="true" className="ml-1.5 inline-flex items-center gap-0.5 align-middle">
+          {[0, 1, 2].map((index) => (
+            <span
+              key={index}
+              className="clara-typing-dot size-1 rounded-full bg-primary"
+              style={{ animationDelay: `${index * 150}ms` }}
+            />
+          ))}
+        </span>
+      )}
+    </span>
   )
 }
 

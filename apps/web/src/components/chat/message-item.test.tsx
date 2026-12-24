@@ -13,6 +13,7 @@ import { FindHighlightProvider } from '@/components/chat/find-highlight'
 import { MessageItem } from '@/components/chat/message-item'
 import type { FindHighlightRange } from '@/features/chat/markdown-find'
 import { TOOL_TONE_CLASSES } from '@/features/chat/tool-tone'
+import type { PendingPromptState } from '@/features/chat/pending-prompts'
 import type { Verbosity } from '@/features/chat/verbosity'
 
 function renderMarkup(node: React.ReactNode) {
@@ -61,9 +62,15 @@ function userMessageWithFile(name: string): ClaraThreadMessageUser {
   }
 }
 
-function renderUser(text: string, pending = false) {
+function renderUser(text: string, pending?: PendingPromptState, collapsed = false) {
   return renderMarkup(
-    <MessageItem message={userMessage(text)} streaming={false} verbosity={BASE} pending={pending} />
+    <MessageItem
+      message={userMessage(text)}
+      streaming={false}
+      verbosity={BASE}
+      pending={pending}
+      collapsed={collapsed}
+    />
   )
 }
 
@@ -129,11 +136,37 @@ describe('user message markdown', () => {
 })
 
 describe('message row layout', () => {
-  it('marks a prompt the agent has not received yet as pending', () => {
-    const html = renderUser('Still waiting', true)
+  it.each([
+    ['waiting', 'Waiting for agent', false],
+    ['waiting', 'Waiting for agent', true],
+    ['queued', 'Queued', false],
+    ['queued', 'Queued', true],
+  ] as const)('labels a %s prompt as %s when collapsed is %s', (state, label, collapsed) => {
+    const html = renderUser('Hold on', state, collapsed)
 
     expect(html).toContain('aria-busy="true"')
-    expect(html).toContain('clara-pending-message')
+    expect(html).toContain(`>${label}</span>`)
+    expect(html).toContain('clara-pending-content')
+    expect(html).toContain('clara-pending-bar')
+    expect(html).toContain('clara-typing-dot')
+    expect(html).not.toContain('<time')
+  })
+
+  it.each([true, false])('labels a draft without motion when collapsed is %s', (collapsed) => {
+    const html = renderUser('Later', 'draft', collapsed)
+
+    expect(html).toContain('>Draft</span>')
+    expect(html).toContain('clara-pending-content')
+    expect(html).not.toContain('aria-busy')
+    expect(html).not.toContain('clara-pending-bar')
+    expect(html).not.toContain('clara-typing-dot')
+  })
+
+  it('shows the time and no pending style once the agent has the prompt', () => {
+    const html = renderUser('Done')
+
+    expect(html).toContain('<time')
+    expect(html).not.toContain('clara-pending')
   })
 
   it('covers the whole line with its collapse trigger, not the message text', () => {

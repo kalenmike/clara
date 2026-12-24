@@ -29,7 +29,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
 2. Clara opens the thread at its newest output; sending or the step arrows move it. New output never moves it.
 3. Type in the composer and press Enter. The prompt appears immediately and the
    stop button appears beside the title.
-   A prompt sent while the agent works stays pending until the agent receives it.
+   Until the agent picks it up, a prompt is dimmed and reads **Waiting for agent**, **Queued**, or **Draft**.
 4. Assistant text streams in. Choose **Activity** or **Debug** in the composer
    header's Verbosity menu to see reasoning, tool calls, shell commands, and
    notices. The **Tool Calls** accordion on the right panel's Info tab watches commands separately.
