@@ -60,7 +60,7 @@ export function ToolCallList({
   }
 
   return (
-    <div className="relative border-b">
+    <div className="relative">
       {/* A hairline and faint shadow under the header while calls are scrolled beneath it. */}
       <div
         aria-hidden

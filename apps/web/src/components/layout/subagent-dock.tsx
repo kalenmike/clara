@@ -15,8 +15,8 @@ import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { RobotIcon, CaretRightIcon } from '@phosphor-icons/react'
 
 /**
- * The open thread's delegated runs, or nothing when it has none. The dock is
- * pinned below every tab, and each row opens its child thread.
+ * The open thread's delegated runs, or nothing when it has none. It sits
+ * below Tool Calls on Info, and each row opens its child thread.
  */
 export function SubagentDock({
   thread,
