@@ -36,7 +36,8 @@ export type DesktopInstallInfo = {
   platform: string
   installedAt: string
   path: string
-  type: DesktopArtifactType
+  /** `binary` is a checkout build from `pnpm task desktop install`. */
+  type: DesktopArtifactType | 'binary'
   /** Registry source that provided the artifact, when installed from one. */
   registryId?: string
   registryUrl?: string
@@ -361,12 +362,14 @@ export function uninstallDesktop(options: {
 
   if (info?.type === 'dmg') {
     rmSync(info.path, { recursive: true, force: true })
-  } else if (info?.type === 'appimage') {
+  } else if (info?.type === 'appimage' || info?.type === 'binary') {
     rmSync(info.path, { force: true })
-    rmSync(join(options.dataDir, 'desktop', 'versions', info.version), {
-      recursive: true,
-      force: true,
-    })
+    if (info.type === 'appimage') {
+      rmSync(join(options.dataDir, 'desktop', 'versions', info.version), {
+        recursive: true,
+        force: true,
+      })
+    }
     rmSync(join(options.binDir, DESKTOP_BINARY), { force: true })
     rmSync(join(dataHome, 'applications', DESKTOP_FILE), { force: true })
     for (const size of ['32x32', '128x128', '256x256@2', '256x256']) {

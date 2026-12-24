@@ -153,6 +153,36 @@ function installPaths(prefix) {
   }
 }
 
+/** The record `clara interfaces desktop` and the hub read; see apps/cli/src/release/desktop.ts. */
+function installRecordPath() {
+  const configDir =
+    process.env.CLARA_CONFIG_DIR?.trim() ||
+    join(process.env.XDG_CONFIG_HOME?.trim() || join(homedir(), '.config'), 'clara')
+  return join(configDir, 'desktop.json')
+}
+
+function readInstallRecord() {
+  try {
+    return JSON.parse(readFileSync(installRecordPath(), 'utf8'))
+  } catch {
+    return undefined
+  }
+}
+
+/** Replace a registry install's record, which would otherwise describe the old app. */
+function writeInstallRecord(binPath) {
+  const record = {
+    schemaVersion: 1,
+    version,
+    platform: `${process.platform}-${process.arch}`,
+    installedAt: new Date().toISOString(),
+    path: binPath,
+    type: 'binary',
+  }
+  mkdirSync(dirname(installRecordPath()), { recursive: true, mode: 0o700 })
+  writeFileAtomic(installRecordPath(), `${JSON.stringify(record, null, 2)}\n`, 0o600)
+}
+
 function hasBinaries(dir) {
   return existsSync(join(dir, mainBinary))
 }
@@ -290,6 +320,7 @@ function install(options) {
       const from = target.content ? '(generated)' : displayPath(target.source)
       console.log(`  ${from} -> ${displayPath(target.target)}`)
     }
+    if (!options.prefix) console.log(`  (generated) -> ${displayPath(installRecordPath())}`)
     return
   }
 
@@ -300,6 +331,9 @@ function install(options) {
       installFile(target.source, target.target, target.mode)
     }
   }
+
+  // A custom prefix is a side install; the record describes the user's own app.
+  if (!options.prefix) writeInstallRecord(binPath)
 
   const skipped = refreshIntegration(paths)
 
@@ -331,6 +365,8 @@ function uninstall(options) {
     join(paths.applicationsDir, desktopFile),
     ...icons.map((icon) => join(paths.iconsDir, icon.size, 'apps', 'clara-desktop.png')),
   ]
+  if (readInstallRecord()?.path === join(paths.binDir, mainBinary))
+    targets.push(installRecordPath())
 
   console.log(`${appName} ${version}`)
 

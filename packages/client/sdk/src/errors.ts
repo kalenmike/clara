@@ -21,3 +21,16 @@ export class ClaraNotConnectedError extends Error {
     this.name = 'ClaraNotConnectedError'
   }
 }
+
+/** The browser engine refuses to open the database that holds the paired device. */
+export class ClaraDeviceStoreError extends Error {
+  constructor(cause?: unknown) {
+    super(
+      'This version of the app cannot open the pairing data saved on this device. ' +
+        'A newer version may have saved it. Go back to the version that last connected, ' +
+        'or install a newer one; pairing again here will not work.',
+      { cause }
+    )
+    this.name = 'ClaraDeviceStoreError'
+  }
+}

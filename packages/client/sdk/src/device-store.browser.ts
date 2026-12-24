@@ -1,5 +1,6 @@
 import { generateKey, importSessionKey } from '@clara/crypto'
 import type { ClaraDeviceStore, StoredDevice } from './device-store.ts'
+import { ClaraDeviceStoreError } from './errors.ts'
 
 const DATABASE_NAME = 'clara-devices'
 const DATABASE_VERSION = 1
@@ -117,8 +118,8 @@ function openDatabase(): Promise<IDBDatabase> {
       }
     }
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () =>
-      reject(request.error ?? new Error('Could not open the Clara device store'))
+    // An older WebKit cannot open a database a newer one has upgraded.
+    request.onerror = () => reject(new ClaraDeviceStoreError(request.error))
     request.onblocked = () => reject(new Error('The Clara device store is blocked'))
   })
 }

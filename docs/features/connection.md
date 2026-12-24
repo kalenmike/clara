@@ -90,6 +90,10 @@ paths, transport choices, and adapter failure modes.
   and the panel shows the device as revoked until its record is deleted.
 - **Stored device cannot connect** — Clara falls back to the pair form; revoke
   the stale entry in the panel.
+- **Device store cannot be opened** — an older browser engine can refuse a
+  database that a newer one upgraded. The connect screen says so above the pair
+  form. Pairing again fails too, because it writes to the same database; run a
+  build with the newer engine. The stored pairing is left untouched.
 - **Harness not configured or offline** — the app shows a compact **Harness unavailable**
   banner with **Fix** when the open Space has a linked location on it; fix it in the hub panel.
 - **Camera unavailable** — a denied, missing, or busy camera is named with retry

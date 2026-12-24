@@ -1,8 +1,9 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateKey, importSessionKey } from '@clara/crypto'
 import { createBrowserDeviceStore } from '../src/device-store.browser.ts'
 import { createMemoryDeviceStore } from '../src/device-store.ts'
+import { ClaraDeviceStoreError } from '../src/errors.ts'
 
 const store = createBrowserDeviceStore()
 
@@ -149,6 +150,23 @@ describe('device store', () => {
     })
 
     expect((await store.load())?.deviceId).toBe('device-local')
+  })
+
+  it('reports a database the engine cannot open', async () => {
+    const open = vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+      const request = {
+        error: new DOMException('Unable to establish IDB database file', 'UnknownError'),
+        onerror: null as (() => void) | null,
+      }
+      queueMicrotask(() => request.onerror?.())
+      return request as unknown as IDBOpenDBRequest
+    })
+    try {
+      await expect(store.load()).rejects.toBeInstanceOf(ClaraDeviceStoreError)
+      expect(await store.canStoreKey()).toBe(false)
+    } finally {
+      open.mockRestore()
+    }
   })
 })
 

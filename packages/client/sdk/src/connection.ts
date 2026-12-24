@@ -135,7 +135,14 @@ export class ClaraConnectionManager {
         return await this.connectPairing(pairing)
       }
 
-      const stored = await this.options.storage.load()
+      let stored: StoredDevice | null
+      try {
+        stored = await this.options.storage.load()
+      } catch (cause) {
+        // Without this the pairing form appears as if the device never paired.
+        this.update({ status: 'error', error: describeConnectionError(cause) })
+        return false
+      }
       if (!stored) return false
       this.update({ bootSource: 'stored' })
       const current = await this.refreshLocalDevice(stored)

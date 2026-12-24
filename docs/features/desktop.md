@@ -66,6 +66,10 @@ adapter install sidecar. Adapter installs run through hub-server.
 - The Docker builder targets Debian 12 and produces Linux bundles only; macOS
   and Windows installers need their own hosts. AppImage bundling sets
   `NO_STRIP` and extract-and-run so linuxdeploy survives without FUSE.
+- The AppImage bundles its own WebKit, while a checkout install uses the
+  system's. An older WebKit cannot open the pairing database a newer one has
+  used; the app says so above the pair form, and a build that uses the newer
+  WebKit still connects with the existing pairing.
 - Installers are unsigned, so the operating system may warn on first launch.
 - There is no service worker, so the PWA install prompt, update banner, and
   cache-recovery action do not appear; Settings reports updates as installed
@@ -108,6 +112,7 @@ adapter install sidecar. Adapter installs run through hub-server.
 <details>
 <summary>Build wiring and code locations</summary>
 
+- `desktop.json` in the Clara config directory records the installed app. Registry installs write it with their source; `pnpm task desktop install` and `reinstall` replace it with a `binary` record that has no registry source, unless `--prefix` is set.
 - `apps/desktop` owns the shell, Tauri configuration, and committed icons. It has no `build` script, so `pnpm build` stays a web/Node build. Build and install workflows are `pnpm task desktop ...`; see [../development.md](../development.md).
   The release workflow runs one platform per host; artifacts include
   `clara-desktop`. The registry maps DMG,
