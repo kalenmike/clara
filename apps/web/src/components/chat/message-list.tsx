@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useVirtualizer } from '@tanstack/react-virtual'
+import type { PendingPromptState } from '@/features/chat/pending-prompts'
 import type { ClaraModelRef, ClaraThreadMessage } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { Separator } from '@clara/ui/components/separator'
@@ -50,7 +51,7 @@ export function MessageList({
   revision,
   historyRevision,
   collapsedIDs,
-  pendingMessageIDs,
+  pendingStates,
   hasOlder,
   loadingOlder,
   scrollToEndRequest,
@@ -84,7 +85,8 @@ export function MessageList({
   historyRevision: number
   collapsedIDs: ReadonlySet<string>
   /** User messages the agent has not received yet. */
-  pendingMessageIDs: ReadonlySet<string>
+  /** Prompts the agent has not picked up yet, by message ID. */
+  pendingStates: ReadonlyMap<string, PendingPromptState>
   hasOlder: boolean
   loadingOlder: boolean
   scrollToEndRequest: number
@@ -629,7 +631,7 @@ export function MessageList({
                     verbosity={verbosity}
                     usageSummary={entry.usageSummary}
                     displayCost={entry.displayCost}
-                    pending={pendingMessageIDs.has(entry.message.id)}
+                    pending={pendingStates.get(entry.message.id)}
                     collapsed={collapsedIDs.has(entry.message.id)}
                     onUndo={
                       entry.message.id === undoMessageID

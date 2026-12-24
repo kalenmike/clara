@@ -396,21 +396,61 @@ body {
 }
 
 /*
- * A prompt the agent has not received yet stays fully readable but breathes
- * gently, so it reads as pending rather than as part of the settled thread.
+ * A prompt the agent has not picked up yet: steady dimmed text, a label in place
+ * of the time, and a streak running down the accent bar. Everything starts after
+ * a short delay so a prompt that is picked up at once does not flash.
  */
-@keyframes clara-pending-message {
-  0%,
-  100% {
-    opacity: 0.72;
-  }
-  50% {
-    opacity: 1;
+@keyframes clara-pending-dim {
+  to {
+    opacity: 0.6;
   }
 }
 
-.clara-pending-message {
-  animation: clara-pending-message 2.4s ease-in-out infinite;
+@keyframes clara-pending-reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes clara-pending-track {
+  to {
+    border-color: color-mix(in oklab, var(--primary) 25%, transparent);
+  }
+}
+
+@keyframes clara-pending-streak {
+  from {
+    background-position: 0 200%;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+.clara-pending-content {
+  animation: clara-pending-dim 200ms ease-out 400ms forwards;
+}
+
+.clara-pending-label {
+  animation: clara-pending-reveal 200ms ease-out 400ms backwards;
+}
+
+.clara-pending-bar {
+  position: relative;
+  animation: clara-pending-track 200ms ease-out 400ms forwards;
+}
+
+.clara-pending-bar::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: -3px;
+  width: 3px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--primary), transparent) 0 0 / 100% 200%;
+  animation:
+    clara-pending-reveal 200ms ease-out 400ms backwards,
+    clara-pending-streak 1.8s linear infinite;
 }
 
 /* The sidebar Running icon glows softly while local commands are in flight. */
@@ -457,9 +497,18 @@ body {
     opacity: 0.6;
   }
 
-  .clara-pending-message {
+  .clara-pending-content {
     animation: none;
-    opacity: 0.82;
+    opacity: 0.6;
+  }
+
+  .clara-pending-label,
+  .clara-pending-bar {
+    animation: none;
+  }
+
+  .clara-pending-bar::before {
+    display: none;
   }
 
   .clara-running-icon {

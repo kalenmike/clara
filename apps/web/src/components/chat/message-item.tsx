@@ -33,6 +33,7 @@ import {
 import { assistantHasContent, assistantHasFailed } from '@/features/chat/message-visibility'
 import { TOOL_TONE_CLASSES, toolTone } from '@/features/chat/tool-tone'
 import { stripAnsi } from '@/features/chat/tool-view'
+import type { PendingPromptState } from '@/features/chat/pending-prompts'
 import { useUndoWindow } from '@/features/chat/undo-window'
 import type { Verbosity } from '@/features/chat/verbosity'
 import {
@@ -61,7 +62,7 @@ export function MessageItem({
   verbosity,
   usageSummary,
   displayCost,
-  pending = false,
+  pending,
   collapsed = false,
   actions,
   onToggle,
@@ -77,7 +78,7 @@ export function MessageItem({
   usageSummary?: UsageSummary
   displayCost?: DisplayCost
   /** A sent prompt the agent has not written into the transcript yet. */
-  pending?: boolean
+  pending?: PendingPromptState
   collapsed?: boolean
   actions?: MessageItemActions
   onToggle?: () => void
@@ -224,7 +225,7 @@ function UserMessage({
   undoPending,
 }: {
   message: Extract<ClaraThreadMessage, { type: 'user' }>
-  pending: boolean
+  pending?: PendingPromptState
   collapsed: boolean
   actions?: MessageItemActions
   onToggle?: () => void
