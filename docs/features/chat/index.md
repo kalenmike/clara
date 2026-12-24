@@ -25,7 +25,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    share the transcript's centered column; a docked right panel continues its
    left border through the header so the more menu stays in its column while the
    panel toggle stays at the header's right edge. A subthread adds a parent link
-   and a linked thread adds a Case icon while Cases are on. Right after the title sits one run control: the stop button while the thread or its sub-agents run, and a muted moon while nothing runs. The moon is not an action; hovering or tapping it opens a custom tooltip that explains the idle state.
+   and a linked thread adds a Case icon while Cases are on. Right after the title sits one run control: a muted spinning circle while the thread or its sub-agents work, turning into the red stop icon on hover, focus, or press, and a muted moon while nothing runs. The moon is not an action; hovering or tapping it opens a custom tooltip that explains the idle state.
 2. Clara opens the thread at its newest output; sending or the step arrows move it. New output never moves it.
 3. Type in the composer and press Enter. The prompt appears immediately and the
    stop button appears beside the title.
@@ -35,7 +35,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    notices. The **Tool Calls** accordion on the right panel's Info tab watches commands separately.
 5. Tool calls appear as cards that expand to show input, output, duration, and status when **Activity** is on.
 6. Use the stop button to interrupt a run, or to confirm a recursive stop while
-   waiting on sub-agents; the idle moon replaces it when all work ends. Sending steers the agent; the send menu queues the prompt.
+   waiting on sub-agents; the spinning working icon turns into the stop icon on hover, and the idle moon replaces it when all work ends. Sending steers the agent; the send menu queues the prompt.
 7. Click a message header to fold it; the composer header button folds or opens
    every message. The Verbosity menu beside it chooses detail levels.
 8. While delegated child runs are active, a slim **Waiting on N subagents** bar sits
@@ -102,7 +102,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
 - **Thread missing** — a "Thread not found" state returns to the Space view in Settings.
 - **Empty draft** — the New message view replaces the message list; the composer
   stays open and the send menu offers **Delete empty draft**.
-- **Running or waiting thread** — attention never hides the run control: a live run or sub-agent keeps the stop button, and all work ending swaps it for the idle moon.
+- **Running or waiting thread** — attention never hides the run control: a live run or sub-agent keeps the spinning working icon that reveals the red stop icon on hover, focus, or press, and all work ending swaps it for the idle moon.
 - **History changed** — compaction or a rollback reloads the newest page; a staged rollback hides its boundary and what follows.
 - **No preview text** — a collapsed row falls back to its tool calls or attachment count.
 - **Streaming while collapsed** — a folded message stays folded as text streams in.
