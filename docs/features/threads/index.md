@@ -17,7 +17,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 
 ## User flow
 
-1. After connecting, Clara opens the start view with the last Space, or the first when none has been used. Its placeholder content sits over a faint, palette-colored matrix rain where each glyph falls straight down, flows around the pointer with a little inertia while it touches it, and then falls straight again; clicking the rain drops a short burst of fresh streams at the pointer, the canvas is neither selectable nor draggable, and the placeholder content above it stays selectable; a **Matrix rain** switch in the bottom-right corner turns it off, and the device remembers the choice.
+1. After connecting, Clara opens the start view with the last Space, or the first when none has been used. Its placeholder content sits over a faint, palette-colored matrix rain where each glyph falls straight down until the pointer hits it: a swipe throws it along with its momentum, a resting pointer makes it slide off, and it then keeps falling from where it ended up, while rain that was not hit is unaffected; clicking the rain pours a short burst of fresh streams out of the pointer, and holding keeps pouring as the pointer moves, the canvas is neither selectable nor draggable, and the placeholder content above it stays selectable; an animation icon button in the bottom-right corner turns it off, showing a slash while it is off, and the device remembers the choice.
 2. The sidebar order is the Spaces section, separator, search row, then threads.
    The Spaces header always renders and collapses, shows **No spaces selected**
    when empty, and reorders by dragging or `Alt+ArrowUp`/`Alt+ArrowDown`
@@ -144,7 +144,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
   `src/features/threads/empty-draft.ts`. Project grouping stores `clara.groupThreadsByProject` (`on`/`off`) in `src/lib/storage.ts` and collapsed headings at `clara.collapsedProjectGroups` (`src/features/threads/collapsed-project-groups.ts`); `src/features/threads/thread-project-groups.ts` emits only populated Projects plus unresolved **Other** threads, and `SidebarProjectGroup` draws the collapsible heading, count, and Inbox **+**.
 - Inbox monitor: `src/features/threads/inbox-monitor.tsx`, `use-inbox-threads.ts`.
 - Unread: `isThreadUnread` honors `time.unread`, then compares `time.idle` with
-  `time.viewed`. The hub stamps `clara_threads.idle_at` on `thread.idle` and supplies it when a harness reports no idle time (Claude Code, Pi). `useMarkThreadViewed` reports the newest idle watermark, or none to clear only a manual mark, and the hub then publishes `thread.viewed`. The row menu writes `client.thread.update({ unread: true })`.
+  `time.viewed`. The hub stamps `clara_threads.idle_at` on `thread.idle` and supplies it when a harness reports no idle time (Claude Code, Pi). `useMarkThreadViewed` reports the newest idle watermark, or none to clear only a manual mark, and the hub then publishes `thread.viewed`. The row menu writes `client.thread.update({ unread: true })`, which the hub announces as `thread.metadata.updated`.
 - Related: [lifecycle](lifecycle.md), [spaces](spaces.md), [history](history.md), [activity](activity.md), [chat](../chat/index.md).
 
 </details>

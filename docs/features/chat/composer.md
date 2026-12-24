@@ -87,6 +87,9 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
   token; Backspace on an empty search removes the trigger.
 - **Restored text ending in a token** — a palette opens only when its trigger is
   typed, never from a restored draft, a tab switch, or a handoff.
+- **Thread unavailable** — unsent text always stays editable and copyable. A failed
+  background refresh changes nothing while the thread is cached; a thread that
+  never loaded only blocks sending.
 - **Mobile Enter** — touch keyboards have no Shift key, so Enter inserts a new
   line and Send submits.
 - **Tab strip overflow** — desktop tabs scroll and truncate; a phone uses a

@@ -69,11 +69,12 @@ work. The settings button beside **New thread** opens that Space's settings; it
 stays available when the selected Location's harness is offline, so you can
 check what is going on. The
 placeholder sits over a faint, palette-colored rain where each glyph falls
-straight down, flows around your pointer with a little inertia while it touches
-it, and then falls straight again. Clicking the rain drops a short burst of
-fresh streams at the pointer; the rain itself cannot be selected or dragged,
-while the placeholder content stays selectable. **Matrix rain** in the
-bottom-right corner turns it off, and the choice is remembered on this device.
+straight down. Swipe through it to knock rain away: what you hit scatters and
+keeps falling from where it ends up, and the rest just falls. Click to pour a
+little more rain out of the pointer, or hold to keep pouring; the rain itself
+cannot be selected or dragged, while the placeholder content stays selectable.
+The animation icon in the bottom-right corner turns it on or off, with a slash
+while it is off, and the choice is remembered on this device.
 
 The filter icon beside the sidebar search opens a list of the open Space's
 Projects. Every Project is checked until you uncheck one; the last checked
