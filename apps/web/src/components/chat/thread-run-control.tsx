@@ -16,7 +16,7 @@ import {
   useInterruptThreadTree,
   useRunningSubagentThreads,
 } from '@/features/threads/use-subagent-threads'
-import { MoonIcon, StopCircleIcon } from '@phosphor-icons/react'
+import { CircleNotchIcon, MoonIcon, StopCircleIcon } from '@phosphor-icons/react'
 
 /**
  * The run control beside the thread title. It interrupts the live run, or,
@@ -48,7 +48,7 @@ export function ThreadRunControl({
           <TooltipTrigger asChild>
             <Button
               type="button"
-              variant="destructive"
+              variant="ghost"
               size="icon-sm"
               onClick={() => {
                 if (active) {
@@ -58,9 +58,10 @@ export function ThreadRunControl({
                 setConfirmStop(true)
               }}
               disabled={active ? interrupt.isPending : stopTree.isPending}
-              className="size-6 shrink-0 max-md:size-11"
+              className="group/run size-6 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:hover:bg-destructive/20 max-md:size-11"
             >
-              <StopCircleIcon className="size-3.5 max-md:size-5" />
+              <CircleNotchIcon className="size-3.5 animate-spin [animation-duration:2.5s] group-hover/run:hidden group-focus-visible/run:hidden group-active/run:hidden motion-reduce:animate-none max-md:size-5" />
+              <StopCircleIcon className="hidden size-3.5 group-hover/run:block group-focus-visible/run:block group-active/run:block max-md:size-5" />
               <span className="sr-only">{label}</span>
             </Button>
           </TooltipTrigger>
