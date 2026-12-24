@@ -62,8 +62,9 @@ Space with nothing to report shows no mark.
 
 On a computer, hover a row to archive it with the icon beside its status mark.
 On an archived thread, the same icon reopens it. A card also opens from the mark
-with the thread's state, project, branch, provider, model, agent, harness, and
-host.
+with the thread's state, mode, project, branch, provider, model, agent, harness,
+and host. The mode is the small icon after the state: muted for Plan, highlighted
+for Act and custom modes.
 
 The card shows whether the work is merged into the local branch it started from,
 such as `main` or a feature branch. It does not matter whether that branch is

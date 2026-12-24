@@ -8,9 +8,7 @@ import {
   type SidebarThreadHarness,
 } from '@/components/layout/sidebar-thread-card'
 import { SidebarThreadContextMenu } from '@/components/layout/sidebar-thread-context-menu'
-import { ThreadModeIcon } from '@/components/threads/thread-mode-icon'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
-import { threadModeOf } from '@/features/chat/thread-mode'
 import type { ThreadBatchAction } from '@/features/threads/thread-menu'
 import type { ThreadStatusKind } from '@/features/threads/thread-status'
 import { formatCompactAge } from '@/lib/format'
@@ -63,7 +61,6 @@ export function SidebarThreadRow({
   supportsHover?: boolean
 }) {
   const saved = thread.saved === true
-  const mode = threadModeOf(thread)
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0) return
 
@@ -120,17 +117,8 @@ export function SidebarThreadRow({
           />
         </span>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground md:text-[10px]">
-          <span
-            role="img"
-            aria-label={`${mode.label} mode`}
-            title={`${mode.label} mode`}
-            className="inline-flex shrink-0"
-          >
-            <ThreadModeIcon kind={mode.kind} className="size-3 md:size-2.5" />
-          </span>
           {projectLabel && (
             <>
-              <span aria-hidden="true">·</span>
               <span className="min-w-0 truncate">{projectLabel}</span>
               <span aria-hidden="true">·</span>
             </>
