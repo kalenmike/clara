@@ -1268,7 +1268,7 @@ export function Composer({
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="size-10 md:size-7"
+              className="size-10 md:size-8"
               onClick={() => fileInputRef.current?.click()}
             >
               <PaperclipIcon className="size-4 md:size-3.5" />
@@ -1277,52 +1277,57 @@ export function Composer({
           </TooltipTrigger>
           <TooltipContent>Attach file</TooltipContent>
         </Tooltip>
-        {dictation.available && (
-          <VoiceInputButton phase={dictation.phase} onInput={dictation.input} />
-        )}
 
-        <div className="ml-auto flex min-w-0 items-center gap-0.5 md:gap-1">
-          <ModelPicker
-            thread={thread}
-            harnessID={harnessID}
-            allowHarnessChange={allowHarnessChange}
-            onSwitchDraftLocation={onSwitchDraftLocation}
-            open={modelOpen}
-            onOpenChange={setModelOpen}
-          />
-          <AgentPicker
-            thread={thread}
-            harnessID={harnessID}
-            selectedAgent={stagedAgent ?? thread?.agent}
-            selectedMode={stagedMode}
-            selectedVariant={selectedVariant(stagedVariant, thread?.model)}
-            staged={Boolean(stagedAgent || stagedMode || stagedVariant)}
-            onSelectAgent={(agentID) => {
-              onStageAgent(stageAgent(thread?.agent, agentID))
-              onStageMode(undefined)
-            }}
-            onSelectMode={(option) => {
-              onStageMode(
-                option.kind === 'plan' || option.kind === 'act'
-                  ? { mode: option.kind, label: option.kind === 'plan' ? 'Plan' : 'Act' }
-                  : { optionID: option.id, label: option.label }
-              )
-              onStageAgent(undefined)
-            }}
-            onSelectVariant={(variantID) =>
-              onStageVariant(
-                stageVariant(thread?.model, thread?.model?.variant ?? 'default', variantID)
-              )
-            }
-            open={agentOpen}
-            onOpenChange={setAgentOpen}
-          />
-          <ModePill thread={thread} stagedMode={stagedMode} onCycleMode={onCycleMode} />
-
-          <Separator
-            orientation="vertical"
-            className="mx-0.5 h-5 shrink-0 bg-border/70 max-md:h-6 md:mx-1"
-          />
+        <div className="ml-auto flex min-w-0 items-center gap-1 md:gap-1.5">
+          <div
+            role="group"
+            aria-label="Thread controls"
+            className="flex h-10 min-w-0 items-center rounded-lg border bg-muted/30 md:h-8"
+          >
+            <ModelPicker
+              thread={thread}
+              harnessID={harnessID}
+              allowHarnessChange={allowHarnessChange}
+              onSwitchDraftLocation={onSwitchDraftLocation}
+              open={modelOpen}
+              onOpenChange={setModelOpen}
+            />
+            <Separator orientation="vertical" />
+            <AgentPicker
+              thread={thread}
+              harnessID={harnessID}
+              selectedAgent={stagedAgent ?? thread?.agent}
+              selectedMode={stagedMode}
+              selectedVariant={selectedVariant(stagedVariant, thread?.model)}
+              staged={Boolean(stagedAgent || stagedMode || stagedVariant)}
+              onSelectAgent={(agentID) => {
+                onStageAgent(stageAgent(thread?.agent, agentID))
+                onStageMode(undefined)
+              }}
+              onSelectMode={(option) => {
+                onStageMode(
+                  option.kind === 'plan' || option.kind === 'act'
+                    ? { mode: option.kind, label: option.kind === 'plan' ? 'Plan' : 'Act' }
+                    : { optionID: option.id, label: option.label }
+                )
+                onStageAgent(undefined)
+              }}
+              onSelectVariant={(variantID) =>
+                onStageVariant(
+                  stageVariant(thread?.model, thread?.model?.variant ?? 'default', variantID)
+                )
+              }
+              open={agentOpen}
+              onOpenChange={setAgentOpen}
+            />
+            <Separator orientation="vertical" />
+            <ModePill
+              thread={thread}
+              stagedMode={stagedMode}
+              compact={activeForm != null}
+              onCycleMode={onCycleMode}
+            />
+          </div>
 
           {activeForm && (
             <Tooltip>
@@ -1331,14 +1336,14 @@ export function Composer({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-10 w-10 justify-center gap-0 px-0 sm:h-8 sm:w-auto sm:gap-1 sm:px-2.5"
+                  className="h-10 w-10 justify-center gap-0 px-0 md:h-8 md:w-auto md:gap-1 md:px-2.5"
                   onClick={skipQuestion}
                   disabled={pending}
                 >
                   {rejectForm.isPending ? (
-                    <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent sm:size-3.5" />
+                    <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent md:size-3.5" />
                   ) : (
-                    <SkipForwardIcon className="size-4 sm:size-3.5" />
+                    <SkipForwardIcon className="size-4 md:size-3.5" />
                   )}
                   <span className="max-md:sr-only">Skip</span>
                 </Button>
@@ -1347,23 +1352,27 @@ export function Composer({
             </Tooltip>
           )}
 
-          <div className="flex items-center">
+          {dictation.available && (
+            <VoiceInputButton phase={dictation.phase} onInput={dictation.input} />
+          )}
+
+          <div className="flex shrink-0 items-center">
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
                   type="button"
                   size="sm"
                   className={cn(
-                    'h-10 w-10 justify-center gap-0 px-0 sm:h-8 sm:w-auto sm:gap-1 sm:px-2.5',
+                    'h-10 w-10 justify-center gap-0 px-0 md:h-8 md:w-auto md:gap-1 md:px-2.5',
                     actions.length > 0 && 'rounded-r-none'
                   )}
                   onClick={submit}
                   disabled={!canSend}
                 >
                   {sendPending ? (
-                    <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent sm:size-3.5" />
+                    <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent md:size-3.5" />
                   ) : (
-                    <PaperPlaneTiltIcon className="size-4 sm:size-3.5" />
+                    <PaperPlaneTiltIcon className="size-4 md:size-3.5" />
                   )}
                   <span className="max-md:sr-only">Send</span>
                 </Button>
@@ -1379,10 +1388,10 @@ export function Composer({
                       <Button
                         type="button"
                         size="icon-sm"
-                        className="size-10 rounded-l-none border-l border-primary-foreground/25 sm:h-8 sm:w-7"
+                        className="size-10 rounded-l-none border-l border-primary-foreground/25 md:h-8 md:w-7"
                         disabled={pending || dictation.active}
                       >
-                        <CaretDownIcon className="size-5 sm:size-3.5" />
+                        <CaretDownIcon className="size-5 md:size-3.5" />
                         <span className="sr-only">Message options</span>
                       </Button>
                     </DropdownMenuTrigger>

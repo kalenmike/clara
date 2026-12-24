@@ -20,10 +20,13 @@ import { LockKeyIcon } from '@phosphor-icons/react'
 export function ModePill({
   thread,
   stagedMode,
+  compact = false,
   onCycleMode,
 }: {
   thread: ClaraThread | undefined
   stagedMode?: StagedMode
+  /** Show only the icon on phones, where the row has no room for the label. */
+  compact?: boolean
   onCycleMode: () => void
 }) {
   const mode = threadModeOf(thread)
@@ -46,15 +49,15 @@ export function ModePill({
       title={modePillTooltip(mode, staged)}
       aria-label={`Thread mode: ${label}${mode.planAvailable ? '' : ', Plan unavailable'}`}
       className={cn(
-        'relative h-10 shrink-0 gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground hover:text-foreground max-md:h-10 sm:h-8',
+        'relative h-full min-w-0 shrink gap-1.5 rounded-none rounded-r-[inherit] px-2 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:z-10 md:max-w-40 md:px-2.5',
         staged && 'text-foreground',
         !mode.planAvailable && 'cursor-not-allowed opacity-50'
       )}
     >
-      <ThreadModeIcon kind={kind} className="size-4 sm:size-3.5" />
-      <span>{label}</span>
+      <ThreadModeIcon kind={kind} className="size-4 md:size-3.5" />
+      <span className={cn('min-w-0 truncate', compact && 'max-sm:sr-only')}>{label}</span>
       {!mode.planAvailable ? (
-        <LockKeyIcon className="size-3 opacity-70" aria-hidden="true" />
+        <LockKeyIcon className="size-3 shrink-0 opacity-70" aria-hidden="true" />
       ) : staged ? (
         <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary" />
       ) : null}

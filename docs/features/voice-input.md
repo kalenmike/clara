@@ -17,7 +17,7 @@ Linux.
    recognition test; a dictation app must be running, ready, and idle. If it fails, the switch stays off and the card says why voice
    input is not available.
 3. Choose a microphone where the browser or app allows it.
-4. In the composer, hold the microphone button beside the paperclip, talk, and let
+4. In the composer, hold the microphone button beside Send, talk, and let
    go. Or tap it, talk, and tap again.
 5. Edit the added text and send it as usual.
 

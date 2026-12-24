@@ -89,9 +89,9 @@ export function AgentPicker({
           variant="ghost"
           size="icon-sm"
           title={title}
-          className="relative size-10 shrink-0 text-muted-foreground md:size-7"
+          className="relative h-full w-10 shrink-0 rounded-none text-muted-foreground focus-visible:z-10 md:w-8"
         >
-          <GearIcon className="size-5 sm:size-3.5" />
+          <GearIcon className="size-5 md:size-3.5" />
           <span className="sr-only">Thread settings</span>
           {staged && (
             <span
