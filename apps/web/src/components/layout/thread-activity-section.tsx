@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ClaraThreadMessage } from '@clara/api-contract'
-import { InfoHeading } from '@/components/layout/thread-info-parts'
+import { InfoHeading, InfoSection } from '@/components/layout/thread-info-parts'
 import { summarizeThreadActivity } from '@/features/chat/thread-activity'
 import { formatCount, formatDurationMs } from '@/lib/format'
 
@@ -21,15 +21,21 @@ export function ThreadActivitySection({
     activity.threadDurationMs === undefined ? '—' : formatDurationMs(activity.threadDurationMs)
 
   return (
-    <div
-      className="space-y-1"
-      title={`Average turn: ${average}\nFirst prompt to last reply: ${duration}`}
-    >
-      <InfoHeading label="Activity" value={`${formatDurationMs(activity.activeMs)} active`} />
-      <p className="text-muted-foreground tabular-nums">
-        {formatCount(activity.turns)} {activity.turns === 1 ? 'turn' : 'turns'} ·{' '}
-        {formatCount(activity.toolCalls)} {activity.toolCalls === 1 ? 'tool call' : 'tool calls'}
-      </p>
+    <div>
+      <InfoSection
+        label="Activity details"
+        facts={[
+          { label: 'Average turn', value: average },
+          { label: 'Total elapsed', value: duration },
+        ]}
+        className="space-y-1"
+      >
+        <InfoHeading label="Activity" value={`${formatDurationMs(activity.activeMs)} active`} />
+        <p className="text-muted-foreground tabular-nums">
+          {formatCount(activity.turns)} {activity.turns === 1 ? 'turn' : 'turns'} ·{' '}
+          {formatCount(activity.toolCalls)} {activity.toolCalls === 1 ? 'tool call' : 'tool calls'}
+        </p>
+      </InfoSection>
     </div>
   )
 }

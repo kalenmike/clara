@@ -1,3 +1,4 @@
+import { InfoTip } from '@clara/ui/patterns/info-tip'
 import type { ReactNode } from 'react'
 
 /** A section's name on the left and its one emphasized value on the right. */
@@ -5,16 +6,14 @@ export function InfoHeading({
   label,
   detail,
   value,
-  title,
 }: {
-  label: ReactNode
-  detail?: ReactNode
+  label: string
+  detail?: string
   value: string
-  title?: string
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-2" title={title}>
-      <span className="flex shrink-0 items-baseline gap-1.5 text-muted-foreground">{label}</span>
+    <div className="flex items-baseline justify-between gap-2">
+      <span className="shrink-0 text-muted-foreground">{label}</span>
       <span className="flex min-w-0 items-baseline gap-2 tabular-nums">
         {detail && <span className="truncate text-muted-foreground">{detail}</span>}
         <span className="shrink-0 text-sm font-semibold">{value}</span>
@@ -23,25 +22,48 @@ export function InfoHeading({
   )
 }
 
-/** One supporting label and value below a heading. */
-export function InfoRow({
+export type InfoFact = { label: string; value: string }
+
+/** One supporting label and value below a heading or inside a tip. */
+export function InfoRow({ label, value, title }: InfoFact & { title?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4" title={title}>
+      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <span className="min-w-0 tabular-nums wrap-anywhere">{value}</span>
+    </div>
+  )
+}
+
+/** A section whose supporting facts open on hover, tap, or from the keyboard. */
+export function InfoSection({
   label,
-  detail,
-  value,
-  title,
+  facts,
+  note,
+  className,
+  children,
 }: {
   label: string
-  detail?: string
-  value: string
-  title?: string
+  facts: InfoFact[]
+  note?: string
+  className?: string
+  children: ReactNode
 }) {
+  if (facts.length === 0 && !note) return <div className={className}>{children}</div>
+
   return (
-    <div className="flex items-baseline justify-between gap-2" title={title}>
-      <span className="shrink-0 text-muted-foreground">{label}</span>
-      <span className="min-w-0 truncate tabular-nums">
-        {detail && <span className="text-muted-foreground">{detail} · </span>}
-        {value}
-      </span>
-    </div>
+    <InfoTip
+      label={label}
+      className={className}
+      content={
+        <div className="space-y-1">
+          {facts.map((fact) => (
+            <InfoRow key={fact.label} {...fact} />
+          ))}
+          {note && <p className="pt-1 text-muted-foreground">{note}</p>}
+        </div>
+      }
+    >
+      {children}
+    </InfoTip>
   )
 }

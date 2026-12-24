@@ -268,10 +268,11 @@ the panel is closed and reopened.
 
 **Thread info** starts with the model and the harness it runs on, then shows
 Context, Cost, Activity, and Details. Context shows the current and limit tokens,
-the percentage used, and a progress bar. Cost shows the amount and non-zero token
-and cache totals. Activity shows the active time, turns, and tool calls. Hover
-the harness for its version, install method, and connection, Context for the
-model's max output, or Activity for the average turn time.
+the percentage used, and a progress bar. Cost shows the amount, total
+tokens, and cache hit rate. Activity shows the active time, turns, and tool calls.
+Hover or tap a section for more: the harness version, install method, and
+connection; the model's max output; the token breakdown; or the average turn
+time.
 
 **Details** starts folded. Select Thread ID, Directory, Harness ID, or Parent ID
 to copy it, or hover to see the value. It also shows when the thread was created

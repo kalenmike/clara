@@ -10,7 +10,7 @@ import { cn } from '@clara/ui/lib/utils'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import { ThreadActivitySection } from '@/components/layout/thread-activity-section'
 import { ThreadDetailsSection } from '@/components/layout/thread-details-section'
-import { InfoHeading, InfoRow } from '@/components/layout/thread-info-parts'
+import { InfoHeading, InfoSection, type InfoFact } from '@/components/layout/thread-info-parts'
 import { useProviders } from '@/features/catalog/use-catalog'
 import { useContextUsage } from '@/features/chat/use-context-usage'
 import { useThreadContext } from '@/features/chat/use-thread-context'
@@ -27,7 +27,7 @@ export type ThreadHarnessInfo = {
 
 /**
  * What the thread runs on, then its context, cost, and activity. Each section
- * leads with one emphasized value; rarely needed facts sit in tooltips.
+ * leads with one emphasized value; rarely needed facts open in a tip.
  */
 export function ThreadInfoPanel({
   thread,
@@ -84,17 +84,18 @@ function HarnessLine({ harness }: { harness: ThreadHarnessInfo | undefined }) {
   const label = harnessKindLabel(harness?.kind) || 'Unknown harness'
   const host = harness?.host
   const hostName = host?.hostname?.trim() || (host?.container ? 'container' : undefined)
-  const title = [
-    harness?.version ? `${label} ${harness.version}` : label,
-    hostName && `Host: ${hostName}`,
-    host?.installMethod && `Install: ${host.installMethod}`,
-    harness?.transport && `Connection: ${harness.transport}`,
-  ]
-    .filter(Boolean)
-    .join('\n')
+  const facts = present([
+    ['Version', harness?.version],
+    ['Install method', host?.installMethod],
+    ['Connection', harness?.transport],
+  ])
 
   return (
-    <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground" title={title}>
+    <InfoSection
+      label="Harness details"
+      facts={facts}
+      className="flex min-w-0 items-center gap-1.5 text-muted-foreground"
+    >
       <HarnessIcon kind={harness?.kind} className="size-3" />
       <span className="min-w-0 truncate">{label}</span>
       {hostName && (
@@ -103,7 +104,7 @@ function HarnessLine({ harness }: { harness: ThreadHarnessInfo | undefined }) {
           <span className="min-w-0 truncate">{hostName}</span>
         </>
       )}
-    </div>
+    </InfoSection>
   )
 }
 
@@ -116,32 +117,39 @@ function ContextSection({
 }) {
   const { used, limit, maxOutput, percent } = useContextUsage(thread, snapshot)
 
+  const facts = present([
+    ['Used', used === undefined ? undefined : formatTokens(used)],
+    ['Limit', limit ? formatTokens(limit) : undefined],
+    ['Max output', maxOutput ? formatTokens(maxOutput) : undefined],
+  ])
+
   return (
-    <div className="space-y-1.5">
-      <InfoHeading
-        label="Context"
-        detail={`${formatTokens(used)} / ${limit ? formatTokens(limit) : '—'}`}
-        value={percent === undefined ? '—' : `${percent}%`}
-        title={maxOutput ? `Max output: ${formatTokens(maxOutput)} tokens` : undefined}
-      />
-      {percent !== undefined && (
-        <div
-          className="h-1.5 overflow-hidden rounded-full bg-muted"
-          role="progressbar"
-          aria-label="Context usage"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={percent}
-        >
+    <div>
+      <InfoSection label="Context details" facts={facts} className="space-y-1.5">
+        <InfoHeading
+          label="Context"
+          detail={`${formatTokens(used)} / ${limit ? formatTokens(limit) : '—'}`}
+          value={percent === undefined ? '—' : `${percent}%`}
+        />
+        {percent !== undefined && (
           <div
-            className={cn(
-              'h-full rounded-full bg-foreground/70 transition-all',
-              percent > 85 && 'bg-destructive'
-            )}
-            style={{ width: `${percent > 0 ? Math.max(2, percent) : 0}%` }}
-          />
-        </div>
-      )}
+            className="h-1.5 overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            aria-label="Context usage"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+          >
+            <div
+              className={cn(
+                'h-full rounded-full bg-foreground/70 transition-all',
+                percent > 85 && 'bg-destructive'
+              )}
+              style={{ width: `${percent > 0 ? Math.max(2, percent) : 0}%` }}
+            />
+          </div>
+        )}
+      </InfoSection>
     </div>
   )
 }
@@ -154,38 +162,50 @@ function CostSection({
   snapshot: ChatSnapshot
 }) {
   const cost = useThreadCost(thread, snapshot)
-  const rows = tokenRows(snapshot.tokens ?? thread?.tokens)
+  const tokens = snapshot.tokens ?? thread?.tokens
+  const summary = tokenSummary(tokens)
 
   return (
-    <div className="space-y-1.5">
-      <InfoHeading
-        label="Cost"
-        value={formatCost(cost.value, { estimated: cost.estimated })}
-        title={cost.estimated ? 'Estimated from model prices' : undefined}
-      />
-      {rows.length > 0 && (
-        <div className="space-y-1">
-          {rows.map((row) => (
-            <InfoRow key={row.label} {...row} />
-          ))}
-        </div>
-      )}
+    <div>
+      <InfoSection
+        label="Cost details"
+        facts={tokenFacts(tokens)}
+        note={cost.estimated ? 'Estimated from model prices' : undefined}
+        className="space-y-1"
+      >
+        <InfoHeading label="Cost" value={formatCost(cost.value, { estimated: cost.estimated })} />
+        {summary && <p className="truncate text-muted-foreground tabular-nums">{summary}</p>}
+      </InfoSection>
     </div>
   )
 }
 
-/** Non-zero token totals. The hit rate compares cache reads with all prompt tokens. */
-function tokenRows(
-  tokens: ClaraTokenUsage | undefined
-): { label: string; detail?: string; value: string }[] {
+/** All tokens, then how much of the prompt came from the cache. */
+function tokenSummary(tokens: ClaraTokenUsage | undefined): string | undefined {
+  if (!tokens) return undefined
+  const { input, output, reasoning, cache } = tokens
+  const prompt = input + cache.read + cache.write
+  const total = prompt + output + reasoning
+  if (!total) return undefined
+  const parts = [`${formatTokens(total)} tokens`]
+  if (cache.read) parts.push(`${Math.round((cache.read / prompt) * 100)}% cache hit`)
+  return parts.join(' · ')
+}
+
+function tokenFacts(tokens: ClaraTokenUsage | undefined): InfoFact[] {
   if (!tokens) return []
   const { input, output, reasoning, cache } = tokens
-  const hitRate = Math.round((cache.read / Math.max(1, input + cache.read + cache.write)) * 100)
-  return [
-    { label: 'Input', count: input },
-    { label: 'Output', count: output },
-    { label: 'Reasoning', count: reasoning },
-    { label: 'Cache read', count: cache.read, detail: `${hitRate}% hit` },
-    { label: 'Cache write', count: cache.write },
-  ].flatMap(({ count, ...row }) => (count ? [{ ...row, value: formatTokens(count) }] : []))
+  const count = (value: number) => (value ? formatTokens(value) : undefined)
+  return present([
+    ['Input', count(input)],
+    ['Output', count(output)],
+    ['Reasoning', count(reasoning)],
+    ['Cache read', count(cache.read)],
+    ['Cache write', count(cache.write)],
+  ])
+}
+
+/** Keep the facts the harness reported. */
+function present(facts: [label: string, value: string | undefined][]): InfoFact[] {
+  return facts.flatMap(([label, value]) => (value ? [{ label, value }] : []))
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraModel, ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
@@ -10,8 +11,19 @@ const catalog = vi.hoisted(() => ({
   models: [] as ClaraModel[],
 }))
 
+const cost = vi.hoisted(() => ({ value: 0, estimated: false }))
+
 const context = vi.hoisted(() => ({
   data: [] as ClaraThreadMessage[],
+}))
+
+// Print each tip after its section, since a closed tip renders nothing.
+vi.mock('@clara/ui/patterns/info-tip', () => ({
+  InfoTip: ({ label, content, children }: Record<'label' | 'content' | 'children', ReactNode>) => (
+    <div>
+      {children} [{label}: {content}]
+    </div>
+  ),
 }))
 
 vi.mock('@/features/catalog/use-catalog', () => ({
@@ -24,7 +36,7 @@ vi.mock('@/features/chat/use-thread-context', () => ({
 }))
 
 vi.mock('@/features/cost/use-thread-cost', () => ({
-  useThreadCost: () => ({ value: 0, estimated: false }),
+  useThreadCost: () => cost,
 }))
 
 const THREAD = {
@@ -100,6 +112,7 @@ describe('ThreadInfoPanel', () => {
   beforeEach(() => {
     catalog.models = [model()]
     context.data = []
+    cost.estimated = false
   })
 
   afterEach(() => {
@@ -133,27 +146,31 @@ describe('ThreadInfoPanel', () => {
     expect(html).toMatch(/font-semibold[^>]*>claude-sonnet-4-5-20250929</)
   })
 
-  it('keeps the harness version, install method, and transport in the tooltip', () => {
-    const html = render(SNAPSHOT, {
-      kind: 'opencode',
-      version: '2.1.5',
-      host: { hostname: 'build-box', installMethod: 'ssh' },
-      transport: 'relay',
-    })
-
-    expect(html).toContain(
-      'title="OpenCode 2.1.5\nHost: build-box\nInstall: ssh\nConnection: relay"'
+  it('moves the harness version, install method, and transport into the tip', () => {
+    const visible = text(
+      render(SNAPSHOT, {
+        kind: 'opencode',
+        version: '2.1.5',
+        host: { hostname: 'build-box', installMethod: 'ssh' },
+        transport: 'relay',
+      })
     )
-    expect(text(html)).not.toContain('2.1.5')
-    expect(text(html)).not.toContain('relay')
+
+    expect(visible).toContain(
+      'build-box [Harness details: Version 2.1.5 Install method ssh Connection relay ]'
+    )
   })
 
-  it('shows context usage with the max output in a tooltip', () => {
+  it('offers no harness tip without details to show', () => {
+    expect(text(render(SNAPSHOT, { kind: 'claude' }))).not.toContain('Harness details')
+  })
+
+  it('shows context usage with the max output in the tip', () => {
     const html = render()
 
     expect(text(html)).toContain('62.2K / 200K 31%')
     expect(html).toContain('aria-valuenow="31"')
-    expect(html).toContain('title="Max output: 64K tokens"')
+    expect(text(html)).toContain('[Context details: Used 62.2K Limit 200K Max output 64K ]')
   })
 
   it('claims no percentage when the model limit is unknown', () => {
@@ -165,7 +182,7 @@ describe('ThreadInfoPanel', () => {
     expect(html).not.toContain('Max output')
   })
 
-  it('lists non-zero token totals as rows with the cache hit rate', () => {
+  it('sums tokens into one line and breaks them down in the tip', () => {
     const visible = text(
       render(
         withTokens({
@@ -178,19 +195,34 @@ describe('ThreadInfoPanel', () => {
     )
 
     expect(visible).toContain(
-      'Input 232.7K Output 23.6K Reasoning 25K Cache read 77% hit · 7.3M Cache write 2M'
+      '9.6M tokens · 77% cache hit [Cost details: ' +
+        'Input 232.7K Output 23.6K Reasoning 25K Cache read 7.3M Cache write 2M ]'
     )
   })
 
-  it('omits zero token totals', () => {
+  it('omits zero totals and the cache hit rate without cache reads', () => {
     const visible = text(render())
 
-    expect(visible).toContain('Input 62.2K Output 100')
-    expect(visible).not.toContain('Reasoning')
-    expect(visible).not.toContain('Cache')
+    expect(visible).toContain('62.3K tokens [Cost details: Input 62.2K Output 100 ]')
+    expect(visible).not.toContain('cache hit')
   })
 
-  it('shows active time, turns, and tool calls with averages in a tooltip', () => {
+  it('omits the token line and tip when no tokens were reported', () => {
+    const visible = text(
+      render(withTokens({ input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } }))
+    )
+
+    expect(visible).not.toContain('tokens')
+    expect(visible).not.toContain('Cost details')
+  })
+
+  it('notes an estimated cost in the tip', () => {
+    cost.estimated = true
+
+    expect(text(render())).toContain('Estimated from model prices ]')
+  })
+
+  it('shows active time, turns, and tool calls with averages in the tip', () => {
     context.data = [
       { id: 'user-1', type: 'user', time: { created: 1_000 }, text: 'one' },
       {
@@ -234,7 +266,7 @@ describe('ThreadInfoPanel', () => {
     const html = render()
 
     expect(text(html)).toContain('7.0s active 2 turns · 2 tool calls')
-    expect(html).toContain('title="Average turn: 3.5s\nFirst prompt to last reply: 12.0s"')
+    expect(text(html)).toContain('[Activity details: Average turn 3.5s Total elapsed 12.0s ]')
   })
 
   it('keeps Details folded by default', () => {
