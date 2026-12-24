@@ -42,10 +42,13 @@ describe('ThreadRunControl', () => {
     expect(html).not.toContain('title=')
   })
 
-  it('stops the live run', () => {
+  it('stops the live run and swaps the working icon for stop on hover', () => {
     const html = render(true)
 
     expect(html).toContain('Stop run')
+    expect(html).toContain('animate-spin')
+    expect(html).toContain('motion-reduce:animate-none')
+    expect(html).toContain('group-hover/run:block')
     expect(html).toContain('data-slot="tooltip-content"')
     expect(html).not.toContain('aria-label="Thread idle"')
   })

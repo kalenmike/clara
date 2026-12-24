@@ -76,8 +76,9 @@ pushed or up to date with its remote:
 
 ## The chat screen
 
-- The app header shows the thread title and thread controls. A stop
-  button sits right after the title while the agent is working. The title starts at the chat
+- The app header shows the thread title and thread controls. A muted spinning
+  circle sits right after the title while the agent is working and turns into
+  the red stop button on hover, focus, or press. The title starts at the chat
   column and follows the sidebar edge while it is resized. On a phone, the
   thread header drops the Clara logo and stream-health control, the control
   moves into the navigation drawer, and the thread controls stay at the right
