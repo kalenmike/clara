@@ -67,6 +67,8 @@ describe('NotesPanel', () => {
   it('renders the plain-text editor with the saved status', () => {
     const html = renderToStaticMarkup(<NotesPanel threadID="thread-1" />)
     expect(html).toContain('aria-label="Thread notes"')
+    expect(html).toContain('text-base')
+    expect(html).toContain('md:text-xs')
     expect(html).toContain('my note')
     expect(html).toContain('Saved')
   })
