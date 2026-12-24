@@ -64,7 +64,7 @@ export function AppHeaderPanelTabsSlot({ className }: { className?: string }) {
     <div
       ref={context?.setPanelTabsNode}
       data-region="side-panel-tabs"
-      className={cn('flex min-w-0 flex-1 items-center', className)}
+      className={cn('flex min-w-0 flex-1 items-center self-stretch', className)}
     />
   )
 }

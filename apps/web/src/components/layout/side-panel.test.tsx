@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
 import { SidePanel } from '@/components/layout/side-panel'
+import { TooltipProvider } from '@clara/ui/components/tooltip'
 
 const gitProps = vi.hoisted(() => ({
   current: undefined as Record<string, unknown> | undefined,
@@ -105,23 +106,25 @@ function render(
   props: { resizable?: boolean; onClose?: () => void } = {}
 ) {
   return renderToStaticMarkup(
-    <SidePanel
-      thread={THREAD}
-      snapshot={SNAPSHOT}
-      messages={[] as ClaraThreadMessage[]}
-      directory="/work/repo"
-      spaceID="space-1"
-      draft={false}
-      tab={tab}
-      onTabChange={vi.fn()}
-      onOpenFile={vi.fn()}
-      onAddToMessage={vi.fn()}
-      onFork={vi.fn()}
-      forkPending={false}
-      onDeleted={vi.fn()}
-      onSelectToolCall={onSelectToolCall}
-      {...props}
-    />
+    <TooltipProvider>
+      <SidePanel
+        thread={THREAD}
+        snapshot={SNAPSHOT}
+        messages={[] as ClaraThreadMessage[]}
+        directory="/work/repo"
+        spaceID="space-1"
+        draft={false}
+        tab={tab}
+        onTabChange={vi.fn()}
+        onOpenFile={vi.fn()}
+        onAddToMessage={vi.fn()}
+        onFork={vi.fn()}
+        forkPending={false}
+        onDeleted={vi.fn()}
+        onSelectToolCall={onSelectToolCall}
+        {...props}
+      />
+    </TooltipProvider>
   )
 }
 
@@ -135,11 +138,10 @@ describe('SidePanel', () => {
   it('shows only the Info, Files, and Notes tabs', () => {
     const html = render('info')
 
-    expect(html).toContain('>Info</button>')
-    expect(html).toContain('>Files</button>')
-    expect(html).toContain('>Notes</button>')
-    expect(html).not.toContain('>Terminal</button>')
-    expect(html).not.toContain('>Git</button>')
+    expect(html).toMatch(/role="tab"[^>]*aria-label="Info"/)
+    expect(html).toMatch(/role="tab"[^>]*aria-label="Files"/)
+    expect(html).toMatch(/role="tab"[^>]*aria-label="Notes"/)
+    expect(html.match(/role="tab"/g)).toHaveLength(3)
     expect(html).not.toContain('Files content')
     expect(html).not.toContain('Notes content')
   })
@@ -155,14 +157,23 @@ describe('SidePanel', () => {
     expect(html).toMatch(new RegExp(`${content}.*</div></div><section aria-label="Thread actions"`))
   })
 
+  it('marks the open tab as selected', () => {
+    const html = render('files')
+
+    expect(html.match(/aria-selected="true"/g)).toHaveLength(1)
+    expect(html).toMatch(
+      /<button[^>]*(aria-selected="true"[^>]*aria-label="Files"|aria-label="Files"[^>]*aria-selected="true")/
+    )
+  })
+
   it('moves the docked tabs into the app header row', () => {
     header.panelTabsNode = 'panel-tabs'
     const html = render('info')
     const portal = html.match(/data-portal="panel-tabs">(.*?)<\/section>/)?.[1] ?? ''
 
-    expect(portal).toContain('>Notes</button>')
+    expect(portal).toContain('aria-label="Notes"')
     expect(html.match(/role="tablist"/g)).toHaveLength(1)
-    expect(html).not.toContain('border-b p-2')
+    expect(html).not.toContain('h-12 shrink-0')
   })
 
   it('keeps the sheet tabs beside its close button', () => {

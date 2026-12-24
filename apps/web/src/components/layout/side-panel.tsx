@@ -9,17 +9,18 @@ import { ThreadActionsBar } from '@/components/layout/thread-actions-bar'
 import { ThreadInfoDock } from '@/components/layout/thread-info-dock'
 import { ThreadGitSection } from '@/components/layout/thread-git-section'
 import { ThreadPlanDock } from '@/components/layout/thread-plan-dock'
+import { SidePanelTabs } from '@/components/layout/side-panel-tabs'
 import { SubagentDock } from '@/components/layout/subagent-dock'
 import { ToolCallsDock } from '@/components/layout/tool-calls-dock'
 import type { ToolCallTarget } from '@/features/chat/tool-calls'
 import { threadGitDirectory } from '@/features/git/thread-git-directory'
 import { Button } from '@clara/ui/components/button'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
+import { Tabs, TabsContent } from '@clara/ui/components/tabs'
 import type { ChatSnapshot } from '@clara/sdk'
 import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
 import { SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, type SidePanelTab } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
-import { XIcon, ChartBarIcon, NotepadIcon, TreeStructureIcon } from '@phosphor-icons/react'
+import { XIcon } from '@phosphor-icons/react'
 
 export function SidePanel({
   thread,
@@ -80,25 +81,8 @@ export function SidePanel({
   if (!panel) throw new Error('SidePanel must be used inside SidePanelWidthProvider')
   const { width, dragging, handleProps } = panel
   // A docked panel shares the app header's row with its toggle; a sheet covers
-  // the header, so it keeps the tabs beside its own close button. The portaled
-  // list sets its height because the `group/tabs` ancestor is not in its DOM.
+  // the header, so it keeps the tabs beside its own close button.
   const tabsNode = resizable ? (headerSlot?.panelTabsNode ?? null) : null
-  const tabsList = (
-    <TabsList className={cn('min-w-0 flex-1', tabsNode ? 'h-8' : 'max-md:h-[51px]!')}>
-      <TabsTrigger value="info" className="text-[11px]">
-        <ChartBarIcon className="size-3.5" />
-        Info
-      </TabsTrigger>
-      <TabsTrigger value="files" className="text-[11px]">
-        <TreeStructureIcon className="size-3.5" />
-        Files
-      </TabsTrigger>
-      <TabsTrigger value="notes" className="text-[11px]">
-        <NotepadIcon className="size-3.5" />
-        Notes
-      </TabsTrigger>
-    </TabsList>
-  )
 
   return (
     <aside
@@ -139,10 +123,10 @@ export function SidePanel({
         className="min-h-0 flex-1 gap-0"
       >
         {tabsNode ? (
-          createPortal(tabsList, tabsNode)
+          createPortal(<SidePanelTabs />, tabsNode)
         ) : (
-          <div className="flex shrink-0 items-center gap-1 border-b p-2">
-            {tabsList}
+          <div className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
+            <SidePanelTabs />
             {onClose && (
               <Button
                 variant="ghost"
