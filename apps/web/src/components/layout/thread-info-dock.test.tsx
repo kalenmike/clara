@@ -59,7 +59,7 @@ describe('ThreadInfoDock', () => {
 
     expect(html).toContain('aria-expanded="false"')
     expect(html).not.toContain('Thread info content')
-    expect(html).toContain('42% · $1.24')
+    expect(html).toContain('$1.24 · 42%')
   })
 
   it('renders its content without an inner height cap or scroll container', () => {

@@ -62,7 +62,7 @@ export function ThreadInfoDock({
   )
 }
 
-/** Context used and cost, so the closed header still answers the common question. */
+/** Cost and context used, so the closed header still answers the common question. */
 function CollapsedSummary({
   thread,
   snapshot,
@@ -73,13 +73,13 @@ function CollapsedSummary({
   const { percent } = useContextUsage(thread, snapshot)
   const cost = useThreadCost(thread, snapshot)
   const parts = [
-    percent === undefined ? undefined : `${percent}%`,
     formatCost(cost.value, { estimated: cost.estimated }),
+    percent === undefined ? undefined : `${percent}%`,
   ]
   return (
     <span
       className="ml-auto truncate text-[11px] font-normal text-muted-foreground tabular-nums"
-      title="Context used and cost"
+      title="Cost and context used"
     >
       {parts.filter(Boolean).join(' · ')}
     </span>
