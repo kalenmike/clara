@@ -82,9 +82,9 @@ vi.mock('@/components/chat/thread-parent-link', () => ({
   ThreadParentLink: () => null,
 }))
 
-vi.mock('@/components/chat/thread-stop-button', () => ({
-  ThreadStopButton: ({ active }: { active: boolean }) =>
-    active ? <button>Stop run</button> : null,
+vi.mock('@/components/chat/thread-run-control', () => ({
+  ThreadRunControl: ({ active }: { active: boolean }) =>
+    active ? <button>Stop run</button> : <span role="img" aria-label="Thread idle" />,
 }))
 
 vi.mock('@clara/ui/components/tooltip', () => ({
@@ -205,6 +205,17 @@ describe('ChatHeader', () => {
 
     expect(column.indexOf('Stop run')).toBeGreaterThan(column.indexOf('Fix the build'))
     if (desktop) expect(column.indexOf('Stop run')).toBeLessThan(column.indexOf('More actions'))
+  })
+
+  it('keeps the idle mark in the control slot after the title', () => {
+    state.desktop = true
+    state.docked = true
+    state.panelActionsNode = 'panel'
+    const html = portal(render(thread), 'header')
+
+    expect(html).toContain('aria-label="Thread idle"')
+    expect(html.indexOf('Thread idle')).toBeGreaterThan(html.indexOf('Fix the build'))
+    expect(html.indexOf('Thread idle')).toBeLessThan(html.indexOf('More actions'))
   })
 
   it('keeps the mobile header actions together', () => {
