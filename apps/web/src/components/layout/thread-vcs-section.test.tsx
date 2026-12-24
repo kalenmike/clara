@@ -1,7 +1,24 @@
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraVcsSummary } from '@clara/api-contract'
 import { ThreadVcsSection } from '@/components/layout/thread-vcs-section'
+
+// Print the tip's facts, since a closed tip renders nothing.
+vi.mock('@/components/layout/thread-info-parts', () => ({
+  InfoSection: ({
+    facts,
+    children,
+  }: {
+    facts: { label: string; value: string }[]
+    children: ReactNode
+  }) => (
+    <div>
+      {children}
+      {facts.map((fact) => `${fact.label}=${fact.value};`)}
+    </div>
+  ),
+}))
 
 const vcs = vi.hoisted(() => ({
   data: null as ClaraVcsSummary | null | undefined,
@@ -81,11 +98,14 @@ describe('ThreadVcsSection', () => {
     expect(html).not.toContain('aria-busy')
   })
 
-  it('lays out status, head, base, behind, commits, worktree, and dimmed remote in order', () => {
+  it('leads with the branch and its state, then base, worktree, and remote', () => {
     vcs.data = summary({
       branch: { current: 'feat/auth', default: 'main' },
+      dirty: true,
+      changedFiles: 3,
       ahead: 4,
       behind: 2,
+      worktreeName: 'wt-name',
       remote: {
         name: 'origin',
         fetch: 'git@github.com:kalenmike/clara.git',
@@ -94,139 +114,64 @@ describe('ThreadVcsSection', () => {
     })
 
     const html = render()
+    const order = [
+      'feat/auth',
+      '3 changed · 4 commits',
+      '← main · ↓2 behind · wt-name',
+      '>kalenmike/clara<',
+    ]
+    const positions = order.map((item) => html.indexOf(item))
 
-    expect(html).toContain('aria-label="Clean"')
-    expect(html).not.toContain('>Clean<')
-    expect(html).not.toContain('>Git<')
-    expect(html).toContain('feat/auth')
-    expect(html).toContain('← main')
-    expect(html).toContain('↓2 behind')
-    expect(html).toContain('+4 commits')
-    expect(html).toContain('git@github.com:kalenmike/clara.git')
-    expect(html).toContain('class="text-muted-foreground"> ← main</span>')
-    expect(html).toContain('flex min-w-0 items-center gap-1.5 text-muted-foreground')
-    expect(html).not.toContain('fetch')
-    expect(html).not.toContain('push')
-    expect(html).not.toContain('no commits')
-    expect(html).toContain('<svg')
-    expect(html).not.toContain('✓')
-    expect(html).not.toContain('✕')
-    expect(html.indexOf('feat/auth')).toBeLessThan(html.indexOf('← main'))
-    expect(html.indexOf('← main')).toBeLessThan(html.indexOf('↓2 behind'))
-    expect(html.indexOf('↓2 behind')).toBeLessThan(html.indexOf('+4 commits'))
-    expect(html.indexOf('+4 commits')).toBeLessThan(
-      html.indexOf('git@github.com:kalenmike/clara.git')
-    )
-    expect(html).not.toContain('No version control exists.')
+    expect(html).toMatch(/font-semibold[^>]*>feat\/auth</)
+    expect(positions.every((position) => position >= 0)).toBe(true)
+    expect(positions).toEqual([...positions].sort((left, right) => left - right))
+    expect(html).toContain('Remote=git@github.com:kalenmike/clara.git')
+    expect(html).not.toContain('Fetch=')
   })
 
-  it('shows worktree, commits, and separate fetch/push lines below the summary', () => {
+  it('names landed work and keeps separate fetch and push URLs in the tip', () => {
     vcs.data = summary({
       branch: { current: 'feat/auth', default: 'main' },
-      dirty: true,
-      changedFiles: 3,
-      ahead: 4,
-      behind: 0,
-      worktreeName: 'wt-name',
       remote: {
         name: 'origin',
         fetch: 'git@github.com:kalenmike/clara.git',
-        push: 'git@github.com:kalenmike/clara-fork.git',
+        push: 'git@github.com:kalenmike/fork.git',
       },
     })
 
     const html = render()
 
-    expect(html).toContain('aria-label="3 dirty"')
-    expect(html).not.toContain('>3 dirty<')
-    expect(html).not.toContain('behind')
-    expect(html).toContain('fetch')
-    expect(html).toContain('push')
-    expect(html).toContain('git@github.com:kalenmike/clara.git')
-    expect(html).toContain('git@github.com:kalenmike/clara-fork.git')
-    expect(html).toContain('feat/auth')
-    expect(html).toContain('← main')
-    expect(html).toContain('wt-name')
-    expect(html).toContain('+4 commits')
-    expect(html.indexOf('feat/auth')).toBeLessThan(html.indexOf('wt-name'))
-    expect(html.indexOf('wt-name')).toBeLessThan(html.indexOf('fetch'))
-    expect(html.indexOf('wt-name')).toBeLessThan(html.indexOf('+4 commits'))
+    expect(html).toContain('In main')
+    expect(html).toContain('Fetch=git@github.com:kalenmike/clara.git')
+    expect(html).toContain('Push=git@github.com:kalenmike/fork.git')
   })
 
-  it('shows no commits when there are none ahead and omits unknown behind', () => {
-    vcs.data = summary({ behind: null })
+  it('does not point the base branch at itself', () => {
+    vcs.data = summary()
 
     const html = render()
 
-    expect(html).toContain('aria-label="Clean"')
-    expect(html).toContain('main')
-    expect(html).toContain('no commits')
+    expect(html).toContain('Clean')
+    expect(html).not.toContain('←')
     expect(html).not.toContain('behind')
-    expect(html).not.toContain('—')
   })
 
   it('shows a detached HEAD with its short hash and base', () => {
-    vcs.data = summary({
-      branch: { default: 'main', detached: '9f4c2a1' },
-      base: { name: 'main', ref: 'abc123', source: 'default' },
-    })
+    vcs.data = summary({ branch: { default: 'main', detached: '9f4c2a1' } })
 
     const html = render()
 
     expect(html).toContain('detached @9f4c2a1')
     expect(html).toContain('← main')
-    expect(html).toContain('aria-label="Clean"')
-    expect(html).toContain('no commits')
   })
 
-  it('shows no branch with the default base, worktree name, and dirty icon', () => {
-    vcs.data = summary({
-      branch: { default: 'main' },
-      base: null,
-      dirty: true,
-      changedFiles: 2,
-      ahead: null,
-      behind: null,
-      worktreeName: 'wt-name',
-    })
+  it('falls back to the default branch as the base and claims no unknown state', () => {
+    vcs.data = summary({ branch: { default: 'main' }, base: null, dirty: null, ahead: null })
 
     const html = render()
 
     expect(html).toContain('no branch')
     expect(html).toContain('← main')
-    expect(html).toContain('wt-name')
-    expect(html).toContain('aria-label="2 dirty"')
-    expect(html).toContain('no commits')
-  })
-
-  it('shows a singular commit count and unknown fallbacks', () => {
-    vcs.data = summary({
-      ahead: 1,
-      behind: 1,
-    })
-    const single = render()
-    expect(single).toContain('+1 commit')
-    expect(single).toContain('↓1 behind')
-
-    vcs.data = summary({ dirty: null, ahead: null, behind: null })
-    const html = render()
-    expect(html).toContain('no commits')
-    expect(html).not.toContain('aria-label="Clean"')
-    expect(html).not.toContain('aria-label="Dirty"')
-    expect(html).not.toContain('behind')
-  })
-
-  it('uses the default base fallback without a provider heading', () => {
-    vcs.data = summary({
-      provider: 'mercurial',
-      branch: { current: 'default', default: 'main' },
-      base: null,
-    })
-
-    const html = render()
-
-    expect(html).not.toContain('Mercurial')
-    expect(html).toContain('default')
-    expect(html).toContain('← main')
+    expect(html).not.toContain('<svg')
   })
 })

@@ -1,7 +1,10 @@
 import { Button } from '@clara/ui/components/button'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import type { ClaraVcsSummary } from '@clara/api-contract'
-import { CheckIcon, XIcon } from '@phosphor-icons/react'
+import { BranchStateLabel } from '@/components/layout/branch-state-label'
+import { InfoSection, type InfoFact } from '@/components/layout/thread-info-parts'
+import { branchHeadLabel } from '@/features/git/branch-state'
+import { remoteName } from '@/features/git/remote-name'
 import { useVcsSummary } from '@/features/git/use-git'
 import { errorMessage } from '@/lib/errors'
 import { formatCount } from '@/lib/format'
@@ -31,7 +34,7 @@ export function ThreadVcsSection({
   if (summaryQuery.isError) {
     return (
       <div className="space-y-2">
-        <p className="break-words text-[10px] text-muted-foreground">
+        <p className="break-words text-muted-foreground">
           Could not load version control. {errorMessage(summaryQuery.error)}
         </p>
         <Button
@@ -56,117 +59,45 @@ export function ThreadVcsSection({
 }
 
 function SummaryContent({ summary }: { summary: ClaraVcsSummary }) {
-  const branch = summary.branch
-  const head = branch.current
-    ? branch.current
-    : branch.detached
-      ? `detached @${branch.detached}`
-      : 'no branch'
-  const base = summary.base?.name ?? branch.default
-  const commits =
-    summary.ahead !== null && summary.ahead > 0
-      ? `+${formatCount(summary.ahead)} ${summary.ahead === 1 ? 'commit' : 'commits'}`
-      : 'no commits'
-  const behind =
-    summary.behind !== null && summary.behind > 0 ? formatCount(summary.behind) : undefined
-  const title = [base ? `${head} ← ${base}` : head, behind ? `↓${behind} behind` : undefined]
-    .filter(Boolean)
-    .join(' · ')
+  const { base, behind, branch, remote, worktreeName } = summary
+  const head = branchHeadLabel(summary)
+  const baseName = base?.name ?? branch.default
+  const context = [
+    baseName && baseName !== head && `← ${baseName}`,
+    behind ? `↓${formatCount(behind)} behind` : undefined,
+    worktreeName,
+  ].filter(Boolean)
+  const sameRemote = remote?.fetch === remote?.push
+
+  const facts: InfoFact[] = [
+    { label: 'Branch', value: head },
+    ...(baseName ? [{ label: 'Base', value: baseName }] : []),
+    ...(worktreeName ? [{ label: 'Worktree', value: worktreeName }] : []),
+    ...(remote
+      ? sameRemote
+        ? [{ label: 'Remote', value: remote.fetch }]
+        : [
+            { label: 'Fetch', value: remote.fetch },
+            { label: 'Push', value: remote.push },
+          ]
+      : []),
+  ]
 
   return (
-    <div className="space-y-1 text-[10px]">
-      <div className="flex min-w-0 items-center gap-1.5" title={title}>
-        <StatusIcon summary={summary} />
-        <div className="truncate font-mono">
-          <span>{head}</span>
-          {base && <span className="text-muted-foreground"> ← {base}</span>}
-          {behind && <span className="text-muted-foreground"> · ↓{behind} behind</span>}
-        </div>
+    <InfoSection label="Branch details" facts={facts} className="space-y-1">
+      {/* The state wraps below a branch name that leaves it no room. */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+        <span className="max-w-full min-w-0 truncate text-sm font-semibold">{head}</span>
+        <BranchStateLabel summary={summary} />
       </div>
-      <SummaryMeta worktreeName={summary.worktreeName} commits={commits} />
-      <RemoteLines remote={summary.remote} />
-    </div>
-  )
-}
-
-function SummaryMeta({
-  worktreeName,
-  commits,
-}: {
-  worktreeName: string | null | undefined
-  commits: string
-}) {
-  return (
-    <div
-      className="truncate font-mono"
-      title={worktreeName ? `${worktreeName} · ${commits}` : commits}
-    >
-      {worktreeName && (
-        <>
-          <span>{worktreeName}</span>
-          <span className="text-muted-foreground"> · </span>
-        </>
+      {context.length > 0 && (
+        <p className="truncate text-muted-foreground tabular-nums">{context.join(' · ')}</p>
       )}
-      <span>{commits}</span>
-    </div>
-  )
-}
-
-function StatusIcon({ summary }: { summary: ClaraVcsSummary }) {
-  if (summary.dirty === false) {
-    return (
-      <span
-        role="img"
-        aria-label="Clean"
-        title="Clean"
-        className="inline-flex shrink-0 text-emerald-600 dark:text-emerald-400"
-      >
-        <CheckIcon className="size-3" aria-hidden />
-      </span>
-    )
-  }
-  if (summary.dirty === true) {
-    const changed = summary.changedFiles
-    const label = changed && changed > 0 ? `${formatCount(changed)} dirty` : 'Dirty'
-    return (
-      <span
-        role="img"
-        aria-label={label}
-        title={label}
-        className="inline-flex shrink-0 text-destructive"
-      >
-        <XIcon className="size-3" aria-hidden />
-      </span>
-    )
-  }
-  return null
-}
-
-function RemoteLines({ remote }: { remote: ClaraVcsSummary['remote'] }) {
-  if (!remote) return null
-  if (remote.fetch === remote.push) {
-    return <RemoteLine url={remote.fetch} />
-  }
-  return (
-    <>
-      <RemoteLine label="fetch" url={remote.fetch} />
-      <RemoteLine label="push" url={remote.push} />
-    </>
-  )
-}
-
-function RemoteLine({ label, url }: { label?: string; url: string }) {
-  return (
-    <div
-      className="flex min-w-0 items-center gap-1.5 text-muted-foreground"
-      title={label ? `${label} ${url}` : url}
-    >
-      {label && <span className="w-7 shrink-0">{label}</span>}
-      <span className="truncate font-mono">{url}</span>
-    </div>
+      {remote && <p className="truncate text-muted-foreground">{remoteName(remote.fetch)}</p>}
+    </InfoSection>
   )
 }
 
 function NoVersionControl() {
-  return <p className="text-[10px] text-muted-foreground">No version control exists.</p>
+  return <p className="text-muted-foreground">No version control exists.</p>
 }

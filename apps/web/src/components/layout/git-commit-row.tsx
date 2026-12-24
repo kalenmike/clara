@@ -31,16 +31,16 @@ export function GitCommitRow({ commit }: { commit: GitCommit }) {
   const { message, coAuthors } = splitCommitBody(commit.body)
 
   return (
-    <li className="overflow-hidden rounded-md border bg-card/40">
+    <li>
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger asChild>
           <button
             type="button"
-            className="flex w-full items-start gap-1.5 px-2 py-1.5 text-left transition-colors hover:bg-accent/50 max-md:py-2.5"
+            className="flex w-full items-baseline gap-1.5 rounded-md py-1 text-left outline-none transition-colors hover:bg-sidebar-accent/60 focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
           >
             <CaretRightIcon
               className={cn(
-                'mt-0.5 size-3 shrink-0 text-muted-foreground transition-transform',
+                'size-3 shrink-0 self-center text-muted-foreground transition-transform',
                 open && 'rotate-90'
               )}
             />
@@ -50,14 +50,14 @@ export function GitCommitRow({ commit }: { commit: GitCommit }) {
             >
               {commit.hash.slice(0, 7)}
             </span>
-            <span className="min-w-0 flex-1 truncate text-[10px]" title={commit.subject}>
+            <span className="min-w-0 flex-1 truncate" title={commit.subject}>
               {header ? <ConventionalSubject header={header} /> : commit.subject}
             </span>
           </button>
         </CollapsibleTrigger>
 
         <CollapsibleContent>
-          <div className="space-y-1.5 border-t px-2 py-2 text-[10px]">
+          <div className="space-y-1.5 py-1.5 pl-4.5">
             <Detail label="Date" value={formatCommitDate(commit.authoredAt)} />
             <Detail label="Author" value={formatPerson(commit.authorName, commit.authorEmail)} />
             {coAuthors.length > 0 && (

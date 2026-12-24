@@ -94,11 +94,10 @@ used limit.
 
 The Info tab also holds the collapsible **Git** and **Tool Calls** accordions.
 Git opens expanded with a summary above its **Changes** and **Commits**
-sub-accordions, which start collapsed and each scroll within a ten-line height.
-The summary shows a clean or changed icon, the current branch or detached
-commit and its base branch, `↓N behind` when the base has commits you do not,
-the linked worktree name with `no commits` or `+N commits` ahead, and the
-primary remote URLs when configured. It says **No version control exists.**
+sub-accordions, which start collapsed and each show a count and scroll past ten lines.
+The summary shows the current branch or detached commit and whether its work is
+in the base branch, then the base, `↓N behind` when the base has commits you do
+not, the linked worktree name, and the primary remote when configured. It says **No version control exists.**
 when there is no repository and offers **Retry** when it cannot be read.
 **Changes** always compares the base branch with your working tree, including
 staged, unstaged, and untracked files. **Commits** lists up to ten commits

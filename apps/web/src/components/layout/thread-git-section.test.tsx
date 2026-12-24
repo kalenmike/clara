@@ -19,7 +19,16 @@ const vcs = vi.hoisted(() => ({
   isError: false,
 }))
 
-vi.mock('@/features/git/use-git', () => ({ useVcsSummary: () => vcs }))
+const changes = vi.hoisted(() => ({ data: undefined as unknown[] | undefined, enabled: false }))
+
+vi.mock('@/features/git/use-git', () => ({
+  changesBaseRef: () => 'abc123',
+  useVcsSummary: () => vcs,
+  useGitChanges: (_d: unknown, _b: unknown, _h: unknown, options: { enabled: boolean }) => {
+    changes.enabled = options.enabled
+    return { data: options.enabled ? changes.data : undefined }
+  },
+}))
 
 function summary(overrides: Partial<ClaraVcsSummary> = {}): ClaraVcsSummary {
   return {
@@ -55,6 +64,7 @@ beforeEach(() => {
   vcs.data = summary()
   vcs.isPending = false
   vcs.isError = false
+  changes.data = undefined
 })
 
 afterEach(() => {
@@ -84,12 +94,12 @@ describe('ThreadGitSection', () => {
     expect(html).not.toContain('Git commits content')
   })
 
-  it('mounts an opened view inside a fixed ten-line scroll area', () => {
+  it('mounts an opened view inside a scroll area of at most ten lines', () => {
     const html = render({ gitChanges: true })
 
     expect(html).toContain('Git changes content')
     expect(html).not.toContain('Git commits content')
-    expect(html).toMatch(/h-40[^"]*overflow-y-auto|overflow-y-auto[^"]*h-40/)
+    expect(html).toMatch(/max-h-40[^"]*overflow-y-auto/)
   })
 
   it('mounts only the opened Commits sub-accordion when Changes stays closed', () => {
@@ -115,6 +125,34 @@ describe('ThreadGitSection', () => {
     expect(html).toContain('Git summary content')
     expect(html.includes('>Changes</span>')).toBe(changes)
     expect(html.includes('>Commits</span>')).toBe(commits)
+  })
+
+  it('counts uncommitted files and commits beside their lists', () => {
+    vcs.data = summary({ changedFiles: 3, ahead: 0 })
+    expect(render()).toMatch(/>Changes<\/span><span[^>]*>3</)
+
+    vcs.data = summary({ changedFiles: 3, ahead: 2 })
+    const html = render()
+    expect(html).toMatch(/>Commits<\/span><span[^>]*>2</)
+    expect(html).not.toMatch(/>Changes<\/span><span/)
+    expect(changes.enabled).toBe(false)
+  })
+
+  it('counts every file since the base once Changes is open', () => {
+    vcs.data = summary({ changedFiles: 3, ahead: 2 })
+    changes.data = Array.from({ length: 8 })
+
+    expect(render({ gitChanges: true })).toMatch(/>Changes<\/span><span[^>]*>8</)
+  })
+
+  it('shows the branch state instead of Refresh in a closed header', () => {
+    vcs.data = summary({ changedFiles: 3, ahead: 2 })
+    expect(render()).not.toContain('3 changed · 2 commits')
+
+    const html = render({ git: false, gitChanges: true })
+    expect(html).toContain('3 changed · 2 commits')
+    expect(html).not.toContain('Refresh git')
+    expect(changes.enabled).toBe(false)
   })
 
   it('hides both sub-accordions when the summary fails, even with stale data', () => {

@@ -13,11 +13,14 @@ export function GitCommitList({
   directory,
   harnessID,
   baseRef,
+  total,
 }: {
   directory: string
   harnessID?: string
   /** Base commit ref; absent when the branch has no resolvable base. */
   baseRef: string | undefined
+  /** Commits ahead of the base, which can exceed the listed ones. */
+  total?: number | null
 }) {
   const query = useGitCommits(directory, baseRef, harnessID)
   const commits = (query.data ?? []).slice(0, MAX_COMMITS)
@@ -30,7 +33,6 @@ export function GitCommitList({
 
   return (
     <div className="space-y-2">
-      <p className="text-[10px] text-muted-foreground">Commits since base</p>
       {!baseRef ? (
         <GitPanelMessage
           title="Commit history is unavailable"
@@ -47,11 +49,16 @@ export function GitCommitList({
       ) : commits.length === 0 ? (
         empty
       ) : (
-        <ul className="space-y-1.5">
-          {commits.map((commit) => (
-            <GitCommitRow key={commit.hash} commit={commit} />
-          ))}
-        </ul>
+        <>
+          <ul>
+            {commits.map((commit) => (
+              <GitCommitRow key={commit.hash} commit={commit} />
+            ))}
+          </ul>
+          {total && total > commits.length ? (
+            <p className="text-muted-foreground">Showing the newest {commits.length}.</p>
+          ) : null}
+        </>
       )}
     </div>
   )

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ClaraVcsFileStatus } from '@clara/api-contract'
+import type { ClaraVcsFileStatus, ClaraVcsSummary } from '@clara/api-contract'
 import { ClaraApiError } from '@clara/api-client'
 import { harnessLocation, useHarnessScope } from '@/features/harness/harness-scope'
 import { queryKeys } from '@clara/sdk'
@@ -39,6 +39,11 @@ export function useVcsSummary(directory: string | undefined, harnessID?: string)
   })
 }
 
+/** The commit Changes compares with; undefined compares with HEAD. */
+export function changesBaseRef(summary: ClaraVcsSummary): string | undefined {
+  return summary.base?.ref ?? summary.branch.default
+}
+
 /**
  * Changes from the base commit to the working tree. With a base ref, the hub
  * diffs the branch plus staged, unstaged, and untracked files against that
@@ -47,7 +52,8 @@ export function useVcsSummary(directory: string | undefined, harnessID?: string)
 export function useGitChanges(
   directory: string | undefined,
   base: string | undefined,
-  harnessID?: string
+  harnessID?: string,
+  { enabled = true }: { enabled?: boolean } = {}
 ) {
   const { client } = useClaraConnection()
   const scope = useHarnessScope()
@@ -74,7 +80,7 @@ export function useGitChanges(
         status,
       }))
     },
-    enabled: Boolean(client && directory),
+    enabled: Boolean(enabled && client && directory),
     staleTime: 10_000,
   })
 }
