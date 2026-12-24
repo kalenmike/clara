@@ -1,0 +1,144 @@
+import { useState } from 'react'
+import { toast } from 'sonner'
+import type { ClaraProject, ClaraSpace } from '@clara/api-contract'
+import { Button } from '@clara/ui/components/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@clara/ui/components/dialog'
+import { Input } from '@clara/ui/components/input'
+import { SpaceAvatar } from '@/components/spaces/space-avatar'
+import { projectLabel } from '@/features/projects/project-locations'
+import { spaceHasFolder } from '@/features/projects/project-move'
+import { spaceLabel, spaceProjectSummary } from '@/features/spaces/space-list'
+import { useMoveProject } from '@/features/spaces/use-spaces'
+import { SpinnerIcon } from '@phosphor-icons/react'
+
+/** Lists longer than this get a search field. */
+const SEARCH_THRESHOLD = 6
+
+/**
+ * Move a project and its Cases to another space. It says that a project can
+ * also be in several spaces, so moving is not mistaken for the only choice.
+ */
+export function MoveProjectDialog({
+  project,
+  source,
+  targets,
+  initialTargetID = null,
+  onClose,
+}: {
+  project: ClaraProject
+  source: ClaraSpace
+  targets: readonly ClaraSpace[]
+  initialTargetID?: string | null
+  onClose: () => void
+}) {
+  const [targetID, setTargetID] = useState(initialTargetID)
+  const [search, setSearch] = useState('')
+  const move = useMoveProject(source.id)
+  const label = projectLabel(project)
+  const target = targets.find((space) => space.id === targetID)
+  const query = search.trim().toLowerCase()
+  const shown = query
+    ? targets.filter((space) => spaceLabel(space).toLowerCase().includes(query))
+    : targets
+
+  const confirm = () => {
+    if (!target) return
+    move.mutate(
+      { projectID: project.id, targetSpaceID: target.id },
+      {
+        onSuccess: ({ cases }) => {
+          const moved = cases === 0 ? '' : ` with ${cases} ${cases === 1 ? 'Case' : 'Cases'}`
+          toast.success(`Moved ${label} to ${spaceLabel(target)}${moved}`)
+          onClose()
+        },
+        onError: (error) =>
+          toast.error('Could not move the project', { description: error.message }),
+      }
+    )
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => (open || move.isPending ? undefined : onClose())}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Move {label} to another Space?</DialogTitle>
+          <DialogDescription>
+            Its Cases and threads move with it, and it leaves {spaceLabel(source)}. Files on disk
+            are not touched.
+          </DialogDescription>
+        </DialogHeader>
+        <p className="text-sm text-muted-foreground">
+          A project can be in more than one Space. To use it in both, add its folder to the other
+          Space instead. Threads are shared between them, but each Space keeps its own Cases.
+        </p>
+
+        {targets.length > SEARCH_THRESHOLD && (
+          <Input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search spaces"
+            aria-label="Search spaces"
+          />
+        )}
+        <div
+          role="radiogroup"
+          aria-label="Move to"
+          className="-mx-1 max-h-[min(40vh,18rem)] overflow-y-auto px-1"
+        >
+          {shown.length === 0 && (
+            <p className="px-2 py-6 text-center text-sm text-muted-foreground">
+              No spaces match your search.
+            </p>
+          )}
+          {shown.map((space) => (
+            <label
+              key={space.id}
+              className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-accent max-md:min-h-11"
+            >
+              <input
+                type="radio"
+                name="move-project-target"
+                className="size-4 shrink-0 accent-primary"
+                checked={space.id === targetID}
+                disabled={move.isPending}
+                onChange={() => setTargetID(space.id)}
+              />
+              <SpaceAvatar space={space} size="sm" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm">{spaceLabel(space)}</span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {spaceHasFolder(space, project)
+                    ? 'Already has this project'
+                    : spaceProjectSummary(space)}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+
+        {target && spaceHasFolder(target, project) && (
+          <p className="text-sm font-medium" role="status">
+            {spaceLabel(target)} already has this project, so the two will be combined. This can’t
+            be undone.
+          </p>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={move.isPending}>
+            Cancel
+          </Button>
+          <Button onClick={confirm} disabled={!target || move.isPending}>
+            {move.isPending && <SpinnerIcon className="size-4 animate-spin" />}
+            Move project
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

@@ -8,6 +8,7 @@ import type {
   ClaraProjectLocation,
   ClaraSpace,
 } from '@clara/api-contract'
+import { queryKeys } from '@clara/sdk'
 import { ProjectActionsMenu } from '@/components/spaces/project-actions'
 import { harnessesKeepingThreads } from '@/features/projects/project-removal'
 import { projectFolders } from '@/features/projects/project-devices'
@@ -61,7 +62,8 @@ function makeHarness(harnessID: string, canDelete: boolean): ClaraHarnessConnect
   }
 }
 
-function renderMenu(locations: ClaraProjectLocation[], missing = false) {
+function renderMenu(locations: ClaraProjectLocation[], missing = false, others: ClaraSpace[] = []) {
+  const queryClient = new QueryClient()
   const project = makeProject(locations)
   const space: ClaraSpace = {
     id: 's1',
@@ -69,8 +71,9 @@ function renderMenu(locations: ClaraProjectLocation[], missing = false) {
     defaultProjectID: 'other',
     projects: [project],
   }
+  queryClient.setQueryData(queryKeys.spaces, [space, ...others])
   return renderToStaticMarkup(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <ProjectActionsMenu
         space={space}
         folder={projectFolders(space, project)[0]!}
@@ -108,6 +111,18 @@ describe('ProjectActionsMenu', () => {
     ]) {
       expect(html).toContain(text)
     }
+  })
+
+  it('offers a move only when there is another active space', () => {
+    const other: ClaraSpace = {
+      id: 's2',
+      time: { created: 1, updated: 1, active: 1 },
+      projects: [],
+    }
+    expect(renderMenu([makeLocation('a')], false, [other])).toContain('Move to another Space…')
+    expect(renderMenu([makeLocation('a')])).not.toContain('Move to another Space…')
+    const archived = { ...other, time: { ...other.time, archived: 2 } }
+    expect(renderMenu([makeLocation('a')], false, [archived])).not.toContain('Move to another')
   })
 
   it('offers relinking beside the menu when the folder is missing', () => {
