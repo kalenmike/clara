@@ -1,4 +1,6 @@
-import type { ClaraFormField, ClaraForm } from '@clara/api-contract'
+import type { ClaraFormField, ClaraForm, ClaraThread } from '@clara/api-contract'
+import type { StagedMode } from '@/features/chat/composer-staging'
+import { modeIsStaged, threadModeOf } from '@/features/chat/thread-mode'
 import type { FormAnswerValue } from '@/features/chat/use-forms'
 
 /**
@@ -17,6 +19,23 @@ export function composerCanSend(input: {
   hasActiveForm: boolean
 }): boolean {
   return input.text.trim().length > 0 || (input.hasActiveForm && input.formTouched)
+}
+
+/**
+ * An empty Send still applies a staged mode. Anything else in the composer
+ * makes it a normal send, which applies the mode before the prompt.
+ */
+export function composerModeOnly(input: {
+  thread: ClaraThread | undefined
+  stagedMode: StagedMode | undefined
+  text: string
+  fileCount: number
+  editing: boolean
+  formTouched: boolean
+}): boolean {
+  if (!input.thread || input.editing || input.formTouched) return false
+  if (input.text.trim().length > 0 || input.fileCount > 0) return false
+  return modeIsStaged(threadModeOf(input.thread), input.stagedMode)
 }
 
 /** Pending question forms and the plan-ready handoff both wait on the person. */
