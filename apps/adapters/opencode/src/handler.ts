@@ -57,6 +57,7 @@ import {
 } from './mode.ts'
 import { type OpenCodeAccess, toAdapterError } from './opencode.ts'
 import { retractMessage } from './retract.ts'
+import { SubagentSessions, subagentOrigin, withUserStamp } from './origin.ts'
 import { toGoPlanUsage } from './usage.ts'
 
 export type AdapterContext = {
@@ -71,6 +72,7 @@ const KEEPALIVE_MS = 15_000
 export function createAdapterApp(context: AdapterContext): Hono {
   const app = new Hono()
   const client = context.opencode
+  const subagents = new SubagentSessions(client)
   const agentCache = new Map<string, { at: number; agents: ModeAgent[] }>()
 
   /** The mode catalog changes rarely; cache it per directory for a short time. */
@@ -352,7 +354,7 @@ export function createAdapterApp(context: AdapterContext): Hono {
     const body = await jsonBody<Omit<SessionPromptInput, 'sessionID'>>(c)
     const inbox = await run(c, () =>
       client.client.session.prompt(
-        { sessionID: c.req.param('threadID'), ...body },
+        { sessionID: c.req.param('threadID'), ...withUserStamp(body) },
         { signal: c.req.raw.signal }
       )
     )
@@ -494,9 +496,15 @@ export function createAdapterApp(context: AdapterContext): Hono {
 
   app.get('/harness/v1/threads/:threadID/messages', async (c) => {
     const input = messageListInput(c)
-    return c.json(
-      await run(c, () => client.client.message.list(input, { signal: c.req.raw.signal }))
-    )
+    const [page, subagent] = await Promise.all([
+      run(c, () => client.client.message.list(input, { signal: c.req.raw.signal })),
+      subagents.has(c.req.param('threadID'), c.req.raw.signal),
+    ])
+    if (!subagent) return c.json(page)
+    return c.json({
+      ...page,
+      data: page.data.map((message) => ({ ...message, ...subagentOrigin(message) })),
+    })
   })
   app.get('/harness/v1/threads/:threadID/context', async (c) =>
     c.json(
@@ -554,7 +562,15 @@ export function createAdapterApp(context: AdapterContext): Hono {
         { signal: c.req.raw.signal }
       )
     )
-    return c.json(inbox.map(toHarnessThreadRecord))
+    const subagent = await subagents.has(c.req.param('threadID'), c.req.raw.signal)
+    return c.json(
+      inbox.map((item) => {
+        const record = toHarnessThreadRecord(item)
+        if (!subagent || item.type !== 'user') return record
+        const origin = subagentOrigin({ type: item.type, metadata: item.payload.metadata })
+        return { ...record, payload: { ...item.payload, ...origin } }
+      })
+    )
   })
   app.delete('/harness/v1/threads/:threadID/inbox/:inboxID', async (c) => {
     await run(c, () =>
