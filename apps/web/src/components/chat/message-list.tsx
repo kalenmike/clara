@@ -7,6 +7,7 @@ import { Button } from '@clara/ui/components/button'
 import { Separator } from '@clara/ui/components/separator'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { HiddenActivityRow } from '@/components/chat/hidden-activity-row'
+import type { MessageStar } from '@/components/chat/message-actions'
 import { MessageItem } from '@/components/chat/message-item'
 import { SystemEventRow } from '@/components/chat/system-event-row'
 import {
@@ -20,6 +21,7 @@ import { useMessageNavSlot } from '@/features/chat/composer-header-slot'
 import { hasScrollOverflow } from '@/features/chat/scroll-overflow'
 import { isScrolledToBottom } from '@/features/chat/scroll-position'
 import { canForwardMessage } from '@/features/threads/forward'
+import { starID } from '@/features/chat/starred-timeline'
 import type { TimelineItem } from '@/features/chat/timeline'
 import { timelineSender } from '@/features/chat/timeline-sender'
 import { toolCallRowIndex, type ToolCallTarget } from '@/features/chat/tool-calls'
@@ -76,6 +78,10 @@ export function MessageList({
   onRevealMessage,
   toolCallTarget,
   onToolCallRevealed,
+  starredIDs,
+  onToggleStar,
+  filtered = false,
+  emptyNotice,
 }: {
   threadID: string
   items: TimelineItem[]
@@ -119,6 +125,13 @@ export function MessageList({
   /** The tool call selected in the side panel, until it has been revealed. */
   toolCallTarget?: ToolCallTarget | null
   onToolCallRevealed?: () => void
+  starredIDs: ReadonlySet<string>
+  /** Omitted while the hub cannot store stars. */
+  onToggleStar?: (id: string) => void
+  /** `items` is a temporary subset; the reading position returns afterwards. */
+  filtered?: boolean
+  /** Said in place of the rows when a filter leaves none. */
+  emptyNotice?: string
 }) {
   const parentRef = useRef<HTMLDivElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -144,6 +157,11 @@ export function MessageList({
   const contentRef = useRef<HTMLDivElement>(null)
   const itemsRef = useRef(items)
   itemsRef.current = items
+  const wasFiltered = useRef(filtered)
+  /** The top row of the unfiltered transcript, kept up to date by scrolling. */
+  const readingPosition = useRef<{ key: string; offset: number } | null>(null)
+  /** The last match revealed while filtered, shown in context afterwards. */
+  const filteredMatch = useRef<string | null>(null)
   const handledHistoryRevision = useRef(historyRevision)
   /** One scroll- or click-driven pass over consecutive older pages. */
   const fill = useRef({ active: false, pages: 0, inFlight: false, visibleBefore: 0 })
@@ -412,6 +430,45 @@ export function MessageList({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [threadID, items.length])
 
+  /**
+   * A filter swaps the rows, so it opens at its newest one. Afterwards the
+   * reader lands on the match they were on, or back where they were before.
+   */
+  useLayoutEffect(() => {
+    if (wasFiltered.current === filtered) return
+    wasFiltered.current = filtered
+    handledFindMatch.current = null
+    fill.current.active = false
+    anchorKey.current = null
+    releaseEndAnchor()
+    if (filtered) {
+      filteredMatch.current = null
+      if (items.length > 0) virtualizer.scrollToEnd()
+      return
+    }
+
+    // The reveal effect below scrolls to a match that is still active.
+    if (findTarget) return
+    const match = items.findIndex(
+      (item) => item.type === 'message' && item.message.id === filteredMatch.current
+    )
+    if (match !== -1) {
+      virtualizer.scrollToIndex(match, { align: 'center' })
+      return
+    }
+    const position = readingPosition.current
+    const index = position ? items.findIndex((item) => item.key === position.key) : -1
+    if (!position || index === -1) return
+    const target = virtualizer.getOffsetForIndex(index, 'start')
+    if (target) virtualizer.scrollToOffset(target[0] + position.offset)
+    else virtualizer.scrollToIndex(index, { align: 'start' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtered])
+
+  useEffect(() => {
+    if (filtered && findTarget) filteredMatch.current = findTarget.messageID
+  }, [filtered, findTarget])
+
   useEffect(() => {
     if (scrollToEndRequest === handledScrollRequest.current) return
     handledScrollRequest.current = scrollToEndRequest
@@ -434,10 +491,18 @@ export function MessageList({
     setShowJump(!bottom)
     setShowUp(element.scrollTop > 0)
     const first = firstVisibleIndex()
-    onVisibleRowKeyChange?.(first >= 0 ? (items[first]?.key ?? null) : null)
+    const key = first >= 0 ? (items[first]?.key ?? null) : null
+    onVisibleRowKeyChange?.(key)
+    if (!filtered && key) {
+      const row = virtualizer.getVirtualItems().find((item) => item.index === first)
+      readingPosition.current = {
+        key,
+        offset: row ? Math.max(0, element.scrollTop - row.start) : 0,
+      }
+    }
     // firstVisibleIndex reads the current virtualizer rows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, onVisibleRowKeyChange])
+  }, [filtered, items, onVisibleRowKeyChange])
 
   // Content can grow without a scroll event, so keep the arrows honest after
   // new output arrives even though the viewport stays where it is.
@@ -544,6 +609,14 @@ export function MessageList({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toolCallTarget, items, virtualizer])
 
+  /** Every delivered row can be starred; a prompt still waiting cannot. */
+  const starFor = (item: TimelineItem): MessageStar | undefined => {
+    const id = starID(item)
+    if (!id || !onToggleStar) return undefined
+    if (item.type === 'message' && !canActOnMessage(item.message)) return undefined
+    return { starred: starredIDs.has(id), onToggle: () => onToggleStar(id) }
+  }
+
   const onScroll = () => {
     const element = parentRef.current
     if (!element) return
@@ -577,6 +650,14 @@ export function MessageList({
           Loading earlier messages…
         </div>
       )}
+      {emptyNotice && items.length === 0 && (
+        <p
+          role="status"
+          className="pointer-events-none absolute inset-x-0 top-1/3 px-6 text-center text-sm text-muted-foreground"
+        >
+          {emptyNotice}
+        </p>
+      )}
 
       <div
         ref={parentRef}
@@ -604,6 +685,7 @@ export function MessageList({
           {virtualizer.getVirtualItems().map((item) => {
             const entry = items[item.index]
             if (!entry) return null
+            const star = starFor(entry)
             const next = items[item.index + 1]
             const grouped = next && timelineSender(next) === timelineSender(entry)
             return (
@@ -642,6 +724,7 @@ export function MessageList({
                     undoPending={undoPending}
                     modelName={modelName}
                     directory={directory}
+                    star={star}
                     revealToolID={
                       toolCallTarget?.messageID === entry.message.id
                         ? toolCallTarget.toolID
@@ -679,7 +762,7 @@ export function MessageList({
                 ) : entry.type === 'hidden-activity' ? (
                   <HiddenActivityRow usageSummary={entry.usageSummary} />
                 ) : (
-                  <SystemEventRow event={entry.event} />
+                  <SystemEventRow event={entry.event} star={star} />
                 )}
               </div>
             )

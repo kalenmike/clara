@@ -26,13 +26,20 @@ function isAllCollapsed(
 
 /**
  * The fold state the all-messages button produces. It folds every message
- * unless they are already all folded, in which case it expands them again.
+ * unless they are already all folded, in which case it expands them again. Rows
+ * that are not listed, such as those a filter hides, keep their state.
  */
 export function toggledCollapseState(
   collapsibleIDs: readonly string[],
   collapsed: ReadonlySet<string>
 ): Set<string> {
-  return isAllCollapsed(collapsibleIDs, collapsed) ? new Set() : new Set(collapsibleIDs)
+  const next = new Set(collapsed)
+  const expand = isAllCollapsed(collapsibleIDs, collapsed)
+  for (const id of collapsibleIDs) {
+    if (expand) next.delete(id)
+    else next.add(id)
+  }
+  return next
 }
 
 /** Reveal one message without touching the fold state of any other row. */
@@ -56,9 +63,14 @@ export function expandedMessageState(
  * again unless the person expanded or collapsed it explicitly.
  *
  * The all-messages button folds every message unless they are already all
- * folded; only that fully collapsed state expands them again.
+ * folded; only that fully collapsed state expands them again. It acts on `shown`,
+ * which a temporary filter can narrow without moving the anchor.
  */
-export function useCollapsedMessages(threadID: string, messages: ClaraThreadMessage[]) {
+export function useCollapsedMessages(
+  threadID: string,
+  messages: ClaraThreadMessage[],
+  shown: ClaraThreadMessage[] = messages
+) {
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
   const manual = useRef(new Set<string>())
   const autoExpanded = useRef<string | null>(null)
@@ -66,7 +78,10 @@ export function useCollapsedMessages(threadID: string, messages: ClaraThreadMess
   const currentThread = useRef<string | null>(null)
 
   const collapsible = useMemo(() => messages.filter(isCollapsibleMessage), [messages])
-  const collapsibleIDs = useMemo(() => collapsible.map((message) => message.id), [collapsible])
+  const collapsibleIDs = useMemo(
+    () => shown.filter(isCollapsibleMessage).map((message) => message.id),
+    [shown]
+  )
   const anchorID = useMemo(() => {
     for (let index = collapsible.length - 1; index >= 0; index -= 1) {
       const message = collapsible[index]
@@ -124,7 +139,7 @@ export function useCollapsedMessages(threadID: string, messages: ClaraThreadMess
 
   const toggleAll = useCallback(() => {
     if (collapsibleIDs.length === 0) return
-    manual.current = new Set(collapsibleIDs)
+    for (const id of collapsibleIDs) manual.current.add(id)
     setCollapsed((current) => toggledCollapseState(collapsibleIDs, current))
   }, [collapsibleIDs])
 

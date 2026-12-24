@@ -14,6 +14,7 @@ import {
   CaretRightIcon,
   GitForkIcon,
   CursorTextIcon,
+  StarIcon,
 } from '@phosphor-icons/react'
 
 export type MessageItemActions = {
@@ -31,6 +32,25 @@ export type MessageItemActions = {
   disabled?: boolean
 }
 
+/** Starring applies to every row, including those with no other action. */
+export type MessageStar = {
+  starred: boolean
+  onToggle: () => void
+}
+
+const starLabel = (starred: boolean) => (starred ? 'Unstar message' : 'Star message')
+
+/** Filled in the accent color when starred, and an outline otherwise. */
+export function StarStateIcon({ starred, className }: { starred: boolean; className?: string }) {
+  return (
+    <StarIcon
+      aria-hidden="true"
+      weight={starred ? 'fill' : 'regular'}
+      className={cn(starred && 'text-primary', className)}
+    />
+  )
+}
+
 /**
  * The hover controls in a message's bottom-right corner: its actions, then the
  * fold caret. They sit at one fixed offset above the row's bottom edge, folded
@@ -43,21 +63,36 @@ export type MessageItemActions = {
  */
 export function MessageRail({
   actions,
+  star,
   collapsed,
   onToggle,
 }: {
   actions?: MessageItemActions
+  star?: MessageStar
   collapsed: boolean
   /** Omitted for rows that cannot fold. */
   onToggle?: () => void
 }) {
-  if (!actions && !onToggle) return null
+  if (!actions && !star && !onToggle) return null
 
   return (
     <div className="pointer-events-none absolute right-2 bottom-2 z-10 hidden sm:right-4 md:block">
       <div className="flex items-center gap-px rounded-lg border border-border/60 bg-background/95 opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover/row:pointer-events-auto group-hover/row:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100">
+        {star ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={star.onToggle}
+            title={starLabel(star.starred)}
+            className="size-8"
+          >
+            <StarStateIcon starred={star.starred} className="size-3.5" />
+            <span className="sr-only">{starLabel(star.starred)}</span>
+          </Button>
+        ) : null}
         {actions ? <RailActions {...actions} /> : null}
-        {actions && onToggle ? (
+        {(actions || star) && onToggle ? (
           <Separator orientation="vertical" className="mx-0.5 my-1.5" />
         ) : null}
         {onToggle ? (
@@ -162,18 +197,13 @@ function RailActions({
 
 /** The same actions behind an overflow menu on narrow layouts. */
 export function MessageActionMenu({
-  disabled,
-  canFork,
-  canForward,
-  canEdit,
-  canSelect,
-  selecting,
-  onFork,
-  onForward,
-  onEdit,
-  onSelect,
-}: MessageItemActions) {
-  const forwardDisabled = disabled || !canForward
+  actions,
+  star,
+}: {
+  actions?: MessageItemActions
+  star?: MessageStar
+}) {
+  if (!actions && !star) return null
 
   return (
     <div className="absolute right-2 bottom-0 z-10 md:hidden sm:right-4">
@@ -190,27 +220,52 @@ export function MessageActionMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {canEdit ? (
-            <DropdownMenuItem onSelect={onEdit} disabled={disabled}>
-              <PencilIcon className="size-3.5" /> Edit and resend
+          {star ? (
+            <DropdownMenuItem onSelect={star.onToggle}>
+              <StarStateIcon starred={star.starred} className="size-3.5" />
+              {starLabel(star.starred)}
             </DropdownMenuItem>
           ) : null}
-          {canSelect ? (
-            <DropdownMenuItem onSelect={onSelect} disabled={disabled}>
-              <CursorTextIcon className="size-3.5" />
-              {selecting ? 'Stop selecting' : 'Select part'}
-            </DropdownMenuItem>
-          ) : null}
-          {canFork && (
-            <DropdownMenuItem onSelect={onFork} disabled={disabled}>
-              <GitForkIcon className="size-3.5" /> Fork from here
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem onSelect={onForward} disabled={forwardDisabled}>
-            <ArrowBendRightUpIcon className="size-3.5" /> Forward to new thread
-          </DropdownMenuItem>
+          {actions ? <MenuActions {...actions} /> : null}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
+  )
+}
+
+function MenuActions({
+  disabled,
+  canFork,
+  canForward,
+  canEdit,
+  canSelect,
+  selecting,
+  onFork,
+  onForward,
+  onEdit,
+  onSelect,
+}: MessageItemActions) {
+  return (
+    <>
+      {canEdit ? (
+        <DropdownMenuItem onSelect={onEdit} disabled={disabled}>
+          <PencilIcon className="size-3.5" /> Edit and resend
+        </DropdownMenuItem>
+      ) : null}
+      {canSelect ? (
+        <DropdownMenuItem onSelect={onSelect} disabled={disabled}>
+          <CursorTextIcon className="size-3.5" />
+          {selecting ? 'Stop selecting' : 'Select part'}
+        </DropdownMenuItem>
+      ) : null}
+      {canFork && (
+        <DropdownMenuItem onSelect={onFork} disabled={disabled}>
+          <GitForkIcon className="size-3.5" /> Fork from here
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuItem onSelect={onForward} disabled={disabled || !canForward}>
+        <ArrowBendRightUpIcon className="size-3.5" /> Forward to new thread
+      </DropdownMenuItem>
+    </>
   )
 }

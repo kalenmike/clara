@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
@@ -28,6 +28,8 @@ export type FindBarProps = {
   onRetry?: () => void
   /** Where the overlay sits on wider screens; phones always use the top strip. */
   placement?: 'top' | 'bottom'
+  /** Extra controls between the query and match navigation. */
+  controls?: ReactNode
 }
 
 /**
@@ -48,6 +50,7 @@ export function FindBar({
   onClose,
   onRetry,
   placement = 'top',
+  controls,
 }: FindBarProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const hasMatches = matchCount > 0
@@ -102,6 +105,8 @@ export function FindBar({
             className="h-10 pr-2 pl-9 text-base md:h-8 md:pl-8 md:text-xs"
           />
         </div>
+
+        {controls}
 
         <div role="group" aria-label="Match navigation" className="flex shrink-0 items-center">
           <Button
