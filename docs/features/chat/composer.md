@@ -80,6 +80,9 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 
 - **Empty or whitespace-only prompt** — Send, Save as draft, and Send as queued
   are disabled; Done, Delete, and Reopen stay available where they apply.
+- **Thread unavailable** — unsent text always stays editable and copyable. A failed
+  background refresh changes nothing while the thread is cached; a thread that
+  never loaded only blocks sending.
 - **Mobile Enter** — touch keyboards have no Shift key, so Enter inserts a new
   line and Send submits.
 - **Tab strip overflow** — desktop tabs scroll and truncate; a phone uses a

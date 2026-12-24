@@ -178,6 +178,7 @@ export function Composer({
   busy: boolean
   /** The thread's messages are known, so thread actions are available. */
   ready: boolean
+  /** Blocks sending. Unsent text stays editable so it can always be copied. */
   disabled?: boolean
   focusSignal: number
   modelRequest: number
@@ -1112,21 +1113,23 @@ export function Composer({
     !pending &&
     !disabled &&
     modelReady
-  const sendHint = needsModel
-    ? 'Choose a model before sending'
-    : edit
-      ? edit.files
-        ? 'Replace the message and restore files'
-        : 'Replace the message and resend'
-      : activeForm
-        ? hasText
-          ? 'Send the message and form answers'
-          : activeFormTouched
-            ? 'Send the form answers'
-            : 'Answer the form or add a message'
-        : busy
-          ? 'Send and steer the active run'
-          : 'Send and start a run'
+  const sendHint = disabled
+    ? 'This thread is unavailable. Your text is kept.'
+    : needsModel
+      ? 'Choose a model before sending'
+      : edit
+        ? edit.files
+          ? 'Replace the message and restore files'
+          : 'Replace the message and resend'
+        : activeForm
+          ? hasText
+            ? 'Send the message and form answers'
+            : activeFormTouched
+              ? 'Send the form answers'
+              : 'Answer the form or add a message'
+          : busy
+            ? 'Send and steer the active run'
+            : 'Send and start a run'
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -1276,8 +1279,7 @@ export function Composer({
                 ? 'Write your first message…  / commands   @ files'
                 : 'Write your reply…  / commands   @ files'
             }
-            disabled={disabled}
-            className="min-h-24 w-full shrink-0 grow basis-auto resize-none overflow-y-hidden bg-transparent px-3 py-3 text-base outline-none placeholder:text-muted-foreground disabled:opacity-60 md:min-h-[5.25rem] md:text-sm"
+            className="min-h-24 w-full shrink-0 grow basis-auto resize-none overflow-y-hidden bg-transparent px-3 py-3 text-base outline-none placeholder:text-muted-foreground md:min-h-[5.25rem] md:text-sm"
           />
         </div>
       </div>
