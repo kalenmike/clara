@@ -7,7 +7,7 @@ The thread panel is the right-hand column of a thread with **Info**, **Files**, 
 ## User flow
 
 1. Open the panel from the chat header, or `ctrl+x` then `s` (Info, Thread info), `f` (Files tree), `g` (Info, Git and Changes), or `` ` `` (Info, Tool Calls). It remembers the last tab.
-2. Wide screens dock and resize it by dragging the left edge; narrow screens use a sheet.
+2. Wide screens (1280px and up) dock and resize it by dragging the left edge, with the tabs in the app header row beside the panel toggle; narrow screens use a full-width sheet with the tabs beside its close button.
 3. **Info** holds collapsible top accordions: **Thread info** (model and harness, Context, Cost, Activity, Details), **Usage** (plan limits), **Git** (summary above nested **Changes** and **Commits**), and **Tool Calls**. Every accordion remembers open or closed across thread switches and panel remounts.
 4. The **Sub-agents** dock lists child runs with the sidebar's status marks and opens one when selected; it stays pinned below the tabs, above **Plan**.
 5. The **Plan** dock shows the agent's todo list, or **Request Plan** when empty. Requests steer the agent and stay pending; its header collapses it while keeping the count visible, and an open dock expands to its full content height.
