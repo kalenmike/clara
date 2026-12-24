@@ -27,7 +27,7 @@ const APP_NAME = 'Clara'
 const DESKTOP_BINARY = 'clara-desktop'
 const DESKTOP_FILE = 'clara.desktop'
 
-export type DesktopArtifactType = 'dmg' | 'appimage' | 'nsis' | 'msi'
+export type DesktopArtifactType = 'dmg' | 'appimage' | 'binary' | 'nsis' | 'msi'
 export type DesktopArtifact = ReleaseArtifact & { type: DesktopArtifactType }
 
 export type DesktopInstallInfo = {
@@ -36,8 +36,8 @@ export type DesktopInstallInfo = {
   platform: string
   installedAt: string
   path: string
-  /** `binary` is a checkout build from `pnpm task desktop install`. */
-  type: DesktopArtifactType | 'binary'
+  /** `binary` is a checkout or Linux registry build linked against system WebKitGTK. */
+  type: DesktopArtifactType
   /** Registry source that provided the artifact, when installed from one. */
   registryId?: string
   registryUrl?: string
@@ -107,6 +107,7 @@ export function desktopArtifactType(url: string): DesktopArtifactType | undefine
   const lower = pathname.toLowerCase()
   if (lower.endsWith('.dmg')) return 'dmg'
   if (lower.endsWith('.appimage')) return 'appimage'
+  if (lower.endsWith('/clara-desktop') || lower === 'clara-desktop') return 'binary'
   if (lower.endsWith('.msi')) return 'msi'
   if (lower.endsWith('.exe')) return 'nsis'
   return undefined
@@ -120,6 +121,9 @@ export function desktopArtifact(artifact: ReleaseArtifact, platform?: string): D
     throw new DesktopUnavailableError(
       `The desktop artifact for ${key} has no known installer type.`
     )
+  }
+  if (type === 'binary' && !key.startsWith('linux')) {
+    throw new DesktopUnavailableError(`The desktop binary artifact for ${key} is Linux-only.`)
   }
   return { ...artifact, type }
 }
@@ -156,7 +160,8 @@ export async function installDesktop(options: DesktopInstallOptions): Promise<De
   if (!platform) throw new DesktopUnavailableError('This machine has no desktop build.')
   const artifact = desktopArtifact(options.artifact, platform)
   const version = options.version
-  const extension = artifact.type === 'appimage' ? 'AppImage' : artifact.type
+  const extension =
+    artifact.type === 'appimage' ? 'AppImage' : artifact.type === 'binary' ? 'bin' : artifact.type
   const archive = join(
     options.cacheDir,
     'downloads',
@@ -204,6 +209,8 @@ function installArchive(
       return installDmg(options, archive, run)
     case 'appimage':
       return installAppImage(options, archive, platform, version, run)
+    case 'binary':
+      return installBinary(options, archive, platform, run)
     case 'nsis':
       return installNsis(options, archive, run)
     case 'msi':
@@ -254,22 +261,46 @@ function installAppImage(
   symlinkSync(target, temporary)
   renameSync(temporary, link)
 
+  installAppImageIcon(target, options, run)
+  installLinuxDesktopEntry(link, options, run)
+  options.log?.(`Installed the ${APP_NAME} desktop app for ${platform}.`)
+  return link
+}
+
+function installBinary(
+  options: DesktopInstallOptions,
+  archive: string,
+  platform: string,
+  run: DesktopRunner
+): string {
+  const target = join(options.binDir, DESKTOP_BINARY)
+  mkdirSync(options.binDir, { recursive: true, mode: 0o755 })
+  const temporary = `${target}.${process.pid}.tmp`
+  copyFileSync(archive, temporary)
+  chmodSync(temporary, 0o755)
+  renameSync(temporary, target)
+
+  installLinuxDesktopEntry(target, options, run)
+  options.log?.(`Installed the ${APP_NAME} desktop app for ${platform}.`)
+  return target
+}
+
+function installLinuxDesktopEntry(
+  binary: string,
+  options: DesktopInstallOptions,
+  run: DesktopRunner
+): void {
   const dataHome = options.homeDir
     ? join(options.homeDir, '.local', 'share')
     : options.env?.XDG_DATA_HOME?.trim() || join(homedir(), '.local', 'share')
   const applications = join(dataHome, 'applications')
   mkdirSync(applications, { recursive: true, mode: 0o755 })
-  writeAtomic(join(applications, DESKTOP_FILE), desktopEntry(link), 0o644)
-
-  installAppImageIcon(target, options, run)
-
+  writeAtomic(join(applications, DESKTOP_FILE), desktopEntry(binary), 0o644)
   run('update-desktop-database', [applications])
   run('gtk-update-icon-cache', ['-f', '-t', join(dataHome, 'icons', 'hicolor')])
   run('xdg-mime', ['default', DESKTOP_FILE, 'x-scheme-handler/clara'], {
     env: { ...process.env, XDG_DATA_HOME: dataHome },
   })
-  options.log?.(`Installed the ${APP_NAME} desktop app for ${platform}.`)
-  return link
 }
 
 function installAppImageIcon(

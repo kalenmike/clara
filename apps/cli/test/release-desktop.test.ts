@@ -52,12 +52,18 @@ describe('desktop release', () => {
     expect(desktopArtifactType('https://example.test/Clara_0.2.0_aarch64.dmg')).toBe('dmg')
     expect(desktopArtifactType('https://example.test/Clara_0.2.0_x64-setup.exe')).toBe('nsis')
     expect(desktopArtifactType('https://example.test/Clara_0.2.0_x64.msi')).toBe('msi')
+    expect(desktopArtifactType('https://example.test/clara-desktop')).toBe('binary')
     expect(desktopArtifactType('https://example.test/Clara.tar.gz')).toBeUndefined()
   })
 
   it('reports an artifact without a known installer type', () => {
     const value = artifact(Buffer.from('appimage'), { url: 'https://example.test/Clara.tar.gz' })
     expect(() => desktopArtifact(value, 'linux-x64')).toThrow(DesktopUnavailableError)
+  })
+
+  it('rejects a Linux binary artifact on another platform', () => {
+    const value = artifact(Buffer.from('binary'), { url: 'https://example.test/clara-desktop' })
+    expect(() => desktopArtifact(value, 'darwin-arm64')).toThrow(DesktopUnavailableError)
   })
 
   it('installs and removes the Linux AppImage integration', async () => {
@@ -102,6 +108,63 @@ describe('desktop release', () => {
       readFileSync(join(home, '.local', 'share', 'applications', 'clara.desktop'), 'utf8')
     ).toContain('Exec=')
     expect(desktopStatus(configDir)).toMatchObject({ installed: true, version: '0.2.0' })
+
+    expect(
+      uninstallDesktop({
+        configDir,
+        dataDir,
+        binDir,
+        homeDir: home,
+        run: () => ({ status: 0, stdout: '', stderr: '' }),
+      })
+    ).toBe(true)
+    expect(existsSync(join(binDir, 'clara-desktop'))).toBe(false)
+    expect(readDesktopInstallInfo(configDir)).toBeUndefined()
+  })
+
+  it('installs and removes a Linux registry binary', async () => {
+    const bytes = Buffer.from('binary-bytes')
+    const value = artifact(bytes, { url: 'https://example.test/clara-desktop' })
+    const home = join(root, 'home')
+    const dataDir = join(root, 'data')
+    const configDir = join(root, 'config')
+    const binDir = join(root, 'bin')
+    mkdirSync(home, { recursive: true })
+
+    const info = await installDesktop({
+      version: '0.2.0',
+      artifact: value,
+      cacheDir: join(root, 'cache'),
+      dataDir,
+      configDir,
+      binDir,
+      homeDir: home,
+      platform: 'linux-x64',
+      registryId: 'dev',
+      registryUrl: 'https://dev.example.test/v1',
+      fetchImpl: (async () =>
+        new Response(bytes, {
+          status: 200,
+          headers: { 'content-length': String(bytes.length) },
+        })) as typeof fetch,
+      run: () => ({ status: 0, stdout: '', stderr: '' }),
+    })
+
+    expect(info).toMatchObject({
+      version: '0.2.0',
+      type: 'binary',
+      path: join(binDir, 'clara-desktop'),
+      registryId: 'dev',
+      registryUrl: 'https://dev.example.test/v1',
+    })
+    expect(readFileSync(join(binDir, 'clara-desktop'))).toEqual(bytes)
+    expect(existsSync(join(binDir, 'clara-desktop'))).toBe(true)
+    expect(existsSync(join(home, '.local', 'share', 'applications', 'clara.desktop'))).toBe(true)
+    expect(
+      readFileSync(join(home, '.local', 'share', 'applications', 'clara.desktop'), 'utf8')
+    ).toContain(`Exec=${join(binDir, 'clara-desktop')}`)
+    expect(desktopStatus(configDir)).toMatchObject({ installed: true, version: '0.2.0' })
+    expect(readDesktopInstallInfo(configDir)).toMatchObject({ type: 'binary' })
 
     expect(
       uninstallDesktop({
