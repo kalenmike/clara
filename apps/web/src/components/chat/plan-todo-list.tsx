@@ -4,7 +4,10 @@ import { CircleIcon, CheckCircleIcon, RecordIcon, ProhibitIcon } from '@phosphor
 import type { PlanTodo, PlanTodoStatus } from '@/features/chat/thread-plan'
 import { cn } from '@clara/ui/lib/utils'
 
-/** Read-only checklist shared by the thread Plan dock and running agents. */
+/**
+ * Read-only checklist shared by the thread Plan dock and running agents. Color
+ * and weight mark only the current step, so it stands out from finished ones.
+ */
 export function PlanTodoList({
   todos,
   className,
@@ -35,9 +38,9 @@ function PlanTodoRow({ todo, children }: { todo: PlanTodo; children: ReactNode }
       <span
         className={cn(
           'min-w-0 break-words text-[11px] leading-snug',
-          todo.status === 'completed' && 'text-muted-foreground line-through',
+          todo.status === 'completed' && 'text-muted-foreground',
           todo.status === 'cancelled' && 'text-muted-foreground/60 line-through',
-          todo.status === 'in_progress' && 'font-medium'
+          todo.status === 'in_progress' && 'font-semibold'
         )}
       >
         <span className="sr-only">{labelFor(todo.status)}: </span>
@@ -63,9 +66,9 @@ function iconFor(status: PlanTodoStatus) {
 function colorFor(status: PlanTodoStatus): string {
   switch (status) {
     case 'completed':
-      return 'text-emerald-500'
+      return 'text-muted-foreground/60'
     case 'in_progress':
-      return 'text-amber-500'
+      return 'text-emerald-500'
     case 'cancelled':
       return 'text-muted-foreground/50'
     default:
