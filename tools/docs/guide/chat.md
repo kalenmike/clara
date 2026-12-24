@@ -339,7 +339,9 @@ pinned below the tabs and above **Plan**. The dock is hidden until a thread has
 one, and its header shows how many there are and how many are running. The top
 accordions only appear on Info, while Sub-agents and Plan stay visible on every
 tab. Thread info, Git, Tool Calls, Sub-agents, and Plan all collapse from
-their headers; the Sub-agents and Plan counts stay visible while collapsed.
+their headers; the Sub-agents and Plan counts stay visible while collapsed,
+and Plan also names the current step. With a plan open, the refresh icon in its
+header asks the agent to update it.
 The Info tab scrolls its top accordions together, and the bounded bottom dock
 stack scrolls Sub-agents and Plan together. Each
 row carries the same status mark as the sidebar. Select a row to open that run's transcript;

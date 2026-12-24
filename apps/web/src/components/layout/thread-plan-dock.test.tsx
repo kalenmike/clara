@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { ThreadPlanDock } from '@/components/layout/thread-plan-dock'
 
@@ -43,7 +43,9 @@ function planMessage(): ClaraThreadMessage {
           input: {
             todos: [
               { content: 'First', status: 'completed' },
-              { content: 'Second', status: 'pending' },
+              { content: 'Second', status: 'in_progress' },
+              { content: 'Third', status: 'pending' },
+              { content: 'Dropped', status: 'cancelled' },
             ],
           },
           content: [{ type: 'text', text: 'ok' }],
@@ -54,6 +56,8 @@ function planMessage(): ClaraThreadMessage {
 }
 
 describe('ThreadPlanDock', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
   it('renders an open collapsible Plan section by default', () => {
     const html = render()
 
@@ -64,13 +68,31 @@ describe('ThreadPlanDock', () => {
     expect(html).toContain('Request Plan')
   })
 
-  it('shows the completed/total count and update action when a plan exists', () => {
+  it('counts finished steps without cancelled ones and offers an update in the header', () => {
     const html = render([planMessage()])
 
-    expect(html).toContain('1/2')
+    expect(html).toContain('1/3</span>')
+    expect(html).toContain('aria-valuemax="3" aria-valuenow="1"')
+    expect(html).toContain('Dropped')
     expect(html).toContain('First')
     expect(html).toContain('Second')
-    expect(html).toContain('Request Update')
+    expect(html).toContain('title="Request Update"')
+    expect(html).not.toContain('Request Plan')
+    expect(html.indexOf('Request Update')).toBeLessThan(html.indexOf('First'))
+  })
+
+  it('names the current step in a closed header', () => {
+    expect(render([planMessage()]).match(/Second/g)).toHaveLength(1)
+
+    vi.stubGlobal('window', {
+      localStorage: { getItem: () => JSON.stringify({ plan: false }) },
+    })
+    const html = render([planMessage()])
+
+    expect(html).toContain('>Second</span>')
+    expect(html).toContain('1/3</span>')
+    expect(html).not.toContain('First')
+    expect(html).not.toContain('Request Update')
   })
 
   it('keeps the draft message and hides plan actions while drafting', () => {
