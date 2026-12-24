@@ -11,7 +11,7 @@ import {
   type ThreadNotesEditor,
 } from './thread-notes'
 
-export const THREAD_NOTES_SAVE_DELAY_MS = 600
+const THREAD_NOTES_SAVE_DELAY_MS = 600
 
 export type ThreadNotesSaveStatus = 'idle' | 'saving' | 'saved' | 'error' | 'conflict'
 
@@ -24,7 +24,7 @@ export type ThreadNotesSnapshot = {
   conflict: ClaraThreadNotes | undefined
 }
 
-export type ThreadNotesClient = {
+type ThreadNotesClient = {
   update: (input: ClaraThreadNotesUpdateInput) => Promise<ClaraThreadNotes>
 }
 

@@ -1,4 +1,4 @@
-import { claraThreadNotesSchema, type ClaraThreadNotes } from '@clara/api-contract'
+import type { ClaraThreadNotes } from '@clara/api-contract'
 import { ClaraApiError } from '@clara/sdk'
 
 /** The local text and the hub revision it is based on. */
@@ -45,8 +45,17 @@ export function noteFromConflictError(cause: unknown): ClaraThreadNotes | undefi
   ) {
     return undefined
   }
-  const parsed = claraThreadNotesSchema.safeParse(cause.details)
-  return parsed.success ? parsed.data : undefined
+  return threadNoteFromDetails(cause.details)
+}
+
+function threadNoteFromDetails(value: unknown): ClaraThreadNotes | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
+  const record = value as Record<string, unknown>
+  const { threadID, body, revision, updatedAt } = record
+  if (typeof threadID !== 'string' || typeof body !== 'string') return undefined
+  if (typeof revision !== 'number' || !Number.isInteger(revision) || revision < 0) return undefined
+  if (updatedAt !== null && typeof updatedAt !== 'number') return undefined
+  return { threadID, body, revision, updatedAt }
 }
 
 /** Accept another device's note and drop the local edits. */
