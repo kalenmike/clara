@@ -215,11 +215,39 @@ export type ClaraAvailableProjectInput = {
 
 export type ClaraProjectCreateInput = {
   readonly spaceID: string
-  readonly harnessID: string
   readonly directory: string
   readonly label?: string
-  /** Attach the location to an existing project with a different path. */
+  /** Attach the folder to an existing project with a different path. */
   readonly projectID?: string
+  /** Keep another copy of a known repository as its own project. */
+  readonly separate?: boolean
+} & (
+  | {
+      /** Bind every harness on a device that is already in the space. */
+      readonly hostID: string
+      readonly harnessID?: undefined
+    }
+  | { readonly harnessID: string; readonly hostID?: undefined }
+)
+
+export type ClaraSpaceDeviceInput = { readonly spaceID: string; readonly hostID: string }
+
+export type ClaraProjectDeviceInput = ClaraSpaceDeviceInput & { readonly projectID: string }
+
+export type ClaraProjectMergeInput = {
+  readonly spaceID: string
+  /** The project that stays. */
+  readonly projectID: string
+  /** The project whose locations, threads, and Cases move. */
+  readonly from: string
+}
+
+export type ClaraProjectRelinkInput = ClaraProjectDeviceInput & {
+  /** The folder the project uses on this device today. */
+  readonly from: string
+  readonly directory: string
+  /** Accept a folder that holds a different repository. */
+  readonly force?: boolean
 }
 
 export type ClaraProjectUpdateInput = {
@@ -227,6 +255,8 @@ export type ClaraProjectUpdateInput = {
   readonly projectID: string
   readonly name?: string
   readonly defaultLocationID?: string | null
+  /** Stop offering to merge this copy of a repository. */
+  readonly keepSeparate?: boolean
 }
 
 export type ClaraProjectDeleteInput = {
@@ -971,7 +1001,17 @@ export type ClaraClient = {
       input: ClaraAvailableProjectInput,
       options?: RequestOptions
     ) => Promise<ClaraAvailableProject[]>
+    device: {
+      add: (input: ClaraSpaceDeviceInput, options?: RequestOptions) => Promise<ClaraSpace>
+      remove: (input: ClaraSpaceDeviceInput, options?: RequestOptions) => Promise<ClaraSpace>
+    }
     project: {
+      merge: (input: ClaraProjectMergeInput, options?: RequestOptions) => Promise<ClaraSpace>
+      relink: (input: ClaraProjectRelinkInput, options?: RequestOptions) => Promise<ClaraSpace>
+      removeDevice: (
+        input: ClaraProjectDeviceInput,
+        options?: RequestOptions
+      ) => Promise<ClaraSpace>
       add: (input: ClaraProjectCreateInput, options?: RequestOptions) => Promise<ClaraSpace>
       update: (input: ClaraProjectUpdateInput, options?: RequestOptions) => Promise<ClaraProject>
       remove: (

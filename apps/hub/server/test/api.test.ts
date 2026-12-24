@@ -35,6 +35,7 @@ function fakeSpaces(): SpaceStore {
       updatedAt: 2,
       lastActiveAt: 3,
     },
+    deviceHarnessIDs: [],
     projects: [],
   }
   return {

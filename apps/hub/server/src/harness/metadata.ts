@@ -424,12 +424,14 @@ export class HarnessMetadataStore {
       const home = linkedProjectID ? storedHome : undefined
       const homeProject = home?.projectID ? this.spaces.projectState(home.projectID) : undefined
       const homeLocation = home?.locationID ? this.spaces.location(home.locationID) : undefined
-      project = linkedProjectID
-        ? this.spaces.projectForHarnessProject(harnessId, linkedProjectID, spaceID)
-        : undefined
       location = linkedProjectID
-        ? this.spaces.locationForHarnessProject(harnessId, linkedProjectID, spaceID)
+        ? this.spaces.locationForHarnessProject(harnessId, linkedProjectID, spaceID, canonical)
         : undefined
+      project = location
+        ? this.spaces.projectState(location.projectID)
+        : linkedProjectID
+          ? this.spaces.projectForHarnessProject(harnessId, linkedProjectID, spaceID)
+          : undefined
       if (!spaceID && linkedProjectID) {
         // Without a requested space, keep a thread in the Clara home it already
         // has instead of moving it to whichever duplicate link sorts first.

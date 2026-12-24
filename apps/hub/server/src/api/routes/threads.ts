@@ -1941,6 +1941,8 @@ async function loadRecord(
     next = result.cursor?.next ?? null
     for (const thread of result.data) {
       const overlaid = overlayThread(deps, harnessID, thread, scope)
+      // Separate copies of one repository can share a harness record.
+      if (scope.projectID && overlaid.projectID && overlaid.projectID !== scope.projectID) continue
       if (!rows.has(overlaid.id)) rows.set(overlaid.id, overlaid)
     }
     scanned += result.data.length

@@ -61,6 +61,8 @@ export type ClaraHarnessTransport = z.infer<typeof claraHarnessTransportSchema>
 
 /** A paired harness connection exposed to the browser for project setup. */
 export const claraHarnessConnectionSchema = z.object({
+  /** The device this harness runs on, shared by every harness there. */
+  hostID: z.string().optional(),
   harnessID: z.string(),
   kind: z.string(),
   label: z.string(),

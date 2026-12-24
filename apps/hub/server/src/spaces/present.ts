@@ -4,17 +4,77 @@ import type {
   ClaraProject,
   ClaraProjectLocation,
   ClaraSpace,
+  ClaraSpaceDevice,
 } from '@clara/api-contract'
+import { harnessHostSummary, resolveHostIDs } from '@clara/shared-types'
 import type { HarnessConnection } from '../harness/types.ts'
 import type { ProjectLocationState, ProjectRecord, SpaceRecord, SpaceStore } from './store.ts'
 
 export type ProjectConnectionLookup = {
   get(harnessID: string): HarnessConnection | undefined
+  hostID(harnessID: string): string | undefined
+  onHost(hostID: string): HarnessConnection[]
 }
 
 export function connectionLookup(connections: HarnessConnection[]): ProjectConnectionLookup {
   const byHarness = new Map(connections.map((connection) => [connection.harnessId, connection]))
-  return { get: (harnessID) => byHarness.get(harnessID) }
+  const hosts = resolveHostIDs(
+    connections.map(({ harnessId, host }) => ({ id: harnessId, ...(host ? { host } : {}) }))
+  )
+  return {
+    get: (harnessID) => byHarness.get(harnessID),
+    hostID: (harnessID) => hosts.get(harnessID),
+    onHost: (hostID) =>
+      connections.filter((connection) => hosts.get(connection.harnessId) === hostID),
+  }
+}
+
+/** The devices of a space, in the order they were added. */
+function toSpaceDevices(
+  harnessIDs: readonly string[],
+  lookup: ProjectConnectionLookup
+): ClaraSpaceDevice[] {
+  const hostIDs = new Set(harnessIDs.flatMap((id) => lookup.hostID(id) ?? []))
+  return [...hostIDs].map((hostID) => {
+    const harnesses = lookup.onHost(hostID)
+    const hosts = harnesses.flatMap(({ host }) => (host ? [host] : []))
+    return {
+      hostID,
+      name:
+        hosts.map((host) => host.hostname?.trim()).find(Boolean) ??
+        harnessHostSummary(hosts[0]) ??
+        harnesses[0]?.label ??
+        hostID,
+      type: hosts.some((host) => host.installMethod === 'docker' || host.container)
+        ? 'docker'
+        : hosts.some((host) => host.installMethod === 'ssh')
+          ? 'ssh'
+          : 'local',
+      online: harnesses.some((harness) => harness.online),
+      harnesses: harnesses.map((harness) => ({
+        harnessID: harness.harnessId,
+        kind: harness.kind,
+        label: harness.label,
+        online: harness.online,
+      })),
+    }
+  })
+}
+
+/** Groups of projects that hold copies of one repository, oldest first. */
+function mergeSuggestions(projects: readonly ProjectRecord[]): Array<{ projectIDs: string[] }> {
+  const byRepository = new Map<string, Set<string>>()
+  for (const { project, locations } of projects) {
+    if (project.keepSeparate) continue
+    for (const { repositoryKey } of locations) {
+      if (!repositoryKey) continue
+      const group = byRepository.get(repositoryKey) ?? new Set<string>()
+      byRepository.set(repositoryKey, group.add(project.id))
+    }
+  }
+  return [...byRepository.values()].flatMap((group) =>
+    group.size > 1 ? [{ projectIDs: [...group] }] : []
+  )
 }
 
 export function toClaraSpace(
@@ -42,6 +102,8 @@ export function toClaraSpace(
     },
     ...(record.space.defaultProjectID ? { defaultProjectID: record.space.defaultProjectID } : {}),
     projects,
+    devices: toSpaceDevices(record.deviceHarnessIDs, connections),
+    mergeSuggestions: mergeSuggestions(record.projects),
   }
 }
 
@@ -89,6 +151,7 @@ function toLocation(
     harnessKind: connection?.kind ?? '',
     harnessLabel: connection?.label ?? location.harnessID,
     ...(connection?.host ? { harnessHost: connection.host } : {}),
+    ...(lookup.hostID(location.harnessID) ? { hostID: lookup.hostID(location.harnessID) } : {}),
     online: connection?.online ?? false,
     directory: location.directory,
     ...(location.canonical ? { canonical: location.canonical } : {}),
@@ -98,6 +161,7 @@ function toLocation(
     ...(location.lastSeenAt !== undefined ? { lastSeenAt: location.lastSeenAt } : {}),
     ...(location.snapshot?.vcs ? { vcs: location.snapshot.vcs } : {}),
     ...(location.snapshot?.sandboxes ? { sandboxes: location.snapshot.sandboxes } : {}),
+    ...(location.missingSince !== undefined ? { missing: true } : {}),
   }
 }
 

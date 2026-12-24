@@ -4,10 +4,19 @@ import type {
   ClaraSpaceHarnessResult,
 } from '@clara/api-contract'
 import type { HarnessConnection } from '../harness/types.ts'
-import type { ProjectLocationState, ProjectThread } from '../spaces/store.ts'
+import { repositoryKey } from '../spaces/repository-key.ts'
+import {
+  GLOBAL_HARNESS_PROJECT,
+  type ProjectLocationState,
+  type ProjectThread,
+} from '../spaces/store.ts'
 import { ApiRequestError, type ApiDependencies } from './context.ts'
 import { forwardDtoTo, parseClaraLocation, parseHarnessProjects } from './dto.ts'
 import { forwardResultTo, locationQuery, query } from './harness.ts'
+import { deviceHarnessIDs } from './hosts.ts'
+
+/** An adapter answers with this code when a folder does not exist. */
+export const LOCATION_NOT_FOUND = 'LocationNotFoundError'
 
 type Action = 'archive' | 'unarchive' | 'delete'
 
@@ -43,9 +52,9 @@ async function listHarnessProjects(
   return [...byID.values()]
 }
 
-async function resolveHarnessLocation(
+export async function resolveHarnessLocation(
   deps: ApiDependencies,
-  location: ProjectLocationState,
+  location: Pick<ProjectLocationState, 'harnessID' | 'directory'>,
   signal: AbortSignal
 ): Promise<ClaraLocation> {
   return forwardDtoTo(
@@ -85,6 +94,9 @@ export async function syncLocation(
     current = resolved ?? (await resolveHarnessLocation(deps, location, signal))
   } catch (cause) {
     if (cause instanceof ApiRequestError) {
+      if (cause.code === LOCATION_NOT_FOUND) {
+        deps.harness.spaces.setLocationMissing(location.id, true)
+      }
       return { linked: 0, code: cause.code, message: cause.message }
     }
     return { linked: 0, code: 'upstream_error', message: errorMessage(cause) }
@@ -109,7 +121,11 @@ export async function syncLocation(
 
   const snapshotProject = matches.get(current.harnessProject.id) ?? [...matches.values()][0]
   const store = deps.harness.spaces
+  const key = repositoryKey(current.repository)
+  store.setLocationMissing(location.id, false)
   const result = store.reconcileLocationLinks({
+    deviceHarnessIDs: deviceHarnessIDs(deps, location.harnessID),
+    ...(key ? { repositoryKey: key } : {}),
     locationID: location.id,
     harnessID: location.harnessID,
     harnessProjectIDs: [...matches.keys()],
@@ -238,12 +254,19 @@ async function refreshLocation(
   let resolved: ClaraLocation
   try {
     resolved = await resolveHarnessLocation(deps, location, signal)
-  } catch {
+  } catch (cause) {
+    if (cause instanceof ApiRequestError && cause.code === LOCATION_NOT_FOUND) {
+      deps.harness.spaces.setLocationMissing(location.id, true)
+    }
     return
   }
   state.probedAt = Date.now()
+  if (location.missingSince !== undefined) {
+    deps.harness.spaces.setLocationMissing(location.id, false)
+  }
 
-  if (mode === 'probe') {
+  const key = repositoryKey(resolved.repository)
+  if (mode === 'probe' && (!key || key === location.repositoryKey)) {
     const linked = deps.harness.spaces.linksForLocation(location.id)
     if (linked.some((link) => link.harness_project_id === resolved.harnessProject.id)) return
   }
@@ -432,9 +455,6 @@ export async function signalSpaceDelete(
   }
   return results
 }
-
-/** OpenCode's catch-all record for directories that are not repositories. */
-const GLOBAL_HARNESS_PROJECT = 'global'
 
 /**
  * Ask each harness to delete what belongs only to this project. A catch-all
