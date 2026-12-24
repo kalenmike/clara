@@ -179,8 +179,12 @@ export function mapTranscript(
       }
     | undefined
 
-  for (const entry of entries) {
+  const userIDs = new Set(entries.flatMap((entry) => (entry.type === 'user' ? [entry.uuid] : [])))
+  for (const source of entries) {
     index += 1
+    const steered = steeredPrompt(source)
+    if (steered && userIDs.has(steered.uuid)) continue
+    const entry = steered ?? source
     const time = timestampOf(entry.timestamp) ?? clock + 1
     clock = Math.max(clock, time)
 
@@ -248,7 +252,8 @@ export function mapTranscript(
     }
 
     if (entry.type !== 'user') continue
-    lastAssistant = undefined
+    // A steered prompt can land between two blocks of one response.
+    if (!steered) lastAssistant = undefined
     const message = entry.message as RawMessage | undefined
     const content = message?.content
     const text: string[] = []
@@ -368,6 +373,27 @@ export function mapTranscript(
   }
 
   return messages
+}
+
+/**
+ * A prompt sent during a run is recorded as an attachment instead of a user
+ * entry. Read it as the user entry it stands for, under the ID Clara sent.
+ */
+function steeredPrompt(entry: TranscriptEntry): TranscriptEntry | undefined {
+  if (entry.type !== 'attachment') return undefined
+  const attachment = recordOf(entry.attachment)
+  if (attachment?.type !== 'queued_command' || attachment.commandMode !== 'prompt') return undefined
+  const uuid = typeof attachment.source_uuid === 'string' ? attachment.source_uuid : entry.uuid
+  return {
+    type: 'user',
+    ...(uuid ? { uuid } : {}),
+    ...(entry.timestamp ? { timestamp: entry.timestamp } : {}),
+    ...(entry.isSidechain ? { isSidechain: true } : {}),
+    ...(attachment.isMeta === true ? { isMeta: true } : {}),
+    ...(attachment.origin ? { origin: attachment.origin } : {}),
+    promptSource: 'queued',
+    message: { role: 'user', content: attachment.prompt },
+  }
 }
 
 function assistantMessageID(message: RawMessage, entry: TranscriptEntry, index: number): string {

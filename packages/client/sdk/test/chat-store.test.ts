@@ -184,6 +184,21 @@ describe('chatStore delivered prompts', () => {
     ])
   })
 
+  it('drops a queued prompt when it is cancelled', () => {
+    chatStore.deliverUser(THREAD, {
+      id: 'draft-3',
+      threadID: THREAD,
+      type: 'user',
+      delivery: 'queue',
+      payload: { text: 'Later' },
+      time: { created: 1 },
+    })
+
+    chatStore.dispatch(event('thread.inbox.cancelled', { threadID: THREAD, inboxID: 'draft-3' }))
+
+    expect(chatStore.getSnapshot(THREAD).sent).toEqual([])
+  })
+
   it('does not duplicate a delivered prompt', () => {
     const item = {
       id: 'draft-2',
