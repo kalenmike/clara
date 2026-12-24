@@ -23,13 +23,16 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
    selection; Delete or Backspace starts the delete confirmation.
 9. Press `ctrl+f` (`Command+F` on a Mac) in an open thread to open Find in thread; the composer
    accepts it, and pressing it again refocuses and selects the current query.
+10. Press `ctrl+p` (`Command+P` on a Mac), or the command icon in the header, to open Master
+    Control. Choose **Find thread…** and paste a thread ID to open that thread in its own Space,
+    or pick a destination or the light/dark toggle. Pressing the shortcut again closes it.
 
 ## Core business rules
 
 1. The leader is `ctrl+x` and expires after 2 seconds. It only starts when focus is outside a text field.
 2. Shortcuts do not fire while typing in an input, textarea, or contenteditable element, except
-   mode cycling (Tab in the message box), `ctrl+t`, the Space slots, and Find in thread (`ctrl+f`
-   or `Command+F` from the composer).
+   mode cycling (Tab in the message box), `ctrl+t`, the Space slots, Master Control (`ctrl+p` or
+   `Command+P`), and Find in thread (`ctrl+f` or `Command+F` from the composer).
 3. Tab stages the next Plan/Act mode while the message box has focus and keeps focus there
    instead of indenting. Tab outside the composer is normal focus traversal. Staged choices
    apply with the next send.
@@ -53,6 +56,13 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
    leaves the browser default. Shift, Alt, composition, and already prevented events do not
    trigger it. Pressing it again while find is open refocuses and selects the query; inside the
    find bar Enter goes to the next match, Shift+Enter to the previous, and Escape closes it and returns focus.
+10. `ctrl+p`/`Command+P` opens Master Control on every connected screen and replaces the browser's
+    print shortcut. It never stacks on an open dialog, sheet, menu, select, or popover; there the
+    key does nothing.
+11. Find thread accepts the Clara thread ID or a Clara thread link, not a harness's own session ID.
+    The hub resolves it across every Space and harness, including archived, sub-agent, and saved
+    threads. Closing Master Control or going back drops a pending lookup, so it never navigates later.
+12. Pasting a thread ID or link into the Master Control search offers **Open thread** directly.
 
 ## Edge cases
 
@@ -82,6 +92,8 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
   popovers, or sheets keep it; outside an open thread or in a file viewer it leaves native find.
 - **Find bar open** — `ctrl+f`/`Command+F` refocuses and selects the query; Enter and Shift+Enter
   wrap; Escape closes and returns focus.
+- **Unknown thread ID** — Find thread shows an inline error and keeps the text for editing.
+- **Thread without a Space** — it has no route, so Find thread explains that instead of opening it.
 
 ## Out of scope
 
@@ -122,6 +134,7 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
 | `tab`                           | Stage the next Plan/Act mode in the message box                       |
 | `ctrl+t`                        | Stage next model variant                                              |
 | `ctrl+f` / `command+f`          | Find in thread, or in the open file (refocuses and selects the query) |
+| `ctrl+p` / `command+p`          | Open or close Master Control                                          |
 | `escape`                        | Close a menu or dialog, or cancel a part selection                    |
 | `shift+enter`                   | Newline in the composer; extend the selected sidebar range            |
 | `delete` / `backspace`          | Open bulk delete for selected sidebar threads                         |
@@ -142,6 +155,8 @@ lists it as **Find in thread or open file**. See [chat history](chat/history.md)
 - Hooks: `src/hooks/use-keybinds.ts`, `src/features/spaces/use-space-shortcuts.ts`
 - Find: `src/features/find/*`, `src/features/chat/use-thread-find.ts`, `src/features/files/use-file-find.ts`,
   `src/components/find/find-bar.tsx`, `src/components/chat/thread-find-bar.tsx`, `src/components/files/code-find.ts`, `src/pages/chat-page.tsx`
+- Master Control: `src/features/master-control/*`, `src/components/master-control/*`, mounted by
+  `src/components/layout/app-header.tsx`; the lookup is `GET /v1/threads/:threadID`
 - Keyboard helpers: `src/lib/keyboard.ts` (`spaceShortcutIndex`, `isTextEntryTarget`)
 - Settings lists the table on pointer devices (`use-is-touch-device.ts`): `/settings`
 - Related: [composer](chat/composer.md), [chat](chat/index.md), [history](chat/history.md),
