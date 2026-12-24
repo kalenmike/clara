@@ -90,12 +90,13 @@ thread. If the thread never loaded, only sending waits until it is available.
 
 ## Commands and mentions
 
-- Type `/` to open the command palette. Commands run when you send.
+- Type `/` to open the command palette in the center of the screen. Commands run
+  when you send.
 - Type `@` to mention a file, agent, skill, or reference. Mentions insert a path
   reference; they do not upload the file contents. Only agents that can run the
   thread appear here; model-invoked subagents do not.
-- The toolbar has no commands or files buttons; typing still opens the same
-  palettes.
+- Keep typing to search, then press Enter or Tab, or select an item, to insert it.
+- Press Space or Escape to close the palette and keep what you typed.
 
 ## Attach files
 
