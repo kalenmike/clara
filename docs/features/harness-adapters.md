@@ -68,6 +68,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 13. Clara Harness Protocol version 2 is current; version 1 is accepted through a one-release hub shim. Upgrade the hub and CLI first, then every adapter on every machine and container. A web-only update against adapters that still report protocol 1 is not a supported mix: the panel marks them **Outdated**, the web warns when the open Space uses one, and the shim is removed in the next release. Re-pairing is not required for a protocol upgrade.
 14. Install jobs stream logs in the panel, can be cancelled, and have a timeout; the hub cancels running jobs on shutdown. SSH forwards and remote commands run from the hub machine with `StrictHostKeyChecking=accept-new` and batch auth; keys and passphrases stay outside Clara. The panel never supplies a manifest, shell command, or credentials, and install jobs never prompt for a password.
 15. OpenCode uses a configured server first. When no server is configured or the server is unreachable, the adapter finds the installed `opencode` command (`--opencode-path`, `OPENCODE_BIN`, or PATH) and launches a private loopback `opencode serve`, logging the fallback. The adapter logs whether the active backend is the configured server or the managed local server, including the managed server's PID and URL; connection status messages are logged at INFO and fallback and experimental warnings at WARN. The fallback stays active until the adapter restarts; authentication and HTTP errors do not trigger it. When the active backend changes, the adapter closes its long-lived event streams and the hub reconnects to the new server. Any OpenCode version is attempted, and the adapter logs an experimental warning when the reported version is outside the tested 2.1.x line. The adapter owns and stops only the server it started.
+16. **Agents get the user's shell PATH.** systemd and launchd start adapters with a system PATH, so before its first probe `serve` runs the user's shell (`$SHELL`, then the account's shell) once as an interactive login shell and reads `PATH` from it. Shell entries come first, current entries are kept, and relative entries are dropped. Only `PATH` is imported and shell output is never logged. The adapter does not know about any tool manager. A shell that fails or takes over 5 seconds logs a warning and leaves the current PATH. Windows, a foreground run in a terminal, and `CLARA_ADAPTER_SHELL_PATH=off` skip it.
 
 ## Edge cases
 
@@ -118,6 +119,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
   and a harness session is bound to its working directory.
 - A Pi extension confirmation maps to a permission card, but **Always** behaves
   as **Once** because the extension owns the policy.
+- PATH is read once per adapter start, from the home directory: per-project versions (`.nvmrc`, a project `mise.toml`) and prompt-only shell setup are not picked up.
 
 ## Technical appendix
 

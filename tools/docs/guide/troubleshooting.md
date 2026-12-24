@@ -245,6 +245,29 @@ Upgrade the hub and CLI before the adapters. A web-only update against adapters
 that still report protocol 1 is not a supported long-term mix: it works through a
 one-release hub shim, but the next release drops that shim.
 
+## An agent cannot find an installed tool
+
+When an adapter starts, it reads `PATH` from your login shell, so agents find the
+same tools you do. This works with any tool manager, or none. If an agent still
+reports that a command such as `pnpm` is missing:
+
+1. Restart the adapter while no threads are running. It reads `PATH` only when it
+   starts, so it misses tools you set up later:
+
+   ```bash
+   clara adapters stop <kind>
+   clara adapters start <kind>
+   ```
+
+2. Run `clara adapters log <kind>`. A warning that it could not read `PATH` means
+   your shell failed or took more than five seconds to start.
+3. Check that your shell startup files set `PATH` themselves. Setup that waits
+   for the first prompt is not picked up.
+
+Agents get your default tool versions, not versions chosen per project. To keep
+the adapter from running your shell, set `CLARA_ADAPTER_SHELL_PATH=off` in its
+environment.
+
 ## A registry source is unavailable
 
 The hub panel's **Store** shows a status for every source; the CLI
