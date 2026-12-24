@@ -1,6 +1,12 @@
+mod dictation;
+
 use std::{path::PathBuf, sync::Mutex};
 
-use tauri::{AppHandle, Emitter, Manager, Url, webview::NewWindowResponse};
+use dictation::Dictation;
+use tauri::{
+    AppHandle, Emitter, Manager, RunEvent, Url,
+    webview::{NewWindowResponse, PageLoadEvent},
+};
 use tauri_plugin_deep_link::DeepLinkExt;
 
 struct AppState {
@@ -139,12 +145,20 @@ pub fn run() {
             local_hostname,
             hub_runtime,
             adapter_take_link,
-            focus_main_window
+            focus_main_window,
+            dictation::commands::dictation_apps,
+            dictation::commands::dictation_check,
+            dictation::commands::dictation_microphones,
+            dictation::commands::dictation_set_microphone,
+            dictation::commands::dictation_start,
+            dictation::commands::dictation_stop,
+            dictation::commands::dictation_cancel,
         ])
         .setup(|app| {
             app.manage(AppState {
                 pending_link: Mutex::new(None),
             });
+            app.manage(Dictation::default());
 
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {
@@ -177,6 +191,13 @@ pub fn run() {
                 open_externally(url);
                 false
             })
+            .on_page_load(|window, payload| {
+                // A reload forgets the recording, so it must not keep running.
+                if payload.event() == PageLoadEvent::Started {
+                    let app = window.app_handle().clone();
+                    std::thread::spawn(move || app.state::<Dictation>().cancel());
+                }
+            })
             .on_new_window(|url, _features| {
                 open_externally(&url);
                 NewWindowResponse::Deny
@@ -186,5 +207,9 @@ pub fn run() {
         })
         .build(tauri::generate_context!())
         .expect("error while running Clara")
-        .run(|_, _| {});
+        .run(|app, event| {
+            if let RunEvent::Exit = event {
+                app.state::<Dictation>().cancel();
+            }
+        });
 }

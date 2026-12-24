@@ -89,12 +89,12 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       keywords: 'actual estimated money tokens usage',
       anchor: 'setting-cost-display',
     },
-    !context.isDesktop && {
+    {
       id: 'voice-input',
       section: 'preferences',
       title: 'Voice input',
       description: 'Dictate messages with a microphone button in the composer.',
-      keywords: 'speech text dictation push to talk mic',
+      keywords: 'speech text dictation push to talk mic hex',
       anchor: 'setting-voice-input',
     },
     {

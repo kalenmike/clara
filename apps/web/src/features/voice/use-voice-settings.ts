@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
+import { isDesktop } from '@/lib/runtime'
 import { browserProvider } from './browser-provider'
+import { desktopProvider } from './desktop-provider'
 import type { VoiceProvider } from './provider'
 import {
   readVoiceSettings,
@@ -8,7 +10,10 @@ import {
   type VoiceSettings,
 } from './voice-settings'
 
-const PROVIDERS: readonly VoiceProvider[] = [browserProvider]
+export function voiceProvider(id: string): VoiceProvider | undefined {
+  if (id === browserProvider.id) return isDesktop ? undefined : browserProvider
+  return isDesktop ? desktopProvider(id) : undefined
+}
 
 export function useVoiceSettings(): {
   settings: VoiceSettings
@@ -23,7 +28,7 @@ export function useVoiceSettings(): {
   )
   return {
     settings,
-    provider: PROVIDERS.find((provider) => provider.id === settings.provider),
+    provider: voiceProvider(settings.provider),
     update: saveVoiceSettings,
   }
 }

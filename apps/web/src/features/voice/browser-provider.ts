@@ -3,8 +3,9 @@ import {
   VoiceError,
   type VoiceErrorCode,
   type VoiceCheck,
-  type VoiceMicrophone,
+  type VoiceMicrophones,
   type VoiceProvider,
+  type VoiceProviderInfo,
   type VoiceSession,
   type VoiceStartOptions,
 } from './provider'
@@ -292,9 +293,9 @@ async function check(): Promise<VoiceCheck> {
   })
 }
 
-async function microphones(): Promise<VoiceMicrophone[]> {
+async function microphones(): Promise<VoiceMicrophones> {
   const devices = (await navigator.mediaDevices?.enumerateDevices?.()) ?? []
-  return devices
+  const items = devices
     .filter(
       (device) =>
         device.kind === 'audioinput' &&
@@ -305,6 +306,7 @@ async function microphones(): Promise<VoiceMicrophone[]> {
       id: device.deviceId,
       label: device.label || `Microphone ${index + 1}`,
     }))
+  return { items }
 }
 
 /** The company whose speech service this browser uses, when it is known. */
@@ -326,9 +328,12 @@ function privacy(): string {
     : "Your browser may send what you say to its maker's speech service to turn it into text."
 }
 
+export function browserProviderInfo(): VoiceProviderInfo {
+  return { id: 'browser', name: 'Browser', installed: true, privacy: privacy() }
+}
+
 export const browserProvider: VoiceProvider = {
   id: 'browser',
-  privacy,
   supported: () =>
     !isDesktop && typeof window !== 'undefined' && window.isSecureContext
       ? recognitionConstructor() !== undefined
