@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraThreadMessageAssistantTool } from '@clara/api-contract'
+import type {
+  ClaraThreadMessageAssistant,
+  ClaraThreadMessageAssistantTool,
+} from '@clara/api-contract'
 import { assistantPreview, toolCallDetail, userPreview } from '@/features/chat/message-preview'
 import type { Verbosity } from '@/features/chat/verbosity'
 
@@ -136,7 +139,7 @@ describe('assistantPreview', () => {
       '/home/jet/Projects/clara'
     )
 
-    expect(preview).toEqual({ kind: 'text', text: '' })
+    expect(preview).toEqual({ kind: 'text', text: '', omitted: false })
   })
 
   it('adds the verb counts to a reply that also has text', () => {
@@ -159,6 +162,7 @@ describe('assistantPreview', () => {
     expect(preview).toEqual({
       kind: 'markdown',
       text: 'Found the file',
+      omitted: false,
       verbs: [{ verb: 'grep', count: 1 }],
     })
   })
@@ -176,21 +180,89 @@ describe('assistantPreview', () => {
       BASE
     )
 
-    expect(preview).toEqual({ kind: 'markdown', text: 'Found the file' })
+    expect(preview).toEqual({ kind: 'markdown', text: 'Found the file', omitted: false })
   })
 })
 
 describe('userPreview', () => {
   it.each([
-    ['```ts\nconst a = 1\n```', 'const a = 1'],
-    ['---\n\n**Done**', '**Done**'],
-    ['* * *\nNext', 'Next'],
-    ['**Bold** start\nmore', '**Bold** start'],
-    ['- item', '- item'],
-  ])('skips lines that render no text in %j', (text, expected) => {
+    ['```ts\nconst a = 1\n```', 'const a = 1', false],
+    ['---\n\n**Done**', '**Done**', false],
+    ['* * *\nNext', 'Next', false],
+    ['**Bold** start\nmore', '**Bold** start', true],
+    ['- item', '- item', false],
+    ['Short\n\n', 'Short', false],
+  ])('summarizes visible prose in %j as %j', (text, expected, omitted) => {
     expect(userPreview({ id: 'user-1', type: 'user', time: { created: 1 }, text })).toEqual({
       kind: 'markdown',
       text: expected,
+      omitted,
     })
+  })
+
+  it('marks a heading with more prose beneath it', () => {
+    expect(
+      userPreview({
+        id: 'user-1',
+        type: 'user',
+        time: { created: 1 },
+        text: '## Fixed parser\n\nBody text',
+      })
+    ).toEqual({ kind: 'markdown', text: '## Fixed parser', omitted: true })
+  })
+})
+
+describe('assistantPreview omission', () => {
+  const reply = (content: ClaraThreadMessageAssistant['content']) => ({
+    id: 'assistant-1',
+    type: 'assistant' as const,
+    agent: 'build',
+    model: { id: 'gpt-5', providerID: 'openai' },
+    content,
+    time: { created: 1 },
+  })
+
+  it('marks another prose line in the same text part', () => {
+    const preview = assistantPreview(
+      reply([{ type: 'text', text: 'First line\nSecond line' }]),
+      BASE
+    )
+
+    expect(preview).toEqual({ kind: 'markdown', text: 'First line', omitted: true })
+  })
+
+  it('marks another text part after the summarized one', () => {
+    const preview = assistantPreview(
+      reply([
+        { type: 'text', text: 'First part' },
+        { type: 'text', text: 'Second part' },
+      ]),
+      BASE
+    )
+
+    expect(preview).toEqual({ kind: 'markdown', text: 'First part', omitted: true })
+  })
+
+  it('leaves a complete single line unmarked even when tools follow', () => {
+    const preview = assistantPreview(
+      reply([{ type: 'text', text: 'Done' }, tool('grep', { path: 'README.md' })]),
+      ACTIVITY_ON
+    )
+
+    expect(preview).toEqual({
+      kind: 'markdown',
+      text: 'Done',
+      omitted: false,
+      verbs: [{ verb: 'grep', count: 1 }],
+    })
+  })
+
+  it('marks prose left out of a reasoning fallback', () => {
+    const preview = assistantPreview(
+      reply([{ type: 'reasoning', text: 'First thought\nSecond thought' }]),
+      ACTIVITY_ON
+    )
+
+    expect(preview).toEqual({ kind: 'markdown', text: 'First thought', omitted: true })
   })
 })

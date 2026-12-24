@@ -165,6 +165,86 @@ describe('message row layout', () => {
     expect(html).not.toContain('second line')
     expect(html.indexOf('first line')).toBeGreaterThan(-1)
     expect(html.indexOf('first line')).toBeLessThan(html.indexOf('>You<'))
+    expect(html).toContain('…')
+  })
+
+  it('leaves a complete one-line summary unmarked', () => {
+    const html = renderMarkup(
+      <MessageItem
+        message={userMessage('One complete line')}
+        streaming={false}
+        verbosity={BASE}
+        collapsed
+        onToggle={() => {}}
+      />
+    )
+
+    expect(html).toContain('One complete line')
+    expect(html).not.toContain('…')
+  })
+
+  it('does not double an ellipsis the first line already ends with', () => {
+    const html = renderMarkup(
+      <MessageItem
+        message={userMessage('Still working…\nMore to say')}
+        streaming={false}
+        verbosity={BASE}
+        collapsed
+        onToggle={() => {}}
+      />
+    )
+
+    expect(html).not.toContain('More to say')
+    expect(html.match(/…/g)).toHaveLength(1)
+  })
+
+  it('marks a shell command with more lines and ignores hidden output', () => {
+    const shell = (command: string): ClaraThreadMessageShell => ({
+      id: 'shell-1',
+      type: 'shell',
+      shellID: 'shell-1',
+      command,
+      status: 'exited',
+      time: { created: 1 },
+      output: { output: 'later output', cursor: 0, size: 0, truncated: false },
+    })
+    const multiline = renderMarkup(
+      <MessageItem
+        message={shell('echo first\necho second')}
+        streaming={false}
+        verbosity={BASE}
+        collapsed
+        onToggle={() => {}}
+      />
+    )
+    const single = renderMarkup(
+      <MessageItem
+        message={shell('echo first')}
+        streaming={false}
+        verbosity={BASE}
+        collapsed
+        onToggle={() => {}}
+      />
+    )
+
+    expect(multiline).not.toContain('echo second')
+    expect(multiline).toContain('…')
+    expect(single).not.toContain('…')
+  })
+
+  it('marks a heading when more prose follows it', () => {
+    const html = renderMarkup(
+      <MessageItem
+        message={userMessage('## Fixed parser\n\nThe rest of the message')}
+        streaming={false}
+        verbosity={BASE}
+        collapsed
+        onToggle={() => {}}
+      />
+    )
+
+    expect(html).not.toContain('The rest of the message')
+    expect(html).toMatch(/Fixed parser(?:<\/[^>]+>)*<span aria-hidden="true">…<\/span>/)
   })
 
   it.each(['user', 'assistant'] as const)(
@@ -190,6 +270,42 @@ describe('message row layout', () => {
       expect(html).not.toMatch(/<h2|<a |##|\*\*/)
     }
   )
+
+  it('ends the dropped prose before the activity line of a collapsed reply', () => {
+    const html = renderMarkup(
+      <MessageItem
+        message={{
+          ...assistantMessage(),
+          content: [
+            { type: 'text', text: '## Heading\n\nMore prose' },
+            {
+              id: 'tool-1',
+              type: 'tool',
+              name: 'grep',
+              state: {
+                status: 'completed',
+                input: { pattern: 'first' },
+                content: [{ type: 'text', text: 'ok' }],
+              },
+              time: { created: 3 },
+            },
+          ],
+        }}
+        streaming={false}
+        verbosity={ACTIVITY_ON}
+        collapsed
+        onToggle={() => {}}
+      />
+    )
+
+    expect(html).not.toContain('More prose')
+    const heading = html.indexOf('Heading')
+    const marker = html.indexOf('…')
+    const activity = html.indexOf('grep')
+    expect(heading).toBeGreaterThan(-1)
+    expect(marker).toBeGreaterThan(heading)
+    expect(activity).toBeGreaterThan(marker)
+  })
 
   it('keeps Markdown characters in a collapsed tool call literal', () => {
     const html = renderMarkup(

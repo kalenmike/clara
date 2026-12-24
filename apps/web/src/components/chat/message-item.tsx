@@ -23,7 +23,8 @@ import { useCodeTokens } from '@/components/code/use-code-tokens'
 import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
 import {
   assistantPreview,
-  firstLine,
+  endsWithEllipsis,
+  firstLinePreview,
   THINKING_VERB,
   userPreview,
   type MessagePreview,
@@ -180,28 +181,36 @@ export function MessageItem({
   }
 }
 
-function renderPreview(preview: MessagePreview): React.ReactNode {
+interface RenderedPreview {
+  content: React.ReactNode
+  more: boolean
+  after?: React.ReactNode
+}
+
+function renderPreview(preview: MessagePreview): RenderedPreview {
   switch (preview.kind) {
     case 'markdown':
-      if (!preview.verbs) return <InlineMarkdown>{preview.text}</InlineMarkdown>
-      return (
-        <>
-          <span className="block truncate">
-            <InlineMarkdown>{preview.text}</InlineMarkdown>
-          </span>
-          <ActivityVerbs verbs={preview.verbs} />
-        </>
-      )
+      return {
+        content: <InlineMarkdown>{preview.text}</InlineMarkdown>,
+        more: preview.omitted && !endsWithEllipsis(preview.text),
+        ...(preview.verbs ? { after: <ActivityVerbs verbs={preview.verbs} /> } : {}),
+      }
     case 'verbs':
-      return <ActivityVerbs verbs={preview.verbs} />
+      return { content: <ActivityVerbs verbs={preview.verbs} />, more: false }
     case 'call':
-      return (
-        <ActivityLine>
-          <ToolName name={preview.name} /> {preview.detail}
-        </ActivityLine>
-      )
+      return {
+        content: (
+          <ActivityLine>
+            <ToolName name={preview.name} /> {preview.detail}
+          </ActivityLine>
+        ),
+        more: false,
+      }
     case 'text':
-      return preview.text
+      return {
+        content: preview.text,
+        more: preview.omitted && !endsWithEllipsis(preview.text),
+      }
   }
 }
 
@@ -226,6 +235,7 @@ function UserMessage({
   const fromUser = origin.kind === 'user'
   const undoWindowOpen = useUndoWindow(message.time.created, Boolean(onUndo))
   const showUndo = Boolean(onUndo) && fromUser && undoWindowOpen
+  const preview = renderPreview(userPreview(message))
 
   return (
     <MessageRow
@@ -251,7 +261,9 @@ function UserMessage({
       timestamp={message.time.created}
       pending={pending}
       collapsed={collapsed}
-      preview={renderPreview(userPreview(message))}
+      preview={preview.content}
+      previewMore={preview.more}
+      previewAfter={preview.after}
       actions={actions}
       onToggle={onToggle}
     >
@@ -341,6 +353,7 @@ function AssistantMessage({
     .filter(Boolean)
     .join(' · ')
   const usage = usageSummary ? formatUsageSummary(usageSummary) : ownUsage
+  const preview = renderPreview(assistantPreview(message, verbosity, directory))
 
   return (
     <MessageRow
@@ -348,7 +361,9 @@ function AssistantMessage({
       details={[message.agent, usage]}
       timestamp={message.time.created}
       collapsed={collapsed && !assistantHasFailed(message)}
-      preview={renderPreview(assistantPreview(message, verbosity, directory))}
+      preview={preview.content}
+      previewMore={preview.more}
+      previewAfter={preview.after}
       actions={actions}
       onToggle={onToggle}
     >
@@ -542,13 +557,15 @@ function ShellMessage({
   const outputRanges = useSegmentRanges(outputSegmentID)
   const commandTokens = useCodeTokens(message.command, { name: 'bash' })
   const output = stripAnsi(message.output?.output ?? '')
+  const preview = firstLinePreview(message.command)
 
   return (
     <MessageRow
       sender="Shell"
       timestamp={message.time.created}
       collapsed={collapsed}
-      preview={firstLine(message.command)}
+      preview={preview.text}
+      previewMore={preview.omitted && !endsWithEllipsis(preview.text)}
       onToggle={onToggle}
     >
       <div className="overflow-hidden rounded-lg border bg-card">

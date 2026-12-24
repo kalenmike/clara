@@ -12,7 +12,7 @@ import {
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { BackgroundTaskRow } from '@/components/chat/background-task-row'
 import { MessageRow } from '@/components/chat/message-row'
-import { firstLine } from '@/features/chat/message-preview'
+import { endsWithEllipsis, firstLinePreview } from '@/features/chat/message-preview'
 import type { SystemEvent, SystemEventKind } from '@/features/chat/system-events'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -48,7 +48,7 @@ export function SystemRow({
   detail?: string
 }) {
   const [open, setOpen] = useState(false)
-  const preview = firstLine(message)
+  const preview = firstLinePreview(message)
   const lines = message.split('\n').filter((line) => line.trim().length > 0)
   const hasMore = Boolean(detail) || lines.length > 1 || message.length > 96
 
@@ -63,7 +63,8 @@ export function SystemRow({
       }
       timestamp={time}
       collapsed={!hasMore || !open}
-      preview={preview}
+      preview={preview.text}
+      previewMore={preview.omitted && !endsWithEllipsis(preview.text)}
       collapsible={hasMore}
       onToggle={() => setOpen((value) => !value)}
     >
@@ -98,7 +99,7 @@ export function SystemEventRow({ event }: { event: SystemEvent }) {
  */
 function UserEventRow({ event }: { event: SystemEvent }) {
   const [open, setOpen] = useState(false)
-  const preview = event.preview ?? firstLine(event.message)
+  const preview = event.preview ?? firstLinePreview(event.message).text
   const hasMore = Boolean(event.detail)
 
   return (

@@ -40,35 +40,51 @@ export interface VerbCount {
  * Prose that came with tool calls carries their counts too.
  */
 export type MessagePreview =
-  | { kind: 'markdown'; text: string; verbs?: readonly VerbCount[] }
-  | { kind: 'text'; text: string }
+  | { kind: 'markdown'; text: string; omitted: boolean; verbs?: readonly VerbCount[] }
+  | { kind: 'text'; text: string; omitted: boolean }
   | { kind: 'call'; name: string; detail: string }
   | { kind: 'verbs'; verbs: readonly VerbCount[] }
 
-/** A code fence or a horizontal rule, which has no text of its own to show. */
-const MARKER_LINE = /^\s*(?:`{3,}[^`]*|~{3,}.*|([-*_])[ \t]*(?:\1[ \t]*){2,})$/
-
-/** The first non-empty line, used for a collapsed message preview. */
-export function firstLine(text: string): string {
-  const line = text.split('\n').find((value) => value.trim().length > 0)
-  return line?.trim() ?? ''
+/** The first visible line of a message and whether later text was left out. */
+export interface LinePreview {
+  text: string
+  omitted: boolean
 }
 
-/** The first line of Markdown prose that renders as visible text. */
-function firstProseLine(text: string): string {
-  return firstLine(
-    text
-      .split('\n')
-      .filter((line) => !MARKER_LINE.test(line))
-      .join('\n')
-  )
+/** A code fence or a horizontal rule, which has no text of its own to show. */
+const MARKER_LINE = /^\s*(?:`{3,}[^`]*|~{3,}.*|([-*_])[ \t]*(?:\1[ \t]*){2,}|=+)$/
+
+function summarizeLines(lines: readonly string[]): LinePreview {
+  const visible = lines.map((line) => line.trim()).filter(Boolean)
+  return { text: visible[0] ?? '', omitted: visible.length > 1 }
+}
+
+/** The first non-empty line, used for a collapsed message preview. */
+export function firstLinePreview(text: string): LinePreview {
+  return summarizeLines(text.split('\n'))
+}
+
+function firstLine(text: string): string {
+  return firstLinePreview(text).text
+}
+
+function firstProseLine(text: string): LinePreview {
+  return summarizeLines(text.split('\n').filter((line) => !MARKER_LINE.test(line)))
+}
+
+export function endsWithEllipsis(text: string): boolean {
+  return /(?:…|\.\.\.)\s*$/.test(text)
 }
 
 export function userPreview(message: ClaraThreadMessageUser): MessagePreview {
-  const text = firstProseLine(message.text)
-  if (text) return { kind: 'markdown', text }
+  const prose = firstProseLine(message.text)
+  if (prose.text) return { kind: 'markdown', text: prose.text, omitted: prose.omitted }
   const files = message.files?.length ?? 0
-  return { kind: 'text', text: files > 0 ? `${files} attachment${files === 1 ? '' : 's'}` : '' }
+  return {
+    kind: 'text',
+    text: files > 0 ? `${files} attachment${files === 1 ? '' : 's'}` : '',
+    omitted: false,
+  }
 }
 
 /**
@@ -83,30 +99,54 @@ export function assistantPreview(
   directory?: string
 ): MessagePreview {
   let text = ''
+  let textOmitted = false
   let reasoning = ''
+  let reasoningOmitted = false
   const tools: ClaraThreadMessageAssistantTool[] = []
   const verbs = new Map<string, number>()
   const countVerb = (verb: string) => verbs.set(verb, (verbs.get(verb) ?? 0) + 1)
   for (const part of message.content) {
     if (part.type === 'text') {
-      if (!text) text = firstProseLine(part.text)
+      const line = firstProseLine(part.text)
+      if (line.text) {
+        if (text) textOmitted = true
+        else {
+          text = line.text
+          textOmitted = line.omitted
+        }
+      }
     } else if (part.type === 'tool') {
       if (!verbosity.activity) continue
       tools.push(part)
       countVerb(part.name)
     } else if (verbosity.activity && part.text.trim()) {
-      if (!reasoning) reasoning = firstProseLine(part.text)
+      const line = firstProseLine(part.text)
+      if (line.text) {
+        if (reasoning) reasoningOmitted = true
+        else {
+          reasoning = line.text
+          reasoningOmitted = line.omitted
+        }
+      }
       countVerb(THINKING_VERB)
     }
   }
   const counts = Array.from(verbs, ([verb, count]) => ({ verb, count }))
-  if (text) return { kind: 'markdown', text, ...(tools.length > 0 ? { verbs: counts } : {}) }
+  if (text) {
+    return {
+      kind: 'markdown',
+      text,
+      omitted: textOmitted,
+      ...(tools.length > 0 ? { verbs: counts } : {}),
+    }
+  }
   if (tools.length > 1) return { kind: 'verbs', verbs: counts }
   if (tools[0]) {
     return { kind: 'call', name: tools[0].name, detail: toolCallDetail(tools[0], directory) }
   }
-  if (reasoning) return { kind: 'markdown', text: reasoning }
-  return { kind: 'text', text: message.error ? firstLine(message.error.message) : '' }
+  if (reasoning) return { kind: 'markdown', text: reasoning, omitted: reasoningOmitted }
+  const error = message.error ? firstLinePreview(message.error.message) : undefined
+  return { kind: 'text', text: error?.text ?? '', omitted: error?.omitted ?? false }
 }
 
 /** The argument that best names a call: its command, path, query, or first text. */

@@ -25,6 +25,7 @@ describe('SystemEventRow', () => {
 
     expect(html).toContain('Navigation')
     expect(html).toContain('Location changed to /workspace/clara')
+    expect(html).not.toContain('…')
     expect(html.indexOf('Location changed to /workspace/clara')).toBeLessThan(
       html.indexOf('Navigation')
     )
@@ -50,6 +51,7 @@ describe('SystemEventRow', () => {
     )
 
     expect(html).toContain('You are in Plan mode.')
+    expect(html).toContain('<span aria-hidden="true">…</span>')
     expect(html).toContain('aria-label="Expand Announcement message"')
     expect(html).not.toContain('Wait for the plan handoff.')
   })
@@ -112,6 +114,7 @@ describe('SystemEventRow', () => {
     expect(html).toContain('>You<')
     expect(html).not.toContain(' · Questions')
     expect(html).toContain('Answered 2 questions.')
+    expect(html).not.toContain('…')
     expect(html).toContain('border-primary')
     expect(html).toContain('aria-label="Expand You message"')
     expect(html).not.toContain('Q: Which runtime?')

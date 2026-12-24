@@ -30,6 +30,8 @@ export function MessageRow({
   pending = false,
   collapsed,
   preview,
+  previewMore = false,
+  previewAfter,
   collapsible = true,
   actions,
   onToggle,
@@ -49,6 +51,10 @@ export function MessageRow({
   pending?: boolean
   collapsed: boolean
   preview: React.ReactNode
+  /** The preview shows the start of longer text, so it ends with an ellipsis. */
+  previewMore?: boolean
+  /** A second preview line, such as the activity that came with a reply. */
+  previewAfter?: React.ReactNode
   /** Static rows keep their preview visible without a fold control. */
   collapsible?: boolean
   actions?: MessageItemActions
@@ -104,7 +110,13 @@ export function MessageRow({
             >
               <div className="min-w-0 flex-1">
                 {collapsed && preview ? (
-                  <p className="truncate pb-1.5 text-sm text-foreground/80">{preview}</p>
+                  <>
+                    <p className="truncate pb-1.5 text-sm text-foreground/80">
+                      {preview}
+                      {previewMore ? <span aria-hidden="true">…</span> : null}
+                    </p>
+                    {previewAfter}
+                  </>
                 ) : null}
                 <div
                   className={cn(
