@@ -57,6 +57,11 @@ describe('web static server', () => {
     }
   })
 
+  it('lets the web client itself use the microphone', async () => {
+    const response = await fetch(`${server.url}/`)
+    expect(response.headers.get('permissions-policy')).toContain('microphone=(self)')
+  })
+
   it('falls back to the app shell for client routes', async () => {
     const response = await fetch(`${server.url}/sessions/123`)
     expect(response.status).toBe(200)
