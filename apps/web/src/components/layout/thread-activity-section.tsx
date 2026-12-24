@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ClaraThreadMessage } from '@clara/api-contract'
+import { InfoHeading } from '@/components/layout/thread-info-parts'
 import { summarizeThreadActivity } from '@/features/chat/thread-activity'
 import { formatCount, formatDurationMs } from '@/lib/format'
-import { TimerIcon } from '@phosphor-icons/react'
 
 export function ThreadActivitySection({
   messages,
@@ -21,20 +21,14 @@ export function ThreadActivitySection({
     activity.threadDurationMs === undefined ? '—' : formatDurationMs(activity.threadDurationMs)
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-muted-foreground">
-          <TimerIcon className="size-3.5" /> Activity
-        </span>
-        <span className="font-mono">{formatDurationMs(activity.activeMs)} active</span>
-      </div>
-      <p className="font-mono text-[10px]">
+    <div
+      className="space-y-1"
+      title={`Average turn: ${average}\nFirst prompt to last reply: ${duration}`}
+    >
+      <InfoHeading label="Activity" value={`${formatDurationMs(activity.activeMs)} active`} />
+      <p className="text-muted-foreground tabular-nums">
         {formatCount(activity.turns)} {activity.turns === 1 ? 'turn' : 'turns'} ·{' '}
-        {formatCount(activity.toolCalls)} tool calls · {formatCount(activity.toolContext)} tool
-        context
-      </p>
-      <p className="font-mono text-[10px] text-muted-foreground">
-        {average} average · {duration} wall clock
+        {formatCount(activity.toolCalls)} {activity.toolCalls === 1 ? 'tool call' : 'tool calls'}
       </p>
     </div>
   )

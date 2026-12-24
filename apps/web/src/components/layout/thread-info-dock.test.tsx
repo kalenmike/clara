@@ -8,6 +8,14 @@ vi.mock('@/components/layout/thread-info-panel', () => ({
   ThreadInfoPanel: () => <div>Thread info content</div>,
 }))
 
+vi.mock('@/features/chat/use-context-usage', () => ({
+  useContextUsage: () => ({ percent: 42 }),
+}))
+
+vi.mock('@/features/cost/use-thread-cost', () => ({
+  useThreadCost: () => ({ value: 1.24, estimated: false }),
+}))
+
 const THREAD = {
   id: 'thread-1',
   harnessID: 'harness-1',
@@ -37,6 +45,7 @@ describe('ThreadInfoDock', () => {
     expect(html).toContain('aria-expanded="true"')
     expect(html).toContain('>Thread info</span>')
     expect(html).toContain('Thread info content')
+    expect(html).not.toContain('42%')
   })
 
   it('respects a stored closed state', () => {
@@ -50,6 +59,7 @@ describe('ThreadInfoDock', () => {
 
     expect(html).toContain('aria-expanded="false"')
     expect(html).not.toContain('Thread info content')
+    expect(html).toContain('42% · $1.24')
   })
 
   it('renders its content without an inner height cap or scroll container', () => {
