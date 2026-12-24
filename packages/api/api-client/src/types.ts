@@ -402,7 +402,8 @@ export type ClaraThreadMoveInput = {
 
 export type ClaraThreadViewInput = {
   readonly threadID: string
-  readonly idle: number
+  /** The idle time the viewer saw; omit it to clear only a manual unread mark. */
+  readonly idle?: number
 }
 
 export type ClaraThreadPromptInput = {

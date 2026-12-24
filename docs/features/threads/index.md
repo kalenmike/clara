@@ -144,7 +144,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
   `src/features/threads/empty-draft.ts`. Project grouping stores `clara.groupThreadsByProject` (`on`/`off`) in `src/lib/storage.ts` and collapsed headings at `clara.collapsedProjectGroups` (`src/features/threads/collapsed-project-groups.ts`); `src/features/threads/thread-project-groups.ts` emits only populated Projects plus unresolved **Other** threads, and `SidebarProjectGroup` draws the collapsible heading, count, and Inbox **+**.
 - Inbox monitor: `src/features/threads/inbox-monitor.tsx`, `use-inbox-threads.ts`.
 - Unread: `isThreadUnread` honors `time.unread`, then compares `time.idle` with
-  `time.viewed`; `useMarkThreadViewed` reports the newest idle watermark and clears it. The row menu writes `client.thread.update({ unread: true })`.
+  `time.viewed`. The hub stamps `clara_threads.idle_at` on `thread.idle` and supplies it when a harness reports no idle time (Claude Code, Pi). `useMarkThreadViewed` reports the newest idle watermark, or none to clear only a manual mark, and the hub then publishes `thread.viewed`. The row menu writes `client.thread.update({ unread: true })`.
 - Related: [lifecycle](lifecycle.md), [spaces](spaces.md), [history](history.md), [activity](activity.md), [chat](../chat/index.md).
 
 </details>

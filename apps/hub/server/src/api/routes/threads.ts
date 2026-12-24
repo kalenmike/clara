@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { describeRoute, resolver, validator } from 'hono-openapi'
 import type { Hono } from 'hono'
 import { z } from 'zod'
@@ -899,20 +900,41 @@ export function registerThreadRoutes(
       const { threadID } = c.req.valid('param')
       const body = c.req.valid('json')
       const target = resolveThreadTarget(deps, threadID)
-      await forwardScopedResult(
-        deps,
-        target.harnessID,
-        {
-          method: 'POST',
-          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/view`,
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(body),
+      const { idle } = body
+      if (idle === undefined) {
+        // Without a settled turn there is no watermark to report. The only thing
+        // a view can clear is the hub-owned manual marker.
+        deps.harness.metadata.setUnread(target.harnessID, target.harnessThreadID, false)
+      } else {
+        await forwardScopedResult(
+          deps,
+          target.harnessID,
+          {
+            method: 'POST',
+            path: `/threads/${encodeURIComponent(target.harnessThreadID)}/view`,
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+          },
+          c.req.raw.signal
+        )
+        // Record the watermark the viewer actually saw, not the hub wall clock:
+        // the adapter may run on a machine with a different clock.
+        deps.harness.metadata.setViewed(target.harnessID, target.harnessThreadID, idle)
+      }
+      // Not every harness announces a view, and none knows about the manual
+      // marker, so the hub tells every client to refresh the row.
+      deps.events?.()?.publish({
+        harnessID: target.harnessID,
+        event: {
+          id: `evt_${randomUUID()}`,
+          created: Date.now(),
+          type: 'thread.viewed',
+          data: {
+            threadID: target.harnessThreadID,
+            ...(idle !== undefined ? { idle } : {}),
+          },
         },
-        c.req.raw.signal
-      )
-      // Record the watermark the viewer actually saw, not the hub wall clock:
-      // the adapter may run on a machine with a different clock.
-      deps.harness.metadata.setViewed(target.harnessID, target.harnessThreadID, body.idle)
+      })
       return c.body(null, 204)
     }
   )

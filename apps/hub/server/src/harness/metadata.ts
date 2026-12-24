@@ -32,6 +32,8 @@ export type ClaraThreadState = {
   titleOverride?: string
   archivedAt?: number
   snoozedAt?: number
+  /** When the hub last saw this thread settle; a fallback for `time.idle`. */
+  idleAt?: number
   viewedAt?: number
   unreadAt?: number
   signals?: ClaraThreadMailboxSignals
@@ -71,6 +73,7 @@ type ThreadRow = {
   title_override: string | null
   archived_at: number | null
   snoozed_at: number | null
+  idle_at: number | null
   viewed_at: number | null
   unread_at: number | null
   signals_json: string
@@ -112,7 +115,7 @@ export class HarnessMetadataStore {
   thread(harnessId: string, threadId: string): ClaraThreadState {
     const row = this.db
       .prepare(
-        `SELECT title_override, archived_at, snoozed_at, viewed_at, unread_at,
+        `SELECT title_override, archived_at, snoozed_at, idle_at, viewed_at, unread_at,
                 signals_json, metadata_json
            FROM clara_threads WHERE harness_id = ? AND thread_id = ?`
       )
@@ -123,6 +126,7 @@ export class HarnessMetadataStore {
       ...(row.title_override ? { titleOverride: row.title_override } : {}),
       ...(row.archived_at !== null ? { archivedAt: row.archived_at } : {}),
       ...(row.snoozed_at !== null ? { snoozedAt: row.snoozed_at } : {}),
+      ...(row.idle_at !== null ? { idleAt: row.idle_at } : {}),
       ...(row.viewed_at !== null ? { viewedAt: row.viewed_at } : {}),
       ...(row.unread_at !== null ? { unreadAt: row.unread_at } : {}),
       ...(signals ? { signals } : {}),
@@ -368,6 +372,9 @@ export class HarnessMetadataStore {
     // The harness and the hub both track the newest viewed idle watermark.
     // Keep whichever is newer so a lagging clock never resurrects unread.
     const viewed = Math.max(thread.time.viewed ?? 0, state.viewedAt ?? 0)
+    // The harness's own idle time wins: view reports are compared against it,
+    // so a hub timestamp must never stand in for one the harness tracks.
+    const idle = thread.time.idle ?? state.idleAt
     const canonical = thread.location?.directory
     const harnessProjectID = thread.harnessProjectID
     const linkedProjectID =
@@ -517,6 +524,7 @@ export class HarnessMetadataStore {
     const time = {
       ...thread.time,
       ...(state.archivedAt !== undefined ? { archived: state.archivedAt } : {}),
+      ...(idle !== undefined ? { idle } : {}),
       ...(viewed > 0 ? { viewed } : {}),
       ...(state.unreadAt !== undefined ? { unread: state.unreadAt } : {}),
     }
@@ -726,6 +734,20 @@ export class HarnessMetadataStore {
          ON CONFLICT(harness_id) DO UPDATE SET completed_at = excluded.completed_at`
       )
       .run(harnessId, Date.now())
+  }
+
+  /** Record when the hub saw a thread settle. The time only moves forward. */
+  setIdle(harnessId: string, threadId: string, idleAt: number): void {
+    const now = Date.now()
+    this.db
+      .prepare(
+        `INSERT INTO clara_threads
+           (id, harness_id, thread_id, idle_at, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(harness_id, thread_id) DO UPDATE SET
+           idle_at = MAX(COALESCE(clara_threads.idle_at, 0), excluded.idle_at)`
+      )
+      .run(randomUUID(), harnessId, threadId, idleAt, now, now)
   }
 
   /**

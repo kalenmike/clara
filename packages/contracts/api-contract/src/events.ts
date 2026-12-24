@@ -149,7 +149,7 @@ export const claraEventSchema = z
       'thread.viewed',
       passthroughObject({
         ...threadIDShape,
-        idle: z.number(),
+        idle: z.number().optional(),
       })
     ),
     event('thread.archived', passthroughObject({ ...threadIDShape })),
