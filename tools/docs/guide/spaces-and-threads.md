@@ -194,7 +194,7 @@ the heading already names the Project. Drafts and threads whose Project is not
 known yet keep just the time.
 
 Delegated sub-agent runs do not appear as separate mailbox rows. Open the thread
-that started them to see its **Sub-agents** dock in the right panel.
+that started them to see its **Sub-agents** section on the right panel's **Info** tab.
 
 The search box filters by title and expands every collapsible section while it
 is active. Threads already in the sidebar filter as you type, and older matches

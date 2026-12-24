@@ -293,9 +293,9 @@ only, remain on archived threads, and a forked thread starts with an empty note.
 
 ## The Info tab
 
-**Info** is the default tab. Its top holds three collapsible accordions:
-**Thread info**, **Git**, and **Tool Calls**. **Sub-agents** and **Plan** stay
-pinned below the tabs. Every accordion collapses from
+**Info** is the default tab. It holds collapsible accordions:
+**Thread info**, **Git**, **Tool Calls**, **Sub-agents**, and **Plan**. They
+appear only on Info and scroll together. Every accordion collapses from
 its header and remembers whether it was open or closed across threads and when
 the panel is closed and reopened.
 
@@ -335,16 +335,12 @@ to open it in the conversation. Clara turns on **Activity** if it is off.
 
 ## Sub-agents
 
-When an agent delegates work, the child runs appear in the **Sub-agents** dock
-pinned below the tabs and above **Plan**. The dock is hidden until a thread has
-one, and its header shows how many there are and how many are running. The top
-accordions only appear on Info, while Sub-agents and Plan stay visible on every
-tab. Thread info, Git, Tool Calls, Sub-agents, and Plan all collapse from
-their headers; the Sub-agents and Plan counts stay visible while collapsed,
-and Plan also names the current step. With a plan open, the refresh icon in its
-header asks the agent to update it.
-The Info tab scrolls its top accordions together, and the bounded bottom dock
-stack scrolls Sub-agents and Plan together. Each
+When an agent delegates work, the child runs appear in the **Sub-agents**
+accordion on **Info**, below **Tool Calls** and above **Plan**. It is hidden
+until a thread has one, and its header shows how many there are and how many are
+running. The Sub-agents and Plan counts stay visible while collapsed, and Plan
+also names the current step. With a plan open, the refresh icon in its header
+asks the agent to update it. Each
 row carries the same status mark as the sidebar. Select a row to open that run's transcript;
 an arrow beside the child run's title returns to its parent thread. While child
 runs are active, the **Waiting on subagents** bar above the conversation opens the

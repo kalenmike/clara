@@ -98,8 +98,8 @@ pushed or up to date with its remote:
 - The composer docks to the bottom right. It carries the prompt, slash commands,
   mentions, attachments, and model and agent pickers.
 - The right panel has Info and Files tabs, with collapsible Thread info, Git,
-  and Tool Calls accordions on Info and Sub-agents and Plan docks pinned below
-  both tabs. Every accordion remembers whether it is open. Thread info shows
+  Tool Calls, Sub-agents, and Plan accordions on Info. Every
+  accordion remembers whether it is open. Thread info shows
   the model and harness, Context, Cost, and Activity; its folded Details section
   copies the Thread ID, directory, harness ID, and parent ID, and shows created
   and updated times. Git's summary
@@ -110,7 +110,7 @@ pushed or up to date with its remote:
   Changes always compares the base branch with the working tree, and Commits
   lists up to ten commits since the base branch. Each appears only when it has
   something to list. Tool Calls shows the pair
-  terminal with each command's output folded until you select it. The Plan dock
+  terminal with each command's output folded until you select it. The Plan section
   follows the agent's todo list. Markdown files opened from Files render as
   formatted Markdown.
 

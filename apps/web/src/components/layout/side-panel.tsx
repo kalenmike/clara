@@ -183,6 +183,13 @@ export function SidePanel({
               openRequest={toolCallsOpenRequest}
               onSelectCall={onSelectToolCall}
             />
+            <SubagentDock thread={thread} spaceID={spaceID} />
+            <ThreadPlanDock
+              thread={thread}
+              messages={messages}
+              draft={draft}
+              busy={snapshot.status.type !== 'idle'}
+            />
           </div>
         </TabsContent>
         <TabsContent value="files" className="min-h-0 flex-1 overflow-y-auto p-3">
@@ -192,15 +199,6 @@ export function SidePanel({
           <NotesPanel key={thread?.id ?? 'none'} threadID={thread?.id} />
         </TabsContent>
       </Tabs>
-      <div className="flex max-h-[60%] shrink-0 flex-col overflow-y-auto [scrollbar-width:thin]">
-        <SubagentDock thread={thread} spaceID={spaceID} />
-        <ThreadPlanDock
-          thread={thread}
-          messages={messages}
-          draft={draft}
-          busy={snapshot.status.type !== 'idle'}
-        />
-      </div>
     </aside>
   )
 }
