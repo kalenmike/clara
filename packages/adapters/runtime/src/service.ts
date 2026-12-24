@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { SHELL_PATH_TIMEOUT_MS } from './shell-path.ts'
 import type { AdapterPaths, AdapterProcessStatus, ServiceResult } from './types.ts'
 
 export type AdapterServiceInput = {
@@ -166,7 +167,7 @@ export function adapterLogSize(paths: AdapterPaths): number {
 export async function waitForAdapterAuthentication(
   paths: AdapterPaths,
   fromOffset: number,
-  timeoutMs = 8_000
+  timeoutMs = 8_000 + SHELL_PATH_TIMEOUT_MS
 ): Promise<boolean> {
   const started = Date.now()
   while (Date.now() - started < timeoutMs) {

@@ -41,6 +41,7 @@ import {
   tailAdapterLog,
   writeAdapterPid,
 } from './service.ts'
+import { applyShellPath } from './shell-path.ts'
 import { readState, writeState } from './state.ts'
 import { recordInstallProvenance, readInstallProvenance } from './provenance.ts'
 import { runClaraCommand } from './clara-command.ts'
@@ -326,6 +327,8 @@ async function serve<THarness>(
     )
   }
   const logger = createLogger('adapter')
+  // The probe can search PATH and start the harness, so this comes first.
+  await applyShellPath(logger)
   const probe = await definition.probe(config, 3_000)
   writeAdapterPid(definition.paths)
   process.once('exit', () => clearAdapterPid(definition.paths))
