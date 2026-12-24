@@ -88,6 +88,10 @@ The numbers refresh when a run finishes. The accordion is hidden when usage is
 not available, such as with an API key, or when the thread uses a model from a
 different provider.
 
+Each bar turns amber above 70% and red above 85%. Hover or tap a limit for its
+exact reset time. When Usage is closed, its header shows the plan and its most
+used limit.
+
 The Info tab also holds the collapsible **Git** and **Tool Calls** accordions.
 Git opens expanded with a summary above its **Changes** and **Commits**
 sub-accordions, which start collapsed and each scroll within a ten-line height.

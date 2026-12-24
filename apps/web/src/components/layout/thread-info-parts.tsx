@@ -1,3 +1,4 @@
+import { cn } from '@clara/ui/lib/utils'
 import { InfoTip } from '@clara/ui/patterns/info-tip'
 import type { ReactNode } from 'react'
 
@@ -65,5 +66,39 @@ export function InfoSection({
     >
       {children}
     </InfoTip>
+  )
+}
+
+/** A share of a limit: neutral, amber above 70%, and red above 85% or once reached. */
+export function UsageBar({
+  label,
+  percent,
+  limited = false,
+}: {
+  label: string
+  percent: number
+  limited?: boolean
+}) {
+  return (
+    <div
+      className="h-1.5 overflow-hidden rounded-full bg-muted"
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent}
+    >
+      <div
+        className={cn(
+          'h-full rounded-full transition-all',
+          limited || percent > 85
+            ? 'bg-destructive'
+            : percent > 70
+              ? 'bg-amber-500'
+              : 'bg-foreground/70'
+        )}
+        style={{ width: `${percent > 0 ? Math.max(2, percent) : 0}%` }}
+      />
+    </div>
   )
 }
