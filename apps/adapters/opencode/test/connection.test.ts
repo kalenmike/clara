@@ -513,6 +513,26 @@ describe('OpenCodeService', () => {
     await service.close()
   })
 
+  it('restarts a managed server when the timer fires before the wall-clock deadline', async () => {
+    const { spawn, children, calls } = fakeSpawn()
+    const service = createOpenCodeService(
+      { opencodePath: '/fake/opencode' },
+      options(spawn, managedFetch(), { restartDelayMs: 10 })
+    )
+    await service.probe(500)
+
+    // Node can fire a timer slightly early by the wall clock. A frozen clock
+    // keeps the restart deadline in the future when the timer fires.
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now())
+    try {
+      children[0]?.crash(1)
+      await vi.waitFor(() => expect(calls).toHaveLength(2), { timeout: 2_000 })
+    } finally {
+      now.mockRestore()
+      await service.close()
+    }
+  })
+
   it('surfaces an adapter error when a managed server is not running', async () => {
     const fetch = managedFetch()
     const { spawn } = fakeSpawn()
