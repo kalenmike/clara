@@ -6,11 +6,15 @@ import type {
 } from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
 import { harnessKindLabel } from '@clara/shared-types'
-import { cn } from '@clara/ui/lib/utils'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import { ThreadActivitySection } from '@/components/layout/thread-activity-section'
 import { ThreadDetailsSection } from '@/components/layout/thread-details-section'
-import { InfoHeading, InfoSection, type InfoFact } from '@/components/layout/thread-info-parts'
+import {
+  InfoHeading,
+  InfoSection,
+  UsageBar,
+  type InfoFact,
+} from '@/components/layout/thread-info-parts'
 import { useProviders } from '@/features/catalog/use-catalog'
 import { useContextUsage } from '@/features/chat/use-context-usage'
 import { useThreadContext } from '@/features/chat/use-thread-context'
@@ -131,24 +135,7 @@ function ContextSection({
           detail={`${formatTokens(used)} / ${limit ? formatTokens(limit) : '—'}`}
           value={percent === undefined ? '—' : `${percent}%`}
         />
-        {percent !== undefined && (
-          <div
-            className="h-1.5 overflow-hidden rounded-full bg-muted"
-            role="progressbar"
-            aria-label="Context usage"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-          >
-            <div
-              className={cn(
-                'h-full rounded-full bg-foreground/70 transition-all',
-                percent > 85 && 'bg-destructive'
-              )}
-              style={{ width: `${percent > 0 ? Math.max(2, percent) : 0}%` }}
-            />
-          </div>
-        )}
+        {percent !== undefined && <UsageBar label="Context usage" percent={percent} />}
       </InfoSection>
     </div>
   )
