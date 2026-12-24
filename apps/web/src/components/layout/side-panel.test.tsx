@@ -46,6 +46,10 @@ vi.mock('@/components/layout/notes-panel', () => ({
   ),
 }))
 
+vi.mock('@/components/layout/thread-actions-bar', () => ({
+  ThreadActionsBar: () => <section aria-label="Thread actions">Thread actions content</section>,
+}))
+
 vi.mock('@/components/layout/thread-info-dock', () => ({
   ThreadInfoDock: () => <section aria-label="Thread info">Thread info content</section>,
 }))
@@ -111,6 +115,9 @@ function render(
       tab={tab}
       onTabChange={vi.fn()}
       onOpenFile={vi.fn()}
+      onFork={vi.fn()}
+      forkPending={false}
+      onDeleted={vi.fn()}
       onSelectToolCall={onSelectToolCall}
       {...props}
     />
@@ -134,6 +141,14 @@ describe('SidePanel', () => {
     expect(html).not.toContain('>Git</button>')
     expect(html).not.toContain('Files content')
     expect(html).not.toContain('Notes content')
+  })
+
+  it('puts the thread actions first on Info only', () => {
+    const html = render('info')
+
+    expect(html.indexOf('Thread actions content')).toBeGreaterThan(-1)
+    expect(html.indexOf('Thread actions content')).toBeLessThan(html.indexOf('Thread info content'))
+    expect(render('files')).not.toContain('Thread actions content')
   })
 
   it('moves the docked tabs into the app header row', () => {

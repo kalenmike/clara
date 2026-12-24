@@ -31,6 +31,10 @@ vi.mock('@/features/catalog/use-catalog', () => ({
   useProviders: () => ({ data: [{ id: 'anthropic', name: 'Anthropic' }] }),
 }))
 
+vi.mock('@/features/chat/use-chat', () => ({
+  useCompactThread: () => ({ mutate: vi.fn(), isPending: false }),
+}))
+
 vi.mock('@/features/chat/use-thread-context', () => ({
   useThreadContext: () => context,
 }))
@@ -84,11 +88,17 @@ function model(): ClaraModel {
 function render(
   snapshot: ChatSnapshot = SNAPSHOT,
   harness?: Parameters<typeof ThreadInfoPanel>[0]['harness'],
-  thread: ClaraThread = THREAD
+  thread: ClaraThread = THREAD,
+  onOpenRecords?: () => void
 ) {
   return renderToStaticMarkup(
     <TooltipProvider>
-      <ThreadInfoPanel thread={thread} snapshot={snapshot} harness={harness} />
+      <ThreadInfoPanel
+        thread={thread}
+        snapshot={snapshot}
+        harness={harness}
+        onOpenRecords={onOpenRecords}
+      />
     </TooltipProvider>
   )
 }
@@ -171,6 +181,14 @@ describe('ThreadInfoPanel', () => {
     expect(text(html)).toContain('62.2K / 200K 31%')
     expect(html).toContain('aria-valuenow="31"')
     expect(text(html)).toContain('[Context details: Used 62.2K Limit 200K Max output 64K ]')
+  })
+
+  it('offers Compact context only while the thread is idle', () => {
+    const button = (html: string) =>
+      html.match(/<button[^>]*>(?:(?!<\/button>).)*Compact context<\/button>/)?.[0]
+
+    expect(button(render())).not.toContain(' disabled=""')
+    expect(button(render({ ...SNAPSHOT, status: { type: 'busy' } }))).toContain(' disabled=""')
   })
 
   it('claims no percentage when the model limit is unknown', () => {
@@ -291,6 +309,21 @@ describe('ThreadInfoPanel', () => {
     expect(text(html)).not.toContain('/work/repo')
     expect(html).toContain(`title="${formatDateTime(600_000)}"`)
     expect(html).toContain(`title="${formatDateTime(900_000)}"`)
+  })
+
+  it('offers Move location, and Retained records only with a retained log', () => {
+    openDetails()
+
+    expect(text(render())).toContain('Move location…')
+    expect(text(render())).not.toContain('Retained records…')
+    expect(text(render(SNAPSHOT, undefined, THREAD, vi.fn()))).toContain('Retained records…')
+  })
+
+  it('lists the IDs together, then Directory with Move location under it', () => {
+    openDetails()
+    const visible = text(render(SNAPSHOT, undefined, { ...THREAD, parentID: 'parent-1' }))
+
+    expect(visible).toMatch(/Thread ID +Harness ID +Parent ID +Directory +Move location…/)
   })
 
   it('offers the parent ID for a child thread', () => {

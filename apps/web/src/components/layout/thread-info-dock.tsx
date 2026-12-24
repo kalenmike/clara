@@ -23,11 +23,13 @@ export function ThreadInfoDock({
   snapshot,
   harness,
   openRequest,
+  onOpenRecords,
 }: {
   thread: ClaraThread | undefined
   snapshot: ChatSnapshot
   harness?: ThreadHarnessInfo
   openRequest?: number
+  onOpenRecords?: () => void
 }) {
   const [open, setOpen] = usePersistentAccordion('threadInfo')
   const sectionRef = useRef<HTMLElement>(null)
@@ -54,7 +56,12 @@ export function ThreadInfoDock({
         </CollapsibleTrigger>
         <CollapsibleContent>
           <div className="px-3 pt-1 pb-3">
-            <ThreadInfoPanel thread={thread} snapshot={snapshot} harness={harness} />
+            <ThreadInfoPanel
+              thread={thread}
+              snapshot={snapshot}
+              harness={harness}
+              onOpenRecords={onOpenRecords}
+            />
           </div>
         </CollapsibleContent>
       </Collapsible>

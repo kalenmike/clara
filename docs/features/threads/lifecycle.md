@@ -59,7 +59,7 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
    inbox sounds.
 6. **Reopen** clears the archived flag and any snooze metadata without changing
    the title, and restores its sub-agent tree. It works while idle and adds no
-   new turn; the more menu offers it on an archived thread regardless of state.
+   new turn; the right panel's thread actions offer it on an archived thread regardless of state.
 7. A normal click opens a thread and makes its row the anchor. Shift-click or
    Shift+Enter selects the inclusive rendered range from the anchor in section
    order (Inbox, Drafts, Outbox, Snoozed, Archived); collapsed sections contribute
@@ -96,10 +96,10 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 - **Thread creation fails** — the button returns to normal without navigating.
 - **Thread folder is missing** — a send or other location-bound action moves the
   thread to the Project's default or canonical Location on the same harness and
-  retries once; if none matches, the error names **Move location…** in the
-  thread menu.
+  retries once; if that move fails, the error offers **Move location…**, which
+  opens the dialog directly.
 - **Done or composer Reopen while running** — both stay hidden until the run
-  finishes; the header's more menu still offers Reopen on an archived thread.
+  finishes; the right panel still offers it on an archived thread.
 - **Snoozing while running** — the run continues but stays out of Outbox and
   alerts; Reopen stays hidden until it finishes.
 - **Partial bulk action failure** — successful threads move or disappear, failed
@@ -139,11 +139,11 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 - Archive: one thread, **Done**, and a selection all use `archiveThreads` in `src/features/threads/use-archive-threads.ts`, which sends `client.thread.archiveMany`; `pending-archive.ts` holds the rows shown early. Reopen clears `archived` and any snooze metadata.
 - Mailbox state: `client.thread.update` with merged `metadata.snoozed` or the `archived` flag; `src/features/threads/engage.ts` clears both on engage.
 - Selection: `selectRange`, `pruneSelection`, and `mergeSelectionAfterDelete` in `src/features/threads/thread-selection.ts`.
-- Move location: `client.thread.move({ threadID, directory })`; `src/features/threads/use-move-thread.ts` and `src/components/chat/move-thread-dialog.tsx` list same-project, same-harness Locations; the hub updates stored `location_id` when the destination matches one.
+- Move location: `client.thread.move({ threadID, directory })`; `src/features/threads/use-move-thread.ts` and `src/components/chat/move-thread-dialog.tsx` list same-project, same-harness Locations; `move-thread-dialog-host.tsx` mounts it once in the app shell and `requestMoveThread` opens it; the hub updates stored `location_id` when the destination matches one.
 - Bulk actions: `runThreadAction` in
   `src/features/threads/thread-action.ts` writes four at a time through
   `runWithConcurrencySettled`; `thread-action-dialog.tsx` confirms the batch.
-- Delete: both entry points dismiss before the write settles; the header uses
+- Delete: both entry points dismiss before the write settles; the right panel uses
   `useDeleteThread`, the sidebar `useDeleteThreads`.
 - Routes: see the [routing table](../../architecture/overview.md#routing) and
   [chat](../chat/index.md) for the view that opens a thread.

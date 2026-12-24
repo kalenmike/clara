@@ -66,7 +66,8 @@ harness.
 If the folder a thread was using no longer exists, for example a deleted git
 worktree, Clara automatically moves the thread to its Project's main or default
 Location on the same harness and retries the action. If the automatic move
-fails, open the thread's more menu and choose **Move location…**, then pick an
+fails, choose **Move location…** in the error message, or open the right panel's
+**Info** tab and find it under **Thread info → Details**. Then pick an
 online Location of the same Project. If no Location is listed, add or relink one
 for that Project on the harness and try again.
 

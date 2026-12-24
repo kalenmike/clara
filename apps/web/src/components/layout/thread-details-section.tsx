@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { ClaraThread } from '@clara/api-contract'
 import {
@@ -8,13 +8,30 @@ import {
 } from '@clara/ui/components/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { cn } from '@clara/ui/lib/utils'
-import { CaretRightIcon, CheckIcon, CopyIcon } from '@phosphor-icons/react'
+import {
+  ArchiveBoxIcon,
+  CaretRightIcon,
+  CheckIcon,
+  CopyIcon,
+  FolderOpenIcon,
+} from '@phosphor-icons/react'
 import { InfoRow } from '@/components/layout/thread-info-parts'
+import { requestMoveThread } from '@/features/threads/move-thread-request'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { formatDateTime, formatRelativeTime } from '@/lib/format'
 
-/** Identifiers to copy and thread dates, folded away until needed. */
-export function ThreadDetailsSection({ thread }: { thread: ClaraThread }) {
+const ROW_CLASS =
+  '-mx-1.5 flex w-[calc(100%+0.75rem)] items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent/60 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11'
+
+/** Identifiers to copy, thread dates, and rare actions, folded away until needed. */
+export function ThreadDetailsSection({
+  thread,
+  onOpenRecords,
+}: {
+  thread: ClaraThread
+  /** Open the read-only retained log, when the hub keeps one for this thread. */
+  onOpenRecords?: () => void
+}) {
   const [open, setOpen] = usePersistentAccordion('threadDetails')
 
   return (
@@ -27,9 +44,26 @@ export function ThreadDetailsSection({ thread }: { thread: ClaraThread }) {
       </CollapsibleTrigger>
       <CollapsibleContent className="pt-1.5">
         <CopyRow label="Thread ID" value={thread.id} />
-        <CopyRow label="Directory" value={thread.location.directory} />
         <CopyRow label="Harness ID" value={thread.harnessID} />
         <CopyRow label="Parent ID" value={thread.parentID} />
+        <div role="group" aria-label="Location">
+          <CopyRow label="Directory" value={thread.location.directory} />
+          {/* The line ties the action to the directory it changes. */}
+          <div className="ml-1 border-l pl-3">
+            <ActionRow
+              label="Move location…"
+              icon={<FolderOpenIcon className="size-3.5" aria-hidden />}
+              onClick={() => requestMoveThread(thread)}
+            />
+          </div>
+        </div>
+        {onOpenRecords && (
+          <ActionRow
+            label="Retained records…"
+            icon={<ArchiveBoxIcon className="size-3.5" aria-hidden />}
+            onClick={onOpenRecords}
+          />
+        )}
         <div className="space-y-1 pt-1">
           <InfoRow
             label="Created"
@@ -44,6 +78,23 @@ export function ThreadDetailsSection({ thread }: { thread: ClaraThread }) {
         </div>
       </CollapsibleContent>
     </Collapsible>
+  )
+}
+
+function ActionRow({
+  label,
+  icon,
+  onClick,
+}: {
+  label: string
+  icon: ReactNode
+  onClick: () => void
+}) {
+  return (
+    <button type="button" onClick={onClick} className={ROW_CLASS}>
+      {label}
+      {icon}
+    </button>
   )
 }
 
@@ -75,7 +126,7 @@ function CopyRow({ label, value }: { label: string; value: string | undefined })
           type="button"
           onClick={() => void copy()}
           aria-label={`Copy ${label}`}
-          className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent/60 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11"
+          className={ROW_CLASS}
         >
           {label}
           <span className="flex shrink-0 items-center gap-1" aria-live="polite">

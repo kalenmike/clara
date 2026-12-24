@@ -70,6 +70,7 @@ export function MessageList({
   modelName,
   directory,
   findTarget,
+  findOpen = false,
   onVisibleRowKeyChange,
   onRevealMessage,
   toolCallTarget,
@@ -108,6 +109,8 @@ export function MessageList({
   directory?: string
   /** The active find result, if the transcript should reveal it. */
   findTarget?: { messageID: string; matchID: string } | null
+  /** Leave room so the find bar never hides the newest lines on wider screens. */
+  findOpen?: boolean
   /** Report the row crossing the top edge so find can start near the reader. */
   onVisibleRowKeyChange?: (key: string | null) => void
   /** Expand a collapsed message before scrolling its active find mark into view. */
@@ -586,7 +589,10 @@ export function MessageList({
         }}
         // The mirrored gutter keeps the scrollbar from pushing the rows off the
         // center line they share with the header.
-        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-4 md:[scrollbar-gutter:stable_both-edges]"
+        className={cn(
+          'min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-4 md:[scrollbar-gutter:stable_both-edges]',
+          findOpen && 'md:pb-24'
+        )}
       >
         <div
           ref={contentRef}
