@@ -44,14 +44,19 @@ export function ThreadDetailsSection({
       </CollapsibleTrigger>
       <CollapsibleContent className="pt-1.5">
         <CopyRow label="Thread ID" value={thread.id} />
-        <CopyRow label="Directory" value={thread.location.directory} />
-        <ActionRow
-          label="Move location…"
-          icon={<FolderOpenIcon className="size-3.5" aria-hidden />}
-          onClick={() => requestMoveThread(thread)}
-        />
         <CopyRow label="Harness ID" value={thread.harnessID} />
         <CopyRow label="Parent ID" value={thread.parentID} />
+        <div role="group" aria-label="Location">
+          <CopyRow label="Directory" value={thread.location.directory} />
+          {/* The line ties the action to the directory it changes. */}
+          <div className="ml-1 border-l pl-3">
+            <ActionRow
+              label="Move location…"
+              icon={<FolderOpenIcon className="size-3.5" aria-hidden />}
+              onClick={() => requestMoveThread(thread)}
+            />
+          </div>
+        </div>
         {onOpenRecords && (
           <ActionRow
             label="Retained records…"

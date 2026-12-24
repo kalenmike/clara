@@ -319,6 +319,13 @@ describe('ThreadInfoPanel', () => {
     expect(text(render(SNAPSHOT, undefined, THREAD, vi.fn()))).toContain('Retained records…')
   })
 
+  it('lists the IDs together, then Directory with Move location under it', () => {
+    openDetails()
+    const visible = text(render(SNAPSHOT, undefined, { ...THREAD, parentID: 'parent-1' }))
+
+    expect(visible).toMatch(/Thread ID +Harness ID +Parent ID +Directory +Move location…/)
+  })
+
   it('offers the parent ID for a child thread', () => {
     openDetails()
 
