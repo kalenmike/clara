@@ -1,4 +1,9 @@
 import {
+  createRainAtlas,
+  type RainAtlas,
+  type RainColors,
+} from '@/components/start/matrix-rain-atlas'
+import {
   advanceRain,
   createRainState,
   RAIN_FONT_SIZE,
@@ -6,13 +11,19 @@ import {
   type RainPointer,
   type RainState,
 } from '@/components/start/matrix-rain-model'
+import { createRainRenderer } from '@/components/start/matrix-rain-renderer'
 
-const FONT_STACK = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
-
-type RainColors = {
-  primary: string
-  accent: string
-}
+/** The rain is a backdrop: every glyph is drawn at this share of its alpha. */
+const RAIN_OPACITY = 0.6
+/** The top and bottom share of the view over which the rain fades out. */
+const EDGE_FADE = 0.12
+/** Full rate while someone plays with the rain, half rate as a backdrop. */
+const ACTIVE_FRAME_MS = 1000 / 60
+const IDLE_FRAME_MS = 1000 / 30
+/** Display refreshes never land exactly on the interval, so allow some slack. */
+const FRAME_SLACK_MS = 4
+/** How long after the last pointer move the full rate is kept. */
+const ACTIVE_HOLD_MS = 1500
 
 /**
  * Custom properties can alias another token, so resolve them through a probe
@@ -38,16 +49,19 @@ function resolveColors(): RainColors {
  * and reduced motion. Returns a cleanup for the component effect.
  */
 export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
-  const context = canvas.getContext('2d')
-  if (!context) return () => {}
+  const renderer = createRainRenderer(canvas, () => {
+    if (reduced) draw()
+  })
+  if (!renderer) return () => {}
 
   let state: RainState | null = null
   let width = 0
   let height = 0
   let dpr = 1
-  let colors = resolveColors()
+  let atlas: RainAtlas | null = null
   let frame = 0
   let lastTime = 0
+  let lastPointerMove = -Infinity
   let disposed = false
   let reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -63,52 +77,49 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
   let hasPointerPosition = false
 
   const draw = () => {
-    if (!state) return
+    if (!state || !atlas) return
 
-    context.setTransform(dpr, 0, 0, dpr, 0, 0)
-    context.clearRect(0, 0, width, height)
-    context.font = `${RAIN_FONT_SIZE}px ${FONT_STACK}`
-    context.textBaseline = 'top'
-
-    const paintGlyph = (
-      x: number,
-      y: number,
-      glyph: string,
-      alpha: number,
-      color: string,
-      head: boolean
-    ) => {
-      if (y < -RAIN_FONT_SIZE || y > height) return
-      context.globalAlpha = alpha
-      context.fillStyle = color
-      if (head) {
-        context.shadowBlur = 7
-        context.shadowColor = color
-      }
-      context.fillText(glyph, x, y)
-      if (head) context.shadowBlur = 0
-    }
-
+    renderer.begin()
+    const fade = height * EDGE_FADE
     for (const stream of state.streams) {
-      const color = stream.accent ? colors.accent : colors.primary
-
       for (let index = 0; index < stream.glyphs.length; index += 1) {
         const glyph = stream.glyphs[index]
         if (!glyph) continue
 
         const y = stream.headY - index * RAIN_FONT_SIZE
+        if (y < -RAIN_FONT_SIZE || y > height) continue
+
+        const head = index === 0
         const remaining = 1 - index / stream.glyphs.length
-        const alpha = (index === 0 ? 0.62 : 0.4 * remaining * remaining) * stream.brightness
-        if (alpha <= 0.01) continue
-        paintGlyph(glyph.x, y, glyph.glyph, alpha, color, index === 0)
+        const middle = y + RAIN_FONT_SIZE / 2
+        const edge = Math.max(0, Math.min(1, middle / fade, (height - middle) / fade))
+        const alpha =
+          (head ? 0.62 : 0.4 * remaining * remaining) * stream.brightness * edge * RAIN_OPACITY
+        if (alpha <= 0.006) continue
+
+        const sprite = atlas.sprite(glyph.glyph, stream.accent, head)
+        if (!sprite) continue
+        renderer.add(sprite, (glyph.x + RAIN_FONT_SIZE / 2) * dpr, middle * dpr, alpha)
       }
     }
 
-    context.globalAlpha = 1
+    renderer.end()
   }
+
+  const rebuildAtlas = () => {
+    atlas = createRainAtlas(resolveColors(), dpr)
+    if (atlas) renderer.setAtlas(atlas)
+  }
+
+  const isActive = (time: number) =>
+    time - lastPointerMove < ACTIVE_HOLD_MS || !!state?.streams.some((stream) => stream.burst)
 
   const tick = (time: number) => {
     if (disposed) return
+    frame = requestAnimationFrame(tick)
+
+    const interval = isActive(time) ? ACTIVE_FRAME_MS : IDLE_FRAME_MS
+    if (lastTime !== 0 && time - lastTime < interval - FRAME_SLACK_MS) return
 
     const dt = lastTime === 0 ? 0 : Math.min((time - lastTime) / 1000, 0.05)
     lastTime = time
@@ -136,8 +147,6 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
 
     if (state) advanceRain(state, dt, pointer)
     draw()
-
-    frame = requestAnimationFrame(tick)
   }
 
   const stop = () => {
@@ -156,7 +165,11 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     const rect = canvas.getBoundingClientRect()
     width = Math.max(1, Math.round(rect.width))
     height = Math.max(1, Math.round(rect.height))
-    dpr = Math.min(2, window.devicePixelRatio || 1)
+    const nextDpr = Math.min(2, window.devicePixelRatio || 1)
+    if (!atlas || nextDpr !== dpr) {
+      dpr = nextDpr
+      rebuildAtlas()
+    }
     canvas.width = Math.max(1, Math.round(width * dpr))
     canvas.height = Math.max(1, Math.round(height * dpr))
     state = createRainState(width, height, RAIN_FONT_SIZE)
@@ -175,6 +188,7 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     }
 
     if (!pointer.active) hasPointerPosition = false
+    lastPointerMove = performance.now()
     pointer.targetX = x
     pointer.targetY = y
     pointer.active = true
@@ -222,7 +236,7 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
   }
 
   const themeObserver = new MutationObserver(() => {
-    colors = resolveColors()
+    rebuildAtlas()
     if (reduced) draw()
   })
   themeObserver.observe(document.documentElement, {
@@ -247,6 +261,7 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
   return () => {
     disposed = true
     stop()
+    renderer.dispose()
     resizeObserver.disconnect()
     themeObserver.disconnect()
     canvas.removeEventListener('pointerdown', onPointerDown)
