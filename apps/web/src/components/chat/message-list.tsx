@@ -14,6 +14,7 @@ import {
   shouldOfferLoadOlder,
   type OlderPageResult,
 } from '@/features/chat/history-fill'
+import { timelineSender } from '@/features/chat/message-attribution'
 import { stepMessageIndex, type MessageStepDirection } from '@/features/chat/message-navigation'
 import { useMessageNavSlot } from '@/features/chat/composer-header-slot'
 import { hasScrollOverflow } from '@/features/chat/scroll-overflow'
@@ -595,7 +596,8 @@ export function MessageList({
           {virtualizer.getVirtualItems().map((item) => {
             const entry = items[item.index]
             if (!entry) return null
-            const isLast = item.index === items.length - 1
+            const next = items[item.index + 1]
+            const grouped = next && timelineSender(next) === timelineSender(entry)
             return (
               <div
                 key={item.key}
@@ -605,7 +607,12 @@ export function MessageList({
                   // Hold a readable line length for prose and code, centered.
                   'absolute inset-x-0 top-0',
                   THREAD_COLUMN,
-                  !isLast && 'border-b border-border/60 dark:border-white/15'
+                  next && 'border-b',
+                  next && !grouped && 'border-border/60 dark:border-white/15',
+                  // The border keeps its height while a shorter line, starting at
+                  // the text edge, takes its place between rows of one sender.
+                  grouped &&
+                    'border-transparent after:pointer-events-none after:absolute after:inset-x-[23px] after:-bottom-px after:border-b after:border-border/60 sm:after:inset-x-[31px] dark:after:border-white/15'
                 )}
                 style={{ top: item.start }}
               >

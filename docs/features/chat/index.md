@@ -60,7 +60,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    moves the view; the down arrow lights when output lands below the fold, and
    sending a prompt scrolls to the newest output. The arrows step by message and
    skip system rows, first revealing a message start scrolled off the top edge.
-3. Each message sits above one muted line: sender, details, and relative time (full date on hover). The hover bar sits at a fixed offset in the row's bottom-right corner, folded or expanded, and ends with the fold caret.
+3. Each message sits above one muted line: sender, details, and relative time (full date on hover). The hover bar sits at a fixed offset in the row's bottom-right corner, folded or expanded, and ends with the fold caret. A full-width line separates rows of different sender types; a shorter line, inset to the text edge, separates rows of the same type (person, assistant, automation, shell, or system).
    A user message with `metadata.synthetic === true` reads **Automation**
    instead of **You** and has no left border in your profile color; this attribution is not gated by orchestration.
    Assistant lines name the model, agent, and token usage; there are no avatars.
