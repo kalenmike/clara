@@ -22,8 +22,8 @@ scroll fill.
    or a failed request, a **Load earlier messages** row appears above the feed.
 5. Press the row to start a fresh pass. It disappears once the view can scroll
    normally or no older page remains.
-6. Open **Find in thread** from the thread header's ellipsis menu or with
-   `Ctrl+F`/`Command+F`; mobile uses the menu. Type a query to highlight matches
+6. Open **Find in thread** from the magnifier in the composer header or with
+   `Ctrl+F`/`Command+F`; on mobile the magnifier sits in the thread header. Type a query to highlight matches
    across the conversation, press Enter for the next match or Shift+Enter for the
    previous one, and press Escape or the close button to close the bar.
 7. While the query is non-empty, older pages load into the find-owned buffer and

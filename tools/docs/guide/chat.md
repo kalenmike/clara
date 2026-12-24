@@ -41,7 +41,7 @@ all collapsed it expands them again, and its icon shows which action comes next.
 
 The header shows the thread title and thread controls. When the right panel is
 open beside the thread on a wide screen, a divider continues its edge up through
-the header so the ellipsis menu stays with the thread column while the panel
+the header so the title stays with the thread column while the panel
 toggle remains at the header's right edge above the panel.
 When Case management is on and the thread is linked to a Case, a small Case icon
 beside the title opens that Case.
@@ -125,9 +125,9 @@ output as text.
 
 ## Find in a thread
 
-Press `Ctrl+F` on Windows or Linux, `Command+F` on a Mac, or choose
-**Find in thread…** from the thread header's ellipsis menu. On a phone, use the
-same menu. The find bar appears at the top of the conversation: a compact
+Press `Ctrl+F` on Windows or Linux, `Command+F` on a Mac, or press the
+magnifier in the composer header. On a phone, the magnifier is in the thread
+header. The find bar appears at the top of the conversation: a compact
 overlay on wider screens and a full-width strip on a phone.
 
 Type to highlight matches across the conversation. The bar shows the position,
@@ -232,12 +232,12 @@ the two actions stay separate.
 - The send menu's **Done** archives the thread, including its sub-agent runs,
   and returns to the Space's start view.
 - **Reopen** in the send menu clears an archive or snooze without sending a
-  message. The header's more menu also offers Reopen instead of Archive once the
-  thread is archived.
+  message. The right panel's **Info** tab also offers Reopen instead of Archive
+  once the thread is archived.
 - **Snooze** moves the thread to the Snoozed section.
 - If the thread's folder was deleted, sending automatically moves it to a
   Project Location on the same harness and retries. If that fails, choose
-  **Move location…** from the thread header's more menu.
+  **Move location…** in the error message.
 
 ## Plan handoff
 
@@ -250,7 +250,7 @@ adjustment. Start work is hidden while a question is waiting.
 
 ## Fork and forward
 
-The thread header can fork the whole thread. Each user or assistant message
+**Fork** at the top of the right panel's **Info** tab forks the whole thread. Each user or assistant message
 shows its fork and forward actions and the fold arrow in a bar at its
 bottom-right corner while you hover it. The bar is in the same place whether the
 message is collapsed or expanded. On a phone, the same actions live in the
