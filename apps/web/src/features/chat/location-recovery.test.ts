@@ -267,7 +267,10 @@ describe('withLocationRecovery', () => {
     expect(move).toHaveBeenCalledTimes(1)
     expect(toast.error).toHaveBeenCalledWith(
       'Could not reset the location folder',
-      expect.objectContaining({ description: expect.stringContaining('move denied') })
+      expect.objectContaining({
+        description: expect.stringContaining('move denied'),
+        action: expect.objectContaining({ label: 'Move location…' }),
+      })
     )
     expect(toast.success).not.toHaveBeenCalled()
   })

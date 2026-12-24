@@ -5,60 +5,98 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
+import { Button } from '@clara/ui/components/button'
 import { cn } from '@clara/ui/lib/utils'
-import { findPlanTodos } from '@/features/chat/thread-plan'
+import { findPlanTodos, planProgress } from '@/features/chat/thread-plan'
+import { usePlanRequest } from '@/features/chat/use-plan-request'
 import { useThreadContext } from '@/features/chat/use-thread-context'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { useMemo } from 'react'
-import { CaretRightIcon, ListChecksIcon } from '@phosphor-icons/react'
+import {
+  ArrowsClockwiseIcon,
+  CaretRightIcon,
+  ListChecksIcon,
+  SpinnerIcon,
+} from '@phosphor-icons/react'
 
-export function ThreadPlanDock({
-  thread,
-  messages,
-  draft,
-  busy,
-}: {
+type ThreadPlanDockProps = {
   thread: ClaraThread | undefined
   messages: ClaraThreadMessage[]
   draft: boolean
   busy: boolean
-}) {
+}
+
+/** The agent's todo list, pinned below every tab. */
+export function ThreadPlanDock(props: ThreadPlanDockProps) {
+  // A request belongs to one thread, so switching threads starts over.
+  return <PlanDock key={props.thread?.id ?? 'none'} {...props} />
+}
+
+function PlanDock({ thread, messages, draft, busy }: ThreadPlanDockProps) {
   const [open, setOpen] = usePersistentAccordion('plan')
   const threadID = thread?.id ?? ''
   const contextQuery = useThreadContext(threadID, Boolean(thread))
   const forkedAt = thread?.fork ? thread.time.created : undefined
   const todos = useMemo(
     () =>
-      findPlanTodos(messages, { forkedAt }) ?? findPlanTodos(contextQuery.data ?? [], { forkedAt }),
+      findPlanTodos(messages, { forkedAt }) ??
+      findPlanTodos(contextQuery.data ?? [], { forkedAt }) ??
+      [],
     [contextQuery.data, forkedAt, messages]
   )
-  const list = todos ?? []
-  const hasPlan = list.length > 0
-  const done = list.filter((todo) => todo.status === 'completed').length
+  const hasPlan = todos.length > 0
+  const { done, total, current } = planProgress(todos)
+  const { pending, request } = usePlanRequest({ threadID, messages, hasPlan, busy })
+  const disabled = pending || !threadID
 
   return (
     <section aria-label="Plan" className="shrink-0 border-t">
       <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger className="flex w-full items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors hover:bg-sidebar-accent/60">
-          <CaretRightIcon
-            className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
-          />
-          <ListChecksIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span>Plan</span>
-          {hasPlan && (
-            <span className="ml-auto font-mono text-[10px] tabular-nums text-muted-foreground">
-              {done}/{list.length}
-            </span>
+        <div className="flex items-center transition-colors hover:bg-sidebar-accent/60">
+          <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 px-3 py-2 text-xs font-medium">
+            <CaretRightIcon
+              className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
+            />
+            <ListChecksIcon className="size-3.5 shrink-0 text-muted-foreground" />
+            <span>Plan</span>
+            {total > 0 && (
+              <span className="ml-auto flex min-w-0 items-center gap-2 pl-2 text-[11px] font-normal text-muted-foreground">
+                {!open && current && (
+                  <span className="truncate" title={current}>
+                    {current}
+                  </span>
+                )}
+                <span className="shrink-0 tabular-nums">
+                  {done}/{total}
+                </span>
+              </span>
+            )}
+          </CollapsibleTrigger>
+          {open && hasPlan && !draft && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="mr-1.5 size-6 shrink-0 text-muted-foreground max-md:size-11"
+              onClick={() => void request()}
+              disabled={disabled}
+              title={pending ? 'Requesting an update…' : 'Request Update'}
+            >
+              {pending ? (
+                <SpinnerIcon className="size-3.5 animate-spin max-md:size-5" />
+              ) : (
+                <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
+              )}
+              <span className="sr-only">Request Update</span>
+            </Button>
           )}
-        </CollapsibleTrigger>
-        <CollapsibleContent forceMount className={cn('p-3', !open && 'hidden')}>
+        </div>
+        <CollapsibleContent className="px-3 pt-1 pb-3 text-[11px]">
           <ThreadPlan
-            key={threadID}
-            threadID={threadID}
             todos={todos}
-            messages={messages}
             draft={draft}
-            busy={busy}
+            pending={pending}
+            disabled={disabled}
+            onRequest={() => void request()}
           />
         </CollapsibleContent>
       </Collapsible>

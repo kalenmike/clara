@@ -11,7 +11,7 @@ it to the thread's open composer. The source thread keeps running throughout.
 
 ## User flow
 
-1. Open a thread and choose **Fork thread** from the header's more menu. Clara
+1. Open a thread and choose **Fork** at the top of the right panel's Info tab. Clara
    creates a child thread with the full settled transcript, opens it, and leaves
    the source running.
 2. To branch earlier, hover a user or assistant message and choose **Fork from

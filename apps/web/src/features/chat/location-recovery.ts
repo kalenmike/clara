@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { describeConnectionError, type ClaraClient } from '@clara/sdk'
 import { queryKeys } from '@clara/sdk'
 import { missingDirectoryRecoveryLocation } from '@/features/projects/project-locations'
+import { requestMoveThread } from '@/features/threads/move-thread-request'
 
 type DirectoryDetails = {
   readonly directory?: string
@@ -80,9 +81,10 @@ async function recoverMissingLocation<T>(
 ): Promise<T> {
   const toastID = `missing-location:${threadID}`
   let destination: string
+  let thread: ClaraThread
 
   try {
-    const thread = await resolveThread(client, queryClient, threadID)
+    thread = await resolveThread(client, queryClient, threadID)
     const missingDirectory = errorDirectory(error) ?? thread.location.directory
     const project = await resolveProject(client, queryClient, thread.projectID)
     const location = missingDirectoryRecoveryLocation(project, thread, missingDirectory)
@@ -117,7 +119,8 @@ async function recoverMissingLocation<T>(
   } catch (cause) {
     toast.error('Could not reset the location folder', {
       id: toastID,
-      description: `${describeConnectionError(cause)} Move this thread to another location from the thread menu.`,
+      description: `${describeConnectionError(cause)} Move this thread to another location.`,
+      action: { label: 'Move location…', onClick: () => requestMoveThread(thread) },
     })
     throw new LocationRecoveryError('Could not reset the missing location', cause)
   }

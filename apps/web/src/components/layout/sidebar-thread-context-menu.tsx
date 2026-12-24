@@ -15,9 +15,9 @@ import {
   type ThreadBatchAction,
   type ThreadMenuAction,
 } from '@/features/threads/thread-menu'
-import { isSnoozedThread } from '@/features/threads/thread-snooze'
-import { useMarkThreadUnread, useSnoozeThread } from '@/features/threads/use-threads'
+import { useMarkThreadUnread } from '@/features/threads/use-threads'
 import { useToggleThreadArchive } from '@/features/threads/use-toggle-thread-archive'
+import { useToggleThreadSnooze } from '@/features/threads/use-toggle-thread-snooze'
 import {
   ArchiveIcon,
   EnvelopeIcon,
@@ -63,9 +63,8 @@ export function SidebarThreadContextMenu({
   children: ReactNode
 }) {
   const markUnread = useMarkThreadUnread()
-  const snooze = useSnoozeThread()
+  const { toggle: toggleSnooze } = useToggleThreadSnooze(thread)
   const { archiving, toggle: toggleArchive } = useToggleThreadArchive(thread)
-  const snoozed = isSnoozedThread(thread)
   const batch = targets.length > 1
 
   const run = (action: ThreadMenuAction) => {
@@ -85,16 +84,7 @@ export function SidebarThreadContextMenu({
         return
       case 'snooze':
       case 'unsnooze':
-        snooze.mutate(
-          { thread, snoozed: action === 'snooze' },
-          {
-            onSuccess: () => toast.success(snoozed ? 'Thread unsnoozed' : 'Thread snoozed'),
-            onError: () =>
-              toast.error(
-                snoozed ? 'Could not unsnooze the thread' : 'Could not snooze the thread'
-              ),
-          }
-        )
+        toggleSnooze()
         return
       case 'archive':
       case 'reopen':

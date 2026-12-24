@@ -24,3 +24,9 @@ export function spaceShortcutIndex(event: SpaceShortcutEvent): number | null {
   const match = /^Digit([1-5])$/.exec(event.code)
   return match ? Number(match[1]) - 1 : null
 }
+
+/** Display label for a Ctrl/Command shortcut on this platform, such as `⌘F`. */
+export function primaryShortcutLabel(key: string): string {
+  const apple = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform)
+  return apple ? `⌘${key}` : `Ctrl+${key}`
+}

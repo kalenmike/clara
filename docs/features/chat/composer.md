@@ -74,8 +74,8 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    switch the mode alone: no prompt, no run, and no inbox advance. A failed send keeps text, attachments, and any choice
    that could not be applied; a missing model shows **Set Model** in red. If the
    thread folder was deleted, a directory-bound action moves the thread to a
-   Project Location on the same harness and retries once; if none matches, the
-   failure points to **Move location…** in the thread menu.
+   Project Location on the same harness and retries once; if that move
+   fails, the error offers **Move location…**.
 
 ## Edge cases
 

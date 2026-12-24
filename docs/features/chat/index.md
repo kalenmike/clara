@@ -21,9 +21,9 @@ row sits in a centered, width-limited column above a muted sender and time line.
 ## User flow
 
 1. Open a thread from the sidebar or Settings → Spaces. The app header hosts
-   the title, menus, and side-panel toggle. The title and more menu
-   share the transcript's centered column; a docked right panel continues its
-   left border through the header so the more menu stays in its column while the
+   the title and side-panel toggle. The title
+   sits in the transcript's centered column; a docked right panel continues its
+   left border through the header so the title stays in its column while the
    panel's tabs and toggle share the header row above it. A subthread adds a parent link
    and a linked thread adds a Case icon while Cases are on. Right after the title sits one run control: a muted spinning circle while the thread or its sub-agents work, turning into the red stop icon on hover, focus, or press, and a muted moon while nothing runs. The moon is not an action; hovering or tapping it opens a custom tooltip that explains the idle state.
 2. Clara opens the thread at its newest output; sending or the step arrows move it. New output never moves it.
@@ -44,7 +44,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    questions pause the thread; see [approvals.md](approvals.md).
 9. Choose **Undo** beside **You** on a new prompt, or **Edit and resend** on any
    user message, to stop the run and replace it; see [edit.md](edit.md).
-10. Press `Ctrl+F`/`Command+F` or choose **Find in thread…** in the header menu; with a file open, use **Find in file** or the same shortcut; see [history.md](history.md) and [thread-panel.md](../thread-panel.md).
+10. Press `Ctrl+F`/`Command+F` or the magnifier in the composer header (the thread header on mobile); with a file open, use **Find in file** or the same shortcut; see [history.md](history.md) and [thread-panel.md](../thread-panel.md).
 
 ## Core business rules
 
@@ -106,7 +106,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
 - **History changed** — compaction or a rollback reloads the newest page; a staged rollback hides its boundary and what follows.
 - **No preview text** — a collapsed row falls back to its tool calls or attachment count.
 - **Streaming while collapsed** — a folded message stays folded as text streams in.
-- **Narrow viewport** — the thread header keeps the drawer button, title, menus,
+- **Narrow viewport** — the thread header keeps the drawer button, title, Find,
   and right-side controls; the mark and health dot move to the drawer, and stop stays pinned.
 - **Find changes** — closing clears highlights and keeps the query for the same
   thread; a thread change clears it, opening a file closes find, and live updates

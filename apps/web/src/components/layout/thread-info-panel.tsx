@@ -6,6 +6,8 @@ import type {
 } from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
 import { harnessKindLabel } from '@clara/shared-types'
+import { Button } from '@clara/ui/components/button'
+import { ArrowsInLineVerticalIcon } from '@phosphor-icons/react'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import { ThreadActivitySection } from '@/components/layout/thread-activity-section'
 import { ThreadDetailsSection } from '@/components/layout/thread-details-section'
@@ -16,6 +18,7 @@ import {
   type InfoFact,
 } from '@/components/layout/thread-info-parts'
 import { useProviders } from '@/features/catalog/use-catalog'
+import { useCompactThread } from '@/features/chat/use-chat'
 import { useContextUsage } from '@/features/chat/use-context-usage'
 import { useThreadContext } from '@/features/chat/use-thread-context'
 import { useThreadCost } from '@/features/cost/use-thread-cost'
@@ -37,10 +40,12 @@ export function ThreadInfoPanel({
   thread,
   snapshot,
   harness,
+  onOpenRecords,
 }: {
   thread: ClaraThread | undefined
   snapshot: ChatSnapshot
   harness?: ThreadHarnessInfo
+  onOpenRecords?: () => void
 }) {
   const contextQuery = useThreadContext(thread?.id ?? '', Boolean(thread))
 
@@ -56,7 +61,7 @@ export function ThreadInfoPanel({
         messages={contextQuery.data ?? []}
         running={snapshot.status.type !== 'idle'}
       />
-      {thread && <ThreadDetailsSection thread={thread} />}
+      {thread && <ThreadDetailsSection thread={thread} onOpenRecords={onOpenRecords} />}
     </div>
   )
 }
@@ -137,7 +142,31 @@ function ContextSection({
         />
         {percent !== undefined && <UsageBar label="Context usage" percent={percent} />}
       </InfoSection>
+      {/* Outside the section, whose tip button covers everything inside it. */}
+      {thread && (
+        <CompactButton
+          key={thread.id}
+          threadID={thread.id}
+          busy={snapshot.status.type !== 'idle'}
+        />
+      )}
     </div>
+  )
+}
+
+function CompactButton({ threadID, busy }: { threadID: string; busy: boolean }) {
+  const compact = useCompactThread(threadID)
+
+  return (
+    <Button
+      variant="outline"
+      size="xs"
+      onClick={() => compact.mutate()}
+      disabled={busy || compact.isPending}
+      className="mt-2 w-full text-[11px] max-md:h-11 max-md:text-xs"
+    >
+      <ArrowsInLineVerticalIcon aria-hidden /> Compact context
+    </Button>
   )
 }
 

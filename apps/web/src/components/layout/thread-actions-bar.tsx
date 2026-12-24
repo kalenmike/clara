@@ -1,0 +1,128 @@
+import { useRef, useState, type ReactNode } from 'react'
+import { toast } from 'sonner'
+import type { ClaraThread } from '@clara/api-contract'
+import { Button } from '@clara/ui/components/button'
+import { DeleteThreadDialog } from '@/components/threads/delete-thread-dialog'
+import { useDeleteThread } from '@/features/threads/use-threads'
+import { useToggleThreadArchive } from '@/features/threads/use-toggle-thread-archive'
+import { useToggleThreadSnooze } from '@/features/threads/use-toggle-thread-snooze'
+import {
+  AlarmIcon,
+  ArchiveIcon,
+  BellSlashIcon,
+  GitForkIcon,
+  TrashIcon,
+} from '@phosphor-icons/react'
+
+/** Actions on the whole thread, above the Info accordions so they never fold away. */
+export function ThreadActionsBar({
+  thread,
+  onFork,
+  forkPending,
+  onDeleted,
+}: {
+  thread: ClaraThread
+  onFork: () => void
+  forkPending: boolean
+  onDeleted: (thread: ClaraThread) => void
+}) {
+  const [deleteTarget, setDeleteTarget] = useState<ClaraThread | null>(null)
+  const deleteRef = useRef<HTMLButtonElement>(null)
+  const remove = useDeleteThread()
+  const snooze = useToggleThreadSnooze(thread)
+  const archive = useToggleThreadArchive(thread)
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
+    const target = deleteTarget
+    setDeleteTarget(null)
+    // Awaited rather than passed to `mutate`, whose callbacks are dropped when
+    // the panel closes or changes tab before the hub answers.
+    try {
+      await remove.mutateAsync(target.id)
+    } catch {
+      toast.error('Could not delete the thread')
+      return
+    }
+    onDeleted(target)
+  }
+
+  return (
+    <section aria-label="Thread actions" className="@container shrink-0 px-2 py-1.5">
+      <div className="flex items-center gap-1">
+        <ActionButton icon={<GitForkIcon />} onClick={onFork} disabled={forkPending}>
+          Fork
+        </ActionButton>
+        {!archive.archived && (
+          <ActionButton
+            icon={snooze.snoozed ? <BellSlashIcon /> : <AlarmIcon />}
+            onClick={snooze.toggle}
+            disabled={snooze.pending}
+          >
+            {snooze.snoozed ? 'Unsnooze' : 'Snooze'}
+          </ActionButton>
+        )}
+        <ActionButton
+          icon={<ArchiveIcon />}
+          onClick={archive.toggle}
+          disabled={archive.pending || archive.archiving}
+        >
+          {archive.archived ? 'Reopen' : 'Archive'}
+        </ActionButton>
+        <Button
+          ref={deleteRef}
+          variant="ghost"
+          size="icon-xs"
+          onClick={() => setDeleteTarget(thread)}
+          title="Delete thread"
+          className="ml-auto shrink-0 text-muted-foreground hover:text-destructive max-md:size-11"
+        >
+          <TrashIcon className="size-3.5 max-md:size-5" />
+          <span className="sr-only">Delete thread</span>
+        </Button>
+      </div>
+
+      <DeleteThreadDialog
+        open={deleteTarget != null}
+        threads={deleteTarget ? [deleteTarget] : []}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null)
+        }}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void confirmDelete()}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          deleteRef.current?.focus()
+        }}
+      />
+    </section>
+  )
+}
+
+/** The icon gives way to the label when the panel is at its narrowest. */
+function ActionButton({
+  icon,
+  children,
+  onClick,
+  disabled,
+}: {
+  icon: ReactNode
+  children: string
+  onClick: () => void
+  disabled?: boolean
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="xs"
+      onClick={onClick}
+      disabled={disabled}
+      className="px-1.5 text-[11px] text-muted-foreground hover:text-foreground max-md:h-11 max-md:px-2.5 max-md:text-xs"
+    >
+      <span aria-hidden className="contents @max-[16rem]:hidden">
+        {icon}
+      </span>
+      {children}
+    </Button>
+  )
+}
