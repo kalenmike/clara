@@ -6,9 +6,12 @@ import {
 import {
   advanceRain,
   createRainState,
+  pourRain,
+  RAIN_POUR_DELAY,
   RAIN_FONT_SIZE,
   spawnRainBurst,
   type RainPointer,
+  type RainPour,
   type RainState,
 } from '@/components/start/matrix-rain-model'
 import { createRainRenderer } from '@/components/start/matrix-rain-renderer'
@@ -81,6 +84,7 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     active: false,
   }
   let hasPointerPosition = false
+  let pour: (RainPour & { pointerId: number }) | null = null
 
   const draw = () => {
     if (!state || !atlas) return
@@ -90,7 +94,7 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     for (const stream of state.streams) {
       for (let index = 0; index < stream.glyphs.length; index += 1) {
         const glyph = stream.glyphs[index]
-        if (!glyph) continue
+        if (!glyph || glyph.phase === 'waiting') continue
 
         const y = stream.headY - index * RAIN_FONT_SIZE + glyph.dy
         if (y < -RAIN_FONT_SIZE || y > height) continue
@@ -156,6 +160,7 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
       pointer.vy += ((pointer.y - pointer.fromY) / dt - pointer.vy) * ease
     }
 
+    if (state && pour) pourRain(state, pour, dt)
     if (state) advanceRain(state, dt, pointer)
     draw()
   }
@@ -187,58 +192,79 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     if (reduced) draw()
   }
 
-  const onPointerMove = (event: PointerEvent) => {
-    if (event.pointerType === 'touch') return
-
+  /** The event position on the canvas, or null when it is outside. */
+  const locate = (event: PointerEvent) => {
     const rect = canvas.getBoundingClientRect()
     const x = event.clientX - rect.left
     const y = event.clientY - rect.top
-    if (x < 0 || y < 0 || x > rect.width || y > rect.height) {
+    return x < 0 || y < 0 || x > rect.width || y > rect.height ? null : { x, y }
+  }
+
+  const release = () => {
+    pointer.active = false
+    pour = null
+  }
+
+  const onPointerMove = (event: PointerEvent) => {
+    const point = locate(event)
+    if (pour?.pointerId === event.pointerId) {
+      if (point) Object.assign(pour, point)
+      else pour = null
+    }
+    if (event.pointerType === 'touch') return
+
+    if (!point) {
       pointer.active = false
       return
     }
 
     if (!pointer.active) hasPointerPosition = false
     lastPointerMove = performance.now()
-    pointer.targetX = x
-    pointer.targetY = y
+    pointer.targetX = point.x
+    pointer.targetY = point.y
     pointer.active = true
   }
 
   const onPointerLeave = (event: PointerEvent) => {
-    if (event.relatedTarget) return
-    pointer.active = false
+    if (!event.relatedTarget) release()
   }
 
   const onPointerDown = (event: PointerEvent) => {
-    if (event.button !== 0 || !state) return
+    const point = locate(event)
+    if (event.button !== 0 || !state || !point) return
 
-    const rect = canvas.getBoundingClientRect()
-    const x = event.clientX - rect.left
-    const y = event.clientY - rect.top
-    if (x < 0 || y < 0 || x > rect.width || y > rect.height) return
-
-    spawnRainBurst(state, x, y)
+    spawnRainBurst(state, point.x, point.y, Math.random, reduced)
     if (reduced) draw()
+    else pour = { ...point, wait: RAIN_POUR_DELAY, pointerId: event.pointerId }
+  }
+
+  const onPointerUp = (event: PointerEvent) => {
+    if (pour?.pointerId === event.pointerId) pour = null
+  }
+
+  // Pouring across the placeholder text must not select it.
+  const onSelectStart = (event: Event) => {
+    if (pour) event.preventDefault()
   }
 
   const onDragStart = (event: DragEvent) => {
     event.preventDefault()
   }
 
-  const onBlur = () => {
-    pointer.active = false
-  }
-
   const onVisibilityChange = () => {
-    if (document.hidden) stop()
-    else start()
+    if (document.hidden) {
+      release()
+      stop()
+    } else {
+      start()
+    }
   }
 
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
   const onMotionChange = () => {
     reduced = motion.matches
     if (reduced) {
+      release()
       stop()
       draw()
     } else {
@@ -262,7 +288,10 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
   canvas.addEventListener('dragstart', onDragStart)
   window.addEventListener('pointermove', onPointerMove, { passive: true })
   window.addEventListener('pointerout', onPointerLeave)
-  window.addEventListener('blur', onBlur)
+  window.addEventListener('pointerup', onPointerUp)
+  window.addEventListener('pointercancel', onPointerUp)
+  window.addEventListener('blur', release)
+  document.addEventListener('selectstart', onSelectStart)
   document.addEventListener('visibilitychange', onVisibilityChange)
   motion.addEventListener('change', onMotionChange)
 
@@ -279,7 +308,10 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     canvas.removeEventListener('dragstart', onDragStart)
     window.removeEventListener('pointermove', onPointerMove)
     window.removeEventListener('pointerout', onPointerLeave)
-    window.removeEventListener('blur', onBlur)
+    window.removeEventListener('pointerup', onPointerUp)
+    window.removeEventListener('pointercancel', onPointerUp)
+    window.removeEventListener('blur', release)
+    document.removeEventListener('selectstart', onSelectStart)
     document.removeEventListener('visibilitychange', onVisibilityChange)
     motion.removeEventListener('change', onMotionChange)
   }

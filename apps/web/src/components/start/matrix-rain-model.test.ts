@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest'
 import {
   advanceRain,
   createRainState,
+  pourRain,
   RAIN_BURST_COUNT,
   RAIN_BURST_LIMIT,
   RAIN_BURST_SPREAD,
   RAIN_COLUMN_WIDTH,
   RAIN_FONT_SIZE,
   RAIN_GLYPHS,
+  RAIN_POUR_DELAY,
+  RAIN_POUR_INTERVAL,
   RAIN_RADIUS,
   RAIN_SPEED_MAX,
   RAIN_SPEED_MIN,
@@ -38,7 +41,7 @@ function stepWith(
 }
 
 function glyphAt(x: number, response = 1): RainGlyph {
-  return { x, dy: 0, vx: 0, vy: 0, glyph: '0', bumpSide: 0, response }
+  return { x, dy: 0, vx: 0, vy: 0, glyph: '0', bumpSide: 0, response, phase: 'free' }
 }
 
 function pointerAt(x: number, y: number): RainPointer {
@@ -104,7 +107,7 @@ describe('spawnRainBurst', () => {
     for (const stream of state.streams.slice(before)) {
       expect(stream.burst).toBe(true)
       expect(stream.headY).toBeLessThanOrEqual(120)
-      expect(stream.headY).toBeGreaterThanOrEqual(120 - RAIN_FONT_SIZE)
+      expect(stream.headY).toBeGreaterThanOrEqual(120 - RAIN_FONT_SIZE * 3)
       expect(stream.baseX).toBeGreaterThanOrEqual(150 - RAIN_BURST_SPREAD)
       expect(stream.baseX).toBeLessThanOrEqual(150 + RAIN_BURST_SPREAD)
     }
@@ -113,7 +116,7 @@ describe('spawnRainBurst', () => {
   it('caps how many burst streams can be alive at once', () => {
     const state = createRainState(300, 400, RAIN_FONT_SIZE, seeded(16))
 
-    for (let index = 0; index < 20; index += 1) {
+    for (let index = 0; index < RAIN_BURST_LIMIT; index += 1) {
       spawnRainBurst(state, 150, 120, seeded(17))
     }
 
@@ -127,11 +130,93 @@ describe('spawnRainBurst', () => {
     const burst = state.streams.find((stream) => stream.burst)!
     const before = state.streams.length
 
+    for (const glyph of burst.glyphs) glyph.phase = 'free'
     burst.headY = state.height + burst.glyphs.length * state.fontSize + 1
     advanceRain(state, 0, null, seeded(20))
 
     expect(state.streams).toHaveLength(before - 1)
     expect(state.streams.includes(burst)).toBe(false)
+  })
+
+  it('falls out of a resting pointer instead of being pushed aside', () => {
+    const state = createRainState(300, 2000, RAIN_FONT_SIZE, seeded(22))
+    state.streams = []
+    spawnRainBurst(state, 150, 120, seeded(23))
+    const glyphs = state.streams.flatMap((stream) => stream.glyphs)
+
+    for (let index = 0; index < 120; index += 1) {
+      const before = state.streams.map((stream) => stream.headY)
+      advanceRain(state, 1 / 60, pointerAt(150, 120), seeded(index))
+
+      state.streams.forEach((stream, order) => {
+        expect(stream.headY).toBeGreaterThan(before[order]!)
+        stream.glyphs.forEach((glyph, place) => {
+          // A glyph is hidden exactly while it is still above the pour point.
+          const y = stream.headY - place * RAIN_FONT_SIZE
+          expect(glyph.phase === 'waiting').toBe(y < 120)
+          expect(glyph.dy).toBe(0)
+        })
+      })
+    }
+
+    expect(glyphs.every((glyph) => Math.abs(glyph.x - 150) < 40)).toBe(true)
+    expect(glyphs.some((glyph) => glyph.phase === 'free')).toBe(true)
+    for (const stream of state.streams) expect(stream.vy).toBeGreaterThan(RAIN_SPEED_MAX)
+  })
+
+  it('can be knocked away once it has fallen clear', () => {
+    const state = createRainState(300, 2000, RAIN_FONT_SIZE, seeded(24))
+    state.streams = []
+    spawnRainBurst(state, 150, 120, seeded(25))
+    stepWith(state, 40, pointerAt(150, 120))
+    const stream = state.streams[0]!
+
+    advanceRain(state, 0.05, swipe(110, stream.headY + 8, 160, stream.headY + 8), seeded(26))
+
+    expect(stream.glyphs[0]!.vx).toBeGreaterThan(100)
+  })
+
+  it('shows a settled burst in full below the click for a still frame', () => {
+    const state = createRainState(300, 2000, RAIN_FONT_SIZE, seeded(27))
+    state.streams = []
+
+    spawnRainBurst(state, 150, 120, seeded(28), true)
+
+    for (const stream of state.streams) {
+      const tail = stream.headY - (stream.glyphs.length - 1) * RAIN_FONT_SIZE
+      expect(tail).toBeGreaterThanOrEqual(120)
+      expect(stream.glyphs.every((glyph) => glyph.phase === 'free')).toBe(true)
+    }
+  })
+})
+
+describe('pourRain', () => {
+  it('pours at a steady rate from wherever the held pointer is', () => {
+    const state = createRainState(600, 400, RAIN_FONT_SIZE, seeded(29))
+    state.streams = []
+    const pour = { x: 100, y: 50, wait: RAIN_POUR_DELAY }
+
+    pourRain(state, pour, RAIN_POUR_DELAY / 2, seeded(30))
+    expect(state.streams).toHaveLength(0)
+
+    pourRain(state, pour, RAIN_POUR_DELAY / 2, seeded(31))
+    expect(state.streams).toHaveLength(1)
+
+    pour.x = 500
+    pourRain(state, pour, RAIN_POUR_INTERVAL * 3.5, seeded(32))
+    expect(state.streams).toHaveLength(4)
+    for (const stream of state.streams.slice(1)) {
+      expect(Math.abs(stream.baseX - 500)).toBeLessThanOrEqual(RAIN_BURST_SPREAD)
+      expect(stream.originY).toBe(50)
+    }
+  })
+
+  it('respects the limit during a long hold', () => {
+    const state = createRainState(300, 400, RAIN_FONT_SIZE, seeded(33))
+
+    pourRain(state, { x: 150, y: 50, wait: 0 }, 60, seeded(34))
+
+    expect(state.streams.filter((stream) => stream.burst)).toHaveLength(RAIN_BURST_LIMIT)
   })
 })
 

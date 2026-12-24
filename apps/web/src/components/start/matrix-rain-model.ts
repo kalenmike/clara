@@ -13,6 +13,11 @@ export type RainGlyph = {
   bumpSide: -1 | 0 | 1
   /** How readily this glyph answers the pointer; each character has a weight. */
   response: number
+  /**
+   * Poured glyphs wait unseen until they reach the pour point, and the pointer
+   * that poured them cannot hit them until they have fallen clear of it.
+   */
+  phase: 'waiting' | 'sheltered' | 'free'
 }
 
 type RainStream = {
@@ -22,6 +27,10 @@ type RainStream = {
   headY: number
   /** Downward speed in CSS pixels per second; never negative. */
   vy: number
+  /** The speed gravity brings this stream to; poured streams start slower. */
+  terminalVy: number
+  /** Where a poured stream comes out; unused for the falling field. */
+  originY: number
   /** Head at index 0, then the tail. Each glyph keeps its own x. */
   glyphs: RainGlyph[]
   glyphTimer: number
@@ -30,7 +39,7 @@ type RainStream = {
   accent: boolean
   /** The side used when a glyph is exactly centered on the pointer. */
   fallbackSide: -1 | 1
-  /** A one-shot stream spawned by a click; removed once it leaves the view. */
+  /** A one-shot stream poured by the pointer; removed once it leaves the view. */
   burst: boolean
 }
 
@@ -84,11 +93,20 @@ export const RAIN_SPEED_MIN = 26
 export const RAIN_SPEED_MAX = 74
 export const RAIN_TRAIL_MIN = 5
 export const RAIN_TRAIL_MAX = 15
-/** Streams spawned by one click, and the most burst streams kept at once. */
+/** Streams poured by one click, and the most poured streams kept at once. */
 export const RAIN_BURST_COUNT = 4
-export const RAIN_BURST_LIMIT = 24
-/** How far a burst spreads to either side of the click, in CSS pixels. */
-export const RAIN_BURST_SPREAD = 48
+export const RAIN_BURST_LIMIT = 64
+/** How far from the pointer a poured stream starts, in CSS pixels. */
+export const RAIN_BURST_SPREAD = 8
+/** Holding the button starts pouring after a moment, at a steady rate. */
+export const RAIN_POUR_DELAY = 0.25
+export const RAIN_POUR_INTERVAL = 1 / 7
+/** Poured rain starts slowly, fans out a little, and speeds up as it falls. */
+const POUR_START_SPEED = 45
+const POUR_SPEED_MIN = 120
+const POUR_SPEED_MAX = 200
+const POUR_GRAVITY = 1.6
+const POUR_FAN = 55
 
 /** Printable ASCII only: a CJK fallback is not guaranteed on every platform. */
 export const RAIN_GLYPHS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ+=<>[]{}/*-!?%&'
@@ -109,37 +127,76 @@ export function createRainState(
 }
 
 /**
- * Drop a handful of fresh streams at the click point. They fall with the
- * others but are removed once their whole trail has left the view, so clicks
- * add rain without permanently thickening the field.
+ * Pour a handful of fresh streams out of the click point. They are removed
+ * once their whole trail has left the view, so clicks add rain without
+ * permanently thickening the field. A settled burst has already come out, for
+ * a still frame that no animation will finish.
  */
 export function spawnRainBurst(
   state: RainState,
   x: number,
   y: number,
-  random: () => number = Math.random
+  random: () => number = Math.random,
+  settled = false
 ): void {
-  const active = state.streams.reduce((count, stream) => count + (stream.burst ? 1 : 0), 0)
-  const room = RAIN_BURST_LIMIT - active
-  if (room <= 0) return
-
-  const count = Math.min(RAIN_BURST_COUNT, room)
-  for (let index = 0; index < count; index += 1) {
-    const offset = (random() - 0.5) * RAIN_BURST_SPREAD * 2
-    const baseX = Math.max(0, Math.min(state.width, x + offset))
-    const stream = createStream(baseX, y - random() * state.fontSize, random)
-    stream.burst = true
-    stream.brightness = 0.7 + random() * 0.3
-    state.streams.push(stream)
+  for (let index = 0; index < RAIN_BURST_COUNT; index += 1) {
+    pourStream(state, x, y, random, settled)
   }
 }
 
-function createStream(
-  baseX: number,
-  headY: number,
+/** A held pointer that keeps pouring, and the time until its next stream. */
+export type RainPour = {
+  x: number
+  y: number
+  wait: number
+}
+
+export function pourRain(
+  state: RainState,
+  pour: RainPour,
+  dtSeconds: number,
+  random: () => number = Math.random
+): void {
+  pour.wait -= Math.max(0, dtSeconds)
+  while (pour.wait <= 0) {
+    pourStream(state, pour.x, pour.y, random)
+    pour.wait += RAIN_POUR_INTERVAL
+  }
+}
+
+function pourStream(
+  state: RainState,
+  x: number,
+  y: number,
   random: () => number,
-  burst = false
-): RainStream {
+  settled = false
+): void {
+  const active = state.streams.reduce((count, stream) => count + (stream.burst ? 1 : 0), 0)
+  if (active >= RAIN_BURST_LIMIT) return
+
+  const baseX = x + (random() - 0.5) * RAIN_BURST_SPREAD * 2
+  // Stagger the heads so the streams do not come out in one row.
+  const stream = createStream(baseX, y - random() * state.fontSize * 3, random)
+  const fan = (random() - 0.5) * POUR_FAN * 2
+  stream.burst = true
+  stream.brightness = 0.7 + random() * 0.3
+  stream.originY = y
+  stream.vy = POUR_START_SPEED
+  stream.terminalVy = POUR_SPEED_MIN + random() * (POUR_SPEED_MAX - POUR_SPEED_MIN)
+  if (settled) stream.headY += (stream.glyphs.length + 3) * state.fontSize
+
+  for (const glyph of stream.glyphs) {
+    if (settled) {
+      glyph.x += fan / DRAG_X
+    } else {
+      glyph.phase = 'waiting'
+      glyph.vx = fan
+    }
+  }
+  state.streams.push(stream)
+}
+
+function createStream(baseX: number, headY: number, random: () => number): RainStream {
   const trailLength = RAIN_TRAIL_MIN + Math.floor(random() * (RAIN_TRAIL_MAX - RAIN_TRAIL_MIN + 1))
   const glyphs: RainGlyph[] = []
   for (let index = 0; index < trailLength; index += 1) {
@@ -151,19 +208,23 @@ function createStream(
       glyph: randomGlyph(random),
       bumpSide: 0,
       response: 0.75 + random() * 0.5,
+      phase: 'free',
     })
   }
 
+  const vy = RAIN_SPEED_MIN + random() * (RAIN_SPEED_MAX - RAIN_SPEED_MIN)
   return {
     baseX,
     headY,
-    vy: RAIN_SPEED_MIN + random() * (RAIN_SPEED_MAX - RAIN_SPEED_MIN),
+    vy,
+    terminalVy: vy,
+    originY: 0,
     glyphs,
     glyphTimer: random() * 0.16,
     brightness: 0.45 + random() * 0.55,
     accent: random() < 0.18,
     fallbackSide: random() < 0.5 ? -1 : 1,
-    burst,
+    burst: false,
   }
 }
 
@@ -183,12 +244,14 @@ export function advanceRain(
   const contact = pointer && pointer.strength > 0 ? pointer : null
   const dragX = Math.exp(-DRAG_X * step)
   const dragY = Math.exp(-DRAG_Y * step)
+  const gravity = 1 - Math.exp(-POUR_GRAVITY * step)
 
   // Walk backwards so a spent burst stream can be removed in place.
   for (let streamIndex = state.streams.length - 1; streamIndex >= 0; streamIndex -= 1) {
     const stream = state.streams[streamIndex]
     if (!stream) continue
 
+    stream.vy += (stream.terminalVy - stream.vy) * gravity
     stream.headY += stream.vy * step
     let inView = false
 
@@ -197,7 +260,17 @@ export function advanceRain(
       if (!glyph) continue
 
       const restY = stream.headY - index * state.fontSize
-      const touched = contact !== null && hitGlyph(glyph, restY + glyph.dy, contact, step, stream)
+      if (glyph.phase === 'waiting') {
+        inView = true
+        if (restY < stream.originY) continue
+        glyph.phase = 'sheltered'
+      }
+      if (glyph.phase === 'sheltered' && restY >= stream.originY + RAIN_RADIUS) glyph.phase = 'free'
+
+      const touched =
+        contact !== null &&
+        glyph.phase === 'free' &&
+        hitGlyph(glyph, restY + glyph.dy, contact, step, stream)
       if (!touched) glyph.bumpSide = 0
 
       if (glyph.vx !== 0 || glyph.vy !== 0) {
