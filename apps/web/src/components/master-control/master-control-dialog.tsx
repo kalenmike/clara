@@ -157,7 +157,7 @@ export function MasterControlDialog({ onClose }: { onClose: () => void }) {
               autoCorrect="off"
               spellCheck={false}
             />
-            <CommandList>
+            <CommandList className="max-h-[min(24rem,50dvh)]">
               <CommandEmpty>No commands found.</CommandEmpty>
               {visibleGroups.map((group) => (
                 <CommandGroup key={group.heading} heading={group.heading}>
