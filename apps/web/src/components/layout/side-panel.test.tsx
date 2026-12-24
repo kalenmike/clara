@@ -46,6 +46,10 @@ vi.mock('@/components/layout/notes-panel', () => ({
   ),
 }))
 
+vi.mock('@/components/layout/thread-actions-bar', () => ({
+  ThreadActionsBar: () => <section aria-label="Thread actions">Thread actions content</section>,
+}))
+
 vi.mock('@/components/layout/thread-info-dock', () => ({
   ThreadInfoDock: () => <section aria-label="Thread info">Thread info content</section>,
 }))
@@ -111,6 +115,9 @@ function render(
       tab={tab}
       onTabChange={vi.fn()}
       onOpenFile={vi.fn()}
+      onFork={vi.fn()}
+      forkPending={false}
+      onDeleted={vi.fn()}
       onSelectToolCall={onSelectToolCall}
       {...props}
     />
@@ -134,6 +141,14 @@ describe('SidePanel', () => {
     expect(html).not.toContain('>Git</button>')
     expect(html).not.toContain('Files content')
     expect(html).not.toContain('Notes content')
+  })
+
+  it('puts the thread actions first on Info only', () => {
+    const html = render('info')
+
+    expect(html.indexOf('Thread actions content')).toBeGreaterThan(-1)
+    expect(html.indexOf('Thread actions content')).toBeLessThan(html.indexOf('Thread info content'))
+    expect(render('files')).not.toContain('Thread actions content')
   })
 
   it('moves the docked tabs into the app header row', () => {
@@ -171,7 +186,7 @@ describe('SidePanel', () => {
     })
   })
 
-  it('pins Thread info, Usage, Git, and Tool Calls above Sub-agents and Plan on Info', () => {
+  it('orders the Info sections from Thread info down to Sub-agents and Plan', () => {
     const html = render('info')
     const order = [
       'Thread info content',
@@ -186,7 +201,7 @@ describe('SidePanel', () => {
     expect(positions).toEqual([...positions].sort((left, right) => left - right))
   })
 
-  it('hides the top accordions on Files while keeping the bottom docks pinned', () => {
+  it('shows only the file tree on Files', () => {
     const html = render('files')
 
     expect(html).toContain('Files content')
@@ -194,18 +209,18 @@ describe('SidePanel', () => {
     expect(html).not.toContain('Usage content')
     expect(html).not.toContain('Git content')
     expect(html).not.toContain('Tool Calls content')
-    expect(html.indexOf('Sub-agents content')).toBeGreaterThanOrEqual(0)
-    expect(html.indexOf('Sub-agents content')).toBeLessThan(html.indexOf('Plan content'))
+    expect(html).not.toContain('Sub-agents content')
+    expect(html).not.toContain('Plan content')
   })
 
-  it('passes the thread ID to Notes and keeps the bottom docks pinned', () => {
+  it('passes the thread ID to Notes and shows only the note', () => {
     const html = render('notes')
 
     expect(html).toContain('Notes content')
     expect(html).toContain('data-thread="thread-1"')
     expect(html).not.toContain('Thread info content')
     expect(html).not.toContain('Files content')
-    expect(html.indexOf('Sub-agents content')).toBeGreaterThanOrEqual(0)
-    expect(html.indexOf('Sub-agents content')).toBeLessThan(html.indexOf('Plan content'))
+    expect(html).not.toContain('Sub-agents content')
+    expect(html).not.toContain('Plan content')
   })
 })

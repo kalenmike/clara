@@ -16,7 +16,7 @@ import { useClaraEvents } from '@clara/sdk-react'
 import { CaretRightIcon, TerminalWindowIcon } from '@phosphor-icons/react'
 
 /**
- * Collapsible Tool Calls dock at the bottom of Info. A shortcut request expands
+ * Collapsible Tool Calls section below Git on Info. A shortcut request expands
  * it and scrolls it into view.
  */
 export function ToolCallsDock({

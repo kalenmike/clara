@@ -49,6 +49,8 @@ const PANEL_MARKERS = ['panel-shell', 'panel-titlebar']
 // The lab page carries this attribute. It must exist in the desktop build and
 // must never appear in the web build.
 const LAB_MARKERS = ['data-clara-lab-surface', 'clara-lab-surface-v1']
+// The developer tools exist only under the Vite dev server.
+const DEV_TOOLS_MARKERS = ['data-clara-dev-tools', '/__clara/dev-info']
 const CLOUDFLARE_SENTINEL = 'data-clara-cloudflare-deployment'
 const CLOUDFLARE_API_HOST = 'api.cloudflare.com'
 const cloudflareEnabled = featureEnabled(process.env.ENABLE_CLOUDFLARE_DEPLOYMENT)
@@ -82,6 +84,10 @@ for (const { file, source, bytes } of chunks) {
   }
   for (const [marker, dependency] of forbidden) {
     if (source.includes(marker)) violations.push(`${file} bundles ${dependency}`)
+  }
+
+  if (DEV_TOOLS_MARKERS.some((marker) => source.includes(marker))) {
+    violations.push(`${file} contains the dev-only tools panel`)
   }
 
   const panel = PANEL_MARKERS.some((marker) => source.includes(marker))

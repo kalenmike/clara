@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useVirtualizer } from '@tanstack/react-virtual'
+import type { PendingPromptState } from '@/features/chat/pending-prompts'
 import type { ClaraModelRef, ClaraThreadMessage } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { Separator } from '@clara/ui/components/separator'
@@ -50,7 +51,7 @@ export function MessageList({
   revision,
   historyRevision,
   collapsedIDs,
-  pendingMessageIDs,
+  pendingStates,
   hasOlder,
   loadingOlder,
   scrollToEndRequest,
@@ -70,6 +71,7 @@ export function MessageList({
   modelName,
   directory,
   findTarget,
+  findOpen = false,
   onVisibleRowKeyChange,
   onRevealMessage,
   toolCallTarget,
@@ -83,7 +85,8 @@ export function MessageList({
   historyRevision: number
   collapsedIDs: ReadonlySet<string>
   /** User messages the agent has not received yet. */
-  pendingMessageIDs: ReadonlySet<string>
+  /** Prompts the agent has not picked up yet, by message ID. */
+  pendingStates: ReadonlyMap<string, PendingPromptState>
   hasOlder: boolean
   loadingOlder: boolean
   scrollToEndRequest: number
@@ -108,6 +111,8 @@ export function MessageList({
   directory?: string
   /** The active find result, if the transcript should reveal it. */
   findTarget?: { messageID: string; matchID: string } | null
+  /** Leave room so the find bar never hides the newest lines on wider screens. */
+  findOpen?: boolean
   /** Report the row crossing the top edge so find can start near the reader. */
   onVisibleRowKeyChange?: (key: string | null) => void
   /** Expand a collapsed message before scrolling its active find mark into view. */
@@ -586,7 +591,10 @@ export function MessageList({
         }}
         // The mirrored gutter keeps the scrollbar from pushing the rows off the
         // center line they share with the header.
-        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-4 md:[scrollbar-gutter:stable_both-edges]"
+        className={cn(
+          'min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-4 md:[scrollbar-gutter:stable_both-edges]',
+          findOpen && 'md:pb-24'
+        )}
       >
         <div
           ref={contentRef}
@@ -623,7 +631,7 @@ export function MessageList({
                     verbosity={verbosity}
                     usageSummary={entry.usageSummary}
                     displayCost={entry.displayCost}
-                    pending={pendingMessageIDs.has(entry.message.id)}
+                    pending={pendingStates.get(entry.message.id)}
                     collapsed={collapsedIDs.has(entry.message.id)}
                     onUndo={
                       entry.message.id === undoMessageID

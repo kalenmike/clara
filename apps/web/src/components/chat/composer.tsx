@@ -41,6 +41,7 @@ import { ComposerRequestList } from '@/components/chat/composer-request-list'
 import { ModePill } from '@/components/chat/mode-pill'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
 import { ModelPicker } from '@/components/chat/model-picker'
+import { VoiceInputButton } from '@/components/chat/voice-input-button'
 import {
   useAgents,
   useCommands,
@@ -113,6 +114,8 @@ import {
   useUnretractMessage,
 } from '@/features/chat/use-retract-message'
 import type { ComposerEdit } from '@/features/chat/composer-provider'
+import { appendDictation } from '@/features/voice/append-dictation'
+import { useDictation } from '@/features/voice/use-dictation'
 import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
 import { useScrollOverflow } from '@/hooks/use-scroll-overflow'
 import { describeConnectionError } from '@clara/sdk'
@@ -404,6 +407,21 @@ export function Composer({
     onDraftChange({ text, files })
   }, [files, onDraftChange, text])
 
+  // Spoken words go straight into the draft, so the editor needs no focus.
+  const dictation = useDictation({
+    onText: (spoken) => {
+      setPaletteStart(null)
+      setText((current) => appendDictation(current, spoken))
+    },
+    onError: (error) => toast.error('Voice input stopped', { description: error.message }),
+    onAbandon: (spoken) => {
+      const next = appendDictation(textRef.current, spoken)
+      textRef.current = next
+      saveDraft(threadID, next)
+      onDraftChange({ text: next, files })
+    },
+  })
+
   useEffect(() => {
     if (modelRequest > 0) setModelOpen(true)
   }, [modelRequest])
@@ -656,7 +674,16 @@ export function Composer({
 
   /** The send menu's Start work hands the plan to the working agent. */
   const startPlan = async () => {
-    if (disabled || sendRef.current || !planReady || activeForm || !modelReady) return
+    if (
+      disabled ||
+      dictation.active ||
+      sendRef.current ||
+      !planReady ||
+      activeForm ||
+      !modelReady
+    ) {
+      return
+    }
     const value = text.trim()
     sendRef.current = true
     if (!(await applyStagedVariant())) {
@@ -849,7 +876,7 @@ export function Composer({
 
   const send = async (delivery: 'steer' | 'queue') => {
     const value = text.trim()
-    if (disabled || sendRef.current) return
+    if (disabled || dictation.active || sendRef.current) return
     if (modeOnly) {
       if (!pending) await sendMode()
       return
@@ -892,7 +919,7 @@ export function Composer({
 
   const saveDraftMessage = async () => {
     const value = text.trim()
-    if (!value || disabled || pending) return
+    if (!value || disabled || dictation.active || pending) return
     if (!(await applyStagedSelection())) return
 
     saveAsDraft.mutate(
@@ -1065,6 +1092,7 @@ export function Composer({
   const canSend =
     !pending &&
     !disabled &&
+    !dictation.active &&
     (modeOnly ||
       (modelReady &&
         composerCanSend({
@@ -1074,23 +1102,25 @@ export function Composer({
         })))
   const sendHint = disabled
     ? 'This thread is unavailable. Your text is kept.'
-    : modeOnly
-      ? `Switch to ${modePillLabel(threadModeOf(thread), stagedMode)}`
-      : needsModel
-        ? 'Choose a model before sending'
-        : edit
-          ? edit.files
-            ? 'Replace the message and restore files'
-            : 'Replace the message and resend'
-          : activeForm
-            ? hasText
-              ? 'Send the message and form answers'
-              : activeFormTouched
-                ? 'Send the form answers'
-                : 'Answer the form or add a message'
-            : busy
-              ? 'Send and steer the active run'
-              : 'Send and start a run'
+    : dictation.active
+      ? 'Finish voice input before sending'
+      : modeOnly
+        ? `Switch to ${modePillLabel(threadModeOf(thread), stagedMode)}`
+        : needsModel
+          ? 'Choose a model before sending'
+          : edit
+            ? edit.files
+              ? 'Replace the message and restore files'
+              : 'Replace the message and resend'
+            : activeForm
+              ? hasText
+                ? 'Send the message and form answers'
+                : activeFormTouched
+                  ? 'Send the form answers'
+                  : 'Answer the form or add a message'
+              : busy
+                ? 'Send and steer the active run'
+                : 'Send and start a run'
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -1236,6 +1266,9 @@ export function Composer({
           </TooltipTrigger>
           <TooltipContent>Attach file</TooltipContent>
         </Tooltip>
+        {dictation.available && (
+          <VoiceInputButton phase={dictation.phase} onInput={dictation.input} />
+        )}
 
         <div className="ml-auto flex min-w-0 items-center gap-0.5 md:gap-1">
           <ModelPicker
@@ -1336,7 +1369,7 @@ export function Composer({
                         type="button"
                         size="icon-sm"
                         className="size-10 rounded-l-none border-l border-primary-foreground/25 sm:h-8 sm:w-7"
-                        disabled={pending}
+                        disabled={pending || dictation.active}
                       >
                         <CaretDownIcon className="size-5 sm:size-3.5" />
                         <span className="sr-only">Message options</span>

@@ -103,6 +103,21 @@ thread. If the thread never loaded, only sending waits until it is available.
 Use the paperclip, paste an image, or paste files from the clipboard. Attachments
 appear as removable chips.
 
+## Dictate with voice input
+
+Voice input is off until you turn it on in **Settings → Preferences → Voice
+input**. A microphone button then appears beside the paperclip:
+
+- **Hold** it while you talk, then let go.
+- **Tap** it to start, talk, and tap again to finish.
+
+Your words are added to the end of the message so you can edit them. They are
+never sent for you, and Send waits until listening ends. Listening also ends by
+itself after a silence.
+
+Voice input works in browsers with built-in speech recognition. It is not
+available in the desktop app yet.
+
 ## Choose the model and mode
 
 The bottom toolbar sets the model and mode for the thread. The model dialog

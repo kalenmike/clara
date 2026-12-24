@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
+import { MoveThreadDialogHost } from '@/components/chat/move-thread-dialog-host'
 import { ConnectionSplash } from '@/components/connect/connection-splash'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@clara/ui/components/sheet'
 import { AppHeader } from '@/components/layout/app-header'
@@ -41,6 +42,7 @@ export function AppShell() {
 
   return (
     <ConnectedProviders>
+      <MoveThreadDialogHost />
       <SidebarWidthProvider>
         <SidePanelWidthProvider>
           <AppHeaderSlotProvider>

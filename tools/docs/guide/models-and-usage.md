@@ -66,12 +66,14 @@ These are server thread totals, so older history pages do not reduce them. The
 right panel's **Info** tab shows Thread info: the model and harness, then
 Context, Cost, Activity, and a folded Details section. Context shows the current
 and limit tokens, the percentage used, and a progress bar; hover or tap it
-for the model's max output. Cost shows total tokens and the cache-hit rate, which
+for the model's max output. **Compact context** below it shortens the
+conversation the model reads, and is available while the thread is idle. Cost shows total tokens and the cache-hit rate, which
 compares cache reads with input and cache writes; hover or tap it for input,
 output, reasoning, and cache totals. Activity shows the active time, user-prompt turns, and tool calls;
 hover or tap it for the average turn time. Details copies the Thread ID, directory, harness
 ID, and parent thread ID, and shows how long ago the thread was created and
-updated.
+updated. It also holds **Move location…** and, when saved history is on,
+**Retained records…**.
 
 ### Plan usage
 

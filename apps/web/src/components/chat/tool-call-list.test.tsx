@@ -86,7 +86,7 @@ describe('ToolCallRow', () => {
 })
 
 describe('ToolCallList', () => {
-  it('ends the scroll area with a line and hides the header shadow until scrolled', () => {
+  it('leaves the closing line to the next section and hides the header shadow until scrolled', () => {
     const html = renderToStaticMarkup(
       <ToolCallList
         threadID="thread-1"
@@ -96,7 +96,7 @@ describe('ToolCallList', () => {
       />
     )
 
-    expect(html).toMatch(/^<div class="relative border-b">/)
+    expect(html).toMatch(/^<div class="relative">/)
     expect(html).toMatch(/aria-hidden="true" class="[^"]*opacity-0/)
     expect(html).toContain('No tool calls yet.')
   })

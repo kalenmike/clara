@@ -194,7 +194,7 @@ the heading already names the Project. Drafts and threads whose Project is not
 known yet keep just the time.
 
 Delegated sub-agent runs do not appear as separate mailbox rows. Open the thread
-that started them to see its **Sub-agents** dock in the right panel.
+that started them to see its **Sub-agents** section on the right panel's **Info** tab.
 
 The search box filters by title and expands every collapsible section while it
 is active. Threads already in the sidebar filter as you type, and older matches
@@ -256,8 +256,9 @@ the run.
 
 ## Snooze, archive, and reopen
 
-- The thread header's more menu can **Snooze thread**, and on an archived
-  thread it shows **Reopen** instead of Archive.
+- The buttons at the top of the right panel's **Info** tab **Fork**, **Snooze**,
+  **Archive**, or delete the open thread. An archived thread shows **Reopen**
+  instead of Snooze and Archive.
 - In Clara Desktop, right-click a thread row for **Snooze** (or **Remove from
   Snoozed**), **Archive** (or **Reopen**), and **Delete**. Delete asks for
   confirmation first. On a read Inbox or Outbox row that is not open, the menu
@@ -282,7 +283,8 @@ the run.
 The thread header can rename the thread. Renaming changes only the Clara title;
 the harness session underneath is unchanged.
 
-To delete one thread, use the header menu and confirm the dialog. To delete
+To delete one thread, use the trash button at the top of the right
+panel's **Info** tab and confirm the dialog. To delete
 several, select rows with Shift-click or Shift+Enter, then press Delete or
 Backspace. A confirmation lists the count. The dialog closes as soon as you
 confirm while Clara finishes deleting in the background, then reports the
@@ -293,7 +295,8 @@ open Space stays unchanged.
 
 ## Move a thread to another location
 
-Open a thread's more menu and choose **Move location…** to switch it to another
+In the right panel's **Info** tab, open **Thread info → Details** and choose
+**Move location…** to switch the thread to another
 Location of the same Project on the same harness. The conversation stays
 intact; the agent resumes in the chosen folder. Offline Locations and the
 thread's current Location are disabled.
@@ -302,7 +305,19 @@ If the folder a thread was using no longer exists, for example because a git
 worktree was removed, sending a message or using another thread action
 automatically moves the thread to the Project's main or default Location on the
 same harness and retries once. If Clara cannot choose a Location, add or relink
-one for that Project, then choose **Move location…** from the thread menu.
+one for that Project, then choose **Move location…** under **Thread info →
+Details**.
+
+## Open a thread by its ID
+
+Choose **Copy thread ID** from a thread's menu to get its ID. To open a thread
+from an ID, press `Ctrl+P` (or `Command+P` on a Mac), choose **Find thread…**,
+paste the ID or a link to the thread, and press `Enter`. The thread opens in its
+own Space, whichever Space you are viewing, and archived threads open too.
+
+You can also paste the ID straight into the Master Control search and choose
+**Open thread**. This is Clara's thread ID; a session ID from the harness itself
+is not recognized.
 
 ## Recent threads on the start view
 
@@ -366,8 +381,8 @@ transcript says **Saved history is incomplete**, names the gap and error
 detail, and keeps any transcript that was already saved. With retained history
 on, forking a thread opens the new branch with its copied messages immediately;
 message forks keep only the conversation up to the selected message, and the
-hub keeps the branch in sync with the harness afterward. The thread header's
-ellipsis menu offers **Retained records…**: a read-only panel listing every
+hub keeps the branch in sync with the harness afterward. In the right
+panel, **Thread info → Details** offers **Retained records…**: a read-only panel listing every
 record the hub keeps, with rows marked **Superseded** clearly apart from
 **Current** ones. Opening it never changes the live conversation or adds
 superseded rows to the current transcript.

@@ -44,6 +44,16 @@ a generic error.
 - If the terminal says the QR is too wide, widen the window or open the printed
   link; a wrapped QR cannot be scanned.
 
+## Voice input is not available
+
+- Voice input needs a browser with built-in speech recognition, such as Chrome,
+  Edge, or Safari. Firefox and the Clara desktop app do not offer it.
+- Clara must be open on HTTPS or `localhost`.
+- If microphone access is blocked, allow it for the Clara site in the browser
+  settings, then turn the setting on again.
+- On iPhone, speech recognition may be refused in the home-screen app. Try Clara
+  in Safari, or use the microphone on the iPhone keyboard.
+
 ## Clara connects but shows no Spaces
 
 Clara can reach the hub while the harness is unavailable. A short banner with
@@ -66,7 +76,8 @@ harness.
 If the folder a thread was using no longer exists, for example a deleted git
 worktree, Clara automatically moves the thread to its Project's main or default
 Location on the same harness and retries the action. If the automatic move
-fails, open the thread's more menu and choose **Move location…**, then pick an
+fails, choose **Move location…** in the error message, or open the right panel's
+**Info** tab and find it under **Thread info → Details**. Then pick an
 online Location of the same Project. If no Location is listed, add or relink one
 for that Project on the harness and try again.
 

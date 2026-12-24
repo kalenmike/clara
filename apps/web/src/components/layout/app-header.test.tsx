@@ -21,16 +21,20 @@ vi.mock('@/components/layout/connection-health', () => ({
   ConnectionHealth: () => null,
 }))
 
+vi.mock('@/components/master-control/master-control-dialog', () => ({
+  MasterControlDialog: () => null,
+}))
+
 vi.mock('@clara/ui/components/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => children,
   TooltipTrigger: ({ children }: { children: ReactNode }) => children,
   TooltipContent: () => null,
 }))
 
-function render(pathname: string) {
+function render(pathname: string, onOpenNav?: () => void) {
   return renderToStaticMarkup(
     <MemoryRouter initialEntries={[pathname]}>
-      <AppHeader />
+      <AppHeader onOpenNav={onOpenNav} />
     </MemoryRouter>
   )
 }
@@ -68,6 +72,20 @@ describe('AppHeader', () => {
     const html = render('/s/space-1/t/thread-1')
 
     expect(html).toContain('--side-panel-width:480px')
+  })
+
+  it('offers Master Control on thread and full-window routes', () => {
+    for (const pathname of ['/s/space-1/t/thread-1', '/settings']) {
+      expect(render(pathname)).toContain('aria-keyshortcuts="Control+P Meta+P"')
+    }
+  })
+
+  it('leaves Master Control to the drawer on phones that have one', () => {
+    const button = (html: string) =>
+      /<button[^>]*aria-keyshortcuts="Control\+P[^>]*>/.exec(html)?.[0]
+
+    expect(button(render('/s/space-1/t/thread-1', () => {}))).toContain('max-md:hidden')
+    expect(button(render('/settings'))).not.toContain('max-md:hidden')
   })
 
   it('omits the divider outside thread routes', () => {

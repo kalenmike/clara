@@ -13,6 +13,7 @@ import {
 import { ConnectionHealth } from '@/components/layout/connection-health'
 import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
+import { MasterControl } from '@/components/master-control/master-control'
 import { claraBuildStamp, claraSurfaceLabel, claraVersion } from '@/lib/build-info'
 import { isChatPath, isThreadPath, returnRoutePath } from '@/lib/routes'
 import { cn } from '@clara/ui/lib/utils'
@@ -101,6 +102,8 @@ export function AppHeader({
           </Tooltip>
 
           <ConnectionHealth className={cn(hideMobileHealth && 'max-md:hidden')} />
+          {/* With a drawer, phones reach Master Control from the drawer header instead. */}
+          <MasterControl buttonClassName={cn(onOpenNav && 'max-md:hidden')} />
         </div>
 
         <div

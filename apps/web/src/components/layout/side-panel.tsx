@@ -5,6 +5,7 @@ import { FilesPanel } from '@/components/layout/files-panel'
 import { NotesPanel } from '@/components/layout/notes-panel'
 import type { ThreadHarnessInfo } from '@/components/layout/thread-info-panel'
 import { PlanUsageDock } from '@/components/layout/plan-usage-dock'
+import { ThreadActionsBar } from '@/components/layout/thread-actions-bar'
 import { ThreadInfoDock } from '@/components/layout/thread-info-dock'
 import { ThreadGitSection } from '@/components/layout/thread-git-section'
 import { ThreadPlanDock } from '@/components/layout/thread-plan-dock'
@@ -37,6 +38,10 @@ export function SidePanel({
   onSelectToolCall,
   selectedFile,
   onOpenFile,
+  onFork,
+  forkPending,
+  onDeleted,
+  onOpenRecords,
   onClose,
   resizable = true,
   className,
@@ -57,6 +62,11 @@ export function SidePanel({
   onSelectToolCall: (target: ToolCallTarget) => void
   selectedFile?: string
   onOpenFile: (path: string) => void
+  onFork: () => void
+  forkPending: boolean
+  onDeleted: (thread: ClaraThread) => void
+  /** Open the read-only retained log, including superseded records. */
+  onOpenRecords?: () => void
   /** Shown as an in-panel close control when the panel is a sheet. */
   onClose?: () => void
   resizable?: boolean
@@ -146,11 +156,21 @@ export function SidePanel({
         )}
         <TabsContent value="info" className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
           <div className="flex flex-col [&>section:first-child]:border-t-0">
+            {thread && (
+              <ThreadActionsBar
+                key={thread.id}
+                thread={thread}
+                onFork={onFork}
+                forkPending={forkPending}
+                onDeleted={onDeleted}
+              />
+            )}
             <ThreadInfoDock
               thread={thread}
               snapshot={snapshot}
               harness={harness}
               openRequest={infoOpenRequest}
+              onOpenRecords={onOpenRecords}
             />
             <PlanUsageDock thread={thread} />
             <ThreadGitSection
@@ -164,6 +184,13 @@ export function SidePanel({
               status={snapshot.status}
               openRequest={toolCallsOpenRequest}
               onSelectCall={onSelectToolCall}
+            />
+            <SubagentDock thread={thread} spaceID={spaceID} />
+            <ThreadPlanDock
+              thread={thread}
+              messages={messages}
+              draft={draft}
+              busy={snapshot.status.type !== 'idle'}
             />
           </div>
         </TabsContent>
@@ -185,15 +212,6 @@ export function SidePanel({
           <NotesPanel key={thread?.id ?? 'none'} threadID={thread?.id} />
         </TabsContent>
       </Tabs>
-      <div className="flex max-h-[60%] shrink-0 flex-col overflow-y-auto [scrollbar-width:thin]">
-        <SubagentDock thread={thread} spaceID={spaceID} />
-        <ThreadPlanDock
-          thread={thread}
-          messages={messages}
-          draft={draft}
-          busy={snapshot.status.type !== 'idle'}
-        />
-      </div>
     </aside>
   )
 }

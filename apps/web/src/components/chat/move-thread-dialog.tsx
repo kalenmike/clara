@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import type { ClaraProject, ClaraSpace, ClaraThread } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
@@ -113,12 +113,14 @@ export function MoveThreadDialog({
   space,
   loading = false,
   onOpenChange,
+  onCloseAutoFocus,
 }: {
   open: boolean
   thread: ClaraThread | null
   space: ClaraSpace | null | undefined
   loading?: boolean
   onOpenChange: (open: boolean) => void
+  onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus']
 }) {
   const move = useMoveThread()
   const [selectedID, setSelectedID] = useState('')
@@ -148,7 +150,11 @@ export function MoveThreadDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent showCloseButton={!pending} className="sm:max-w-lg">
+      <DialogContent
+        showCloseButton={!pending}
+        className="sm:max-w-lg"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle>Move location</DialogTitle>
           <DialogDescription>

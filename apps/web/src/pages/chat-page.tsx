@@ -71,6 +71,7 @@ import {
   promptFilesFromUserMessage,
   withoutRevertedMessages,
 } from '@/features/chat/thread-revert'
+import { pendingPromptStates } from '@/features/chat/pending-prompts'
 import { useRetractMessage, useUnretractMessage } from '@/features/chat/use-retract-message'
 import { useActiveThreadStatus } from '@/features/chat/use-thread-status'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
@@ -228,12 +229,11 @@ function ChatPageContent() {
       (inboxQuery.data ?? []).filter((item): item is ClaraThreadInboxUser => item.type === 'user'),
     [inboxQuery.data]
   )
-  const pendingMessageIDs = useMemo(() => {
-    const ids = new Set<string>()
-    for (const message of snapshot.sent) ids.add(message.id)
-    for (const draft of pendingDrafts) ids.add(draft.id)
-    return ids
-  }, [pendingDrafts, snapshot.sent])
+  const pendingStates = useMemo(
+    () => pendingPromptStates(snapshot.sent, pendingDrafts, busy),
+    [busy, pendingDrafts, snapshot.sent]
+  )
+  const pendingMessageIDs = useMemo(() => new Set(pendingStates.keys()), [pendingStates])
   const drafts = useMemo(
     () => [...snapshot.sent, ...pendingDrafts.map(inboxDraftToMessage)],
     [pendingDrafts, snapshot.sent]
@@ -672,6 +672,23 @@ function ChatPageContent() {
     setSearchParams(next)
   }, [searchParams, setSearchParams])
 
+  /** The sheet covers the thread that opens next, so close it on narrow screens. */
+  const forkFromPanel = useCallback(() => {
+    if (!isDesktop) setInfoOpen(false)
+    handleForkThread()
+  }, [handleForkThread, isDesktop])
+
+  const handlePanelDeleted = useCallback(
+    (deleted: ClaraThread) => {
+      if (!isDesktop) setInfoOpen(false)
+      navigateAfterDelete([deleted])
+    },
+    [isDesktop, navigateAfterDelete]
+  )
+
+  const openRecords =
+    messagesQuery.data?.history?.source === 'log' ? () => setRecordsOpen(true) : undefined
+
   /** Show a call from the side panel in the transcript, which needs Activity on. */
   const revealToolCall = useCallback(
     (target: ToolCallTarget) => {
@@ -789,6 +806,10 @@ function ChatPageContent() {
               onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}
+              onFork={forkFromPanel}
+              forkPending={forkPending}
+              onDeleted={handlePanelDeleted}
+              onOpenRecords={openRecords}
             />
           ) : undefined
         }
@@ -820,16 +841,8 @@ function ChatPageContent() {
                 onStopped={handleStopped}
                 infoOpen={infoOpen}
                 onToggleInfo={togglePanel}
-                onFork={handleForkThread}
-                forkPending={forkPending}
                 onFind={handleOpenFind}
                 canFind={canFind && !openFilePath}
-                onOpenRecords={
-                  messagesQuery.data?.history?.source === 'log'
-                    ? () => setRecordsOpen(true)
-                    : undefined
-                }
-                onDeleted={(deleted) => navigateAfterDelete([deleted])}
                 allCollapsed={allCollapsed}
                 canToggleAll={canToggleAll}
                 onToggleAll={toggleAll}
@@ -947,7 +960,7 @@ function ChatPageContent() {
                             revision={snapshot.revision}
                             historyRevision={snapshot.historyRevision}
                             collapsedIDs={collapsedIDs}
-                            pendingMessageIDs={pendingMessageIDs}
+                            pendingStates={pendingStates}
                             hasOlder={snapshot.hasOlder}
                             loadingOlder={messagesQuery.loadingOlder}
                             onLoadOlder={messagesQuery.loadOlder}
@@ -966,6 +979,7 @@ function ChatPageContent() {
                             modelName={modelName}
                             directory={directory}
                             findTarget={find.reveal}
+                            findOpen={find.open}
                             onRevealMessage={expandMessage}
                             toolCallTarget={toolCallTarget}
                             onToolCallRevealed={clearToolCallTarget}
@@ -1018,6 +1032,10 @@ function ChatPageContent() {
               onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}
+              onFork={forkFromPanel}
+              forkPending={forkPending}
+              onDeleted={handlePanelDeleted}
+              onOpenRecords={openRecords}
               onClose={() => setInfoOpen(false)}
               resizable={false}
               className="w-full"

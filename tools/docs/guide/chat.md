@@ -41,7 +41,7 @@ all collapsed it expands them again, and its icon shows which action comes next.
 
 The header shows the thread title and thread controls. When the right panel is
 open beside the thread on a wide screen, a divider continues its edge up through
-the header so the ellipsis menu stays with the thread column while the panel's
+the header so the title stays with the thread column while the panel's
 **Info**, **Files**, and **Notes** tabs sit in the header row beside the panel
 toggle.
 When Case management is on and the thread is linked to a Case, a small Case icon
@@ -126,10 +126,11 @@ output as text.
 
 ## Find in a thread
 
-Press `Ctrl+F` on Windows or Linux, `Command+F` on a Mac, or choose
-**Find in thread…** from the thread header's ellipsis menu. On a phone, use the
-same menu. The find bar appears at the top of the conversation: a compact
-overlay on wider screens and a full-width strip on a phone.
+Press `Ctrl+F` on Windows or Linux, `Command+F` on a Mac, or press the
+magnifier in the composer header. On a phone, the magnifier is in the thread
+header. On wider screens the find bar floats just above the composer, whatever
+the composer's height. On a phone it is a full-width strip at the top of the
+conversation.
 
 Type to highlight matches across the conversation. The bar shows the position,
 such as **2 of 5**, with previous, next, and close buttons. Press Enter for the
@@ -204,7 +205,8 @@ While a run is active:
 
 - **Send** steers the current run.
 - The send menu's **Send as queued** waits for the active run to settle.
-- A prompt the agent has not received yet gently pulses in the thread.
+- A prompt the agent has not picked up yet is dimmed and shows **Waiting for agent**
+  or **Queued** where its time will appear. A saved draft shows **Draft**.
 - Before the first reply, **Save as draft** stores the prompt without starting.
 - For the first 30 seconds after you send the newest prompt, **Undo** appears
   after the time under that message. Choosing it cancels a queued send or rolls the
@@ -233,12 +235,12 @@ the two actions stay separate.
 - The send menu's **Done** archives the thread, including its sub-agent runs,
   and returns to the Space's start view.
 - **Reopen** in the send menu clears an archive or snooze without sending a
-  message. The header's more menu also offers Reopen instead of Archive once the
-  thread is archived.
+  message. The right panel's **Info** tab also offers Reopen instead of Archive
+  once the thread is archived.
 - **Snooze** moves the thread to the Snoozed section.
 - If the thread's folder was deleted, sending automatically moves it to a
   Project Location on the same harness and retries. If that fails, choose
-  **Move location…** from the thread header's more menu.
+  **Move location…** in the error message.
 
 ## Plan handoff
 
@@ -251,7 +253,7 @@ adjustment. Start work is hidden while a question is waiting.
 
 ## Fork and forward
 
-The thread header can fork the whole thread. Each user or assistant message
+**Fork** at the top of the right panel's **Info** tab forks the whole thread. Each user or assistant message
 shows its fork and forward actions and the fold arrow in a bar at its
 bottom-right corner while you hover it. The bar is in the same place whether the
 message is collapsed or expanded. On a phone, the same actions live in the
@@ -303,9 +305,9 @@ only, remain on archived threads, and a forked thread starts with an empty note.
 
 ## The Info tab
 
-**Info** is the default tab. Its top holds three collapsible accordions:
-**Thread info**, **Git**, and **Tool Calls**. **Sub-agents** and **Plan** stay
-pinned below the tabs. Every accordion collapses from
+**Info** is the default tab. It holds collapsible accordions:
+**Thread info**, **Git**, **Tool Calls**, **Sub-agents**, and **Plan**. They
+appear only on Info and scroll together. Every accordion collapses from
 its header and remembers whether it was open or closed across threads and when
 the panel is closed and reopened.
 
@@ -345,16 +347,12 @@ to open it in the conversation. Clara turns on **Activity** if it is off.
 
 ## Sub-agents
 
-When an agent delegates work, the child runs appear in the **Sub-agents** dock
-pinned below the tabs and above **Plan**. The dock is hidden until a thread has
-one, and its header shows how many there are and how many are running. The top
-accordions only appear on Info, while Sub-agents and Plan stay visible on every
-tab. Thread info, Git, Tool Calls, Sub-agents, and Plan all collapse from
-their headers; the Sub-agents and Plan counts stay visible while collapsed,
-and Plan also names the current step. With a plan open, the refresh icon in its
-header asks the agent to update it.
-The Info tab scrolls its top accordions together, and the bounded bottom dock
-stack scrolls Sub-agents and Plan together. Each
+When an agent delegates work, the child runs appear in the **Sub-agents**
+accordion on **Info**, below **Tool Calls** and above **Plan**. It is hidden
+until a thread has one, and its header shows how many there are and how many are
+running. The Sub-agents and Plan counts stay visible while collapsed, and Plan
+also names the current step. With a plan open, the refresh icon in its header
+asks the agent to update it. Each
 row carries the same status mark as the sidebar. Select a row to open that run's transcript;
 an arrow beside the child run's title returns to its parent thread. While child
 runs are active, the **Waiting on subagents** bar above the conversation opens the
