@@ -261,7 +261,7 @@ without interrupting the current run.
 
 ## Browse files
 
-The thread panel has two tabs: **Info** and **Files**. **Files** shows the
+The thread panel has three tabs: **Info**, **Files**, and **Notes**. **Files** shows the
 thread's directory and loads each directory as you expand it; the search box
 finds a file anywhere below that directory. Selecting a file replaces the
 conversation with a read-only view, and **Back to conversation** returns to the
@@ -271,11 +271,25 @@ tables. Other text files open in the source viewer, where **Find in file** or
 `Ctrl+F`/`Command+F` highlights matches in the loaded text with the same bar
 controls as Find in a thread.
 
+## Notes
+
+**Notes** is a plain-text scratch pad for the current thread. Type in the editor
+and Clara saves after a short pause; moving focus away or switching tabs or
+threads saves any pending edit right away. The footer shows when it is saving,
+when it is saved, or that a save failed with a **Retry** button. Clearing the
+editor saves an empty note.
+
+Notes live in your hub, so every paired browser and the desktop app read the
+same note for a thread, even while the harness is offline. If another device
+saved first, Clara keeps your text and shows a notice: choose **Reload latest**
+to take the other version, or **Keep mine** to replace it. Notes are plain text
+only, remain on archived threads, and a forked thread starts with an empty note.
+
 ## The Info tab
 
 **Info** is the default tab. Its top holds three collapsible accordions:
 **Thread info**, **Git**, and **Tool Calls**. **Sub-agents** and **Plan** stay
-pinned below the tabs on both Info and Files. Every accordion collapses from
+pinned below the tabs. Every accordion collapses from
 its header and remembers whether it was open or closed across threads and when
 the panel is closed and reopened.
 
@@ -314,9 +328,9 @@ to open it in the conversation. Clara turns on **Activity** if it is off.
 ## Sub-agents
 
 When an agent delegates work, the child runs appear in the **Sub-agents** dock
-pinned below the tabs and above **Plan** on both Info and Files. The top
-accordions only appear on Info, while Sub-agents and Plan stay visible on both
-tabs. Thread info, Git, Tool Calls, Sub-agents, and Plan all collapse from
+pinned below the tabs and above **Plan**. The top
+accordions only appear on Info, while Sub-agents and Plan stay visible on every
+tab. Thread info, Git, Tool Calls, Sub-agents, and Plan all collapse from
 their headers; the Sub-agents and Plan counts stay visible while collapsed.
 The Info tab scrolls its top accordions together, and the bounded bottom dock
 stack scrolls Sub-agents and Plan together. Each

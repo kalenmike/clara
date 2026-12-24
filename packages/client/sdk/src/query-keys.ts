@@ -103,5 +103,6 @@ export const queryKeys = {
   permissions: ['permissions'] as const,
   permissionsFor: (directory: string | undefined, harnessID?: string) =>
     ['permissions', directory ?? 'global', harnessKey(harnessID)] as const,
+  threadNotes: (threadID: string) => ['thread-notes', threadID] as const,
   forms: (threadID: string) => ['forms', threadID] as const,
 }

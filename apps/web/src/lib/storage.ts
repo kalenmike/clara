@@ -374,12 +374,12 @@ export function saveTheme(theme: ThemeMode): void {
   window.localStorage.setItem(THEME_KEY, theme)
 }
 
-export type SidePanelTab = 'info' | 'files'
+export type SidePanelTab = 'info' | 'files' | 'notes'
 
 export function readSidePanelTab(): SidePanelTab {
   const value = window.localStorage.getItem('clara.sidePanelTab')
-  // Files is the only non-Info tab; legacy terminal and git values now live in Info.
-  return value === 'files' ? 'files' : 'info'
+  // Legacy terminal and git values stay mapped to Info.
+  return value === 'files' || value === 'notes' ? value : 'info'
 }
 
 export function saveSidePanelTab(tab: SidePanelTab): void {

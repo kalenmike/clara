@@ -37,6 +37,7 @@ import { registerRegistryRoutes } from './routes/registry.ts'
 import { registerRoutingRoutes } from './routes/routing.ts'
 import { registerSpaceRoutes } from './routes/spaces.ts'
 import { registerThreadRoutes } from './routes/threads.ts'
+import { registerThreadNotesRoutes } from './routes/thread-notes.ts'
 import { registerThemeRoutes } from './routes/themes.ts'
 import { readControlFailure } from '../panel/controls.ts'
 import { errorResponse } from './schemas.ts'
@@ -123,6 +124,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerActivityRoutes(app, deps, () => deps.running?.() ?? fallbackRunning)
   registerSpaceRoutes(app, deps)
   registerThreadRoutes(app, deps, threadSignals)
+  registerThreadNotesRoutes(app, deps)
   registerHistoryRoutes(app, deps)
   registerCaseRoutes(app, deps)
   registerCatalogRoutes(app, deps)

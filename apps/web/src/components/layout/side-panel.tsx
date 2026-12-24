@@ -1,5 +1,6 @@
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { FilesPanel } from '@/components/layout/files-panel'
+import { NotesPanel } from '@/components/layout/notes-panel'
 import type { ThreadHarnessInfo } from '@/components/layout/thread-info-panel'
 import { PlanUsageDock } from '@/components/layout/plan-usage-dock'
 import { ThreadInfoDock } from '@/components/layout/thread-info-dock'
@@ -15,7 +16,7 @@ import type { ChatSnapshot } from '@clara/sdk'
 import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
 import { SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, type SidePanelTab } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
-import { XIcon, ChartBarIcon, TreeStructureIcon } from '@phosphor-icons/react'
+import { XIcon, ChartBarIcon, NotepadIcon, TreeStructureIcon } from '@phosphor-icons/react'
 
 export function SidePanel({
   thread,
@@ -109,6 +110,10 @@ export function SidePanel({
               <TreeStructureIcon className="size-3.5" />
               Files
             </TabsTrigger>
+            <TabsTrigger value="notes" className="text-[11px]">
+              <NotepadIcon className="size-3.5" />
+              Notes
+            </TabsTrigger>
           </TabsList>
           {onClose && (
             <Button
@@ -148,6 +153,9 @@ export function SidePanel({
         </TabsContent>
         <TabsContent value="files" className="min-h-0 flex-1 overflow-y-auto p-3">
           <FilesPanel directory={directory} selectedFile={selectedFile} onOpenFile={onOpenFile} />
+        </TabsContent>
+        <TabsContent value="notes" className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3">
+          <NotesPanel key={thread?.id ?? 'none'} threadID={thread?.id} />
         </TabsContent>
       </Tabs>
       <div className="flex max-h-[60%] shrink-0 flex-col overflow-y-auto [scrollbar-width:thin]">

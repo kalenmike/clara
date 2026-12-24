@@ -23,6 +23,12 @@ vi.mock('@/components/layout/files-panel', () => ({
   FilesPanel: () => <div>Files content</div>,
 }))
 
+vi.mock('@/components/layout/notes-panel', () => ({
+  NotesPanel: (props: Record<string, unknown>) => (
+    <div data-thread={String(props.threadID)}>Notes content</div>
+  ),
+}))
+
 vi.mock('@/components/layout/thread-info-dock', () => ({
   ThreadInfoDock: () => <section aria-label="Thread info">Thread info content</section>,
 }))
@@ -73,7 +79,7 @@ const SNAPSHOT: ChatSnapshot = {
 
 const onSelectToolCall = vi.fn()
 
-function render(tab: 'info' | 'files' = 'info') {
+function render(tab: 'info' | 'files' | 'notes' = 'info') {
   return renderToStaticMarkup(
     <SidePanel
       thread={THREAD}
@@ -96,14 +102,16 @@ describe('SidePanel', () => {
     toolCallsProps.current = undefined
   })
 
-  it('keeps only the Info and Files tabs', () => {
+  it('shows only the Info, Files, and Notes tabs', () => {
     const html = render('info')
 
     expect(html).toContain('>Info</button>')
     expect(html).toContain('>Files</button>')
+    expect(html).toContain('>Notes</button>')
     expect(html).not.toContain('>Terminal</button>')
     expect(html).not.toContain('>Git</button>')
     expect(html).not.toContain('Files content')
+    expect(html).not.toContain('Notes content')
   })
 
   it('passes only the thread directory and harness to the Git dock', () => {
@@ -146,6 +154,17 @@ describe('SidePanel', () => {
     expect(html).not.toContain('Usage content')
     expect(html).not.toContain('Git content')
     expect(html).not.toContain('Tool Calls content')
+    expect(html.indexOf('Sub-agents content')).toBeGreaterThanOrEqual(0)
+    expect(html.indexOf('Sub-agents content')).toBeLessThan(html.indexOf('Plan content'))
+  })
+
+  it('passes the thread ID to Notes and keeps the bottom docks pinned', () => {
+    const html = render('notes')
+
+    expect(html).toContain('Notes content')
+    expect(html).toContain('data-thread="thread-1"')
+    expect(html).not.toContain('Thread info content')
+    expect(html).not.toContain('Files content')
     expect(html.indexOf('Sub-agents content')).toBeGreaterThanOrEqual(0)
     expect(html.indexOf('Sub-agents content')).toBeLessThan(html.indexOf('Plan content'))
   })

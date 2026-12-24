@@ -99,6 +99,7 @@ import {
   stopHarnessRunnerWorkspace,
 } from '../harness/runner-control.ts'
 import { HistoryService } from '../history/service.ts'
+import { ThreadNotesStore } from '../threads/notes.ts'
 import { HarnessOfflineError, HarnessValidationError } from '../harness/types.ts'
 import { broadcast, LocalTransport } from '../local-server.ts'
 import { PanelControlError } from '../panel/controls.ts'
@@ -259,6 +260,7 @@ export class RuntimeController {
   private readonly threadSignalProjector: ThreadSignalProjector
   private readonly caseService?: CaseService
   private readonly historyService?: HistoryService
+  private readonly threadNotes?: ThreadNotesStore
   private readonly pushMonitor?: PushMonitor
   private pushMonitorRunning = false
   private readonly errors = new Map<FeatureName, string>()
@@ -277,6 +279,7 @@ export class RuntimeController {
   constructor(options: ControllerOptions) {
     this.options = options
     this.sshLinks = options.sshLinks
+    if (options.database) this.threadNotes = new ThreadNotesStore(options.database)
     const { config } = options
     const serviceControl: () => LocalServiceControl | undefined =
       options.labService ??
@@ -402,6 +405,7 @@ export class RuntimeController {
       events: () => this.harnessEvents,
       running: () => this.runningActivity,
       history: () => this.historyService,
+      threadNotes: () => this.threadNotes,
       log: options.log,
     }
     this.api = createApiApp(apiDeps, { token: options.apiToken })

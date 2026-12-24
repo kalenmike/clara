@@ -106,6 +106,7 @@ import type {
   ClaraThreadMessagesResponse,
   ClaraThreadMode,
   ClaraThreadModes,
+  ClaraThreadNotes,
   ClaraThreadRetractResult,
   ClaraThreadArchiveResponse,
   ClaraThreadSignalsResponse,
@@ -1076,6 +1077,22 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           },
           options: requestOptions,
         }),
+      notes: {
+        get: (input, requestOptions) =>
+          request<ClaraThreadNotes>(
+            'GET',
+            `/v1/threads/${encodeURIComponent(input.threadID)}/notes`,
+            { options: requestOptions }
+          ),
+        update: (input, requestOptions) => {
+          const { threadID, ...body } = input
+          return request<ClaraThreadNotes>(
+            'PUT',
+            `/v1/threads/${encodeURIComponent(threadID)}/notes`,
+            { body, options: requestOptions }
+          )
+        },
+      },
       form: {
         list: (input, requestOptions) =>
           request<ClaraForm[]>('GET', `/v1/threads/${encodeURIComponent(input.threadID)}/forms`, {

@@ -97,6 +97,8 @@ import type {
   ClaraThreadMetadata,
   ClaraThreadMode,
   ClaraThreadModes,
+  ClaraThreadNotes,
+  ClaraThreadNotesUpdate,
   ClaraThreadRetractResult,
   ClaraThreadArchiveInput,
   ClaraThreadArchiveResponse,
@@ -387,6 +389,14 @@ export type ClaraThreadUpdateInput = {
   readonly archived?: boolean
   /** Hub-owned marker; the adapter never receives it. */
   readonly unread?: boolean
+}
+
+export type ClaraThreadNotesInput = {
+  readonly threadID: string
+}
+
+export type ClaraThreadNotesUpdateInput = ClaraThreadNotesUpdate & {
+  readonly threadID: string
 }
 
 export type ClaraThreadForkInput = {
@@ -1043,6 +1053,13 @@ export type ClaraClient = {
       input: ClaraThreadSignalsInput,
       options?: RequestOptions
     ) => Promise<ClaraThreadSignalsResponse>
+    notes: {
+      get: (input: ClaraThreadNotesInput, options?: RequestOptions) => Promise<ClaraThreadNotes>
+      update: (
+        input: ClaraThreadNotesUpdateInput,
+        options?: RequestOptions
+      ) => Promise<ClaraThreadNotes>
+    }
     form: {
       list: (input: ClaraThreadFormListInput, options?: RequestOptions) => Promise<ClaraForm[]>
       reply: (input: ClaraThreadFormReplyInput, options?: RequestOptions) => Promise<void>
