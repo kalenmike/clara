@@ -22,6 +22,15 @@ export function appendDraftText(current: string, addition: string): string {
   return `${current.trimEnd()}\n\n${next}`
 }
 
+/** The text a composer mounts with when a handoff may already be waiting. */
+export function initialComposerText(
+  draft: string,
+  handoff: { text?: string; append?: boolean }
+): string {
+  if (handoff.text === undefined) return draft
+  return handoff.append ? appendDraftText(draft, handoff.text) : handoff.text
+}
+
 export function ensureComposerTab(
   tabs: readonly ComposerTab[],
   target: ComposerTarget

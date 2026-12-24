@@ -68,7 +68,11 @@ import { usePendingArchives } from '@/features/threads/pending-archive'
 import { useArchiveThreads } from '@/features/threads/use-archive-threads'
 import { finishThread, useDeleteEmptyDraft } from '@/features/threads/use-thread-archive'
 import { useReopenThread } from '@/features/threads/use-threads'
-import { appendDraftText, type ComposerDraft } from '@/features/chat/composer-tabs'
+import {
+  appendDraftText,
+  initialComposerText,
+  type ComposerDraft,
+} from '@/features/chat/composer-tabs'
 import {
   selectedVariant,
   stageAgent,
@@ -224,7 +228,9 @@ export function Composer({
   onSwitchDraftLocation?: (location: ClaraProjectLocation, selection: HarnessModelSelection) => void
 }) {
   const { client } = useClaraConnection()
-  const [text, setText] = useState(() => startText ?? initialDraft.text)
+  const [text, setText] = useState(() =>
+    initialComposerText(initialDraft.text, { text: startText, append: appendText })
+  )
   const [files, setFiles] = useState<PromptFile[]>(() => startFiles ?? initialDraft.files)
   const [submittingForms, setSubmittingForms] = useState(false)
   const [selection, setSelection] = useState<ComposerRequestSelection>(null)
@@ -242,6 +248,8 @@ export function Composer({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textRef = useRef(text)
   const sendRef = useRef(false)
+  /** The handoff already in the editor; a mounting composer starts with its own. */
+  const appliedHandoff = useRef(handoffID)
 
   const commandsQuery = useCommands(harnessID)
   const agentsQuery = useAgents(harnessID)
@@ -295,12 +303,15 @@ export function Composer({
   // composer is already mounted, so the initial state alone is not enough.
   useEffect(() => {
     if (handoffID === undefined) return
-    if (appendText) {
+    if (appliedHandoff.current === handoffID) {
+      // Already part of the initial text.
+    } else if (appendText) {
       setText((current) => appendDraftText(current, startText ?? ''))
     } else {
       setText(startText ?? '')
       setFiles(startFiles ?? [])
     }
+    appliedHandoff.current = handoffID
     setPaletteStart(null)
     requestAnimationFrame(() => textareaRef.current?.focus())
     // eslint-disable-next-line react-hooks/exhaustive-deps
