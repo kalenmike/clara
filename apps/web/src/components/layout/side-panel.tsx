@@ -38,6 +38,7 @@ export function SidePanel({
   onSelectToolCall,
   selectedFile,
   onOpenFile,
+  onAddToMessage,
   onFork,
   forkPending,
   onDeleted,
@@ -62,6 +63,8 @@ export function SidePanel({
   onSelectToolCall: (target: ToolCallTarget) => void
   selectedFile?: string
   onOpenFile: (path: string) => void
+  /** Puts text from Notes at the end of the thread's unsent message. */
+  onAddToMessage: (text: string) => void
   onFork: () => void
   forkPending: boolean
   onDeleted: (thread: ClaraThread) => void
@@ -208,8 +211,18 @@ export function SidePanel({
             />
           </div>
         </TabsContent>
-        <TabsContent value="notes" className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3">
-          <NotesPanel key={thread?.id ?? 'none'} threadID={thread?.id} />
+        <TabsContent
+          value="notes"
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:thin]"
+        >
+          {/* Further Notes sections stack here; the open note takes the spare height. */}
+          <div className="flex shrink-0 grow flex-col [&>section:first-child]:border-t-0">
+            <NotesPanel
+              key={thread?.id ?? 'none'}
+              threadID={thread?.id}
+              onAddToMessage={onAddToMessage}
+            />
+          </div>
         </TabsContent>
       </Tabs>
     </aside>

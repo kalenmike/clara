@@ -293,14 +293,19 @@ down to it. Deleted files are listed only under **Changes** on **Info**.
 
 **Notes** is a plain-text scratch pad for the current thread. Type in the editor
 and Clara saves after a short pause; moving focus away or switching tabs or
-threads saves any pending edit right away. The footer shows when it is saving,
-when it is saved, or that a save failed with a **Retry** button. Clearing the
-editor saves an empty note.
+threads saves any pending edit right away. The section header shows when it is
+saving, how long ago it saved, or that a save failed with **Retry**, and it folds
+the note away. Clearing the editor saves an empty note.
+
+Notes are only for you and aren't sent to the agent. To use one in a prompt, press
+**Add to message** in the header: Clara puts the note, or just the text you have
+selected, at the end of your unsent message so you can edit it before sending.
+The copy button beside it copies the whole note.
 
 Notes live in your hub, so every paired browser and the desktop app read the
 same note for a thread, even while the harness is offline. If another device
-saved first, Clara keeps your text and shows a notice: choose **Reload latest**
-to take the other version, or **Keep mine** to replace it. Notes are plain text
+saved first, Clara keeps your text and shows a preview of the other version:
+choose **Use the other version** to take it, or **Keep mine** to replace it. Notes are plain text
 only, remain on archived threads, and a forked thread starts with an empty note.
 
 ## The Info tab
