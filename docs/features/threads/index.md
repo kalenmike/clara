@@ -17,7 +17,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 
 ## User flow
 
-1. After connecting, Clara opens the start view with the last Space, or the first when none has been used. Its placeholder content sits over a faint, palette-colored matrix rain where each glyph falls straight down, flows around the pointer with a little inertia while it touches it, and then falls straight again; clicking the rain drops a short burst of fresh streams at the pointer, the canvas is neither selectable nor draggable, and the placeholder content above it stays selectable; a **Matrix rain** switch in the bottom-right corner turns it off, and the device remembers the choice.
+1. After connecting, Clara opens the start view with the last Space, or the first when none has been used. Its placeholder content sits over a faint, palette-colored matrix rain where each glyph falls straight down until the pointer hits it: a swipe throws it along with its momentum, a resting pointer makes it slide off, and it then keeps falling from where it ended up, while rain that was not hit is unaffected; clicking the rain drops a short burst of fresh streams at the pointer, the canvas is neither selectable nor draggable, and the placeholder content above it stays selectable; a **Matrix rain** switch in the bottom-right corner turns it off, and the device remembers the choice.
 2. The sidebar order is the Spaces section, separator, search row, then threads.
    The Spaces header always renders and collapses, shows **No spaces selected**
    when empty, and reorders by dragging or `Alt+ArrowUp`/`Alt+ArrowDown`

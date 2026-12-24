@@ -24,6 +24,9 @@ const IDLE_FRAME_MS = 1000 / 30
 const FRAME_SLACK_MS = 4
 /** How long after the last pointer move the full rate is kept. */
 const ACTIVE_HOLD_MS = 1500
+/** How closely the hits track the cursor and its speed, per second. */
+const POINTER_FOLLOW_RATE = 32
+const POINTER_VELOCITY_RATE = 30
 
 /**
  * Custom properties can alias another token, so resolve them through a probe
@@ -70,8 +73,11 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     y: 0,
     targetX: 0,
     targetY: 0,
+    fromX: 0,
+    fromY: 0,
     strength: 0,
     vx: 0,
+    vy: 0,
     active: false,
   }
   let hasPointerPosition = false
@@ -86,7 +92,7 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
         const glyph = stream.glyphs[index]
         if (!glyph) continue
 
-        const y = stream.headY - index * RAIN_FONT_SIZE
+        const y = stream.headY - index * RAIN_FONT_SIZE + glyph.dy
         if (y < -RAIN_FONT_SIZE || y > height) continue
 
         const head = index === 0
@@ -124,26 +130,31 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     const dt = lastTime === 0 ? 0 : Math.min((time - lastTime) / 1000, 0.05)
     lastTime = time
 
-    const previousX = pointer.x
-    let snapped = false
+    pointer.fromX = pointer.x
+    pointer.fromY = pointer.y
 
     if (pointer.active) {
       if (!hasPointerPosition) {
         pointer.x = pointer.targetX
         pointer.y = pointer.targetY
+        // Entering the rain is not a swipe from wherever the pointer left it.
+        pointer.fromX = pointer.x
+        pointer.fromY = pointer.y
+        pointer.vx = 0
+        pointer.vy = 0
         hasPointerPosition = true
-        snapped = true
       }
-      const follow = Math.min(1, dt * 14)
+      const follow = 1 - Math.exp(-POINTER_FOLLOW_RATE * dt)
       pointer.x += (pointer.targetX - pointer.x) * follow
       pointer.y += (pointer.targetY - pointer.y) * follow
     }
     pointer.strength += ((pointer.active ? 1 : 0) - pointer.strength) * Math.min(1, dt * 7)
 
-    // Smoothed pointer speed feeds the wake; a snap on entry must not look
-    // like a flick.
-    const instantVx = dt > 0 && !snapped ? (pointer.x - previousX) / dt : 0
-    pointer.vx += (instantVx - pointer.vx) * Math.min(1, dt * 20)
+    if (dt > 0) {
+      const ease = 1 - Math.exp(-POINTER_VELOCITY_RATE * dt)
+      pointer.vx += ((pointer.x - pointer.fromX) / dt - pointer.vx) * ease
+      pointer.vy += ((pointer.y - pointer.fromY) / dt - pointer.vy) * ease
+    }
 
     if (state) advanceRain(state, dt, pointer)
     draw()

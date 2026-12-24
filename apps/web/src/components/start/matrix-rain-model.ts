@@ -1,12 +1,15 @@
 /** The falling streams behind the Space start view. */
 
 export type RainGlyph = {
-  /** World x in CSS pixels; moves only while the pointer bumps this glyph. */
+  /** World x in CSS pixels; changes only once the pointer has hit this glyph. */
   x: number
-  /** Lateral velocity while the glyph is inside the pointer ring, px/s. */
+  /** How far a hit has moved this glyph from its place in the trail, down positive. */
+  dy: number
+  /** Momentum left from a hit, on top of the stream's own fall, in px/s. */
   vx: number
+  vy: number
   glyph: string
-  /** The side chosen for the current bump, or 0 while outside the ring. */
+  /** The side chosen for the current contact, or 0 while untouched. */
   bumpSide: -1 | 0 | 1
   /** How readily this glyph answers the pointer; each character has a weight. */
   response: number
@@ -44,19 +47,39 @@ export type RainPointer = {
   y: number
   /** Eases from 0 to 1 while the pointer is inside and back to 0 on leave. */
   strength: number
-  /** Smoothed horizontal pointer velocity in px/s, used for the wake. */
+  /** Where the pointer was a step ago, so a fast swipe hits its whole path. */
+  fromX: number
+  fromY: number
+  /** Smoothed pointer velocity in px/s, passed on to the glyphs it hits. */
   vx: number
+  vy: number
 }
 
 export const RAIN_FONT_SIZE = 14
 /** Two streams per former column: the start view needs a little more rain. */
 export const RAIN_COLUMN_WIDTH = RAIN_FONT_SIZE / 2
-export const RAIN_RADIUS = 96
-const RAIN_FLOW_SPEED = 230
-const RAIN_RESPONSE_RATE = 9
-const RAIN_MAX_LATERAL = 260
-const RAIN_WAKE_FACTOR = 0.22
-const RAIN_MAX_WAKE = 90
+/** How close the pointer must come to touch a glyph. */
+export const RAIN_RADIUS = 48
+/** How quickly contact passes on velocity, per second at the pointer itself. */
+const HIT_RATE = 34
+/** The share of the pointer's velocity a hit glyph takes on. */
+const HIT_CARRY = 0.42
+/** Speed away from the pointer's path, and its share of the pointer speed. */
+const HIT_SPLASH = 40
+const HIT_SPLASH_CARRY = 0.2
+/** Sideways slip around the pointer, as a share of the pointer speed. */
+const HIT_CURL = 0.12
+const HIT_MAX_SPEED = 620
+/** Pointer speed at which a touch counts fully as a swipe instead of a rest. */
+const SWIPE_SPEED = 160
+/** Rain landing on a resting pointer slides off at this speed, slowed a little. */
+const SLIDE_SPEED = 95
+const SLIDE_SLOWDOWN = 14
+/** Drag per second; the vertical one is stronger, so gravity wins first. */
+const DRAG_X = 2.1
+const DRAG_Y = 3
+/** Below this speed leftover momentum is invisible, so drop it. */
+const MIN_SPEED = 0.5
 export const RAIN_SPEED_MIN = 26
 export const RAIN_SPEED_MAX = 74
 export const RAIN_TRAIL_MIN = 5
@@ -122,7 +145,9 @@ function createStream(
   for (let index = 0; index < trailLength; index += 1) {
     glyphs.push({
       x: baseX,
+      dy: 0,
       vx: 0,
+      vy: 0,
       glyph: randomGlyph(random),
       bumpSide: 0,
       response: 0.75 + random() * 0.5,
@@ -143,10 +168,10 @@ function createStream(
 }
 
 /**
- * Advance every stream straight down. Only the individual glyphs inside the
- * pointer ring are bumped, and their lateral velocity eases toward a flow so
- * the push feels fluid. Once a glyph leaves the ring it keeps its new x and
- * continues straight down.
+ * Advance every stream straight down. Only glyphs the pointer touches are
+ * knocked away: they keep their momentum, lose it to drag, and then fall
+ * straight again from where they ended up. Rain that is still on its way down
+ * is not affected.
  */
 export function advanceRain(
   state: RainState,
@@ -155,6 +180,9 @@ export function advanceRain(
   random: () => number = Math.random
 ): void {
   const step = Math.max(0, dtSeconds)
+  const contact = pointer && pointer.strength > 0 ? pointer : null
+  const dragX = Math.exp(-DRAG_X * step)
+  const dragY = Math.exp(-DRAG_Y * step)
 
   // Walk backwards so a spent burst stream can be removed in place.
   for (let streamIndex = state.streams.length - 1; streamIndex >= 0; streamIndex -= 1) {
@@ -162,12 +190,23 @@ export function advanceRain(
     if (!stream) continue
 
     stream.headY += stream.vy * step
+    let inView = false
 
     for (let index = 0; index < stream.glyphs.length; index += 1) {
       const glyph = stream.glyphs[index]
       if (!glyph) continue
-      const worldY = stream.headY - index * state.fontSize
-      bumpGlyph(glyph, worldY, pointer, step, stream.fallbackSide)
+
+      const restY = stream.headY - index * state.fontSize
+      const touched = contact !== null && hitGlyph(glyph, restY + glyph.dy, contact, step, stream)
+      if (!touched) glyph.bumpSide = 0
+
+      if (glyph.vx !== 0 || glyph.vy !== 0) {
+        glyph.x += glyph.vx * step
+        glyph.dy += glyph.vy * step
+        glyph.vx = settle(glyph.vx * dragX)
+        glyph.vy = settle(glyph.vy * dragY)
+      }
+      if (restY + glyph.dy <= state.height) inView = true
     }
 
     stream.glyphTimer -= step
@@ -176,63 +215,79 @@ export function advanceRain(
       stream.glyphTimer += 0.07 + random() * 0.13
     }
 
-    // Recycle only once the whole trail, not just the head, has left the view.
-    if (stream.headY - stream.glyphs.length * state.fontSize > state.height) {
+    // Recycle only once every glyph, including knocked ones, has left the view.
+    if (!inView) {
       if (stream.burst) state.streams.splice(streamIndex, 1)
       else resetStream(stream, state, random)
     }
   }
 }
 
-function bumpGlyph(
-  glyph: RainGlyph,
-  worldY: number,
-  pointer: RainPointer | null,
-  dtSeconds: number,
-  fallbackSide: -1 | 1
-): void {
-  if (!pointer || pointer.strength <= 0) {
-    releaseGlyph(glyph)
-    return
-  }
-
-  const dx = glyph.x - pointer.x
-  const dy = worldY - pointer.y
-  const distance = Math.hypot(dx, dy)
-  if (distance >= RAIN_RADIUS) {
-    releaseGlyph(glyph)
-    return
-  }
-
-  // Stay on the side already chosen while nearly centered, so the glyph
-  // slides around the pointer instead of jittering across the centerline.
-  let side: -1 | 1
-  if (dx > 4) side = 1
-  else if (dx < -4) side = -1
-  else side = glyph.bumpSide || fallbackSide
-  glyph.bumpSide = side
-
-  // Smoothstep to zero at the ring edge, so motion eases in and out.
-  const edge = 1 - distance / RAIN_RADIUS
-  const influence = edge * edge * (3 - 2 * edge) * pointer.strength * glyph.response
-
-  // A moving cursor drags nearby glyphs with it, but never enough to reverse
-  // the avoidance side.
-  const wake = Math.max(-RAIN_MAX_WAKE, Math.min(RAIN_MAX_WAKE, pointer.vx * RAIN_WAKE_FACTOR))
-  const minimum = side * RAIN_FLOW_SPEED * 0.45 * influence
-  let target = side * RAIN_FLOW_SPEED * influence + wake * influence
-  target = side > 0 ? Math.max(target, minimum) : Math.min(target, minimum)
-  target = Math.max(-RAIN_MAX_LATERAL, Math.min(RAIN_MAX_LATERAL, target))
-
-  const ease = 1 - Math.exp(-RAIN_RESPONSE_RATE * dtSeconds)
-  glyph.vx += (target - glyph.vx) * ease
-  glyph.vx = Math.max(-RAIN_MAX_LATERAL, Math.min(RAIN_MAX_LATERAL, glyph.vx))
-  glyph.x += glyph.vx * dtSeconds
+function settle(speed: number): number {
+  return Math.abs(speed) < MIN_SPEED ? 0 : speed
 }
 
-function releaseGlyph(glyph: RainGlyph): void {
-  glyph.bumpSide = 0
-  glyph.vx = 0
+/** Knock a glyph if the pointer touched it during this step. */
+function hitGlyph(
+  glyph: RainGlyph,
+  y: number,
+  pointer: RainPointer,
+  dtSeconds: number,
+  stream: RainStream
+): boolean {
+  // Most glyphs are nowhere near the path, so rule them out cheaply first.
+  if (
+    glyph.x < Math.min(pointer.x, pointer.fromX) - RAIN_RADIUS ||
+    glyph.x > Math.max(pointer.x, pointer.fromX) + RAIN_RADIUS ||
+    y < Math.min(pointer.y, pointer.fromY) - RAIN_RADIUS ||
+    y > Math.max(pointer.y, pointer.fromY) + RAIN_RADIUS
+  ) {
+    return false
+  }
+
+  const pathX = pointer.x - pointer.fromX
+  const pathY = pointer.y - pointer.fromY
+  const pathSquared = pathX * pathX + pathY * pathY
+  const along =
+    pathSquared === 0
+      ? 1
+      : ((glyph.x - pointer.fromX) * pathX + (y - pointer.fromY) * pathY) / pathSquared
+  const nearest = Math.max(0, Math.min(1, along))
+  const dx = glyph.x - (pointer.fromX + pathX * nearest)
+  const dy = y - (pointer.fromY + pathY * nearest)
+  const distance = Math.hypot(dx, dy)
+  if (distance >= RAIN_RADIUS) return false
+
+  // Keep the side already chosen while nearly centered, so the glyph slides
+  // off the pointer instead of jittering across the centerline.
+  if (dx > 4) glyph.bumpSide = 1
+  else if (dx < -4) glyph.bumpSide = -1
+  else if (glyph.bumpSide === 0) glyph.bumpSide = stream.fallbackSide
+  const side = glyph.bumpSide
+
+  const edge = 1 - distance / RAIN_RADIUS
+  const grip = edge * edge * (3 - 2 * edge) * pointer.strength
+  const speed = Math.hypot(pointer.vx, pointer.vy)
+  const swipe = Math.min(1, speed / SWIPE_SPEED)
+
+  // A swipe throws the glyph along with the pointer and out of its path, with
+  // some slip around it; a resting pointer only makes it slide off.
+  const outX = distance > 1 ? dx / distance : side
+  const outY = distance > 1 ? dy / distance : 0
+  const splash = HIT_SPLASH + speed * HIT_SPLASH_CARRY
+  const curl = speed * HIT_CURL * side
+  const throwX = pointer.vx * HIT_CARRY + outX * splash - outY * curl
+  const throwY = pointer.vy * HIT_CARRY + outY * splash + outX * curl
+  let targetX = (side * SLIDE_SPEED * (1 - swipe) + throwX * swipe) * glyph.response
+  let targetY = (-SLIDE_SLOWDOWN * (1 - swipe) + throwY * swipe) * glyph.response
+  const limit = Math.min(1, HIT_MAX_SPEED / Math.max(1, Math.hypot(targetX, targetY)))
+  targetX *= limit
+  targetY *= limit
+
+  const ease = 1 - Math.exp(-HIT_RATE * grip * dtSeconds)
+  glyph.vx += (targetX - glyph.vx) * ease
+  glyph.vy += (targetY - glyph.vy) * ease
+  return true
 }
 
 function mutateGlyph(stream: RainStream, random: () => number): void {
