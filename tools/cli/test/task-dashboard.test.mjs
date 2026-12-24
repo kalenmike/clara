@@ -18,7 +18,16 @@ it('pnpm task with no arguments prints the workflow dashboard', () => {
     /^Repository tasks: worktrees, deploy, release, and artifact workflows\./m
   )
   expect(result.stdout).toMatch(/Workflows:\n {2}session\s+Manage task worktrees/)
-  for (const name of ['checkout', 'deploy', 'release', 'desktop', 'cli', 'hub', 'icons']) {
+  for (const name of [
+    'checkout',
+    'deploy',
+    'release',
+    'desktop',
+    'cli',
+    'hub',
+    'icons',
+    'sandbox',
+  ]) {
     expect(result.stdout, name).toMatch(new RegExp(`^ {2}${name}\\s+\\S`, 'm'))
   }
   expect(result.stdout).toMatch(/Reference:\n {2}scripts\s+Show grouped direct pnpm scripts$/m)

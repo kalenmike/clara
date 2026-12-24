@@ -7,7 +7,8 @@
         "../adapters/release.mjs",
         "../build/icons.mjs"
       ],
-      "project": ["src/**/*.mjs", "test/**/*.mjs"]
+      "project": ["src/**/*.mjs", "test/**/*.mjs"],
+      "ignoreBinaries": ["xauth"]
     },
     "apps/web": {
       "entry": ["index.html"],
