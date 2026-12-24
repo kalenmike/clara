@@ -266,15 +266,17 @@ pinned below the tabs on both Info and Files. Every accordion collapses from
 its header and remembers whether it was open or closed across threads and when
 the panel is closed and reopened.
 
-**Thread info** orders its sections as Harness, Activity, Context, Cost, and
-Metadata. Harness shows the harness label, version, host, install method,
-connection transport, and the model's provider, id, and variant. Activity shows
-the turn, tool-call, and tool-context counts, with active time beside the
-header and average turn time beside thread wall-clock duration. Context shows
-the percentage used, progress bar, model max output, and current and limit
-tokens. Cost shows the amount and non-zero token and cache totals. Metadata
-lists the Thread ID, directory, harness ID, parent thread when present, and when
-the thread was created and updated.
+**Thread info** starts with the model and the harness it runs on, then shows
+Context, Cost, Activity, and Details. Context shows the current and limit tokens,
+the percentage used, and a progress bar. Cost shows the amount and non-zero token
+and cache totals. Activity shows the active time, turns, and tool calls. Hover
+the harness for its version, install method, and connection, Context for the
+model's max output, or Activity for the average turn time.
+
+**Details** starts folded. Select Thread ID, Directory, Harness ID, or Parent ID
+to copy it, or hover to see the value. It also shows when the thread was created
+and updated. When Thread info itself is closed, its header shows the context
+percentage and cost.
 
 **Git** is a collapsible accordion at the top of Info. Its summary sits above
 **Changes** and **Commits** sub-accordions, which start collapsed. Each appears
