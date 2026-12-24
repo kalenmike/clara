@@ -4,7 +4,7 @@ export type ThreadFindBarStatus = 'idle' | 'searching' | 'complete' | 'failed'
 
 /**
  * Thread-specific status copy and history-search progress for the shared find
- * bar. The transcript owns partial results while older pages are fetched.
+ * bar, which sits just above the composer. The transcript owns partial results while older pages are fetched.
  */
 export function ThreadFindBar({
   query,
@@ -66,6 +66,7 @@ export function ThreadFindBar({
       onNext={onNext}
       onClose={onClose}
       onRetry={failed ? onRetry : undefined}
+      placement="bottom"
     />
   )
 }

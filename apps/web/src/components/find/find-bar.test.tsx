@@ -36,6 +36,14 @@ describe('FindBar', () => {
     expect(failed).toContain('Retry')
   })
 
+  it('stays at the top by default and moves only the wide overlay to the bottom', () => {
+    expect(render()).toContain('md:top-2')
+
+    const bottom = render({ placement: 'bottom' })
+    expect(bottom).toContain('md:bottom-2')
+    expect(bottom).not.toContain('md:top-2')
+  })
+
   it('hides the status line when there is no text to show', () => {
     expect(render({ query: '', statusText: '' })).not.toContain('role="status"')
   })

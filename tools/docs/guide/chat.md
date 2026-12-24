@@ -127,8 +127,9 @@ output as text.
 
 Press `Ctrl+F` on Windows or Linux, `Command+F` on a Mac, or press the
 magnifier in the composer header. On a phone, the magnifier is in the thread
-header. The find bar appears at the top of the conversation: a compact
-overlay on wider screens and a full-width strip on a phone.
+header. On wider screens the find bar floats just above the composer, whatever
+the composer's height. On a phone it is a full-width strip at the top of the
+conversation.
 
 Type to highlight matches across the conversation. The bar shows the position,
 such as **2 of 5**, with previous, next, and close buttons. Press Enter for the

@@ -23,7 +23,7 @@ scroll fill.
 5. Press the row to start a fresh pass. It disappears once the view can scroll
    normally or no older page remains.
 6. Open **Find in thread** from the magnifier in the composer header or with
-   `Ctrl+F`/`Command+F`; on mobile the magnifier sits in the thread header. Type a query to highlight matches
+   `Ctrl+F`/`Command+F`; on mobile the magnifier sits in the thread header. The bar floats just above the composer at any composer height, and is a strip at the top of the transcript on mobile. Type a query to highlight matches
    across the conversation, press Enter for the next match or Shift+Enter for the
    previous one, and press Escape or the close button to close the bar.
 7. While the query is non-empty, older pages load into the find-owned buffer and

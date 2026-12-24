@@ -973,6 +973,7 @@ function ChatPageContent() {
                             modelName={modelName}
                             directory={directory}
                             findTarget={find.reveal}
+                            findOpen={find.open}
                             onRevealMessage={expandMessage}
                             toolCallTarget={toolCallTarget}
                             onToolCallRevealed={clearToolCallTarget}
