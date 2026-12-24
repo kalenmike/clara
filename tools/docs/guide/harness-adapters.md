@@ -552,6 +552,8 @@ and offers only **Delete**, which removes it and its metadata permanently.
   machine and sign in with `claude auth login`.
 - **Claude Code says it is not signed in** — sign in on the harness machine. The
   adapter does not store an API key.
+- **An agent cannot find `node`, `pnpm`, or another tool** — see
+  [An agent cannot find an installed tool](troubleshooting.md#an-agent-cannot-find-an-installed-tool).
 - **The code expired** — create a new code in the panel.
 - **The hub is hosted on another machine** — choose a hub target to install from
   the hub machine, its Docker containers, or its SSH hosts, or copy the command
