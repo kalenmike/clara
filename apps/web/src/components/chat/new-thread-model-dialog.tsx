@@ -4,6 +4,7 @@ import {
   HarnessModelDialog,
   type HarnessModelSelection,
 } from '@/components/chat/harness-model-dialog'
+import { harnessConnectionsForLocations, isHarnessReady } from '@/features/models/harness-models'
 import { isLocationStartable } from '@/features/projects/project-locations'
 
 export function NewThreadModelDialog({
@@ -19,6 +20,7 @@ export function NewThreadModelDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   directory: string
+  /** Every linked location; offline ones show as unavailable harnesses. */
   locations: readonly ClaraProjectLocation[]
   harnesses: readonly ClaraHarnessConnection[]
   title?: string
@@ -29,29 +31,9 @@ export function NewThreadModelDialog({
     () => locations.filter((location) => isLocationStartable(location)),
     [locations]
   )
-  const allowedHarnessIDs = useMemo(
-    () => new Set(candidates.map((location) => location.harnessID)),
-    [candidates]
-  )
-  const connections = useMemo(() => {
-    const known = new Map(harnesses.map((harness) => [harness.harnessID, harness]))
-    for (const location of candidates) {
-      if (known.has(location.harnessID)) continue
-      known.set(location.harnessID, {
-        harnessID: location.harnessID,
-        kind: location.harnessKind,
-        label: location.harnessLabel,
-        online: location.online,
-        capabilities: {},
-        ...(location.harnessHost ? { host: location.harnessHost } : {}),
-      })
-    }
-    return [...known.values()]
-  }, [candidates, harnesses])
-  const modelHarnesses = useMemo(
-    () =>
-      connections.filter((harness) => harness.online && allowedHarnessIDs.has(harness.harnessID)),
-    [allowedHarnessIDs, connections]
+  const connections = useMemo(
+    () => harnessConnectionsForLocations(locations, harnesses),
+    [harnesses, locations]
   )
 
   return (
@@ -59,14 +41,12 @@ export function NewThreadModelDialog({
       open={open}
       onOpenChange={onOpenChange}
       harnesses={connections}
-      modelHarnesses={modelHarnesses}
-      allowedHarnessIDs={allowedHarnessIDs}
       title={title ?? 'Start a new thread'}
       description={description ?? `Choose a harness and model for ${directory}.`}
       emptyMessage={
-        modelHarnesses.length === 0
-          ? 'No active harness can open this directory.'
-          : 'No models found.'
+        connections.some(isHarnessReady)
+          ? 'No models found.'
+          : 'No active harness can open this directory.'
       }
       onSelect={(selection) => {
         const location = candidates.find((candidate) => candidate.harnessID === selection.harnessID)

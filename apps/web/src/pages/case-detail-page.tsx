@@ -26,7 +26,7 @@ import { FullWindowShell } from '@/components/layout/full-window-shell'
 import { Button } from '@clara/ui/components/button'
 import { caseStartThreadOptions, caseStartableLocations } from '@/features/cases/case-start'
 import { useCase, useUpdateCaseNotes } from '@/features/cases/use-cases'
-import { projectLabel } from '@/features/projects/project-locations'
+import { projectLabel, projectLocations } from '@/features/projects/project-locations'
 import { spaceLabel } from '@/features/spaces/space-list'
 import { useArchivedSpaces, useHarnesses, useSpaces } from '@/features/spaces/use-spaces'
 import { useStartThread } from '@/features/threads/use-start-thread'
@@ -146,6 +146,7 @@ function CaseDetailView({
   const harnessesQuery = useHarnesses()
   const [pickerOpen, setPickerOpen] = useState(false)
   const startable = useMemo(() => caseStartableLocations(project), [project])
+  const linked = useMemo(() => projectLocations(project), [project])
   const preferred = startable[0]
   const { startThread, pending: startingThread } = useStartThread({
     spaceID: detail.case.spaceID ?? space?.id,
@@ -236,7 +237,7 @@ function CaseDetailView({
         open={pickerOpen}
         onOpenChange={setPickerOpen}
         directory={preferred ? (preferred.canonical ?? preferred.directory) : ''}
-        locations={startable}
+        locations={linked}
         harnesses={harnessesQuery.data ?? []}
         title="Start a thread for this Case"
         description="Choose a harness and model. The Case notes become unsent composer text."

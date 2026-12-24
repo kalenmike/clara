@@ -35,7 +35,6 @@ import {
 } from '@clara/ui/components/dropdown-menu'
 import { Separator } from '@clara/ui/components/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
-import { AgentPicker } from '@/components/chat/agent-picker'
 import { ComposerPaletteDialog } from '@/components/chat/composer-palette-dialog'
 import { ComposerRequestList } from '@/components/chat/composer-request-list'
 import { ModePill } from '@/components/chat/mode-pill'
@@ -242,8 +241,11 @@ export function Composer({
   const [touchedForms, setTouchedForms] = useState<Record<string, boolean>>({})
   /** Where the open palette's trigger sits in the text; null while closed. */
   const [paletteStart, setPaletteStart] = useState<number | null>(null)
-  const [modelOpen, setModelOpen] = useState(false)
-  const [agentOpen, setAgentOpen] = useState(false)
+  /** The part of the model modal that takes focus, or null while closed. */
+  const [modelModal, setModelModal] = useState<'models' | 'settings' | null>(null)
+  // The counters outlive this composer, so only a change after mount is a request.
+  const seenModelRequest = useRef(modelRequest)
+  const seenAgentRequest = useRef(agentRequest)
   const [confirmReplace, setConfirmReplace] = useState<'steer' | 'queue' | null>(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -438,11 +440,15 @@ export function Composer({
   })
 
   useEffect(() => {
-    if (modelRequest > 0) setModelOpen(true)
+    if (modelRequest === seenModelRequest.current) return
+    seenModelRequest.current = modelRequest
+    setModelModal('models')
   }, [modelRequest])
 
   useEffect(() => {
-    if (agentRequest > 0) setAgentOpen(true)
+    if (agentRequest === seenAgentRequest.current) return
+    seenAgentRequest.current = agentRequest
+    setModelModal('settings')
   }, [agentRequest])
 
   useEffect(() => {
@@ -1299,36 +1305,31 @@ export function Composer({
               harnessID={harnessID}
               allowHarnessChange={allowHarnessChange}
               onSwitchDraftLocation={onSwitchDraftLocation}
-              open={modelOpen}
-              onOpenChange={setModelOpen}
-            />
-            <Separator orientation="vertical" />
-            <AgentPicker
-              thread={thread}
-              harnessID={harnessID}
-              selectedAgent={stagedAgent ?? thread?.agent}
-              selectedMode={stagedMode}
-              selectedVariant={selectedVariant(stagedVariant, thread?.model)}
-              staged={Boolean(stagedAgent || stagedMode || stagedVariant)}
-              onSelectAgent={(agentID) => {
-                onStageAgent(stageAgent(thread?.agent, agentID))
-                onStageMode(undefined)
+              settings={{
+                selectedAgent: stagedAgent ?? thread?.agent,
+                selectedMode: stagedMode,
+                selectedVariant: selectedVariant(stagedVariant, thread?.model),
+                staged: Boolean(stagedAgent || stagedMode || stagedVariant),
+                onSelectAgent: (agentID) => {
+                  onStageAgent(stageAgent(thread?.agent, agentID))
+                  onStageMode(undefined)
+                },
+                onSelectMode: (option) => {
+                  onStageMode(
+                    option.kind === 'plan' || option.kind === 'act'
+                      ? { mode: option.kind, label: option.kind === 'plan' ? 'Plan' : 'Act' }
+                      : { optionID: option.id, label: option.label }
+                  )
+                  onStageAgent(undefined)
+                },
+                onSelectVariant: (variantID) =>
+                  onStageVariant(
+                    stageVariant(thread?.model, thread?.model?.variant ?? 'default', variantID)
+                  ),
               }}
-              onSelectMode={(option) => {
-                onStageMode(
-                  option.kind === 'plan' || option.kind === 'act'
-                    ? { mode: option.kind, label: option.kind === 'plan' ? 'Plan' : 'Act' }
-                    : { optionID: option.id, label: option.label }
-                )
-                onStageAgent(undefined)
-              }}
-              onSelectVariant={(variantID) =>
-                onStageVariant(
-                  stageVariant(thread?.model, thread?.model?.variant ?? 'default', variantID)
-                )
-              }
-              open={agentOpen}
-              onOpenChange={setAgentOpen}
+              open={modelModal !== null}
+              focusSettings={modelModal === 'settings'}
+              onOpenChange={(open) => setModelModal(open ? 'models' : null)}
             />
             <Separator orientation="vertical" />
             <ModePill

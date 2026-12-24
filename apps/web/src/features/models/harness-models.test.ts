@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import type { ClaraHarnessConnection, ClaraModel, ClaraProjectLocation } from '@clara/api-contract'
 import {
   buildHarnessModelOptions,
+  defaultHarnessKind,
   harnessConnectionsForLocations,
   harnessKindOptions,
   harnessModelSearchValue,
+  harnessOptionSummary,
   modelDisplayName,
 } from './harness-models'
 import type { HiddenModelsState } from './visibility'
@@ -130,29 +132,52 @@ describe('buildHarnessModelOptions', () => {
 })
 
 describe('harnessKindOptions', () => {
-  it('keeps the shipped order and disables harnesses without an active candidate', () => {
-    const options = harnessKindOptions({
-      harnesses: [
-        harness({ harnessID: 'o', kind: 'opencode', online: true }),
-        harness({ harnessID: 'c', kind: 'claude', online: false }),
-      ],
-    })
-
-    expect(options.map((option) => option.kind)).toEqual(['opencode', 'claude', 'pi'])
-    expect(options.map((option) => option.enabled)).toEqual([true, false, false])
+  it('lists only the kinds that are set up, in the shipped order', () => {
+    const options = harnessKindOptions([
+      harness({ harnessID: 'c', kind: 'claude' }),
+      harness({ harnessID: 'o', kind: 'opencode' }),
+    ])
+    expect(options.map((option) => option.kind)).toEqual(['opencode', 'claude'])
   })
 
-  it('narrows candidates for a new thread directory', () => {
-    const options = harnessKindOptions({
-      harnesses: [
-        harness({ harnessID: 'o', kind: 'opencode', online: true }),
-        harness({ harnessID: 'c', kind: 'claude', online: true }),
-      ],
-      allowedHarnessIDs: new Set(['c']),
-    })
+  it('tells an offline adapter from a harness that does not answer', () => {
+    const options = harnessKindOptions([
+      harness({ harnessID: 'o', kind: 'opencode', online: false }),
+      harness({ harnessID: 'c', kind: 'claude', harnessReachable: false }),
+    ])
+    expect(options.map((option) => option.status)).toEqual(['offline', 'unreachable'])
+    expect(options.map(harnessOptionSummary)).toEqual([
+      'OpenCode is offline',
+      'Claude Code isn’t responding',
+    ])
+  })
 
-    expect(options.find((option) => option.kind === 'opencode')?.enabled).toBe(false)
-    expect(options.find((option) => option.kind === 'claude')?.enabled).toBe(true)
+  it('stays ready while one of several adapters is', () => {
+    const [option] = harnessKindOptions([
+      harness({ harnessID: 'a', online: false }),
+      harness({ harnessID: 'b' }),
+    ])
+    expect(option).toMatchObject({ status: 'ready', ready: 1 })
+    expect(harnessOptionSummary(option!)).toBe('OpenCode · 1 of 2 online')
+  })
+})
+
+describe('defaultHarnessKind', () => {
+  const opencode = harness({ harnessID: 'o' })
+  const claude = harness({ harnessID: 'c', kind: 'claude' })
+  const pi = harness({ harnessID: 'p', kind: 'pi' })
+  const pick = (list: ClaraHarnessConnection[], current?: string) =>
+    defaultHarnessKind(harnessKindOptions(list), current)
+
+  it('keeps the current harness while it is ready', () => {
+    expect(pick([opencode, claude], 'claude')).toBe('claude')
+  })
+
+  it('falls back to the only ready harness, else to all of them', () => {
+    const off = { ...claude, online: false }
+    expect(pick([opencode, off], 'claude')).toBe('opencode')
+    expect(pick([opencode, off, pi], 'claude')).toBeUndefined()
+    expect(pick([opencode, claude])).toBeUndefined()
   })
 })
 

@@ -161,8 +161,11 @@ export function folderLocation(
   )
 }
 
-/** The harnesses that can take over a draft without changing its device or folder. */
-export function draftHarnessLocations(
+/**
+ * Every harness set up for a draft's folder on its own device, online or not,
+ * so the model picker can tell an offline harness from one that is not there.
+ */
+export function draftFolderLocations(
   space: ClaraSpace | null | undefined,
   thread: ClaraThread
 ): ClaraProjectLocation[] {
@@ -172,7 +175,8 @@ export function draftHarnessLocations(
   if (!current) return []
   return project.locations.filter(
     (location) =>
-      canStartIn(location) &&
+      location.linked &&
+      !location.missing &&
       locationHostID(location) === locationHostID(current) &&
       location.directory === current.directory
   )
