@@ -21,7 +21,9 @@ not need the harness account or its password.
 
 :::note
 If you are hosting Clara yourself, start with
-[Self-hosting](self-hosting/index.md) instead.
+[Self-hosting](self-hosting/index.md) instead. With the hub installed on this
+computer, [Clara Desktop](desktop.md#first-launch) sets it up and connects
+without a code.
 :::
 
 ## Pair this device

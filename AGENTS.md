@@ -26,6 +26,7 @@ tools/cli                            Developer CLI for worktrees and checkout ma
 packages/contracts/shared-types      Wire frames, actions, states, pairing payloads
 packages/client/sdk                 Framework-agnostic client runtime
 packages/client/sdk-react           React providers, hooks, and query wiring
+packages/client/sdk-onboarding      Headless first-run setup for clients on the hub machine
 packages/contracts/api-contract      Hub API DTOs, zod schemas, and OpenAPI components
 packages/contracts/harness-protocol  Clara Harness Protocol frames and client
 packages/registry                    Registry config, wire schemas, verified client, and resolver
@@ -115,6 +116,7 @@ clara devices revoke <id> [--json] # Revoke a paired browser device
 clara devices revoke --all [--json] # Revoke every paired browser device
 clara devices purge <id> [--json] # Delete a revoked device record
 clara setup         # Create the owner account, start, and optionally add a login service
+clara onboard status|start|claim # JSON first-run setup for client apps on the hub machine
 clara update        # Verify and install a signed release (--check, --rollback)
 clara adapters search|install|list|upgrade|verify|remove # Pull and manage harness adapters
 clara adapters start|stop|restart|status # Global adapter lifecycle
@@ -416,6 +418,7 @@ is never published.
 | Engine, packages, runs, Lab            | [docs/features/orchestration/index.md](docs/features/orchestration/index.md)   |
 | Install, updates, offline caching      | [docs/features/install.md](docs/features/install.md)                           |
 | Desktop shell and native build         | [docs/features/desktop.md](docs/features/desktop.md)                           |
+| Desktop first-run setup                | [docs/features/desktop-setup.md](docs/features/desktop-setup.md)               |
 | Inbox notifications and sounds         | [docs/features/notifications.md](docs/features/notifications.md)               |
 | Master Control command panel           | [docs/features/master-control.md](docs/features/master-control.md)             |
 | Keyboard behavior                      | [docs/features/shortcuts.md](docs/features/shortcuts.md)                       |

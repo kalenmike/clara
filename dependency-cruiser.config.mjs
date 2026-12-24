@@ -156,6 +156,24 @@ const config = {
       to: { path: String.raw`(^|/)apps/` },
     },
     {
+      name: 'sdk-onboarding-forbidden-dependencies',
+      severity: 'error',
+      comment:
+        'Headless onboarding may not import React outside its ./react entry, nor Tauri, harness SDKs, the hub server, the engine, adapters, panel, UI, or Lab source.',
+      from: {
+        path: '^packages/client/sdk-onboarding/',
+        pathNot: String.raw`^packages/client/sdk-onboarding/src/react\.ts$`,
+      },
+      to: { path: forbiddenForSdk },
+    },
+    {
+      name: 'sdk-onboarding-no-relative-apps',
+      severity: 'error',
+      comment: 'Headless onboarding may not reach into app source through relative imports.',
+      from: { path: '^packages/client/sdk-onboarding/' },
+      to: { path: String.raw`(^|/)apps/` },
+    },
+    {
       name: 'sdk-react-forbidden-dependencies',
       severity: 'error',
       comment:

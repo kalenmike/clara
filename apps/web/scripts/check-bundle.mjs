@@ -49,6 +49,12 @@ const PANEL_MARKERS = ['panel-shell', 'panel-titlebar']
 // The lab page carries this attribute. It must exist in the desktop build and
 // must never appear in the web build.
 const LAB_MARKERS = ['data-clara-lab-surface', 'clara-lab-surface-v1']
+// First-run setup drives commands on the hub's machine. Only the desktop shell
+// can, so the web build must not carry the screens or the headless package.
+const ONBOARDING_MARKERS = [
+  'data-clara-desktop-onboarding',
+  'The hub on this computer sent an unexpected answer.',
+]
 // The developer tools exist only under the Vite dev server.
 const DEV_TOOLS_MARKERS = ['data-clara-dev-tools', '/__clara/dev-info']
 const CLOUDFLARE_SENTINEL = 'data-clara-cloudflare-deployment'
@@ -77,6 +83,7 @@ const chunks = scripts.map((file) => ({
 const violations = []
 let panelChunks = 0
 let labChunks = 0
+let onboardingChunks = 0
 let cloudflareUi = false
 for (const { file, source, bytes } of chunks) {
   for (const marker of markers) {
@@ -95,6 +102,11 @@ for (const { file, source, bytes } of chunks) {
   const lab = LAB_MARKERS.some((marker) => source.includes(marker))
   if (lab) labChunks += 1
   if (lab && surface === 'web') violations.push(`${file} contains the desktop-only lab`)
+  const onboarding = ONBOARDING_MARKERS.some((marker) => source.includes(marker))
+  if (onboarding) onboardingChunks += 1
+  if (onboarding && surface === 'web') {
+    violations.push(`${file} contains the desktop-only first-run setup`)
+  }
   if (source.includes(CLOUDFLARE_SENTINEL)) cloudflareUi = true
   if (
     !cloudflareEnabled &&
@@ -115,6 +127,10 @@ for (const { file, source, bytes } of chunks) {
 
 if (surface === 'desktop' && labChunks === 0) {
   violations.push('the desktop build does not contain the bundled lab')
+}
+
+if (surface === 'desktop' && onboardingChunks === 0) {
+  violations.push('the desktop build does not contain first-run setup')
 }
 
 if (cloudflareEnabled && panelChunks === 0) {

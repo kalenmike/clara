@@ -37,7 +37,7 @@ never reaches the browser.
 
 ## Core business rules
 
-1. Pairing is the only way to obtain a device credential. The link carries
+1. Pairing is the only way to obtain a device credential. The desktop app can use a code it receives while creating the hub account on the same computer ([first-run setup](desktop-setup.md)); every other client is given one. The link carries
    `{ v, wsUrl, room, enrollId, enrollToken, grant?, fingerprint, expiresAt }`
    in the URL fragment, so the Pages origin and Cloudflare never see it. The
    token and its grant expire after ten minutes and enroll exactly one device; a

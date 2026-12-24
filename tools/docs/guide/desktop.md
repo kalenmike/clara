@@ -16,6 +16,24 @@ hub panel share one window. The hub itself is still a service you run
 separately, with the [Hub CLI](hub-cli.md) or a checkout install. The desktop
 app does not run the hub service.
 
+## First launch
+
+If the hub is installed on the same computer but has no account yet, the app
+sets it up for you:
+
+1. Open Clara Desktop. It finds the hub and asks for a username and password.
+2. Choose them once and select **Create account**. The first start can take a
+   minute.
+3. Clara connects by itself. You stay signed in to **Hub** as well.
+
+Leave **Start the hub when I sign in to this computer** on if you also use Clara
+from your phone or another computer.
+
+If no hub is installed, Clara shows the command to install it. Run it in a
+terminal, then select **Check again**. If your hub is on another computer, select
+**My hub is on another computer** and [paste a pairing code](connect.md). A hub
+that already has an account always asks for a code.
+
 ## Download an installer
 
 Desktop releases carry native installers built on each platform:

@@ -25,6 +25,7 @@ export {
   getPanelLoginToken,
   PANEL_LOGIN_STORAGE_KEY,
   rememberLoginToken,
+  rememberPanelUsername,
   setPanelLoginToken,
 } from './lib/panel-login.ts'
 export type { PanelLoginResponse, PanelLoginStorage } from './lib/panel-login.ts'

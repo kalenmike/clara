@@ -6,6 +6,7 @@ import { PairForm } from '@/components/connect/pair-form'
 import { QrScanDialog } from '@/components/connect/qr-scan-dialog'
 import { AppFooter } from '@/components/pwa/app-footer'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
+import { DesktopOnboarding } from '@/components/desktop-onboarding/desktop-onboarding'
 import { usePairingForm } from '@/features/pairing/use-pairing-form'
 import { isCameraScanningAvailable } from '@/lib/qr-scan'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -41,24 +42,26 @@ export function ConnectPage() {
               </div>
             </div>
 
-            {error && (
-              <Alert variant="destructive">
-                <AlertTitle>Connection failed</AlertTitle>
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+            <DesktopOnboarding fresh={bootSource === null && !error}>
+              {error && (
+                <Alert variant="destructive">
+                  <AlertTitle>Connection failed</AlertTitle>
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
 
-            <PairForm
-              value={form.value}
-              onChange={form.changeValue}
-              error={form.error}
-              pairing={form.pairing}
-              relayStatus={relayStatus}
-              connecting={connecting}
-              canScan={canScan}
-              onScan={form.openScanner}
-              onSubmit={form.submit}
-            />
+              <PairForm
+                value={form.value}
+                onChange={form.changeValue}
+                error={form.error}
+                pairing={form.pairing}
+                relayStatus={relayStatus}
+                connecting={connecting}
+                canScan={canScan}
+                onScan={form.openScanner}
+                onSubmit={form.submit}
+              />
+            </DesktopOnboarding>
 
             <QrScanDialog
               open={form.scanOpen}

@@ -1,0 +1,33 @@
+import type { ReactNode } from 'react'
+import { Alert, AlertDescription } from '@clara/ui/components/alert'
+import { CommandLine } from './command-line'
+
+export function SetupCard({
+  title,
+  description,
+  command,
+  error,
+  children,
+}: {
+  title: string
+  description: string
+  command?: string
+  error: string | null
+  children: ReactNode
+}) {
+  return (
+    <section className="space-y-4 rounded-xl border bg-card p-5">
+      <div className="space-y-1">
+        <h1 className="text-sm font-semibold">{title}</h1>
+        <p className="text-xs text-muted-foreground">{description}</p>
+      </div>
+      {command && <CommandLine command={command} />}
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+      {children}
+    </section>
+  )
+}

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { createClaraClient } from '@clara/api-client'
+import { ClaraApiError, createClaraClient, type ClaraClient } from '@clara/api-client'
 import {
   livePanelBackendHandoff,
   PANEL_BACKEND_TOKEN_HEADER,
@@ -17,6 +17,53 @@ export type CreateOwnerResult = {
   error?: string
 }
 
+export type ClaimOwnerOptions = CreateOwnerOptions & {
+  /** Ask for a panel login that survives restarts. */
+  remember?: boolean
+  /** Complete a pending host reset with this token instead of creating an owner. */
+  resetToken?: string
+}
+
+type PanelLogin = Awaited<ReturnType<ClaraClient['panelAuth']['setup']>>
+
+export type ClaimOwnerResult =
+  { ok: true; login: PanelLogin } | { ok: false; code: string; error: string }
+
+/** The live hub's private panel backend, or undefined when no hub answers there. */
+export function panelBackendClient(
+  options: Pick<CreateOwnerOptions, 'env' | 'fetch'> = {}
+): ClaraClient | undefined {
+  const handoff = livePanelBackendHandoff(panelBackendFile(options.env ?? process.env))
+  if (!handoff) return undefined
+  return createClaraClient({
+    baseUrl: handoff.url.replace(/\/+$/, ''),
+    headers: { [PANEL_BACKEND_TOKEN_HEADER]: handoff.token },
+    fetch:
+      options.fetch ??
+      ((input, init) =>
+        globalThis.fetch(input, {
+          ...init,
+          signal: init?.signal ?? AbortSignal.timeout(30_000),
+        })),
+  })
+}
+
+/**
+ * Wait for a hub that was just started to open its private backend. The
+ * supervisor reports the process as running before it can answer.
+ */
+export async function waitForPanelBackend(
+  env: NodeJS.ProcessEnv = process.env,
+  timeoutMs = 20_000
+): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs
+  while (!livePanelBackendHandoff(panelBackendFile(env))) {
+    if (Date.now() >= deadline) return false
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  return true
+}
+
 /**
  * Create the hub owner over the live hub's private panel backend API. The
  * stack must be running first; a hub without an owner only serves setup.
@@ -26,51 +73,52 @@ export async function createOwner(
   password: string,
   options: CreateOwnerOptions = {}
 ): Promise<CreateOwnerResult> {
+  const result = await claimOwner(username, password, options)
+  return result.ok ? { code: 0 } : { code: 1, error: result.error }
+}
+
+/** Create the owner, or finish a host reset, and return the panel login. */
+export async function claimOwner(
+  username: string,
+  password: string,
+  options: ClaimOwnerOptions = {}
+): Promise<ClaimOwnerResult> {
   const env = options.env ?? process.env
+  const refuse = (code: string, error: string): ClaimOwnerResult => ({ ok: false, code, error })
   try {
-    const handoff = livePanelBackendHandoff(panelBackendFile(env))
-    if (!handoff) {
-      return {
-        code: 1,
-        error:
-          'The hub setup API is not ready. Start the hub with `clara start hub`, then try again.',
-      }
+    const client = panelBackendClient(options)
+    if (!client) {
+      return refuse(
+        'hub_not_ready',
+        'The hub setup API is not ready. Start the hub with `clara start hub`, then try again.'
+      )
     }
-    const client = createClaraClient({
-      baseUrl: handoff.url.replace(/\/+$/, ''),
-      headers: { [PANEL_BACKEND_TOKEN_HEADER]: handoff.token },
-      fetch:
-        options.fetch ??
-        ((input, init) =>
-          globalThis.fetch(input, {
-            ...init,
-            signal: init?.signal ?? AbortSignal.timeout(30_000),
-          })),
-    })
 
     const status = await client.panelAuth.status()
     if (status.authenticated) {
-      return { code: 1, error: 'The hub already has an owner account' }
+      return refuse('already_claimed', 'The hub already has an owner account')
     }
-    if (status.setupRequired !== true) {
-      return { code: 1, error: 'The hub is already configured' }
+    const resetting = status.resetPending && options.resetToken !== undefined
+    if (status.setupRequired !== true && !resetting) {
+      return refuse('already_claimed', 'The hub is already configured')
     }
-    const token = resolveSetupToken(options.token, env)
+    const token = resetting ? options.resetToken : resolveSetupToken(options.token, env)
     if (status.setupTokenRequired && !token) {
-      return {
-        code: 1,
-        error: 'This hub requires a setup token. Pass --token or set CLARA_ADMIN_SETUP_TOKEN.',
-      }
+      return refuse(
+        'token_required',
+        'This hub requires a setup token. Pass --token or set CLARA_ADMIN_SETUP_TOKEN.'
+      )
     }
 
-    await client.panelAuth.setup({
+    const login = await client.panelAuth.setup({
       username,
       password,
       ...(token ? { token } : {}),
+      ...(options.remember ? { remember: true } : {}),
     })
-    return { code: 0 }
+    return { ok: true, login }
   } catch (cause) {
-    return { code: 1, error: errorText(cause) }
+    return refuse(cause instanceof ClaraApiError ? cause.code : 'claim_failed', errorText(cause))
   }
 }
 
