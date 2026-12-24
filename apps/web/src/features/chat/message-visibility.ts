@@ -1,4 +1,4 @@
-import { assistantHasFailed } from '@clara/shared-types'
+import { assistantHasFailed, messageOrigin, readBackgroundTask } from '@clara/shared-types'
 import type { ClaraThreadMessageAssistant, ClaraThreadMessage } from '@clara/api-contract'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { isQuestionTool } from '@/features/chat/questions'
@@ -27,7 +27,8 @@ export function getVisibleMessages(
       case 'user':
         return true
       case 'synthetic':
-        return isClaraSynthetic(message) ? true : verbosity.debug
+        if (isClaraSynthetic(message) || readBackgroundTask(message)) return true
+        return messageOrigin(message) ? verbosity.activity : verbosity.debug
       case 'skill':
         return verbosity.activity
       case 'compaction':

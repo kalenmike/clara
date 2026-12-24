@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { claraThreadMessageSchema, type ClaraThreadMessage } from '@clara/api-contract'
+import { messageOrigin } from '@clara/shared-types'
 import type { HarnessEvent } from '../harness/events.ts'
 import type { StoredThreadInfo } from '../harness/metadata.ts'
 import type { HarnessManager } from '../harness/manager.ts'
@@ -1868,7 +1869,7 @@ function messagePreview(message: ClaraThreadMessage): string | undefined {
 }
 
 function messageAuthor(message: ClaraThreadMessage): string {
-  if (message.type === 'user') return 'user'
+  if (message.type === 'user') return messageOrigin(message)?.kind ?? 'user'
   if (message.type === 'assistant') return message.agent || 'assistant'
   if (message.type === 'synthetic') return 'system'
   return message.type

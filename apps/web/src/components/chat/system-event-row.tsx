@@ -6,9 +6,11 @@ import {
   InfoIcon,
   ListChecksIcon,
   PlayIcon,
+  TerminalWindowIcon,
   ArrowsClockwiseIcon,
 } from '@phosphor-icons/react'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
+import { BackgroundTaskRow } from '@/components/chat/background-task-row'
 import { MessageRow } from '@/components/chat/message-row'
 import { firstLine } from '@/features/chat/message-preview'
 import type { SystemEvent, SystemEventKind } from '@/features/chat/system-events'
@@ -75,6 +77,7 @@ export function SystemRow({
 
 export function SystemEventRow({ event }: { event: SystemEvent }) {
   if (event.actor === 'user') return <UserEventRow event={event} />
+  if (event.task) return <BackgroundTaskRow event={event} task={event.task} />
 
   return (
     <SystemRow
@@ -129,6 +132,8 @@ function iconFor(kind: SystemEventKind): PhosphorIcon {
     case 'question-answer':
     case 'question-dismissed':
       return QuestionIcon
+    case 'harness-notice':
+      return TerminalWindowIcon
     case 'system-reminder':
       return InfoIcon
     default:
@@ -149,6 +154,7 @@ function toneFor(kind: SystemEventKind): SystemTone {
       return 'warning'
     case 'question-dismissed':
     case 'system-reminder':
+    case 'harness-notice':
       return 'muted'
     default:
       return 'muted'

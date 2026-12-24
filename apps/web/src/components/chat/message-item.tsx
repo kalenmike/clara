@@ -6,6 +6,7 @@ import type {
   ClaraThreadMessage,
   ClaraThreadMessageShell,
 } from '@clara/api-contract'
+import { messageOrigin, messageOriginName } from '@clara/shared-types'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
@@ -19,7 +20,6 @@ import { MessageRow } from '@/components/chat/message-row'
 import { SystemRow } from '@/components/chat/system-event-row'
 import { ToolCard } from '@/components/chat/tool-card'
 import { useCodeTokens } from '@/components/code/use-code-tokens'
-import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
 import {
   assistantPreview,
@@ -222,14 +222,16 @@ function UserMessage({
   onUndo?: () => void
   undoPending: boolean
 }) {
-  const automation = isSyntheticMessage(message)
+  const origin = messageOrigin(message) ?? { kind: 'user' as const }
+  const fromUser = origin.kind === 'user'
   const undoWindowOpen = useUndoWindow(message.time.created, Boolean(onUndo))
-  const showUndo = Boolean(onUndo) && !automation && undoWindowOpen
+  const showUndo = Boolean(onUndo) && fromUser && undoWindowOpen
 
   return (
     <MessageRow
-      sender={automation ? 'Automation' : 'You'}
-      fromUser={!automation}
+      sender={messageOriginName(origin)}
+      details={[origin.label]}
+      fromUser={fromUser}
       footerAction={
         showUndo ? (
           <Button

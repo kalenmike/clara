@@ -13,6 +13,7 @@ import type {
   ClaraThreadMessage,
   ClaraThreadMessageUser,
 } from '@clara/api-contract'
+import { harnessKindLabel, isPersonMessage } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import {
   Dialog,
@@ -65,7 +66,6 @@ import {
 import { stageVariant, stagedVariantMatchesModel } from '@/features/chat/composer-staging'
 import { historyNoticeFor, useThreadHistoryRefresh } from '@/features/chat/history-state'
 import { threadModeOf } from '@/features/chat/thread-mode'
-import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import {
   laterMessageCount,
   promptFilesFromUserMessage,
@@ -191,6 +191,7 @@ function ChatPageContent() {
     targetLocation?.harnessHost,
     targetLocation?.harnessKind,
   ])
+  const harnessName = harnessKindLabel(harness?.kind) || undefined
   const canRetract = harnessSupports(harness, 'threads.retract')
   useMarkThreadViewed(thread)
   const snapshot = useChatSnapshot(threadId ?? '')
@@ -263,8 +264,9 @@ function ChatPageContent() {
         streaming: busy,
         pendingMessageIDs,
         estimateCost: costSource === 'estimated' ? estimateMessageCost : undefined,
+        harnessName,
       }),
-    [allMessages, busy, costSource, estimateMessageCost, pendingMessageIDs, verbosity]
+    [allMessages, busy, costSource, estimateMessageCost, harnessName, pendingMessageIDs, verbosity]
   )
   const timelineMessages = useMemo(
     () => timeline.flatMap((item) => (item.type === 'message' ? [item.message] : [])),
@@ -280,7 +282,7 @@ function ChatPageContent() {
   const latestUserMessageID = useMemo(() => {
     for (let index = allMessages.length - 1; index >= 0; index -= 1) {
       const message = allMessages[index]
-      if (message?.type === 'user' && !isSyntheticMessage(message)) return message.id
+      if (message && isPersonMessage(message)) return message.id
     }
     return undefined
   }, [allMessages])
@@ -444,10 +446,7 @@ function ChatPageContent() {
 
   const canEditMessage = useCallback(
     (message: ClaraThreadMessage) =>
-      canRetract &&
-      message.type === 'user' &&
-      !isSyntheticMessage(message) &&
-      serverMessageIDs.has(message.id),
+      canRetract && isPersonMessage(message) && serverMessageIDs.has(message.id),
     [canRetract, serverMessageIDs]
   )
 
@@ -478,7 +477,7 @@ function ChatPageContent() {
 
   const undoMessage = useCallback(
     async (message: ClaraThreadMessage) => {
-      if (!threadId || message.type !== 'user' || isSyntheticMessage(message)) return
+      if (!threadId || message.type !== 'user' || !isPersonMessage(message)) return
       const toastID = `retract-${message.id}`
       toast.loading('Retracting…', { id: toastID })
       try {
@@ -608,9 +607,7 @@ function ChatPageContent() {
   /** After a stop, offer the prompt that started the run for correction. */
   const handleStopped = useCallback(() => {
     if (!canRetract) return
-    const last = [...snapshot.messages]
-      .reverse()
-      .find((message) => message.type === 'user' && !isSyntheticMessage(message))
+    const last = [...snapshot.messages].reverse().find((message) => isPersonMessage(message))
     if (!last) return
     toast('Run stopped', {
       id: 'run-stopped',

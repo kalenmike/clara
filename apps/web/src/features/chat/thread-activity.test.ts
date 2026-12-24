@@ -51,7 +51,30 @@ function tool(
   }
 }
 
+function backgroundTask(created: number): ClaraThreadMessage {
+  return {
+    id: `task-${created}`,
+    type: 'synthetic',
+    time: { created },
+    text: 'Background command finished',
+    metadata: { backgroundTask: { status: 'completed' } },
+  }
+}
+
 describe('summarizeThreadActivity', () => {
+  it('does not count the wait for a background task as active time', () => {
+    const messages = [
+      user(1_000),
+      assistant(2_000, 5_000),
+      backgroundTask(600_000),
+      assistant(601_000, 602_000),
+    ]
+    expect(summarizeThreadActivity(messages)).toMatchObject({ turns: 1, activeMs: 4_000 })
+    expect(summarizeThreadActivity(messages, { running: true, now: 603_000 })).toMatchObject({
+      activeMs: 4_000,
+    })
+  })
+
   it('groups assistant work into user-prompt rounds and averages across turns', () => {
     const activity = summarizeThreadActivity([
       user(1_000),

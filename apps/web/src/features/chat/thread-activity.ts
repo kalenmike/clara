@@ -1,5 +1,5 @@
 import type { ClaraThreadMessage, ClaraThreadMessageAssistant } from '@clara/api-contract'
-import { isSyntheticMessage } from '@/features/chat/message-attribution'
+import { isPersonMessage, readBackgroundTask } from '@clara/shared-types'
 
 export type ThreadActivity = {
   turns: number
@@ -38,13 +38,19 @@ export function summarizeThreadActivity(
 
   for (const message of messages) {
     if (message.type === 'user') {
-      if (isSyntheticMessage(message)) {
-        // Synthetic prompts still end the preceding round, but are not turns.
+      if (!isPersonMessage(message)) {
+        // Prompts from agents and automations still end the preceding round, but are not turns.
         current = undefined
         continue
       }
       current = { start: message.time.created, assistants: [] }
       rounds.push(current)
+      continue
+    }
+    if (readBackgroundTask(message)) {
+      // The agent was idle until this arrived, so its reply is not part of the
+      // round before it.
+      current = undefined
       continue
     }
     if (message.type !== 'assistant') continue
@@ -61,8 +67,8 @@ export function summarizeThreadActivity(
   let firstStart: number | undefined
   let lastEnd: number | undefined
 
-  for (const [index, round] of rounds.entries()) {
-    const isRunningRound = Boolean(options.running) && index === rounds.length - 1
+  for (const round of rounds) {
+    const isRunningRound = Boolean(options.running) && round === current
     const end = roundEnd(round, isRunningRound ? options.now : undefined)
     const duration = end === undefined ? 0 : Math.max(0, end - round.start)
     activeMs += duration
