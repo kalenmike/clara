@@ -106,7 +106,7 @@ appear as removable chips.
 ## Dictate with voice input
 
 Voice input is off until you turn it on in **Settings → Preferences → Voice
-input**. A microphone button then appears beside the paperclip:
+input**. A microphone button then appears just left of Send:
 
 - **Hold** it while you talk, then let go.
 - **Tap** it to start, talk, and tap again to finish.

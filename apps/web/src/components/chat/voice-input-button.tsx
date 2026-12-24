@@ -31,7 +31,7 @@ export function VoiceInputButton({
           size="icon-sm"
           aria-pressed={phase !== 'idle'}
           className={cn(
-            'size-10 touch-none select-none [-webkit-touch-callout:none] md:size-7',
+            'size-10 shrink-0 touch-none select-none [-webkit-touch-callout:none] md:size-8',
             listening &&
               'bg-destructive/15 text-destructive hover:bg-destructive/20 hover:text-destructive'
           )}

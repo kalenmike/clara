@@ -44,6 +44,15 @@ describe('ModePill', () => {
     expect(html).toContain('bg-primary')
   })
 
+  it('keeps its accessible name when the label is hidden on phones', () => {
+    const html = renderToStaticMarkup(
+      <ModePill thread={thread()} compact onCycleMode={() => undefined} />
+    )
+
+    expect(html).toContain('max-sm:sr-only')
+    expect(html).toContain('Thread mode: Act')
+  })
+
   it('stays visible and locked when Plan is unavailable', () => {
     const html = renderToStaticMarkup(
       <ModePill thread={thread(false)} onCycleMode={() => undefined} />
