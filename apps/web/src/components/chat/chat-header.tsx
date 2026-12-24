@@ -36,10 +36,11 @@ import { useCompactThread } from '@/features/chat/use-chat'
 import { useChatToolsSlot } from '@/features/chat/composer-header-slot'
 import { useCasesEnabled } from '@/features/cases/use-cases'
 import { useSpace } from '@/features/spaces/use-spaces'
+import { usePendingArchives } from '@/features/threads/pending-archive'
 import { isArchivedThread } from '@/features/threads/thread-archive'
+import { useArchiveThreads } from '@/features/threads/use-archive-threads'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
 import {
-  useArchiveThread,
   useDeleteThread,
   useReopenThread,
   useRenameThread,
@@ -113,7 +114,7 @@ export function ChatHeader({
   const spaceQuery = useSpace(spaceID)
   const compact = useCompactThread(thread?.id ?? '')
   const rename = useRenameThread(thread?.id ?? '')
-  const archive = useArchiveThread(thread?.id ?? '')
+  const archive = useArchiveThreads()
   const reopen = useReopenThread()
   const snooze = useSnoozeThread()
   const remove = useDeleteThread()
@@ -124,6 +125,7 @@ export function ChatHeader({
   const casesEnabled = useCasesEnabled()
 
   const archived = thread != null && isArchivedThread(thread)
+  const archiving = usePendingArchives().has(thread?.id ?? '')
   const snoozed = thread != null && isSnoozedThread(thread)
   const findShortcut =
     typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform)
@@ -272,11 +274,11 @@ export function ChatHeader({
           </DropdownMenuItem>
         )}
         {archived ? (
-          <DropdownMenuItem onSelect={reopenThread} disabled={reopen.isPending}>
+          <DropdownMenuItem onSelect={reopenThread} disabled={reopen.isPending || archiving}>
             <ArchiveIcon className="size-3.5" /> Reopen thread
           </DropdownMenuItem>
         ) : (
-          <DropdownMenuItem onSelect={() => archive.mutate(true)}>
+          <DropdownMenuItem onSelect={() => thread && archive.mutate([thread])}>
             <ArchiveIcon className="size-3.5" /> Archive thread
           </DropdownMenuItem>
         )}

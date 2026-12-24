@@ -50,7 +50,7 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 4. **Done** sets the archived flag without changing the title and is hidden while
    the agent runs and on snoozed threads. **Delete empty draft** removes a
    non-archived draft immediately. Archive state comes only from the server's
-   `archived` timestamp and `metadata.snoozed` and covers the sub-agent tree.
+   `archived` timestamp and `metadata.snoozed` and covers the sub-agent tree. Done and every single-thread archive show the result before the hub answers; Done also moves on at once. If the hub cannot archive the thread, it returns to its section with one toast, and the typed draft is kept. Sending and Reopen wait until the archive settles.
 5. Snoozed threads leave Inbox, Outbox, and Drafts. Sending a reply, starting
    work, requesting a plan, running a command, saving a draft, or answering a
    permission or question clears the snooze marker. The same actions clear an
@@ -136,7 +136,7 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
   thread inbox, then removes the thread and closes its tab.
 - Sweep: `usePruneEmptyDrafts` runs from the sidebar outside the chat view with
   a 60-second grace period.
-- Done: `client.thread.update({ threadID, archived: true })`; Reopen clears `archived` and any snooze metadata.
+- Archive: one thread, **Done**, and a selection all use `archiveThreads` in `src/features/threads/use-archive-threads.ts`, which sends `client.thread.archiveMany`; `pending-archive.ts` holds the rows shown early. Reopen clears `archived` and any snooze metadata.
 - Mailbox state: `client.thread.update` with merged `metadata.snoozed` or the `archived` flag; `src/features/threads/engage.ts` clears both on engage.
 - Selection: `selectRange`, `pruneSelection`, and `mergeSelectionAfterDelete` in `src/features/threads/thread-selection.ts`.
 - Move location: `client.thread.move({ threadID, directory })`; `src/features/threads/use-move-thread.ts` and `src/components/chat/move-thread-dialog.tsx` list same-project, same-harness Locations; the hub updates stored `location_id` when the destination matches one.
