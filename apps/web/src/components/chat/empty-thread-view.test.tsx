@@ -29,18 +29,16 @@ describe('EmptyThreadView', () => {
     expect(html).not.toContain('New brief')
   })
 
-  it('paints a background behind the content and pins a corner control', () => {
+  it('pins a corner control and lets only swipes through its content', () => {
     const html = renderToStaticMarkup(
       <EmptyThreadView
         title="What's next?"
         description="Start work"
-        background={<div data-testid="rain">rain</div>}
         corner={<button type="button">toggle</button>}
       />
     )
 
-    expect(html.indexOf('data-testid="rain"')).toBeGreaterThan(-1)
-    expect(html.indexOf('data-testid="rain"')).toBeLessThan(html.indexOf('Start work'))
+    expect(html).toContain('data-rain="swipe"')
     expect(html).toContain('toggle')
     expect(html).toContain('pb-20')
   })

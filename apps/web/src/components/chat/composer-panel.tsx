@@ -204,6 +204,7 @@ function ConnectedComposer({
   return (
     <section
       role="region"
+      data-rain="none"
       aria-label={`Composer for ${title}`}
       style={shellHeight ? { height: shellHeight } : undefined}
       className={cn(

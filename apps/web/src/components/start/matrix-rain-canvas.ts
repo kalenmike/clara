@@ -15,9 +15,16 @@ import {
   type RainState,
 } from '@/components/start/matrix-rain-model'
 import { createRainRenderer } from '@/components/start/matrix-rain-renderer'
+import { canPourRain, canSwipeRain, isOnScrollbar } from '@/components/start/matrix-rain-zones'
+
+export type RainOptions = {
+  /** Dimmer, for views whose text sits directly on the rain. */
+  ambient: boolean
+}
 
 /** The rain is a backdrop: every glyph is drawn at this share of its alpha. */
 const RAIN_OPACITY = 0.6
+const AMBIENT_OPACITY = 0.32
 /** The top and bottom share of the view over which the rain fades out. */
 const EDGE_FADE = 0.12
 /** Full rate while someone plays with the rain, half rate as a backdrop. */
@@ -54,7 +61,9 @@ function resolveColors(): RainColors {
  * Owns the canvas animation: falls, pointer wake, theme colors, visibility,
  * and reduced motion. Returns a cleanup for the component effect.
  */
-export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
+export function mountMatrixRain(canvas: HTMLCanvasElement, { ambient }: RainOptions): () => void {
+  const root = canvas.closest<HTMLElement>('[data-rain-root]') ?? canvas
+  const opacity = ambient ? AMBIENT_OPACITY : RAIN_OPACITY
   const renderer = createRainRenderer(canvas, () => {
     if (reduced) draw()
   })
@@ -104,7 +113,7 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
         const middle = y + RAIN_FONT_SIZE / 2
         const edge = Math.max(0, Math.min(1, middle / fade, (height - middle) / fade))
         const alpha =
-          (head ? 0.62 : 0.4 * remaining * remaining) * stream.brightness * edge * RAIN_OPACITY
+          (head ? 0.62 : 0.4 * remaining * remaining) * stream.brightness * edge * opacity
         if (alpha <= 0.006) continue
 
         const sprite = atlas.sprite(glyph.glyph, stream.accent, head)
@@ -188,8 +197,11 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     }
     canvas.width = Math.max(1, Math.round(width * dpr))
     canvas.height = Math.max(1, Math.round(height * dpr))
-    state = createRainState(width, height, RAIN_FONT_SIZE)
-    if (reduced) draw()
+    // A height change, such as a phone keyboard opening, keeps the rain falling.
+    if (state?.width === width) state.height = height
+    else state = createRainState(width, height, RAIN_FONT_SIZE)
+    // Resizing clears the canvas, so repaint now instead of flashing empty.
+    draw()
   }
 
   /** The event position on the canvas, or null when it is outside. */
@@ -206,7 +218,8 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
   }
 
   const onPointerMove = (event: PointerEvent) => {
-    const point = locate(event)
+    // Judge the target first: moving over messages must not read layout.
+    const point = canSwipeRain(event.target, root) ? locate(event) : null
     if (pour?.pointerId === event.pointerId) {
       if (point) Object.assign(pour, point)
       else pour = null
@@ -230,8 +243,10 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
   }
 
   const onPointerDown = (event: PointerEvent) => {
+    if (event.button !== 0 || !state || !canPourRain(event.target, root)) return
+    if (isOnScrollbar(event.target as Element, event.clientX)) return
     const point = locate(event)
-    if (event.button !== 0 || !state || !point) return
+    if (!point) return
 
     spawnRainBurst(state, point.x, point.y, Math.random, reduced)
     if (reduced) draw()
@@ -242,7 +257,7 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     if (pour?.pointerId === event.pointerId) pour = null
   }
 
-  // Pouring across the placeholder text must not select it.
+  // Pouring must not select the text around it.
   const onSelectStart = (event: Event) => {
     if (pour) event.preventDefault()
   }
@@ -284,7 +299,7 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
   const resizeObserver = new ResizeObserver(measure)
   resizeObserver.observe(canvas)
 
-  canvas.addEventListener('pointerdown', onPointerDown)
+  root.addEventListener('pointerdown', onPointerDown)
   canvas.addEventListener('dragstart', onDragStart)
   window.addEventListener('pointermove', onPointerMove, { passive: true })
   window.addEventListener('pointerout', onPointerLeave)
@@ -302,9 +317,12 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     disposed = true
     stop()
     renderer.dispose()
+    // Release the drawing buffer now instead of at the next garbage collection.
+    canvas.width = 1
+    canvas.height = 1
     resizeObserver.disconnect()
     themeObserver.disconnect()
-    canvas.removeEventListener('pointerdown', onPointerDown)
+    root.removeEventListener('pointerdown', onPointerDown)
     canvas.removeEventListener('dragstart', onDragStart)
     window.removeEventListener('pointermove', onPointerMove)
     window.removeEventListener('pointerout', onPointerLeave)

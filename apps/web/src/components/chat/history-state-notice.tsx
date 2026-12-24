@@ -22,6 +22,7 @@ export function HistoryStateNotice({
 
   return (
     <Alert
+      data-rain="none"
       data-history-state={notice.kind}
       className={cn(
         'mx-3 mt-2 shrink-0 items-center gap-2 border-border/80 bg-card/80 py-2 text-xs',
@@ -96,7 +97,7 @@ export function HistoryConversationFallback({
           <WarningIcon className="size-5" aria-hidden="true" />
         )}
       </div>
-      <div className="max-w-sm">
+      <div data-rain="swipe" className="max-w-sm">
         <p className="text-sm font-medium">{notice.title}</p>
         <p className="mt-1 text-xs text-muted-foreground">{notice.description}</p>
         {notice.gap ? (

@@ -43,6 +43,7 @@ export function RunningSubagentsPanel({
       onOpenChange={setOpen}
       role="region"
       aria-label="Running sub-agents"
+      data-rain="none"
       className="shrink-0 border-b bg-primary/5"
     >
       <div className={cn(THREAD_COLUMN, 'px-2 md:px-4')}>

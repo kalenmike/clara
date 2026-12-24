@@ -41,7 +41,7 @@ export function DraftStartPanel({ threadID, count }: { threadID: string; count: 
   }
 
   return (
-    <div className="shrink-0 border-b bg-primary/5 p-2 md:p-3">
+    <div data-rain="none" className="shrink-0 border-b bg-primary/5 p-2 md:p-3">
       <RequestCard
         title={count === 1 ? 'Draft saved' : `${count} drafts saved`}
         icon={PlayIcon}

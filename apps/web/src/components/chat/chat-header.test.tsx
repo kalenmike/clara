@@ -86,6 +86,7 @@ vi.mock('@clara/ui/components/dropdown-menu', () => {
     DropdownMenuContent: Pass,
     DropdownMenuCheckboxItem,
     DropdownMenuLabel: Pass,
+    DropdownMenuSeparator: () => null,
   }
 })
 
@@ -196,6 +197,15 @@ describe('ChatHeader', () => {
     expect(portal(html, 'tools')).not.toContain('Find in thread')
     expect(portal(html, 'mobile')).toContain('Toggle side panel')
     expect(portal(html, 'panel')).toBe('')
+  })
+
+  it.each([true, false])('offers the background animation once (desktop: %s)', (desktop) => {
+    state.desktop = desktop
+    state.checkboxItems = []
+    const tools = portal(render(), 'tools')
+
+    expect(tools.match(/Background animation/g)).toHaveLength(1)
+    expect(state.checkboxItems).toHaveLength(desktop ? 2 : 3)
   })
 
   it('closes the verbosity menu after toggling a level', () => {

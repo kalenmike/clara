@@ -784,7 +784,7 @@ function ChatPageContent() {
 
   if (status !== 'connected') {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+      <div className="relative flex h-full items-center justify-center text-sm text-muted-foreground">
         <SpinnerIcon className="mr-2 size-4 animate-spin" /> Connecting…
       </div>
     )
@@ -899,7 +899,7 @@ function ChatPageContent() {
                     verbosity={verbosity}
                   />
 
-                  <div ref={setSelectionBarSlot} className="shrink-0" />
+                  <div ref={setSelectionBarSlot} data-rain="none" className="shrink-0" />
 
                   {messagesPending ? (
                     <div className="flex h-full items-center justify-center text-sm text-muted-foreground">

@@ -1,4 +1,4 @@
-/** The falling streams behind the Space start view. */
+/** The falling streams behind the center view. */
 
 export type RainGlyph = {
   /** World x in CSS pixels; changes only once the pointer has hit this glyph. */

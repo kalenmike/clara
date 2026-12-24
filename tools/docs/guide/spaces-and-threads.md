@@ -74,7 +74,8 @@ keeps falling from where it ends up, and the rest just falls. Click to pour a
 little more rain out of the pointer, or hold to keep pouring; the rain itself
 cannot be selected or dragged, while the placeholder content stays selectable.
 The animation icon in the bottom-right corner turns it on or off, with a slash
-while it is off, and the choice is remembered on this device.
+while it is off, and the choice is remembered on this device. It applies inside
+threads too; see [Background animation](chat.md#background-animation).
 
 The filter icon beside the sidebar search opens a list of the open Space's
 Projects. Every Project is checked until you uncheck one; the last checked

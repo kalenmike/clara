@@ -7,6 +7,7 @@ import { AppHeader } from '@/components/layout/app-header'
 import { AppHeaderSlotProvider } from '@/components/layout/app-header-slot'
 import { HarnessBanner } from '@/components/layout/harness-banner'
 import { shouldCloseDrawerOnPathChange } from '@/components/layout/mobile-drawer'
+import { RainBackdrop } from '@/components/layout/rain-backdrop'
 import { RouteProgress } from '@/components/layout/route-progress'
 import { Sidebar, SidebarContent } from '@/components/layout/sidebar'
 import { SidePanelWidthProvider } from '@/components/layout/side-panel-width'
@@ -74,7 +75,10 @@ export function AppShell() {
                     <UpdateBanner />
                     <HarnessBanner />
                     <div className="min-h-0 flex-1">
-                      <div className="relative h-full">
+                      {/* The rain comes first so positioned views paint over it. No
+                      z-index here: the maximized composer must cover the header. */}
+                      <div className="relative h-full" data-rain-root>
+                        <RainBackdrop ambient={composerOpen} />
                         <RouteProgress />
                         <Outlet />
                       </div>

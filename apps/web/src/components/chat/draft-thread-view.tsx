@@ -6,7 +6,7 @@ export function DraftThreadView({ hasDraft }: { hasDraft: boolean }) {
       <div className="flex size-12 items-center justify-center rounded-2xl border bg-card">
         <PencilSimpleIcon className="size-5 text-muted-foreground" />
       </div>
-      <div className="max-w-sm">
+      <div data-rain="swipe" className="max-w-sm">
         <p className="text-sm font-medium">{hasDraft ? 'Draft in progress' : 'New message'}</p>
         <p className="mt-1 text-xs text-muted-foreground">
           {hasDraft

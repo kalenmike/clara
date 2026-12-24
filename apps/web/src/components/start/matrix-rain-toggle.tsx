@@ -22,10 +22,12 @@ export function MatrixRainToggle({
   enabled,
   onEnabledChange,
   className,
+  size = 'icon',
 }: {
   enabled: boolean
   onEnabledChange: (enabled: boolean) => void
   className?: string
+  size?: 'icon' | 'icon-sm'
 }) {
   const Icon = enabled ? WindIcon : WindSlashIcon
 
@@ -34,16 +36,16 @@ export function MatrixRainToggle({
       <TooltipTrigger asChild>
         <Button
           variant="ghost"
-          size="icon"
+          size={size}
           aria-label="Background animation"
           aria-pressed={enabled}
           onClick={() => onEnabledChange(!enabled)}
           className={cn('text-muted-foreground max-md:size-11', className)}
         >
-          <Icon className="size-4 max-md:size-5" />
+          <Icon className={cn(size === 'icon' ? 'size-4' : 'size-3.5', 'max-md:size-5')} />
         </Button>
       </TooltipTrigger>
-      <TooltipContent side="left">
+      <TooltipContent side={size === 'icon' ? 'left' : 'top'}>
         {enabled ? 'Turn animation off' : 'Turn animation on'}
       </TooltipContent>
     </Tooltip>
