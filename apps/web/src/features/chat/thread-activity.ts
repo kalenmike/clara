@@ -4,7 +4,6 @@ import { isPersonMessage, readBackgroundTask } from '@clara/shared-types'
 export type ThreadActivity = {
   turns: number
   toolCalls: number
-  toolContext: number
   /** Sum of the completed and running user-prompt rounds. */
   activeMs: number
   averageMs: number | undefined
@@ -34,7 +33,6 @@ export function summarizeThreadActivity(
   const rounds: Round[] = []
   let current: Round | undefined
   let toolCalls = 0
-  let toolContext = 0
 
   for (const message of messages) {
     if (message.type === 'user') {
@@ -56,9 +54,7 @@ export function summarizeThreadActivity(
     if (message.type !== 'assistant') continue
 
     for (const part of message.content) {
-      if (part.type !== 'tool') continue
-      toolCalls += 1
-      if (part.state.status === 'completed' || part.state.status === 'error') toolContext += 1
+      if (part.type === 'tool') toolCalls += 1
     }
     current?.assistants.push(message)
   }
@@ -79,7 +75,6 @@ export function summarizeThreadActivity(
   return {
     turns: rounds.length,
     toolCalls,
-    toolContext,
     activeMs,
     averageMs: rounds.length > 0 ? activeMs / rounds.length : undefined,
     threadDurationMs:

@@ -1,0 +1,96 @@
+import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
+import type { ClaraThread } from '@clara/api-contract'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@clara/ui/components/collapsible'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
+import { cn } from '@clara/ui/lib/utils'
+import { CaretRightIcon, CheckIcon, CopyIcon } from '@phosphor-icons/react'
+import { InfoRow } from '@/components/layout/thread-info-parts'
+import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
+import { formatDateTime, formatRelativeTime } from '@/lib/format'
+
+/** Identifiers to copy and thread dates, folded away until needed. */
+export function ThreadDetailsSection({ thread }: { thread: ClaraThread }) {
+  const [open, setOpen] = usePersistentAccordion('threadDetails')
+
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger className="flex w-full items-center gap-1 rounded-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11">
+        <CaretRightIcon
+          className={cn('size-3 shrink-0 transition-transform', open && 'rotate-90')}
+        />
+        Details
+      </CollapsibleTrigger>
+      <CollapsibleContent className="pt-1.5">
+        <CopyRow label="Thread ID" value={thread.id} />
+        <CopyRow label="Directory" value={thread.location.directory} />
+        <CopyRow label="Harness ID" value={thread.harnessID} />
+        <CopyRow label="Parent ID" value={thread.parentID} />
+        <div className="space-y-1 pt-1">
+          <InfoRow
+            label="Created"
+            value={formatRelativeTime(thread.time.created)}
+            title={formatDateTime(thread.time.created)}
+          />
+          <InfoRow
+            label="Updated"
+            value={formatRelativeTime(thread.time.updated)}
+            title={formatDateTime(thread.time.updated)}
+          />
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+/** Copies a value on click; the value itself shows only in the tooltip. */
+function CopyRow({ label, value }: { label: string; value: string | undefined }) {
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 2_000)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+
+  if (!value?.trim()) return null
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopied(true)
+    } catch {
+      toast.error('Could not copy to the clipboard.')
+    }
+  }
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          onClick={() => void copy()}
+          aria-label={`Copy ${label}`}
+          className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent/60 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11"
+        >
+          {label}
+          <span className="flex shrink-0 items-center gap-1" aria-live="polite">
+            {copied && 'Copied'}
+            {copied ? (
+              <CheckIcon className="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden />
+            ) : (
+              <CopyIcon className="size-3.5" aria-hidden />
+            )}
+          </span>
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="left" sideOffset={6} className="font-mono text-[11px] break-all">
+        {value}
+      </TooltipContent>
+    </Tooltip>
+  )
+}

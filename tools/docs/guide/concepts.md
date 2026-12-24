@@ -98,9 +98,10 @@ pushed or up to date with its remote:
   mentions, attachments, and model and agent pickers.
 - The right panel has Info and Files tabs, with collapsible Thread info, Git,
   and Tool Calls accordions on Info and Sub-agents and Plan docks pinned below
-  both tabs. Every accordion remembers whether it is open. Thread info orders
-  Harness, Activity, Context, Cost, and Metadata; Metadata holds the Thread ID,
-  directory, harness ID, parent, and created and updated times. Git's summary
+  both tabs. Every accordion remembers whether it is open. Thread info shows
+  the model and harness, Context, Cost, and Activity; its folded Details section
+  copies the Thread ID, directory, harness ID, and parent ID, and shows created
+  and updated times. Git's summary
   sits above collapsed Changes and Commits sub-accordions, each scrolling in a
   ten-line height: a clean or changed icon, current branch or detached commit
   with its base branch, a behind count when the base is ahead, the worktree with

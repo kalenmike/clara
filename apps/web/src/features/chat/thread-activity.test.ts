@@ -87,7 +87,6 @@ describe('summarizeThreadActivity', () => {
     expect(activity).toEqual({
       turns: 2,
       toolCalls: 3,
-      toolContext: 3,
       activeMs: 13_000,
       averageMs: 6_500,
       threadDurationMs: 24_000,
@@ -109,7 +108,7 @@ describe('summarizeThreadActivity', () => {
     expect(activity.threadDurationMs).toBe(11_000)
   })
 
-  it('counts attempted tools separately from tools that returned context', () => {
+  it('counts every attempted tool call', () => {
     const activity = summarizeThreadActivity([
       user(1_000),
       assistant(1_000, 2_000, [
@@ -120,7 +119,6 @@ describe('summarizeThreadActivity', () => {
     ])
 
     expect(activity.toolCalls).toBe(3)
-    expect(activity.toolContext).toBe(1)
   })
 
   it('measures the running final round to now while keeping earlier rounds closed', () => {
@@ -152,7 +150,6 @@ describe('summarizeThreadActivity', () => {
     expect(summarizeThreadActivity([])).toEqual({
       turns: 0,
       toolCalls: 0,
-      toolContext: 0,
       activeMs: 0,
       averageMs: undefined,
       threadDurationMs: undefined,

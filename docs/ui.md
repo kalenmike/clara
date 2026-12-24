@@ -79,15 +79,16 @@ stroke.
 
 `src/patterns` holds the composites the three surfaces share:
 
-| Pattern              | Use                                                                                      |
-| -------------------- | ---------------------------------------------------------------------------------------- |
-| `StatusBadge`        | Neutral, success, warning, danger, and info badges from `--status-*`                     |
-| `Notice`             | Inline success, warning, danger, or info message with an icon                            |
-| `EmptyState`         | Dashed empty panel with optional title, description, and action                          |
-| `KeyValue`           | Label to value row used by detail lists                                                  |
-| `CopyButton`         | Clipboard action with Copied and Failed states                                           |
-| `SectionCard`        | Card with title, description, icon, control, notice, and disclosure                      |
-| `HostResourceDevice` | Host header, connection type, CPU/memory/disk bars, offline/error states, and child rows |
+| Pattern              | Use                                                                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| `StatusBadge`        | Neutral, success, warning, danger, and info badges from `--status-*`                                     |
+| `Notice`             | Inline success, warning, danger, or info message with an icon                                            |
+| `EmptyState`         | Dashed empty panel with optional title, description, and action                                          |
+| `KeyValue`           | Label to value row used by detail lists                                                                  |
+| `InfoTip`            | Supporting facts for a block, opened by mouse hover, tap, or keyboard; wrap only non-interactive content |
+| `CopyButton`         | Clipboard action with Copied and Failed states                                                           |
+| `SectionCard`        | Card with title, description, icon, control, notice, and disclosure                                      |
+| `HostResourceDevice` | Host header, connection type, CPU/memory/disk bars, offline/error states, and child rows                 |
 
 `SectionCard` is built on `Card`, so panel cards, lab sections, and web cards
 share the same surface, radius, and spacing. It supports `as="section"` and

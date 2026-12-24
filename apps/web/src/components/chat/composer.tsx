@@ -63,7 +63,9 @@ import { useNotificationSettings } from '@/features/notifications/use-notificati
 import { playDoneSound } from '@/features/notifications/sounds'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
-import { useDoneThread } from '@/features/threads/use-thread-archive'
+import { usePendingArchives } from '@/features/threads/pending-archive'
+import { useArchiveThreads } from '@/features/threads/use-archive-threads'
+import { finishThread, useDeleteEmptyDraft } from '@/features/threads/use-thread-archive'
 import { useReopenThread } from '@/features/threads/use-threads'
 import { appendDraftText, type ComposerDraft } from '@/features/chat/composer-tabs'
 import {
@@ -251,7 +253,9 @@ export function Composer({
   const retract = useRetractMessage(threadID)
   const unretract = useUnretractMessage(threadID)
   const commitRetract = useCommitRetract(threadID)
-  const done = useDoneThread()
+  const archive = useArchiveThreads()
+  const archiving = usePendingArchives().has(threadID)
+  const deleteDraft = useDeleteEmptyDraft()
   const reopenThread = useReopenThread()
   const { settings } = useNotificationSettings()
   const replyForm = useReplyForm(threadID)
@@ -937,23 +941,16 @@ export function Composer({
         formWaiting: forms.length > 0,
       })
 
-  const finishThread = () => {
-    if (!thread || done.isPending) return
+  const markDone = () => {
+    if (!thread || archiving) return
     if (settings.uiSounds) playDoneSound(settings.volume)
-    done.mutate(
-      { thread, empty: false },
-      {
-        onSuccess: () => {
-          toast.success(`Thread complete`, {
-            description: 'Nice work. On to the next one.',
-          })
-          saveDraft(thread.id, '')
-          onDraftChange({ text: '', files: [] })
-          onDone(thread.id)
-        },
-        onError: () => toast.error(`Could not mark the thread done`),
-      }
-    )
+    void finishThread(archive.mutateAsync, thread, {
+      onDone,
+      clearDraft: () => {
+        saveDraft(thread.id, '')
+        onDraftChange({ text: '', files: [] })
+      },
+    })
   }
 
   /** Leave edit mode, restoring a staged rollback when it belongs to the edit. */
@@ -996,19 +993,16 @@ export function Composer({
   }
 
   const deleteEmptyDraft = () => {
-    if (!thread || done.isPending) return
-    done.mutate(
-      { thread, empty: true },
-      {
-        onSuccess: () => {
-          saveDraft(thread.id, '')
-          onDraftChange({ text: '', files: [] })
-          toast.success('Empty draft deleted')
-          onDone(thread.id)
-        },
-        onError: () => toast.error('Could not delete the empty draft'),
-      }
-    )
+    if (!thread || deleteDraft.isPending) return
+    deleteDraft.mutate(thread, {
+      onSuccess: () => {
+        saveDraft(thread.id, '')
+        onDraftChange({ text: '', files: [] })
+        toast.success('Empty draft deleted')
+        onDone(thread.id)
+      },
+      onError: () => toast.error('Could not delete the empty draft'),
+    })
   }
 
   const reopen = () => {
@@ -1056,7 +1050,8 @@ export function Composer({
     startWork.pending ||
     switchAgent.isPending ||
     switchModel.isPending ||
-    done.isPending ||
+    deleteDraft.isPending ||
+    archiving ||
     reopenThread.isPending ||
     submittingForms
   const sendPending =
@@ -1359,7 +1354,7 @@ export function Composer({
                       modelReady={modelReady}
                       starting={startWork.pending}
                       onStartPlan={() => void startPlan()}
-                      onDone={finishThread}
+                      onDone={markDone}
                       onSaveDraft={saveDraftMessage}
                       onQueue={queueMessage}
                       onDelete={deleteEmptyDraft}

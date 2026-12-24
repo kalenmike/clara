@@ -102,8 +102,11 @@ describe('invalidateThreadAction', () => {
     const calls = invalidate.mock.calls.map(
       ([filters]) => filters as { queryKey: readonly unknown[] }
     )
-    expect(calls).toContainEqual({ queryKey: ['threads'] })
-    expect(calls).toContainEqual({ queryKey: queryKeys.archivedThreadsRoot })
+    // Archived first, so a moved row is never missing from both lists.
+    expect(calls.slice(0, 2)).toEqual([
+      { queryKey: queryKeys.archivedThreadsRoot },
+      { queryKey: ['threads'] },
+    ])
     expect(calls).toContainEqual({ queryKey: queryKeys.thread('a') })
     expect(calls).toContainEqual({ queryKey: queryKeys.thread('b') })
     expect(calls.some((filters) => filters.queryKey[1] === 'c')).toBe(false)
