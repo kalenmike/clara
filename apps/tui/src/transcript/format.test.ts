@@ -361,4 +361,41 @@ describe('formatTranscript plumbing and system rows', () => {
       { text: 'system  plan requested', tone: 'system' },
     ])
   })
+
+  it('names the sender of input the person did not write', () => {
+    const prompt: ClaraThreadMessage = {
+      id: 'a',
+      type: 'user',
+      text: 'Review this',
+      origin: { kind: 'agent', label: 'reviewer' },
+      time: { created: 1 },
+    }
+    expect(format([prompt], 'focus')).toEqual([
+      { text: 'agent · reviewer', tone: 'system' },
+      { text: 'Review this', tone: 'system' },
+    ])
+  })
+
+  it('always shows background tasks and gates other harness notices', () => {
+    const task: ClaraThreadMessageSynthetic = {
+      id: 'task',
+      type: 'synthetic',
+      text: 'Command failed\nStatus: failed',
+      description: 'Command failed',
+      origin: { kind: 'harness' },
+      metadata: { backgroundTask: { status: 'failed' } },
+      time: { created: 1 },
+    }
+    const notice: ClaraThreadMessageSynthetic = {
+      id: 'notice',
+      type: 'synthetic',
+      text: 'Resumed',
+      origin: { kind: 'harness' },
+      time: { created: 2 },
+    }
+    expect(format([task, notice], 'focus')).toEqual([
+      { text: 'task  Command failed', tone: 'error' },
+    ])
+    expect(format([notice], 'activity')).toEqual([{ text: 'harness  Resumed', tone: 'system' }])
+  })
 })
