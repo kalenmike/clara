@@ -22,13 +22,25 @@ type HarnessModelCatalogs = ReadonlyMap<
   { data?: readonly ClaraModel[]; isPending: boolean; isError: boolean }
 >
 
-type HarnessKindOption = {
+/** `unreachable` means the adapter is connected but its harness does not answer. */
+type HarnessStatus = 'ready' | 'offline' | 'unreachable'
+
+export type HarnessKindOption = {
   kind: HarnessKind
   label: string
-  shortLabel: string
+  status: HarnessStatus
   connections: ClaraHarnessConnection[]
-  active: boolean
-  enabled: boolean
+  /** How many of the connections can take work now. */
+  ready: number
+}
+
+function harnessStatus(harness: ClaraHarnessConnection): HarnessStatus {
+  if (!harness.online) return 'offline'
+  return harness.harnessReachable === false ? 'unreachable' : 'ready'
+}
+
+export function isHarnessReady(harness: ClaraHarnessConnection): boolean {
+  return harnessStatus(harness) === 'ready'
 }
 
 export function adapterLabel(harness: ClaraHarnessConnection): string {
@@ -127,32 +139,49 @@ export function buildHarnessModelOptions({
 }
 
 /**
- * The three harness buttons. `allowedHarnessIDs` narrows a new thread to the
- * adapters that can own its directory; a live thread narrows it to itself.
+ * One option per harness kind that is set up for the target, in the shipped
+ * order. Kinds without a connection are left out; a kind is ready when any of
+ * its adapters is.
  */
-export function harnessKindOptions({
-  harnesses,
-  allowedHarnessIDs,
-  selectedKind,
-}: {
+export function harnessKindOptions(
   harnesses: readonly ClaraHarnessConnection[]
-  allowedHarnessIDs?: ReadonlySet<string>
-  selectedKind?: string
-}): HarnessKindOption[] {
-  return HARNESS_KINDS.map(({ kind, label, shortLabel }) => {
-    const connections = harnesses.filter(
-      (harness) =>
-        harness.kind === kind &&
-        (allowedHarnessIDs ? allowedHarnessIDs.has(harness.harnessID) : true)
-    )
-    const active = connections.some((harness) => harness.online)
-    return {
-      kind,
-      label,
-      shortLabel,
-      connections,
-      active,
-      enabled: active || kind === selectedKind,
-    }
+): HarnessKindOption[] {
+  return HARNESS_KINDS.flatMap(({ kind, label }) => {
+    const connections = harnesses.filter((harness) => harness.kind === kind)
+    if (connections.length === 0) return []
+    const statuses = connections.map(harnessStatus)
+    const status = (['ready', 'unreachable', 'offline'] as const).find((item) =>
+      statuses.includes(item)
+    )!
+    return [
+      {
+        kind,
+        label,
+        status,
+        connections,
+        ready: statuses.filter((item) => item === 'ready').length,
+      },
+    ]
   })
+}
+
+/** The option in words: its name, plus why it is unavailable or partly so. */
+export function harnessOptionSummary(option: HarnessKindOption): string {
+  if (option.status === 'offline') return `${option.label} is offline`
+  if (option.status === 'unreachable') return `${option.label} isn’t responding`
+  if (option.ready === option.connections.length) return option.label
+  return `${option.label} · ${option.ready} of ${option.connections.length} online`
+}
+
+/**
+ * The filter a picker opens with: the current harness when it is ready, else
+ * the only ready one, else every ready harness.
+ */
+export function defaultHarnessKind(
+  options: readonly HarnessKindOption[],
+  currentKind: string | undefined
+): string | undefined {
+  const ready = options.filter((option) => option.status === 'ready')
+  if (ready.some((option) => option.kind === currentKind)) return currentKind
+  return ready.length === 1 ? ready[0]!.kind : undefined
 }

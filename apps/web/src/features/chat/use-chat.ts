@@ -327,7 +327,12 @@ export function useSwitchModel(threadID: string) {
       withLocationRecovery({ client: client!, queryClient, threadID }, () =>
         client!.thread.switchModel({ threadID, model })
       ),
-    onSuccess: () => {
+    onSuccess: (_, model) => {
+      // Show the new model at once instead of the old one until the refetch.
+      queryClient.setQueryData<ClaraThread>(
+        queryKeys.thread(threadID),
+        (thread) => thread && { ...thread, model }
+      )
       void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
       // New threads inherit the newest model for their harness.
       void queryClient.invalidateQueries({ queryKey: ['threads'] })

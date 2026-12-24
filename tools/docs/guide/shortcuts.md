@@ -23,7 +23,7 @@ next key.
 | `g`     | Open the right panel on Info and expand Git's Changes |
 | `` ` `` | Open Info and expand Tool Calls                       |
 | `m`     | Model picker (restores the composer)                  |
-| `a`     | Agent picker (restores the composer)                  |
+| `a`     | Mode and agent settings (restores the composer)       |
 | `c`     | Compact the context                                   |
 | `y`     | Copy the last reply                                   |
 | `h`     | Fold or open every message                            |

@@ -63,16 +63,16 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    empty draft, Reopen clears archive or snooze, Save as draft appears before the
    first reply, Send as queued waits behind a run, and sending unarchives.
 5. Unsent text is stored per thread in local storage; attachments and staged
-   mode, agent, and variant choices stay with the open tab. Attach is left; on
-   the right, one outlined control joins the model, icon-only gear, and Plan/Act pill (icon-only on phones beside Skip),
-   then Skip, voice input, Send, and send options. The gear opens the harness-specific
-   mode and agent list, the current model's variants, and read-only subagents. The
+   mode, agent, and model choices stay with the open tab. Attach is left; on
+   the right, one outlined control joins the model button and Plan/Act pill (icon-only on phones beside Skip),
+   then Skip, voice input, Send, and send options. The model button names the model and any
+   non-default variant, with a dot while choices are staged. Its modal holds models, variants, modes or agents, and read-only subagents. The
    pill stages the opposite Plan/Act choice; its mode icons mute read-only Plan and tint Act and custom modes. Mode, agent,
-   and variant choices wait for the next send, which applies them in order; Start
-   work applies the variant but switches Plan to Act. Tab inside the message box
+   and model choices wait for the next send, which applies them in order; Start
+   work applies the model but switches Plan to Act. Tab inside the message box
    stages the next Plan/Act choice, `ctrl+t` the next variant, and there is
-   no To row. With a mode staged and nothing else in the composer, Send and Enter
-   switch the mode alone: no prompt, no run, and no inbox advance. A failed send keeps text, attachments, and any choice
+   no To row. With only settings staged, Send and Enter
+   apply them alone: no prompt, no run, and no inbox advance. A failed send keeps text, attachments, and any choice
    that could not be applied; a missing model shows **Set Model** in red. If the
    thread folder was deleted, a directory-bound action moves the thread to a
    Project Location on the same harness and retries once; if that move
@@ -106,7 +106,7 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
   restored after a reload because attachments are not persisted.
 - **Switching tabs with staged choices** — form answers reset with the mounted
   composer; staged choices stay with their tab, but closing the tab or leaving it
-  without input drops them. A model switch drops its variant.
+  without input drops them. A staged model carries its variant.
 - **Deleted thread** — a restored tab whose thread no longer loads shows the
   untitled fallback and can be closed unless it is the current thread.
 - **Editing with an unsent draft** — opening a message for edit asks first.
@@ -135,12 +135,12 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 <summary>Routes, data, and references</summary>
 
 - Components: `composer-panel.tsx`, `composer-tab-strip.tsx`, `composer.tsx`,
-  `composer-palette-dialog.tsx`, `composer-request-list.tsx`, `model-picker.tsx`, `agent-picker.tsx`, `mode-pill.tsx`
-- Layout and tabs: `composer-layout.ts` owns the shapes; `composer-tabs.ts` owns tabs; `composer-staging.ts` owns staged mode, agent, and variant matching
+  `composer-palette-dialog.tsx`, `composer-request-list.tsx`, `model-picker.tsx`, `model-settings-dialog.tsx`, `mode-pill.tsx`
+- Layout and tabs: `composer-layout.ts` owns the shapes; `composer-tabs.ts` owns tabs; `composer-staging.ts` owns staged mode, agent, and model
 - Palettes: `composer-palette.ts` owns token parsing, text edits, filtering, and grouping
 - Tab status: `use-composer-tab-status.ts` reads run, mailbox, and requests
 - State: `composer-provider.tsx` owns layout, tabs, drafts, staging, handoff, and focus
-- Send rules: `composer-requests.ts` owns `composerCanSend` and `composerModeOnly`
+- Send rules: `composer-requests.ts` owns `composerCanSend` and `composerSettingsOnly`
 - Actions: `src/features/chat/composer-actions.ts` decides send-menu items; send is `client.thread.prompt({ ..., delivery: 'steer' })`, queue uses `delivery: 'queue'`, and Save as draft uses `resume: false`
 - Location recovery: `src/features/chat/location-recovery.ts` moves a thread after `LocationNotFoundError` and retries once
 - Edit state: `ComposerProvider` keeps one edit per thread; send retracts first

@@ -14,6 +14,7 @@ import type {
   ClaraThreadInboxUser,
   ClaraThread,
   ClaraThreadRevert,
+  ClaraModelRef,
 } from '@clara/api-contract'
 import { toast } from 'sonner'
 import { Badge } from '@clara/ui/components/badge'
@@ -35,13 +36,11 @@ import {
 } from '@clara/ui/components/dropdown-menu'
 import { Separator } from '@clara/ui/components/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
-import { AgentPicker } from '@/components/chat/agent-picker'
 import { ComposerPaletteDialog } from '@/components/chat/composer-palette-dialog'
 import { ComposerRequestList } from '@/components/chat/composer-request-list'
 import { ModePill } from '@/components/chat/mode-pill'
-import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
 import { DraftProjectPicker } from '@/components/chat/draft-project-picker'
-import { ModelPicker } from '@/components/chat/model-picker'
+import { ModelPicker, type DraftSettings } from '@/components/chat/model-picker'
 import { VoiceInputButton } from '@/components/chat/voice-input-button'
 import {
   useAgents,
@@ -74,17 +73,10 @@ import {
   initialComposerText,
   type ComposerDraft,
 } from '@/features/chat/composer-tabs'
-import {
-  selectedVariant,
-  stageAgent,
-  stageVariant,
-  stagedVariantMatchesModel,
-  type StagedMode,
-  type StagedVariant,
-} from '@/features/chat/composer-staging'
+import { sameModel, type StagedMode } from '@/features/chat/composer-staging'
 import {
   composerCanSend,
-  composerModeOnly,
+  composerSettingsOnly,
   initialFormAnswers,
   resolveComposerSelection,
   type ComposerRequestAnswers,
@@ -173,10 +165,10 @@ export function Composer({
   onCycleMode,
   stagedAgent,
   stagedMode,
-  stagedVariant,
+  stagedModel,
   onStageAgent,
   onStageMode,
-  onStageVariant,
+  onStageModel,
   onSwitchDraftLocation,
 }: {
   thread: ClaraThread | undefined
@@ -220,16 +212,13 @@ export function Composer({
   stagedAgent?: string
   /** A mode chosen in the composer, applied with the next send. */
   stagedMode?: StagedMode
-  /** A model variant chosen in the composer, applied with the next send. */
-  stagedVariant?: StagedVariant
+  /** A model and variant chosen in the composer, applied with the next send. */
+  stagedModel?: ClaraModelRef
   onStageAgent: (agent: string | undefined) => void
   onStageMode: (mode: StagedMode | undefined) => void
-  onStageVariant: (variant: StagedVariant | undefined) => void
+  onStageModel: (model: ClaraModelRef | undefined) => void
   /** Recreates an unsent draft in another project, device, or harness. */
-  onSwitchDraftLocation?: (
-    location: ClaraProjectLocation,
-    selection?: HarnessModelSelection
-  ) => void
+  onSwitchDraftLocation?: (location: ClaraProjectLocation, selection?: DraftSettings) => void
 }) {
   const { client } = useClaraConnection()
   const [text, setText] = useState(() =>
@@ -242,8 +231,11 @@ export function Composer({
   const [touchedForms, setTouchedForms] = useState<Record<string, boolean>>({})
   /** Where the open palette's trigger sits in the text; null while closed. */
   const [paletteStart, setPaletteStart] = useState<number | null>(null)
-  const [modelOpen, setModelOpen] = useState(false)
-  const [agentOpen, setAgentOpen] = useState(false)
+  /** The part of the model modal that takes focus, or null while closed. */
+  const [modelModal, setModelModal] = useState<'models' | 'settings' | null>(null)
+  // The counters outlive this composer, so only a change after mount is a request.
+  const seenModelRequest = useRef(modelRequest)
+  const seenAgentRequest = useRef(agentRequest)
   const [confirmReplace, setConfirmReplace] = useState<'steer' | 'queue' | null>(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -294,9 +286,9 @@ export function Composer({
       : undefined
   const activeFormTouched = activeForm ? Boolean(touchedForms[activeForm.id]) : false
   const hasText = text.trim().length > 0
-  const modeOnly = composerModeOnly({
+  const settingsOnly = composerSettingsOnly({
     thread,
-    stagedMode,
+    staged: { mode: stagedMode, agent: stagedAgent, model: stagedModel },
     text,
     fileCount: files.length,
     editing: edit != null,
@@ -438,11 +430,15 @@ export function Composer({
   })
 
   useEffect(() => {
-    if (modelRequest > 0) setModelOpen(true)
+    if (modelRequest === seenModelRequest.current) return
+    seenModelRequest.current = modelRequest
+    setModelModal('models')
   }, [modelRequest])
 
   useEffect(() => {
-    if (agentRequest > 0) setAgentOpen(true)
+    if (agentRequest === seenAgentRequest.current) return
+    seenAgentRequest.current = agentRequest
+    setModelModal('settings')
   }, [agentRequest])
 
   useEffect(() => {
@@ -461,15 +457,8 @@ export function Composer({
   }, [onStageMode, stagedMode, thread])
 
   useEffect(() => {
-    if (!stagedVariant) return
-    if (!stagedVariantMatchesModel(stagedVariant, thread?.model)) {
-      onStageVariant(undefined)
-      return
-    }
-    if ((thread?.model?.variant ?? 'default') === stagedVariant.variant) {
-      onStageVariant(undefined)
-    }
-  }, [onStageVariant, thread?.model, stagedVariant])
+    if (stagedModel && sameModel(stagedModel, thread?.model)) onStageModel(undefined)
+  }, [onStageModel, stagedModel, thread?.model])
 
   useEffect(() => {
     if (focusSignal === 0) return
@@ -550,15 +539,17 @@ export function Composer({
     onSent()
   }
 
-  const catalogModel = resolveCatalogModel(modelsQuery.data, thread?.model)
-  const storedModelHidden = Boolean(
-    thread?.model &&
+  /** The model the next send uses: the staged one, or the thread's own. */
+  const nextModel = stagedModel ?? thread?.model
+  const catalogModel = resolveCatalogModel(modelsQuery.data, nextModel)
+  const nextModelHidden = Boolean(
+    nextModel &&
     isModelHidden(
-      catalogModel?.providerID ?? thread.model.providerID,
-      catalogModel?.modelID ?? thread.model.id
+      catalogModel?.providerID ?? nextModel.providerID,
+      catalogModel?.modelID ?? nextModel.id
     )
   )
-  const modelState = thread ? threadModelState(thread.model, storedModelHidden) : undefined
+  const modelState = thread ? threadModelState(nextModel, nextModelHidden) : undefined
   const modelReady = modelState === 'ready'
   const needsModel = modelState === 'missing' || modelState === 'hidden'
 
@@ -567,20 +558,17 @@ export function Composer({
     setSubmittingForms(false)
   }
 
-  /** Apply the staged variant before a send, if it still belongs to this model. */
-  const applyStagedVariant = async (): Promise<boolean> => {
-    if (!stagedVariant || !stagedVariantMatchesModel(stagedVariant, thread?.model)) return true
-    if ((thread?.model?.variant ?? 'default') === stagedVariant.variant) return true
+  /** Apply the staged model and variant before a send. */
+  const applyStagedModel = async (): Promise<boolean> => {
+    if (!stagedModel || sameModel(stagedModel, thread?.model)) return true
     try {
-      await switchModel.mutateAsync({
-        id: stagedVariant.modelID,
-        providerID: stagedVariant.providerID,
-        variant: stagedVariant.variant === 'default' ? undefined : stagedVariant.variant,
-      })
+      await switchModel.mutateAsync(stagedModel)
+      // The harness may report the model under another ID, so do not wait for a match.
+      onStageModel(undefined)
       return true
     } catch (cause) {
       if (isLocationRecoveryError(cause)) return false
-      toast.error('Could not switch the model variant', {
+      toast.error('Could not switch the model', {
         description: describeConnectionError(cause),
       })
       return false
@@ -627,7 +615,7 @@ export function Composer({
   }
 
   const applyStagedSelection = async (): Promise<boolean> =>
-    (await applyStagedVariant()) && (await applyStagedMode()) && (await applyStagedAgent())
+    (await applyStagedModel()) && (await applyStagedMode()) && (await applyStagedAgent())
 
   const submitActiveForm = async (): Promise<boolean> => {
     if (!activeForm) return true
@@ -701,7 +689,7 @@ export function Composer({
     }
     const value = text.trim()
     sendRef.current = true
-    if (!(await applyStagedVariant())) {
+    if (!(await applyStagedModel())) {
       releaseSend()
       return
     }
@@ -878,11 +866,11 @@ export function Composer({
   }
 
   /**
-   * An empty Send with a staged mode switches the thread without a prompt. It
+   * An empty Send with staged settings applies them without a prompt. It
    * skips `clear`, because nothing was sent and an untouched question keeps
    * waiting.
    */
-  const sendMode = async () => {
+  const sendSettings = async () => {
     sendRef.current = true
     setSubmittingForms(true)
     if (await applyStagedSelection()) onStageMode(undefined)
@@ -892,8 +880,8 @@ export function Composer({
   const send = async (delivery: 'steer' | 'queue') => {
     const value = text.trim()
     if (disabled || dictation.active || sendRef.current) return
-    if (modeOnly) {
-      if (!pending) await sendMode()
+    if (settingsOnly) {
+      if (!pending) await sendSettings()
       return
     }
     if (
@@ -1070,7 +1058,7 @@ export function Composer({
       // there. The Send button submits on touch devices.
       if (isTouchDevice) return
       event.preventDefault()
-      if (hasText || modeOnly) submit()
+      if (hasText || settingsOnly) submit()
     }
   }
 
@@ -1108,7 +1096,7 @@ export function Composer({
     !pending &&
     !disabled &&
     !dictation.active &&
-    (modeOnly ||
+    (settingsOnly ||
       (modelReady &&
         composerCanSend({
           text,
@@ -1119,8 +1107,14 @@ export function Composer({
     ? 'This thread is unavailable. Your text is kept.'
     : dictation.active
       ? 'Finish voice input before sending'
-      : modeOnly
-        ? `Switch to ${modePillLabel(threadModeOf(thread), stagedMode)}`
+      : settingsOnly
+        ? `Switch to ${[
+            stagedModel && (catalogModel?.name ?? stagedModel.id),
+            stagedMode && modePillLabel(threadModeOf(thread), stagedMode),
+            stagedAgent,
+          ]
+            .filter(Boolean)
+            .join(' and ')}`
         : needsModel
           ? 'Choose a model before sending'
           : edit
@@ -1299,36 +1293,15 @@ export function Composer({
               harnessID={harnessID}
               allowHarnessChange={allowHarnessChange}
               onSwitchDraftLocation={onSwitchDraftLocation}
-              open={modelOpen}
-              onOpenChange={setModelOpen}
-            />
-            <Separator orientation="vertical" />
-            <AgentPicker
-              thread={thread}
-              harnessID={harnessID}
-              selectedAgent={stagedAgent ?? thread?.agent}
-              selectedMode={stagedMode}
-              selectedVariant={selectedVariant(stagedVariant, thread?.model)}
-              staged={Boolean(stagedAgent || stagedMode || stagedVariant)}
-              onSelectAgent={(agentID) => {
-                onStageAgent(stageAgent(thread?.agent, agentID))
-                onStageMode(undefined)
-              }}
-              onSelectMode={(option) => {
-                onStageMode(
-                  option.kind === 'plan' || option.kind === 'act'
-                    ? { mode: option.kind, label: option.kind === 'plan' ? 'Plan' : 'Act' }
-                    : { optionID: option.id, label: option.label }
-                )
-                onStageAgent(undefined)
-              }}
-              onSelectVariant={(variantID) =>
-                onStageVariant(
-                  stageVariant(thread?.model, thread?.model?.variant ?? 'default', variantID)
-                )
-              }
-              open={agentOpen}
-              onOpenChange={setAgentOpen}
+              stagedModel={stagedModel}
+              stagedMode={stagedMode}
+              stagedAgent={stagedAgent}
+              onStageModel={onStageModel}
+              onStageMode={onStageMode}
+              onStageAgent={onStageAgent}
+              open={modelModal !== null}
+              focusSettings={modelModal === 'settings'}
+              onOpenChange={(open) => setModelModal(open ? 'models' : null)}
             />
             <Separator orientation="vertical" />
             <ModePill

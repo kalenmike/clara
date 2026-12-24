@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ClaraProjectLocation, ClaraSpace, ClaraThread } from '@clara/api-contract'
 import { describeStartFallback, resolveNewThreadTarget } from './new-thread-target'
 import {
-  draftHarnessLocations,
+  draftFolderLocations,
   folderLocation,
   projectFolders,
   spaceDeviceProjects,
@@ -186,12 +186,25 @@ describe('project devices', () => {
     expect(folderLocation(laptop!, { harnessID: 'pi' })?.id).toBe('a3')
   })
 
-  it('offers a draft only the harnesses on its own device', () => {
+  it('keeps a draft on its own device and folder, with offline harnesses', () => {
     const thread = {
       projectID: 'a',
       harnessID: 'pi',
       location: { directory: '/repo' },
     } as ClaraThread
-    expect(draftHarnessLocations(shared, thread).map((item) => item.id)).toEqual(['a1', 'a2'])
+    const withOthers = space({
+      a: [
+        ...shared.projects[0]!.locations,
+        location('a4', 'desktop', { harnessID: 'claude', online: false }),
+        location('a5', 'desktop', { harnessID: 'gone', missing: true }),
+        location('a6', 'desktop', { harnessID: 'unlinked', linked: false }),
+        location('a7', 'desktop', { harnessID: 'elsewhere', directory: '/other' }),
+      ],
+    })
+    expect(draftFolderLocations(withOthers, thread).map((item) => item.id)).toEqual([
+      'a1',
+      'a2',
+      'a4',
+    ])
   })
 })

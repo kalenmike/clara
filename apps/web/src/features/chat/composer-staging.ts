@@ -1,12 +1,5 @@
 import type { ClaraModelRef } from '@clara/api-contract'
 
-/** A model variant staged for the composer's next send. */
-export type StagedVariant = {
-  variant: string
-  modelID: string
-  providerID: string
-}
-
 /** A thread mode staged for the composer's next send. */
 export type StagedMode = {
   mode?: 'plan' | 'act'
@@ -18,7 +11,8 @@ export type StagedMode = {
 export type ComposerStaging = {
   agent?: string
   mode?: StagedMode
-  variant?: StagedVariant
+  /** The model and variant to switch to. */
+  model?: ClaraModelRef
 }
 
 /** Stage an agent unless the thread already uses it. */
@@ -29,33 +23,30 @@ export function stageAgent(
   return nextAgent === currentAgent ? undefined : nextAgent
 }
 
-/**
- * Stage a model variant for the next send. The owning model is stored with it
- * so a later model switch can drop a variant that no longer belongs to it.
- */
-export function stageVariant(
-  model: ClaraModelRef | undefined,
-  currentVariant: string,
-  nextVariant: string
-): StagedVariant | undefined {
-  if (!model || nextVariant === currentVariant) return undefined
-  return { variant: nextVariant, modelID: model.id, providerID: model.providerID }
-}
-
-/** A staged variant only applies while its model is still the thread's model. */
-export function stagedVariantMatchesModel(
-  staged: StagedVariant | undefined,
-  model: ClaraModelRef | undefined
-): boolean {
-  if (!staged || !model) return false
-  return staged.modelID === model.id && staged.providerID === model.providerID
-}
-
-/** The variant the composer shows for the next send. */
-export function selectedVariant(
-  staged: StagedVariant | undefined,
-  model: ClaraModelRef | undefined
-): string {
-  if (staged && stagedVariantMatchesModel(staged, model)) return staged.variant
+/** The variant a reference uses; a missing one is the model's default. */
+export function modelVariant(model: ClaraModelRef | undefined): string {
   return model?.variant ?? 'default'
+}
+
+/** Whether two references name the same model and variant. */
+export function sameModel(left: ClaraModelRef | undefined, right: ClaraModelRef | undefined) {
+  if (!left || !right) return left === right
+  return (
+    left.id === right.id &&
+    left.providerID === right.providerID &&
+    modelVariant(left) === modelVariant(right)
+  )
+}
+
+/** Stage a model and variant unless the thread already uses them. */
+export function stageModel(
+  current: ClaraModelRef | undefined,
+  next: { id: string; providerID: string; variant?: string }
+): ClaraModelRef | undefined {
+  const model: ClaraModelRef = {
+    id: next.id,
+    providerID: next.providerID,
+    ...(next.variant && next.variant !== 'default' ? { variant: next.variant } : {}),
+  }
+  return sameModel(current, model) ? undefined : model
 }

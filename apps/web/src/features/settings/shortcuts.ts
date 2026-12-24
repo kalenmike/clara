@@ -3,7 +3,7 @@ export const SETTINGS_SHORTCUTS: ReadonlyArray<readonly [keys: string, action: s
   ['ctrl+x then n', 'New thread'],
   ['ctrl+x then l', 'Thread list'],
   ['ctrl+x then m', 'Model picker'],
-  ['ctrl+x then a', 'Agent picker'],
+  ['ctrl+x then a', 'Mode and agent settings'],
   ['ctrl+x then c', 'Compact thread'],
   ['ctrl+x then s', 'Thread info'],
   ['ctrl+x then g', 'Git changes'],
