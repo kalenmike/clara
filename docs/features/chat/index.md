@@ -85,11 +85,11 @@ row sits in a centered, width-limited column above a muted sender and time line.
    writes, a checklist for todos, and labeled text for searches, web calls, and delegations. Anything unrecognized shows input JSON.
 6. Token and cost details sit in the muted line under the content, following the
    **Cost display** setting. **In** is the whole prompt, with its cached share.
-   While **Activity** is off, the next visible reply absorbs hidden steps and shows
-   one combined footer. A live turn that ends on hidden work shows three typing
-   dots with those steps' tokens, cost, tools, and turns below them, even when system
-   rows split the steps or a sent prompt is still pending. The next reply's footer
-   takes the figures over. Whole-thread totals stay in the [thread panel](../thread-panel.md).
+   While **Activity** is off, the next visible reply absorbs hidden steps and shows one
+   combined footer. Three typing dots end the feed whenever the agent works without writing,
+   from the start of a run, but not while text streams or an approval or question is open.
+   Trailing hidden steps add their tokens, cost, tools, and turns below the dots until the next
+   reply's footer takes them over. Whole-thread totals stay in the [thread panel](../thread-panel.md).
 7. **Find in thread** stays local: the query never leaves the browser and there is no index.
    It matches conversation bodies at the current verbosity, including folded and **Activity**
    content; older pages buffer without moving the view, and an open file has its own [Find in file](../thread-panel.md).

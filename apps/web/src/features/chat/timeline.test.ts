@@ -388,7 +388,7 @@ describe('buildTimeline', () => {
     const hidden = assistant([{ type: 'reasoning', text: 'working' }], 3)
     const items = timeline([user('Go'), hidden], BASE, true)
 
-    expect(items[1]).toMatchObject({ type: 'hidden-activity', key: 'hidden:assistant-3' })
+    expect(items[1]).toMatchObject({ type: 'hidden-activity', key: 'hidden:live' })
   })
 
   it('counts only the steps after the last reply in the live usage', () => {
@@ -425,6 +425,87 @@ describe('buildTimeline', () => {
     })
 
     expect(items.map((item) => item.type)).toEqual(['message', 'message', 'hidden-activity'])
+  })
+
+  describe('live row without hidden steps', () => {
+    const text = { type: 'text' as const, text: 'Let me look.' }
+    const running: ClaraThreadMessageAssistantTool = {
+      ...toolPart('tool-1'),
+      time: { created: 3 },
+      state: { status: 'running', input: {}, metadata: {} },
+    }
+    const ended = (message: ClaraThreadMessageAssistant): ClaraThreadMessageAssistant => ({
+      ...message,
+      time: { ...message.time, completed: message.time.created + 1 },
+    })
+    const live = (messages: ClaraThreadMessage[], pending: string[] = [], verbosity = BASE) =>
+      buildTimeline(messages, {
+        verbosity,
+        streaming: true,
+        pendingMessageIDs: new Set(pending),
+      }).filter((item) => item.type === 'hidden-activity')
+
+    it('shows the dots before the first step and keeps their key after it', () => {
+      const prompt = user('Go')
+      const waiting = live([prompt])
+
+      expect(waiting).toMatchObject([{ usageSummary: { hasTokens: false, cost: 0, tools: 0 } }])
+      expect(live([prompt], [prompt.id])).toEqual(waiting)
+      expect(live([prompt, assistant([])])[0]?.key).toBe(waiting[0]?.key)
+    })
+
+    it('shows the dots when a new prompt follows a finished reply', () => {
+      const next = user('Again', 9)
+      const messages = [user('Go'), ended(assistant([text])), next]
+
+      expect(live(messages, [next.id])).toHaveLength(1)
+      expect(live(messages)).toHaveLength(1)
+    })
+
+    it('shows the dots when a background task result starts a run', () => {
+      const result = synthetic('Done', { backgroundTask: { status: 'completed' } }, 9)
+
+      expect(live([user('Go'), ended(assistant([text])), result])).toHaveLength(1)
+    })
+
+    it('shows the dots while a reply runs a tool and until the next step', () => {
+      expect(live([user('Go'), assistant([text, running])])).toHaveLength(1)
+      expect(live([user('Go'), ended(assistant([text, toolPart('tool-1')]))])).toHaveLength(1)
+    })
+
+    it('hides the dots while text streams and after the final reply', () => {
+      const queued = user('One more thing', 9)
+
+      expect(live([user('Go'), assistant([text])])).toEqual([])
+      expect(live([user('Go'), assistant([text]), queued], [queued.id])).toEqual([])
+      expect(live([user('Go'), ended(assistant([text]))])).toEqual([])
+    })
+
+    it('hides the dots while a question waits for an answer', () => {
+      const open: ClaraThreadMessageAssistantTool = {
+        ...questionTool(undefined),
+        state: { status: 'running', input: {}, metadata: {} },
+      }
+
+      expect(live([user('Go'), assistant([text, open])])).toEqual([])
+      expect(live([user('Go'), assistant([text, questionTool([['Bun'], []])])])).toHaveLength(1)
+    })
+
+    it('hides the dots while an approval or question is open', () => {
+      for (const content of [[text, running], [running]]) {
+        const items = buildTimeline([user('Go'), assistant(content)], {
+          verbosity: BASE,
+          streaming: true,
+          awaitingInput: true,
+        })
+        expect(items.some((item) => item.type === 'hidden-activity')).toBe(false)
+      }
+    })
+
+    it('stays hidden when idle or while Activity shows the steps', () => {
+      expect(timeline([user('Go')]).map((item) => item.type)).toEqual(['message'])
+      expect(live([user('Go')], [], { ...BASE, activity: true })).toEqual([])
+    })
   })
 
   it('keeps one thinking row when a system event splits hidden work', () => {

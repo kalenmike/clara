@@ -1,4 +1,8 @@
-import type { ClaraThreadMessageAssistant, ClaraThreadMessage } from '@clara/api-contract'
+import type {
+  ClaraThreadMessage,
+  ClaraThreadMessageAssistant,
+  ClaraThreadMessageAssistantTool,
+} from '@clara/api-contract'
 import { resolveDisplayCost, type DisplayCost } from '@/features/cost/estimate'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { isQuestionTool, questionEvent } from '@/features/chat/questions'
@@ -12,6 +16,9 @@ import {
   readSystemReminder,
 } from '@/features/chat/system-events'
 import { summarizeSteps, type UsageSummary } from '@/features/chat/usage-summary'
+
+/** One key for the live row, so its animation survives the first step arriving. */
+const LIVE_ROW_KEY = 'hidden:live'
 
 export type TimelineItem =
   | {
@@ -29,6 +36,8 @@ export type TimelineOptions = {
   streaming: boolean
   /** Prompts the agent has not received yet, which do not end its live turn. */
   pendingMessageIDs?: ReadonlySet<string>
+  /** An approval or question is open, so the agent waits on the person. */
+  awaitingInput?: boolean
   /** Resolve estimated cost from model prices. Omit to use reported cost. */
   estimateCost?: (step: ClaraThreadMessageAssistant) => number | undefined
   /** Names notices the harness wrote, such as Claude Code. */
@@ -42,8 +51,9 @@ export type TimelineOptions = {
  *
  * Hidden assistant steps do not disappear entirely. Their usage rolls into the
  * next visible assistant reply so a tool-heavy turn still accounts for what it
- * spent. A live trailing batch with no reply shows the typing dots with the
- * usage so far, which the reply's footer then takes over.
+ * spent. While Activity is off, the typing dots end the feed whenever the agent
+ * is working without writing a reply. They carry the usage of any trailing
+ * hidden steps, which the next reply's footer then takes over.
  */
 export function buildTimeline(
   messages: ClaraThreadMessage[],
@@ -68,17 +78,17 @@ export function buildTimeline(
     return resolveDisplayCost(message.cost, options.estimateCost(message), 'estimated')
   }
 
-  const pushThinking = (key: string, usageSummary: UsageSummary) => {
+  const pushThinking = (usageSummary: UsageSummary) => {
     // The dots stand in for hidden activity. With Activity enabled the real
     // steps render instead, so there is no live thinking row.
     if (options.verbosity.activity) return
-    items.push({ type: 'hidden-activity', key: `hidden:${key}`, usageSummary })
+    items.push({ type: 'hidden-activity', key: LIVE_ROW_KEY, usageSummary })
   }
 
   const flushHidden = (streaming = false) => {
     const steps = takeHidden()
     if (steps.length === 0 || !streaming) return
-    pushThinking(steps[0]!.id, summarizeSteps(steps, { estimateCost: options.estimateCost }))
+    pushThinking(summarizeSteps(steps, { estimateCost: options.estimateCost }))
   }
 
   const summaryFor = (message: ClaraThreadMessageAssistant): UsageSummary | undefined => {
@@ -159,7 +169,7 @@ export function buildTimeline(
         displayCost: displayCostFor(message),
       })
     } else if (usageSummary && options.streaming && message.id === lastAssistantID) {
-      pushThinking(message.id, usageSummary)
+      pushThinking(usageSummary)
     }
 
     for (const tool of questionTools) {
@@ -168,6 +178,48 @@ export function buildTimeline(
     }
   })
 
-  flushHidden(options.streaming)
+  const working = options.streaming && !options.awaitingInput
+  flushHidden(working)
+  if (
+    working &&
+    !items.some((item) => item.type === 'hidden-activity') &&
+    awaitingOutput(messages, options.pendingMessageIDs)
+  ) {
+    // A visible reply already reports its own usage, so these dots stand alone.
+    pushThinking(summarizeSteps([]))
+  }
   return items
+}
+
+/**
+ * Whether a running agent has nothing on screen that shows it working: it has
+ * input it has not answered, or its newest step moved on from text to a tool.
+ */
+function awaitingOutput(
+  messages: ClaraThreadMessage[],
+  pendingMessageIDs?: ReadonlySet<string>
+): boolean {
+  let pendingInput = false
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index]!
+    if (message.type === 'user' || message.type === 'synthetic') {
+      if (!pendingMessageIDs?.has(message.id)) return true
+      pendingInput = true
+      continue
+    }
+    if (message.type !== 'assistant') continue
+
+    const last = message.content.at(-1)
+    if (last?.type === 'tool') {
+      // An open question waits on the person, not the agent.
+      return !isQuestionTool(last) || !isToolOpen(last)
+    }
+    // Text still streaming is its own sign of life, even above a queued prompt.
+    return pendingInput && message.time.completed !== undefined
+  }
+  return pendingInput
+}
+
+function isToolOpen(tool: ClaraThreadMessageAssistantTool): boolean {
+  return tool.state.status === 'streaming' || tool.state.status === 'running'
 }
