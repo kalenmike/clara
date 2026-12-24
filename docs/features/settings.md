@@ -14,7 +14,8 @@ common controls in view and hides the detail rows that most people leave alone.
 1. Open **Settings** from the icon links at the bottom of the Space sidebar. It
    opens as a full-window surface: the Space sidebar and its banners are not
    shown, and the header's close button returns to chat.
-2. The page opens on **Appearance** with mode and color theme.
+2. The page opens on **Appearance** with mode, color theme, and the
+   **Use animated background** switch.
    **Browse themes** opens the registry gallery; **Import theme** adds a file.
 3. Use the sections to reach **Spaces** for the All Spaces list and a selected
    Space's detail, **Preferences** for the
@@ -140,6 +141,8 @@ common controls in view and hides the detail rows that most people leave alone.
 - Sync categories and per-client preferences: `src/features/sync/`
 - Simplified sound patch: `simplifiedInboxSoundPatch` and
   `DEFAULT_SOUND_VOLUME` in `src/features/notifications/settings.ts`
+- Animated background: `clara.matrixRain` (`on`/`off`; missing means on), device-local,
+  in `src/features/background/matrix-rain-preference.ts`; the switch is in `theme-card.tsx`
 - Theme card and gallery: `theme-card.tsx`, `theme-gallery-dialog.tsx`, `theme-gallery-card.tsx`, `src/features/theme/theme-gallery.ts`
 - Related: [theme](theme.md), [registry](registry.md), [models](models.md), [notifications](notifications.md),
   [sync](sync.md), [shortcuts](shortcuts.md), [connection](connection.md), [install](install.md), [capabilities](capabilities.md)

@@ -34,6 +34,7 @@ describe('settings search', () => {
   it('finds a setting by title, related word, and out-of-order words', () => {
     expect(find('hold phone')).toEqual(['hold-phone-alerts'])
     expect(find('palette')).toContain('color-theme')
+    expect(find('background animation')).toEqual(['animated-background'])
     expect(find('display COST')).toEqual(['cost-display', 'sync:preferences'])
   })
 

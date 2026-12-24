@@ -126,9 +126,9 @@ output as text.
 
 ## Background animation
 
-The start view's rain also falls, more faintly, behind a thread. The animation
-icon in the composer header turns it on or off everywhere on this device; on
-phones, open **Verbosity** and choose **Background animation**. Swipe through the
+The start view's rain also falls, more faintly, behind a thread. It is on by
+default; to turn it off everywhere on this device, open **Settings →
+Appearance** and switch off **Use animated background**. Swipe through the
 rain or click to pour more in the empty space beside the messages, below the last
 one, or in a thread with no messages. Over messages it ignores the pointer, so
 you can read, scroll, and select text as usual.

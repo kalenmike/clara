@@ -29,17 +29,11 @@ describe('EmptyThreadView', () => {
     expect(html).not.toContain('New brief')
   })
 
-  it('pins a corner control and lets only swipes through its content', () => {
+  it('lets only swipes through its content', () => {
     const html = renderToStaticMarkup(
-      <EmptyThreadView
-        title="What's next?"
-        description="Start work"
-        corner={<button type="button">toggle</button>}
-      />
+      <EmptyThreadView title="What's next?" description="Start work" />
     )
 
     expect(html).toContain('data-rain="swipe"')
-    expect(html).toContain('toggle')
-    expect(html).toContain('pb-20')
   })
 })
