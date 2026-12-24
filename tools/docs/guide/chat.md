@@ -124,6 +124,15 @@ Long content scrolls inside the call, and a long diff ends with **Show all
 lines**. Any other tool, including MCP tools, shows its input as JSON and its
 output as text.
 
+## Background animation
+
+The start view's rain also falls, more faintly, behind a thread. The animation
+icon in the composer header turns it on or off everywhere on this device; on
+phones, open **Verbosity** and choose **Background animation**. Swipe through the
+rain or click to pour more in the empty space beside the messages, below the last
+one, or in a thread with no messages. Over messages it ignores the pointer, so
+you can read, scroll, and select text as usual.
+
 ## Find in a thread
 
 Press `Ctrl+F` on Windows or Linux, `Command+F` on a Mac, or press the

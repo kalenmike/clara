@@ -32,10 +32,12 @@ its header:
   opens fullscreen directly.
 
 The same header carries the thread controls in grouped sections: the message
-arrows, then **Verbosity** and the collapse-all button, then the shape controls.
+arrows, then **Verbosity**, the background animation icon, and the collapse-all
+button, then the shape controls. On phones the animation is in the **Verbosity**
+menu.
 Thin dividers separate the groups. The arrows step through messages;
 double-press to jump to the newest output or the top of the loaded history. In
-fullscreen the message arrows, **Verbosity**, and the collapse-all button are
+fullscreen the message arrows and thread controls are
 hidden, so the header keeps only the shape controls.
 
 The composer changes shape with a quick, eased motion instead of a jump:
