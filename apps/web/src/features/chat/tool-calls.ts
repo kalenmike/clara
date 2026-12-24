@@ -55,13 +55,28 @@ export function buildToolCalls(messages: ClaraThreadMessage[]): {
   return { calls: truncated ? calls.slice(-MAX_CALLS) : calls, truncated }
 }
 
-/** How many calls the messages hold, without the list's cap. */
-export function countToolCalls(messages: ClaraThreadMessage[]): number {
+/**
+ * How many calls run right now. Background work comes from the harness, so it
+ * counts even when its call is not loaded. An idle thread runs no tools of its
+ * own, so a tool an interrupted run left open does not count.
+ */
+export function countRunningCalls(
+  messages: ClaraThreadMessage[],
+  backgroundWork: readonly { toolID?: string }[],
+  threadIdle: boolean
+): number {
+  const background = new Set(backgroundWork.map((work) => work.toolID))
   return messages.reduce((count, message) => {
-    if (message.type === 'shell') return count + 1
-    if (message.type !== 'assistant') return count
-    return count + message.content.filter((part) => part.type === 'tool').length
-  }, 0)
+    if (message.type === 'shell') return count + (message.status === 'running' ? 1 : 0)
+    if (message.type !== 'assistant' || threadIdle) return count
+    const running = message.content.filter(
+      (part) =>
+        part.type === 'tool' &&
+        (part.state.status === 'streaming' || part.state.status === 'running') &&
+        !background.has(part.id)
+    )
+    return count + running.length
+  }, backgroundWork.length)
 }
 
 /**

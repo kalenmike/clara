@@ -27,16 +27,20 @@ const THREAD = { id: 'thread-1', harnessID: 'harness-1' } as ClaraThread
 const STATUS: ChatSnapshot['status'] = { type: 'idle' }
 const onSelectCall = vi.fn()
 
-const MESSAGES = [
-  { id: 'shell-1', type: 'shell' },
-  { id: 'assistant-1', type: 'assistant', content: [{ type: 'tool' }, { type: 'text' }] },
-  { id: 'user-1', type: 'user' },
-] as unknown as ClaraThreadMessage[]
+const BUSY = { type: 'busy' } as ChatSnapshot['status']
+
+function toolMessage(...tools: [id: string, status: string][]) {
+  return {
+    id: 'assistant-1',
+    type: 'assistant',
+    content: tools.map(([id, status]) => ({ type: 'tool', id, state: { status } })),
+  } as unknown as ClaraThreadMessage
+}
 
 function render(
   accordions?: Record<string, boolean>,
   status = STATUS,
-  { messages = [], hasOlder }: { messages?: ClaraThreadMessage[]; hasOlder?: boolean } = {}
+  messages: ClaraThreadMessage[] = []
 ) {
   if (accordions) {
     vi.stubGlobal('window', {
@@ -51,7 +55,6 @@ function render(
       thread={THREAD}
       messages={messages}
       status={status}
-      hasOlder={hasOlder}
       onSelectCall={onSelectCall}
     />
   )
@@ -75,32 +78,51 @@ describe('ToolCallsDock', () => {
     expect(listProps.current).toMatchObject({ threadID: 'thread-1', onSelect: onSelectCall })
   })
 
-  it('shows activity in the header even when closed, and nothing when idle', () => {
-    const busy = { type: 'busy' } as ChatSnapshot['status']
+  it('counts only the calls running now, even when closed', () => {
+    const messages = [
+      toolMessage(['tool-1', 'completed'], ['tool-2', 'running'], ['tool-3', 'streaming']),
+    ]
 
-    expect(render({ toolCalls: false })).not.toMatch(/idle|rounded-full/)
-    expect(render({ toolCalls: false }, busy)).toContain('running</span>')
-    events.live = false
-    expect(render({ toolCalls: false }, busy)).toContain('reconnecting</span>')
+    expect(render({ toolCalls: false }, BUSY, messages)).toContain('2 running</span>')
   })
 
-  it('shows running for background work while the thread is idle', () => {
-    background.work = [{ id: 'task-1', toolID: 'tool-1' }, { id: 'task-2' }] as ClaraRunningTool[]
-    const retrying = { type: 'retry', attempt: 2 } as ChatSnapshot['status']
+  it('shows idle without a number when no call runs', () => {
+    const done = [toolMessage(['tool-1', 'completed'])]
 
-    expect(render()).toContain('running</span>')
+    expect(render()).toContain('</span>idle</span>')
+    expect(render(undefined, BUSY, done)).toContain('</span>idle</span>')
+  })
+
+  it('ignores a tool an interrupted run left open once the thread is idle', () => {
+    expect(render(undefined, STATUS, [toolMessage(['tool-1', 'running'])])).toContain('idle</span>')
+  })
+
+  it('counts a command run outside a turn', () => {
+    const shell = { id: 'shell-1', type: 'shell', status: 'running' } as ClaraThreadMessage
+
+    expect(render(undefined, STATUS, [shell])).toContain('1 running</span>')
+  })
+
+  it('counts background work once while the thread is idle or busy', () => {
+    background.work = [{ id: 'task-1', toolID: 'tool-1' }, { id: 'task-2' }] as ClaraRunningTool[]
+
+    expect(render()).toContain('2 running</span>')
     expect(listProps.current?.backgroundToolIDs).toEqual(new Set(['tool-1']))
+    expect(render(undefined, BUSY, [toolMessage(['tool-1', 'running'])])).toContain(
+      '2 running</span>'
+    )
+  })
+
+  it('shows retrying or reconnecting in place of the count', () => {
+    const retrying = { type: 'retry', attempt: 2 } as ChatSnapshot['status']
+    background.work = [{ id: 'task-1' }] as ClaraRunningTool[]
+
     expect(render(undefined, retrying)).toContain('retrying 2</span>')
     events.live = false
     expect(render()).toContain('reconnecting</span>')
-  })
-
-  it('counts commands and tool calls, as a minimum while older messages are unloaded', () => {
-    expect(render(undefined, STATUS, { messages: MESSAGES })).toContain('>2</span>')
-    expect(render(undefined, STATUS, { messages: MESSAGES, hasOlder: true })).toContain(
-      '>2+</span>'
-    )
-    expect(render()).not.toContain('tabular-nums')
+    background.work = []
+    expect(render(undefined, BUSY)).toContain('reconnecting</span>')
+    expect(render()).toContain('idle</span>')
   })
 
   it('respects a stored closed state', () => {

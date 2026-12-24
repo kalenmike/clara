@@ -146,7 +146,6 @@ export function SidePanel({
               thread={thread}
               messages={messages}
               status={snapshot.status}
-              hasOlder={snapshot.hasOlder}
               openRequest={toolCallsOpenRequest}
               onSelectCall={onSelectToolCall}
             />

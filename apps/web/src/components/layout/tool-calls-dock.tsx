@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { ToolCallList } from '@/components/chat/tool-call-list'
-import { countToolCalls, type ToolCallTarget } from '@/features/chat/tool-calls'
+import { countRunningCalls, type ToolCallTarget } from '@/features/chat/tool-calls'
 import { useThreadBackgroundWork } from '@/features/running/use-thread-background-work'
 import {
   Collapsible,
@@ -23,25 +23,27 @@ export function ToolCallsDock({
   thread,
   messages,
   status,
-  hasOlder = false,
   openRequest,
   onSelectCall,
 }: {
   thread: ClaraThread | undefined
   messages: ClaraThreadMessage[]
   status: ChatSnapshot['status']
-  /** Older messages are not loaded, so the count is a minimum. */
-  hasOlder?: boolean
   openRequest?: number
   onSelectCall: (target: ToolCallTarget) => void
 }) {
   const [open, setOpen] = usePersistentAccordion('toolCalls')
-  const count = useMemo(() => countToolCalls(messages), [messages])
   const sectionRef = useRef<HTMLElement>(null)
   const backgroundWork = useThreadBackgroundWork(thread)
   const backgroundToolIDs = useMemo(
     () => new Set(backgroundWork.flatMap((work) => (work.toolID ? [work.toolID] : []))),
     [backgroundWork]
+  )
+
+  const threadIdle = status.type === 'idle'
+  const running = useMemo(
+    () => countRunningCalls(messages, backgroundWork, threadIdle),
+    [backgroundWork, messages, threadIdle]
   )
 
   useEffect(() => {
@@ -62,18 +64,7 @@ export function ToolCallsDock({
           />
           <TerminalWindowIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <span>Tool Calls</span>
-          <span className="ml-auto flex shrink-0 items-center gap-2 text-[11px] font-normal text-muted-foreground">
-            <RunState status={status} hasBackgroundWork={backgroundWork.length > 0} />
-            {count > 0 && (
-              <span
-                className="tabular-nums"
-                title={hasOlder ? 'Calls in the loaded messages' : undefined}
-              >
-                {formatCount(count)}
-                {hasOlder && '+'}
-              </span>
-            )}
-          </span>
+          <RunState status={status} running={running} />
         </CollapsibleTrigger>
         <CollapsibleContent>
           <ToolCallList
@@ -89,31 +80,34 @@ export function ToolCallsDock({
 }
 
 /**
- * What is running, shown at the right edge of the header, or nothing when idle.
- * Background work counts even when the thread itself is idle.
+ * How many calls are running, shown at the right edge of the header. Trouble
+ * with the run or the event stream takes the count's place.
  */
-function RunState({
-  status,
-  hasBackgroundWork,
-}: {
-  status: ChatSnapshot['status']
-  hasBackgroundWork: boolean
-}) {
+function RunState({ status, running }: { status: ChatSnapshot['status']; running: number }) {
   const { live } = useClaraEvents()
-  if (status.type === 'idle' && !hasBackgroundWork) return null
-  const running = status.type !== 'retry' && live
-  const label =
-    status.type === 'retry' ? `retrying ${status.attempt}` : live ? 'running' : 'reconnecting'
+  const retrying = status.type === 'retry'
+  const reconnecting = !live && (status.type !== 'idle' || running > 0)
+  const label = retrying
+    ? `retrying ${status.attempt}`
+    : reconnecting
+      ? 'reconnecting'
+      : running > 0
+        ? `${formatCount(running)} running`
+        : 'idle'
 
   return (
     <span
-      className="flex shrink-0 items-center gap-1.5"
+      className="ml-auto flex shrink-0 items-center gap-1.5 text-[11px] font-normal text-muted-foreground tabular-nums"
       title={live ? 'Live event stream connected' : 'Live event stream disconnected'}
     >
       <span
         className={cn(
           'size-1.5 rounded-full',
-          running ? 'animate-pulse bg-emerald-500 motion-reduce:animate-none' : 'bg-amber-500'
+          retrying || reconnecting
+            ? 'bg-amber-500'
+            : running > 0
+              ? 'animate-pulse bg-emerald-500 motion-reduce:animate-none'
+              : 'bg-muted-foreground/40'
         )}
       />
       {label}
