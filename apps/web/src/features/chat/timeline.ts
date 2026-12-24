@@ -16,11 +16,13 @@ export type TimelineItem =
       displayCost?: DisplayCost
     }
   | { type: 'event'; key: string; event: SystemEvent }
-  | { type: 'hidden-activity'; key: string }
+  | { type: 'hidden-activity'; key: string; usageSummary: UsageSummary }
 
 export type TimelineOptions = {
   verbosity: Verbosity
   streaming: boolean
+  /** Prompts the agent has not received yet, which do not end its live turn. */
+  pendingMessageIDs?: ReadonlySet<string>
   /** Resolve estimated cost from model prices. Omit to use reported cost. */
   estimateCost?: (step: ClaraThreadMessageAssistant) => number | undefined
 }
@@ -32,7 +34,8 @@ export type TimelineOptions = {
  *
  * Hidden assistant steps do not disappear entirely. Their usage rolls into the
  * next visible assistant reply so a tool-heavy turn still accounts for what it
- * spent. A live trailing batch with no reply keeps only the typing dots.
+ * spent. A live trailing batch with no reply shows the typing dots with the
+ * usage so far, which the reply's footer then takes over.
  */
 export function buildTimeline(
   messages: ClaraThreadMessage[],
@@ -57,17 +60,17 @@ export function buildTimeline(
     return resolveDisplayCost(message.cost, options.estimateCost(message), 'estimated')
   }
 
-  const pushThinking = (key: string) => {
+  const pushThinking = (key: string, usageSummary: UsageSummary) => {
     // The dots stand in for hidden activity. With Activity enabled the real
     // steps render instead, so there is no live thinking row.
     if (options.verbosity.activity) return
-    items.push({ type: 'hidden-activity', key: `hidden:${key}` })
+    items.push({ type: 'hidden-activity', key: `hidden:${key}`, usageSummary })
   }
 
   const flushHidden = (streaming = false) => {
     const steps = takeHidden()
     if (steps.length === 0 || !streaming) return
-    pushThinking(steps[0]!.id)
+    pushThinking(steps[0]!.id, summarizeSteps(steps, { estimateCost: options.estimateCost }))
   }
 
   const summaryFor = (message: ClaraThreadMessageAssistant): UsageSummary | undefined => {
@@ -92,7 +95,8 @@ export function buildTimeline(
       // A prompt starts a new turn, so the previous turn's trailing hidden work
       // stops here. System events happen inside a turn, and splitting their
       // surrounding hidden steps would leave two Thinking rows in one turn.
-      if (message.type === 'user') flushHidden()
+      // A prompt still waiting for delivery has not ended the live turn.
+      if (message.type === 'user' && !options.pendingMessageIDs?.has(message.id)) flushHidden()
       if (message.type === 'synthetic') {
         const event = readClaraEvent(message) ?? readSystemReminder(message)
         if (event) {
@@ -143,7 +147,7 @@ export function buildTimeline(
         displayCost: displayCostFor(message),
       })
     } else if (usageSummary && options.streaming && message.id === lastAssistantID) {
-      pushThinking(message.id)
+      pushThinking(message.id, usageSummary)
     }
 
     for (const tool of questionTools) {

@@ -16,6 +16,7 @@ import {
   transcriptSegmentIDs,
   type TranscriptSegment,
 } from './transcript-search'
+import { summarizeSteps } from './usage-summary'
 import type { Verbosity } from './verbosity'
 
 const OFF: Verbosity = { activity: false, debug: false }
@@ -312,7 +313,7 @@ describe('buildTranscriptSegments', () => {
     }
     const items: TimelineItem[] = [
       event,
-      { type: 'hidden-activity', key: 'hidden:a1' },
+      { type: 'hidden-activity', key: 'hidden:a1', usageSummary: summarizeSteps([]) },
       messageItem(synthetic),
       messageItem(user('u2', 'Hello')),
     ]

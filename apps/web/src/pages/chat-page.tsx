@@ -262,9 +262,10 @@ function ChatPageContent() {
       buildTimeline(allMessages, {
         verbosity,
         streaming: busy,
+        pendingMessageIDs,
         estimateCost: costSource === 'estimated' ? estimateMessageCost : undefined,
       }),
-    [allMessages, busy, costSource, estimateMessageCost, verbosity]
+    [allMessages, busy, costSource, estimateMessageCost, pendingMessageIDs, verbosity]
   )
   const timelineMessages = useMemo(
     () => timeline.flatMap((item) => (item.type === 'message' ? [item.message] : [])),
