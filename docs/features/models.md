@@ -22,10 +22,10 @@ prices, and variants so people can decide what to keep.
    date, status, and variants.
 8. Use **Disable all** to hide every provider on one harness at once, or
    **Enable all** / **Show all** to restore that harness.
-9. Open the composer's **Model and settings** modal. An unsent draft shows one
-   icon tab for each harness on its Device; a started thread shows only its own
-   harness, with a lock. Below the visible models are the current model's
-   variants, the harness's modes or agents, and its read-only subagents.
+9. Open the model modal from the composer. An unsent draft shows one icon tab for
+   each harness on its Device; a started thread shows only its own harness, with
+   a lock. Beside the models are the harness's modes or agents, the model's
+   variants, and read-only subagents. **Done** stages; **Cancel** discards.
 10. A draft's list starts on its own harness; **All** lists every ready one.
     Search matches model, provider, harness, and host.
 11. The picker pins the selected model's provider and model at the top. If the
@@ -68,8 +68,8 @@ prices, and variants so people can decide what to keep.
     to the top, and that adapter's model moves to the first row of the group.
     The rest of the list keeps provider-ID order and the catalog's model order.
     Selecting another model does not reorder the open picker.
-    It keeps the modal open to set a variant; selecting the model in use closes
-    it, and so does switching harness, which recreates the draft.
+    Nothing applies until the next send; selecting the chosen model again
+    confirms, like **Done**. Another harness recreates the draft on **Done**.
 11. A harness with no saved entry starts fully visible. Pairing a new harness
     never copies another harness's visibility.
 
@@ -131,8 +131,8 @@ prices, and variants so people can decide what to keep.
   `src/components/settings/model-provider-row.tsx`, and
   `src/components/settings/model-details.tsx`
 - Composer filtering: `src/components/chat/model-picker.tsx`,
-  `harness-model-dialog.tsx`, `harness-selector.tsx`,
-  `thread-settings-section.tsx`, and `composer.tsx` beside it
+  `model-settings-dialog.tsx`, `model-browser.tsx`,
+  `model-settings-panel.tsx`, `harness-selector.tsx`, and `composer.tsx` beside it
 - Harness catalogs and icons: `src/features/models/harness-models.ts`,
   `src/features/models/use-harness-models.ts`, and
   `src/components/harness/harness-icon.tsx`
