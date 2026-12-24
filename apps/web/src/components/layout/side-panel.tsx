@@ -159,15 +159,6 @@ export function SidePanel({
         )}
         <TabsContent value="info" className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
           <div className="flex flex-col [&>section:first-child]:border-t-0">
-            {thread && (
-              <ThreadActionsBar
-                key={thread.id}
-                thread={thread}
-                onFork={onFork}
-                forkPending={forkPending}
-                onDeleted={onDeleted}
-              />
-            )}
             <ThreadInfoDock
               thread={thread}
               snapshot={snapshot}
@@ -225,6 +216,15 @@ export function SidePanel({
           </div>
         </TabsContent>
       </Tabs>
+      {thread && (
+        <ThreadActionsBar
+          key={thread.id}
+          thread={thread}
+          onFork={onFork}
+          forkPending={forkPending}
+          onDeleted={onDeleted}
+        />
+      )}
     </aside>
   )
 }

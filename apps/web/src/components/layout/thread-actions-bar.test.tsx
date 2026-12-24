@@ -48,12 +48,12 @@ describe('ThreadActionsBar', () => {
     state.snoozed = false
   })
 
-  it('offers Fork, Snooze, Archive, and Delete on an open thread', () => {
+  it('offers Fork, Snooze, and Delete, with Archive last, on an open thread', () => {
     expect(labels().map(({ label }) => label)).toEqual([
       'Fork',
       'Snooze',
-      'Archive',
       'Delete thread',
+      'Archive',
     ])
   })
 
@@ -66,7 +66,7 @@ describe('ThreadActionsBar', () => {
   it('replaces Snooze and Archive with Reopen on an archived thread', () => {
     state.archived = true
 
-    expect(labels().map(({ label }) => label)).toEqual(['Fork', 'Reopen', 'Delete thread'])
+    expect(labels().map(({ label }) => label)).toEqual(['Fork', 'Delete thread', 'Reopen'])
   })
 
   it('holds Fork and Archive while their requests are pending', () => {

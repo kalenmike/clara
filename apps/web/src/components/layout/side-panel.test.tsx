@@ -144,12 +144,15 @@ describe('SidePanel', () => {
     expect(html).not.toContain('Notes content')
   })
 
-  it('puts the thread actions first on Info only', () => {
-    const html = render('info')
+  it.each([
+    ['info', 'Plan content'],
+    ['files', 'Files content'],
+    ['notes', 'Notes content'],
+  ] as const)('pins the thread actions below the %s tab', (tab, content) => {
+    const html = render(tab)
 
-    expect(html.indexOf('Thread actions content')).toBeGreaterThan(-1)
-    expect(html.indexOf('Thread actions content')).toBeLessThan(html.indexOf('Thread info content'))
-    expect(render('files')).not.toContain('Thread actions content')
+    // After the tab's closing tag, so the actions sit outside its scroll area.
+    expect(html).toMatch(new RegExp(`${content}.*</div></div><section aria-label="Thread actions"`))
   })
 
   it('moves the docked tabs into the app header row', () => {

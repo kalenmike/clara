@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { ClaraThread } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
+import { cn } from '@clara/ui/lib/utils'
 import { DeleteThreadDialog } from '@/components/threads/delete-thread-dialog'
 import { useDeleteThread } from '@/features/threads/use-threads'
 import { useToggleThreadArchive } from '@/features/threads/use-toggle-thread-archive'
@@ -14,7 +15,7 @@ import {
   TrashIcon,
 } from '@phosphor-icons/react'
 
-/** Actions on the whole thread, above the Info accordions so they never fold away. */
+/** Actions on the whole thread, pinned below every panel tab. Archive leads at the far right. */
 export function ThreadActionsBar({
   thread,
   onFork,
@@ -37,7 +38,7 @@ export function ThreadActionsBar({
     const target = deleteTarget
     setDeleteTarget(null)
     // Awaited rather than passed to `mutate`, whose callbacks are dropped when
-    // the panel closes or changes tab before the hub answers.
+    // the panel closes or changes thread before the hub answers.
     try {
       await remove.mutateAsync(target.id)
     } catch {
@@ -48,7 +49,7 @@ export function ThreadActionsBar({
   }
 
   return (
-    <section aria-label="Thread actions" className="@container shrink-0 px-2 py-1.5">
+    <section aria-label="Thread actions" className="@container shrink-0 border-t px-2 py-1.5">
       <div className="flex items-center gap-1">
         <ActionButton icon={<GitForkIcon />} onClick={onFork} disabled={forkPending}>
           Fork
@@ -62,24 +63,26 @@ export function ThreadActionsBar({
             {snooze.snoozed ? 'Unsnooze' : 'Snooze'}
           </ActionButton>
         )}
-        <ActionButton
-          icon={<ArchiveIcon />}
-          onClick={archive.toggle}
-          disabled={archive.pending || archive.archiving}
-        >
-          {archive.archived ? 'Reopen' : 'Archive'}
-        </ActionButton>
         <Button
           ref={deleteRef}
           variant="ghost"
           size="icon-xs"
           onClick={() => setDeleteTarget(thread)}
           title="Delete thread"
-          className="ml-auto shrink-0 text-muted-foreground hover:text-destructive max-md:size-11"
+          className="shrink-0 text-muted-foreground hover:text-destructive max-md:size-11"
         >
           <TrashIcon className="size-3.5 max-md:size-5" />
           <span className="sr-only">Delete thread</span>
         </Button>
+        <ActionButton
+          variant="secondary"
+          icon={<ArchiveIcon />}
+          onClick={archive.toggle}
+          disabled={archive.pending || archive.archiving}
+          className="ml-auto"
+        >
+          {archive.archived ? 'Reopen' : 'Archive'}
+        </ActionButton>
       </div>
 
       <DeleteThreadDialog
@@ -105,19 +108,27 @@ function ActionButton({
   children,
   onClick,
   disabled,
+  variant = 'ghost',
+  className,
 }: {
   icon: ReactNode
   children: string
   onClick: () => void
   disabled?: boolean
+  variant?: 'ghost' | 'secondary'
+  className?: string
 }) {
   return (
     <Button
-      variant="ghost"
+      variant={variant}
       size="xs"
       onClick={onClick}
       disabled={disabled}
-      className="px-1.5 text-[11px] text-muted-foreground hover:text-foreground max-md:h-11 max-md:px-2.5 max-md:text-xs"
+      className={cn(
+        'px-1.5 text-[11px] max-md:h-11 max-md:px-2.5 max-md:text-xs',
+        variant === 'ghost' && 'text-muted-foreground hover:text-foreground',
+        className
+      )}
     >
       <span aria-hidden className="contents @max-[16rem]:hidden">
         {icon}
