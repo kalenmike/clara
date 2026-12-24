@@ -371,6 +371,11 @@ clara update --registry dev                    # check the local test components
 clara upgrade --registry dev --force           # install them from a checkout and restart
 ```
 
+On Linux the dev store publishes the desktop app as the raw `clara-desktop`
+executable from the same build that `pnpm task desktop install` and `reinstall`
+use, not the AppImage. Test upgrades therefore use the system WebKitGTK and
+keep the existing pairing database readable.
+
 The shared registry config (`~/.config/clara/config.json` or
 `$CLARA_CONFIG_DIR/config.json`) must already contain a source named `dev`. The
 configured `dev` URL is the source of truth: `release test` bakes it into the

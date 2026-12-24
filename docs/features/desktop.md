@@ -69,7 +69,10 @@ adapter install sidecar. Adapter installs run through hub-server.
 - The AppImage bundles its own WebKit, while a checkout install uses the
   system's. An older WebKit cannot open the pairing database a newer one has
   used; the app says so above the pair form, and a build that uses the newer
-  WebKit still connects with the existing pairing.
+  WebKit still connects with the existing pairing. The local `dev` test store
+  publishes the Linux desktop as the raw `clara-desktop` executable from the
+  same build instead of the AppImage, so a test upgrade uses the system
+  WebKitGTK and keeps the existing pairing.
 - Installers are unsigned, so the operating system may warn on first launch.
 - There is no service worker, so the PWA install prompt, update banner, and
   cache-recovery action do not appear; Settings reports updates as installed
@@ -112,12 +115,12 @@ adapter install sidecar. Adapter installs run through hub-server.
 <details>
 <summary>Build wiring and code locations</summary>
 
-- `desktop.json` in the Clara config directory records the installed app. Registry installs write it with their source; `pnpm task desktop install` and `reinstall` replace it with a `binary` record that has no registry source, unless `--prefix` is set.
+- `desktop.json` in the Clara config directory records the installed app. Registry installs write it with their source: Linux `dev` test builds install the raw `clara-desktop` executable as a `binary`, while official releases use `appimage`, `dmg`, `nsis`, or `msi`. `pnpm task desktop install` and `reinstall` replace it with a `binary` record that has no registry source, unless `--prefix` is set.
 - `apps/desktop` owns the shell, Tauri configuration, and committed icons. It has no `build` script, so `pnpm build` stays a web/Node build. Build and install workflows are `pnpm task desktop ...`; see [../development.md](../development.md).
   The release workflow runs one platform per host; artifacts include
-  `clara-desktop`. The registry maps DMG,
-  AppImage, and NSIS installers onto `desktop` interface artifacts;
-  `clara registry install clara/interfaces/desktop` reads that package; `clara interfaces desktop upgrade` resolves the newest candidate for the installed platform, installs only when newer, and records registry provenance. See [registry](registry.md).
+  `clara-desktop`. The registry maps DMG, AppImage, and NSIS installers onto
+  official `desktop` interface artifacts, and the `dev` test store maps the raw
+  Linux `clara-desktop` binary from the same build; `clara registry install clara/interfaces/desktop` reads that package; `clara interfaces desktop upgrade` resolves the newest candidate for the installed platform, installs only when newer, and records registry provenance. See [registry](registry.md).
 - Vite's `desktop` mode disables `vite-plugin-pwa`, sets
   `build.outDir = dist-desktop`, and defines `CLARA_DESKTOP`; the web build is
   the default. `apps/web/scripts/check-bundle.mjs` asserts the split: `sw.js`

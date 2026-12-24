@@ -20,6 +20,7 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
+  chmodSync,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -83,6 +84,8 @@ Options:
   --commit <sha>        Commit stamp for the web build (default: git HEAD)
   --output <dir>        Collection directory under dist/
                         (default: dist/desktop-release)
+  --include-binary      Also copy the raw system-linked clara-desktop binary
+                        (used by Linux test releases)
   -h, --help            Show this help
 
 The build runs the desktop web bundle and Tauri on this machine. It cannot
@@ -118,6 +121,7 @@ function parseArgs(argv) {
     target: '',
     commit: process.env.CLARA_COMMIT?.trim() || '',
     output: defaultOutput,
+    includeBinary: false,
   }
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -143,6 +147,9 @@ function parseArgs(argv) {
         break
       case '--output':
         options.output = resolve(root, value())
+        break
+      case '--include-binary':
+        options.includeBinary = true
         break
       case '-h':
       case '--help':
@@ -424,6 +431,17 @@ function main() {
       copyFileSync(installer, destination)
       copied.push(destination)
     }
+  }
+
+  if (options.includeBinary) {
+    const binary = join(tauriRoot, 'target', target, 'release', 'clara-desktop')
+    if (!existsSync(binary)) {
+      fail(`Tauri did not produce the raw system-linked clara-desktop binary at ${binary}`)
+    }
+    const destination = join(options.output, 'clara-desktop')
+    copyFileSync(binary, destination)
+    chmodSync(destination, 0o755)
+    copied.push(destination)
   }
 
   copied.sort()

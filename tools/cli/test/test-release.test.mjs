@@ -551,9 +551,10 @@ it('plans host-only build commands, versions, artifacts, and the store input', (
     'appimage',
     '--output',
     join(STAGE, 'desktop'),
+    '--include-binary',
   ])
 
-  const desktopArtifact = join(STAGE, 'desktop', 'Clara_0.2.1_amd64.AppImage')
+  const desktopArtifact = join(STAGE, 'desktop', 'clara-desktop')
   const input = createTestStoreInput(plan, { desktopArtifact })
   expect(Object.keys(input)).toEqual(['core', 'desktop', 'tui', 'adapters'])
   expect(input.core).toEqual({
@@ -681,9 +682,9 @@ it('chooses desktop bundles and installer files per platform', () => {
   expect(desktopSupportForTarget('win32-x64')).toMatchObject({ supported: true, bundles: 'nsis' })
   expect(desktopSupportForTarget('linux-x64-musl').supported).toBe(false)
 
-  expect(selectDesktopInstaller(['Clara_0.2.1_amd64.AppImage', 'SHA256SUMS'], 'linux')).toBe(
-    'Clara_0.2.1_amd64.AppImage'
-  )
+  expect(
+    selectDesktopInstaller(['clara-desktop', 'Clara_0.2.1_amd64.AppImage', 'SHA256SUMS'], 'linux')
+  ).toBe('clara-desktop')
   expect(selectDesktopInstaller(['Clara_0.2.1_aarch64.dmg'], 'darwin')).toBe(
     'Clara_0.2.1_aarch64.dmg'
   )
@@ -691,7 +692,7 @@ it('chooses desktop bundles and installer files per platform', () => {
     'Clara_0.2.1_x64-setup.exe'
   )
   expect(selectDesktopInstaller(['SHA256SUMS'], 'linux')).toBeUndefined()
-  expect(selectDesktopInstaller(['Clara_0.2.1_amd64.AppImage'], 'linux-x64-musl')).toBeUndefined()
+  expect(selectDesktopInstaller(['clara-desktop'], 'linux-x64-musl')).toBeUndefined()
 })
 
 it('selects host or Docker desktop builds and plans the Docker command', () => {

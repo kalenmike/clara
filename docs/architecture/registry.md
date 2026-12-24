@@ -199,6 +199,9 @@ shared config before a test release:
 
 - `pnpm task release test` builds every channel for the host platform only,
   signs the tree with a local Ed25519 key, and refreshes `dist/dev-registry`;
+  on Linux its desktop artifact is the raw `clara-desktop` executable from the
+  same build as `pnpm task desktop install` and `reinstall`, not the AppImage,
+  so test upgrades use the system WebKitGTK and keep the existing pairing;
 - the configured `dev` URL is the source of truth: the task bakes it into the
   store as the base URL, serves on its port with `--serve`, and leaves the URL
   unchanged;

@@ -234,8 +234,7 @@ function findDesktopArtifact(desktop) {
   const selected = selectDesktopInstaller(names, desktop.platform)
   if (!selected) {
     fail(
-      `The desktop build did not produce a ${desktop.installerExtension} installer in ` +
-        `${desktop.outputDir}.`
+      `The desktop build did not produce a ${desktop.artifactLabel} in ` + `${desktop.outputDir}.`
     )
   }
   return join(desktop.outputDir, selected)
