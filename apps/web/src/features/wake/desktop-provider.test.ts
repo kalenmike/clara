@@ -96,6 +96,19 @@ describe('desktop wake backend', () => {
     expect(parseWakeCapabilities({ ...CHECK, threshold: 0.5 })).toMatchObject({
       threshold: { min: 0, max: 1, default: 0.5 },
     })
+    expect(
+      parseWakeCapabilities({
+        ...CHECK,
+        default: undefined,
+        available: false,
+        reason: '  No wake models are installed.  ',
+      })
+    ).toMatchObject({
+      default: null,
+      available: false,
+      reason: 'No wake models are installed.',
+    })
+    expect(parseWakeCapabilities({ ...CHECK, reason: '   ' })).not.toHaveProperty('reason')
     expect(() => parseWakeCapabilities({ ...CHECK, threshold: {} })).toThrow('invalid threshold')
     expect(() =>
       parseWakeCapabilities({ ...CHECK, threshold: { min: 0.8, max: 0.2, default: 0.5 } })

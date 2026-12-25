@@ -238,6 +238,23 @@ describe('wake controller enable and check', () => {
     expect(h.controller.getSnapshot().error?.message).toContain('Voice input is not ready')
   })
 
+  it("shows Blab's reason when wake is unavailable", async () => {
+    const h = setup()
+    h.setCapabilities({
+      ...CAPABILITIES,
+      available: false,
+      reason: 'No wake models are installed. Add one in Blab.',
+    })
+    h.sync()
+    await h.controller.enable()
+
+    expect(h.getSettings().enabled).toBe(false)
+    expect(h.controller.getSnapshot().error).toMatchObject({
+      code: 'unavailable',
+      message: 'No wake models are installed. Add one in Blab.',
+    })
+  })
+
   it('loads capabilities for the settings card and offers retry after a failed check', async () => {
     const h = setup()
     h.sync()

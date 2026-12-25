@@ -105,6 +105,8 @@ export function parseWakeCapabilities(raw: unknown, fallbackBackend = 'blab'): W
       : fallbackBackend
   const defaultModel =
     typeof record.default === 'string' && record.default.trim() ? record.default.trim() : null
+  const reason =
+    typeof record.reason === 'string' && record.reason.trim() ? record.reason.trim() : undefined
   return {
     backend,
     reachable: record.reachable === true,
@@ -114,6 +116,7 @@ export function parseWakeCapabilities(raw: unknown, fallbackBackend = 'blab'): W
     models: normalizedModels(record.models),
     default: defaultModel,
     threshold: normalizedThreshold(record.threshold),
+    ...(reason ? { reason } : {}),
   }
 }
 

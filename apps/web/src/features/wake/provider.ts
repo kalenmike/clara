@@ -80,6 +80,8 @@ export type WakeCapabilities = {
   models: WakeModel[]
   default: string | null
   threshold: WakeThreshold
+  /** Human-readable explanation from Blab when wake is not ready. */
+  reason?: string
 }
 
 export type WakeEvent =
@@ -108,10 +110,16 @@ export function validateWakeCapabilities(
     return new WakeError('unavailable', 'Blab is not reachable. Start Blab and try again.')
   }
   if (!capabilities.available) {
-    return new WakeError('unavailable', 'Wake word is not available in Blab.')
+    return new WakeError(
+      'unavailable',
+      capabilities.reason ?? 'Wake word is not available in Blab.'
+    )
   }
   if (!capabilities.requiredModel) {
-    return new WakeError('service', 'Blab is missing the required wake word model.')
+    return new WakeError(
+      'service',
+      capabilities.reason ?? 'Blab is missing the required wake word model.'
+    )
   }
   if (
     options.checkVoiceInput !== false &&
@@ -119,11 +127,11 @@ export function validateWakeCapabilities(
   ) {
     return new WakeError(
       'service',
-      'Voice input is not ready. Enable voice input above and try again.'
+      capabilities.reason ?? 'Voice input is not ready. Enable voice input above and try again.'
     )
   }
   if (capabilities.models.length === 0) {
-    return new WakeError('service', 'Blab offers no wake word models.')
+    return new WakeError('service', capabilities.reason ?? 'Blab offers no wake word models.')
   }
   return undefined
 }
