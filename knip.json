@@ -143,6 +143,10 @@
       "project": ["src/**/*.ts", "test/**/*.ts"],
       "ignoreDependencies": ["ws"]
     },
+    "apps/adapters/antigravity": {
+      "project": ["src/**/*.ts", "test/**/*.ts"],
+      "ignoreDependencies": ["ws"]
+    },
     "packages/adapters/artifact": {
       "project": ["src/**/*.ts", "test/**/*.ts"]
     }
