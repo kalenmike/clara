@@ -119,8 +119,11 @@ In a browser, voice input uses the browser's built-in speech recognition. In the
 desktop app it uses a dictation app on your computer: today that is
 [Hex](desktop.md#dictate-with-hex) on Linux. With [wake word](wake-word.md)
 turned on in Clara Desktop, saying the wake phrase starts the same voice-input
-session in the active composer; use the microphone button or stop control to
-finish, and nothing is sent automatically.
+session in the active composer. Blab monitors that wake-started speech and ends
+dictation on silence, after which wake listening resumes once dictation is idle.
+You can still use the microphone button or stop control to finish early.
+Tapping the microphone button manually keeps the normal pause/resume wake
+behavior without speech monitoring. Nothing is sent automatically either way.
 
 ## Choose the model and mode
 

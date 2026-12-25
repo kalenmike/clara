@@ -141,6 +141,11 @@ function WakeWordControls() {
           Wake word paused while voice input is active.
         </p>
       )}
+      {enabled && wake.phase === 'monitoring' && (
+        <p role="status" className="text-xs text-muted-foreground">
+          Monitoring for speech to finish voice input.
+        </p>
+      )}
       {enabled && wake.phase === 'starting' && (
         <p role="status" className="text-xs text-muted-foreground">
           Starting wake listening…

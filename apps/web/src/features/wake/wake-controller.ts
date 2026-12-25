@@ -17,7 +17,7 @@ import {
 import { resolveWakeSelection } from './wake-selection'
 import { readWakeSettings, saveWakeSettings, type WakeSettings } from './wake-settings'
 
-type WakePhase = 'off' | 'starting' | 'listening' | 'paused' | 'error'
+type WakePhase = 'off' | 'starting' | 'listening' | 'paused' | 'monitoring' | 'error'
 type WakeRetryKind = 'check' | 'enable' | 'restart'
 
 export type WakeSnapshot = {
@@ -62,6 +62,11 @@ export type WakeController = {
 }
 
 type ActiveWake = { backend: string; model: string; threshold: number }
+type WakeDictation = {
+  controller: DictationController
+  session: number
+  terminal: boolean
+}
 type StartMode = {
   persistEnabledOnSuccess: boolean
   keepEnabledOnFailure: boolean
@@ -93,9 +98,13 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
   let checkSerial = 0
   let starting: { token: number; key: string } | null = null
   let active: ActiveWake | null = null
+  let activeSession = 0
+  let nextSession = 0
   let attemptedKey: string | null = null
   let dictationActive = false
-  let wakeDictation: DictationController | null = null
+  let dictationSession = 0
+  let wakeDictation: WakeDictation | null = null
+  let pendingMonitor: { session: number; promise: Promise<void> } | null = null
   let dictationUnsubscribe: (() => void) | undefined
   let listenerUnlisten: (() => void) | undefined
   let listenerPending: { generation: number; promise: Promise<void> } | undefined
@@ -126,7 +135,11 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
     if (listenerUnlisten) return
     if (listenerPending?.generation === listenerGeneration) return listenerPending.promise
     const generation = listenerGeneration
-    const pending = deps.backend.listen(handleEvent).then(
+    const handler = (event: WakeEvent) => {
+      if (disposed || generation !== listenerGeneration) return
+      handleEvent(event)
+    }
+    const pending = deps.backend.listen(handler).then(
       (unlisten) => {
         if (listenerPending?.promise === pending) listenerPending = undefined
         if (disposed || generation !== listenerGeneration) {
@@ -151,20 +164,29 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
   const stopActiveWake = () => {
     const current = active
     active = null
+    activeSession = 0
+    dictationSession = 0
+    pendingMonitor = null
     releaseListener()
     if (current) {
       void deps.backend.stop(current.backend).catch(() => {})
     }
   }
 
-  const handleListenerFailure = (error: WakeError) => {
+  const handleListenerFailure = (error: WakeError, session?: number) => {
     if (disposed) return
+    if (session !== undefined && session !== activeSession) return
     if (!active && !starting) return
     if (snapshot.phase === 'error' && snapshot.error?.message === error.message) return
     const current = active
+    const pendingDictation = wakeDictation
     operation += 1
     starting = null
     active = null
+    activeSession = 0
+    dictationSession = 0
+    wakeDictation = null
+    pendingMonitor = null
     releaseListener()
     if (current) void deps.backend.stop(current.backend).catch(() => {})
     const settings = deps.readSettings()
@@ -176,7 +198,30 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
       error,
       retryKind: keepEnabled ? 'restart' : 'enable',
     })
+    if (pendingDictation) {
+      pendingDictation.terminal = true
+      const controller = pendingDictation.controller
+      const phase = controller.getPhase()
+      if (phase === 'starting' || phase === 'listening') {
+        try {
+          controller.stop()
+        } catch {
+          // A dictation cleanup failure must not hide the wake error.
+        }
+      }
+    }
     if (keepEnabled) deps.notifyError(error)
+  }
+
+  const trackBackend = (call: () => Promise<void>, backend: string, session: number): void => {
+    const fail = (cause: unknown) => {
+      handleListenerFailure(toWakeError(cause, backend), session)
+    }
+    try {
+      void Promise.resolve(call()).catch(fail)
+    } catch (cause) {
+      fail(cause)
+    }
   }
 
   const saveResolved = (
@@ -238,10 +283,13 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
         model: selection.model,
         threshold: selection.threshold,
       }
+      activeSession = ++nextSession
+      const session = activeSession
       starting = null
       attemptedKey = null
       saveResolved(target, selection.model, selection.threshold, mode.persistEnabledOnSuccess)
       if (dictationActive) {
+        dictationSession = session
         update({
           phase: 'paused',
           checking: false,
@@ -250,9 +298,7 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
           error: undefined,
           retryKind: undefined,
         })
-        void deps.backend
-          .pause(active.backend)
-          .catch((cause: unknown) => handleListenerFailure(toWakeError(cause, target.backend)))
+        trackBackend(() => deps.backend.pause(target.backend), target.backend, session)
       } else {
         update({
           phase: 'listening',
@@ -286,9 +332,33 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
     if (snapshot.phase !== 'listening' || dictationActive || !active || wakeDictation) return
     const controller = deps.getActiveDictation()
     if (!controller || !controller.isAvailable() || controller.getPhase() !== 'idle') return
-    wakeDictation = controller
+    wakeDictation = { controller, session: activeSession, terminal: false }
+    // Mark wake-origin before toggling so the phase listener sends monitor.
     controller.input({ type: 'toggle' })
-    if (controller.getPhase() === 'idle') wakeDictation = null
+    if (controller.getPhase() === 'idle') {
+      wakeDictation = null
+    } else if (!active || wakeDictation?.session !== activeSession) {
+      // A synchronous monitor failure cleared the session while starting;
+      // stop the newly started recording once the session exists.
+      try {
+        controller.stop()
+      } catch {
+        // Wake failure already cleared the session.
+      }
+    }
+  }
+
+  function handleWakeSilence() {
+    if (snapshot.phase !== 'monitoring' || !active || !wakeDictation) return
+    if (wakeDictation.session !== activeSession || wakeDictation.terminal) return
+    const controller = wakeDictation.controller
+    if (controller.getPhase() === 'idle') return
+    wakeDictation.terminal = true
+    try {
+      controller.stop()
+    } catch (cause) {
+      handleListenerFailure(toWakeError(cause, active.backend), activeSession)
+    }
   }
 
   function handleEvent(event: WakeEvent) {
@@ -312,6 +382,16 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
           update({ phase: 'listening' })
         }
         return
+      case 'monitoring':
+        if (dictationActive && snapshot.phase !== 'paused' && snapshot.phase !== 'monitoring') {
+          update({ phase: 'monitoring' })
+        }
+        return
+      case 'speech':
+        return
+      case 'silence':
+        handleWakeSilence()
+        return
       case 'wake':
         handleWakeEvent()
         return
@@ -324,23 +404,68 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
     const activeBefore = previous !== 'idle'
     if (activeNow && !activeBefore) {
       dictationActive = true
+      dictationSession = active ? activeSession : 0
       if (!active) return
       const backend = active.backend
-      if (snapshot.phase !== 'paused') update({ phase: 'paused' })
-      void deps.backend
-        .pause(backend)
-        .catch((cause: unknown) => handleListenerFailure(toWakeError(cause, backend)))
+      const session = activeSession
+      const wakeOrigin = wakeDictation !== null && wakeDictation.session === session
+      if (wakeOrigin) {
+        if (snapshot.phase !== 'monitoring') update({ phase: 'monitoring' })
+        let call: Promise<void>
+        try {
+          call = Promise.resolve(deps.backend.monitor(backend))
+        } catch (cause) {
+          handleListenerFailure(toWakeError(cause, backend), session)
+          return
+        }
+        const pending = { session, promise: call }
+        pendingMonitor = pending
+        void call.then(
+          () => {
+            if (pendingMonitor === pending) pendingMonitor = null
+          },
+          (cause: unknown) => {
+            if (pendingMonitor === pending) pendingMonitor = null
+            handleListenerFailure(toWakeError(cause, backend), session)
+          }
+        )
+      } else {
+        if (snapshot.phase !== 'paused') update({ phase: 'paused' })
+        trackBackend(() => deps.backend.pause(backend), backend, session)
+      }
+      return
+    }
+    if (phase === 'finishing' && previous !== 'finishing') {
+      if (wakeDictation && wakeDictation.session === activeSession) {
+        wakeDictation.terminal = true
+      }
       return
     }
     if (!activeNow && activeBefore) {
       dictationActive = false
       wakeDictation = null
-      if (active) {
+      const session = dictationSession
+      dictationSession = 0
+      if (active && activeSession === session) {
         const backend = active.backend
+        const monitoring = pendingMonitor?.session === session ? pendingMonitor : null
+        if (pendingMonitor === monitoring) pendingMonitor = null
         if (snapshot.phase !== 'listening') update({ phase: 'listening' })
-        void deps.backend
-          .resume(backend)
-          .catch((cause: unknown) => handleListenerFailure(toWakeError(cause, backend)))
+        trackBackend(
+          async () => {
+            if (monitoring) {
+              try {
+                await monitoring.promise
+              } catch {
+                return
+              }
+            }
+            if (!active || activeSession !== session) return
+            await deps.backend.resume(backend)
+          },
+          backend,
+          session
+        )
       }
       reconcile()
     }
@@ -366,7 +491,12 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
         return
       }
       attemptedKey = null
-      if (stopped || snapshot.phase === 'listening' || snapshot.phase === 'paused') {
+      if (
+        stopped ||
+        snapshot.phase === 'listening' ||
+        snapshot.phase === 'paused' ||
+        snapshot.phase === 'monitoring'
+      ) {
         update({ phase: 'off', checking: false })
       }
       return
@@ -382,9 +512,17 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
       operation += 1
       stopActiveWake()
       if (wakeDictation) {
-        const controller = wakeDictation
+        const pending = wakeDictation
         wakeDictation = null
-        controller.stop()
+        pending.terminal = true
+        const phase = pending.controller.getPhase()
+        if (phase === 'starting' || phase === 'listening') {
+          try {
+            pending.controller.stop()
+          } catch {
+            // Keep stopping wake even if dictation is already gone.
+          }
+        }
       }
       update({ phase: 'off', checking: false })
     }
@@ -497,9 +635,17 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
     starting = null
     stopActiveWake()
     if (wakeDictation) {
-      const controller = wakeDictation
+      const pending = wakeDictation
       wakeDictation = null
-      controller.stop()
+      pending.terminal = true
+      const phase = pending.controller.getPhase()
+      if (phase === 'starting' || phase === 'listening') {
+        try {
+          pending.controller.stop()
+        } catch {
+          // Keep changing settings even if dictation is already gone.
+        }
+      }
     }
     update({ phase: 'off', checking: false, error: undefined, retryKind: undefined })
     const previous = deps.readSettings()
@@ -536,12 +682,26 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
     operation += 1
     checkSerial += 1
     starting = null
+    const pending = wakeDictation
+    wakeDictation = null
     stopActiveWake()
     dictationUnsubscribe?.()
     dictationUnsubscribe = undefined
     dictationActive = false
-    wakeDictation = null
+    dictationSession = 0
+    activeSession = 0
     attemptedKey = null
+    if (pending) {
+      pending.terminal = true
+      const phase = pending.controller.getPhase()
+      if (phase === 'starting' || phase === 'listening') {
+        try {
+          pending.controller.stop()
+        } catch {
+          // Dispose must still release wake listening if dictation is gone.
+        }
+      }
+    }
     update({ phase: 'off', checking: false })
   }
 

@@ -151,6 +151,16 @@ describe('WakeWordCard on desktop', () => {
     expect(html).toContain('Wake word paused while voice input is active.')
   })
 
+  it('shows that wake is monitoring speech while wake dictation is active', () => {
+    const html = render({
+      settings: { enabled: true, backend: 'blab', model: 'hey_clara', threshold: 0.6 },
+      phase: 'monitoring',
+    })
+
+    expect(html).toContain('Monitoring for speech to finish voice input.')
+    expect(html).not.toContain('Wake word paused while voice input is active.')
+  })
+
   it('shows checking status while a check or start is running', () => {
     const html = render({ checking: true, capabilities: undefined })
 
