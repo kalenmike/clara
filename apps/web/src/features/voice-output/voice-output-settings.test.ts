@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_VOICE_OUTPUT_SETTINGS, parseVoiceOutputSettings } from './voice-output-settings'
 
 describe('parseVoiceOutputSettings', () => {
-  it('is off with the Blab backend until the user turns it on', () => {
+  it('is off with streamed playback to this client by default', () => {
     expect(DEFAULT_VOICE_OUTPUT_SETTINGS).toEqual({
       enabled: false,
       backend: 'blab',
       alwaysSpeak: false,
+      output: 'stream',
       selected: {},
     })
     expect(parseVoiceOutputSettings(null)).toEqual(DEFAULT_VOICE_OUTPUT_SETTINGS)
@@ -15,14 +16,16 @@ describe('parseVoiceOutputSettings', () => {
     expect(parseVoiceOutputSettings('{"enabled":"yes","alwaysSpeak":1}')).toMatchObject({
       enabled: false,
       alwaysSpeak: false,
+      output: 'stream',
     })
   })
 
-  it('restores backend, switches, and per-backend voice selections', () => {
+  it('restores playback, backend, switches, and per-backend voice selections', () => {
     const saved = {
       enabled: true,
       backend: 'blab',
       alwaysSpeak: true,
+      output: 'device',
       selected: {
         blab: { voice: 'voice-1', speed: 1.25 },
         other: { voice: 'voice-2', speed: 0.8 },
@@ -31,12 +34,22 @@ describe('parseVoiceOutputSettings', () => {
     expect(parseVoiceOutputSettings(JSON.stringify(saved))).toEqual(saved)
   })
 
+  it('defaults legacy or invalid playback to this device playback', () => {
+    expect(
+      parseVoiceOutputSettings(JSON.stringify({ enabled: true, output: 'speaker' }))
+    ).toMatchObject({ output: 'stream' })
+    expect(
+      parseVoiceOutputSettings(JSON.stringify({ enabled: true, output: 'stream' }))
+    ).toMatchObject({ output: 'stream' })
+  })
+
   it('drops malformed selections and falls back for invalid fields', () => {
     const parsed = parseVoiceOutputSettings(
       JSON.stringify({
         enabled: true,
         backend: '   ',
         alwaysSpeak: false,
+        output: 'device',
         selected: {
           valid: { voice: 'voice-1', speed: 1 },
           emptyVoice: { voice: '', speed: 1 },
@@ -50,6 +63,7 @@ describe('parseVoiceOutputSettings', () => {
 
     expect(parsed.backend).toBe('blab')
     expect(parsed.enabled).toBe(true)
+    expect(parsed.output).toBe('device')
     expect(parsed.selected).toEqual({ valid: { voice: 'voice-1', speed: 1 } })
   })
 })

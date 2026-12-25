@@ -117,8 +117,8 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       id: 'voice-output',
       section: 'preferences',
       title: 'Voice output',
-      description: 'Read assistant replies aloud with a speech service.',
-      keywords: 'tts text to speech speak audio blab always speak',
+      description: 'Read assistant replies aloud with the speech service on your hub.',
+      keywords: 'tts text to speech speak audio blab always speak hub playback stream device',
       anchor: 'setting-voice-output',
     },
     {

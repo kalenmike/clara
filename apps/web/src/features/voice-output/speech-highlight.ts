@@ -15,8 +15,18 @@ type SpeechSegmentTiming = {
   words: readonly SpeechWord[]
 }
 
+type SpeechHighlightBeginInput = {
+  utteranceId: string
+  messageId: string
+  /**
+   * Optional real playback clock in seconds. Streamed audio supplies its
+   * player's position; device playback omits it and anchors on segment arrival.
+   */
+  clock?: () => number
+}
+
 export type SpeechHighlightDriver = {
-  begin: (input: { utteranceId: string; messageId: string }) => void
+  begin: (input: SpeechHighlightBeginInput) => void
   segment: (utteranceId: string, segment: SpeechSegmentTiming) => void
   clear: (utteranceId?: string) => void
   reset: () => void
@@ -28,6 +38,7 @@ type ActiveHighlight = {
   utteranceId: string
   messageId: string
   words: SpeechWord[]
+  clock?: () => number
   baseline?: {
     audioStart: number
     receivedAt: number
@@ -46,10 +57,10 @@ export function startedSpeechWords(snapshot: SpeechHighlightSnapshot): readonly 
 }
 
 /**
- * Keeps the current audio position of the active message's speech. Phase 2
- * anchors the clock when a segment event arrives (the server sends it just
- * before that audio starts); Phase 3 can supply the audio element's clock here
- * without changing word mapping or rendering.
+ * Keeps the current audio position of the active message's speech. Device
+ * playback anchors the clock when each segment event arrives; streamed
+ * playback supplies the audio player's real position through `begin`, so
+ * highlighting stays aligned even when segment events arrive ahead of sound.
  */
 export function createSpeechHighlightDriver(
   now: () => number = () => performance.now()
@@ -58,6 +69,10 @@ export function createSpeechHighlightDriver(
   const listeners = new Set<(snapshot: SpeechHighlightSnapshot | null) => void>()
 
   const elapsedFor = (current: ActiveHighlight): number => {
+    if (current.clock) {
+      const value = current.clock()
+      return Number.isFinite(value) ? Math.max(0, value) : 0
+    }
     const baseline = current.baseline
     if (!baseline) return 0
     const elapsed = Math.max(0, (now() - baseline.receivedAt) / 1000)
@@ -103,9 +118,9 @@ export function createSpeechHighlightDriver(
   }
 
   return {
-    begin: ({ utteranceId, messageId }) => {
+    begin: ({ utteranceId, messageId, clock }) => {
       if (active) clearTimer(active)
-      active = { utteranceId, messageId, words: [] }
+      active = { utteranceId, messageId, words: [], ...(clock ? { clock } : {}) }
       notify()
     },
 
