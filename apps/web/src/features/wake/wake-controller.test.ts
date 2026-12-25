@@ -443,6 +443,7 @@ describe('wake-triggered and manual dictation', () => {
     expect(h.dictation.controller.getPhase()).toBe('finishing')
     expect(h.backend.resume).not.toHaveBeenCalled()
     started.options.onDone({ text: 'hello there' })
+    await settle()
     expect(h.onText).toHaveBeenCalledWith('hello there')
     expect(h.backend.resume).toHaveBeenCalledWith('blab')
     expect(h.backend.pause).not.toHaveBeenCalled()
@@ -568,6 +569,7 @@ describe('wake endpointing monitor', () => {
     expect(h.backend.resume).not.toHaveBeenCalled()
 
     started.options.onDone({ text: 'hello there' })
+    await settle()
     expect(h.onText).toHaveBeenCalledWith('hello there')
     expect(h.onText).toHaveBeenCalledOnce()
     expect(h.backend.resume).toHaveBeenCalledWith('blab')
@@ -595,6 +597,7 @@ describe('wake endpointing monitor', () => {
       expect(h.backend.resume).not.toHaveBeenCalled()
 
       started.options.onDone({ text: '' })
+      await settle()
       expect(h.backend.resume).toHaveBeenCalledOnce()
       expect(h.controller.getSnapshot().phase).toBe('listening')
     }
@@ -619,6 +622,7 @@ describe('wake endpointing monitor', () => {
     expect(h.backend.resume).not.toHaveBeenCalled()
 
     started.options.onDone({ text: 'done' })
+    await settle()
     expect(h.backend.resume).toHaveBeenCalledOnce()
   })
 
@@ -636,9 +640,42 @@ describe('wake endpointing monitor', () => {
     expect(h.backend.resume).not.toHaveBeenCalled()
 
     started.options.onDone({ text: 'manual stop words' })
+    await settle()
     expect(h.onText).toHaveBeenCalledWith('manual stop words')
     expect(h.backend.resume).toHaveBeenCalledOnce()
     expect(h.controller.getSnapshot().phase).toBe('listening')
+  })
+
+  it('waits for an in-flight monitor request before sending resume', async () => {
+    const h = await enabledWake()
+    let finishMonitor: (() => void) | undefined
+    const order: string[] = []
+    h.backend.monitor.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          order.push('monitor:start')
+          finishMonitor = () => {
+            order.push('monitor:done')
+            resolve()
+          }
+        })
+    )
+    h.backend.resume.mockImplementationOnce(async () => {
+      order.push('resume')
+    })
+
+    h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 1 })
+    const started = h.voiceStarts[0]!
+    started.options.onListening()
+    h.dictation.controller.input({ type: 'toggle' })
+    started.options.onDone({ text: 'words before a quick stop' })
+    await settle()
+
+    expect(h.backend.resume).not.toHaveBeenCalled()
+    finishMonitor?.()
+    await settle()
+    expect(h.backend.resume).toHaveBeenCalledOnce()
+    expect(order).toEqual(['monitor:start', 'monitor:done', 'resume'])
   })
 
   it('resumes once when wake dictation errors', async () => {
@@ -648,6 +685,7 @@ describe('wake endpointing monitor', () => {
     started.options.onListening()
 
     started.options.onDone({ text: '', error: new VoiceError('service') })
+    await settle()
     expect(h.onError).toHaveBeenCalledOnce()
     expect(h.backend.resume).toHaveBeenCalledOnce()
     expect(h.controller.getSnapshot().phase).toBe('listening')
@@ -660,6 +698,7 @@ describe('wake endpointing monitor', () => {
     h.voiceStarts[0]!.options.onListening()
 
     h.dictation.dispose()
+    await settle()
     expect(h.onAbandon).toHaveBeenCalledWith('partial words')
     expect(h.backend.resume).toHaveBeenCalledOnce()
     expect(h.controller.getSnapshot().phase).toBe('listening')
@@ -781,6 +820,7 @@ describe('wake endpointing monitor', () => {
     h.emit({ type: 'silence', reason: 'silence' })
     expect(started.stop).toHaveBeenCalledOnce()
     started.options.onDone({ text: 'new words' })
+    await settle()
     expect(h.onText).toHaveBeenCalledWith('new words')
     expect(h.backend.resume).toHaveBeenCalledOnce()
   })

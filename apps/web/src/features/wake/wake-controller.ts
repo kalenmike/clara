@@ -104,6 +104,7 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
   let dictationActive = false
   let dictationSession = 0
   let wakeDictation: WakeDictation | null = null
+  let pendingMonitor: { session: number; promise: Promise<void> } | null = null
   let dictationUnsubscribe: (() => void) | undefined
   let listenerUnlisten: (() => void) | undefined
   let listenerPending: { generation: number; promise: Promise<void> } | undefined
@@ -165,6 +166,7 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
     active = null
     activeSession = 0
     dictationSession = 0
+    pendingMonitor = null
     releaseListener()
     if (current) {
       void deps.backend.stop(current.backend).catch(() => {})
@@ -184,6 +186,7 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
     activeSession = 0
     dictationSession = 0
     wakeDictation = null
+    pendingMonitor = null
     releaseListener()
     if (current) void deps.backend.stop(current.backend).catch(() => {})
     const settings = deps.readSettings()
@@ -380,7 +383,7 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
         }
         return
       case 'monitoring':
-        if (snapshot.phase !== 'paused' && snapshot.phase !== 'monitoring') {
+        if (dictationActive && snapshot.phase !== 'paused' && snapshot.phase !== 'monitoring') {
           update({ phase: 'monitoring' })
         }
         return
@@ -408,7 +411,24 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
       const wakeOrigin = wakeDictation !== null && wakeDictation.session === session
       if (wakeOrigin) {
         if (snapshot.phase !== 'monitoring') update({ phase: 'monitoring' })
-        trackBackend(() => deps.backend.monitor(backend), backend, session)
+        let call: Promise<void>
+        try {
+          call = Promise.resolve(deps.backend.monitor(backend))
+        } catch (cause) {
+          handleListenerFailure(toWakeError(cause, backend), session)
+          return
+        }
+        const pending = { session, promise: call }
+        pendingMonitor = pending
+        void call.then(
+          () => {
+            if (pendingMonitor === pending) pendingMonitor = null
+          },
+          (cause: unknown) => {
+            if (pendingMonitor === pending) pendingMonitor = null
+            handleListenerFailure(toWakeError(cause, backend), session)
+          }
+        )
       } else {
         if (snapshot.phase !== 'paused') update({ phase: 'paused' })
         trackBackend(() => deps.backend.pause(backend), backend, session)
@@ -428,8 +448,24 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
       dictationSession = 0
       if (active && activeSession === session) {
         const backend = active.backend
+        const monitoring = pendingMonitor?.session === session ? pendingMonitor : null
+        if (pendingMonitor === monitoring) pendingMonitor = null
         if (snapshot.phase !== 'listening') update({ phase: 'listening' })
-        trackBackend(() => deps.backend.resume(backend), backend, session)
+        trackBackend(
+          async () => {
+            if (monitoring) {
+              try {
+                await monitoring.promise
+              } catch {
+                return
+              }
+            }
+            if (!active || activeSession !== session) return
+            await deps.backend.resume(backend)
+          },
+          backend,
+          session
+        )
       }
       reconcile()
     }
