@@ -65,7 +65,8 @@ the Space and press `Alt+ArrowUp` or `Alt+ArrowDown`; reordering does not switch
 the Space you are viewing. Press `Alt+1` through `Alt+5` to open the Space in
 that slot; the numbers follow this saved order, and they even work while the
 composer has focus. The Space you are viewing always stays in the list. At five, the picker disables the other Spaces; opening a Space outside the
-kept list adds it and drops the first one. **Spaces** sits above the thread
+kept list adds it and drops the first one. To keep the same list and order on
+your other devices, turn on **Settings → Sync → Spaces** on each one. **Spaces** sits above the thread
 groups, with a divider and then the search row between them. Every active Space
 stays visible, including one that does not have any threads yet; the filter
 beside **New space** in Settings → Spaces reveals archived Spaces. Choosing a

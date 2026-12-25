@@ -12,7 +12,7 @@ const DEFAULT_SYNC_PREFERENCES: SyncPreferences = {
     preferences: false,
     models: false,
     notifications: false,
-    project: false,
+    spaces: false,
   },
   standalone: {
     orchestratorMode: false,
@@ -45,6 +45,10 @@ function normalize(value: unknown): SyncPreferences {
   for (const category of SYNC_CATEGORIES) {
     categories[category] = rawCategories[category] === true
   }
+  // Spaces replaced the Project category. Carry the choice over and forget the
+  // revision, so the next sync pulls or seeds the pinned list it did not have.
+  const fromProject = rawCategories.spaces === undefined && rawCategories.project === true
+  if (fromProject) categories.spaces = true
 
   const rawStandalone =
     record.standalone && typeof record.standalone === 'object' && !Array.isArray(record.standalone)
@@ -56,6 +60,7 @@ function normalize(value: unknown): SyncPreferences {
   }
 
   const revision =
+    !fromProject &&
     typeof record.revision === 'number' &&
     Number.isSafeInteger(record.revision) &&
     record.revision >= 0

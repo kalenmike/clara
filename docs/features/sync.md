@@ -16,7 +16,7 @@ synchronized. See [connection](connection.md) for pairing and
    has no sync because there is no hub to store the values.
 2. Open **Settings** and choose the **Sync** tab; see [settings](settings.md).
 3. Turn on the categories this device should share: **Theme**, **Preferences**,
-   **Models**, **Notifications**, or **Space**. The separate **Single setting**
+   **Models**, **Notifications**, or **Spaces**. The separate **Single setting**
    section can share **Orchestrator mode** on its own.
 4. The first time a category is turned on, Clara pulls the hub's copy: existing
    hub values win and keys the hub lacks are filled from this device.
@@ -65,12 +65,11 @@ synchronized. See [connection](connection.md) for pairing and
    pull replaces whole, with the hub's copy winning. The catalog applies before
    the selection so an arrived theme resolves; a missing id falls back to Clara
    and repairs on the next push.
-6. **Saved state and isolated choices.** A remote last Space updates the
-   remembered value and never moves the current screen; the device's next Space
-   selection can overwrite it normally. The isolated **Orchestrator mode** setting
-   is outside every category and shares only `clara.orchestratorMode`, the
-   per-client choice to use the engine surface; enabling it enables no category,
-   and disabling it leaves every category unchanged.
+6. **Spaces and isolated choices.** The pinned Spaces are one ordered value that a
+   pull replaces whole. Only pinning, unpinning, reordering, or opening an unpinned
+   Space writes it; a pull never writes back. A remote active Space updates the
+   remembered value and never moves the current screen. The isolated **Orchestrator
+   mode** setting, `clara.orchestratorMode`, never changes a category.
 
 ## Edge cases
 
@@ -90,6 +89,9 @@ synchronized. See [connection](connection.md) for pairing and
   is pushed so the namespace can heal.
 - **Model visibility conflict** — a pull replaces the entire per-harness hidden
   model group; individual toggles from the losing device are not merged.
+- **Pins that differ here** — an open Space unpinned elsewhere stays visible while
+  open, and a pinned Space this device has not loaded triggers one list refresh.
+- **Upgrade from Project** — that choice becomes **Spaces** with one full pull.
 - **Custom theme conflicts** — the list is one value, so a pull replaces it. A
   theme removed elsewhere makes the selected id fall back to Clara and the
   next push repairs it; two simultaneous additions keep the hub's list, and the
@@ -127,7 +129,7 @@ synchronized. See [connection](connection.md) for pairing and
   - Models: `clara.hiddenModels` (v2, per harness); see [models](models.md)
   - Notifications: `clara.notifications` (sounds, UI sounds, volume,
     `soundKinds`, `deskIdleMs` only)
-  - Space: `clara.lastSpace`, `clara.showArchivedSpaces`
+  - Spaces: `clara.activeSpaces` (ordered, max five), `clara.lastSpace`
   - Single setting: Orchestrator mode: `clara.orchestratorMode`
 - Per-client state: `clara.sync` with `{ categories, standalone, revision, dirty }`;
   never uploaded

@@ -3,7 +3,7 @@ export const SYNC_CATEGORIES = [
   'preferences',
   'models',
   'notifications',
-  'project',
+  'spaces',
 ] as const
 
 export type SyncCategory = (typeof SYNC_CATEGORIES)[number]
@@ -37,8 +37,8 @@ export const SYNC_CATEGORY_INFO: SyncCategoryInfo[] = [
       'Alert sounds, volume, and the desk idle window. Browser permission and push subscriptions stay on this device.',
   },
   {
-    id: 'project',
-    label: 'Project',
-    description: 'Last selected project and whether empty projects show.',
+    id: 'spaces',
+    label: 'Spaces',
+    description: 'Pinned Spaces, their order, and the active Space.',
   },
 ]

@@ -26,10 +26,7 @@ import {
   readHiddenModels,
   saveHiddenModels,
 } from '@/features/models/visibility'
-import {
-  SHOW_ARCHIVED_SPACES_KEY,
-  saveShowArchivedSpaces,
-} from '@/features/spaces/show-archived-spaces'
+import { setActiveSpaces } from '@/features/spaces/active-spaces-store'
 import {
   COLOR_THEME_KEY,
   CUSTOM_THEMES_KEY,
@@ -38,7 +35,15 @@ import {
   readColorThemeValue,
   readCustomThemesValue,
 } from '@/features/theme/color-theme'
-import { LAST_SPACE_KEY, THEME_KEY, isThemeMode, saveLastSpace, saveTheme } from '@/lib/storage'
+import {
+  ACTIVE_SPACES_KEY,
+  LAST_SPACE_KEY,
+  THEME_KEY,
+  isThemeMode,
+  normalizeActiveSpaceIDs,
+  saveLastSpace,
+  saveTheme,
+} from '@/lib/storage'
 import type { ClaraSyncField } from '@clara/sdk'
 import type { SyncCategory } from './categories'
 import type { SyncStandalone } from './standalone'
@@ -64,6 +69,10 @@ function readRaw(key: string): string | null {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
 }
 
 function themeModeField(overrides: SyncFieldOverrides): SyncField {
@@ -285,7 +294,7 @@ function notificationsField(): SyncField {
   }
 }
 
-function lastProjectField(): SyncField {
+function lastSpaceField(): SyncField {
   return {
     key: LAST_SPACE_KEY,
     read: () => {
@@ -300,16 +309,28 @@ function lastProjectField(): SyncField {
   }
 }
 
-function showArchivedProjectsField(): SyncField {
+function activeSpacesField(): SyncField {
   return {
-    key: SHOW_ARCHIVED_SPACES_KEY,
+    key: ACTIVE_SPACES_KEY,
     read: () => {
-      const raw = readRaw(SHOW_ARCHIVED_SPACES_KEY)
-      return raw === 'shown' || raw === 'hidden' ? raw : null
+      const raw = readRaw(ACTIVE_SPACES_KEY)
+      if (!raw) return null
+      try {
+        const parsed: unknown = JSON.parse(raw)
+        return isStringArray(parsed) ? JSON.stringify(normalizeActiveSpaceIDs(parsed)) : null
+      } catch {
+        return null
+      }
     },
     apply: (value) => {
-      if (value !== 'shown' && value !== 'hidden') return false
-      saveShowArchivedSpaces(value === 'shown')
+      let parsed: unknown
+      try {
+        parsed = JSON.parse(value)
+      } catch {
+        return false
+      }
+      if (!isStringArray(parsed)) return false
+      setActiveSpaces(parsed)
       return true
     },
   }
@@ -336,7 +357,7 @@ export function buildSyncFields(overrides: SyncFieldOverrides = {}): SyncFieldGr
     preferences: [defaultModeField(), lastModeField(), costDisplayField(), verbosityField()],
     models: [hiddenModelsField()],
     notifications: [notificationsField()],
-    project: [lastProjectField(), showArchivedProjectsField()],
+    spaces: [activeSpacesField(), lastSpaceField()],
   }
 }
 
