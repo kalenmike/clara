@@ -15,6 +15,12 @@ export const FILE_STATUS_LABEL: Record<FileStatus, string> = {
   deleted: 'D',
 }
 
+export const FILE_STATUS_NAME: Record<FileStatus, string> = {
+  added: 'Added',
+  modified: 'Modified',
+  deleted: 'Deleted',
+}
+
 /** Whether a relative path is a dotfile or sits inside a dot folder. */
 export function isHiddenPath(path: string): boolean {
   return path.split('/').some((segment) => segment.startsWith('.'))

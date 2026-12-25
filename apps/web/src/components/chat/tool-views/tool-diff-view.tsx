@@ -26,15 +26,18 @@ const SIGNS: Record<ToolDiffLine['kind'], string> = {
   gap: ' ',
 }
 
-/** A unified diff of one tool call's change. */
+/** A unified diff: a tool call's change, or with `fill` a page of its own. */
 export function ToolDiffView({
   diff,
   filename,
   segmentID,
+  fill = false,
 }: {
   diff: ToolDiff
   filename: string
   segmentID: string
+  /** Take the parent's height and leave the line counts to it. */
+  fill?: boolean
 }) {
   const ranges = useSegmentRanges(segmentID)
   const tokens = useDiffTokens(diff, filename)
@@ -51,14 +54,22 @@ export function ToolDiffView({
   const numbered = diff.lines.some((line) => line.number !== undefined)
 
   return (
-    <div className="space-y-1">
-      <div className="font-mono text-[10px]">
-        <span className="text-emerald-600 dark:text-emerald-400">
-          +{formatCount(diff.additions)}
-        </span>{' '}
-        <span className="text-rose-600 dark:text-rose-400">−{formatCount(diff.deletions)}</span>
-      </div>
-      <div className="max-h-72 overflow-auto rounded-md bg-muted/50 font-mono text-[11px] leading-relaxed">
+    <div className={fill ? 'flex min-h-0 flex-1 flex-col gap-1' : 'space-y-1'}>
+      {!fill && (
+        <div className="font-mono text-[10px]">
+          <span className="text-emerald-600 dark:text-emerald-400">
+            +{formatCount(diff.additions)}
+          </span>{' '}
+          <span className="text-rose-600 dark:text-rose-400">−{formatCount(diff.deletions)}</span>
+        </div>
+      )}
+      <div
+        className={cn(
+          'overflow-auto font-mono leading-relaxed',
+          fill ? 'min-h-0 flex-1 text-xs' : 'max-h-72 rounded-md bg-muted/50 text-[11px]'
+        )}
+        {...(fill ? { tabIndex: 0, role: 'region', 'aria-label': `Changes in ${filename}` } : {})}
+      >
         <div className="w-max min-w-full py-1">
           {lines.map((line, index) => {
             if (line.kind === 'gap') {
@@ -107,7 +118,7 @@ export function ToolDiffView({
           type="button"
           variant="ghost"
           size="xs"
-          className="text-[11px] text-muted-foreground max-md:h-11"
+          className={cn('text-[11px] text-muted-foreground max-md:h-11', fill && 'shrink-0')}
           onClick={() => setShowAll(true)}
         >
           Show all {formatCount(diff.lines.length)} lines

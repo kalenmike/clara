@@ -37,6 +37,7 @@ import {
 import { SelectionBarSlotContext } from '@/components/chat/markdown-selection'
 import { MessageList } from '@/components/chat/message-list'
 import { ThreadFindBar } from '@/components/chat/thread-find-bar'
+import { FileDiffViewer } from '@/components/files/file-diff-viewer'
 import { FileViewer } from '@/components/files/file-viewer'
 import { messageFilePath } from '@/features/files/file-lines'
 import { RetainedRecordsPanel } from '@/components/history/retained-records-panel'
@@ -390,6 +391,7 @@ function ChatPageContent() {
   const [panelTab, setPanelTab] = useState<SidePanelTab>(readSidePanelTab)
   const [openRequest, setOpenRequest] = useState<SidePanelSection>()
   const openFilePath = searchParams.get('file') ?? undefined
+  const openFileDiff = searchParams.get('diff') === '1'
   const isDesktop = useMediaQuery('(min-width: 1280px)')
   useReportDockedSidePanel(thread != null && infoOpen && isDesktop)
 
@@ -717,9 +719,11 @@ function ChatPageContent() {
   }, [])
 
   const openFile = useCallback(
-    (path: string) => {
+    (path: string, { diff = false }: { diff?: boolean } = {}) => {
       const next = new URLSearchParams(searchParams)
       next.set('file', path)
+      if (diff) next.set('diff', '1')
+      else next.delete('diff')
       setSearchParams(next)
       if (!isDesktop) setInfoOpen(false)
     },
@@ -729,6 +733,7 @@ function ChatPageContent() {
   const closeFile = useCallback(() => {
     const next = new URLSearchParams(searchParams)
     next.delete('file')
+    next.delete('diff')
     setSearchParams(next)
   }, [searchParams, setSearchParams])
 
@@ -936,14 +941,24 @@ function ChatPageContent() {
                     messages={allMessages}
                     verbosity={verbosity}
                   />
-                  <FileViewer
-                    key={`${filesDirectory}:${openFilePath}`}
-                    directory={filesDirectory}
-                    path={openFilePath}
-                    messagePath={messageFilePath(openFilePath, filesDirectory, directory)}
-                    onSend={addToMessage}
-                    onClose={closeFile}
-                  />
+                  {openFileDiff ? (
+                    <FileDiffViewer
+                      key={`${filesDirectory}:${openFilePath}`}
+                      directory={filesDirectory}
+                      path={openFilePath}
+                      onViewFile={() => openFile(openFilePath)}
+                      onClose={closeFile}
+                    />
+                  ) : (
+                    <FileViewer
+                      key={`${filesDirectory}:${openFilePath}`}
+                      directory={filesDirectory}
+                      path={openFilePath}
+                      messagePath={messageFilePath(openFilePath, filesDirectory, directory)}
+                      onSend={addToMessage}
+                      onClose={closeFile}
+                    />
+                  )}
                 </>
               ) : (
                 <>

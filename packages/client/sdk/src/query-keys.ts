@@ -81,6 +81,12 @@ export const queryKeys = {
     base: string | undefined,
     harnessID?: string
   ) => ['vcs', 'changes', directory ?? 'global', range, base ?? '', harnessKey(harnessID)] as const,
+  vcsDiff: (
+    directory: string | undefined,
+    range: string,
+    base: string | undefined,
+    harnessID?: string
+  ) => ['vcs', 'diff', directory ?? 'global', range, base ?? '', harnessKey(harnessID)] as const,
   /**
    * Git history uses its own root. Invalidating `vcs` on every file write must
    * not spawn a `git log` shell job.
