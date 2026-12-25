@@ -341,7 +341,9 @@ added and removed in each. Deleted files are red with a **D**. The list button b
 between folders and one flat list, and the search box finds a changed file.
 Changed files whose names start with a dot always show here.
 
-Opening a file from this list shows its diff. **View file** opens the whole
+Opening a file from this list shows its diff, with a few lines around each
+change. Select a **Show hidden lines** row to open that part, or **Expand all**
+in the toolbar to see the whole file with its changes in place. **View file** opens the whole
 file, and **Back to conversation** returns to the chat. Binary, empty, and very
 large files are listed but have no diff to show. Clara remembers both buttons;
 press **Changes only** again to see every file.
