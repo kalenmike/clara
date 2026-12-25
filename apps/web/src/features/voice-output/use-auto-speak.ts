@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { chatStore } from '@clara/sdk'
-import { useClaraEvents } from '@clara/sdk-react'
 import {
-  autoSpeakEventMessage,
-  autoSpeakEventResult,
-  autoSpeakSettleResult,
   baselineAutoSpeak,
   createAutoSpeakState,
-  isAutoSpeakSettleEvent,
   markAutoSpeakSeen,
   syncAutoSpeak,
   type AutoSpeakState,
@@ -22,16 +16,15 @@ export type UseAutoSpeakInput = {
   enabled: boolean
   available: boolean
   alwaysSpeak: boolean
-  /** The active thread has a run in progress; falling to false settles a turn. */
-  busy?: boolean
   activeMessageID?: string
   onSpeak: (text: string, messageID: string) => void
   stop: () => void
 }
 
 /**
- * Speak newly finalized assistant replies in the active thread. History loads,
- * refetches, thread switches, and background threads never trigger speech.
+ * Speak finalized assistant replies in the active thread. The rendered message
+ * list is the single source of truth: once a reply has text and a final step
+ * state, it speaks once; history already on screen is baselined on entry.
  */
 export function useAutoSpeak(input: UseAutoSpeakInput): {
   markSeen: (messageID: string) => void
@@ -48,47 +41,6 @@ export function useAutoSpeak(input: UseAutoSpeakInput): {
   const stopRef = useRef(input.stop)
   stopRef.current = input.stop
   const speak = input.enabled && input.available && input.alwaysSpeak
-  const speakRef = useRef(speak)
-  speakRef.current = speak
-  const previousBusyRef = useRef(input.busy ?? false)
-  const { subscribe } = useClaraEvents()
-
-  const speakSettled = useCallback((threadID: string, messages: readonly ClaraThreadMessage[]) => {
-    const result = autoSpeakSettleResult(stateRef.current, threadID, messages)
-    stateRef.current = result.state
-    if (result.message) {
-      onSpeakRef.current(result.message.text, result.message.messageID)
-    }
-  }, [])
-
-  // Speak from live completion events rather than waiting for a render, so a
-  // background window and a concurrent history refresh cannot drop the reply.
-  // A terminal turn event settles the newest reply even when the harness did
-  // not send a message-specific step-ended event.
-  useEffect(
-    () =>
-      subscribe((event) => {
-        const threadID = threadRef.current
-        if (!threadID) return
-        const messageID = autoSpeakEventMessage(event, threadID)
-        const settle = !messageID && isAutoSpeakSettleEvent(event, threadID)
-        if (!messageID && !settle) return
-        queueMicrotask(() => {
-          if (!speakRef.current || threadRef.current !== threadID) return
-          const messages = chatStore.getSnapshot(threadID).messages
-          if (messageID) {
-            const result = autoSpeakEventResult(stateRef.current, event, threadID, messages)
-            stateRef.current = result.state
-            if (result.message) {
-              onSpeakRef.current(result.message.text, result.message.messageID)
-            }
-            return
-          }
-          speakSettled(threadID, messages)
-        })
-      }),
-    [speakSettled, subscribe]
-  )
 
   // Hydrated, reloaded, or older history is baseline only, never spoken.
   useEffect(() => {
@@ -96,17 +48,6 @@ export function useAutoSpeak(input: UseAutoSpeakInput): {
     if (!threadID) return
     stateRef.current = baselineAutoSpeak(stateRef.current, threadID, messagesRef.current)
   }, [input.baselineKey, input.threadID])
-
-  // Rendered fallback when the active thread's run state goes from busy to
-  // idle without a live event reaching the hook.
-  useEffect(() => {
-    const wasBusy = previousBusyRef.current
-    previousBusyRef.current = input.busy ?? false
-    if (!wasBusy || input.busy) return
-    const threadID = input.threadID
-    if (!threadID || !speakRef.current) return
-    speakSettled(threadID, messagesRef.current)
-  }, [input.busy, input.threadID, speakSettled])
 
   const previousThreadRef = useRef(input.threadID)
   useEffect(() => {

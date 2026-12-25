@@ -50,10 +50,10 @@ plays on the computer running the service and never goes to the hub or relay.
    starting another, disabling voice output, or leaving the thread stops it.
 6. **Always speak response** reads only newly finalized assistant replies in the
    active visible thread. Streaming partials, existing history on load, switch,
-   or reconnect, non-assistant rows, and background threads never speak. Live
-   completion events are observed directly, so a background window or refresh
-   cannot drop a finished reply. Manual play causes no duplicate auto-speech;
-   edited or regenerated replies are not re-spoken.
+   or reconnect, non-assistant rows, and background threads never speak. A
+   finalized reply without text stays eligible until its rendered message has
+   text, so a late history refresh still speaks it once. Manual play causes no
+   duplicate auto-speech; edited or regenerated replies are not re-spoken.
 7. Speech sends the rendered Markdown text of the reply, with text parts joined
    in order, not the raw Markdown source. Code blocks are not read aloud: each
    becomes a short spoken placeholder — "TypeScript code here.", "C code
