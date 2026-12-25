@@ -113,7 +113,9 @@ impl WakeCapabilities {
             backend: backend.to_string(),
             reachable: true,
             available: self.available.unwrap_or(true),
-            required_model: self.required_model.unwrap_or(false),
+            required_model: self
+                .required_model
+                .unwrap_or(!self.models.is_empty()),
             voice_input_ready: self.voice_input_ready.unwrap_or(voice_input_ready),
             models: self.models,
             threshold: self.threshold,
@@ -1047,7 +1049,7 @@ mod tests {
         let check = capabilities.into_check("blab", true);
         assert!(check.reachable);
         assert!(check.available);
-        assert!(!check.required_model);
+        assert!(check.required_model);
         assert!(check.voice_input_ready);
         assert_eq!(check.default.as_deref(), Some("hey_clara"));
         assert_eq!(check.reason, None);
