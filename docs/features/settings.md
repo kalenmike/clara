@@ -19,7 +19,7 @@ common controls in view and hides the detail rows that most people leave alone.
    **Browse themes** opens the registry gallery; **Import theme** adds a file.
 3. Use the sections to reach **Spaces** for the All Spaces list and a selected
    Space's detail, **Preferences** for the
-   default mode, cost display, and [voice input](voice-input.md),
+   default mode, snooze time, cost display, and [voice input](voice-input.md),
    **Models** for provider and model visibility, **Notifications** for alerts and
    sounds, **Sync** for per-category settings sync, **Shortcuts** for the
    keyboard reference, and **Advanced** for the server connection and app build.
@@ -72,9 +72,9 @@ common controls in view and hides the detail rows that most people leave alone.
    arrow to the list; `/spaces` redirects here, and `/s/:spaceId` opens the
    Space's start view. The settings button beside New thread on the start view
    opens the selected Space's detail directly. See [spaces](threads/spaces.md).
-10. **Appearance** hosts the registry theme gallery; it filters by source and
-    provider and imports a custom theme, including shadowed-aware rules. See [theme](theme.md).
-11. Search matches every typed word against a setting's text, related words, and
+10. **Appearance** hosts the registry theme gallery; it filters by source and provider and imports a custom theme, including shadowed-aware rules. See [theme](theme.md).
+11. **Snooze time** is a hub setting, not a device preference, so it applies to every client and is not part of settings sync. See [thread lifecycle](threads/lifecycle.md).
+12. Search matches every typed word against a setting's text, related words, and
     section name. It covers Space names, installed themes, and shortcuts, but
     not individual models, and skips settings this device does not show.
     Opening a result hidden by Simplify settings turns simplification off.
@@ -93,8 +93,7 @@ common controls in view and hides the detail rows that most people leave alone.
   not hide the alert.
 - **Reconnect failure** — the error alert stays visible in simplified mode so
   the person can act on it.
-- **Update ready** — the update row and **Update and reload** button stay in
-  simplified mode.
+- **Update ready** — the update row and **Update and reload** button stay in simplified mode.
 - **Touch-first device** — the Shortcuts section is absent, and the Notifications card keeps its existing desktop-only row
   rules.
 - **Sync disabled by the hub** — the Sync section disappears and the active
@@ -103,8 +102,8 @@ common controls in view and hides the detail rows that most people leave alone.
   no migration is needed.
 - **Cost display value unknown** — an absent or invalid `clara.costDisplay`
   value counts as **Actual**; a synced value applies like any other preference.
-- **Old links** — a saved `/spaces` link lands on the Spaces section. A saved
-  `/s/:spaceId` link opens that Space's start view.
+- **Hub without snooze settings** — an older hub leaves the Snooze time control disabled with a note that the hub may need an update.
+- **Old links** — a saved `/spaces` link lands on the Spaces section. A saved `/s/:spaceId` link opens that Space's start view.
 
 ## Out of scope
 
@@ -125,6 +124,7 @@ common controls in view and hides the detail rows that most people leave alone.
   [spaces](threads/spaces.md).
 - Simplify: `clara.simplifySettings` (`on`/`off`; missing means on) in
   `src/features/settings/simplify-settings.ts` and `use-simplify-settings.ts`
+- Snooze time card: `src/components/settings/snooze-card.tsx`; `GET/PATCH /v1/snooze`
 - Cost display card: `src/components/settings/cost-card.tsx`
 - Cost display storage: `clara.costDisplay` (`actual` or `estimated`; missing
   means `actual`), module in `src/features/cost/cost-display.ts`

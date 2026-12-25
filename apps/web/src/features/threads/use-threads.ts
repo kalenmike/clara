@@ -3,7 +3,12 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import type { ClaraThread, ClaraThreadsResponse } from '@clara/api-contract'
 import { saveLastMode } from '@/features/agents/default-mode'
 import { applyPendingArchives, usePendingArchives } from '@/features/threads/pending-archive'
-import { isSnoozedThread, snoozeMetadata, unsnoozeMetadata } from '@/features/threads/thread-snooze'
+import {
+  isSnoozedThread,
+  snoozeMetadata,
+  snoozeRefetchInterval,
+  unsnoozeMetadata,
+} from '@/features/threads/thread-snooze'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 
@@ -50,6 +55,7 @@ export function useThreads(spaceID: string | null, search: string, enabled = tru
     placeholderData: (previous, query) =>
       keepsPreviousRows(query?.queryKey, queryKey, text) ? previous : undefined,
     enabled: Boolean(client) && enabled,
+    refetchInterval: (query) => snoozeRefetchInterval(query.state.data?.data),
   })
 }
 

@@ -1,12 +1,29 @@
 import type { ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraClient } from '@clara/sdk'
 import {
+  canResetDraft,
   discardEmptyDraft,
+  findOwnEmptyDrafts,
   inspectEmptyDraft,
   selectDraftScopeThreads,
-  selectEmptyDraftCandidates,
 } from './empty-draft'
+import { clearLiveInput, setLiveInput } from '@/features/chat/unsent-input'
+import { readOwnDrafts, rememberOwnDraft, saveDraft } from '@/lib/storage'
+
+beforeEach(() => {
+  const values = new Map<string, string>()
+  vi.stubGlobal('window', {
+    localStorage: {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => void values.set(key, value),
+      removeItem: (key: string) => void values.delete(key),
+    },
+  })
+  clearLiveInput()
+})
+
+afterEach(() => vi.unstubAllGlobals())
 
 function thread(overrides: Partial<ClaraThread> = {}): ClaraThread {
   return {
@@ -247,31 +264,72 @@ describe('selectDraftScopeThreads', () => {
   })
 })
 
-describe('selectEmptyDraftCandidates', () => {
-  const hasNoDraft = () => false
+describe('findOwnEmptyDrafts', () => {
+  it('ignores a draft another browser created', async () => {
+    const { client, active } = clientWith({})
 
-  it('keeps untitled active threads, newest first', () => {
-    const older = thread({ id: 'older', time: { created: 1, updated: 1 } })
-    const newer = thread({ id: 'newer', time: { created: 2, updated: 2 } })
-
-    expect(selectEmptyDraftCandidates([older, newer], hasNoDraft).map((row) => row.id)).toEqual([
-      'newer',
-      'older',
-    ])
+    await expect(findOwnEmptyDrafts(client)).resolves.toEqual([])
+    expect(active).not.toHaveBeenCalled()
   })
 
-  it('skips titled, archived, snoozed, and locally drafted threads', () => {
-    const rows = [
-      thread({ id: 'untitled' }),
-      thread({ id: 'titled', title: 'Fix login' }),
-      thread({ id: 'archived', time: { created: 1, updated: 1, archived: 2 } }),
-      thread({ id: 'snoozed', metadata: { snoozed: true } }),
-      thread({ id: 'local' }),
-    ]
+  it('finds an empty draft created here', async () => {
+    rememberOwnDraft('thread-1')
 
-    expect(
-      selectEmptyDraftCandidates(rows, (threadID) => threadID === 'local').map((row) => row.id)
-    ).toEqual(['untitled'])
+    const found = await findOwnEmptyDrafts(clientWith({}).client)
+
+    expect(found.map((row) => row.id)).toEqual(['thread-1'])
+  })
+
+  it('skips a draft with cached text but keeps it on record', async () => {
+    rememberOwnDraft('thread-1')
+    saveDraft('thread-1', 'half a thought')
+
+    await expect(findOwnEmptyDrafts(clientWith({}).client)).resolves.toEqual([])
+
+    saveDraft('thread-1', '')
+    await expect(findOwnEmptyDrafts(clientWith({}).client)).resolves.toHaveLength(1)
+  })
+
+  it('skips a draft whose only input is an attachment', async () => {
+    rememberOwnDraft('thread-1')
+    setLiveInput('thread-1', true)
+
+    await expect(findOwnEmptyDrafts(clientWith({}).client)).resolves.toEqual([])
+  })
+
+  it('forgets a draft once it has content', async () => {
+    rememberOwnDraft('thread-1')
+
+    await findOwnEmptyDrafts(clientWith({ users: [{ id: 'message-1' }] }).client)
+
+    expect(readOwnDrafts()).toEqual([])
+  })
+
+  it('keeps a draft it cannot read for a later try', async () => {
+    rememberOwnDraft('thread-1')
+
+    await expect(findOwnEmptyDrafts(clientWith({ failThread: true }).client)).resolves.toEqual([])
+
+    expect(readOwnDrafts()).toEqual(['thread-1'])
+  })
+})
+
+describe('canResetDraft', () => {
+  const model = { id: 'model', providerID: 'provider' }
+
+  it('needs a named model and mode to replace the ones already set', () => {
+    const configured = thread({
+      model,
+      mode: { kind: 'plan', label: 'Plan', planAvailable: true },
+    })
+
+    expect(canResetDraft(configured, { model, mode: 'act' })).toBe(true)
+    expect(canResetDraft(configured, { mode: 'act' })).toBe(false)
+    expect(canResetDraft(configured, { model })).toBe(false)
+  })
+
+  it('accepts a draft that never had either', () => {
+    expect(canResetDraft(thread(), {})).toBe(true)
   })
 })
 

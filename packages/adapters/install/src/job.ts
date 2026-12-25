@@ -55,11 +55,12 @@ export class InstallJobService {
     target: string
     command: string
     args: string[]
+    env?: NodeJS.ProcessEnv
   }): AdapterInstallJob {
     this.prune()
     const record = this.createRecord(input)
     this.jobs.set(record.job.id, record)
-    void this.execute(record, input.command, input.args)
+    void this.execute(record, input.command, input.args, input.env)
     return snapshot(record)
   }
 
@@ -88,13 +89,19 @@ export class InstallJobService {
     this.cancelAll()
   }
 
-  private async execute(record: JobRecord, command: string, args: string[]): Promise<void> {
+  private async execute(
+    record: JobRecord,
+    command: string,
+    args: string[],
+    env?: NodeJS.ProcessEnv
+  ): Promise<void> {
     try {
       const result = await this.runner(
         command,
         args,
         (line) => this.append(record, line),
-        record.controller.signal
+        record.controller.signal,
+        env
       )
       if (record.reason === 'timeout') {
         this.finish(record, 'failed', 'The adapter install timed out.')

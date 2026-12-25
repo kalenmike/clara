@@ -163,7 +163,7 @@ Threads are grouped into five sections:
 - **Inbox** — needs you; always expanded.
 - **Drafts** — empty threads or saved first prompts.
 - **Outbox** — the agent is working or still owes a reply.
-- **Snoozed** — postponed.
+- **Snoozed** — postponed until the snooze time ends.
 - **Archived** — finished.
 
 Inbox and Drafts come first. Inbox is always expanded, so it never hides what
@@ -240,12 +240,11 @@ or saving the first message fixes the project and harness; later model switches 
 available. The thread follows your **Default mode** setting for the chosen harness. Hidden
 models are not inherited.
 
-If you leave a new thread before sending or saving anything, Clara removes it
-so it does not pile up under **Drafts**. If an empty untitled draft is already
-waiting in the target Project, **New** opens that one instead of adding another,
-and any extra empty drafts are cleaned up. Notes about an agent or model change do not count as
-content; typed text, attachments, and saved drafts keep the thread. Old empty
-threads are also cleaned up when you return to the start or Space view.
+Clara keeps one empty, untitled draft per browser. If you start a thread, type
+nothing, and choose **New** again, the same draft opens with its settings reset.
+If the empty draft is in another project, a new draft replaces it. Once a draft
+has text or attachments, **New** leaves it alone and opens another. Clara never
+removes a draft just because you left it or opened Clara on another device.
 
 ## Save a first prompt as a draft
 
@@ -273,6 +272,10 @@ the run.
 - **Done** in the composer's send menu archives the thread without renaming it.
   Archiving a thread also archives the sub-agent runs below it, and reopening
   the thread restores them.
+- A snoozed thread returns on its own, marked unread, when the snooze time ends.
+  Choose from 30 minutes to 1 week in **Settings → Preferences → Snooze time**;
+  the default is 1 day. The choice applies to all your devices and to threads
+  that are already snoozed.
 - **Reopen** appears in the send menu on an archived or snoozed thread and
   clears that state without sending a new message.
 - Replying, starting work, saving a draft, or answering a question clears a

@@ -52,10 +52,10 @@ export function ConnectionStep({
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-sm font-semibold">How will devices reach this hub?</h3>
+        <h3 className="text-sm font-semibold">Where will you use Clara?</h3>
         <p className="text-muted-foreground mt-1 text-xs">
-          This decides the Web URL in every pairing link and the default adapter transport. You can
-          change it later in Settings.
+          Choose how your phone and other computers reach this hub. You can change it later in
+          Settings.
         </p>
       </div>
 
@@ -84,7 +84,7 @@ export function ConnectionStep({
           onSelect={() => choose('local')}
           icon={<WifiHighIcon className="size-4" aria-hidden="true" />}
           title="Local only"
-          description="Devices and adapters connect on this machine or its network. No relay is required."
+          description="On this computer or its network. Nothing else to set up."
           badge={relayConfigured ? 'Relay stays available but unused' : undefined}
         />
         <PathChoice
@@ -92,7 +92,7 @@ export function ConnectionStep({
           onSelect={() => choose('relay')}
           icon={<RadioIcon className="size-4" aria-hidden="true" />}
           title="Remote via relay"
-          description="Devices and adapters can connect from another network through your relay."
+          description="From anywhere, through a relay you set up."
           badge={
             relayConfigured ? (relayOnline ? 'Relay online' : 'Relay configured') : 'Set up below'
           }

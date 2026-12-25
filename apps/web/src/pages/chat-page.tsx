@@ -58,7 +58,6 @@ import { useThreadStars } from '@/features/chat/use-thread-stars'
 import { FIND_YIELD_SELECTOR, isFindShortcut } from '@/features/find/find-shortcut'
 import { useThreadFind } from '@/features/chat/use-thread-find'
 import { isTextEntryTarget } from '@/lib/keyboard'
-import { useDiscardEmptyDraft } from '@/features/chat/use-discard-empty-draft'
 import { estimateStepCost } from '@/features/cost/estimate'
 import { useCostDisplay } from '@/features/cost/use-cost-display'
 import {
@@ -225,6 +224,7 @@ function ChatPageContent() {
     beginEdit,
     endEdit,
     stagedFor,
+    clearStaged,
     setStagedMode,
     setStagedModel,
   } = useComposer()
@@ -320,7 +320,6 @@ function ChatPageContent() {
     thread != null &&
     !isArchivedThread(thread) &&
     !isSnoozedThread(thread)
-  useDiscardEmptyDraft(threadId)
   const [toolCallTarget, setToolCallTarget] = useState<ToolCallTarget | null>(null)
   const clearToolCallTarget = useCallback(() => setToolCallTarget(null), [])
   const [visibleRowKey, setVisibleRowKey] = useState<string | null>(null)
@@ -595,13 +594,15 @@ function ChatPageContent() {
     if (!composeState?.compose || !threadId) return
     if (handledCompose.current === location.key) return
     handledCompose.current = location.key
+    // New can reopen the empty draft already on screen; start it from defaults.
+    if (composeState.resetStaged) clearStaged(threadId)
     openComposer({
       target: { threadID: threadId, spaceID: spaceId },
       text: composeState.draftText,
       files: composeState.draftFiles,
     })
     clearComposeState()
-  }, [clearComposeState, composeState, location.key, openComposer, spaceId, threadId])
+  }, [clearComposeState, clearStaged, composeState, location.key, openComposer, spaceId, threadId])
 
   const switchDraftLocation = useCallback(
     async (

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   claraAdapterInstallJobInputSchema,
   claraHarnessMutationResponseSchema,
+  claraInstallHarnessesSchema,
   claraInstallInfoSchema,
   claraInterfacesResponseSchema,
   claraRunnerReportSchema,
@@ -143,6 +144,10 @@ function fakeInstall(): FakeInstall {
       },
       docker: { available: false, reason: 'Docker unavailable', containers: [] },
     }),
+    harnesses: async () => [
+      { kind: 'claude', installed: true, version: '2.1.325' },
+      { kind: 'pi', installed: false },
+    ],
     start: async (input: AdapterInstallJobInput) => {
       started.push(input)
       if (install.startError) throw install.startError
@@ -261,6 +266,18 @@ describe('Phase 4 install, harness, and orchestration hub APIs', () => {
     expect(await targets.json()).toMatchObject({
       ssh: { hosts: [{ alias: 'build-box', hostname: 'build.example', user: 'dev' }] },
       docker: { available: false },
+    })
+  })
+
+  it('reports the harnesses on the hub machine', async () => {
+    const app = createTestApi({ install: () => fakeInstall() as unknown as InstallService })
+    const response = await app.fetch(request('/v1/install/harnesses'))
+    expect(response.status).toBe(200)
+    expect(claraInstallHarnessesSchema.parse(await response.json())).toEqual({
+      harnesses: [
+        { kind: 'claude', installed: true, version: '2.1.325' },
+        { kind: 'pi', installed: false },
+      ],
     })
   })
 

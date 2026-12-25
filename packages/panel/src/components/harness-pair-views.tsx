@@ -85,16 +85,20 @@ export function HarnessPairContent({ flow, now }: { flow: HarnessPairingFlow; no
 }
 
 function SetupStep({ flow }: { flow: HarnessPairingFlow }) {
+  // Guided setup already chose the hub machine, so other targets can wait.
+  const targetInAdvanced = flow.guided && flow.installAvailable
   return (
     <div className="space-y-4">
       <HarnessCards flow={flow} />
-      <TargetFields flow={flow} />
-      <AdvancedFields flow={flow} />
+      {targetInAdvanced ? null : <TargetFields flow={flow} />}
+      <AdvancedFields flow={flow} showTarget={targetInAdvanced} />
     </div>
   )
 }
 
 function HarnessCards({ flow }: { flow: HarnessPairingFlow }) {
+  const found = (kind: string) => flow.detected.includes(kind)
+  const kinds = [...HARNESS_KINDS].sort((a, b) => Number(found(b.kind)) - Number(found(a.kind)))
   return (
     <div>
       <p className="text-[11px] font-medium text-foreground">Harness</p>
@@ -102,7 +106,7 @@ function HarnessCards({ flow }: { flow: HarnessPairingFlow }) {
         Choose the agent harness that runs on the target machine
       </p>
       <div role="radiogroup" aria-label="Harness" className="mt-2 grid gap-2 sm:grid-cols-3">
-        {HARNESS_KINDS.map((item) => {
+        {kinds.map((item) => {
           const active = flow.kind === item.kind
           return (
             <button
@@ -117,8 +121,15 @@ function HarnessCards({ flow }: { flow: HarnessPairingFlow }) {
             >
               <span className="flex min-w-0 items-center gap-2">
                 <HarnessLogo kind={item.kind} className="size-5" />
-                <span className="truncate text-[11px] font-semibold text-foreground">
-                  {item.label}
+                <span className="min-w-0">
+                  <span className="block truncate text-[11px] font-semibold text-foreground">
+                    {item.label}
+                  </span>
+                  {found(item.kind) ? (
+                    <span className="block truncate text-[10px] text-muted-foreground">
+                      Found on the hub machine
+                    </span>
+                  ) : null}
                 </span>
               </span>
               {active ? (
@@ -337,7 +348,7 @@ function candidateLabel(candidate: PanelLocalAddress): string {
   return 'Loopback'
 }
 
-function AdvancedFields({ flow }: { flow: HarnessPairingFlow }) {
+function AdvancedFields({ flow, showTarget }: { flow: HarnessPairingFlow; showTarget: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <details
@@ -354,11 +365,13 @@ function AdvancedFields({ flow }: { flow: HarnessPairingFlow }) {
         </span>
         {flow.target ? (
           <span className="font-normal text-muted-foreground">
+            {showTarget ? `${flow.target.label} · ` : ''}
             {connectionModeLabel(flow.connectionMode)}
           </span>
         ) : null}
       </summary>
       <div className="mt-3 space-y-3">
+        {showTarget ? <TargetFields flow={flow} /> : null}
         {flow.target ? <ConnectionModeFields flow={flow} /> : null}
         {flow.target && flow.connectionMode === 'forward' && isSshTarget(flow.target) ? (
           <ForwardPortField flow={flow} />

@@ -471,6 +471,45 @@ export function readDraft(threadID: string): string {
   return window.localStorage.getItem(`${DRAFT_PREFIX}${threadID}`) ?? ''
 }
 
+const OWN_DRAFTS_KEY = 'clara.ownDrafts'
+const OWN_DRAFTS_LIMIT = 50
+
+/**
+ * Untitled drafts created in this browser, newest first. Unsent text never
+ * leaves the browser it was typed in, so only that browser can tell whether a
+ * draft is really empty.
+ */
+export function readOwnDrafts(): string[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(OWN_DRAFTS_KEY) ?? '[]')
+    if (!Array.isArray(value)) return []
+    return value.filter((item): item is string => typeof item === 'string')
+  } catch {
+    return []
+  }
+}
+
+export function rememberOwnDraft(threadID: string): void {
+  saveOwnDrafts([threadID, ...readOwnDrafts().filter((id) => id !== threadID)])
+}
+
+export function forgetOwnDraft(threadID: string): void {
+  const current = readOwnDrafts()
+  if (current.includes(threadID)) saveOwnDrafts(current.filter((id) => id !== threadID))
+}
+
+function saveOwnDrafts(threadIDs: readonly string[]): void {
+  try {
+    window.localStorage.setItem(
+      OWN_DRAFTS_KEY,
+      JSON.stringify(threadIDs.slice(0, OWN_DRAFTS_LIMIT))
+    )
+  } catch {
+    // Without the record the draft is only never reused or cleaned up.
+  }
+}
+
 export function saveDraft(threadID: string, text: string): void {
   if (text.trim().length === 0) {
     window.localStorage.removeItem(`${DRAFT_PREFIX}${threadID}`)

@@ -46,6 +46,7 @@ import type {
   ClaraHubCloudflareForgetResponse,
   ClaraHubHistoryUpdate,
   ClaraHubCasesUpdate,
+  ClaraHubSnoozeSettings,
   ClaraHubCasesResponse,
   ClaraHubCasesCatalog,
   ClaraThreadMonitorQuery,
@@ -135,6 +136,7 @@ import type {
   ClaraHarnessRunnerStatus,
   ClaraHarnessRunnerWorkspaceRequest,
   ClaraInstallInfo,
+  ClaraInstallHarnesses,
   ClaraInstallTargets,
   ClaraInterfaceAction,
   ClaraInterfaceKind,
@@ -769,6 +771,13 @@ export type ClaraClient = {
     clearThread: (input: { readonly threadID: string }, options?: RequestOptions) => Promise<void>
     clear: (options?: RequestOptions) => Promise<{ cleared: number }>
   }
+  snooze: {
+    settings: (options?: RequestOptions) => Promise<ClaraHubSnoozeSettings>
+    updateSettings: (
+      input: ClaraHubSnoozeSettings,
+      options?: RequestOptions
+    ) => Promise<ClaraHubSnoozeSettings>
+  }
   cases: {
     settings: (options?: RequestOptions) => Promise<ClaraHubCasesResponse>
     updateSettings: (
@@ -910,6 +919,7 @@ export type ClaraClient = {
   install: {
     info: (input?: { refresh?: boolean }, options?: RequestOptions) => Promise<ClaraInstallInfo>
     targets: (options?: RequestOptions) => Promise<ClaraInstallTargets>
+    harnesses: (options?: RequestOptions) => Promise<ClaraInstallHarnesses>
     startJob: (
       input: ClaraAdapterInstallJobInput,
       options?: RequestOptions

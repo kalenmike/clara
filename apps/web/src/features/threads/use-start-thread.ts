@@ -1,13 +1,9 @@
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import type {
-  ClaraProjectLocation,
-  ClaraSpace,
-  ClaraThread,
-  ClaraThreadActiveOutput,
-} from '@clara/api-contract'
+import type { ClaraProjectLocation, ClaraSpace, ClaraThread } from '@clara/api-contract'
 import { resolveDefaultModeRequest } from '@/features/agents/default-mode'
+import { hasUnsentInput } from '@/features/chat/unsent-input'
 import type { PromptFile } from '@/features/chat/use-chat'
 import {
   hiddenModelsFor,
@@ -18,19 +14,22 @@ import type { StartFallback } from '@/features/projects/new-thread-target'
 import { setStartFallback } from '@/features/projects/start-fallback-store'
 import { isLocationStartable } from '@/features/projects/project-locations'
 import {
-  inspectEmptyDraft,
+  canResetDraft,
+  discardEmptyDraft,
+  findOwnEmptyDrafts,
   selectDraftScopeThreads,
-  selectEmptyDraftCandidates,
 } from '@/features/threads/empty-draft'
 import { latestThreadForHarness } from '@/features/projects/project-locations'
 import { useCreateThread, useThreads, type CreateThreadInput } from '@/features/threads/use-threads'
 import { queryKeys, type ClaraClient } from '@clara/sdk'
-import { readDraft, saveLastLocation, saveLastProject } from '@/lib/storage'
+import { rememberOwnDraft, saveLastLocation, saveLastProject } from '@/lib/storage'
 import { spaceHomePath } from '@/lib/routes'
 import { useClaraConnection } from '@clara/sdk-react'
 
 export type ChatComposeState = {
   compose?: boolean
+  /** Drop staged model, mode, and agent choices left on a reused draft. */
+  resetStaged?: boolean
   draftText?: string
   draftFiles?: PromptFile[]
 }
@@ -54,82 +53,31 @@ type StartThreadOptions = {
   fallback?: StartFallback
 }
 
-type ReusedDraft = {
-  thread: ClaraThread
-  duplicates: ClaraThread[]
-}
-
 /** Guard creation across New buttons on different screens for the same space. */
 const startingSpaces = new Set<string>()
 
-/**
- * Find an existing empty draft in the space and confirm it with the harness.
- * The newest confirmed empty thread wins; the rest are duplicates to remove.
- */
-async function findReusableDraft(
-  client: ClaraClient,
-  threads: readonly ClaraThread[]
-): Promise<ReusedDraft | undefined> {
-  const candidates = selectEmptyDraftCandidates(
-    threads,
-    (threadID) => readDraft(threadID).trim().length > 0
-  )
-  if (candidates.length === 0) return undefined
+type DraftSettings = Pick<CreateThreadInput, 'model' | 'mode' | 'modeID'>
 
-  let running: ClaraThreadActiveOutput
-  try {
-    running = await client.thread.active()
-  } catch {
-    // Without the active map an empty-looking thread may be a live run.
-    return undefined
-  }
-
-  const empty: ClaraThread[] = []
-  for (const candidate of candidates) {
-    if ((await inspectEmptyDraft(client, candidate.id, { running })) === 'empty') {
-      empty.push(candidate)
-    }
-  }
-  if (empty.length === 0) return undefined
-  return { thread: empty[0], duplicates: empty.slice(1) }
-}
-
-/**
- * A reused draft keeps its own harness. Apply the picker's model and agent when
- * they belong to that same harness, then clean up the extra empty rows without
- * blocking navigation.
- */
-async function prepareReusedDraft(
+/** Put a reused draft back to the settings a new thread would start with. */
+async function resetDraft(
   client: ClaraClient,
   thread: ClaraThread,
-  target: ClaraProjectLocation,
-  options: StartThreadOptions | undefined,
-  duplicates: ClaraThread[],
-  onCleanup: () => void
-) {
-  if (!thread.harnessID || thread.harnessID === target.harnessID) {
-    if (options?.model) {
-      await client.thread
-        .switchModel({ threadID: thread.id, model: options.model })
-        .catch(() => undefined)
+  { model, mode, modeID }: DraftSettings
+): Promise<boolean> {
+  if (!canResetDraft(thread, { model, mode, modeID })) return false
+  try {
+    if (model) await client.thread.switchModel({ threadID: thread.id, model })
+    if (mode || modeID) {
+      await client.thread.switchMode({
+        threadID: thread.id,
+        ...(mode ? { mode } : {}),
+        ...(modeID ? { optionID: modeID } : {}),
+      })
     }
-    if (options?.mode || options?.modeID) {
-      await client.thread
-        .switchMode({
-          threadID: thread.id,
-          ...(options.mode ? { mode: options.mode } : {}),
-          ...(options.modeID ? { optionID: options.modeID } : {}),
-        })
-        .catch(() => undefined)
-    }
+    return true
+  } catch {
+    return false
   }
-
-  if (duplicates.length === 0) return
-  void Promise.allSettled(
-    duplicates.map((duplicate) => client.thread.remove({ threadID: duplicate.id }))
-  ).then((results) => {
-    if (results.some((result) => result.status === 'fulfilled')) onCleanup()
-  })
 }
 
 function rememberStart(
@@ -167,8 +115,11 @@ export function useStartThread({
    * harness default.
    */
   const modelForHarness = useCallback(
-    (harnessID: string) => {
-      const latest = latestThreadForHarness(threadsQuery.data?.data ?? [], harnessID)
+    (harnessID: string, emptyDrafts: readonly ClaraThread[] = []) => {
+      // An empty draft's own model is what New resets, so it is not a source.
+      const ignored = new Set(emptyDrafts.map((thread) => thread.id))
+      const threads = (threadsQuery.data?.data ?? []).filter((thread) => !ignored.has(thread.id))
+      const latest = latestThreadForHarness(threads, harnessID)
       return resolveInheritedModel(latest?.model, hiddenModelsFor(readHiddenModels(), harnessID))
     },
     [threadsQuery.data?.data]
@@ -203,44 +154,44 @@ export function useStartThread({
           options?.draftText === undefined &&
           options?.draftFiles === undefined
 
-        if (reuseAllowed) {
-          // A cold start has not loaded the list yet. Read it before creating so
-          // an old empty draft is still found instead of adding another one.
-          let spaceThreads = threadsQuery.data?.data
-          if (!spaceThreads) {
-            spaceThreads = await client.thread
-              .list({ space: targetSpaceID, archived: false, limit: 50 })
-              .then((response) => response.data)
-              .catch(() => undefined)
-          }
+        const emptyDrafts = reuseAllowed ? await findOwnEmptyDrafts(client) : []
+        const model = options?.model ?? modelForHarness(target.harnessID, emptyDrafts)
 
-          // Only drafts in the target project may be reused. The list still
-          // covers the whole space, so scope it before the empty check.
-          const reused = await findReusableDraft(
-            client,
-            selectDraftScopeThreads(
-              spaceThreads ?? [],
-              target,
-              space?.projects.find((project) => project.id === target.projectID)?.locations
+        /** Keep one empty draft: drop the others once the view has moved on. */
+        const removeOtherDrafts = (keptID: string) => {
+          const others = emptyDrafts.filter((draft) => draft.id !== keptID)
+          if (!client || others.length === 0) return
+          void Promise.all(
+            others.map((draft) =>
+              discardEmptyDraft(client, draft.id, () => !hasUnsentInput(draft.id))
             )
-          )
-          if (reused) {
-            rememberStart(reused.thread.id, targetSpaceID, target, options?.fallback)
-            await prepareReusedDraft(
-              client,
-              reused.thread,
-              target,
-              { ...options, ...modeRequest },
-              reused.duplicates,
-              () => {
-                void queryClient.invalidateQueries({ queryKey: ['threads'] })
-              }
-            )
-            navigate(`${spaceHomePath(targetSpaceID)}/t/${reused.thread.id}`, {
-              state: { compose: true } satisfies ChatComposeState,
-            })
-            return reused.thread
-          }
+          ).then((results) => {
+            if (!results.includes('deleted')) return
+            void queryClient.invalidateQueries({ queryKey: ['threads'] })
+          })
+        }
+
+        // A thread cannot change project or harness, so only a draft already in
+        // the target can be reopened. Any other is replaced by the new thread.
+        const reusable = selectDraftScopeThreads(
+          emptyDrafts,
+          target,
+          space?.projects.find((project) => project.id === target.projectID)?.locations
+        )[0]
+        if (
+          client &&
+          reusable &&
+          (await resetDraft(client, reusable, { model, ...modeRequest })) &&
+          !hasUnsentInput(reusable.id)
+        ) {
+          rememberStart(reusable.id, targetSpaceID, target, options?.fallback)
+          void queryClient.invalidateQueries({ queryKey: queryKeys.thread(reusable.id) })
+          void queryClient.invalidateQueries({ queryKey: ['threads'] })
+          navigate(`${spaceHomePath(targetSpaceID)}/t/${reusable.id}`, {
+            state: { compose: true, resetStaged: true } satisfies ChatComposeState,
+          })
+          removeOtherDrafts(reusable.id)
+          return reusable
         }
 
         const thread = await createThread.mutateAsync({
@@ -251,8 +202,9 @@ export function useStartThread({
           locationID: target.id,
           ...(options?.caseID ? { caseID: options.caseID } : {}),
           ...modeRequest,
-          model: options?.model ?? modelForHarness(target.harnessID),
+          model,
         })
+        if (!options?.caseID) rememberOwnDraft(thread.id)
         rememberStart(thread.id, targetSpaceID, target, options?.fallback)
         if (options?.caseID) {
           void queryClient.invalidateQueries({ queryKey: queryKeys.case(options.caseID) })
@@ -264,6 +216,7 @@ export function useStartThread({
           ...(options?.draftFiles !== undefined ? { draftFiles: options.draftFiles } : {}),
         }
         navigate(`${spaceHomePath(targetSpaceID)}/t/${thread.id}`, { state })
+        removeOtherDrafts(thread.id)
         return thread
       } catch {
         return undefined

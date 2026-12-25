@@ -44,6 +44,7 @@ import {
   type ArchiveTarget,
   type ThreadArchiveDeps,
 } from '../../threads/archive.ts'
+import { publishThreadMetadata } from '../../threads/metadata-event.ts'
 import {
   forwardDtoTo,
   parseClaraForms,
@@ -727,19 +728,12 @@ export function registerThreadRoutes(
         deps.harness.metadata.setUnread(target.harnessID, target.harnessThreadID, unread)
         // No harness knows about this marker, so the hub tells every other
         // device to refresh the row.
-        deps.events?.()?.publish({
-          harnessID: target.harnessID,
-          event: {
-            id: `evt_${randomUUID()}`,
-            created: Date.now(),
-            type: 'thread.metadata.updated',
-            data: {
-              threadID: target.harnessThreadID,
-              metadata: deps.harness.metadata.thread(target.harnessID, target.harnessThreadID)
-                .metadata,
-            },
-          },
-        })
+        publishThreadMetadata(
+          deps.events?.(),
+          deps.harness.metadata,
+          target.harnessID,
+          target.harnessThreadID
+        )
       }
       deps.history?.()?.recordThreadDisplay(threadID)
       if (typeof body.archived === 'boolean' && descendants.length > 0) {

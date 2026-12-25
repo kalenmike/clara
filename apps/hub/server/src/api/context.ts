@@ -15,6 +15,7 @@ import type {
   ClaraHubPushStorage,
   ClaraHubRelayMutationResponse,
   ClaraHubRelayUpdate,
+  ClaraHubSnoozeSettings,
   ClaraHubSyncUpdate,
   ClaraThreadMonitorQuery,
   ClaraThreadMonitorResponse,
@@ -163,6 +164,12 @@ export type HubControlsSource = {
   setHistory: (update: ClaraHubHistoryUpdate) => Promise<ClaraHubControls>
 }
 
+/** Hub-wide snooze length. */
+type HubSnoozeSource = {
+  read: () => ClaraHubSnoozeSettings
+  update: (settings: ClaraHubSnoozeSettings) => ClaraHubSnoozeSettings
+}
+
 /** Hub-owned Case settings and on-demand adapter catalog. */
 export type HubCaseSettingsSource = {
   read: () => ClaraHubCasesControl
@@ -205,6 +212,8 @@ export type ApiDependencies = {
   orchestration?: () => OrchestrationControlSource | undefined
   /** Remaining hub-wide controls, config, relay, push, sync, history, and monitoring. */
   hubControls?: () => HubControlsSource | undefined
+  /** How long a snoozed thread stays snoozed. */
+  snooze?: () => HubSnoozeSource | undefined
   /** Hub-owned Case settings and catalog, supplied when Case management is available. */
   caseSettings?: () => HubCaseSettingsSource | undefined
   /** Cross-harness thread monitor read source. */
