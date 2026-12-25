@@ -1,6 +1,8 @@
 import type {
   ApiInfo,
   ClaraAgentListOutput,
+  ClaraArtifactListOutput,
+  ClaraArtifactReadOutput,
   ClaraCommandListOutput,
   ClaraDirectory,
   ClaraDirectoryListOutput,
@@ -441,6 +443,17 @@ export type ClaraThreadStarsInput = {
 export type ClaraThreadStarInput = {
   threadID: string
   messageID: string
+}
+
+export type ClaraArtifactListInput = {
+  readonly threadID: string
+}
+
+export type ClaraArtifactReadInput = {
+  readonly threadID: string
+  readonly artifactID: string
+  /** The exact bytes as base64, instead of a capped text preview. */
+  readonly raw?: boolean
 }
 
 export type ClaraThreadNotesUpdateInput = ClaraThreadNotesUpdate & {
@@ -1122,6 +1135,16 @@ export type ClaraClient = {
         input: ClaraThreadNotesUpdateInput,
         options?: RequestOptions
       ) => Promise<ClaraThreadNotes>
+    }
+    artifacts: {
+      list: (
+        input: ClaraArtifactListInput,
+        options?: RequestOptions
+      ) => Promise<ClaraArtifactListOutput>
+      read: (
+        input: ClaraArtifactReadInput,
+        options?: RequestOptions
+      ) => Promise<ClaraArtifactReadOutput>
     }
     stars: {
       get: (input: ClaraThreadStarsInput, options?: RequestOptions) => Promise<ClaraThreadStars>

@@ -1,4 +1,6 @@
 import type {
+  ClaraArtifactListOutput,
+  ClaraArtifactReadOutput,
   ApiInfo,
   ClaraAgentListOutput,
   ClaraCommandListOutput,
@@ -1132,6 +1134,20 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
             { body, options: requestOptions }
           )
         },
+      },
+      artifacts: {
+        list: (input, requestOptions) =>
+          request<ClaraArtifactListOutput>(
+            'GET',
+            `/v1/threads/${encodeURIComponent(input.threadID)}/artifacts`,
+            { options: requestOptions }
+          ),
+        read: (input, requestOptions) =>
+          request<ClaraArtifactReadOutput>(
+            'GET',
+            `/v1/threads/${encodeURIComponent(input.threadID)}/artifacts/${encodeURIComponent(input.artifactID)}`,
+            { query: { raw: input.raw }, options: requestOptions }
+          ),
       },
       stars: {
         get: (input, requestOptions) =>
