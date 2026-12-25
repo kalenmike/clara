@@ -103,6 +103,12 @@ export const queryKeys = {
   permissions: ['permissions'] as const,
   permissionsFor: (directory: string | undefined, harnessID?: string) =>
     ['permissions', directory ?? 'global', harnessKey(harnessID)] as const,
+  /** Prefix for one thread's artifact list and every artifact read from it. */
+  artifacts: (threadID: string) => ['artifacts', threadID] as const,
+  artifactRead: (threadID: string, artifactID: string) =>
+    ['artifacts', threadID, 'read', artifactID] as const,
+  /** Hub-wide snooze length. */
+  snoozeSettings: ['snooze-settings'] as const,
   threadNotes: (threadID: string) => ['thread-notes', threadID] as const,
   threadStars: (threadID: string) => ['thread-stars', threadID] as const,
   forms: (threadID: string) => ['forms', threadID] as const,

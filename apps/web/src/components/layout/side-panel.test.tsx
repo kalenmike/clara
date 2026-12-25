@@ -37,6 +37,10 @@ vi.mock('@/components/layout/side-panel-width', () => ({
   }),
 }))
 
+vi.mock('@/components/layout/artifacts-panel', () => ({
+  ArtifactsPanel: () => <section aria-label="Artifacts">Artifacts content</section>,
+}))
+
 vi.mock('@/components/layout/files-panel', () => ({
   FilesPanel: () => <div>Files content</div>,
 }))
@@ -117,6 +121,7 @@ function render(
         tab={tab}
         onTabChange={vi.fn()}
         onOpenFile={vi.fn()}
+        onOpenArtifact={vi.fn()}
         onAddToMessage={vi.fn()}
         onFork={vi.fn()}
         forkPending={false}

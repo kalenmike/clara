@@ -10,6 +10,7 @@ import {
   listDirectory,
   listHostDirectories,
   readTextFile,
+  registerArtifactRoutes,
 } from '@clara/adapter-runtime'
 import {
   gitLog,
@@ -138,6 +139,8 @@ export function createAdapterApp(context: AdapterContext): Hono {
   app.get('/harness/v1/threads/:threadID/messages', async (c) =>
     c.json(await context.threads.messages(c.req.param('threadID'), messageListInput(c)))
   )
+
+  registerArtifactRoutes(app, (threadID) => context.threads.artifacts(threadID))
 
   app.post('/harness/v1/threads/:threadID/prompt', async (c) => {
     const body = await jsonBody<PromptBody>(c)

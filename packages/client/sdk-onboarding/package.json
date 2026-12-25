@@ -36,6 +36,10 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@clara/api-client": "workspace:*",
+    "@clara/shared-types": "workspace:*"
+  },
   "peerDependencies": {
     "react": "^19.3.1"
   },

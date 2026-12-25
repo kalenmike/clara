@@ -262,7 +262,8 @@ function cleanError(value: string): string {
   return last.replace(/^error:\s*/i, '').slice(0, 500)
 }
 
-function resolveCliCommand(override: string | undefined): string | undefined {
+/** The `clara` command for this hub: itself when packaged, else the one on PATH. */
+export function resolveCliCommand(override: string | undefined): string {
   const configured = override?.trim()
   if (configured) return configured
   const executable = basename(process.execPath).replace(/\.exe$/i, '')

@@ -7,16 +7,18 @@ import type { AgentInfo } from '@clara/shared-types'
 import { generateKey, generateSecretKey, loadSecretKey } from '@clara/crypto'
 import { decodeHarnessPairingCode, decodePairingCode } from '@clara/shared-types'
 import type { ServerConfig } from '../src/config.ts'
+import { HarnessEventHub } from '../src/harness/events.ts'
 import { HarnessManager } from '../src/harness/manager.ts'
 import { HarnessMetadataStore } from '../src/harness/metadata.ts'
 import { HarnessStore } from '../src/harness/store.ts'
+import { HistoryMetadataStore } from '../src/history/store.ts'
 import { SpaceStore } from '../src/spaces/store.ts'
 import type { PushService } from '../src/push/service.ts'
 import type { InstallService } from '../src/panel/install-service.ts'
 import { AgentStoppedError, RuntimeController } from '../src/runtime/controller.ts'
 import { FORWARD_READY_MARKER } from '../src/ssh/commands.ts'
 import { SshLinkService } from '../src/ssh/service.ts'
-import { closeDatabase, openDatabase } from '../src/store/database.ts'
+import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/database.ts'
 import { DeviceStore } from '../src/store/devices.ts'
 import { hasRelayCredentials } from '../src/store/relay.ts'
 import type { SecretKeyInfo } from '../src/store/secret-key.ts'
@@ -103,6 +105,8 @@ async function createController(
     install?: InstallService
     sshLinks?: (config: ServerConfig) => SshLinkService
     labService?: () => LocalServiceControl | undefined
+    /** Wires the database-backed services, such as retained history. */
+    withDatabase?: boolean
   } = {}
 ): Promise<{
   controller: RuntimeController
@@ -112,6 +116,7 @@ async function createController(
   info: AgentInfo
   serverConfig: ServerConfig
   secretKey: SecretKeyInfo
+  db: ClaraDatabase
   close: () => Promise<void>
 }> {
   const serverConfig = config(port, options.relay)
@@ -154,6 +159,7 @@ async function createController(
     startedAt: Date.now(),
     apiToken: 'test-token',
     secretKey: secretKeyInfo,
+    ...(options.withDatabase ? { database: db } : {}),
     ...(options.push ? { push: options.push } : {}),
     ...(options.install ? { install: options.install } : {}),
     ...(options.labService ? { labService: options.labService } : {}),
@@ -169,6 +175,7 @@ async function createController(
     info: controllerInfo,
     serverConfig,
     secretKey: secretKeyInfo,
+    db,
     close: async () => {
       await controller.close()
       closeDatabase(db)
@@ -540,6 +547,57 @@ describe('RuntimeController', () => {
       expect(controls.features.every((entry) => entry.effective === false)).toBe(true)
       expect(controller.canProxy()).toBe(false)
     } finally {
+      await close()
+    }
+  })
+
+  it('returns overdue snoozes over the API while the harness is offline', async () => {
+    const { controller, serverConfig, harness, db, close } = await createController(0, {
+      withDatabase: true,
+    })
+    const publish = vi.spyOn(HarnessEventHub.prototype, 'publish')
+    try {
+      harness.metadata.setSnoozed('harness-a', 's1', true)
+      const threadID = harness.metadata.publicIdForThread('harness-a', 's1')!
+      db.prepare('UPDATE clara_threads SET snoozed_at = ? WHERE id = ?').run(
+        Date.now() - 45 * 60_000,
+        threadID
+      )
+      const history = new HistoryMetadataStore(db)
+      history.ensurePending({ threadID, harnessID: 'harness-a', harnessThreadID: 's1' })
+      db.prepare('UPDATE history_threads SET snoozed_at = 1 WHERE thread_id = ?').run(threadID)
+
+      await controller.start()
+      expect(harness.metadata.thread('harness-a', 's1').snoozedAt).toBeDefined()
+
+      const patch = (durationMs: number) =>
+        fetch(`http://127.0.0.1:${serverConfig.local.port}/v1/snooze`, {
+          method: 'PATCH',
+          headers: { authorization: 'Bearer test-token', 'content-type': 'application/json' },
+          body: JSON.stringify({ durationMs }),
+        })
+      expect((await patch(5 * 60_000)).status).toBe(400)
+      expect(publish).not.toHaveBeenCalled()
+
+      const response = await patch(30 * 60_000)
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({ durationMs: 30 * 60_000 })
+      expect(harness.metadata.thread('harness-a', 's1')).toMatchObject({
+        unreadAt: expect.any(Number),
+      })
+      expect(harness.metadata.thread('harness-a', 's1').snoozedAt).toBeUndefined()
+      expect(
+        db.prepare('SELECT snoozed_at FROM history_threads WHERE thread_id = ?').get(threadID)
+      ).toEqual({ snoozed_at: null })
+      expect(publish).toHaveBeenCalledExactlyOnceWith({
+        harnessID: 'harness-a',
+        event: expect.objectContaining({
+          type: 'thread.metadata.updated',
+          data: expect.objectContaining({ threadID: 's1' }),
+        }),
+      })
+    } finally {
+      publish.mockRestore()
       await close()
     }
   })

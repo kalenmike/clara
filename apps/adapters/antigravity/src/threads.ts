@@ -1,5 +1,6 @@
 import { existsSync, realpathSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { homedir } from 'node:os'
+import { basename, join, relative, sep } from 'node:path'
 import type {
   ClaraEvent,
   ClaraHarnessProject,
@@ -8,7 +9,7 @@ import type {
   ClaraThreadMessage,
   ClaraThreadsResponse,
 } from '@clara/api-contract'
-import { AdapterError, threadWorktree } from '@clara/adapter-runtime'
+import { AdapterError, threadWorktree, type ArtifactSource } from '@clara/adapter-runtime'
 import { closeSession, type AcpControl } from './acp/control.ts'
 import { Transcript } from './acp/transcript.ts'
 import type { AcpSessionInfo } from './acp/types.ts'
@@ -134,6 +135,14 @@ export class ThreadService {
       data: messages.slice(offset, offset + limit),
       cursor: { previous: null, next: nextCursor(offset + limit, messages.length) },
     }
+  }
+
+  /** What the shared artifact search needs from a thread. */
+  async artifacts(threadID: string): Promise<ArtifactSource> {
+    const { cwd } = await this.require(threadID)
+    const { messages } = await this.transcript(threadID)
+    const worktree = threadWorktree(cwd, threadID)
+    return { messages, directory: cwd, ...(worktree ? { worktree } : {}), ignore: isHarnessState }
   }
 
   /**
@@ -386,6 +395,25 @@ export class ThreadService {
       data: { threadID, title },
     })
   }
+}
+
+/**
+ * Antigravity keeps its own state under `~/.gemini`. The documents it writes for
+ * the person, such as a plan, sit there too, in the conversation's `brain`
+ * folder beside dot folders and metadata files.
+ */
+export function isHarnessState(path: string): boolean {
+  const parts = relative(join(homedir(), '.gemini'), path).split(sep)
+  if (parts[0] === '..') return false
+  const [app, folder, conversation, ...rest] = parts
+  return !(
+    app === 'antigravity-cli' &&
+    folder === 'brain' &&
+    conversation &&
+    rest.length > 0 &&
+    !rest.some((part) => part.startsWith('.')) &&
+    !path.endsWith('.metadata.json')
+  )
 }
 
 function canonical(directory: string): string {

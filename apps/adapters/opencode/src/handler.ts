@@ -14,6 +14,7 @@ import {
   listHostDirectories,
   numberQuery,
   readTextFile,
+  registerArtifactRoutes,
   type AdapterInfo,
 } from '@clara/adapter-runtime'
 import type {
@@ -57,6 +58,7 @@ import {
   type ModeAgent,
 } from './mode.ts'
 import { type OpenCodeAccess, toAdapterError } from './opencode.ts'
+import { loadArtifactSource } from './artifacts.ts'
 import { retractMessage } from './retract.ts'
 import { SubagentSessions, subagentOrigin, withUserStamp } from './origin.ts'
 import { toGoPlanUsage } from './usage.ts'
@@ -508,6 +510,11 @@ export function createAdapterApp(context: AdapterContext): Hono {
       data: page.data.map((message) => ({ ...message, ...subagentOrigin(message) })),
     })
   })
+  registerArtifactRoutes(app, (threadID, signal) =>
+    loadArtifactSource(client, threadID, signal).catch((cause: unknown) => {
+      throw toAdapterError(cause)
+    })
+  )
   app.get('/harness/v1/threads/:threadID/context', async (c) =>
     c.json(
       await run(c, () =>

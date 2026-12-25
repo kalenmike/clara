@@ -36,6 +36,7 @@ describe('settings search', () => {
     expect(find('palette')).toContain('color-theme')
     expect(find('background animation')).toEqual(['animated-background'])
     expect(find('display COST')).toEqual(['cost-display', 'sync:preferences'])
+    expect(find('snooze')).toEqual(['snooze-time'])
   })
 
   it('finds themes and Spaces, ignoring accents', () => {

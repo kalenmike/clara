@@ -1,9 +1,24 @@
 /** The harness adapters this release can pair, in the order pickers offer them. */
 export const HARNESS_KINDS = [
-  { kind: 'opencode', label: 'OpenCode', shortLabel: 'OpenCode' },
-  { kind: 'claude', label: 'Claude Code', shortLabel: 'Claude' },
-  { kind: 'pi', label: 'Pi', shortLabel: 'Pi' },
-  { kind: 'antigravity', label: 'Antigravity', shortLabel: 'Antigravity' },
+  {
+    kind: 'opencode',
+    label: 'OpenCode',
+    shortLabel: 'OpenCode',
+    installUrl: 'https://opencode.ai/docs',
+  },
+  {
+    kind: 'claude',
+    label: 'Claude Code',
+    shortLabel: 'Claude',
+    installUrl: 'https://code.claude.com/docs/en/setup',
+  },
+  { kind: 'pi', label: 'Pi', shortLabel: 'Pi', installUrl: 'https://pi.dev' },
+  {
+    kind: 'antigravity',
+    label: 'Antigravity',
+    shortLabel: 'Antigravity',
+    installUrl: 'https://antigravity.google',
+  },
 ] as const
 
 export type HarnessKind = (typeof HARNESS_KINDS)[number]['kind']

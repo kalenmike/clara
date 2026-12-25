@@ -49,6 +49,21 @@ describe('invalidateForEvent', () => {
     expect(soon).not.toHaveBeenCalledWith('activity', ['activity', 'threads'])
   })
 
+  it('refreshes artifacts when a tool or a run finishes, not while a tool streams', () => {
+    const soon = vi.fn()
+    const send = (type: string) =>
+      invalidateForEvent(event(type, { threadID: 'thr_1' }), new QueryClient(), soon)
+
+    send('thread.tool.progress')
+    expect(soon).not.toHaveBeenCalledWith('artifacts:thr_1', expect.anything())
+    send('thread.tool.success')
+    send('thread.idle')
+    expect(soon.mock.calls.filter(([key]) => key === 'artifacts:thr_1')).toEqual([
+      ['artifacts:thr_1', ['artifacts', 'thr_1']],
+      ['artifacts:thr_1', ['artifacts', 'thr_1']],
+    ])
+  })
+
   it('refreshes only the stars of the thread that changed', () => {
     const queryClient = new QueryClient()
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')

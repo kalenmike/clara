@@ -100,6 +100,8 @@ import {
 } from '../harness/runner-control.ts'
 import { HistoryService } from '../history/service.ts'
 import { ThreadNotesStore } from '../threads/notes.ts'
+import { publishThreadMetadata } from '../threads/metadata-event.ts'
+import { SnoozeExpiry } from '../threads/snooze-expiry.ts'
 import { ThreadStarsStore } from '../threads/stars.ts'
 import { HarnessOfflineError, HarnessValidationError } from '../harness/types.ts'
 import { broadcast, LocalTransport } from '../local-server.ts'
@@ -263,6 +265,7 @@ export class RuntimeController {
   private readonly historyService?: HistoryService
   private readonly threadNotes?: ThreadNotesStore
   private readonly threadStars?: ThreadStarsStore
+  private readonly snoozeExpiry: SnoozeExpiry
   private readonly pushMonitor?: PushMonitor
   private pushMonitorRunning = false
   private readonly errors = new Map<FeatureName, string>()
@@ -386,6 +389,14 @@ export class RuntimeController {
         resetPushStorage: () => this.resetPushStorage(),
         setHistory: (update) => this.setHistory(update),
       }),
+      snooze: () => ({
+        read: () => ({ durationMs: options.settings.getSnoozeDuration() }),
+        update: ({ durationMs }) => {
+          options.settings.setSnoozeDuration(durationMs)
+          this.snoozeExpiry.sweep()
+          return { durationMs }
+        },
+      }),
       ...(options.caseSettings ? { caseSettings: options.caseSettings } : {}),
       ...(options.threadMonitor ? { threadMonitor: options.threadMonitor } : {}),
       ...(options.cloudflare ? { cloudflare: options.cloudflare } : {}),
@@ -499,6 +510,16 @@ export class RuntimeController {
       })
       setCaseService(this.caseService)
     }
+    this.snoozeExpiry = new SnoozeExpiry({
+      metadata: options.harness.metadata,
+      durationMs: () => options.settings.getSnoozeDuration(),
+      onWake: ({ publicID, harnessID, threadID }) => {
+        // Saved copies keep their own snooze time, so refresh them first.
+        this.historyService?.recordThreadDisplay(publicID)
+        publishThreadMetadata(this.harnessEvents, options.harness.metadata, harnessID, threadID)
+      },
+      log: options.log,
+    })
     if (options.push) {
       this.pushMonitor = new PushMonitor({
         harness: options.harness,
@@ -851,6 +872,7 @@ export class RuntimeController {
       })
     }, 15_000)
     this.orchestrationTimer.unref?.()
+    this.snoozeExpiry.start()
     if (settings.orchestration) void this.startOrchestrationAtBoot()
 
     if (settings.stopped) {
@@ -1846,6 +1868,7 @@ export class RuntimeController {
   async close(): Promise<void> {
     if (this.orchestrationTimer) clearInterval(this.orchestrationTimer)
     this.orchestrationTimer = undefined
+    this.snoozeExpiry.stop()
     this.harnessUnsubscribe?.()
     this.harnessUnsubscribe = undefined
     await this.stopLocal('agent shutting down')

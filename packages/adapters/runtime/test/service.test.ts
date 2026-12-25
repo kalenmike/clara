@@ -6,6 +6,9 @@ import { adapterPaths } from '../src/paths'
 import { clearAdapterPid, installAdapterService, writeAdapterPid } from '../src/service'
 
 vi.mock('node:child_process', () => ({
+  execFile: () => {
+    throw new Error('execFile is not used in these tests')
+  },
   spawnSync: () => ({ status: 0 }),
   spawn: () => {
     throw new Error('spawn is not used in these tests')

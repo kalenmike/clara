@@ -37,6 +37,7 @@ import { registerRegistryRoutes } from './routes/registry.ts'
 import { registerRoutingRoutes } from './routes/routing.ts'
 import { registerSpaceRoutes } from './routes/spaces.ts'
 import { registerThreadRoutes } from './routes/threads.ts'
+import { registerThreadArtifactRoutes } from './routes/thread-artifacts.ts'
 import { registerThreadNotesRoutes } from './routes/thread-notes.ts'
 import { registerThreadStarsRoutes } from './routes/thread-stars.ts'
 import { registerThemeRoutes } from './routes/themes.ts'
@@ -126,6 +127,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerSpaceRoutes(app, deps)
   registerThreadRoutes(app, deps, threadSignals)
   registerThreadNotesRoutes(app, deps)
+  registerThreadArtifactRoutes(app, deps)
   registerThreadStarsRoutes(app, deps)
   registerHistoryRoutes(app, deps)
   registerCaseRoutes(app, deps)

@@ -156,6 +156,22 @@ export const claraInstallTargetsSchema = z
 
 export type ClaraInstallTargets = z.infer<typeof claraInstallTargetsSchema>
 
+export const claraInstallHarnessSchema = z
+  .object({
+    kind: z.string(),
+    installed: z.boolean(),
+    version: z.string().optional(),
+  })
+  .meta({ id: 'ClaraInstallHarness' })
+
+export type ClaraInstallHarness = z.infer<typeof claraInstallHarnessSchema>
+
+export const claraInstallHarnessesSchema = z
+  .object({ harnesses: z.array(claraInstallHarnessSchema) })
+  .meta({ id: 'ClaraInstallHarnesses' })
+
+export type ClaraInstallHarnesses = z.infer<typeof claraInstallHarnessesSchema>
+
 export const claraAdapterInstallHostInputSchema = z
   .strictObject({
     alias: z.string().trim().min(1).max(128).optional(),

@@ -31,7 +31,7 @@ export const ANTIGRAVITY_CAPABILITIES = {
     skills: true,
     references: false,
   },
-  files: { find: true, list: true, read: true },
+  files: { find: true, list: true, read: true, artifacts: true },
   directories: { list: true, create: true },
   vcs: true,
   git: true,

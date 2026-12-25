@@ -434,6 +434,19 @@ describe('Clara Cases API client', () => {
     expect(fake.requests[0]?.url).toBe('http://clara.api/v1/cases?space=s1&status=active&limit=10')
   })
 
+  it('lists and reads thread artifacts', async () => {
+    const fake = fakeFetch(() => json({ data: [] }))
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await client.thread.artifacts.list({ threadID: 't/1' })
+    await client.thread.artifacts.read({ threadID: 't/1', artifactID: 'a1', raw: true })
+
+    expect(fake.requests.map((request) => request.url)).toEqual([
+      'http://clara.api/v1/threads/t%2F1/artifacts',
+      'http://clara.api/v1/threads/t%2F1/artifacts/a1?raw=true',
+    ])
+  })
+
   it('reads one case and mutates notes, plans, lifecycle, and retry', async () => {
     const fake = fakeFetch(() => json(detail))
     const client = createClaraClient({ fetch: fake.fetch })

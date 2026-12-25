@@ -1,7 +1,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { deleteConversation, parseInstallOptions } from '../src/discover.ts'
+import { isHarnessState } from '../src/threads.ts'
 import { fake, fixture } from './fixture.ts'
 
 const closers: (() => Promise<void>)[] = []
@@ -112,6 +114,24 @@ describe('Antigravity adapter HTTP surface', () => {
       await expect(deleteConversation(fake, id)).rejects.toThrow('not an Antigravity conversation')
     }
     expect(lines('cleaned')).toEqual([])
+  })
+
+  it('offers documents Antigravity wrote and hides its own state', () => {
+    const brain = join(homedir(), '.gemini', 'antigravity-cli', 'brain', 'id')
+    expect(isHarnessState(join(brain, 'plan.md'))).toBe(false)
+    expect(isHarnessState('/tmp/report.md')).toBe(false)
+    expect(isHarnessState(join(brain, 'plan.md.metadata.json'))).toBe(true)
+    expect(isHarnessState(join(brain, '.system_generated', 'tasks', 'task-1.log'))).toBe(true)
+    expect(isHarnessState(join(homedir(), '.gemini', 'antigravity-cli', 'settings.json'))).toBe(
+      true
+    )
+  })
+
+  it('lists artifacts for a thread', async () => {
+    const { request, project } = setup()
+    const created = await request('/threads', 'POST', { location: { directory: project } })
+    const { id } = created.body as { id: string }
+    expect((await request(`/threads/${id}/artifacts`)).body).toEqual({ data: [], truncated: false })
   })
 
   it('rejects invalid install numbers', () => {
