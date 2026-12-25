@@ -124,6 +124,11 @@ impl Dictation {
         }
     }
 
+    /// Whether a supported dictation app can start recording right now.
+    pub fn ready(&self) -> bool {
+        APPS.iter().any(|app| app.check().is_ok())
+    }
+
     fn set_active(&self, id: Option<&'static str>) {
         if let Ok(mut active) = self.active.lock() {
             *active = id;
