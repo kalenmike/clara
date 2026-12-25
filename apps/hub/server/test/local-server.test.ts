@@ -1,3 +1,4 @@
+import { request as httpRequest } from 'node:http'
 import { WebSocket } from 'ws'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Connection } from '../src/access/types.ts'
@@ -108,24 +109,34 @@ describe('LocalTransport', () => {
     })
     agents.push(value)
     await value.start()
-    const controller = new AbortController()
-    const response = await fetch(`http://127.0.0.1:${value.port}/v1/voice/speech`, {
+    const req = httpRequest({
+      host: '127.0.0.1',
+      port: value.port,
+      path: '/v1/voice/speech',
       method: 'POST',
       headers: { authorization: 'Bearer test', 'content-type': 'application/json' },
-      body: '{}',
-      signal: controller.signal,
     })
-    expect(response.status).toBe(200)
-    expect(response.headers.get('content-type')).toBe('application/x-ndjson')
-    const reader = response.body?.getReader()
-    expect(reader).toBeDefined()
-    const first = await reader!.read()
-    expect(new TextDecoder().decode(first.value)).toContain('"type":"started"')
+    req.on('error', () => undefined)
+    const response = await new Promise<
+      import('node:http').IncomingMessage & {
+        statusCode?: number
+        headers: Record<string, unknown>
+      }
+    >((resolve, reject) => {
+      req.once('response', (incoming) => resolve(incoming))
+      req.once('error', reject)
+      req.end('{}')
+    })
+    expect(response.statusCode).toBe(200)
+    expect(response.headers['content-type']).toBe('application/x-ndjson')
+    const first = await new Promise<string>((resolve) => {
+      response.once('data', (chunk: Buffer) => resolve(chunk.toString('utf8')))
+    })
+    expect(first).toContain('"type":"started"')
 
-    controller.abort()
+    req.destroy()
     await waitFor(() => (aborted ? true : undefined))
     release?.()
-    await reader!.cancel().catch(() => undefined)
   })
 
   it('gives each socket its own connection and releases it on close', async () => {
