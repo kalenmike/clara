@@ -97,7 +97,7 @@ clara services panel start --open
 ```
 
 Setup creates the hub owner account, starts the hub-server, and offers to install
-a per-user login service. Optional services — engine, Lab, panel, and web — are
+a per-user login service. Optional services — engine, Lab, panel, web, and voice — are
 off on a fresh install and are enabled or disabled per service with
 `clara services <service> start|stop`. In the hub panel, pair a harness, then
 pair the browser or desktop client you want to use. You can dismiss the Setup

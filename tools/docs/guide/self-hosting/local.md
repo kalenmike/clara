@@ -75,7 +75,7 @@ created for automation, such as Case summaries, are listed too and tagged
 | Hub local WebSocket | `127.0.0.1:8788` |
 | Orchestration       | `127.0.0.1:8789` |
 
-Optional services — engine, Lab, panel, and web — are off on a fresh install.
+Optional services — engine, Lab, panel, web, and voice — are off on a fresh install.
 Start one with `clara services <service> start`; the panel is its own process
 with its own PID. In the hub panel, **Network → Services** shows the hub service
 and those optional services with Start/Stop/Restart, Open links, and log tails,

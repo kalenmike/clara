@@ -57,7 +57,7 @@ adapter install sidecar. Adapter installs run through hub-server.
 9. The lab is a route, not a sidecar. `/lab` renders `@clara/lab`, calls `/v1/lab`, and uses hub-owned `/v1/lab/service` for status and start/restart decisions; the app runs no lab process and holds no engine token. See [orchestration/lab.md](orchestration/lab.md).
 10. Notifications are native. The shell registers `tauri-plugin-notification`;
     Web Audio keeps the per-state sounds, and a click focuses the window and
-    opens the thread. Web Push is not part of the app. [Voice input](voice-input.md) uses a dictation app; [voice output](voice-output.md) drives an installed speech service, today Blab, through a fixed host command, plays audio on this device, and never sends it to the hub.
+    opens the thread. Web Push is not part of the app. [Voice input](voice-input.md) uses a dictation app; [voice output](voice-output.md) uses the same hub-backed speech service as the web client, with streamed Web Audio playback on this device or host-device playback through the hub, and the shell exposes no speech commands of its own.
 
 ## Edge cases
 
@@ -145,6 +145,6 @@ adapter install sidecar. Adapter installs run through hub-server.
 - Adapter installs are hub-server install jobs. The shell's `clara://adapter`
   watcher receives a link and forwards its code to the web client's pairing
   flow.
-- Related: [hub service](hub-service.md) · [harness adapters](harness-adapters.md) · [panel](panel/index.md) · [lab](orchestration/lab.md) · [install](install.md) · [voice input](voice-input.md) · [voice output](voice-output.md). Speech output lives in `apps/desktop/src-tauri/src/speech.rs` (`speech_*` commands and `speech-event`).
+- Related: [hub service](hub-service.md) · [harness adapters](harness-adapters.md) · [panel](panel/index.md) · [lab](orchestration/lab.md) · [install](install.md) · [voice input](voice-input.md) · [voice output](voice-output.md). Voice output no longer lives in the shell; the web client uses the hub voice API (`/v1/voice/*`) and Web Audio.
 
 </details>

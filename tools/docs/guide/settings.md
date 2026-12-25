@@ -123,12 +123,13 @@ all happen here. See [Spaces and threads](spaces-and-threads.md).
   says where the audio goes. In the desktop app, choose the dictation app to use. Where it is possible,
   choose a microphone; otherwise the system default is used. The choice stays on
   this device. See [Dictate with voice input](composer.md#dictate-with-voice-input).
-- **Voice output** — desktop only and off by default. Choose the speech service
-  (today Blab), voice, and speed, preview the voice, and turn on **Always speak
-  response** to read new assistant replies in the open thread. Spoken replies
-  highlight each word as it is read. The choice stays on this computer, and
-  audio plays here instead of going to your hub. See
-  [Voice output](voice-output.md).
+- **Voice output** — off by default and available in Clara Web, the PWA, and
+  Clara Desktop when connected to a hub. The hub provides the speech service
+  (today Blab); choose voice, speed, and whether playback streams to this device
+  or plays on the speech service computer, preview the voice, and turn on
+  **Always speak response** to read new assistant replies in the open thread.
+  Spoken replies highlight each word as it is read. The choice stays on this
+  device. See [Voice output](voice-output.md).
 
 ## Models
 

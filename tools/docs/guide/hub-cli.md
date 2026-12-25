@@ -74,7 +74,7 @@ sources; manage them in the panel's **Store** or with `clara registry`, and
 browse the verified catalog there.
 
 From the panel, **Network → Services** lists the hub service and optional
-engine, Lab, panel, and web services on the hub host with state, endpoint,
+engine, Lab, panel, web, and voice services on the hub host with state, endpoint,
 version, protocol, Start/Stop/Restart, Open links, and a bounded log tail.
 **Devices** lists the hub machine with a **Runner** card for its shared device
 runner; start and stop that runner with `clara runners start` and

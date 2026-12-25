@@ -321,7 +321,7 @@ the child with `SIGTERM` then `SIGKILL`.
 - `GET /v1/services` returns the host service snapshot (`schemaVersion`,
   `generatedAt`, `version`, `role`, `hub`, and `services`).
   `POST /v1/services/:name/start/stop/restart` controls `engine`, `lab`,
-  `panel`, or `web` and returns the fresh snapshot; `hub` is not a control
+  `panel`, `web`, or `voice` and returns the fresh snapshot; `hub` is not a control
   target and is rejected. `GET /v1/services/:name/logs?tail=` returns a bounded
   tail (1–500 lines, default 200, 256 KB window) of
   `<dataDir>/logs/<name>.log`.

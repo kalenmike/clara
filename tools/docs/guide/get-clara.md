@@ -70,7 +70,7 @@ clara setup
 Setup asks for the hub owner username and password, creates the Clara
 directories, starts the hub-server, and offers to install a per-user login
 service so what you set to start returns when you sign in. Optional services —
-engine, Lab, panel, and web — are off on a fresh install; enable the ones you
+engine, Lab, panel, web, and voice — are off on a fresh install; enable the ones you
 want with `clara services <service> start`. It prints the panel and web addresses
 when it is done.
 
@@ -243,7 +243,7 @@ Use the `services` namespace to work on one service. `clara services web start`
 enables the web client and starts it; `clara services web stop` stops it and
 keeps it off at boot; `clara services web restart` restarts it in place;
 `clara services web log` follows its log. The hub-server and every other service
-keep running. Optional services — engine, Lab, panel, and web — are off on a
+keep running. Optional services — engine, Lab, panel, web, and voice — are off on a
 fresh install, and each scoped start or stop records your choice. `--open` opens
 the panel, Lab, or web client in a browser and works with the service commands.
 
