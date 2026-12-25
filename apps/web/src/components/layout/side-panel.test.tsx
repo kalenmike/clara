@@ -225,6 +225,7 @@ describe('SidePanel', () => {
     const html = render('files')
 
     expect(html).toContain('Files content')
+    expect(html).not.toContain('Artifacts content')
     expect(html).not.toContain('Thread info content')
     expect(html).not.toContain('Usage content')
     expect(html).not.toContain('Git content')
@@ -233,10 +234,10 @@ describe('SidePanel', () => {
     expect(html).not.toContain('Plan content')
   })
 
-  it('passes the thread ID to Notes and shows only the note', () => {
+  it('shows the artifacts above the thread note on Notes', () => {
     const html = render('notes')
 
-    expect(html).toContain('Notes content')
+    expect(html).toMatch(/Artifacts content.*Notes content/)
     expect(html).toContain('data-thread="thread-1"')
     expect(html).not.toContain('Thread info content')
     expect(html).not.toContain('Files content')

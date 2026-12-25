@@ -321,22 +321,6 @@ Escape to clear. **Send to composer** then offers:
 Either one returns you to the thread with the text at the end of your unsent
 message.
 
-### Open what the agent made elsewhere
-
-Agents often save plans, reports, and screenshots outside your project. The
-**Artifacts** section at the top of the **Files** tab lists those files for the
-current thread, newest first.
-
-- Select a document or image to open it in Clara. Other files, such as PDFs,
-  download.
-- Open a file's **⋯** menu to copy its contents, image, or path, or to download
-  it. Files over 5 MB offer only the path.
-
-Clara finds a file when the agent mentions its full path. It does not keep a
-copy, so a file that is deleted, such as one in a temporary folder, leaves the
-list. Files a sub-agent made are in the sub-agent's own thread. If you do not see
-the section, update the harness adapter.
-
 While the thread is working in a linked worktree, **Files** shows that worktree,
 the same copy **Git** reports on, and returns to the thread's directory when the
 worktree is removed.
@@ -382,6 +366,22 @@ same note for a thread, even while the harness is offline. If another device
 saved first, Clara keeps your text and shows a preview of the other version:
 choose **Use the other version** to take it, or **Keep mine** to replace it. Notes are plain text
 only, remain on archived threads, and a forked thread starts with an empty note.
+
+### Open what the agent made elsewhere
+
+Agents often save plans, reports, and screenshots outside your project. The
+**Artifacts** section at the top of the **Notes** tab lists those files for the
+current thread, newest first.
+
+- Select a document or image to open it in Clara. Other files, such as PDFs,
+  download.
+- Open a file's **⋯** menu to copy its contents, image, or path, or to download
+  it. Files over 5 MB offer only the path.
+
+Clara finds a file when the agent mentions its full path. It does not keep a
+copy, so a file that is deleted, such as one in a temporary folder, leaves the
+list. Files a sub-agent made are in the sub-agent's own thread. If you do not see
+the section, update the harness adapter.
 
 ## The Info tab
 

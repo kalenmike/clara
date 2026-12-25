@@ -189,7 +189,6 @@ export function SidePanel({
         >
           {/* Further Files sections stack here, as they do on Info. */}
           <div className="flex flex-col [&>section:first-child]:border-t-0">
-            <ArtifactsPanel thread={thread} selectedID={selectedArtifact} onOpen={onOpenArtifact} />
             <FilesPanel
               directory={directory}
               selectedFile={selectedFile}
@@ -205,6 +204,7 @@ export function SidePanel({
         >
           {/* Further Notes sections stack here; the open note takes the spare height. */}
           <div className="flex shrink-0 grow flex-col [&>section:first-child]:border-t-0">
+            <ArtifactsPanel thread={thread} selectedID={selectedArtifact} onOpen={onOpenArtifact} />
             <NotesPanel
               key={thread?.id ?? 'none'}
               threadID={thread?.id}
