@@ -102,7 +102,7 @@ the rules.
    unchecked, and **Show all projects** clears it. It changes threads and
    counts, never where a new thread starts. A filtered-out thread cannot be selected or bulk-acted. It
    is per Space at `clara.projectFilter:<spaceID>`.
-9. New-thread empty-draft reuse is scoped to the target Project and folder.
+9. New reopens this browser's empty draft only in the target Project and folder; an empty draft elsewhere is replaced.
 
 ## Edge cases
 
