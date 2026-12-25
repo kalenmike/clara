@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ClaraFileDiff, ClaraVcsFileStatus, ClaraVcsSummary } from '@clara/api-contract'
+import { diffStatus } from '@/features/git/file-status'
 import { ClaraApiError } from '@clara/api-client'
 import { harnessLocation, useHarnessScope } from '@/features/harness/harness-scope'
 import { queryKeys } from '@clara/sdk'
@@ -73,11 +74,11 @@ export function useGitChanges(
         base,
         context: 0,
       })
-      return result.data.map(({ file, additions, deletions, status }) => ({
-        file,
-        additions,
-        deletions,
-        status,
+      return result.data.map((entry) => ({
+        file: entry.file,
+        additions: entry.additions,
+        deletions: entry.deletions,
+        status: diffStatus(entry),
       }))
     },
     enabled: Boolean(enabled && client && directory),
@@ -109,8 +110,10 @@ export function useFileDiff(
         context: 3,
       }),
     enabled: Boolean(enabled && client && directory),
-    select: (result): ClaraFileDiff | null =>
-      result.data.find((entry) => entry.file === path) ?? null,
+    select: (result): ClaraFileDiff | null => {
+      const entry = result.data.find((candidate) => candidate.file === path)
+      return entry ? { ...entry, status: diffStatus(entry) } : null
+    },
     staleTime: 10_000,
   })
 }
