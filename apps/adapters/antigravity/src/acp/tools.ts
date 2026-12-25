@@ -46,8 +46,8 @@ export function toolInput(call: AcpToolCall): { name: string; input: ToolInput }
       }
       // One call can carry several edits; the protocol sends a diff for each.
       const edits = diffs(call).map((diff) => ({ oldText: diff.oldText, newText: diff.newText }))
-      if (edits.length > 0) return { name: 'edit', input: { path, edits } }
-      break
+      // The name must hold from the start; the diffs only come with the result.
+      return { name: 'edit', input: edits.length > 0 ? { path, edits } : input }
     }
   }
   return { name, input }
