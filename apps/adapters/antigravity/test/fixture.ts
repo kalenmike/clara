@@ -31,7 +31,7 @@ export function fixture(overrides: AntigravityConfig = {}) {
   /** Everything one adapter process holds; a second call acts as a restart. */
   const start = () => {
     const store = new ThreadStore(statePath)
-    const control = new AcpControl(fake)
+    const control = new AcpControl(fake, join(root, 'control'))
     const threads = new ThreadService({
       config,
       binary: fake,

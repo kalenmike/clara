@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fixture } from './fixture.ts'
 
@@ -294,6 +295,23 @@ describe('Antigravity runtime', () => {
       'Fork from a reply'
     )
     await expect(next.threads.fork(thread.id, first.id)).rejects.toThrow('Fork from a reply')
+  })
+
+  it('creates and forks sessions with only the thread directory as a workspace', async () => {
+    const { root, project, threads, runtime, catalog, idle } = setup()
+    await catalog.models(project)
+    const thread = await threads.create({ location: { directory: project } })
+    await runtime.prompt(thread.id, { text: 'hello' })
+    await idle()
+    await threads.fork(thread.id)
+    const sessions = Object.values(
+      JSON.parse(readFileSync(join(root, 'sessions.json'), 'utf8')) as Record<
+        string,
+        { workspaces: string[] }
+      >
+    )
+    expect(sessions).toHaveLength(3)
+    for (const { workspaces } of sessions) expect(new Set(workspaces)).toEqual(new Set([project]))
   })
 
   it('stops listing a deleted conversation', async () => {

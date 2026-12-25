@@ -262,7 +262,13 @@ async function handle(method, params) {
       }
       const created = randomUUID()
       const sessions = read()
-      sessions[created] = { cwd: params.cwd, updated: 1_800_000_000_000, updates: [] }
+      sessions[created] = {
+        cwd: params.cwd,
+        // The real server keeps its own directory as a workspace, for good.
+        workspaces: [params.cwd, process.cwd()],
+        updated: 1_800_000_000_000,
+        updates: [],
+      }
       write(sessions)
       config.set(created, defaults())
       queueMicrotask(() => opened(created))
@@ -296,6 +302,7 @@ async function handle(method, params) {
       const created = randomUUID()
       sessions[created] = {
         ...parent,
+        workspaces: [params.cwd, process.cwd()],
         updates: messageId ? parent.updates.slice(0, last + 1) : parent.updates,
       }
       write(sessions)

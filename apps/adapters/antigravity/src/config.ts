@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import {
   adapterPaths,
   loadIdentity as loadAdapterIdentity,
@@ -40,6 +41,11 @@ export function adapterLogPath(env: NodeJS.ProcessEnv = process.env): string {
 
 export function adapterDataDir(env: NodeJS.ProcessEnv = process.env): string {
   return antigravityPaths(env).dataDir
+}
+
+/** An empty directory for the child that reads conversations. */
+export function controlDir(env: NodeJS.ProcessEnv = process.env): string {
+  return join(adapterDataDir(env), 'control')
 }
 
 export function loadIdentity(env: NodeJS.ProcessEnv = process.env): AdapterIdentity {

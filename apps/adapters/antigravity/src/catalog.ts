@@ -117,9 +117,11 @@ export class CatalogService {
         if (!(cause instanceof AcpError) || cause.code !== ACP_NOT_FOUND) throw cause
       }
     }
-    const state = await client.newSession(cwd)
-    this.store.setCatalogSession(cwd, state.sessionId)
-    return finish(client, state)
+    return this.control.runIn(cwd, async (creator) => {
+      const state = await creator.newSession(cwd)
+      this.store.setCatalogSession(cwd, state.sessionId)
+      return finish(creator, state)
+    })
   }
 }
 

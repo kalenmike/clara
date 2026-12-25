@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type {
@@ -9,7 +9,7 @@ import type {
 import { AcpControl } from './acp/control.ts'
 import { CatalogService } from './catalog.ts'
 import { adapterDataDir, type AdapterConfig } from './config.ts'
-import { findAgyBinary, probeAntigravity } from './discover.ts'
+import { deleteConversation, findAgyBinary, probeAntigravity } from './discover.ts'
 import { toAntigravityError } from './errors.ts'
 import { ThreadStore } from './store.ts'
 import { ThreadService } from './threads.ts'
@@ -49,10 +49,14 @@ export async function verifyAntigravity(
     }
   }
 
-  const control = new AcpControl(binary)
   const scratch = mkdtempSync(join(tmpdir(), 'clara-antigravity-verify-'))
-  // The catalog reads the adapter's own store, so it reuses its session.
-  const saved = new ThreadStore(join(adapterDataDir(), 'threads.json'))
+  const control = new AcpControl(binary, join(scratch, 'control'))
+  // The running adapter owns its state file, so work on a copy.
+  const state = join(adapterDataDir(), 'threads.json')
+  const copy = join(scratch, 'saved.json')
+  if (existsSync(state)) cpSync(state, copy)
+  const saved = new ThreadStore(copy)
+  const known = saved.catalogSession(directory)
   const service = (store: ThreadStore) =>
     new ThreadService({
       config: config.antigravity,
@@ -96,6 +100,8 @@ export async function verifyAntigravity(
     }
   } finally {
     await control.close()
+    const created = saved.catalogSession(directory)
+    if (created && created !== known) await deleteConversation(binary, created).catch(() => {})
     rmSync(scratch, { recursive: true, force: true })
   }
   return report

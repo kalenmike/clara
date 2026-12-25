@@ -1,4 +1,6 @@
-import { homedir } from 'node:os'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import {
   REINSTALL_GRANT_MESSAGE,
   adapterLogSize,
@@ -36,7 +38,7 @@ import {
   resolveAntigravityConfig,
   type AntigravityInstallOptions,
 } from './discover.ts'
-import { AcpControl, closeSession } from './acp/control.ts'
+import { AcpControl } from './acp/control.ts'
 import { toAntigravityError } from './errors.ts'
 import { antigravityAdapterDaemonEntry } from './package-paths.ts'
 
@@ -55,18 +57,15 @@ export type InstallResult = {
  * thread. This catches a signed-out machine before pairing, not at first use.
  */
 async function checkSession(binary: string): Promise<void> {
-  const control = new AcpControl(binary)
+  const scratch = mkdtempSync(join(tmpdir(), 'clara-antigravity-install-'))
+  const control = new AcpControl(binary, scratch)
   try {
-    const session = await control.run(async (client) => {
-      const created = await client.newSession(homedir())
-      await closeSession(client, created.sessionId)
-      return created.sessionId
-    })
-    await deleteConversation(binary, session)
+    const session = await control.runIn(scratch, (client) => client.newSession(scratch))
+    await deleteConversation(binary, session.sessionId)
   } catch (cause) {
     throw new Error(toAntigravityError(cause).message, { cause })
   } finally {
-    await control.close()
+    rmSync(scratch, { recursive: true, force: true })
   }
 }
 

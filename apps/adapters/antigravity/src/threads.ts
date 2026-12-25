@@ -168,11 +168,7 @@ export class ThreadService {
       throw new AdapterError(400, 'invalid_request', 'A thread directory is required')
     }
     const cwd = requireDirectory(requested)
-    const state = await this.control.run(async (client) => {
-      const created = await client.newSession(cwd)
-      await closeSession(client, created.sessionId)
-      return created
-    })
+    const state = await this.control.runIn(cwd, (client) => client.newSession(cwd))
     this.modes = modeIDs(state.configOptions)
     const id = state.sessionId
     const title = input.title?.trim()
@@ -255,16 +251,14 @@ export class ThreadService {
         )
       }
     }
-    const state = await this.control.run(async (client) => {
-      const forked = await client.request<{ sessionId: string }>('session/fork', {
+    const state = await this.control.runIn(requireDirectory(parent.cwd), (client) =>
+      client.request<{ sessionId: string }>('session/fork', {
         sessionId: threadID,
         cwd: parent.cwd,
         mcpServers: [],
         ...(step ? { _meta: { jetbrains: { air: { fork: { messageId: step } } } } } : {}),
       })
-      await closeSession(client, forked.sessionId)
-      return forked
-    })
+    )
     this.invalidate()
     const { record } = parent
     this.store.update(state.sessionId, { cwd: parent.cwd }, (item) => {

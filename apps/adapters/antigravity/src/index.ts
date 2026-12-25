@@ -8,6 +8,7 @@ import {
   adapterConfigPath,
   adapterDataDir,
   antigravityPaths,
+  controlDir,
   type AntigravityConfig,
 } from './config.ts'
 import { CatalogService } from './catalog.ts'
@@ -91,7 +92,7 @@ function bundle(config: Harness): Bundle {
   }
   const events = new EventBus()
   const store = new ThreadStore(join(adapterDataDir(), 'threads.json'))
-  const control = new AcpControl(binary)
+  const control = new AcpControl(binary, controlDir())
   const threads = new ThreadService({
     config: config.antigravity,
     binary,
