@@ -223,6 +223,7 @@ export class ThreadService {
     await this.require(threadID)
     await this.live?.close(threadID)
     await deleteConversation(this.binary, threadID)
+    await this.control.reset()
     this.store.remove(threadID)
     this.transcripts.delete(threadID)
     this.invalidate()

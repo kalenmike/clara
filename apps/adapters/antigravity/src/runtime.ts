@@ -18,7 +18,7 @@ import { AdapterError, ThreadWorktreeTracker } from '@clara/adapter-runtime'
 import type { AcpRequestID, AcpServerRequest } from './acp/client.ts'
 import { SessionManager, type SessionHandle } from './acp/manager.ts'
 import { toolInput } from './acp/tools.ts'
-import { AGENT, type PromptIdentity, type TranscriptChange } from './acp/transcript.ts'
+import { AGENT, COMPACTED, type PromptIdentity, type TranscriptChange } from './acp/transcript.ts'
 import type {
   AcpContentBlock,
   AcpElicitationParams,
@@ -417,6 +417,14 @@ export class AntigravityRuntime {
     turn.outstanding += 1
     if (entry.item.type === 'compaction') {
       turn.compacting = true
+      this.store.update(threadID, handle, (record) => {
+        record.prompts.push({
+          id: entry.item.id,
+          kind: 'compaction',
+          hash: hashPrompt(entry.text),
+          created: now,
+        })
+      })
       this.emit('thread.inbox.delivered', { threadID, inboxID: entry.item.id, item: entry.item })
       this.emit('thread.compaction.started', { threadID, reason: 'manual' })
     } else {
@@ -762,7 +770,7 @@ export class AntigravityRuntime {
       })
       return
     }
-    const text = turn.summary.trim() || 'Context compacted'
+    const text = turn.summary.trim() || COMPACTED
     transcript.addCompaction(id, text, Date.now())
     this.emit('thread.compaction.ended', { threadID, reason: 'manual', text })
   }

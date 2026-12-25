@@ -81,7 +81,7 @@ describe('registry generation', () => {
       const result = checkRegistry({ dir: fixture.dir, baseUrl: TEST_BASE_URL })
       expect(result.problems).toEqual([])
       expect(result.packageCount).toBe(14)
-      expect(result.versionCount).toBe(20)
+      expect(result.versionCount).toBe(21)
     } finally {
       fixture.cleanup()
     }

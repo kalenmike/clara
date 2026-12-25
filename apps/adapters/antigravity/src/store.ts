@@ -9,7 +9,7 @@ const MAX_PROMPTS = 500
 
 export type StoredPrompt = {
   id: string
-  kind: 'user' | 'synthetic'
+  kind: 'user' | 'synthetic' | 'compaction'
   /** A hash, so this file never holds a copy of the conversation. */
   hash: string
   created: number

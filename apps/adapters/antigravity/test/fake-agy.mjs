@@ -62,6 +62,8 @@ if (argv[0] === 'conversations') {
 const MODELS = { 'gemini-helium': ['low', 'high'], 'gemini-4-hydrogen': ['low', 'high'] }
 const defaults = () => ({ model: 'gemini-helium', thought_level: 'high', mode: 'default' })
 const config = new Map()
+/** A real process keeps listing conversations another process deleted. */
+const seen = {}
 const running = new Map()
 const waiting = new Map()
 let requests = 0
@@ -155,6 +157,7 @@ async function prompt(id, params) {
     running.delete(id)
   } else {
     if (words === '/compact') {
+      store(id, { sessionUpdate: 'user_message_chunk', content: text(words) })
       update(id, { sessionUpdate: 'agent_message_chunk', content: text('Summary of the work') })
       return { stopReason: 'end_turn' }
     }
@@ -276,7 +279,7 @@ async function handle(method, params) {
     }
     case 'session/list':
       return {
-        sessions: Object.entries(read())
+        sessions: Object.entries(Object.assign(seen, read()))
           .filter(([, session]) => session.updates.length > 0)
           .map(([sessionId, session]) => ({
             sessionId,

@@ -234,7 +234,7 @@ describe('Antigravity runtime', () => {
   })
 
   it('compacts without adding the command to the conversation', async () => {
-    const { project, threads, runtime, idle, types } = setup()
+    const { project, threads, runtime, idle, types, start } = setup()
     const thread = await threads.create({ location: { directory: project } })
     await runtime.prompt(thread.id, { text: 'hello' })
     await idle()
@@ -245,6 +245,11 @@ describe('Antigravity runtime', () => {
       type: 'compaction',
       summary: 'Summary of the work',
     })
+    const live = (await threads.messages(thread.id, {})).data
+    const replayed = (await start().threads.messages(thread.id, {})).data
+    expect(replayed.map(({ id, type }) => ({ id, type }))).toEqual(
+      live.map(({ id, type }) => ({ id, type }))
+    )
   })
 
   it('follows an agent that wakes itself after its prompt was answered', async () => {
@@ -289,6 +294,16 @@ describe('Antigravity runtime', () => {
       'Fork from a reply'
     )
     await expect(next.threads.fork(thread.id, first.id)).rejects.toThrow('Fork from a reply')
+  })
+
+  it('stops listing a deleted conversation', async () => {
+    const { project, threads, runtime, idle } = setup()
+    const thread = await threads.create({ location: { directory: project } })
+    await runtime.prompt(thread.id, { text: 'hello' })
+    await idle()
+    expect((await threads.list({})).data).toHaveLength(1)
+    await threads.remove(thread.id)
+    expect((await threads.list({})).data).toEqual([])
   })
 
   it('stores hashes of prompts, never their text', async () => {

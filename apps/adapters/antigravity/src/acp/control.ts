@@ -34,6 +34,16 @@ export class AcpControl {
     return result
   }
 
+  /**
+   * Stop the child after its running task; the next one starts a new child. A
+   * process keeps listing conversations that another process deleted.
+   */
+  reset(): Promise<void> {
+    const result = this.tail.then(() => this.stop())
+    this.tail = result.catch(() => {})
+    return result
+  }
+
   async close(): Promise<void> {
     this.closed = true
     clearTimeout(this.idle)

@@ -12,7 +12,13 @@ export const AGENT = 'antigravity'
 
 const PLAN_PREFIX = '/plan'
 
-export type PromptIdentity = Pick<StoredPrompt, 'id' | 'kind' | 'description' | 'metadata'>
+const COMPACT_COMMAND = /^\/compact(?:\s|$)/
+
+export const COMPACTED = 'Context compacted'
+
+export type PromptIdentity = Pick<StoredPrompt, 'id' | 'description' | 'metadata'> & {
+  kind: 'user' | 'synthetic'
+}
 
 type PartKind = 'text' | 'reasoning'
 
@@ -87,7 +93,14 @@ export class Transcript {
         next = found + 1
         time = known.created
       }
-      transcript.addUser(known ?? { id: `agy-u-${count}`, kind: 'user' }, text, time)
+      const id = known?.id ?? `agy-u-${count}`
+      if (COMPACT_COMMAND.test(text)) {
+        // The summary itself is not part of the replay.
+        transcript.addCompaction(id, COMPACTED, time)
+      } else {
+        const kind = known?.kind === 'synthetic' ? 'synthetic' : 'user'
+        transcript.addUser({ ...known, id, kind }, text, time)
+      }
       count += 1
     }
     transcript.finish(time)
@@ -185,7 +198,9 @@ export class Transcript {
    */
   forkStep(messageID: string): string | undefined {
     const index = this.messages.findIndex((message) => message.id === messageID)
-    const previous = this.messages[index - 1]
+    const previous = this.messages
+      .slice(0, Math.max(0, index))
+      .findLast((message) => message.type !== 'compaction')
     return previous ? this.steps.get(previous.id) : undefined
   }
 
