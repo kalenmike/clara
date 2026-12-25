@@ -282,7 +282,7 @@ again from `/info`. It branches on flags, never on harness kind:
 | `directories.list\|create`                                        | Host directory browsing and folder creation in Add project   |
 | `events`                                                          | The event stream                                             |
 | `host.metrics`                                                    | `/host` samples in the panel                                 |
-| `files.artifacts`                                                 | The Artifacts section in the Files tab                       |
+| `files.artifacts`                                                 | The Artifacts section in the Notes tab                       |
 | `background`                                                      | `/threads/background` snapshots for Running                  |
 | `usage`                                                           | `/usage` subscription plan usage in the thread panel         |
 | `todos`                                                           | Request Plan; an agent always has a native to-do tool        |
