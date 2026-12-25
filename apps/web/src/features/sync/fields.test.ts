@@ -213,3 +213,12 @@ describe('theme sync fields', () => {
     expect(keys).toEqual(['clara.theme', 'clara.customThemes', 'clara.colorTheme'])
   })
 })
+
+describe('device-local fields', () => {
+  it('does not sync wake word settings', () => {
+    const keys = Object.values(buildSyncFields())
+      .flat()
+      .map((field) => field.key)
+    expect(keys).not.toContain('clara.wakeWord')
+  })
+})
