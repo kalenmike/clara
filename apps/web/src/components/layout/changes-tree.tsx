@@ -15,13 +15,10 @@ import {
 import { INDENT, ROW, ROW_PADDING, SELECTED, iconStyle } from '@/components/layout/file-tree-layout'
 import { StatusLetter, TreeGuide } from '@/components/layout/file-tree-parts'
 import { Churn } from '@/components/layout/git-panel-parts'
-import { changeTree, filterChanges, type ChangeFolder } from '@/features/git/change-tree'
+import { changeTree, filterChanges, mayBeCut, type ChangeFolder } from '@/features/git/change-tree'
 import { FILE_STATUS_COLOR } from '@/features/git/file-status'
 import { changesBaseRef, useGitChanges, useVcsSummary } from '@/features/git/use-git'
 import { errorMessage } from '@/lib/errors'
-
-/** Adapters stop listing changes here without saying so. */
-const CHANGE_LIMIT = 200
 
 /** The files that differ from the base branch, as folders or one flat list. */
 export function ChangesTree({
@@ -122,7 +119,7 @@ export function ChangesTree({
           onOpen={onOpen}
         />
       )}
-      {changes.data.length >= CHANGE_LIMIT && (
+      {mayBeCut(changes.data) && (
         <p className="text-[11px] text-muted-foreground">
           Showing {changes.data.length} files. More may have changed.
         </p>

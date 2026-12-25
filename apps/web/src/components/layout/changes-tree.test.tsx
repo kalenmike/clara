@@ -52,12 +52,16 @@ describe('ChangesTree', () => {
 
   it('says when the list may be cut', () => {
     expect(render()).not.toContain('More may have changed')
-    git.changes = Array.from({ length: 200 }, (_, index) => ({
-      file: `f${index}`,
-      status: 'added' as const,
-      additions: 1,
-      deletions: 0,
-    }))
+    const many = (additions: number) =>
+      Array.from({ length: 200 }, (_, index) => ({
+        file: `f${index}`,
+        status: 'added' as const,
+        additions,
+        deletions: 0,
+      }))
+    git.changes = many(0)
+    expect(render()).not.toContain('More may have changed')
+    git.changes = many(1)
     expect(render()).toContain('More may have changed')
   })
 

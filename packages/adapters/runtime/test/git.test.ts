@@ -314,6 +314,29 @@ describe('Claude git helpers', () => {
     expect(diff.data.every((entry) => entry.additions + entry.deletions === 0)).toBe(true)
   })
 
+  it('does not let renames push edited files past the limit', async () => {
+    const { directory, git, commit } = committedRepository()
+    mkdirSync(join(directory, 'a'))
+    for (let index = 0; index < 205; index += 1) {
+      writeFileSync(join(directory, 'a', `${index}.txt`), `file ${index}\n`)
+    }
+    writeFileSync(join(directory, 'z.txt'), 'before\n')
+    git('add', '-A')
+    commit('many files')
+    git('mv', 'a', 'b')
+    writeFileSync(join(directory, 'z.txt'), 'after\n')
+
+    const renamed = await vcsDiff(directory, { mode: 'working' })
+    expect(renamed.data).toHaveLength(206)
+    expect(renamed.data.at(-1)).toMatchObject({ file: 'z.txt', additions: 1 })
+
+    for (let index = 0; index < 205; index += 1) {
+      writeFileSync(join(directory, 'b', `${index}.txt`), 'edited\n')
+    }
+    const edited = await vcsDiff(directory, { mode: 'working' })
+    expect(edited.data).toHaveLength(200)
+  })
+
   it('reads status and paths from the header, not from changed text', async () => {
     const { directory, git, commit } = committedRepository()
     writeFileSync(join(directory, 'a note é.md'), 'keep\n-- old\n')

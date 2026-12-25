@@ -7,6 +7,16 @@ export type ChangeFolder = {
   files: ClaraVcsFileStatus[]
 }
 
+/** Where the shared adapter runtime stops listing changes, without saying so. */
+const TEXT_LIMIT = 200
+const TEXTLESS_LIMIT = 1000
+
+/** Whether the list is long enough that the adapter may have cut it. */
+export function mayBeCut(changes: readonly ClaraVcsFileStatus[]): boolean {
+  const text = changes.filter((change) => change.additions + change.deletions > 0).length
+  return text >= TEXT_LIMIT || changes.length - text >= TEXTLESS_LIMIT
+}
+
 /** Changed files whose path contains the query, sorted by path. */
 export function filterChanges(
   changes: readonly ClaraVcsFileStatus[],

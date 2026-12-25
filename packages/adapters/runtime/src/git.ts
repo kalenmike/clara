@@ -22,6 +22,9 @@ const TIMEOUT_MS = 10_000
 const MAX_BUFFER = 8 * 1024 * 1024
 const MAX_PATCH_CHARS = 2 * 1024 * 1024
 const MAX_UNTRACKED_FILES = 50
+const MAX_TEXT_CHANGES = 200
+/** Renames, binary files, and the like. They carry no lines, so more of them fit. */
+const MAX_TEXTLESS_CHANGES = 1000
 const COMMIT_COUNT = 10
 const GIT_LOG_FORMAT = '%H%x1f%an%x1f%ae%x1f%aI%x1f%s%x1f%b%x1e'
 const FIELD_SEPARATOR = '\x1f'
@@ -373,7 +376,7 @@ export async function vcsDiff(
   }
   return {
     location: { directory },
-    data: mergePatches(entries).slice(0, 200),
+    data: limitChanges(mergePatches(entries)),
   }
 }
 
@@ -537,6 +540,17 @@ function countLines(path: string): number {
   const content = readTextFile(path)
   if (content === undefined) return 0
   return content.split('\n').filter((line) => line.length > 0).length
+}
+
+/** Limit each kind apart, so a large move cannot push edited files out. */
+function limitChanges(entries: readonly ClaraFileDiff[]): ClaraFileDiff[] {
+  let text = 0
+  let textless = 0
+  return entries.filter((entry) =>
+    entry.additions + entry.deletions > 0
+      ? ++text <= MAX_TEXT_CHANGES
+      : ++textless <= MAX_TEXTLESS_CHANGES
+  )
 }
 
 function mergePatches(entries: ClaraFileDiff[]): ClaraFileDiff[] {
