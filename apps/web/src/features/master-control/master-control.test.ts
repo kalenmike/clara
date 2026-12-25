@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ClaraApiError } from '@clara/sdk'
 import {
+  chatReturnPath,
   isMasterControlShortcut,
   looksLikeThreadReference,
   matchesCommand,
@@ -75,6 +76,24 @@ describe('threadLookupError', () => {
     expect(threadLookupError(new ThreadWithoutSpaceError())).toContain('not in a Space')
     expect(threadLookupError('boom')).toContain('Try again')
   })
+})
+
+describe('chatReturnPath', () => {
+  it.each(['/', '/s/space-1', '/s/space-1/t/thread-1'])('is absent on %s', (pathname) => {
+    expect(chatReturnPath({ pathname, state: { from: '/s/space-2' } })).toBeNull()
+  })
+
+  it('returns to the chat route the person came from', () => {
+    const from = '/s/space-1/t/thread-1?tab=files#summary'
+    expect(chatReturnPath({ pathname: '/settings/spaces', state: { from } })).toBe(from)
+  })
+
+  it.each([null, {}, { from: '/running' }, { from: 'https://example.com/s/a' }])(
+    'falls back to the start view for state %j',
+    (state) => {
+      expect(chatReturnPath({ pathname: '/hub', state })).toBe('/')
+    }
+  )
 })
 
 describe('matchesCommand', () => {

@@ -1,5 +1,5 @@
 import { ClaraApiError } from '@clara/sdk'
-import { threadRouteAt } from '@/lib/routes'
+import { isChatPath, returnRoutePath, threadRouteAt } from '@/lib/routes'
 
 export type MasterControlKeyEvent = Pick<
   KeyboardEvent,
@@ -58,6 +58,14 @@ export function threadLookupError(error: unknown): string {
   }
   if (error instanceof Error && error.message) return error.message
   return 'The thread could not be looked up. Try again.'
+}
+
+/**
+ * Where the Chat command goes: the chat route the person came from, or the
+ * start view of the last Space. Null when a chat route is already open.
+ */
+export function chatReturnPath(location: { pathname: string; state: unknown }): string | null {
+  return isChatPath(location.pathname) ? null : returnRoutePath(location.state)
 }
 
 /** Every word of the query must appear in the command's label or keywords. */

@@ -15,7 +15,7 @@ it, and reaches the main destinations without the sidebar.
    Master Control closes.
 5. Or paste the ID or link into the first search field and choose **Open thread**.
 6. Choose a **Go to** entry for Activity, Running, Panel, Lab, or Settings, or switch between light
-   and dark mode.
+   and dark mode. On a full-window screen, **Chat** comes first and returns to the conversation.
 7. Press Escape, or the shortcut again, to close it. **Back** returns from the ID view to the list.
 
 ## Core business rules
@@ -28,8 +28,9 @@ it, and reaches the main destinations without the sidebar.
 4. Closing Master Control or going back drops a pending lookup, so a late reply never navigates.
 5. Destinations follow the sidebar's rules: Lab appears only in the desktop app with a reachable
    engine.
-
-6. On phones it sits at the top of the screen, below the status bar or Dynamic Island. Opening it from
+6. **Chat** appears only on full-window screens. It returns to the thread or Space view the person
+   came from, or to the last-used Space when that is unknown.
+7. On phones it sits at the top of the screen, below the status bar or Dynamic Island. Opening it from
    the drawer closes the drawer. Full-window screens have no drawer, so their header keeps the icon.
 
 ## Edge cases
