@@ -5,7 +5,7 @@
 //! configuration, HTTP capabilities, and WebSocket protocol stay here.
 //!
 //! Tauri commands:
-//! - `wake_check` `{ backend }` -> `WakeCheck`
+//! - `wake_check` `{ backend }` -> `WakeCheck` (`threshold: { min, max, default }`)
 //! - `wake_start` `{ backend, model, threshold? }` -> `null`
 //! - `wake_pause` `{ backend }` -> `null`
 //! - `wake_resume` `{ backend }` -> `null`
@@ -69,6 +69,15 @@ pub struct WakeModel {
     name: String,
 }
 
+/// Selectable wake threshold range and its default.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct WakeThreshold {
+    min: f64,
+    max: f64,
+    default: f64,
+}
+
 /// Capabilities and readiness reported by `wake_check`.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -79,14 +88,14 @@ pub struct WakeCheck {
     required_model: bool,
     voice_input_ready: bool,
     models: Vec<WakeModel>,
-    threshold: f64,
+    threshold: WakeThreshold,
     default: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 struct WakeCapabilities {
     models: Vec<WakeModel>,
-    threshold: f64,
+    threshold: WakeThreshold,
     default: String,
     available: Option<bool>,
     required_model: Option<bool>,
@@ -210,10 +219,51 @@ enum BlabWakeModel {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum BlabWakeThreshold {
+    Range { min: f64, max: f64, default: f64 },
+    Single(f64),
+}
+
+fn unreadable_wake_capabilities() -> BlabError {
+    error(
+        ErrorCode::NotReady,
+        "Blab sent an answer Clara cannot read.",
+    )
+}
+
+fn normalize_wake_threshold(raw: BlabWakeThreshold) -> Result<WakeThreshold> {
+    match raw {
+        BlabWakeThreshold::Range { min, max, default } => {
+            if !min.is_finite()
+                || !max.is_finite()
+                || !default.is_finite()
+                || min > max
+                || default < min
+                || default > max
+            {
+                return Err(unreadable_wake_capabilities());
+            }
+            Ok(WakeThreshold { min, max, default })
+        }
+        BlabWakeThreshold::Single(default) => {
+            if !default.is_finite() || !(0.0..=1.0).contains(&default) {
+                return Err(unreadable_wake_capabilities());
+            }
+            Ok(WakeThreshold {
+                min: 0.0,
+                max: 1.0,
+                default,
+            })
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct BlabWakeCapabilities {
     models: Vec<BlabWakeModel>,
-    threshold: f64,
+    threshold: BlabWakeThreshold,
     #[serde(rename = "default", alias = "defaultModel")]
     default: String,
     #[serde(default)]
@@ -238,18 +288,11 @@ fn normalize_wake_model(raw: BlabWakeModel) -> Option<WakeModel> {
 }
 
 fn parse_blab_wake_capabilities(body: &str) -> Result<WakeCapabilities> {
-    let raw: BlabWakeCapabilities = serde_json::from_str(body).map_err(|_| {
-        error(
-            ErrorCode::NotReady,
-            "Blab sent an answer Clara cannot read.",
-        )
-    })?;
+    let raw: BlabWakeCapabilities =
+        serde_json::from_str(body).map_err(|_| unreadable_wake_capabilities())?;
     let default = raw.default.trim().to_string();
     if default.is_empty() {
-        return Err(error(
-            ErrorCode::NotReady,
-            "Blab sent an answer Clara cannot read.",
-        ));
+        return Err(unreadable_wake_capabilities());
     }
     Ok(WakeCapabilities {
         models: raw
@@ -257,7 +300,7 @@ fn parse_blab_wake_capabilities(body: &str) -> Result<WakeCapabilities> {
             .into_iter()
             .filter_map(normalize_wake_model)
             .collect(),
-        threshold: raw.threshold,
+        threshold: normalize_wake_threshold(raw.threshold)?,
         default,
         available: raw.available,
         required_model: raw.required_model,
@@ -961,7 +1004,7 @@ mod tests {
         let capabilities = parse_blab_wake_capabilities(
             r#"{
                 "models":[{"id":"hey_clara","name":"Hey Clara"},"hey_jarvis"],
-                "threshold":0.6,
+                "threshold":{"min":0.3,"max":0.9,"default":0.6},
                 "default":"hey_clara",
                 "available":true,
                 "requiredModel":true,
@@ -982,7 +1025,7 @@ mod tests {
                     {"id":"hey_clara","name":"Hey Clara"},
                     {"id":"hey_jarvis","name":"hey_jarvis"}
                 ],
-                "threshold":0.6,
+                "threshold":{"min":0.3,"max":0.9,"default":0.6},
                 "default":"hey_clara"
             })
         );
@@ -1000,9 +1043,21 @@ mod tests {
         assert!(!check.required_model);
         assert!(check.voice_input_ready);
         assert_eq!(check.default, "hey_clara");
+        assert_eq!(
+            check.threshold,
+            WakeThreshold {
+                min: 0.0,
+                max: 1.0,
+                default: 0.5,
+            }
+        );
+        assert_eq!(
+            serde_json::to_value(&check).unwrap()["threshold"],
+            json!({"min":0.0,"max":1.0,"default":0.5})
+        );
 
         let unavailable = parse_blab_wake_capabilities(
-            r#"{"models":[],"threshold":0.5,"default":"hey_clara","available":false}"#,
+            r#"{"models":[],"threshold":{"min":0.2,"max":0.8,"default":0.4},"default":"hey_clara","available":false}"#,
         )
         .unwrap()
         .into_check("blab", false);
@@ -1013,6 +1068,10 @@ mod tests {
             "not json",
             r#"{"models":[]}"#,
             r#"{"models":[],"threshold":0.5,"default":"  "}"#,
+            r#"{"models":[],"threshold":{},"default":"hey_clara"}"#,
+            r#"{"models":[],"threshold":1.5,"default":"hey_clara"}"#,
+            r#"{"models":[],"threshold":{"min":0.8,"max":0.2,"default":0.5},"default":"hey_clara"}"#,
+            r#"{"models":[],"threshold":{"min":0.2,"max":0.8,"default":0.9},"default":"hey_clara"}"#,
         ] {
             assert_eq!(
                 parse_blab_wake_capabilities(body).unwrap_err().code,
