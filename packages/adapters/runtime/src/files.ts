@@ -189,8 +189,7 @@ export function readTextFile(input: {
     }
   }
 
-  const sniff = buffer.subarray(0, Math.min(length, BINARY_SNIFF_BYTES))
-  const binary = sniff.includes(0) || (!truncated && !isUtf8(buffer))
+  const binary = !isTextBuffer(buffer, truncated)
 
   return {
     path: toPosix(relative(root, target)),
@@ -236,7 +235,12 @@ function resolveInside(
   return { root, target }
 }
 
-function within(root: string, candidate: string): boolean {
+/** Whether the start of a file reads as UTF-8 text. A cut prefix can end mid-character. */
+export function isTextBuffer(buffer: Buffer, truncated: boolean): boolean {
+  return !buffer.subarray(0, BINARY_SNIFF_BYTES).includes(0) && (truncated || isUtf8(buffer))
+}
+
+export function within(root: string, candidate: string): boolean {
   const path = relative(root, candidate)
   return path === '' || (!path.startsWith('..') && !isAbsolute(path))
 }

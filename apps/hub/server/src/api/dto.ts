@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import {
   claraAgentListOutputSchema,
+  claraArtifactListOutputSchema,
+  claraArtifactReadOutputSchema,
   claraCommandListOutputSchema,
   claraDirectoryListOutputSchema,
   claraDirectorySchema,
@@ -114,6 +116,8 @@ export const parseClaraDirectory = parser(claraDirectorySchema, 'directory')
 export const parseClaraFiles = parser(claraFileFindOutputSchema, 'file matches')
 export const parseClaraFileList = parser(claraFileListOutputSchema, 'file list')
 export const parseClaraFileRead = parser(claraFileReadOutputSchema, 'file contents')
+export const parseClaraArtifactList = parser(claraArtifactListOutputSchema, 'artifact list')
+export const parseClaraArtifactRead = parser(claraArtifactReadOutputSchema, 'artifact contents')
 export const parseClaraLocation = parser(claraLocationSchema, 'location', normalizeHarnessLocation)
 export const parseClaraServerInfo = parser(claraServerInfoSchema, 'server information')
 export const parseClaraVcs = parser(claraVcsGetOutputSchema, 'VCS information')

@@ -116,6 +116,29 @@ describe('Claude threads', () => {
     })
   })
 
+  it('gives the artifact search the transcript and hides harness state', async () => {
+    const sessionId = randomUUID()
+    const { gateway, threads } = service()
+    gateway.sessions = [{ sessionId, summary: 'Plan', lastModified: 10, createdAt: 1, cwd: '/tmp' }]
+    gateway.messages = [
+      {
+        type: 'assistant',
+        uuid: 'a1',
+        sessionId,
+        parentToolUseID: null,
+        parentAgentID: null,
+        message: { role: 'assistant', content: [{ type: 'text', text: 'Done' }] },
+      },
+    ]
+
+    const source = await threads.artifacts(sessionId)
+    expect(source.directory).toBe('/tmp')
+    expect(source.messages).toHaveLength(1)
+    expect(source.ignore?.('/tmp/claude-1/p/tasks/b1.output')).toBe(true)
+    expect(source.ignore?.('/tmp/shot.png')).toBe(false)
+    await expect(threads.artifacts(randomUUID())).rejects.toThrow()
+  })
+
   it('groups assistant blocks that share an API message id', async () => {
     const sessionId = randomUUID()
     const { gateway, threads } = service()

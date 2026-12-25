@@ -1,5 +1,7 @@
 export * from './access.ts'
 export * from './activity.ts'
+export * from './artifact-limits.ts'
+export * from './artifacts.ts'
 export * from './background.ts'
 export * from './cases.ts'
 export * from './controls.ts'

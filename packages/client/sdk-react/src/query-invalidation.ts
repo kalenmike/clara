@@ -111,6 +111,7 @@ export function invalidateForEvent(
       if (threadID) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
         invalidateSoon(`messages:${threadID}`, queryKeys.messages(threadID))
+        invalidateSoon(`artifacts:${threadID}`, queryKeys.artifacts(threadID))
         invalidateSoon(`inbox:${threadID}`, queryKeys.threadInbox(threadID))
         invalidateSoon(`mailbox:${threadID}`, queryKeys.threadMailbox(threadID))
       }
@@ -172,6 +173,12 @@ export function invalidateForEvent(
     case 'thread.background.started':
     case 'thread.background.ended':
       invalidateSoon('running-tools', queryKeys.runningToolsRoot)
+      if (
+        threadID &&
+        (event.type === 'thread.tool.success' || event.type === 'thread.shell.ended')
+      ) {
+        invalidateSoon(`artifacts:${threadID}`, queryKeys.artifacts(threadID))
+      }
       return
 
     case 'thread.execution.started':
