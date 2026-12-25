@@ -133,7 +133,7 @@ message history immediately.
   reply.
 - **Drafts** have no conversation yet.
 - **Outbox** are waiting on the agent, including runs that are still working.
-- **Snoozed** were put aside.
+- **Snoozed** were put aside and return when the snooze time ends.
 
 Each row has a colored marker for its state. A new thread is created when you
 send its first message, so choosing `/new` and then changing your mind does not
