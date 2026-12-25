@@ -8,7 +8,7 @@ import type {
   ClaraSyncPreferences,
 } from '../src/settings-sync/types.ts'
 
-type TestCategory = 'theme' | 'preferences' | 'models' | 'notifications' | 'project' | 'inbox'
+type TestCategory = 'theme' | 'preferences' | 'models' | 'notifications' | 'spaces' | 'inbox'
 type TestStandalone = 'orchestratorMode'
 type TestField = ClaraSyncField & { get: () => string | null; set: (value: string | null) => void }
 
@@ -37,7 +37,7 @@ function createHarness(
     preferences: [testField('clara.lastAgent', null)],
     models: [testField('clara.hiddenModels', null)],
     notifications: [testField('clara.notifications', null)],
-    project: [testField('clara.lastSpace', null)],
+    spaces: [testField('clara.lastSpace', null)],
     inbox: [testField('clara.monitorInbox', null)],
   }
   const standaloneFields: Record<TestStandalone, ClaraSyncField> = {
@@ -50,7 +50,7 @@ function createHarness(
       preferences: false,
       models: false,
       notifications: false,
-      project: false,
+      spaces: false,
       inbox: false,
     },
     standalone: {
@@ -109,7 +109,7 @@ function createHarness(
   }
 
   const engine = new ClaraSettingsSyncEngine<TestCategory, TestStandalone>({
-    categories: ['theme', 'preferences', 'models', 'notifications', 'project', 'inbox'],
+    categories: ['theme', 'preferences', 'models', 'notifications', 'spaces', 'inbox'],
     standalone: ['orchestratorMode'],
     request,
     fields,
@@ -191,7 +191,7 @@ describe('ClaraSettingsSyncEngine', () => {
         preferences: false,
         models: false,
         notifications: false,
-        project: false,
+        spaces: false,
         inbox: false,
       },
       revision: 3,
@@ -211,7 +211,7 @@ describe('ClaraSettingsSyncEngine', () => {
         preferences: false,
         models: false,
         notifications: false,
-        project: false,
+        spaces: false,
         inbox: false,
       },
       revision: 1,
@@ -234,7 +234,7 @@ describe('ClaraSettingsSyncEngine', () => {
         preferences: false,
         models: false,
         notifications: false,
-        project: false,
+        spaces: false,
         inbox: false,
       },
       revision: 1,
@@ -259,7 +259,7 @@ describe('ClaraSettingsSyncEngine', () => {
         preferences: false,
         models: false,
         notifications: false,
-        project: false,
+        spaces: false,
         inbox: false,
       },
       revision: 1,
@@ -283,7 +283,7 @@ describe('ClaraSettingsSyncEngine', () => {
         preferences: false,
         models: false,
         notifications: false,
-        project: false,
+        spaces: false,
         inbox: false,
       },
       revision: 1,
@@ -306,7 +306,7 @@ describe('ClaraSettingsSyncEngine', () => {
         preferences: false,
         models: false,
         notifications: false,
-        project: false,
+        spaces: false,
         inbox: false,
       },
       revision: 1,
@@ -360,7 +360,7 @@ describe('ClaraSettingsSyncEngine', () => {
           preferences: false,
           models: false,
           notifications: false,
-          project: false,
+          spaces: false,
           inbox: false,
         },
         revision: 1,

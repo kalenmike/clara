@@ -1,6 +1,4 @@
-import { notifySettingChanged } from '@/lib/setting-events'
-
-export const SHOW_ARCHIVED_SPACES_KEY = 'clara.showArchivedSpaces'
+const SHOW_ARCHIVED_SPACES_KEY = 'clara.showArchivedSpaces'
 
 let cached: boolean | null = null
 const listeners = new Set<() => void>()
@@ -27,7 +25,6 @@ export function saveShowArchivedSpaces(show: boolean): void {
   }
 
   for (const listener of listeners) listener()
-  notifySettingChanged(SHOW_ARCHIVED_SPACES_KEY)
 }
 
 export function subscribeShowArchivedSpaces(listener: () => void): () => void {

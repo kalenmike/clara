@@ -11,6 +11,7 @@ import {
   readOrchestratorMode,
   saveOrchestratorMode,
 } from '@/features/orchestration/client-mode'
+import { getActiveSpaces, setActiveSpaces } from '@/features/spaces/active-spaces-store'
 import { buildStandaloneSyncFields, buildSyncFields } from './fields'
 
 const storage = new Map<string, string>()
@@ -170,6 +171,38 @@ describe('notification sync field', () => {
     expect(local.soundKinds.review).toBe(false)
     expect(local.push).toBe(true)
     expect(local.desktop).toBe(true)
+  })
+})
+
+describe('spaces sync fields', () => {
+  it('shares only the pinned spaces and the active space', () => {
+    expect(buildSyncFields().spaces.map((field) => field.key)).toEqual([
+      'clara.activeSpaces',
+      'clara.lastSpace',
+    ])
+  })
+
+  it('keeps the pinned order and updates the live list', () => {
+    storage.clear()
+    const [field] = buildSyncFields().spaces
+    expect(field.read()).toBeNull()
+
+    setActiveSpaces(['b', 'a'])
+    expect(field.read()).toBe('["b","a"]')
+
+    expect(field.apply('["c","a","b"]')).toBe(true)
+    expect(getActiveSpaces()).toEqual(['c', 'a', 'b'])
+  })
+
+  it('rejects malformed pinned lists', () => {
+    storage.clear()
+    setActiveSpaces(['kept'])
+    const [field] = buildSyncFields().spaces
+
+    for (const value of ['not-json', '{}', '"a"', '["a",3]']) {
+      expect(field.apply(value)).toBe(false)
+    }
+    expect(getActiveSpaces()).toEqual(['kept'])
   })
 })
 

@@ -35,7 +35,7 @@ const CATEGORY_ICONS: Record<SyncCategory, PhosphorIcon> = {
   preferences: SlidersHorizontalIcon,
   models: CpuIcon,
   notifications: BellIcon,
-  project: FolderSimpleIcon,
+  spaces: FolderSimpleIcon,
 }
 
 const STANDALONE_ICONS: Record<SyncStandalone, PhosphorIcon> = {
