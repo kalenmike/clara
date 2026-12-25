@@ -127,7 +127,18 @@ describe('NotesPanel', () => {
     const html = render()
     expect(html).not.toContain('Copy note')
     expect(html).not.toContain('Add note to message')
-    expect(html).toContain('sent to the agent')
+  })
+
+  it('keeps the privacy hint outside the editor, only while the note is empty', () => {
+    expect(render()).not.toContain('sent to the agent')
+    expect(render()).not.toContain('aria-describedby')
+
+    state.notes = notes({ body: '' })
+    const html = render()
+    expect(html).toContain('placeholder="Add a note…"')
+    const hintID = /<textarea[^>]*aria-describedby="([^"]+)"/.exec(html)?.[1]
+    expect(hintID).toBeTruthy()
+    expect(html).toMatch(new RegExp(`<p id="${hintID}"[^>]*>Only for you[^<]*sent to the agent`))
   })
 
   it('folds to its header and still shows a save that needs attention', () => {
