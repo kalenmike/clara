@@ -49,6 +49,7 @@ function threadHarness(
 export function ModelPicker({
   thread,
   harnessID,
+  ready,
   allowHarnessChange = false,
   onSwitchDraftLocation,
   stagedModel,
@@ -64,6 +65,8 @@ export function ModelPicker({
   thread: ClaraThread | undefined
   /** The thread's harness, so the picker stays locked to that adapter. */
   harnessID?: string
+  /** The messages are known, so a draft can be told from a started thread. */
+  ready: boolean
   /** An unsent, unsaved draft may move to another harness on its device. */
   allowHarnessChange?: boolean
   onSwitchDraftLocation?: (location: ClaraProjectLocation, settings: DraftSettings) => void
@@ -195,7 +198,7 @@ export function ModelPicker({
         harnessID={harnessID}
         harnesses={dialogHarnesses}
         locked={!canChangeHarness}
-        started={thread != null && !allowHarnessChange}
+        started={ready && thread != null && !allowHarnessChange}
         model={model}
         mode={stagedMode}
         agent={stagedAgent}

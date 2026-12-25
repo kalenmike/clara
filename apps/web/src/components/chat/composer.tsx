@@ -1291,6 +1291,7 @@ export function Composer({
             <ModelPicker
               thread={thread}
               harnessID={harnessID}
+              ready={ready}
               allowHarnessChange={allowHarnessChange}
               onSwitchDraftLocation={onSwitchDraftLocation}
               stagedModel={stagedModel}
