@@ -161,6 +161,10 @@ import type {
   ClaraSshLinkRemoveResponse,
   ClaraSshLinkResponse,
   ClaraSshLinkUpdate,
+  VoiceCapabilities,
+  VoiceSpeechEvent,
+  VoiceSpeechRequest,
+  VoiceSpeechStopResponse,
 } from '@clara/api-contract'
 
 export type RequestOptions = {
@@ -1256,6 +1260,14 @@ export type ClaraClient = {
   }
   event: {
     subscribe: (options: ClaraEventSubscribeOptions) => AsyncIterable<ClaraEvent>
+  }
+  voice: {
+    capabilities: (options?: RequestOptions) => Promise<VoiceCapabilities>
+    speech: (input: VoiceSpeechRequest, options?: RequestOptions) => AsyncIterable<VoiceSpeechEvent>
+    stop: (
+      input: { readonly utteranceId: string },
+      options?: RequestOptions
+    ) => Promise<VoiceSpeechStopResponse>
   }
 }
 
