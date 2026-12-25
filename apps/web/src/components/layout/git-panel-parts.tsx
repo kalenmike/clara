@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { GitBranchIcon } from '@phosphor-icons/react'
+import { formatCount } from '@/lib/format'
 
 export function GitPanelMessage({
   title,
@@ -19,5 +20,19 @@ export function GitPanelMessage({
       </div>
       {action}
     </div>
+  )
+}
+
+/** Added and removed line counts, leaving out a zero side. */
+export function Churn({ additions, deletions }: { additions: number; deletions: number }) {
+  return (
+    <span className="flex shrink-0 gap-1.5 font-mono text-[10px]">
+      {additions > 0 && (
+        <span className="text-emerald-600 dark:text-emerald-400">+{formatCount(additions)}</span>
+      )}
+      {deletions > 0 && (
+        <span className="text-rose-600 dark:text-rose-400">−{formatCount(deletions)}</span>
+      )}
+    </span>
   )
 }

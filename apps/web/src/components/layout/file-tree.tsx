@@ -3,13 +3,13 @@ import type { ClaraFileEntry } from '@clara/api-contract'
 import { Input } from '@clara/ui/components/input'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { cn } from '@clara/ui/lib/utils'
+import { INDENT, ROW, ROW_PADDING, SELECTED, iconStyle } from '@/components/layout/file-tree-layout'
+import { StatusLetter, TreeGuide } from '@/components/layout/file-tree-parts'
 import { relativeFilePath, useFileFind, useFileList } from '@/features/files/use-files'
 import {
   FILE_STATUS_COLOR,
-  FILE_STATUS_LABEL,
   isHiddenPath,
   treeStatuses,
-  type TreeStatus,
   type TreeStatuses,
 } from '@/features/git/file-status'
 import { changesBaseRef, useGitChanges, useVcsSummary } from '@/features/git/use-git'
@@ -24,20 +24,6 @@ import {
   MagnifyingGlassIcon,
 } from '@phosphor-icons/react'
 
-const INDENT = 12
-const ROW_PADDING = 4
-/** The arrow and its gap, so files line up with the folders beside them. */
-const ARROW_WIDTH = 18
-
-const ROW =
-  'flex w-full items-center gap-1.5 rounded-md py-1 pr-1.5 text-left text-[11px] outline-none transition-colors hover:bg-sidebar-accent/60 focus-visible:ring-1 focus-visible:ring-ring max-md:py-2 max-md:text-sm'
-const SELECTED = 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
-
-/** Lines a file or a note up with folder icons at the same depth. */
-function iconStyle(depth: number) {
-  return { paddingLeft: ROW_PADDING + depth * INDENT + ARROW_WIDTH }
-}
-
 /** Marks from the same comparison as Git Changes; empty outside a repository. */
 function useTreeStatuses(directory: string, showHidden: boolean): TreeStatuses {
   const summary = useVcsSummary(directory).data
@@ -48,18 +34,6 @@ function useTreeStatuses(directory: string, showHidden: boolean): TreeStatuses {
     { enabled: Boolean(summary) }
   ).data
   return useMemo(() => treeStatuses(changes ?? [], showHidden), [changes, showHidden])
-}
-
-function StatusLetter({ status }: { status: TreeStatus }) {
-  return (
-    <span
-      className={cn('ml-auto shrink-0 font-mono text-[10px]', FILE_STATUS_COLOR[status])}
-      title={status === 'added' ? 'Added' : 'Modified'}
-    >
-      <span aria-hidden>{FILE_STATUS_LABEL[status]}</span>
-      <span className="sr-only">{status === 'added' ? 'Added' : 'Modified'}</span>
-    </span>
-  )
 }
 
 /**
@@ -183,14 +157,7 @@ function DirectoryChildren({
 
   return (
     <ul className="relative">
-      {/* A guide under the parent folder's arrow, above row highlights. */}
-      {depth > 0 && (
-        <li
-          role="presentation"
-          className="pointer-events-none absolute inset-y-0 z-10 w-px bg-border"
-          style={{ left: ROW_PADDING + (depth - 1) * INDENT + 6 }}
-        />
-      )}
+      <TreeGuide depth={depth} />
       {entries.map((entry) => (
         <TreeEntryRow
           key={entry.path}

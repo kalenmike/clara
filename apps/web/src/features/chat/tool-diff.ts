@@ -1,4 +1,4 @@
-import { parsePatch, structuredPatch, type StructuredPatch } from 'diff'
+import { parsePatch, structuredPatch, type StructuredPatch, type StructuredPatchHunk } from 'diff'
 
 /** Past this many edits the line diff is abandoned for a plain replacement. */
 const MAX_EDIT_LENGTH = 2_000
@@ -12,6 +12,10 @@ export type ToolDiffLine = {
   start: number
   /** The line's number in the file, when the harness reported it. */
   number?: number
+  /** Hidden lines this gap can reveal. `count` is unknown past a cut file. */
+  gap?: { id: number; count?: number }
+  /** A line taken from the file, not from the patch. */
+  revealed?: boolean
 }
 
 export type ToolDiff = {
@@ -76,24 +80,113 @@ export function diffFromContent(content: string): ToolDiff {
 function appendHunks(lines: RawLine[], patch: StructuredPatch, numbered: boolean): void {
   patch.hunks.forEach((hunk, index) => {
     if (index > 0) lines.push({ kind: 'gap', text: '' })
-    let before = hunk.oldStart
-    let after = hunk.newStart
-    for (const line of hunk.lines) {
-      const sign = line[0]
-      const text = line.slice(1).replace(/\r$/, '')
-      if (sign === '+') {
-        lines.push({ kind: 'added', text, ...(numbered ? { number: after } : {}) })
-        after += 1
-      } else if (sign === '-') {
-        lines.push({ kind: 'removed', text, ...(numbered ? { number: before } : {}) })
-        before += 1
-      } else if (sign !== '\\') {
-        lines.push({ kind: 'context', text, ...(numbered ? { number: after } : {}) })
-        before += 1
-        after += 1
-      }
-    }
+    appendHunk(lines, hunk, numbered)
   })
+}
+
+function appendHunk(lines: RawLine[], hunk: StructuredPatchHunk, numbered: boolean): void {
+  let before = hunk.oldStart
+  let after = hunk.newStart
+  for (const line of hunk.lines) {
+    const sign = line[0]
+    const text = line.slice(1).replace(/\r$/, '')
+    if (sign === '+') {
+      lines.push({ kind: 'added', text, ...(numbered ? { number: after } : {}) })
+      after += 1
+    } else if (sign === '-') {
+      lines.push({ kind: 'removed', text, ...(numbered ? { number: before } : {}) })
+      before += 1
+    } else if (sign !== '\\') {
+      lines.push({ kind: 'context', text, ...(numbered ? { number: after } : {}) })
+      before += 1
+      after += 1
+    }
+  }
+}
+
+/** The file as it is now. A cut file is missing its end. */
+type CurrentFile = { content: string; truncated: boolean }
+
+/**
+ * One file's patch with the unchanged lines between hunks as gaps, or as lines
+ * where `expanded` names the gap. `stale` means the file does not match the
+ * patch, so no gap can be opened.
+ */
+export function diffWithGaps(
+  patch: string,
+  file: CurrentFile | undefined,
+  expanded: ReadonlySet<number> | 'all'
+): { diff: ToolDiff; stale: boolean } | undefined {
+  let hunks: StructuredPatchHunk[]
+  try {
+    hunks = parsePatch(patch)[0]?.hunks ?? []
+  } catch {
+    return undefined
+  }
+  if (hunks.length === 0) return undefined
+
+  const current = file && currentLines(file)
+  const truncated = file?.truncated ?? false
+  const stale =
+    current !== undefined && !hunks.every((hunk) => hunkMatches(hunk, current, truncated))
+  const lines: RawLine[] = []
+
+  /** Lines `from` to `to` of the file; without `to`, up to its end. */
+  const gap = (id: number, from: number, to?: number) => {
+    if (to !== undefined && to < from) return
+    if (!current || stale) {
+      if (id > 0 && to !== undefined) lines.push({ kind: 'gap', text: '' })
+      return
+    }
+    const last = Math.min(to ?? current.length, current.length)
+    const cut = to === undefined ? truncated : last < to
+    if (last < from) {
+      if (cut) lines.push({ kind: 'gap', text: '' })
+      return
+    }
+    if (expanded !== 'all' && !expanded.has(id)) {
+      lines.push({ kind: 'gap', text: '', gap: { id, ...(cut ? {} : { count: last - from + 1 }) } })
+      return
+    }
+    for (let number = from; number <= last; number += 1) {
+      lines.push({ kind: 'context', text: current[number - 1] ?? '', number, revealed: true })
+    }
+    if (cut) lines.push({ kind: 'gap', text: '' })
+  }
+
+  let next = 1
+  hunks.forEach((hunk, index) => {
+    // The parser already moves a hunk without new lines past the line it names.
+    gap(index, next, hunk.newStart - 1)
+    appendHunk(lines, hunk, true)
+    next = hunk.newStart + hunk.newLines
+  })
+  gap(hunks.length, next)
+  return { diff: finish(lines), stale }
+}
+
+function currentLines({ content, truncated }: CurrentFile): string[] {
+  const lines = content.split('\n')
+  // What follows the last newline is nothing, or a line that may be cut.
+  if (truncated || lines.at(-1) === '') lines.pop()
+  return lines.map((line) => line.replace(/\r$/, ''))
+}
+
+/** Whether the hunk's new side is in the file, as far as the file was read. */
+function hunkMatches(
+  hunk: StructuredPatchHunk,
+  current: readonly string[],
+  truncated: boolean
+): boolean {
+  let number = hunk.newStart
+  for (const line of hunk.lines) {
+    if (line[0] !== '+' && line[0] !== ' ') continue
+    const text = current[number - 1]
+    if (text === undefined) return truncated
+    if (text !== line.slice(1).replace(/\r$/, '')) return false
+    number += 1
+  }
+  return true
 }
 
 function finish(raw: RawLine[]): ToolDiff {

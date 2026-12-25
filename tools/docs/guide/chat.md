@@ -346,7 +346,23 @@ hides files and folders whose names start with a dot, in the list and in search,
 and Clara remembers your choice. When the directory is under version control,
 new files are green with an **A** and modified files are amber with an **M**.
 Folders above a changed file are colored and carry a dot, so you can follow them
-down to it. Deleted files are listed only under **Changes** on **Info**.
+down to it.
+
+### Review changes
+
+To review a thread's work the way you would a pull request, choose **Changes
+only** (the diff button) in the **Files** header. The list then shows only files that differ from
+the base branch, including uncommitted, new, and deleted files, with the lines
+added and removed in each. Deleted files are red with a **D**. The list button beside it switches
+between folders and one flat list, and the search box finds a changed file.
+Changed files whose names start with a dot always show here.
+
+Opening a file from this list shows its diff, with a few lines around each
+change. Select a **Show hidden lines** row to open that part, or **Expand all**
+in the toolbar to see the whole file with its changes in place. **View file** opens the whole
+file, and **Back to conversation** returns to the chat. Binary, empty, and very
+large files are listed but have no diff to show. Clara remembers both buttons;
+press **Changes only** again to see every file.
 
 ## Notes
 

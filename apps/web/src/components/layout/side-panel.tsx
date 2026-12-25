@@ -64,7 +64,7 @@ export function SidePanel({
   onOpenRequestHandled?: () => void
   onSelectToolCall: (target: ToolCallTarget) => void
   selectedFile?: string
-  onOpenFile: (path: string) => void
+  onOpenFile: (path: string, options?: { diff?: boolean }) => void
   selectedArtifact?: string
   onOpenArtifact: (artifactID: string) => void
   /** Puts text from Notes at the end of the thread's unsent message. */

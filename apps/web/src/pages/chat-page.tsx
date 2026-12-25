@@ -38,6 +38,7 @@ import { SelectionBarSlotContext } from '@/components/chat/markdown-selection'
 import { MessageList } from '@/components/chat/message-list'
 import { ThreadFindBar } from '@/components/chat/thread-find-bar'
 import { ArtifactViewer } from '@/components/files/artifact-viewer'
+import { FileDiffViewer } from '@/components/files/file-diff-viewer'
 import { FileViewer } from '@/components/files/file-viewer'
 import { messageFilePath } from '@/features/files/file-lines'
 import { RetainedRecordsPanel } from '@/components/history/retained-records-panel'
@@ -390,6 +391,7 @@ function ChatPageContent() {
   const [panelTab, setPanelTab] = useState<SidePanelTab>(readSidePanelTab)
   const [openRequest, setOpenRequest] = useState<SidePanelSection>()
   const openFilePath = searchParams.get('file') ?? undefined
+  const openFileDiff = searchParams.get('diff') === '1'
   const openArtifactID = searchParams.get('artifact') ?? undefined
   /** A project file or an artifact covers the transcript. */
   const fileOpen = openFilePath !== undefined || openArtifactID !== undefined
@@ -722,10 +724,12 @@ function ChatPageContent() {
   }, [])
 
   const openFile = useCallback(
-    (path: string) => {
+    (path: string, { diff = false }: { diff?: boolean } = {}) => {
       const next = new URLSearchParams(searchParams)
       next.delete('artifact')
       next.set('file', path)
+      if (diff) next.set('diff', '1')
+      else next.delete('diff')
       setSearchParams(next)
       if (!isDesktop) setInfoOpen(false)
     },
@@ -736,6 +740,7 @@ function ChatPageContent() {
     (artifactID: string) => {
       const next = new URLSearchParams(searchParams)
       next.delete('file')
+      next.delete('diff')
       next.set('artifact', artifactID)
       setSearchParams(next)
       if (!isDesktop) setInfoOpen(false)
@@ -746,6 +751,7 @@ function ChatPageContent() {
   const closeFile = useCallback(() => {
     const next = new URLSearchParams(searchParams)
     next.delete('file')
+    next.delete('diff')
     next.delete('artifact')
     setSearchParams(next)
   }, [searchParams, setSearchParams])
@@ -963,6 +969,14 @@ function ChatPageContent() {
                       threadID={threadId}
                       artifactID={openArtifactID}
                       onSend={addToMessage}
+                      onClose={closeFile}
+                    />
+                  ) : openFilePath && openFileDiff ? (
+                    <FileDiffViewer
+                      key={`${filesDirectory}:${openFilePath}`}
+                      directory={filesDirectory}
+                      path={openFilePath}
+                      onViewFile={() => openFile(openFilePath)}
                       onClose={closeFile}
                     />
                   ) : openFilePath ? (
