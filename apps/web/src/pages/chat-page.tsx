@@ -315,7 +315,7 @@ function ChatPageContent() {
   const { markSeen: markMessageSeen } = useAutoSpeak({
     threadID: threadId ?? null,
     messages: allMessages,
-    baselineKey: `${threadId ?? ''}:${messagesQuery.dataUpdatedAt}:${snapshot.historyRevision}`,
+    baselineKey: `${threadId ?? ''}:${messagesQuery.isSuccess ? 'ready' : 'pending'}:${snapshot.historyRevision}`,
     enabled: voiceOutput.settings.enabled,
     available: voiceOutputAvailable,
     alwaysSpeak: voiceOutput.settings.alwaysSpeak,

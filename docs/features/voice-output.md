@@ -52,8 +52,10 @@ and never goes to the hub or relay.
    plays at a time: starting another, disabling voice output, or leaving the
    thread stops the current one.
 6. **Always speak response** reads only newly finalized assistant replies in the
-   active visible thread. Streaming partial replies, existing history on
-   load/switch/refetch, non-assistant rows, and background threads never speak.
+   active visible thread. Streaming partial replies, existing history on load,
+   thread switch, or reconnect, non-assistant rows, and background threads never
+   speak. Live completion is observed directly, so a background window or a
+   concurrent history refresh cannot drop a reply that finished on screen.
    Manual play does not cause a duplicate auto-speech, and replies to edited or
    regenerated messages are not re-spoken.
 
