@@ -78,7 +78,8 @@ pub struct WakeThreshold {
     default: f64,
 }
 
-/// Capabilities and readiness reported by `wake_check`.
+/// Capabilities and readiness reported by `wake_check`. Optional `default` and
+/// `reason` fields are omitted when absent.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct WakeCheck {
@@ -89,14 +90,18 @@ pub struct WakeCheck {
     voice_input_ready: bool,
     models: Vec<WakeModel>,
     threshold: WakeThreshold,
-    default: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    default: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reason: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 struct WakeCapabilities {
     models: Vec<WakeModel>,
     threshold: WakeThreshold,
-    default: String,
+    default: Option<String>,
+    reason: Option<String>,
     available: Option<bool>,
     required_model: Option<bool>,
     voice_input_ready: Option<bool>,
@@ -113,6 +118,7 @@ impl WakeCapabilities {
             models: self.models,
             threshold: self.threshold,
             default: self.default,
+            reason: self.reason,
         }
     }
 }
@@ -264,8 +270,10 @@ fn normalize_wake_threshold(raw: BlabWakeThreshold) -> Result<WakeThreshold> {
 struct BlabWakeCapabilities {
     models: Vec<BlabWakeModel>,
     threshold: BlabWakeThreshold,
-    #[serde(rename = "default", alias = "defaultModel")]
-    default: String,
+    #[serde(default, rename = "default", alias = "defaultModel")]
+    default: Option<String>,
+    #[serde(default)]
+    reason: Option<String>,
     #[serde(default)]
     available: Option<bool>,
     #[serde(default, rename = "requiredModel", alias = "required")]
@@ -290,10 +298,6 @@ fn normalize_wake_model(raw: BlabWakeModel) -> Option<WakeModel> {
 fn parse_blab_wake_capabilities(body: &str) -> Result<WakeCapabilities> {
     let raw: BlabWakeCapabilities =
         serde_json::from_str(body).map_err(|_| unreadable_wake_capabilities())?;
-    let default = raw.default.trim().to_string();
-    if default.is_empty() {
-        return Err(unreadable_wake_capabilities());
-    }
     Ok(WakeCapabilities {
         models: raw
             .models
@@ -301,7 +305,8 @@ fn parse_blab_wake_capabilities(body: &str) -> Result<WakeCapabilities> {
             .filter_map(normalize_wake_model)
             .collect(),
         threshold: normalize_wake_threshold(raw.threshold)?,
-        default,
+        default: trimmed(raw.default),
+        reason: trimmed(raw.reason),
         available: raw.available,
         required_model: raw.required_model,
         voice_input_ready: raw.voice_input_ready,
@@ -1005,7 +1010,8 @@ mod tests {
             r#"{
                 "models":[{"id":"hey_clara","name":"Hey Clara"},"hey_jarvis"],
                 "threshold":{"min":0.3,"max":0.9,"default":0.6},
-                "default":"hey_clara",
+                "defaultModel":"hey_clara",
+                "reason":"Wake models are ready.",
                 "available":true,
                 "requiredModel":true,
                 "voiceInputReady":false
@@ -1026,7 +1032,8 @@ mod tests {
                     {"id":"hey_jarvis","name":"hey_jarvis"}
                 ],
                 "threshold":{"min":0.3,"max":0.9,"default":0.6},
-                "default":"hey_clara"
+                "default":"hey_clara",
+                "reason":"Wake models are ready."
             })
         );
     }
@@ -1042,7 +1049,8 @@ mod tests {
         assert!(check.available);
         assert!(!check.required_model);
         assert!(check.voice_input_ready);
-        assert_eq!(check.default, "hey_clara");
+        assert_eq!(check.default.as_deref(), Some("hey_clara"));
+        assert_eq!(check.reason, None);
         assert_eq!(
             check.threshold,
             WakeThreshold {
@@ -1051,10 +1059,12 @@ mod tests {
                 default: 0.5,
             }
         );
+        let value = serde_json::to_value(&check).unwrap();
         assert_eq!(
-            serde_json::to_value(&check).unwrap()["threshold"],
+            value["threshold"],
             json!({"min":0.0,"max":1.0,"default":0.5})
         );
+        assert!(value.get("reason").is_none());
 
         let unavailable = parse_blab_wake_capabilities(
             r#"{"models":[],"threshold":{"min":0.2,"max":0.8,"default":0.4},"default":"hey_clara","available":false}"#,
@@ -1067,7 +1077,6 @@ mod tests {
         for body in [
             "not json",
             r#"{"models":[]}"#,
-            r#"{"models":[],"threshold":0.5,"default":"  "}"#,
             r#"{"models":[],"threshold":{},"default":"hey_clara"}"#,
             r#"{"models":[],"threshold":1.5,"default":"hey_clara"}"#,
             r#"{"models":[],"threshold":{"min":0.8,"max":0.2,"default":0.5},"default":"hey_clara"}"#,
@@ -1077,6 +1086,53 @@ mod tests {
                 parse_blab_wake_capabilities(body).unwrap_err().code,
                 ErrorCode::NotReady
             );
+        }
+    }
+
+    #[test]
+    fn wake_capabilities_allow_missing_default_and_preserve_reason() {
+        let capabilities = parse_blab_wake_capabilities(
+            r#"{
+                "models":[],
+                "threshold":{"min":0.2,"max":0.8,"default":0.4},
+                "available":false,
+                "reason":"No wake models are installed. Add one in Blab."
+            }"#,
+        )
+        .unwrap();
+        let check = capabilities.into_check("blab", false);
+        assert_eq!(check.default, None);
+        assert_eq!(
+            check.reason.as_deref(),
+            Some("No wake models are installed. Add one in Blab.")
+        );
+        assert_eq!(
+            serde_json::to_value(&check).unwrap(),
+            json!({
+                "backend":"blab",
+                "reachable":true,
+                "available":false,
+                "requiredModel":false,
+                "voiceInputReady":false,
+                "models":[],
+                "threshold":{"min":0.2,"max":0.8,"default":0.4},
+                "reason":"No wake models are installed. Add one in Blab."
+            })
+        );
+
+        // Legacy and explicit-null payloads still parse without a default model.
+        for body in [
+            r#"{"models":[],"threshold":0.5,"defaultModel":null,"reason":"  "}"#,
+            r#"{"models":[],"threshold":0.5,"default":"  "}"#,
+        ] {
+            let check = parse_blab_wake_capabilities(body)
+                .unwrap()
+                .into_check("blab", false);
+            assert_eq!(check.default, None);
+            assert_eq!(check.reason, None);
+            let value = serde_json::to_value(&check).unwrap();
+            assert!(value.get("default").is_none());
+            assert!(value.get("reason").is_none());
         }
     }
 
