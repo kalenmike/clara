@@ -334,7 +334,7 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
     if (!controller || !controller.isAvailable() || controller.getPhase() !== 'idle') return
     wakeDictation = { controller, session: activeSession, terminal: false }
     // Mark wake-origin before toggling so the phase listener sends monitor.
-    controller.input({ type: 'toggle' })
+    controller.input({ type: 'toggle' }, { origin: 'wake' })
     if (controller.getPhase() === 'idle') {
       wakeDictation = null
     } else if (!active || wakeDictation?.session !== activeSession) {
@@ -348,14 +348,15 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
     }
   }
 
-  function handleWakeSilence() {
+  function handleWakeSilence(reason: 'silence' | 'no-speech' | 'max') {
     if (snapshot.phase !== 'monitoring' || !active || !wakeDictation) return
     if (wakeDictation.session !== activeSession || wakeDictation.terminal) return
     const controller = wakeDictation.controller
     if (controller.getPhase() === 'idle') return
     wakeDictation.terminal = true
     try {
-      controller.stop()
+      // Only real silence after speech may trigger an automatic send later.
+      controller.stop(reason === 'silence' ? 'silence' : 'manual')
     } catch (cause) {
       handleListenerFailure(toWakeError(cause, active.backend), activeSession)
     }
@@ -390,7 +391,7 @@ export function createWakeController(deps: WakeControllerDeps): WakeController {
       case 'speech':
         return
       case 'silence':
-        handleWakeSilence()
+        handleWakeSilence(event.reason)
         return
       case 'wake':
         handleWakeEvent()

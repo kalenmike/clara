@@ -37,6 +37,7 @@ describe('parseWakeSettings', () => {
       backend: 'blab',
       model: '',
       threshold: null,
+      autoSend: false,
     })
     expect(parseWakeSettings(null)).toEqual(DEFAULT_WAKE_SETTINGS)
     expect(parseWakeSettings('not json')).toEqual(DEFAULT_WAKE_SETTINGS)
@@ -50,6 +51,7 @@ describe('parseWakeSettings', () => {
       backend: 'blab',
       model: 'hey_clara',
       threshold: 0.72,
+      autoSend: true,
     }
     expect(parseWakeSettings(JSON.stringify(saved))).toEqual(saved)
   })
@@ -68,12 +70,14 @@ describe('parseWakeSettings', () => {
       backend: 'blab',
       model: 'hey_jarvis',
       threshold: 9.5,
+      autoSend: false,
     })
     expect(parseWakeSettings('{"backend":"   ","model":4,"threshold":null}')).toEqual({
       enabled: false,
       backend: 'blab',
       model: '',
       threshold: null,
+      autoSend: false,
     })
     expect(parseWakeSettings('{"threshold":1e309}').threshold).toBeNull()
   })
@@ -84,18 +88,20 @@ describe('wake settings storage', () => {
     const listener = vi.fn()
     const unsubscribe = subscribeWakeSettings(listener)
 
-    saveWakeSettings({ enabled: true, model: 'hey_clara', threshold: 0.6 })
+    saveWakeSettings({ enabled: true, model: 'hey_clara', threshold: 0.6, autoSend: true })
     expect(readWakeSettings()).toEqual({
       enabled: true,
       backend: 'blab',
       model: 'hey_clara',
       threshold: 0.6,
+      autoSend: true,
     })
     expect(JSON.parse(storage.get('clara.wakeWord') ?? '{}')).toEqual({
       enabled: true,
       backend: 'blab',
       model: 'hey_clara',
       threshold: 0.6,
+      autoSend: true,
     })
     expect(listener).toHaveBeenCalledOnce()
 

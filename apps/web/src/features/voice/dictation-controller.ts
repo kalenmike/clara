@@ -11,11 +11,30 @@ export type DictationPhase = 'idle' | 'starting' | 'listening' | 'finishing'
 export type DictationInput =
   { type: 'press' } | { type: 'release' } | { type: 'interrupt' } | { type: 'toggle' }
 
+type DictationOrigin = 'manual' | 'wake'
+
+/** How a successful dictation session ended. */
+type DictationFinish = 'natural' | 'manual' | 'silence'
+
+type DictationStopReason = Exclude<DictationFinish, 'natural'>
+
+export type DictationCompletion = {
+  text: string
+  origin: DictationOrigin
+  finish: DictationFinish
+}
+
 export type DictationHandlers = {
   onText: (text: string) => void
   onError: (error: VoiceError) => void
   /** The composer is closing mid-sentence; keep the words heard so far. */
   onAbandon: (text: string) => void
+  /**
+   * Called after the words are delivered. Returning a promise keeps the
+   * session settling until follow-up work such as a send finishes, so wake
+   * listening does not restart too early.
+   */
+  onFinished?: (completion: DictationCompletion) => void | Promise<void>
 }
 
 export type DictationOptions = {
@@ -32,9 +51,12 @@ export type DictationController = {
   getPhase: () => DictationPhase
   isAvailable: () => boolean
   /** Use the same input path as the composer's microphone button. */
-  input: (input: DictationInput) => void
-  /** Finish listening and keep the words, as the microphone's stop control does. */
-  stop: () => void
+  input: (input: DictationInput, options?: { origin?: DictationOrigin }) => void
+  /**
+   * Finish listening and keep the words. Silence is only used when the wake
+   * service ended the utterance; a plain stop always means the person did.
+   */
+  stop: (reason?: DictationStopReason) => void
 }
 
 export type DictationSession = {
@@ -87,6 +109,8 @@ export function createDictationSession(initial: DictationOptions): DictationSess
   let phase: DictationPhase = 'idle'
   let press: PressState = IDLE_PRESS
   let session: VoiceSession | null = null
+  let origin: DictationOrigin = 'manual'
+  let finish: DictationFinish = 'natural'
   const listeners = new Set<() => void>()
 
   const notify = () => {
@@ -101,14 +125,17 @@ export function createDictationSession(initial: DictationOptions): DictationSess
     announcePhase(next, previous)
   }
 
-  const stop = () => {
-    if (!session) return
+  const stop = (reason: DictationStopReason = 'manual') => {
+    if (!session || phase === 'finishing') return
+    finish = reason
     setPhase('finishing')
     session.stop()
   }
 
-  const start = () => {
+  const start = (startOrigin: DictationOrigin) => {
     if (!options.available || !options.provider || phase === 'finishing') return
+    origin = startOrigin
+    finish = 'natural'
     setPhase('starting')
     const provider = options.provider
     const microphone = options.microphone
@@ -120,9 +147,26 @@ export function createDictationSession(initial: DictationOptions): DictationSess
       onDone: ({ text, error }) => {
         session = null
         press = pressGesture(press, { type: 'ended' }).state
-        setPhase('idle')
+        if (error) {
+          setPhase('idle')
+          if (text) options.handlers.onText(text)
+          options.handlers.onError(error)
+          return
+        }
         if (text) options.handlers.onText(text)
-        if (error) options.handlers.onError(error)
+        let settled: Promise<void> | undefined
+        try {
+          const followUp = options.handlers.onFinished?.({ text, origin, finish })
+          if (followUp) settled = Promise.resolve(followUp)
+        } catch {
+          // A follow-up bug must not leave dictation stuck finishing.
+        }
+        if (settled) {
+          setPhase('finishing')
+          void settled.catch(() => {}).then(() => setPhase('idle'))
+        } else {
+          setPhase('idle')
+        }
       },
     }
     try {
@@ -136,7 +180,7 @@ export function createDictationSession(initial: DictationOptions): DictationSess
     }
   }
 
-  const input = (event: DictationInput) => {
+  const input = (event: DictationInput, startOptions?: { origin?: DictationOrigin }) => {
     if (!options.available || !options.provider || phase === 'finishing') return
     const pressEvent: PressEvent =
       event.type === 'toggle'
@@ -146,7 +190,7 @@ export function createDictationSession(initial: DictationOptions): DictationSess
           : { type: event.type, at: performance.now(), listening: phase === 'listening' }
     const result = pressGesture(press, pressEvent)
     press = result.state
-    if (result.action === 'start') start()
+    if (result.action === 'start') start(startOptions?.origin ?? 'manual')
     else if (result.action === 'stop') stop()
     else if (result.action === 'cancel') {
       const current = session
