@@ -7,7 +7,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 
 /** Names the adapter's thread ID to every command a harness process runs. */
 export const THREAD_ID_ENV = 'CLARA_THREAD_ID'
@@ -50,6 +50,25 @@ export function threadWorktree(directory: string, threadID: string): string | un
   }
   if (!newest || samePath(newest.path, directory)) return undefined
   return newest.path
+}
+
+/** The repository a directory belongs to and all its linked worktrees, without starting Git. */
+export function repositoryDirectories(directory: string): string[] {
+  const commonDir = gitCommonDirectory(directory)
+  if (!commonDir) return []
+  const directories = basename(commonDir) === '.git' ? [dirname(commonDir)] : []
+  const root = join(commonDir, 'worktrees')
+  let names: string[] = []
+  try {
+    names = readdirSync(root)
+  } catch {
+    // A repository without linked worktrees has no such directory.
+  }
+  for (const name of names) {
+    const gitFile = readTrimmed(join(root, name, 'gitdir'))
+    if (gitFile) directories.push(dirname(resolve(root, name, gitFile)))
+  }
+  return directories
 }
 
 /** Link a worktree to a thread. Returns false when the path is not a linked worktree. */

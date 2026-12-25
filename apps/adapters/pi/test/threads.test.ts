@@ -57,6 +57,11 @@ describe('Pi thread service', () => {
     const messages = await service.messages(created.id, { order: 'asc' })
     expect(messages.data).toEqual([])
 
+    const source = await service.artifacts(created.id)
+    expect(source).toMatchObject({ directory: project, messages: [] })
+    expect(source.ignore?.(join(root, 'sessions', files[0]!))).toBe(true)
+    expect(source.ignore?.(join(root, 'plan.md'))).toBe(false)
+
     index.clear()
   })
 
