@@ -1,4 +1,10 @@
-import { MAX_SYNC_INTERVAL_MS, MIN_SYNC_INTERVAL_MS, isSyncIntervalMs } from '@clara/shared-types'
+import {
+  DEFAULT_SNOOZE_DURATION_MS,
+  MAX_SYNC_INTERVAL_MS,
+  MIN_SYNC_INTERVAL_MS,
+  isSnoozeDurationMs,
+  isSyncIntervalMs,
+} from '@clara/shared-types'
 import type { SqliteStatement } from '@clara/sqlite'
 import type { ClaraDatabase } from './database.ts'
 
@@ -17,6 +23,7 @@ const ORCHESTRATION_SETTING = 'orchestration.enabled'
 const HISTORY_ENABLED_SETTING = 'history.enabled'
 const HISTORY_ARCHIVE_SEAL_DAYS_SETTING = 'history.archiveSealDays'
 const HISTORY_RETENTION_DAYS_SETTING = 'history.retentionDays'
+const SNOOZE_DURATION_SETTING = 'snooze.durationMs'
 
 const CASES_ENABLED_SETTING = 'cases.enabled'
 const CASES_TARGET_SETTING = 'cases.target'
@@ -39,6 +46,7 @@ export type SettingKey =
   | typeof HISTORY_ENABLED_SETTING
   | typeof HISTORY_ARCHIVE_SEAL_DAYS_SETTING
   | typeof HISTORY_RETENTION_DAYS_SETTING
+  | typeof SNOOZE_DURATION_SETTING
   | typeof CASES_ENABLED_SETTING
   | typeof CASES_TARGET_SETTING
   | typeof CASES_ADAPTER_SETTING
@@ -120,6 +128,7 @@ const SETTING_KEYS = new Set<string>([
   HISTORY_ENABLED_SETTING,
   HISTORY_ARCHIVE_SEAL_DAYS_SETTING,
   HISTORY_RETENTION_DAYS_SETTING,
+  SNOOZE_DURATION_SETTING,
   CASES_ENABLED_SETTING,
   CASES_TARGET_SETTING,
   CASES_ADAPTER_SETTING,
@@ -224,6 +233,21 @@ export class SettingsStore {
 
   setHistoryRetentionDays(days: number): AgentSettings {
     return this.setHistoryPolicy({ retentionDays: days })
+  }
+
+  /** How long a snoozed thread stays snoozed; missing or invalid reads as the default. */
+  getSnoozeDuration(): number {
+    const value = this.readOptionalValue(SNOOZE_DURATION_SETTING)
+    return isSnoozeDurationMs(value) ? value : DEFAULT_SNOOZE_DURATION_MS
+  }
+
+  setSnoozeDuration(durationMs: number): void {
+    if (!isSnoozeDurationMs(durationMs)) {
+      throw new Error(
+        `The Clara setting "${SNOOZE_DURATION_SETTING}" must be an offered snooze duration`
+      )
+    }
+    this.writeValue(SNOOZE_DURATION_SETTING, durationMs)
   }
 
   /**

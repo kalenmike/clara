@@ -16,6 +16,7 @@ import {
   claraHubPushStorageResponseSchema,
   claraHubRelayMutationResponseSchema,
   claraHubRelayUpdateSchema,
+  claraHubSnoozeSettingsSchema,
   claraHubSyncUpdateSchema,
   claraThreadMonitorResponseSchema,
   type ClaraHubCasesControl,
@@ -110,6 +111,30 @@ export function registerControlRoutes(
       const update = c.req.valid('json')
       return c.json({ controls: await mapControl(() => controls(deps).setSync(update)) })
     }
+  )
+
+  app.get(
+    '/v1/snooze',
+    describeRoute({
+      tags: [CONTROLS_TAG],
+      operationId: 'getHubSnoozeSettings',
+      summary: 'Read how long a snoozed thread stays snoozed',
+      responses: responses(jsonResponse(resolver(claraHubSnoozeSettingsSchema), 'Snooze settings')),
+    }),
+    (c) => c.json(snooze(deps).read())
+  )
+
+  app.patch(
+    '/v1/snooze',
+    describeRoute({
+      tags: [CONTROLS_TAG],
+      operationId: 'updateHubSnoozeSettings',
+      summary: 'Change how long every snoozed thread stays snoozed',
+      responses: responses(jsonResponse(resolver(claraHubSnoozeSettingsSchema), 'Snooze settings')),
+    }),
+    controlBodyLimit,
+    validator('json', claraHubSnoozeSettingsSchema, invalidBodyHook),
+    (c) => c.json(snooze(deps).update(c.req.valid('json')))
   )
 
   app.get(
@@ -335,6 +360,14 @@ function controls(deps: ApiDependencies) {
   const source = deps.hubControls?.()
   if (!source) {
     throw new ApiRequestError(503, 'controls_unavailable', 'Hub controls are not available')
+  }
+  return source
+}
+
+function snooze(deps: ApiDependencies) {
+  const source = deps.snooze?.()
+  if (!source) {
+    throw new ApiRequestError(503, 'controls_unavailable', 'Snooze settings are not available')
   }
   return source
 }
