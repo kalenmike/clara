@@ -196,6 +196,8 @@ pub fn run() {
                 open_externally(url);
                 false
             })
+            // Without a handler, macOS drops downloads such as a thread's artifacts.
+            .on_download(|_webview, _event| true)
             .on_page_load(|window, payload| {
                 // A reload forgets the recording, so it must not keep running.
                 if payload.event() == PageLoadEvent::Started {
