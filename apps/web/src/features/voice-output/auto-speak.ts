@@ -166,8 +166,12 @@ export function autoSpeakSettleResult(
     candidate = { messageID: message.id, text }
     break
   }
+  // A live snapshot can settle before the reply text arrives (for example when
+  // the harness's text reaches the client through the history refresh). Do not
+  // mark an empty turn seen or its later hydrated text can never speak.
+  if (!candidate) return { state, stop: false }
   const next = addSeen(state, activeThreadID, assistantIDs)
-  if (!candidate || isAutoSpeakSeen(state, activeThreadID, candidate.messageID)) {
+  if (isAutoSpeakSeen(state, activeThreadID, candidate.messageID)) {
     return { state: next, stop: false }
   }
   return {
