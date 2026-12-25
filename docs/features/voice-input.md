@@ -3,10 +3,12 @@
 ## Summary
 
 Voice input adds a microphone button to the composer that turns speech into draft
-text and never sends it. It is off by default and turns on in Settings only after
-a check proves it works on that device. The web client and PWA use the browser's
-speech recognition; the desktop app uses an installed dictation app, today Hex on
-Linux.
+text. The microphone button and browser dictation never send; in Clara Desktop,
+wake-started dictation can optionally send a fresh draft when silence ends the
+speech. Voice input is off by default and turns on in Settings only after a
+check proves it works on that device. The web client and PWA use the browser's
+speech recognition; the desktop app uses an installed dictation app, today Hex
+on Linux.
 
 ## User flow
 
@@ -29,8 +31,9 @@ Linux.
    listening until the next press. Enter or Space on the button toggles.
 3. Words are appended to the end of the draft state, so the editor needs no focus
    and the caret does not matter.
-4. Nothing is sent automatically. Send, Enter, and the send menu are blocked until
-   listening ends.
+4. The microphone button never sends automatically. Send, Enter, and the send
+   menu stay blocked until listening and finishing end. The only automatic send
+   is the opt-in desktop wake path described below.
 5. Audio goes only to the browser's own speech service, which may be remote, or to
    the chosen dictation app. For a browser the card names Google, Apple, or Microsoft when the browser is known. The hub and
    relay never receive audio.
@@ -47,9 +50,13 @@ Linux.
    keeps the Blab wake stream open in monitoring mode so silence ends it through
    that same controller's stop action; Blab stays latched until dictation is idle
    and then resumes wake listening. The existing microphone or stop control also
-   ends it, manual microphone-button dictation keeps pause/resume behavior
-   without monitoring, words append to the draft, and nothing sends
-   automatically.
+   ends it. Manual microphone-button dictation keeps pause/resume behavior
+   without monitoring. Words append to the draft. With **Send automatically
+   after wake dictation** on, a successful wake session finished by real silence
+   uses the composer's normal send path only when the draft contains exactly the
+   new words with no files, editing, waiting form, or slash command; the phase
+   stays `finishing` until that send attempt settles. All other cases leave the
+   draft for review.
 
 ## Edge cases
 
@@ -69,7 +76,9 @@ Linux.
 - **Silence in a dictation app** — manual dictation continues until the button
   ends it. Wake-started dictation requests Blab speech monitoring and ends on
   Blab's terminal silence event; wake resumes only after the dictation session
-  is idle, and no send happens automatically.
+  is idle, and only real silence after speech can trigger the opt-in automatic
+  send of a fresh wake draft. `no-speech`, maximum length, manual stops, errors,
+  existing drafts, and manual dictation never send automatically.
 - **Wake monitor or listener failure** — any wake-started dictation is stopped
   safely, wake cleans up its listener and session, and the card keeps the
   setting on with the existing error and Retry behavior.
@@ -83,7 +92,7 @@ Linux.
 - Dictation apps other than Hex, and Hex on macOS
 - Apps that can only paste into the focused field; one would need the composer
   focused right before the paste
-- Sending by voice, spoken commands, or a language choice
+- Spoken commands, sending on a spoken confirmation, or a language choice
 - Transcribing on the hub
 
 ## Technical appendix
@@ -96,9 +105,13 @@ Linux.
   `desktop-provider.ts` with the shell's `dictation_*` commands
 - Wake-started dictation in `features/wake/wake-controller.ts`: marks
   wake-origin before the shared controller `toggle`, calls `wake_monitor` instead
-  of `wake_pause`, stops the same controller on terminal `silence`, keeps Blab
-  latched through `finishing`, and sends `wake_resume` once after `idle`. Manual
-  microphone dictation remains on `pause`/`resume`.
+  of `wake_pause`, ends with a `silence` stop only for Blab's real silence after
+  speech, keeps Blab latched through the dictation phase, and sends `wake_resume`
+  once after `idle`. Manual microphone dictation remains on `pause`/`resume`.
+  `dictation-controller.ts` publishes a successful completion with origin and
+  finish reason and keeps `finishing` until an async follow-up settles;
+  `wake-auto-send.ts` decides whether a completion may use the composer's normal
+  send path without touching an existing or edited draft.
 - `apps/desktop/src-tauri/src/dictation.rs` runs dictation apps. To add one,
   implement `DictationApp` and list it in `APPS` for its platforms
 - Hex: `hex status --json`, `hex dictation start`, `stop --print`, `cancel`,
