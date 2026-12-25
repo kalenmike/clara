@@ -3,10 +3,12 @@ import type {
   ClaraThread,
   ClaraThreadActiveOutput,
 } from '@clara/api-contract'
+import { hasUnsentInput } from '@/features/chat/unsent-input'
 import { threadLocation } from '@/features/projects/project-locations'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
-import type { ClaraClient } from '@clara/sdk'
+import { forgetOwnDraft, readOwnDrafts } from '@/lib/storage'
+import { ClaraApiError, type ClaraClient } from '@clara/sdk'
 
 export type EmptyDraftInspection = 'empty' | 'has-content' | 'unknown'
 
@@ -74,6 +76,7 @@ export async function discardEmptyDraft(
 
   try {
     await client.thread.remove({ threadID })
+    forgetOwnDraft(threadID)
     return 'deleted'
   } catch {
     return 'failed'
@@ -96,17 +99,51 @@ export function selectDraftScopeThreads(
 }
 
 /**
- * Threads the New action can confirm as an empty draft, newest first. The list
- * is already project-scoped; the composer check keeps a thread whose saved
- * draft has not reached the harness yet out of the candidates.
+ * The drafts created in this browser that are still empty, newest first. A
+ * draft from another browser is never considered, because its unsent text is
+ * not visible here. Drafts that gained content leave the record for good; ones
+ * that cannot be read stay for a later try.
  */
-export function selectEmptyDraftCandidates(
-  threads: readonly ClaraThread[],
-  hasLocalDraft: (threadID: string) => boolean
-): ClaraThread[] {
-  return threads
-    .filter((thread) => !thread.title?.trim())
-    .filter((thread) => !isArchivedThread(thread) && !isSnoozedThread(thread))
-    .filter((thread) => !hasLocalDraft(thread.id))
-    .sort((a, b) => b.time.updated - a.time.updated)
+export async function findOwnEmptyDrafts(client: ClaraClient): Promise<ClaraThread[]> {
+  const threadIDs = readOwnDrafts().filter((threadID) => !hasUnsentInput(threadID))
+  if (threadIDs.length === 0) return []
+
+  let running: ClaraThreadActiveOutput
+  try {
+    running = await client.thread.active()
+  } catch {
+    // Without the active map an empty-looking thread may be a live run.
+    return []
+  }
+
+  const found = await Promise.all(
+    threadIDs.map(async (threadID) => {
+      try {
+        const thread = await client.thread.get({ threadID })
+        // A Case owns its thread, even while that thread is empty.
+        const inspection = thread.caseID
+          ? 'has-content'
+          : await inspectEmptyDraft(client, threadID, { thread, running })
+        if (inspection === 'has-content') forgetOwnDraft(threadID)
+        return inspection === 'empty' ? thread : undefined
+      } catch (cause) {
+        if (cause instanceof ClaraApiError && cause.status === 404) forgetOwnDraft(threadID)
+        return undefined
+      }
+    })
+  )
+  return found.filter((thread): thread is ClaraThread => thread !== undefined)
+}
+
+/**
+ * Whether a reused draft can be put back to new-thread defaults. A default the
+ * harness picks for itself has no name to switch back to, so a draft that needs
+ * one is replaced instead.
+ */
+export function canResetDraft(
+  thread: ClaraThread,
+  settings: { model?: unknown; mode?: string; modeID?: string }
+): boolean {
+  if (!settings.model && thread.model) return false
+  return Boolean(settings.mode || settings.modeID) || !thread.mode
 }
