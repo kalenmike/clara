@@ -5,6 +5,7 @@ import {
   isSnoozedThread,
   snoozeDurationLabel,
   snoozeMetadata,
+  snoozeRefetchInterval,
   unsnoozeMetadata,
 } from './thread-snooze'
 
@@ -51,5 +52,13 @@ describe('snoozeDurationLabel', () => {
       '3 days',
       '1 week',
     ])
+  })
+})
+
+describe('snoozeRefetchInterval', () => {
+  it('polls only while the list holds a snoozed thread', () => {
+    expect(snoozeRefetchInterval(undefined)).toBe(false)
+    expect(snoozeRefetchInterval([thread()])).toBe(false)
+    expect(snoozeRefetchInterval([thread(), thread({ snoozed: true })])).toBe(60_000)
   })
 })

@@ -23,6 +23,17 @@ export function unsnoozeMetadata(metadata: ClaraThreadMetadata | undefined): Cla
   return next
 }
 
+const SNOOZE_REFETCH_MS = 60_000
+
+/**
+ * The hub announces an ended snooze on the harness event stream, which only
+ * exists while that harness is online. Re-read the list slowly while it holds
+ * a snoozed thread, so one on an offline harness also returns on screen.
+ */
+export function snoozeRefetchInterval(threads: readonly ClaraThread[] | undefined): number | false {
+  return threads?.some(isSnoozedThread) ? SNOOZE_REFETCH_MS : false
+}
+
 const HOUR_MS = 60 * 60_000
 
 /** Name a snooze length in its largest whole unit, such as "4 hours". */
