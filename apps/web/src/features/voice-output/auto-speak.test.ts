@@ -7,9 +7,11 @@ import type {
 import {
   autoSpeakEventMessage,
   autoSpeakEventResult,
+  autoSpeakSettleResult,
   baselineAutoSpeak,
   createAutoSpeakState,
   isAutoSpeakSeen,
+  isAutoSpeakSettleEvent,
   markAutoSpeakSeen,
   speakableAssistantText,
   syncAutoSpeak,
@@ -289,6 +291,59 @@ describe('live completion events', () => {
     ])
     expect(noText.message).toBeUndefined()
     expect(noText.state).toBe(state)
+  })
+})
+
+describe('settled turns', () => {
+  const event = (
+    type: 'thread.idle' | 'thread.execution.succeeded' | 'thread.step.ended',
+    threadID: string
+  ) =>
+    ({
+      id: 'e1',
+      created: 1,
+      type,
+      data: { threadID, assistantMessageID: 'a1' },
+    }) as unknown as ClaraEvent
+
+  it('matches terminal turn events for the open thread', () => {
+    expect(isAutoSpeakSettleEvent(event('thread.idle', 't1'), 't1')).toBe(true)
+    expect(isAutoSpeakSettleEvent(event('thread.execution.succeeded', 't1'), 't1')).toBe(true)
+    expect(isAutoSpeakSettleEvent(event('thread.step.ended', 't1'), 't1')).toBe(false)
+    expect(isAutoSpeakSettleEvent(event('thread.idle', 't2'), 't1')).toBe(false)
+    expect(isAutoSpeakSettleEvent(event('thread.idle', 't1'), null)).toBe(false)
+  })
+
+  it('speaks the newest reply even without a completed flag', () => {
+    const result = autoSpeakSettleResult(createAutoSpeakState(), 't1', [
+      user('u1', 'hello'),
+      text('a1', 'first part'),
+      text('a2', 'final reply'),
+    ])
+    expect(result.message).toEqual({
+      threadID: 't1',
+      messageID: 'a2',
+      text: 'final reply',
+    })
+    expect(isAutoSpeakSeen(result.state, 't1', 'a1')).toBe(true)
+    expect(isAutoSpeakSeen(result.state, 't1', 'a2')).toBe(true)
+
+    const again = autoSpeakSettleResult(result.state, 't1', [
+      text('a1', 'first part'),
+      text('a3', 'already seen or next reply'),
+    ])
+    expect(again.message?.messageID).toBe('a3')
+  })
+
+  it('does not repeat a reply already spoken on step completion', () => {
+    const spoken = autoSpeakEventResult(
+      createAutoSpeakState(),
+      event('thread.step.ended', 't1'),
+      't1',
+      [text('a1', 'finished live', 20)]
+    )
+    const settled = autoSpeakSettleResult(spoken.state, 't1', [text('a1', 'finished live', 20)])
+    expect(settled.message).toBeUndefined()
   })
 })
 

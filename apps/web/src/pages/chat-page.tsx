@@ -319,6 +319,7 @@ function ChatPageContent() {
     enabled: voiceOutput.settings.enabled,
     available: voiceOutputAvailable,
     alwaysSpeak: voiceOutput.settings.alwaysSpeak,
+    busy,
     activeMessageID: speakingMessageID,
     onSpeak: speakAssistantReply,
     stop: stopAllOutput,
