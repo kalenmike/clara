@@ -28,7 +28,8 @@ sets it up for you:
 4. Clara lists the coding agents it finds on this computer, such as Claude Code or
    OpenCode. Select **Connect** for each one you want, or **Skip for now**. If one
    still needs you to sign in, Clara tells you how.
-5. Select **Open Clara**, then create a Space and add a project.
+5. Select **Continue** and choose the folder you want to work in. Clara creates a
+   Space for it and opens a new thread, ready for your first message.
 
 Clara connects to coding agents but does not install them. Follow the link to
 install one, sign in to it, and select **Check again**.
