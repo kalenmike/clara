@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react'
+import { chatStore } from '@clara/sdk'
+import { useClaraEvents } from '@clara/sdk-react'
 import {
+  autoSpeakEventMessage,
+  autoSpeakEventResult,
   baselineAutoSpeak,
   createAutoSpeakState,
   markAutoSpeakSeen,
@@ -11,7 +15,7 @@ import type { ClaraThreadMessage } from '@clara/api-contract'
 export type UseAutoSpeakInput = {
   threadID: string | null
   messages: readonly ClaraThreadMessage[]
-  /** Changes when history is hydrated, refetched, or an older page is merged. */
+  /** Changes when a thread's history loads, reloads, or an older page merges. */
   baselineKey?: string | number
   enabled: boolean
   available: boolean
@@ -40,6 +44,33 @@ export function useAutoSpeak(input: UseAutoSpeakInput): {
   const stopRef = useRef(input.stop)
   stopRef.current = input.stop
   const speak = input.enabled && input.available && input.alwaysSpeak
+  const speakRef = useRef(speak)
+  speakRef.current = speak
+  const { subscribe } = useClaraEvents()
+
+  // Speak from the live completion event rather than waiting for a render, so
+  // a background window and a concurrent history refresh cannot drop the reply.
+  useEffect(
+    () =>
+      subscribe((event) => {
+        const threadID = threadRef.current
+        if (!threadID || !autoSpeakEventMessage(event, threadID)) return
+        queueMicrotask(() => {
+          if (!speakRef.current || threadRef.current !== threadID) return
+          const result = autoSpeakEventResult(
+            stateRef.current,
+            event,
+            threadID,
+            chatStore.getSnapshot(threadID).messages
+          )
+          stateRef.current = result.state
+          if (result.message) {
+            onSpeakRef.current(result.message.text, result.message.messageID)
+          }
+        })
+      }),
+    [subscribe]
+  )
 
   // Hydrated, refetched, or older history is baseline only, never spoken.
   useEffect(() => {
