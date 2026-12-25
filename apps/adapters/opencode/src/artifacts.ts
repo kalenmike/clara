@@ -24,7 +24,8 @@ export async function loadArtifactSource(
     )
     messages.push(...(page.data as ClaraThreadMessage[]))
     const next = page.cursor.next ?? undefined
-    cursor = next === cursor ? undefined : next
+    // OpenCode names a next page even after the last one, which is then empty.
+    cursor = page.data.length === 0 || next === cursor ? undefined : next
   } while (cursor)
 
   const data = join(

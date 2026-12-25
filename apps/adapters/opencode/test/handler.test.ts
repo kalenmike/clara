@@ -434,8 +434,10 @@ describe('adapter handler', () => {
     })
     const { fetch } = createFakeFetch((request) => {
       if (request.url.pathname === '/api/session/s1') return jsonResponse({ data: SESSION })
-      return request.url.searchParams.get('cursor') === 'older'
-        ? jsonResponse({ data: [reply('m1', `Saved ${shot}`)], cursor: {} })
+      const cursor = request.url.searchParams.get('cursor')
+      if (cursor === 'end') return jsonResponse({ data: [], cursor: { next: 'end-again' } })
+      return cursor === 'older'
+        ? jsonResponse({ data: [reply('m1', `Saved ${shot}`)], cursor: { next: 'end' } })
         : jsonResponse({ data: [reply('m2', 'Done')], cursor: { next: 'older' } })
     })
 
