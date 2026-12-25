@@ -132,6 +132,7 @@ cannot use it. The `Onboarding` controller has no user interface: it publishes a
 
 `HarnessSetup` is the step after it: from a connected client it finds harnesses on
 the hub machine, installs an adapter, and reports what a harness still needs.
+`ProjectSetup` then turns one folder into a first Space and project.
 
 The client supplies an `OnboardingHost`. `createCommandHost` builds one from any
 function that runs `clara onboard <action>`: the desktop app passes its Tauri

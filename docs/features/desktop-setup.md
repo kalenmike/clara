@@ -3,8 +3,8 @@
 ## Summary
 
 On a first run the desktop app finds the hub on the same computer, creates its
-owner account, connects without a pairing code, signs in to the hub panel, and
-connects a first harness.
+owner account, connects without a pairing code, signs in to the hub panel,
+connects a first harness, and opens a first project.
 `clara setup`, `clara clients pair`, and the panel's own setup are unchanged.
 
 ## User flow
@@ -19,9 +19,12 @@ connects a first harness.
 5. With no hub, a dialog shows the install command and **Check again**.
 6. After the account is created, **Connect a coding agent** lists the harnesses
    installed on this computer. **Connect** installs that adapter and waits until it
-   is online. Missing harnesses link to their own install page. **Skip for now** and
-   **Open Clara** both lead to the app.
-7. A hub that already has an account, or **My hub is on another computer**, leads
+   is online. Missing harnesses link to their own install page. **Skip for now**
+   leads to the app.
+7. **Continue** asks for a project folder, typed or browsed. **Open project**
+   creates a Space named **My space** with this device and the folder, then opens a
+   new thread.
+8. A hub that already has an account, or **My hub is on another computer**, leads
    to the pairing-code form in [connection](connection.md).
 
 ## Core business rules
@@ -50,6 +53,9 @@ connects a first harness.
   shows the reason the hub reports and **Check again**.
 - **Adapter install fails**: the row shows the reason, the install log, and **Try
   again**. Leaving the step does not stop an install that is running on the hub.
+- **Folder cannot be added**: the reason shows and the next try reuses the Space.
+- **No connected harness can work yet**: the project opens on the Space's start view
+  instead of a thread.
 - **Hub without harness detection**: nothing is listed; connect one in **Hub**.
 - **Account created but not connected**: **Try again** reuses the same code for its
   ten minutes. Closing the app first means pairing with a code.
@@ -62,7 +68,7 @@ connects a first harness.
 ## Out of scope
 
 - Installing the hub from the app.
-- Installing or signing in to a harness, and creating a first Space.
+- Installing or signing in to a harness.
 
 ## Technical appendix
 

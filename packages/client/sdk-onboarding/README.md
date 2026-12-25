@@ -38,7 +38,14 @@ await harnesses.detect()
 await harnesses.connect('claude')
 ```
 
-It never installs a harness itself; each entry carries an `installUrl` instead.
+`ProjectSetup` then turns a folder into a first Space and project:
+
+```ts
+const projects = new ProjectSetup({ client: () => clara.client })
+const first = await projects.create({ directory: '/home/kim/app' })
+```
+
+`HarnessSetup` never installs a harness itself; each entry carries an `installUrl` instead.
 
 ## Entry points
 
@@ -46,7 +53,8 @@ It never installs a harness itself; each entry carries an `installUrl` instead.
   interface. `createCommandHost` builds a host from any function that can run
   `clara onboard <action>`, such as a native bridge.
 - `@clara/sdk-onboarding/node`: a host that runs the installed `clara` command.
-- `@clara/sdk-onboarding/react`: the `useOnboarding` and `useHarnessSetup` hooks.
+- `@clara/sdk-onboarding/react`: the `useOnboarding`, `useHarnessSetup`, and
+  `useProjectSetup` hooks.
 
 ## Rules
 

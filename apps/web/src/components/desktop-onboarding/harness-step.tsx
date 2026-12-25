@@ -7,7 +7,7 @@ import { HarnessIcon } from '@/components/harness/harness-icon'
 import { SetupCard } from './setup-card'
 
 /** Connect a harness found on this computer. Every choice here is optional. */
-export function HarnessStep({ onFinish }: { onFinish: () => void }) {
+export function HarnessStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) {
   const clara = useClara()
   const { setup, loading, error, harnesses } = useHarnessSetup({ client: () => clara.client })
   const found = harnesses.filter((item) => item.installed || item.state !== 'idle')
@@ -53,8 +53,8 @@ export function HarnessStep({ onFinish }: { onFinish: () => void }) {
         {missing.length > 0 && <MissingHarnesses harnesses={missing} also={found.length > 0} />}
         <div className="space-y-2">
           {connected ? (
-            <Button className="w-full" onClick={onFinish}>
-              Open Clara
+            <Button className="w-full" onClick={onNext}>
+              Continue
             </Button>
           ) : (
             <>
@@ -69,7 +69,7 @@ export function HarnessStep({ onFinish }: { onFinish: () => void }) {
               <Button
                 variant="link"
                 className="w-full text-xs text-muted-foreground"
-                onClick={onFinish}
+                onClick={onSkip}
               >
                 Skip for now
               </Button>
