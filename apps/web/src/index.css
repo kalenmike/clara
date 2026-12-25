@@ -340,19 +340,11 @@ body {
   }
 }
 
-/* Read-along voice output: words wait dimmed and return to normal as spoken. */
-[data-speech-token] {
-  transition: opacity 120ms ease-out;
-}
-
+/* Read-along voice output: words wait dimmed and return to normal as spoken.
+ * The state snaps with the audio clock; animating each word's opacity makes
+ * the browser churn compositor layers and restile the whole page per word. */
 [data-speech-token][data-speech-state='pending'] {
   opacity: 0.35;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-speech-token] {
-    transition: none;
-  }
 }
 
 @media (forced-colors: active) {
