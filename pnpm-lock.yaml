@@ -952,6 +952,13 @@ importers:
         version: 8.23.1
 
   packages/client/sdk-onboarding:
+    dependencies:
+      '@clara/api-client':
+        specifier: workspace:*
+        version: link:../../api/api-client
+      '@clara/shared-types':
+        specifier: workspace:*
+        version: link:../../contracts/shared-types
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
