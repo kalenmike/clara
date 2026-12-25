@@ -1124,8 +1124,8 @@ struct ServerError {
     message: String,
 }
 
-fn event_utterance(session_id: &str, reported: Option<String>) -> String {
-    trimmed(reported).unwrap_or_else(|| session_id.to_string())
+fn event_utterance(fallback_id: &str, reported: Option<String>) -> String {
+    trimmed(reported).unwrap_or_else(|| fallback_id.to_string())
 }
 
 fn decode_event<T: for<'de> Deserialize<'de>>(value: Value) -> Result<T> {
@@ -1135,7 +1135,7 @@ fn decode_event<T: for<'de> Deserialize<'de>>(value: Value) -> Result<T> {
 
 /// Turn one Blab text event into the normalized client event. Unknown event
 /// types return `None` so newer Blab servers can add events safely.
-fn parse_blab_event(session_id: &str, text: &str) -> Result<Option<SpeechEvent>> {
+fn parse_blab_event(fallback_id: &str, text: &str) -> Result<Option<SpeechEvent>> {
     let value: Value = serde_json::from_str(text)
         .map_err(|_| error(ErrorCode::NotReady, "Blab sent an event Clara cannot read."))?;
     let Some(kind) = value.get("type").and_then(Value::as_str) else {
@@ -1148,7 +1148,7 @@ fn parse_blab_event(session_id: &str, text: &str) -> Result<Option<SpeechEvent>>
         "started" => {
             let raw: ServerStarted = decode_event(value)?;
             SpeechEvent::Started {
-                utterance_id: event_utterance(session_id, raw.utterance_id),
+                utterance_id: event_utterance(fallback_id, raw.utterance_id),
                 output: raw.output,
                 sample_rate: raw.sample_rate,
                 format: raw.format,
@@ -1157,7 +1157,7 @@ fn parse_blab_event(session_id: &str, text: &str) -> Result<Option<SpeechEvent>>
         "segment" => {
             let raw: ServerSegment = decode_event(value)?;
             SpeechEvent::Segment {
-                utterance_id: event_utterance(session_id, raw.utterance_id),
+                utterance_id: event_utterance(fallback_id, raw.utterance_id),
                 index: raw.index,
                 text: raw.text,
                 start: raw.start,
@@ -1180,19 +1180,19 @@ fn parse_blab_event(session_id: &str, text: &str) -> Result<Option<SpeechEvent>>
         "ended" => {
             let raw: ServerTerminal = decode_event(value)?;
             SpeechEvent::Ended {
-                utterance_id: event_utterance(session_id, raw.utterance_id),
+                utterance_id: event_utterance(fallback_id, raw.utterance_id),
             }
         }
         "cancelled" => {
             let raw: ServerTerminal = decode_event(value)?;
             SpeechEvent::Cancelled {
-                utterance_id: event_utterance(session_id, raw.utterance_id),
+                utterance_id: event_utterance(fallback_id, raw.utterance_id),
             }
         }
         "error" => {
             let raw: ServerError = decode_event(value)?;
             SpeechEvent::Error {
-                utterance_id: event_utterance(session_id, raw.utterance_id),
+                utterance_id: event_utterance(fallback_id, raw.utterance_id),
                 code: raw.code,
                 message: raw.message,
             }
