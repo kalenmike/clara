@@ -32,6 +32,7 @@ Someone gave you a Clara URL and a pairing code.
 - [Security and privacy](security.md) — what is encrypted and what the hub sees.
 - [Desktop app](desktop.md) — build and pair the native window.
 - [Voice output](voice-output.md) — hear assistant replies with Blab on this computer.
+- [Wake word](wake-word.md) — start voice input by speaking a wake phrase in Clara Desktop.
 - [Terminal app](terminal.md) — use Clara in a full-screen terminal.
 - [Troubleshooting](troubleshooting.md) — pairing, connection, and update problems.
 

@@ -117,7 +117,10 @@ listening also ends by itself after a silence.
 
 In a browser, voice input uses the browser's built-in speech recognition. In the
 desktop app it uses a dictation app on your computer: today that is
-[Hex](desktop.md#dictate-with-hex) on Linux.
+[Hex](desktop.md#dictate-with-hex) on Linux. With [wake word](wake-word.md)
+turned on in Clara Desktop, saying the wake phrase starts the same voice-input
+session in the active composer; use the microphone button or stop control to
+finish, and nothing is sent automatically.
 
 ## Choose the model and mode
 

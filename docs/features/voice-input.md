@@ -42,6 +42,10 @@ Linux.
    matter. Clara ends or cancels only a recording it started.
 8. The web client names a dictation app by ID. The shell runs a fixed command
    without a shell and never accepts a path, URL, or command from the page.
+9. In Clara Desktop, [wake word](wake-word.md) starts the same dictation session
+   in the active composer through the shared controller, pauses wake while
+   dictating, and resumes it afterward. The existing microphone or stop control
+   ends it; words append to the draft and nothing sends automatically.
 
 ## Edge cases
 

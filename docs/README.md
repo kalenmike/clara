@@ -100,3 +100,4 @@ Clara works; the guide describes how to use it.
 | [shortcuts.md](features/shortcuts.md)                     | You are working on keyboard behavior                                    |
 | [voice-input.md](features/voice-input.md)                 | You are working on dictation in the composer or its setting             |
 | [voice-output.md](features/voice-output.md)               | You are working on reading replies aloud or the voice output setting    |
+| [wake-word.md](features/wake-word.md)                     | You are working on wake word detection, its setting, or dictation start |
