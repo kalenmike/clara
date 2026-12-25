@@ -10,6 +10,7 @@ import { createDesktopHost } from '@/lib/desktop-onboarding'
 import { AccountForm } from './account-form'
 import { HarnessStep } from './harness-step'
 import { InstallHubDialog } from './install-hub-dialog'
+import { ProjectStep } from './project-step'
 import { SetupCard } from './setup-card'
 
 /**
@@ -46,12 +47,17 @@ function FirstRun({ onHold, children }: { onHold: (hold: boolean) => void; child
       toast.warning('Your hub is ready, with one problem', { description: message }),
   })
   const { onboarding, step, busy, error } = setup
+  const [harnessReady, setHarnessReady] = useState(false)
 
   useEffect(() => {
     if (step === 'code') onHold(false)
   }, [step, onHold])
 
-  if (step === 'done') return <HarnessStep onFinish={() => onHold(false)} />
+  if (step === 'done') {
+    const skip = () => onHold(false)
+    if (harnessReady) return <ProjectStep onSkip={skip} />
+    return <HarnessStep onNext={() => setHarnessReady(true)} onSkip={skip} />
+  }
 
   if (step === 'install') {
     return (
