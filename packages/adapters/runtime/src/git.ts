@@ -22,6 +22,9 @@ const TIMEOUT_MS = 10_000
 const MAX_BUFFER = 8 * 1024 * 1024
 const MAX_PATCH_CHARS = 2 * 1024 * 1024
 const MAX_UNTRACKED_FILES = 50
+const MAX_TEXT_CHANGES = 200
+/** Renames, binary files, and the like. They carry no lines, so more of them fit. */
+const MAX_TEXTLESS_CHANGES = 1000
 const COMMIT_COUNT = 10
 const GIT_LOG_FORMAT = '%H%x1f%an%x1f%ae%x1f%aI%x1f%s%x1f%b%x1e'
 const FIELD_SEPARATOR = '\x1f'
@@ -350,7 +353,14 @@ export async function vcsDiff(
   }
   const context = Math.min(Math.max(input.context ?? 3, 0), 20)
   const base = input.base ?? (await defaultBranchName(directory)) ?? 'HEAD'
-  const args = ['diff', '--no-color', '--no-ext-diff', `--unified=${context}`]
+  const args = [
+    '-c',
+    'core.quotepath=false',
+    'diff',
+    '--no-color',
+    '--no-ext-diff',
+    `--unified=${context}`,
+  ]
 
   if (input.mode === 'committed') args.push(`${base}..HEAD`)
   else if (input.mode === 'branch') args.push(base)
@@ -366,7 +376,7 @@ export async function vcsDiff(
   }
   return {
     location: { directory },
-    data: mergePatches(entries).slice(0, 200),
+    data: limitChanges(mergePatches(entries)),
   }
 }
 
@@ -424,31 +434,46 @@ function parsePatch(value: string): ClaraFileDiff[] {
   const chunks = value.split(/\n(?=diff --git )/)
   for (const chunk of chunks) {
     if (!chunk.startsWith('diff --git ')) continue
-    const file = patchPath(chunk)
+    const hunks = chunk.indexOf('\n@@ ')
+    const header = (hunks < 0 ? chunk : chunk.slice(0, hunks)).split('\n')
+    const file = patchPath(header)
     if (!file) continue
-    const status = chunk.includes('new file mode')
+    const status = header.some((line) => line.startsWith('new file mode'))
       ? 'added'
-      : chunk.includes('deleted file mode')
+      : header.some((line) => line.startsWith('deleted file mode'))
         ? 'deleted'
         : 'modified'
     let additions = 0
     let deletions = 0
-    for (const line of chunk.split('\n')) {
-      if (line.startsWith('+') && !line.startsWith('+++')) additions += 1
-      if (line.startsWith('-') && !line.startsWith('---')) deletions += 1
+    for (const line of hunks < 0 ? [] : chunk.slice(hunks + 1).split('\n')) {
+      if (line.startsWith('+')) additions += 1
+      if (line.startsWith('-')) deletions += 1
     }
     patches.push({ file, patch: chunk.slice(0, MAX_PATCH_CHARS), additions, deletions, status })
   }
   return patches
 }
 
-function patchPath(chunk: string): string | undefined {
-  const lines = chunk.split('\n')
-  const plus = lines.find((line) => line.startsWith('+++ '))?.slice(4)
-  const minus = lines.find((line) => line.startsWith('--- '))?.slice(4)
-  const raw = plus && plus !== '/dev/null' ? plus : minus
+/** Binary, empty, renamed, and mode-only changes have no `---` or `+++` line. */
+function patchPath(header: readonly string[]): string | undefined {
+  const after = (prefix: string) =>
+    header
+      .find((line) => line.startsWith(prefix))
+      ?.slice(prefix.length)
+      // Git ends a path that contains spaces with a tab here.
+      .replace(/\t$/, '')
+  const renamed = after('rename to ')
+  if (renamed) return unquoteGitPath(renamed)
+  const plus = after('+++ ')
+  const raw = plus && plus !== '/dev/null' ? plus : (after('--- ') ?? sharedPath(header[0] ?? ''))
   if (!raw || raw === '/dev/null') return undefined
   return unquoteGitPath(raw).replace(/^[ab]\//, '')
+}
+
+/** Without a rename, `diff --git a/x b/x` names one path twice. */
+function sharedPath(line: string): string {
+  const names = line.slice('diff --git '.length)
+  return names.slice((names.length + 1) / 2)
 }
 
 function unquoteGitPath(value: string): string {
@@ -468,7 +493,18 @@ async function untrackedPatches(directory: string): Promise<ClaraFileDiff[]> {
   const files = result.stdout.split('\0').filter(Boolean).slice(0, MAX_UNTRACKED_FILES)
   for (const file of files) {
     const content = readTextFile(join(directory, file))
-    if (content === undefined) continue
+    if (content === undefined) {
+      // A trailing slash is a nested repository, not a file.
+      if (file.endsWith('/')) continue
+      patches.push({
+        file,
+        patch: `diff --git a/${file} b/${file}\nnew file mode 100644`,
+        additions: 0,
+        deletions: 0,
+        status: 'added',
+      })
+      continue
+    }
     const lines = content.split('\n')
     if (lines.at(-1) === '') lines.pop()
     const body = lines.map((line) => `+${line}`).join('\n')
@@ -504,6 +540,17 @@ function countLines(path: string): number {
   const content = readTextFile(path)
   if (content === undefined) return 0
   return content.split('\n').filter((line) => line.length > 0).length
+}
+
+/** Limit each kind apart, so a large move cannot push edited files out. */
+function limitChanges(entries: readonly ClaraFileDiff[]): ClaraFileDiff[] {
+  let text = 0
+  let textless = 0
+  return entries.filter((entry) =>
+    entry.additions + entry.deletions > 0
+      ? ++text <= MAX_TEXT_CHANGES
+      : ++textless <= MAX_TEXTLESS_CHANGES
+  )
 }
 
 function mergePatches(entries: ClaraFileDiff[]): ClaraFileDiff[] {

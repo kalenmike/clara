@@ -73,6 +73,14 @@ describe('queryKeys harness scope', () => {
       '',
       'one',
     ])
+    expect(queryKeys.vcsDiff('/repo', 'branch', 'abc1234', 'one')).toEqual([
+      'vcs',
+      'diff',
+      '/repo',
+      'branch',
+      'abc1234',
+      'one',
+    ])
   })
 
   it('scopes git history by base and harness', () => {

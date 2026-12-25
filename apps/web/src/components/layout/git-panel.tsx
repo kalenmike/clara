@@ -2,13 +2,12 @@ import { useMemo } from 'react'
 
 import type { ClaraVcsFileStatus, ClaraVcsSummary } from '@clara/api-contract'
 import { GitCommitList } from '@/components/layout/git-commit-list'
-import { GitPanelMessage } from '@/components/layout/git-panel-parts'
+import { Churn, GitPanelMessage } from '@/components/layout/git-panel-parts'
 import { Button } from '@clara/ui/components/button'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { FILE_STATUS_COLOR, FILE_STATUS_LABEL } from '@/features/git/file-status'
 import { changesBaseRef, useGitChanges, useVcsSummary } from '@/features/git/use-git'
 import { errorMessage } from '@/lib/errors'
-import { formatCount } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import { useClaraConnection } from '@clara/sdk-react'
 import { WarningCircleIcon, GitCommitIcon } from '@phosphor-icons/react'
@@ -229,20 +228,6 @@ function FileRow({ file }: { file: ClaraVcsFileStatus }) {
       </span>
       <Churn additions={file.additions} deletions={file.deletions} />
     </li>
-  )
-}
-
-/** Added and removed line counts, leaving out a zero side. */
-function Churn({ additions, deletions }: { additions: number; deletions: number }) {
-  return (
-    <span className="flex shrink-0 gap-1.5 font-mono text-[10px]">
-      {additions > 0 && (
-        <span className="text-emerald-600 dark:text-emerald-400">+{formatCount(additions)}</span>
-      )}
-      {deletions > 0 && (
-        <span className="text-rose-600 dark:text-rose-400">−{formatCount(deletions)}</span>
-      )}
-    </span>
   )
 }
 

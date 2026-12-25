@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ClaraVcsFileStatus, ClaraVcsSummary } from '@clara/api-contract'
+import type { ClaraFileDiff, ClaraVcsFileStatus, ClaraVcsSummary } from '@clara/api-contract'
+import { diffStatus } from '@/features/git/file-status'
 import { ClaraApiError } from '@clara/api-client'
 import { harnessLocation, useHarnessScope } from '@/features/harness/harness-scope'
 import { queryKeys } from '@clara/sdk'
@@ -73,14 +74,46 @@ export function useGitChanges(
         base,
         context: 0,
       })
-      return result.data.map(({ file, additions, deletions, status }) => ({
-        file,
-        additions,
-        deletions,
-        status,
+      return result.data.map((entry) => ({
+        file: entry.file,
+        additions: entry.additions,
+        deletions: entry.deletions,
+        status: diffStatus(entry),
       }))
     },
     enabled: Boolean(enabled && client && directory),
+    staleTime: 10_000,
+  })
+}
+
+/**
+ * One file's patch from the same comparison as `useGitChanges`, or null when the
+ * file has no change. The hub cannot diff a single file, so every open file
+ * reads from one cached response.
+ */
+export function useFileDiff(
+  directory: string | undefined,
+  path: string,
+  base: string | undefined,
+  { enabled = true }: { enabled?: boolean } = {}
+) {
+  const { client } = useClaraConnection()
+  const target = useHarnessScope()
+  const range = base ? 'branch' : 'working'
+  return useQuery({
+    queryKey: queryKeys.vcsDiff(directory, range, base, target),
+    queryFn: () =>
+      client!.vcs.diff({
+        ...harnessLocation(directory, target),
+        mode: range,
+        ...(base ? { base } : {}),
+        context: 3,
+      }),
+    enabled: Boolean(enabled && client && directory),
+    select: (result): ClaraFileDiff | null => {
+      const entry = result.data.find((candidate) => candidate.file === path)
+      return entry ? { ...entry, status: diffStatus(entry) } : null
+    },
     staleTime: 10_000,
   })
 }

@@ -467,6 +467,31 @@ export function saveShowHiddenFiles(show: boolean): void {
   window.localStorage.setItem(SHOW_HIDDEN_FILES_KEY, show ? 'on' : 'off')
 }
 
+const FILES_CHANGES_VIEW_KEY = 'clara.filesChangesView'
+const FILES_CHANGES_FLAT_KEY = 'clara.filesChangesFlat'
+
+/** Whether Files lists only changed files and opens them as diffs. */
+export function readFilesChangesView(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.localStorage.getItem(FILES_CHANGES_VIEW_KEY) === 'on'
+}
+
+export function saveFilesChangesView(on: boolean): void {
+  if (typeof window === 'undefined') return
+  window.localStorage.setItem(FILES_CHANGES_VIEW_KEY, on ? 'on' : 'off')
+}
+
+/** Whether changed files are one flat list instead of a tree. */
+export function readFilesChangesFlat(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.localStorage.getItem(FILES_CHANGES_FLAT_KEY) === 'on'
+}
+
+export function saveFilesChangesFlat(on: boolean): void {
+  if (typeof window === 'undefined') return
+  window.localStorage.setItem(FILES_CHANGES_FLAT_KEY, on ? 'on' : 'off')
+}
+
 export function readDraft(threadID: string): string {
   return window.localStorage.getItem(`${DRAFT_PREFIX}${threadID}`) ?? ''
 }

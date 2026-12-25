@@ -9,6 +9,14 @@ vi.mock('@/components/layout/file-tree', () => ({
   ),
 }))
 
+vi.mock('@/components/layout/changes-tree', () => ({
+  ChangesTree: ({ flat }: { flat: boolean }) => <p>{flat ? 'flat changes' : 'nested changes'}</p>,
+}))
+
+const git = vi.hoisted(() => ({ summary: {} as object | null | undefined }))
+
+vi.mock('@/features/git/use-git', () => ({ useVcsSummary: () => ({ data: git.summary }) }))
+
 function render(stored: Record<string, string> = {}) {
   vi.stubGlobal('window', { localStorage: { getItem: (key: string) => stored[key] ?? null } })
   return renderToStaticMarkup(
@@ -18,7 +26,10 @@ function render(stored: Record<string, string> = {}) {
   )
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  git.summary = {}
+})
 
 describe('FilesPanel', () => {
   it('starts open with hidden files shown', () => {
@@ -42,5 +53,32 @@ describe('FilesPanel', () => {
     expect(html).toContain('aria-expanded="false"')
     expect(html).not.toContain('tree with')
     expect(html).not.toContain('Refresh files')
+  })
+
+  it('offers the changes view in a repository only', () => {
+    expect(render()).toContain('title="Show only changes"')
+    expect(render()).not.toContain('Flat list')
+
+    git.summary = null
+    const html = render({ 'clara.filesChangesView': 'on' })
+    expect(html).toContain('tree with hidden')
+    expect(html).not.toContain('Changes only')
+  })
+
+  it('swaps the hidden toggle for the flat one in the changes view', () => {
+    const html = render({ 'clara.filesChangesView': 'on' })
+
+    expect(html).toContain('nested changes')
+    expect(html).toContain('title="Show all files"')
+    expect(html).toContain('title="Show as flat list"')
+    expect(html).not.toContain('Show hidden files')
+  })
+
+  it('remembers the flat list and keeps the view while git loads', () => {
+    git.summary = undefined
+    const html = render({ 'clara.filesChangesView': 'on', 'clara.filesChangesFlat': 'on' })
+
+    expect(html).toContain('flat changes')
+    expect(html).toContain('title="Show as tree"')
   })
 })

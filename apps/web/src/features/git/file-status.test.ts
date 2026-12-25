@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraVcsFileStatus } from '@clara/api-contract'
-import { isHiddenPath, treeStatuses } from '@/features/git/file-status'
+import { diffStatus, isHiddenPath, treeStatuses } from '@/features/git/file-status'
 
 function change(file: string, status: ClaraVcsFileStatus['status']): ClaraVcsFileStatus {
   return { file, status, additions: 1, deletions: 0 }
@@ -47,5 +47,23 @@ describe('isHiddenPath', () => {
     ['src/app.config.ts', false],
   ])('%s is %s', (path, hidden) => {
     expect(isHiddenPath(path)).toBe(hidden)
+  })
+})
+
+describe('diffStatus', () => {
+  const patch = (before: string, after: string, body = '-a\n+b') =>
+    `diff --git a/x b/x\n--- ${before}\n+++ ${after}\n@@ -1 +1 @@\n${body}\n`
+
+  it('trusts the header over a status taken from changed text', () => {
+    const edited = patch('a/x', 'b/x', "-a\n+'deleted file mode'\n--- /dev/null")
+    expect(diffStatus({ patch: edited, status: 'deleted' })).toBe('modified')
+    expect(diffStatus({ patch: edited, status: 'added' })).toBe('modified')
+    expect(diffStatus({ patch: patch('/dev/null', 'b/x'), status: 'added' })).toBe('added')
+    expect(diffStatus({ patch: patch('a/x', '/dev/null'), status: 'deleted' })).toBe('deleted')
+  })
+
+  it('keeps the reported status when the header names no sides', () => {
+    const binary = 'diff --git a/x b/x\ndeleted file mode 100644\nBinary files differ\n'
+    expect(diffStatus({ patch: binary, status: 'deleted' })).toBe('deleted')
   })
 })

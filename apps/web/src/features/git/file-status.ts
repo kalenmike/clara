@@ -1,4 +1,4 @@
-import type { ClaraVcsFileStatus } from '@clara/api-contract'
+import type { ClaraFileDiff, ClaraVcsFileStatus } from '@clara/api-contract'
 
 export type FileStatus = ClaraVcsFileStatus['status']
 
@@ -15,12 +15,33 @@ export const FILE_STATUS_LABEL: Record<FileStatus, string> = {
   deleted: 'D',
 }
 
+export const FILE_STATUS_NAME: Record<FileStatus, string> = {
+  added: 'Added',
+  modified: 'Modified',
+  deleted: 'Deleted',
+}
+
+/**
+ * The status the patch's own header gives. Older adapters call a file deleted
+ * or added when those words appear anywhere in its changes. A patch without
+ * `---` and `+++` lines, such as a binary one, keeps the reported status.
+ */
+export function diffStatus({ patch, status }: Pick<ClaraFileDiff, 'patch' | 'status'>): FileStatus {
+  const hunks = patch.indexOf('\n@@ ')
+  const header = (hunks < 0 ? patch : patch.slice(0, hunks)).split('\n')
+  const before = header.find((line) => line.startsWith('--- '))
+  const after = header.find((line) => line.startsWith('+++ '))
+  if (!before || !after) return status
+  if (before === '--- /dev/null') return 'added'
+  return after === '+++ /dev/null' ? 'deleted' : 'modified'
+}
+
 /** Whether a relative path is a dotfile or sits inside a dot folder. */
 export function isHiddenPath(path: string): boolean {
   return path.split('/').some((segment) => segment.startsWith('.'))
 }
 
-export type TreeStatus = Exclude<FileStatus, 'deleted'>
+type TreeStatus = Exclude<FileStatus, 'deleted'>
 
 export type TreeStatuses = {
   files: ReadonlyMap<string, TreeStatus>
