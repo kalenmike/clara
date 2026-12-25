@@ -6,6 +6,7 @@ import type {
 } from '@clara/api-contract'
 import { HARNESS_KINDS, harnessHostSummary, type HarnessKind } from '@clara/shared-types'
 import { resolveCatalogModel } from '@/features/models/model-resolution'
+import type { ModelSearchDocument } from '@/features/models/model-search'
 import {
   hiddenModelsFor,
   isModelVisible,
@@ -94,6 +95,18 @@ export function harnessModelSearchValue(option: HarnessModelOption): string {
   ]
     .filter(Boolean)
     .join(' ')
+}
+
+/** The fields the explicit picker search ranks and matches one model by. */
+export function harnessModelSearchDocument(option: HarnessModelOption): ModelSearchDocument {
+  return {
+    name: option.model.name,
+    modelID: option.model.modelID,
+    providerID: option.model.providerID,
+    harnessLabel: option.harness.label,
+    harnessKind: option.harness.kind,
+    host: harnessHostSummary(option.harness.host),
+  }
 }
 
 /**

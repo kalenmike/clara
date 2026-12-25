@@ -60,6 +60,7 @@ export const queryKeys = {
   threadMailbox: (threadID: string) => ['thread-mailbox', threadID] as const,
   agents: (harnessID?: string) => ['agents', harnessKey(harnessID)] as const,
   models: (harnessID?: string) => ['models', harnessKey(harnessID)] as const,
+  modelFavorites: ['model-favorites'] as const,
   providers: (harnessID?: string) => ['providers', harnessKey(harnessID)] as const,
   commands: (harnessID?: string) => ['commands', harnessKey(harnessID)] as const,
   skills: (directory: string | undefined, harnessID?: string) =>

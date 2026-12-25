@@ -134,6 +134,19 @@ is not shown. Pick one of its models, then its settings, before choosing
 **Done**. After the first message the harness is fixed, so only its name appears,
 with a lock.
 
+**Favorites.** Point at or focus a model row and use its star to add or remove
+it. Favorites belong to the hub, so every browser paired to it sees the same
+list. The star tab lists each favorite once, even when the same model is
+available through several adapters. Only favorites you can use here appear: a
+thread with a fixed harness leaves out models from other harnesses and models
+that are offline or hidden. Unstarring a model in this tab removes it without
+removing the model from its normal harness tab.
+
+**Search.** Type in the search field to filter the current tab from the first
+character. Each word matches the beginning of a word in the model name,
+provider, model ID, harness, or device name, so `claude son` finds Claude Sonnet
+without matching unrelated models whose letters happen to appear in order.
+
 **Settings.** These belong to the model you picked: its variants, and the
 harness's own modes. OpenCode lists its primary agents, with **Build (Act)**
 marking its normal write agent. Claude Code lists Plan, Act (Claude's Auto mode

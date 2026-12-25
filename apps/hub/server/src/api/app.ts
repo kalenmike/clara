@@ -40,6 +40,7 @@ import { registerThreadRoutes } from './routes/threads.ts'
 import { registerThreadArtifactRoutes } from './routes/thread-artifacts.ts'
 import { registerThreadNotesRoutes } from './routes/thread-notes.ts'
 import { registerThreadStarsRoutes } from './routes/thread-stars.ts'
+import { registerModelFavoriteRoutes } from './routes/model-favorites.ts'
 import { registerThemeRoutes } from './routes/themes.ts'
 import { readControlFailure } from '../panel/controls.ts'
 import { errorResponse } from './schemas.ts'
@@ -129,6 +130,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerThreadNotesRoutes(app, deps)
   registerThreadArtifactRoutes(app, deps)
   registerThreadStarsRoutes(app, deps)
+  registerModelFavoriteRoutes(app, deps)
   registerHistoryRoutes(app, deps)
   registerCaseRoutes(app, deps)
   registerCatalogRoutes(app, deps)

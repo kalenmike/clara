@@ -29,6 +29,21 @@ describe('HarnessTabs', () => {
     expect(html).not.toContain(' disabled=""')
     expect(html).not.toContain('All harnesses')
   })
+
+  it('adds a Favorites tab that replaces the pressed harness tab', () => {
+    const html = renderToStaticMarkup(
+      <HarnessTabs
+        options={harnessKindOptions([harness('opencode'), harness('claude')])}
+        selected="claude"
+        onSelect={() => {}}
+        favorites={{ selected: true, onSelect: () => {} }}
+      />
+    )
+    expect(html).toContain('aria-label="Favorites" aria-pressed="true"')
+    expect(html).toContain('>Favorites</span>')
+    expect(html).toContain('aria-label="Claude Code" aria-pressed="false"')
+    expect(html).toContain('aria-label="All harnesses" aria-pressed="false"')
+  })
 })
 
 describe('HarnessIdentity', () => {
@@ -49,5 +64,18 @@ describe('HarnessIdentity', () => {
 
   it('stays empty while the harness is unknown', () => {
     expect(line(harness('', { online: false }), true)).toBe('')
+  })
+
+  it('adds the Favorites tab and a harness tab when favorites are shown', () => {
+    const html = renderToStaticMarkup(
+      <HarnessIdentity
+        harnesses={[harness('claude')]}
+        locked
+        favorites={{ selected: true, onSelect: () => {}, onSelectHarness: () => {} }}
+      />
+    )
+    expect(html).toContain('aria-label="Favorites" aria-pressed="true"')
+    expect(html).toContain('aria-label="claude" aria-pressed="false"')
+    expect(html).toContain('Set for this thread')
   })
 })
