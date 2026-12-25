@@ -33,6 +33,7 @@ import { SyncCard } from '@/components/settings/sync-card'
 import { ThemeCard } from '@/components/settings/theme-card'
 import { VoiceInputCard } from '@/components/settings/voice-input-card'
 import { VoiceOutputCard } from '@/components/settings/voice-output-card'
+import { WakeWordCard } from '@/components/settings/wake-word-card'
 import { useNotificationSettings } from '@/features/notifications/use-notification-settings'
 import { revealSetting } from '@/features/settings/reveal-setting'
 import {
@@ -280,6 +281,7 @@ function SettingsScreen() {
           <CostCard />
           <VoiceInputCard />
           <VoiceOutputCard />
+          <WakeWordCard />
         </TabsContent>
 
         <TabsContent value="models" className={SECTION_CLASS}>

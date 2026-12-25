@@ -54,6 +54,9 @@ describe('settings search', () => {
     expect(find('tts')).toEqual(['voice-output'])
     expect(find('always speak')).toEqual(['voice-output'])
     expect(find('voice output')).toEqual(['voice-output'])
+    expect(find('wake-word')).toEqual(['wake-word'])
+    expect(find('wake word')).toEqual(['wake-word'])
+    expect(find('hands free')).toEqual(['wake-word'])
 
     const withoutSync = SETTINGS_SECTIONS.filter((section) => section.value !== 'sync')
     const groups = searchSettings('sync', withoutSync, buildSettingsIndex(context))

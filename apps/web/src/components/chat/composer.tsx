@@ -704,7 +704,7 @@ export function Composer({
   const sendNow = async (delivery: 'steer' | 'queue') => {
     const value = text.trim()
     const mode = edit ? 'steer' : delivery
-    if (disabled || sendRef.current) return
+    if (disabled || dictation.active || sendRef.current) return
     if (
       !composerCanSend({
         text,
