@@ -5,7 +5,7 @@ type Job = { id: string; state: string; lines: string[]; error?: string }
 
 /** A hub whose adapter comes online once its install job succeeds. */
 function fakeHub(jobs: Job[] = [{ id: 'j', state: 'succeeded', lines: [] }]) {
-  const hub = { online: [] as string[], dropped: 0 }
+  const hub = { online: [] as string[], dropped: 0, health: {} as Record<string, unknown> }
   const install = {
     harnesses: vi.fn(async () => ({
       harnesses: [
@@ -25,7 +25,7 @@ function fakeHub(jobs: Job[] = [{ id: 'j', state: 'succeeded', lines: [] }]) {
     }),
   }
   const harness = {
-    list: vi.fn(async () => hub.online.map((kind) => ({ kind, online: true }))),
+    list: vi.fn(async () => hub.online.map((kind) => ({ kind, online: true, ...hub.health }))),
     pairing: {
       create: vi.fn(async (_input: unknown) => ({
         pairing: { id: 'p', code: 'code' },
@@ -108,6 +108,20 @@ describe('HarnessSetup', () => {
     await setup.detect()
     await setup.connect('claude')
     expect(claude().error).toContain('did not connect')
+  })
+
+  it('says what a connected harness still needs, until it is fixed', async () => {
+    const { hub, setup, claude } = fakeHub()
+    hub.health = { harnessReachable: false, harnessError: 'Claude Code is not signed in.' }
+    await setup.detect()
+    await setup.connect('claude')
+    expect(claude()).toMatchObject({
+      state: 'connected',
+      notice: 'Claude Code is not signed in.',
+    })
+    hub.health = { harnessReachable: true }
+    await setup.detect()
+    expect(claude().notice).toBeUndefined()
   })
 
   it('treats a hub without detection as finding nothing', async () => {

@@ -43,7 +43,9 @@ export function HarnessStep({ onFinish }: { onFinish: () => void }) {
               <HarnessRow
                 key={harness.kind}
                 harness={harness}
+                checking={loading}
                 onConnect={() => void setup.connect(harness.kind)}
+                onCheck={() => void setup.detect()}
               />
             ))}
           </ul>
@@ -79,8 +81,18 @@ export function HarnessStep({ onFinish }: { onFinish: () => void }) {
   )
 }
 
-function HarnessRow({ harness, onConnect }: { harness: SetupHarness; onConnect: () => void }) {
-  const { label, version, state, error, log } = harness
+function HarnessRow({
+  harness,
+  checking,
+  onConnect,
+  onCheck,
+}: {
+  harness: SetupHarness
+  checking: boolean
+  onConnect: () => void
+  onCheck: () => void
+}) {
+  const { label, version, state, notice, error, log } = harness
   return (
     <li className="space-y-2 rounded-lg border p-3">
       <div className="flex items-center gap-3">
@@ -103,6 +115,14 @@ function HarnessRow({ harness, onConnect }: { harness: SetupHarness; onConnect: 
           </Button>
         )}
       </div>
+      {notice && (
+        <div role="status" className="flex items-center gap-3 rounded-md bg-muted/50 p-2 text-xs">
+          <p className="min-w-0 flex-1">{notice}</p>
+          <Button size="sm" variant="outline" disabled={checking} onClick={onCheck}>
+            {checking ? 'Checking…' : 'Check again'}
+          </Button>
+        </div>
+      )}
       {error && (
         <p role="alert" className="text-xs text-destructive">
           {error}

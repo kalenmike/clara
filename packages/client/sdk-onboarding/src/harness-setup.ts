@@ -3,6 +3,8 @@ import { HARNESS_KINDS } from '@clara/shared-types'
 
 const POLL_MS = 1_000
 const ONLINE_TIMEOUT_MS = 60_000
+/** A harness that is just starting can fail its first health checks. */
+const HEALTH_TIMEOUT_MS = 8_000
 /** Installing takes minutes, so a dropped request must not end it. */
 const MAX_POLL_FAILURES = 5
 
@@ -14,6 +16,8 @@ export type SetupHarness = {
   installed: boolean
   version?: string
   state: 'idle' | 'connecting' | 'connected' | 'failed'
+  /** Connected, but the harness needs something first, such as signing in. */
+  notice?: string
   error?: string
   /** The install log, kept only for a failure. */
   log?: string[]
@@ -92,12 +96,14 @@ export class HarnessSetup {
         loading: false,
         harnesses: this.snapshot.harnesses.map((harness) => {
           const found = detected.harnesses.find((item) => item.kind === harness.kind)
-          const connected = connections.some((item) => item.kind === harness.kind && item.online)
+          const online = connections.filter((item) => item.kind === harness.kind && item.online)
           return {
             ...harness,
             installed: found?.installed === true,
             ...(found?.version ? { version: found.version } : {}),
-            ...(connected ? { state: 'connected' as const } : {}),
+            ...(online.length > 0
+              ? { state: 'connected' as const, notice: healthNotice(online) }
+              : {}),
           }
         }),
       })
@@ -135,7 +141,8 @@ export class HarnessSetup {
       log = job.lines
       if (job.state !== 'succeeded') throw new Error(job.error ?? 'The install did not finish.')
       await this.waitUntilOnline(kind)
-      if (!this.closed) this.change(kind, { state: 'connected' })
+      const notice = await this.waitUntilHealthy(kind)
+      if (!this.closed) this.change(kind, { state: 'connected', notice })
     } catch (cause) {
       if (this.closed) return
       this.change(kind, {
@@ -168,6 +175,18 @@ export class HarnessSetup {
     }
   }
 
+  /** The hub's reason the harness cannot work yet, or undefined when it can. */
+  private async waitUntilHealthy(kind: string): Promise<string | undefined> {
+    for (let waited = 0; ; waited += POLL_MS) {
+      const connections = await this.retrying(() => this.client().harness.list())
+      const online = connections.filter((item) => item.kind === kind && item.online)
+      const healthy = online.some((item) => item.harnessReachable === true)
+      if (healthy || this.closed) return undefined
+      if (waited >= HEALTH_TIMEOUT_MS) return healthNotice(online)
+      await this.wait(POLL_MS)
+    }
+  }
+
   private async retrying<T>(read: () => Promise<T>): Promise<T> {
     for (let failures = 1; ; failures++) {
       try {
@@ -192,6 +211,13 @@ export class HarnessSetup {
     this.snapshot = { ...this.snapshot, ...patch }
     for (const listener of this.listeners) listener()
   }
+}
+
+function healthNotice(
+  online: { harnessReachable?: boolean; harnessError?: string }[]
+): string | undefined {
+  if (online.some((item) => item.harnessReachable !== false)) return undefined
+  return online.find((item) => item.harnessError)?.harnessError
 }
 
 function errorText(cause: unknown): string {
