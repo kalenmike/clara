@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { OnboardingOptions } from '@clara/sdk-onboarding'
 import { useOnboarding } from '@clara/sdk-onboarding/react'
@@ -8,6 +8,7 @@ import { Button } from '@clara/ui/components/button'
 import { SpinnerIcon } from '@phosphor-icons/react'
 import { createDesktopHost } from '@/lib/desktop-onboarding'
 import { AccountForm } from './account-form'
+import { HarnessStep } from './harness-step'
 import { InstallHubDialog } from './install-hub-dialog'
 import { SetupCard } from './setup-card'
 
@@ -16,13 +17,22 @@ import { SetupCard } from './setup-card'
  * account, and connect without a code. `children` is the pairing-code form,
  * shown whenever there is nothing to set up here.
  */
-export function DesktopOnboarding({ fresh, children }: { fresh: boolean; children: ReactNode }) {
+export function DesktopOnboarding({
+  fresh,
+  onHold,
+  children,
+}: {
+  fresh: boolean
+  /** True while setup still needs this page after the client has connected. */
+  onHold: (hold: boolean) => void
+  children: ReactNode
+}) {
   // Decided once: connecting changes `fresh`, but must not end setup midway.
   const [firstRun] = useState(fresh)
-  return firstRun ? <FirstRun>{children}</FirstRun> : children
+  return firstRun ? <FirstRun onHold={onHold}>{children}</FirstRun> : children
 }
 
-function FirstRun({ children }: { children: ReactNode }) {
+function FirstRun({ onHold, children }: { onHold: (hold: boolean) => void; children: ReactNode }) {
   const clara = useClara()
   const setup = useOnboarding({
     host: createDesktopHost(),
@@ -36,6 +46,12 @@ function FirstRun({ children }: { children: ReactNode }) {
       toast.warning('Your hub is ready, with one problem', { description: message }),
   })
   const { onboarding, step, busy, error } = setup
+
+  useEffect(() => {
+    if (step === 'code') onHold(false)
+  }, [step, onHold])
+
+  if (step === 'done') return <HarnessStep onFinish={() => onHold(false)} />
 
   if (step === 'install') {
     return (
@@ -67,7 +83,7 @@ function FirstRun({ children }: { children: ReactNode }) {
 
   return (
     <div className="space-y-4" data-clara-desktop-onboarding={step}>
-      {step === 'checking' || step === 'done' ? (
+      {step === 'checking' ? (
         <p
           role="status"
           className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"
@@ -81,7 +97,11 @@ function FirstRun({ children }: { children: ReactNode }) {
           tokenRequired={setup.tokenRequired}
           busy={busy}
           error={error}
-          onSubmit={(input) => void onboarding.claim(input)}
+          onSubmit={(input) => {
+            // A reset hub was set up before, so it goes straight to the app.
+            onHold(step === 'account')
+            void onboarding.claim(input)
+          }}
         />
       ) : step === 'start' ? (
         <SetupCard
@@ -132,5 +152,6 @@ const rememberLogin: OnboardingOptions['onLogin'] = ({ token, remember, username
   void import('@clara/panel').then((panel) => {
     panel.rememberLoginToken({ token, remember })
     panel.rememberPanelUsername(username)
+    panel.rememberLocalSetupPath(window.localStorage)
   })
 }
