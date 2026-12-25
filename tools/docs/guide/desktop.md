@@ -212,6 +212,13 @@ Hex sends the text straight to Clara, so it does not matter which field is
 focused. The microphone menu changes the microphone Hex uses everywhere. If you
 leave the thread while dictating, that recording is discarded.
 
+## Read replies aloud with Blab
+
+Voice output is available in Clara Desktop only. Install and start the separate
+Blab speech server on the same computer, then turn it on in
+**Settings → Preferences → Voice output**. Blab plays audio on this computer,
+and the audio never goes to your hub. See [Voice output](voice-output.md).
+
 ## What is different
 
 - The app has its own window, taskbar or dock icon, and install location.
