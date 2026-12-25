@@ -9,7 +9,6 @@
 use std::{
     collections::HashMap,
     future::Future,
-    path::{Path, PathBuf},
     pin::Pin,
     sync::{
         atomic::{AtomicU64, Ordering},
@@ -28,82 +27,21 @@ use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::mpsc;
 use tokio_tungstenite::{
     connect_async,
-    tungstenite::{
-        self,
-        client::IntoClientRequest,
-        http::{header::AUTHORIZATION, HeaderValue},
-        Message,
-    },
+    tungstenite::{self, Message},
     MaybeTlsStream, WebSocketStream,
 };
+
+use crate::blab::{self, error, trimmed, BlabConfig, BlabError, ErrorCode};
 
 const CAPABILITIES_TIMEOUT: Duration = Duration::from_secs(5);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const START_TIMEOUT: Duration = Duration::from_secs(5);
 const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 
-const BLAB_DEFAULT_PORT: u16 = 8880;
 const EVENT_NAME: &str = "speech-event";
 
-#[derive(Debug, Serialize, Clone, Copy, PartialEq)]
-#[serde(rename_all = "kebab-case")]
-pub enum ErrorCode {
-    NotInstalled,
-    NotRunning,
-    NotReady,
-    Unknown,
-}
-
-/// The message is shown to the user as written.
-#[derive(Debug, Serialize, Clone, PartialEq)]
-pub struct SpeechError {
-    code: ErrorCode,
-    message: String,
-}
-
+type SpeechError = BlabError;
 type Result<T> = std::result::Result<T, SpeechError>;
-
-fn error(code: ErrorCode, message: impl Into<String>) -> SpeechError {
-    SpeechError {
-        code,
-        message: message.into(),
-    }
-}
-
-fn blab_not_set_up() -> SpeechError {
-    error(
-        ErrorCode::NotInstalled,
-        "Blab is not set up on this computer. Start Blab once to create its configuration.",
-    )
-}
-
-fn blab_not_running() -> SpeechError {
-    error(
-        ErrorCode::NotRunning,
-        "Blab is not running. Start Blab and try again.",
-    )
-}
-
-fn blab_refused() -> SpeechError {
-    error(
-        ErrorCode::NotReady,
-        "Blab refused the request. Check its token configuration.",
-    )
-}
-
-fn blab_not_ready() -> SpeechError {
-    error(
-        ErrorCode::NotReady,
-        "Blab is not ready. Start Blab and try again.",
-    )
-}
-
-fn blab_bad_uri() -> SpeechError {
-    error(
-        ErrorCode::NotInstalled,
-        "Blab's address is not valid. Check its configuration.",
-    )
-}
 
 fn no_active_speech() -> SpeechError {
     error(
@@ -272,7 +210,7 @@ impl SpeechBackend for Blab {
         let utterance_id = utterance_id.to_string();
         let voice = voice.to_string();
         Box::pin(async move {
-            let config = tauri::async_runtime::spawn_blocking(resolve_blab_config)
+            let config = tauri::async_runtime::spawn_blocking(blab::resolve_blab_config)
                 .await
                 .map_err(|_| {
                     error(
@@ -521,127 +459,17 @@ pub mod commands {
 }
 
 // ---------------------------------------------------------------------------
-// Blab configuration
-
-#[derive(Debug, Default, Clone)]
-struct BlabEnv {
-    config_dir: Option<PathBuf>,
-    xdg_config_home: Option<PathBuf>,
-    home_dir: Option<PathBuf>,
-    url: Option<String>,
-    token: Option<String>,
-}
-
-impl BlabEnv {
-    fn from_env() -> Self {
-        Self {
-            config_dir: crate::env_path("BLAB_CONFIG_DIR"),
-            xdg_config_home: crate::env_path("XDG_CONFIG_HOME"),
-            home_dir: dirs::home_dir(),
-            url: std::env::var("BLAB_URL").ok(),
-            token: std::env::var("BLAB_TOKEN").ok(),
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-struct BlabConfig {
-    url: String,
-    token: String,
-}
-
-#[derive(Debug, Default, Deserialize)]
-struct BlabFile {
-    #[serde(default)]
-    host: Option<String>,
-    #[serde(default)]
-    port: Option<u16>,
-    #[serde(default)]
-    token: Option<String>,
-}
-
-fn trimmed(value: Option<String>) -> Option<String> {
-    value
-        .map(|text| text.trim().to_string())
-        .filter(|text| !text.is_empty())
-}
-
-fn blab_config_path(env: &BlabEnv) -> Option<PathBuf> {
-    if let Some(dir) = &env.config_dir {
-        return Some(dir.join("config.json"));
-    }
-    if let Some(base) = &env.xdg_config_home {
-        return Some(base.join("blab").join("config.json"));
-    }
-    env.home_dir
-        .as_ref()
-        .map(|home| home.join(".config").join("blab").join("config.json"))
-}
-
-fn derive_blab_url(host: &str, port: u16) -> String {
-    let host = match host.trim() {
-        "" | "0.0.0.0" | "::" | "[::]" => "127.0.0.1",
-        other => other,
-    };
-    let host = if host.contains(':') && !host.starts_with('[') {
-        format!("[{host}]")
-    } else {
-        host.to_string()
-    };
-    format!("http://{host}:{port}")
-}
-
-fn normalize_blab_url(raw: &str) -> Result<String> {
-    let trimmed = raw.trim().trim_end_matches('/');
-    let rest = trimmed.strip_prefix("http://").unwrap_or("");
-    if rest.is_empty() || rest.starts_with('/') {
-        return Err(blab_bad_uri());
-    }
-    Ok(trimmed.to_string())
-}
-
-fn resolve_blab(env: &BlabEnv, read: impl FnOnce(&Path) -> Option<String>) -> Result<BlabConfig> {
-    let path = blab_config_path(env);
-    let file = path
-        .as_deref()
-        .and_then(read)
-        .and_then(|text| serde_json::from_str::<BlabFile>(&text).ok())
-        .unwrap_or_default();
-    let token = trimmed(env.token.clone())
-        .or_else(|| trimmed(file.token.clone()))
-        .ok_or_else(blab_not_set_up)?;
-    let url = match trimmed(env.url.clone()) {
-        Some(url) => normalize_blab_url(&url)?,
-        None => derive_blab_url(
-            file.host.as_deref().unwrap_or("127.0.0.1"),
-            file.port.unwrap_or(BLAB_DEFAULT_PORT),
-        ),
-    };
-    Ok(BlabConfig { url, token })
-}
-
-fn resolve_blab_config() -> Result<BlabConfig> {
-    let env = BlabEnv::from_env();
-    resolve_blab(&env, |path| std::fs::read_to_string(path).ok())
-}
+// Blab HTTP capabilities
 
 fn capabilities_url(base: &str) -> String {
-    format!("{}/v1/capabilities", base.trim_end_matches('/'))
+    blab::http_url(base, "/v1/capabilities")
 }
 
 fn speech_ws_url(base: &str) -> String {
-    let base = base.trim_end_matches('/');
-    if let Some(rest) = base.strip_prefix("http://") {
-        format!("ws://{rest}/v1/speech")
-    } else if let Some(rest) = base.strip_prefix("https://") {
-        format!("wss://{rest}/v1/speech")
-    } else {
-        format!("{base}/v1/speech")
-    }
+    blab::ws_url(base, "/v1/speech")
 }
 
 // ---------------------------------------------------------------------------
-// Blab HTTP capabilities
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -705,51 +533,14 @@ fn parse_blab_capabilities(body: &str) -> Result<SpeechCapabilities> {
     Ok(raw.into())
 }
 
-fn map_http_error(cause: ureq::Error) -> SpeechError {
-    match cause {
-        ureq::Error::StatusCode(401 | 403) => blab_refused(),
-        ureq::Error::StatusCode(500..=599) => blab_not_ready(),
-        ureq::Error::StatusCode(_) => error(
-            ErrorCode::Unknown,
-            "Blab answered with an unexpected status.",
-        ),
-        ureq::Error::Io(_)
-        | ureq::Error::Timeout(_)
-        | ureq::Error::HostNotFound
-        | ureq::Error::ConnectionFailed => blab_not_running(),
-        ureq::Error::BadUri(_) => blab_bad_uri(),
-        _ => error(ErrorCode::Unknown, "Clara could not ask Blab."),
-    }
-}
-
 fn fetch_blab_capabilities() -> Result<SpeechCapabilities> {
-    let config = resolve_blab_config()?;
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(CAPABILITIES_TIMEOUT))
-        .http_status_as_error(false)
-        .build()
-        .into();
-    let mut response = agent
-        .get(&capabilities_url(&config.url))
-        .header("Authorization", &format!("Bearer {}", config.token))
-        .header("Accept", "application/json")
-        .call()
-        .map_err(map_http_error)?;
-    match response.status().as_u16() {
-        200..=299 => {
-            let body = response
-                .body_mut()
-                .read_to_string()
-                .map_err(map_http_error)?;
-            parse_blab_capabilities(&body)
-        }
-        401 | 403 => Err(blab_refused()),
-        500..=599 => Err(blab_not_ready()),
-        _ => Err(error(
-            ErrorCode::Unknown,
-            "Blab answered with an unexpected status.",
-        )),
-    }
+    let config = blab::resolve_blab_config()?;
+    let body = blab::http_get(
+        &config,
+        &capabilities_url(&config.url),
+        CAPABILITIES_TIMEOUT,
+    )?;
+    parse_blab_capabilities(&body)
 }
 
 // ---------------------------------------------------------------------------
@@ -889,35 +680,15 @@ impl SpeechDriver for BlabDriver {
 }
 
 fn map_ws_error(cause: tungstenite::Error) -> SpeechError {
-    match cause {
-        tungstenite::Error::Io(_) => blab_not_running(),
-        tungstenite::Error::Url(_) => blab_bad_uri(),
-        tungstenite::Error::Http(response) => {
-            let status = response.status().as_u16();
-            if matches!(status, 401 | 403) {
-                blab_refused()
-            } else if (500..600).contains(&status) {
-                blab_not_ready()
-            } else {
-                error(ErrorCode::NotReady, "Blab refused the speech connection.")
-            }
-        }
-        tungstenite::Error::Protocol(_) => error(
-            ErrorCode::NotReady,
-            "Blab did not accept the speech connection.",
-        ),
-        _ => error(ErrorCode::Unknown, "Clara could not connect to Blab."),
-    }
+    blab::map_ws_error(
+        cause,
+        "Blab refused the speech connection.",
+        "Blab did not accept the speech connection.",
+    )
 }
 
 fn map_ws_send_error(cause: tungstenite::Error) -> SpeechError {
-    match cause {
-        tungstenite::Error::Io(_) => blab_not_running(),
-        _ => error(
-            ErrorCode::NotReady,
-            "Blab closed the connection before speech started.",
-        ),
-    }
+    blab::map_ws_send_error(cause, "Blab closed the connection before speech started.")
 }
 
 async fn connect_blab(
@@ -927,22 +698,11 @@ async fn connect_blab(
     speed: f64,
 ) -> Result<SpeechConnection> {
     let ws_url = speech_ws_url(&config.url);
-    let mut request = ws_url
-        .as_str()
-        .into_client_request()
-        .map_err(map_ws_error)?;
-    let bearer = format!("Bearer {}", config.token);
-    let value = HeaderValue::from_str(&bearer).map_err(|_| {
-        error(
-            ErrorCode::NotInstalled,
-            "Blab's saved token is not valid. Start Blab again to update its configuration.",
-        )
-    })?;
-    request.headers_mut().insert(AUTHORIZATION, value);
+    let request = blab::authorized_ws_request(&ws_url, &config.token)?;
 
     let (mut socket, _) = tokio::time::timeout(CONNECT_TIMEOUT, connect_async(request))
         .await
-        .map_err(|_| blab_not_running())?
+        .map_err(|_| blab::blab_not_running())?
         .map_err(map_ws_error)?;
     let payload =
         serde_json::to_string(&start_frame(&utterance_id, &voice, speed)).map_err(|_| {
@@ -953,7 +713,7 @@ async fn connect_blab(
         })?;
     tokio::time::timeout(START_TIMEOUT, socket.send(Message::text(payload)))
         .await
-        .map_err(|_| blab_not_running())?
+        .map_err(|_| blab::blab_not_running())?
         .map_err(map_ws_send_error)?;
 
     let (sink, stream) = socket.split();
@@ -1429,139 +1189,6 @@ mod tests {
         let unknown = find_backend("other").err().unwrap();
         assert_eq!(unknown.code, ErrorCode::NotInstalled);
         assert!(!unknown.message.is_empty());
-    }
-
-    fn env_with_config() -> BlabEnv {
-        BlabEnv {
-            config_dir: Some(PathBuf::from("/tmp/blab-env")),
-            xdg_config_home: Some(PathBuf::from("/tmp/xdg")),
-            home_dir: Some(PathBuf::from("/home/tester")),
-            url: None,
-            token: None,
-        }
-    }
-
-    #[test]
-    fn config_dir_takes_precedence_and_normalizes_wildcard_hosts() {
-        let env = env_with_config();
-        let config = resolve_blab(&env, |path| {
-            assert_eq!(path, Path::new("/tmp/blab-env/config.json"));
-            Some(r#"{"host":"0.0.0.0","port":9001,"token":"file-token"}"#.into())
-        })
-        .unwrap();
-        assert_eq!(
-            config,
-            BlabConfig {
-                url: "http://127.0.0.1:9001".into(),
-                token: "file-token".into(),
-            }
-        );
-    }
-
-    #[test]
-    fn config_falls_back_to_xdg_then_home_and_defaults() {
-        let xdg = BlabEnv {
-            xdg_config_home: Some(PathBuf::from("/tmp/xdg")),
-            home_dir: Some(PathBuf::from("/home/tester")),
-            ..Default::default()
-        };
-        let config = resolve_blab(&xdg, |path| {
-            assert_eq!(path, Path::new("/tmp/xdg/blab/config.json"));
-            Some(r#"{"host":"::","token":"xdg-token"}"#.into())
-        })
-        .unwrap();
-        assert_eq!(
-            config,
-            BlabConfig {
-                url: "http://127.0.0.1:8880".into(),
-                token: "xdg-token".into(),
-            }
-        );
-
-        let home = BlabEnv {
-            home_dir: Some(PathBuf::from("/home/tester")),
-            ..Default::default()
-        };
-        let config = resolve_blab(&home, |path| {
-            assert_eq!(path, Path::new("/home/tester/.config/blab/config.json"));
-            Some(r#"{"host":"::1","port":8899,"token":"home-token"}"#.into())
-        })
-        .unwrap();
-        assert_eq!(
-            config,
-            BlabConfig {
-                url: "http://[::1]:8899".into(),
-                token: "home-token".into(),
-            }
-        );
-    }
-
-    #[test]
-    fn env_overrides_url_and_token_but_config_still_supplies_defaults() {
-        let env = BlabEnv {
-            config_dir: Some(PathBuf::from("/tmp/blab-env")),
-            url: Some(" http://127.0.0.1:7777/ ".into()),
-            token: Some(" env-token ".into()),
-            ..Default::default()
-        };
-        let config = resolve_blab(&env, |_| {
-            Some(r#"{"host":"0.0.0.0","port":9001,"token":"file-token"}"#.into())
-        })
-        .unwrap();
-        assert_eq!(
-            config,
-            BlabConfig {
-                url: "http://127.0.0.1:7777".into(),
-                token: "env-token".into(),
-            }
-        );
-
-        // Environment credentials work even without a readable config file.
-        let env_only = BlabEnv {
-            config_dir: Some(PathBuf::from("/tmp/missing")),
-            url: Some("http://127.0.0.1:8880".into()),
-            token: Some("env-token".into()),
-            ..Default::default()
-        };
-        let config = resolve_blab(&env_only, |_| None).unwrap();
-        assert_eq!(config.token, "env-token");
-
-        let env_token_only = BlabEnv {
-            config_dir: Some(PathBuf::from("/tmp/blab-env")),
-            token: Some("env-token".into()),
-            ..Default::default()
-        };
-        let config = resolve_blab(&env_token_only, |_| {
-            Some(r#"{"host":"0.0.0.0","port":9002,"token":"file-token"}"#.into())
-        })
-        .unwrap();
-        assert_eq!(config.url, "http://127.0.0.1:9002");
-        assert_eq!(config.token, "env-token");
-    }
-
-    #[test]
-    fn missing_token_and_bad_url_are_not_installed() {
-        let env = BlabEnv {
-            config_dir: Some(PathBuf::from("/tmp/blab-env")),
-            ..Default::default()
-        };
-        let missing = resolve_blab(&env, |_| Some(r#"{"host":"127.0.0.1"}"#.into())).unwrap_err();
-        assert_eq!(missing.code, ErrorCode::NotInstalled);
-        assert!(missing.message.contains("Start Blab once"));
-        assert_eq!(
-            resolve_blab(&env, |_| None).unwrap_err().code,
-            ErrorCode::NotInstalled
-        );
-
-        let bad_url = BlabEnv {
-            url: Some("ftp://127.0.0.1".into()),
-            token: Some("env-token".into()),
-            ..Default::default()
-        };
-        assert_eq!(
-            resolve_blab(&bad_url, |_| None).unwrap_err().code,
-            ErrorCode::NotInstalled
-        );
     }
 
     struct FakeSession(Arc<AtomicBool>);

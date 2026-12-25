@@ -1,0 +1,593 @@
+import { toast } from 'sonner'
+import {
+  getActiveDictationController,
+  subscribeDictationPhase,
+  type DictationController,
+  type DictationPhase,
+} from '@/features/voice/dictation-controller'
+import { desktopWakeBackend } from './desktop-provider'
+import {
+  WakeError,
+  toWakeError,
+  validateWakeCapabilities,
+  type WakeBackend,
+  type WakeCapabilities,
+  type WakeEvent,
+} from './provider'
+import { resolveWakeSelection } from './wake-selection'
+import { readWakeSettings, saveWakeSettings, type WakeSettings } from './wake-settings'
+
+type WakePhase = 'off' | 'starting' | 'listening' | 'paused' | 'error'
+type WakeRetryKind = 'check' | 'enable' | 'restart'
+
+export type WakeSnapshot = {
+  phase: WakePhase
+  checking: boolean
+  capabilities?: WakeCapabilities
+  checkedBackend?: string
+  error?: WakeError
+  retryKind?: WakeRetryKind
+}
+
+export type WakeEnvironment = {
+  desktop: boolean
+  voiceReady: boolean
+  connected: boolean
+}
+
+export type WakeControllerDeps = {
+  backend: WakeBackend
+  readSettings: () => WakeSettings
+  saveSettings: (patch: Partial<WakeSettings>) => void
+  subscribeDictationPhase: (
+    listener: (phase: DictationPhase, previous: DictationPhase) => void
+  ) => () => void
+  getActiveDictation: () => DictationController | null
+  notifyError: (error: WakeError) => void
+}
+
+export type WakeController = {
+  subscribe: (listener: () => void) => () => void
+  getSnapshot: () => WakeSnapshot
+  attach: () => () => void
+  dispose: () => void
+  sync: (environment: WakeEnvironment) => void
+  refresh: () => Promise<void>
+  enable: () => Promise<void>
+  disable: () => void
+  retry: () => Promise<void>
+  changeBackend: (backend: string) => Promise<void>
+  changeModel: (model: string) => Promise<void>
+  changeThreshold: (threshold: number) => Promise<void>
+}
+
+type ActiveWake = { backend: string; model: string; threshold: number }
+type StartMode = {
+  persistEnabledOnSuccess: boolean
+  keepEnabledOnFailure: boolean
+  retryKind: WakeRetryKind
+  notifyOnFailure: boolean
+}
+
+function rawKey(settings: WakeSettings): string {
+  return JSON.stringify([settings.backend, settings.model, settings.threshold])
+}
+
+function matchesActive(settings: WakeSettings, active: ActiveWake): boolean {
+  if (settings.backend !== active.backend) return false
+  if (settings.model && settings.model !== active.model) return false
+  if (settings.threshold !== null && settings.threshold !== active.threshold) return false
+  return true
+}
+
+function sameThreshold(a: number, b: number): boolean {
+  return Math.abs(a - b) < 1e-9
+}
+
+export function createWakeController(deps: WakeControllerDeps): WakeController {
+  let snapshot: WakeSnapshot = { phase: 'off', checking: false }
+  const subscribers = new Set<() => void>()
+  let environment: WakeEnvironment = { desktop: false, voiceReady: false, connected: false }
+  let disposed = false
+  let operation = 0
+  let checkSerial = 0
+  let starting: { token: number; key: string } | null = null
+  let active: ActiveWake | null = null
+  let attemptedKey: string | null = null
+  let dictationActive = false
+  let wakeDictation: DictationController | null = null
+  let dictationUnsubscribe: (() => void) | undefined
+  let listenerUnlisten: (() => void) | undefined
+  let listenerPending: { generation: number; promise: Promise<void> } | undefined
+  let listenerGeneration = 0
+
+  const emit = () => {
+    for (const listener of subscribers) listener()
+  }
+
+  const update = (patch: Partial<WakeSnapshot>) => {
+    snapshot = { ...snapshot, ...patch }
+    emit()
+  }
+
+  const releaseListener = () => {
+    listenerGeneration += 1
+    const unlisten = listenerUnlisten
+    listenerUnlisten = undefined
+    if (!unlisten) return
+    try {
+      void Promise.resolve(unlisten()).catch(() => {})
+    } catch {
+      // The listener is already gone.
+    }
+  }
+
+  const ensureListener = async (): Promise<void> => {
+    if (listenerUnlisten) return
+    if (listenerPending?.generation === listenerGeneration) return listenerPending.promise
+    const generation = listenerGeneration
+    const pending = deps.backend.listen(handleEvent).then(
+      (unlisten) => {
+        if (listenerPending?.promise === pending) listenerPending = undefined
+        if (disposed || generation !== listenerGeneration) {
+          try {
+            void Promise.resolve(unlisten()).catch(() => {})
+          } catch {
+            // Already released.
+          }
+          return
+        }
+        listenerUnlisten = unlisten
+      },
+      (cause: unknown) => {
+        if (listenerPending?.promise === pending) listenerPending = undefined
+        throw toWakeError(cause)
+      }
+    )
+    listenerPending = { generation, promise: pending }
+    await pending
+  }
+
+  const stopActiveWake = () => {
+    const current = active
+    active = null
+    releaseListener()
+    if (current) {
+      void deps.backend.stop(current.backend).catch(() => {})
+    }
+  }
+
+  const handleListenerFailure = (error: WakeError) => {
+    if (disposed) return
+    if (!active && !starting) return
+    if (snapshot.phase === 'error' && snapshot.error?.message === error.message) return
+    const current = active
+    operation += 1
+    starting = null
+    active = null
+    releaseListener()
+    if (current) void deps.backend.stop(current.backend).catch(() => {})
+    const settings = deps.readSettings()
+    attemptedKey = rawKey(settings)
+    const keepEnabled = settings.enabled
+    update({
+      phase: keepEnabled ? 'error' : 'off',
+      checking: false,
+      error,
+      retryKind: keepEnabled ? 'restart' : 'enable',
+    })
+    if (keepEnabled) deps.notifyError(error)
+  }
+
+  const saveResolved = (
+    target: WakeSettings,
+    model: string,
+    threshold: number,
+    enable: boolean
+  ) => {
+    const current = deps.readSettings()
+    const patch: Partial<WakeSettings> = {}
+    if (enable && !current.enabled) patch.enabled = true
+    if (current.backend !== target.backend) patch.backend = target.backend
+    if (current.model !== model) patch.model = model
+    if (current.threshold === null || !sameThreshold(current.threshold, threshold)) {
+      patch.threshold = threshold
+    }
+    if (Object.keys(patch).length > 0) deps.saveSettings(patch)
+  }
+
+  async function performStart(target: WakeSettings, mode: StartMode): Promise<boolean> {
+    if (disposed) return false
+    const token = ++operation
+    const requestedKey = rawKey(target)
+    starting = { token, key: requestedKey }
+    update({ phase: 'starting', checking: true, error: undefined, retryKind: undefined })
+    try {
+      if (!environment.desktop || !deps.backend.supported()) throw new WakeError('unsupported')
+      if (!environment.connected) {
+        throw new WakeError('unavailable', 'Connect to your hub before using wake word.')
+      }
+      if (!environment.voiceReady) {
+        throw new WakeError(
+          'service',
+          'Voice input is not ready. Enable voice input above and try again.'
+        )
+      }
+      await ensureListener()
+      if (token !== operation || disposed) return false
+      const capabilities = await deps.backend.check(target.backend)
+      if (token !== operation || disposed) return false
+      checkSerial += 1
+      update({ capabilities, checkedBackend: target.backend })
+      const invalid = validateWakeCapabilities(capabilities, {
+        voiceReady: environment.voiceReady,
+      })
+      if (invalid) throw invalid
+      const selection = resolveWakeSelection(target, capabilities)
+      if (!selection.model) {
+        throw new WakeError('service', 'The selected wake word model is not available.')
+      }
+      await deps.backend.start(target.backend, selection.model, selection.threshold)
+      if (token !== operation || disposed) {
+        if (starting?.token === token) starting = null
+        if (!active && !starting) void deps.backend.stop(target.backend).catch(() => {})
+        return false
+      }
+      active = {
+        backend: target.backend,
+        model: selection.model,
+        threshold: selection.threshold,
+      }
+      starting = null
+      attemptedKey = null
+      saveResolved(target, selection.model, selection.threshold, mode.persistEnabledOnSuccess)
+      if (dictationActive) {
+        update({
+          phase: 'paused',
+          checking: false,
+          capabilities,
+          checkedBackend: target.backend,
+          error: undefined,
+          retryKind: undefined,
+        })
+        void deps.backend
+          .pause(active.backend)
+          .catch((cause: unknown) => handleListenerFailure(toWakeError(cause, target.backend)))
+      } else {
+        update({
+          phase: 'listening',
+          checking: false,
+          capabilities,
+          checkedBackend: target.backend,
+          error: undefined,
+          retryKind: undefined,
+        })
+      }
+      return true
+    } catch (cause) {
+      if (starting?.token === token) starting = null
+      if (token !== operation || disposed) return false
+      const error = toWakeError(cause, target.backend)
+      releaseListener()
+      attemptedKey = requestedKey
+      const keepEnabled = mode.keepEnabledOnFailure && deps.readSettings().enabled
+      update({
+        phase: keepEnabled ? 'error' : 'off',
+        checking: false,
+        error,
+        retryKind: mode.retryKind,
+      })
+      if (keepEnabled && mode.notifyOnFailure) deps.notifyError(error)
+      return false
+    }
+  }
+
+  function handleWakeEvent() {
+    if (snapshot.phase !== 'listening' || dictationActive || !active || wakeDictation) return
+    const controller = deps.getActiveDictation()
+    if (!controller || !controller.isAvailable() || controller.getPhase() !== 'idle') return
+    wakeDictation = controller
+    controller.input({ type: 'toggle' })
+    if (controller.getPhase() === 'idle') wakeDictation = null
+  }
+
+  function handleEvent(event: WakeEvent) {
+    if (disposed) return
+    if (event.type === 'error') {
+      handleListenerFailure(toWakeError({ code: event.code, message: event.message }))
+      return
+    }
+    if (!active) return
+    switch (event.type) {
+      case 'listening':
+        if (!dictationActive && snapshot.phase !== 'listening') {
+          update({ phase: 'listening' })
+        }
+        return
+      case 'paused':
+        if (snapshot.phase !== 'paused') update({ phase: 'paused' })
+        return
+      case 'resumed':
+        if (!dictationActive && snapshot.phase !== 'listening') {
+          update({ phase: 'listening' })
+        }
+        return
+      case 'wake':
+        handleWakeEvent()
+        return
+    }
+  }
+
+  function onDictationPhase(phase: DictationPhase, previous: DictationPhase) {
+    if (disposed) return
+    const activeNow = phase !== 'idle'
+    const activeBefore = previous !== 'idle'
+    if (activeNow && !activeBefore) {
+      dictationActive = true
+      if (!active) return
+      const backend = active.backend
+      if (snapshot.phase !== 'paused') update({ phase: 'paused' })
+      void deps.backend
+        .pause(backend)
+        .catch((cause: unknown) => handleListenerFailure(toWakeError(cause, backend)))
+      return
+    }
+    if (!activeNow && activeBefore) {
+      dictationActive = false
+      wakeDictation = null
+      if (active) {
+        const backend = active.backend
+        if (snapshot.phase !== 'listening') update({ phase: 'listening' })
+        void deps.backend
+          .resume(backend)
+          .catch((cause: unknown) => handleListenerFailure(toWakeError(cause, backend)))
+      }
+      reconcile()
+    }
+  }
+
+  function reconcile() {
+    if (disposed) return
+    const settings = deps.readSettings()
+    const supported = environment.desktop && deps.backend.supported()
+    const desired = supported && environment.connected && environment.voiceReady && settings.enabled
+    if (!desired) {
+      let stopped = false
+      if (starting || active) {
+        operation += 1
+        starting = null
+        stopActiveWake()
+        stopped = true
+      }
+      if (supported && !environment.voiceReady && settings.enabled) {
+        deps.saveSettings({ enabled: false })
+        attemptedKey = null
+        update({ phase: 'off', checking: false, error: undefined, retryKind: undefined })
+        return
+      }
+      attemptedKey = null
+      if (stopped || snapshot.phase === 'listening' || snapshot.phase === 'paused') {
+        update({ phase: 'off', checking: false })
+      }
+      return
+    }
+    if (active && matchesActive(settings, active)) return
+    if (starting) {
+      if (rawKey(settings) === starting.key) return
+      operation += 1
+      starting = null
+      if (active) stopActiveWake()
+    }
+    if (active) {
+      operation += 1
+      stopActiveWake()
+      if (wakeDictation) {
+        const controller = wakeDictation
+        wakeDictation = null
+        controller.stop()
+      }
+      update({ phase: 'off', checking: false })
+    }
+    if (dictationActive) return
+    if (attemptedKey !== null && attemptedKey === rawKey(settings)) return
+    void performStart(settings, {
+      persistEnabledOnSuccess: false,
+      keepEnabledOnFailure: true,
+      retryKind: 'restart',
+      notifyOnFailure: true,
+    })
+  }
+
+  async function refresh(): Promise<void> {
+    if (disposed || !deps.backend.supported()) return
+    if (starting || active) return
+    const target = deps.readSettings()
+    const serial = ++checkSerial
+    update({ checking: true })
+    try {
+      const capabilities = await deps.backend.check(target.backend)
+      if (disposed || serial !== checkSerial) return
+      const error = validateWakeCapabilities(capabilities, { checkVoiceInput: false })
+      update({
+        checking: false,
+        capabilities,
+        checkedBackend: target.backend,
+        error,
+        retryKind: error ? (target.enabled ? 'restart' : 'check') : undefined,
+      })
+    } catch (cause) {
+      if (disposed || serial !== checkSerial) return
+      const error = toWakeError(cause, target.backend)
+      update({
+        checking: false,
+        error,
+        retryKind: target.enabled ? 'restart' : 'check',
+      })
+    }
+  }
+
+  async function enable(): Promise<void> {
+    if (disposed) return
+    const settings = deps.readSettings()
+    if (!environment.desktop || !deps.backend.supported()) {
+      update({
+        phase: 'off',
+        checking: false,
+        error: new WakeError('unsupported'),
+        retryKind: 'enable',
+      })
+      return
+    }
+    if (!environment.voiceReady) {
+      update({
+        phase: 'off',
+        checking: false,
+        error: new WakeError(
+          'service',
+          'Voice input is not ready. Enable voice input above and try again.'
+        ),
+        retryKind: 'enable',
+      })
+      return
+    }
+    attemptedKey = null
+    await performStart(settings, {
+      persistEnabledOnSuccess: true,
+      keepEnabledOnFailure: false,
+      retryKind: 'enable',
+      notifyOnFailure: false,
+    })
+  }
+
+  function disable(): void {
+    operation += 1
+    checkSerial += 1
+    starting = null
+    stopActiveWake()
+    attemptedKey = null
+    update({ phase: 'off', checking: false, error: undefined, retryKind: undefined })
+    deps.saveSettings({ enabled: false })
+  }
+
+  async function retry(): Promise<void> {
+    if (disposed) return
+    attemptedKey = null
+    const settings = deps.readSettings()
+    if (settings.enabled) {
+      if (active && matchesActive(settings, active)) return
+      await performStart(settings, {
+        persistEnabledOnSuccess: false,
+        keepEnabledOnFailure: true,
+        retryKind: 'restart',
+        notifyOnFailure: true,
+      })
+      return
+    }
+    if (snapshot.retryKind === 'enable') {
+      await enable()
+      return
+    }
+    await refresh()
+  }
+
+  async function changeConfig(patch: Partial<WakeSettings>, resetBackend: boolean): Promise<void> {
+    if (disposed) return
+    operation += 1
+    checkSerial += 1
+    starting = null
+    stopActiveWake()
+    if (wakeDictation) {
+      const controller = wakeDictation
+      wakeDictation = null
+      controller.stop()
+    }
+    update({ phase: 'off', checking: false, error: undefined, retryKind: undefined })
+    const previous = deps.readSettings()
+    if (resetBackend) {
+      deps.saveSettings({ ...patch, model: '', threshold: null })
+      update({ capabilities: undefined, checkedBackend: undefined })
+    } else {
+      deps.saveSettings(patch)
+    }
+    if (previous.enabled) {
+      attemptedKey = null
+      if (dictationActive) return
+      await performStart(deps.readSettings(), {
+        persistEnabledOnSuccess: false,
+        keepEnabledOnFailure: true,
+        retryKind: 'restart',
+        notifyOnFailure: true,
+      })
+      return
+    }
+    if (resetBackend) await refresh()
+  }
+
+  function attach(): () => void {
+    disposed = false
+    if (!dictationUnsubscribe) {
+      dictationUnsubscribe = deps.subscribeDictationPhase(onDictationPhase)
+    }
+    return () => dispose()
+  }
+
+  function dispose(): void {
+    disposed = true
+    operation += 1
+    checkSerial += 1
+    starting = null
+    stopActiveWake()
+    dictationUnsubscribe?.()
+    dictationUnsubscribe = undefined
+    dictationActive = false
+    wakeDictation = null
+    attemptedKey = null
+    update({ phase: 'off', checking: false })
+  }
+
+  return {
+    subscribe: (listener) => {
+      subscribers.add(listener)
+      return () => {
+        subscribers.delete(listener)
+      }
+    },
+    getSnapshot: () => snapshot,
+    attach,
+    dispose,
+    sync: (next) => {
+      environment = { ...next }
+      reconcile()
+    },
+    refresh,
+    enable,
+    disable,
+    retry,
+    changeBackend: async (backend) => {
+      const id = backend.trim()
+      if (!id || id === deps.readSettings().backend) return
+      await changeConfig({ backend: id }, true)
+    },
+    changeModel: async (model) => {
+      const id = model.trim()
+      if (!id || id === deps.readSettings().model) return
+      await changeConfig({ model: id }, false)
+    },
+    changeThreshold: async (threshold) => {
+      if (!Number.isFinite(threshold)) return
+      if (sameThreshold(threshold, deps.readSettings().threshold ?? Number.NaN)) return
+      await changeConfig({ threshold }, false)
+    },
+  }
+}
+
+export const wakeController = createWakeController({
+  backend: desktopWakeBackend(),
+  readSettings: readWakeSettings,
+  saveSettings: saveWakeSettings,
+  subscribeDictationPhase,
+  getActiveDictation: getActiveDictationController,
+  notifyError: (error) => {
+    toast.error('Wake word stopped', { description: error.message })
+  },
+})

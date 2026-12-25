@@ -122,6 +122,14 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       anchor: 'setting-voice-output',
     },
     {
+      id: 'wake-word',
+      section: 'preferences',
+      title: 'Wake word',
+      description: 'Start voice input by saying a wake word.',
+      keywords: 'wake-word wake word hands free microphone listening voice activation blab',
+      anchor: 'setting-wake-word',
+    },
+    {
       id: 'models',
       section: 'models',
       title: 'Model visibility',

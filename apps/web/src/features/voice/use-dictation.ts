@@ -1,103 +1,58 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { IDLE_PRESS, pressGesture, type PressEvent, type PressState } from './press-gesture'
-import type { VoiceError, VoiceSession } from './provider'
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
+import {
+  createDictationSession,
+  registerActiveDictation,
+  type DictationHandlers,
+  type DictationSession,
+} from './dictation-controller'
 import { useVoiceSettings } from './use-voice-settings'
 
-export type DictationPhase = 'idle' | 'starting' | 'listening' | 'finishing'
-
-export type DictationInput =
-  { type: 'press' } | { type: 'release' } | { type: 'interrupt' } | { type: 'toggle' }
-
-type DictationHandlers = {
-  onText: (text: string) => void
-  onError: (error: VoiceError) => void
-  /** The composer is closing mid-sentence; keep the words heard so far. */
-  onAbandon: (text: string) => void
-}
+export type { DictationInput, DictationPhase } from './dictation-controller'
 
 /** Run voice input for one composer. */
 export function useDictation(handlers: DictationHandlers) {
   const { settings, provider } = useVoiceSettings()
   const available = settings.enabled && provider !== undefined && provider.supported()
   const microphone = settings.microphoneChoice ? settings.microphone?.id : undefined
-  const [phase, setPhaseState] = useState<DictationPhase>('idle')
-  // Pointer events can arrive before React renders the phase they depend on.
-  const phaseRef = useRef<DictationPhase>('idle')
-  const pressRef = useRef<PressState>(IDLE_PRESS)
-  const sessionRef = useRef<VoiceSession | null>(null)
-  const handlersRef = useRef(handlers)
+  const sessionRef = useRef<DictationSession | null>(null)
+  if (!sessionRef.current) {
+    sessionRef.current = createDictationSession({
+      available,
+      ...(provider ? { provider } : {}),
+      ...(microphone ? { microphone } : {}),
+      handlers,
+    })
+  }
+  const session = sessionRef.current
 
   useLayoutEffect(() => {
-    handlersRef.current = handlers
+    session.update({
+      available,
+      ...(provider ? { provider } : {}),
+      ...(microphone ? { microphone } : {}),
+      handlers,
+    })
   })
 
-  const setPhase = useCallback((next: DictationPhase) => {
-    phaseRef.current = next
-    setPhaseState(next)
-  }, [])
-
-  const stop = useCallback(() => {
-    if (!sessionRef.current) return
-    setPhase('finishing')
-    sessionRef.current.stop()
-  }, [setPhase])
-
-  const input = useCallback(
-    ({ type }: DictationInput) => {
-      if (!available || !provider || phaseRef.current === 'finishing') return
-      const event: PressEvent =
-        type === 'toggle'
-          ? { type }
-          : type === 'press'
-            ? { type, at: performance.now() }
-            : { type, at: performance.now(), listening: phaseRef.current === 'listening' }
-      const { state, action } = pressGesture(pressRef.current, event)
-      pressRef.current = state
-
-      if (action === 'start') {
-        setPhase('starting')
-        sessionRef.current = provider.start({
-          microphone,
-          onListening: () => {
-            if (phaseRef.current === 'starting') setPhase('listening')
-          },
-          onDone: ({ text, error }) => {
-            sessionRef.current = null
-            pressRef.current = pressGesture(pressRef.current, { type: 'ended' }).state
-            setPhase('idle')
-            if (text) handlersRef.current.onText(text)
-            if (error) handlersRef.current.onError(error)
-          },
-        })
-      } else if (action === 'stop') {
-        stop()
-      } else if (action === 'cancel') {
-        sessionRef.current?.cancel()
-        sessionRef.current = null
-        setPhase('idle')
-      }
-    },
-    [available, microphone, provider, setPhase, stop]
+  const phase = useSyncExternalStore(
+    session.subscribe,
+    session.controller.getPhase,
+    session.controller.getPhase
   )
+
+  useLayoutEffect(() => registerActiveDictation(session.controller), [session])
 
   const active = phase !== 'idle'
   useEffect(() => {
     if (!active) return
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') stop()
+      if (document.visibilityState === 'hidden') session.controller.stop()
     }
     document.addEventListener('visibilitychange', onVisibility)
     return () => document.removeEventListener('visibilitychange', onVisibility)
-  }, [active, stop])
+  }, [active, session])
 
-  useEffect(
-    () => () => {
-      const text = sessionRef.current?.cancel()
-      sessionRef.current = null
-      if (text) handlersRef.current.onAbandon(text)
-    },
-    []
-  )
+  useEffect(() => () => session.dispose(), [session])
 
-  return { available, phase, active, input }
+  return { available, phase, active, input: session.controller.input }
 }
