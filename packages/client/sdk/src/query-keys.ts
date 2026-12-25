@@ -103,6 +103,8 @@ export const queryKeys = {
   permissions: ['permissions'] as const,
   permissionsFor: (directory: string | undefined, harnessID?: string) =>
     ['permissions', directory ?? 'global', harnessKey(harnessID)] as const,
+  /** Hub-wide snooze length. */
+  snoozeSettings: ['snooze-settings'] as const,
   threadNotes: (threadID: string) => ['thread-notes', threadID] as const,
   threadStars: (threadID: string) => ['thread-stars', threadID] as const,
   forms: (threadID: string) => ['forms', threadID] as const,

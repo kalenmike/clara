@@ -44,6 +44,7 @@ import type {
   ClaraHubCloudflareForgetResponse,
   ClaraHubHistoryUpdate,
   ClaraHubCasesUpdate,
+  ClaraHubSnoozeSettings,
   ClaraHubCasesResponse,
   ClaraHubCasesCatalog,
   ClaraThreadMonitorQuery,
@@ -755,6 +756,13 @@ export type ClaraClient = {
     ) => Promise<ClaraHubControlsResponse>
     clearThread: (input: { readonly threadID: string }, options?: RequestOptions) => Promise<void>
     clear: (options?: RequestOptions) => Promise<{ cleared: number }>
+  }
+  snooze: {
+    settings: (options?: RequestOptions) => Promise<ClaraHubSnoozeSettings>
+    updateSettings: (
+      input: ClaraHubSnoozeSettings,
+      options?: RequestOptions
+    ) => Promise<ClaraHubSnoozeSettings>
   }
   cases: {
     settings: (options?: RequestOptions) => Promise<ClaraHubCasesResponse>

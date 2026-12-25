@@ -64,6 +64,7 @@ import type {
   ClaraHubCloudflareForgetResponse,
   ClaraHubHistoryUpdate,
   ClaraHubCasesUpdate,
+  ClaraHubSnoozeSettings,
   ClaraHubCasesResponse,
   ClaraHubCasesCatalog,
   ClaraThreadMonitorQuery,
@@ -389,6 +390,15 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
         }),
       clear: (requestOptions) =>
         request<{ cleared: number }>('DELETE', '/v1/history', { options: requestOptions }),
+    },
+    snooze: {
+      settings: (requestOptions) =>
+        request<ClaraHubSnoozeSettings>('GET', '/v1/snooze', { options: requestOptions }),
+      updateSettings: (input: ClaraHubSnoozeSettings, requestOptions) =>
+        request<ClaraHubSnoozeSettings>('PATCH', '/v1/snooze', {
+          body: input,
+          options: requestOptions,
+        }),
     },
     cases: {
       settings: (requestOptions) =>
