@@ -14,6 +14,7 @@ import { cn } from '@clara/ui/lib/utils'
 import { Markdown } from '@/components/chat/markdown'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { FileSelectionBar } from '@/components/files/file-selection-bar'
+import { ImagePreview } from '@/components/files/image-preview'
 import { SvgPreview } from '@/components/files/svg-preview'
 import { FindBar } from '@/components/find/find-bar'
 import {
@@ -41,27 +42,66 @@ import {
 
 const CodeViewer = lazy(() => import('./code-viewer'))
 
-/**
- * Replaces the transcript and composer while a file is open. The thread
- * header stays above it, and closing the view returns to the same live thread
- * without remounting the composer or its drafts.
- */
-export function FileViewer({
-  directory,
-  path,
-  messagePath,
-  onSend,
-  onClose,
-}: {
-  directory: string | undefined
+type FileViewerProps = {
   path: string
   /** The path to name in a message, when it differs from the one shown. */
   messagePath?: string
   /** Add text to the composer's draft. */
   onSend: (text: string) => void
   onClose: () => void
+}
+
+/** What the viewer needs from a file read, wherever the file comes from. */
+export type FileViewSource = {
+  data?: { content: string; size: number; truncated: boolean; binary: boolean }
+  isPending: boolean
+  isError: boolean
+  isFetching: boolean
+  error: unknown
+  refetch: () => unknown
+}
+
+/** A file in the thread's working tree. */
+export function FileViewer({
+  directory,
+  ...props
+}: FileViewerProps & { directory: string | undefined }) {
+  const file = useFileRead(directory, props.path)
+  return (
+    <FileView
+      {...props}
+      file={file}
+      notice={directory ? undefined : 'This thread is not attached to a project directory.'}
+    />
+  )
+}
+
+/**
+ * Replaces the transcript and composer while a file is open. The thread
+ * header stays above it, and closing the view returns to the same live thread
+ * without remounting the composer or its drafts.
+ */
+export function FileView({
+  file,
+  path,
+  messagePath,
+  image,
+  notice,
+  binaryNotice = 'Clara opens text files only.',
+  actions,
+  onSend,
+  onClose,
+}: FileViewerProps & {
+  file: FileViewSource
+  /** The file as an image source, when it is one. */
+  image?: string
+  /** Shown instead of the file when there is nothing to read. */
+  notice?: string
+  /** Why a file without text cannot be shown. */
+  binaryNotice?: string
+  /** Extra toolbar buttons. */
+  actions?: ReactNode
 }) {
-  const file = useFileRead(directory, path)
   const [wrap, setWrap] = useState(false)
   const data = file.data
   const content =
@@ -202,6 +242,7 @@ export function FileViewer({
               <span className="sr-only">{wrap ? 'Disable line wrap' : 'Wrap long lines'}</span>
             </Button>
           )}
+          {actions}
           <Button
             variant="ghost"
             size="icon-sm"
@@ -220,8 +261,8 @@ export function FileViewer({
         </div>
       </div>
 
-      {!directory ? (
-        <Centered>This thread is not attached to a project directory.</Centered>
+      {notice ? (
+        <Centered>{notice}</Centered>
       ) : file.isPending ? (
         <Centered>
           <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading file…
@@ -239,12 +280,14 @@ export function FileViewer({
             Retry
           </Button>
         </div>
+      ) : image ? (
+        <ImagePreview key={image} src={image} path={path} />
       ) : data?.binary ? (
         <Centered>
           <div className="max-w-sm space-y-1 text-center">
             <p className="text-sm font-medium">Binary file</p>
             <p className="text-xs text-muted-foreground">
-              Clara opens text files only. This file is {formatBytes(data.size)}.
+              {binaryNotice} This file is {formatBytes(data.size)}.
             </p>
           </div>
         </Centered>
