@@ -57,7 +57,7 @@ adapter install sidecar. Adapter installs run through hub-server.
 9. The lab is a route, not a sidecar. `/lab` renders `@clara/lab`, calls `/v1/lab`, and uses hub-owned `/v1/lab/service` for status and start/restart decisions; the app runs no lab process and holds no engine token. See [orchestration/lab.md](orchestration/lab.md).
 10. Notifications are native. The shell registers `tauri-plugin-notification`;
     Web Audio keeps the per-state sounds, and a click focuses the window and
-    opens the thread. Web Push is not part of the app. [Voice input](voice-input.md) uses a dictation app; [voice output](voice-output.md) uses the same hub-backed speech service as the web client, with streamed Web Audio playback on this device or host-device playback through the hub, and the shell exposes no speech commands of its own.
+    opens the thread. Web Push is not part of the app. [Voice input](voice-input.md) uses a dictation app; [voice output](voice-output.md) uses the same hub-backed speech service as the web client, with streamed Web Audio playback on this device or host-device playback through the hub, and the shell exposes no speech commands of its own. [Wake word](wake-word.md) uses the local Blab server through fixed host commands, captures audio only locally while listening, and releases it on page load/navigation, window close, or app exit.
 
 ## Edge cases
 
@@ -145,6 +145,6 @@ adapter install sidecar. Adapter installs run through hub-server.
 - Adapter installs are hub-server install jobs. The shell's `clara://adapter`
   watcher receives a link and forwards its code to the web client's pairing
   flow.
-- Related: [hub service](hub-service.md) · [harness adapters](harness-adapters.md) · [panel](panel/index.md) · [lab](orchestration/lab.md) · [install](install.md) · [voice input](voice-input.md) · [voice output](voice-output.md). Voice output no longer lives in the shell; the web client uses the hub voice API (`/v1/voice/*`) and Web Audio.
+- Related: [hub service](hub-service.md) · [harness adapters](harness-adapters.md) · [panel](panel/index.md) · [lab](orchestration/lab.md) · [install](install.md) · [voice input](voice-input.md) · [voice output](voice-output.md) · [wake word](wake-word.md). Voice output no longer lives in the shell; the web client uses the hub voice API (`/v1/voice/*`) and Web Audio. Wake word lives in `apps/desktop/src-tauri/src/wake.rs` (`wake_*` commands and `wake-event`), sharing Blab config in `blab.rs`.
 
 </details>

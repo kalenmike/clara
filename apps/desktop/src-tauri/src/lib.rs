@@ -1,6 +1,8 @@
+mod blab;
 mod dictation;
 mod onboarding;
 mod process;
+mod wake;
 
 use std::{path::PathBuf, sync::Mutex};
 
@@ -10,9 +12,16 @@ use tauri::{
     webview::{NewWindowResponse, PageLoadEvent},
 };
 use tauri_plugin_deep_link::DeepLinkExt;
+use wake::Wake;
 
 struct AppState {
     pending_link: Mutex<Option<String>>,
+}
+
+/// Release recordings and wake listening that belong to the page.
+fn release_media(app: &AppHandle) {
+    app.state::<Dictation>().cancel();
+    app.state::<Wake>().abort_all();
 }
 
 /// The bundled client is served from a custom protocol on macOS and Linux, and
@@ -158,12 +167,18 @@ pub fn run() {
             dictation::commands::dictation_start,
             dictation::commands::dictation_stop,
             dictation::commands::dictation_cancel,
+            wake::commands::wake_check,
+            wake::commands::wake_start,
+            wake::commands::wake_pause,
+            wake::commands::wake_resume,
+            wake::commands::wake_stop,
         ])
         .setup(|app| {
             app.manage(AppState {
                 pending_link: Mutex::new(None),
             });
             app.manage(Dictation::default());
+            app.manage(Wake::default());
 
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {
@@ -180,7 +195,7 @@ pub fn run() {
                 let _ = app.deep_link().register_all();
             }
 
-            tauri::WebviewWindowBuilder::new(
+            let window = tauri::WebviewWindowBuilder::new(
                 app,
                 "main",
                 tauri::WebviewUrl::App("index.html".into()),
@@ -199,12 +214,10 @@ pub fn run() {
             // Without a handler, macOS drops downloads such as a thread's artifacts.
             .on_download(|_webview, _event| true)
             .on_page_load(|window, payload| {
-                // A reload forgets the recording, so it must not keep running.
+                // A reload or navigation forgets the page's media, so it must not keep running.
                 if payload.event() == PageLoadEvent::Started {
                     let app = window.app_handle().clone();
-                    std::thread::spawn(move || {
-                        app.state::<Dictation>().cancel();
-                    });
+                    std::thread::spawn(move || release_media(&app));
                 }
             })
             .on_new_window(|url, _features| {
@@ -212,13 +225,22 @@ pub fn run() {
                 NewWindowResponse::Deny
             })
             .build()?;
+            let closing = window.clone();
+            window.on_window_event(move |event| {
+                if matches!(
+                    event,
+                    tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed
+                ) {
+                    release_media(closing.app_handle());
+                }
+            });
             Ok(())
         })
         .build(tauri::generate_context!())
         .expect("error while running Clara")
         .run(|app, event| {
             if let RunEvent::Exit = event {
-                app.state::<Dictation>().cancel();
+                release_media(app);
             }
         });
 }

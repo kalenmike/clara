@@ -56,6 +56,9 @@ describe('settings search', () => {
     expect(find('voice output')).toEqual(['voice-output'])
     expect(find('playback')).toEqual(['voice-output'])
     expect(find('blab')).toEqual(['voice-output'])
+    expect(find('wake-word')).toEqual(['wake-word'])
+    expect(find('wake word')).toEqual(['wake-word'])
+    expect(find('hands free')).toEqual(['wake-word'])
 
     const withoutSync = SETTINGS_SECTIONS.filter((section) => section.value !== 'sync')
     const groups = searchSettings('sync', withoutSync, buildSettingsIndex(context))

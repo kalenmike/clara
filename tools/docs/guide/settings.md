@@ -130,6 +130,13 @@ all happen here. See [Spaces and threads](spaces-and-threads.md).
   **Always speak response** to read new assistant replies in the open thread.
   Spoken replies highlight each word as it is read. The choice stays on this
   device. See [Voice output](voice-output.md).
+- **Wake word** — desktop only and off by default. Requires voice input to be
+  enabled first. Choose the wake service (today Blab), model, and threshold;
+  Clara checks Blab before turning it on. Say the wake phrase in an open thread
+  to start voice input in the active composer. The microphone is used only
+  while listening, audio stays on this computer and never goes to your hub or
+  relay, and the choice stays on this device. See
+  [Wake word](wake-word.md).
 
 ## Models
 
