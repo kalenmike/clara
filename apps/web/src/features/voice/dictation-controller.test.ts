@@ -31,7 +31,7 @@ function fakeProvider() {
   return { provider, starts }
 }
 
-function setup() {
+function setup(onFinished = vi.fn()) {
   const voice = fakeProvider()
   const onText = vi.fn()
   const onError = vi.fn()
@@ -39,14 +39,14 @@ function setup() {
   const session = createDictationSession({
     available: true,
     provider: voice.provider,
-    handlers: { onText, onError, onAbandon },
+    handlers: { onText, onError, onAbandon, onFinished },
   })
-  return { voice, session, controller: session.controller, onText, onError, onAbandon }
+  return { voice, session, controller: session.controller, onText, onError, onAbandon, onFinished }
 }
 
 describe('shared dictation controller', () => {
   it('runs the same toggle path as the microphone button', () => {
-    const { voice, controller, onText } = setup()
+    const { voice, controller, onText, onFinished } = setup()
     const phases: string[] = []
     const unsubscribe = subscribeDictationPhase((phase) => phases.push(phase))
 
@@ -65,8 +65,52 @@ describe('shared dictation controller', () => {
     started.options.onDone({ text: 'hello there' })
     expect(controller.getPhase()).toBe('idle')
     expect(onText).toHaveBeenCalledWith('hello there')
+    expect(onFinished).toHaveBeenCalledWith({
+      text: 'hello there',
+      origin: 'manual',
+      finish: 'manual',
+    })
     expect(phases).toEqual(['starting', 'listening', 'finishing', 'idle'])
     unsubscribe()
+  })
+
+  it('remembers wake origin and a silence finish for the completion', () => {
+    const { voice, controller, onFinished } = setup()
+    controller.input({ type: 'toggle' }, { origin: 'wake' })
+    const started = voice.starts[0]!
+    started.options.onListening()
+
+    controller.stop('silence')
+    started.options.onDone({ text: 'wake words' })
+
+    expect(onFinished).toHaveBeenCalledWith({
+      text: 'wake words',
+      origin: 'wake',
+      finish: 'silence',
+    })
+  })
+
+  it('keeps the session finishing until an asynchronous follow-up settles', async () => {
+    let resolve: (() => void) | undefined
+    const onFinished = vi.fn(
+      () =>
+        new Promise<void>((done) => {
+          resolve = done
+        })
+    )
+    const { voice, controller } = setup(onFinished)
+    controller.input({ type: 'toggle' }, { origin: 'wake' })
+    const started = voice.starts[0]!
+    started.options.onListening()
+    controller.stop('silence')
+    started.options.onDone({ text: 'wake words' })
+
+    expect(controller.getPhase()).toBe('finishing')
+    expect(onFinished).toHaveBeenCalledOnce()
+    resolve?.()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(controller.getPhase()).toBe('idle')
   })
 
   it('reports provider errors and ends the session', () => {

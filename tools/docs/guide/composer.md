@@ -111,9 +111,9 @@ input**. A microphone button then appears just left of Send:
 - **Hold** it while you talk, then let go.
 - **Tap** it to start, talk, and tap again to finish.
 
-Your words are added to the end of the message so you can edit them. They are
-never sent for you, and Send waits until listening ends. In a browser,
-listening also ends by itself after a silence.
+Your words are added to the end of the message so you can edit them. The
+microphone button never sends for you, and Send waits until listening ends. In a
+browser, listening also ends by itself after a silence.
 
 In a browser, voice input uses the browser's built-in speech recognition. In the
 desktop app it uses a dictation app on your computer: today that is
@@ -123,7 +123,10 @@ session in the active composer. Blab monitors that wake-started speech and ends
 dictation on silence, after which wake listening resumes once dictation is idle.
 You can still use the microphone button or stop control to finish early.
 Tapping the microphone button manually keeps the normal pause/resume wake
-behavior without speech monitoring. Nothing is sent automatically either way.
+behavior without speech monitoring and never sends automatically. If you turn on
+**Send automatically after wake dictation**, natural silence sends only a fresh
+draft containing just the new words; existing text, attachments, edits, or a
+waiting question leave the draft for you to send.
 
 ## Choose the model and mode
 

@@ -109,10 +109,11 @@ function setup(initial: Partial<WakeSettings> = {}) {
   const onText = vi.fn()
   const onError = vi.fn()
   const onAbandon = vi.fn()
+  const onFinished = vi.fn()
   const dictation = createDictationSession({
     available: true,
     provider,
-    handlers: { onText, onError, onAbandon },
+    handlers: { onText, onError, onAbandon, onFinished },
   })
   let activeDictation: DictationController | null = dictation.controller
   const notifyError = vi.fn()
@@ -142,6 +143,7 @@ function setup(initial: Partial<WakeSettings> = {}) {
     onText,
     onError,
     onAbandon,
+    onFinished,
     notifyError,
     events,
     getSettings: () => settings,
@@ -174,6 +176,7 @@ describe('wake controller enable and check', () => {
       backend: 'blab',
       model: 'hey_clara',
       threshold: 0.6,
+      autoSend: false,
     })
     expect(h.controller.getSnapshot()).toMatchObject({
       phase: 'listening',
@@ -572,6 +575,11 @@ describe('wake endpointing monitor', () => {
     await settle()
     expect(h.onText).toHaveBeenCalledWith('hello there')
     expect(h.onText).toHaveBeenCalledOnce()
+    expect(h.onFinished).toHaveBeenCalledWith({
+      text: 'hello there',
+      origin: 'wake',
+      finish: 'silence',
+    })
     expect(h.backend.resume).toHaveBeenCalledWith('blab')
     expect(h.backend.resume).toHaveBeenCalledOnce()
     expect(h.controller.getSnapshot().phase).toBe('listening')
@@ -579,6 +587,28 @@ describe('wake endpointing monitor', () => {
 
     // Late events after dictation ended cannot stop another session.
     h.emit({ type: 'silence', reason: 'silence' })
+    expect(h.backend.resume).toHaveBeenCalledOnce()
+    expect(h.controller.getSnapshot().phase).toBe('listening')
+  })
+
+  it('keeps wake latched until an automatic send follow-up settles', async () => {
+    const h = await enabledWake()
+    let settleSend: (() => void) | undefined
+    h.onFinished.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        settleSend = resolve
+      })
+    )
+    h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 1 })
+    const started = h.voiceStarts[0]!
+    started.options.onListening()
+    h.emit({ type: 'silence', reason: 'silence', durationMs: 1200 })
+    started.options.onDone({ text: 'hello there' })
+
+    expect(h.dictation.controller.getPhase()).toBe('finishing')
+    expect(h.backend.resume).not.toHaveBeenCalled()
+    settleSend?.()
+    await settle()
     expect(h.backend.resume).toHaveBeenCalledOnce()
     expect(h.controller.getSnapshot().phase).toBe('listening')
   })
@@ -598,6 +628,7 @@ describe('wake endpointing monitor', () => {
 
       started.options.onDone({ text: '' })
       await settle()
+      expect(h.onFinished).toHaveBeenCalledWith({ text: '', origin: 'wake', finish: 'manual' })
       expect(h.backend.resume).toHaveBeenCalledOnce()
       expect(h.controller.getSnapshot().phase).toBe('listening')
     }

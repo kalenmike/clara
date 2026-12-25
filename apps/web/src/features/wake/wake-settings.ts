@@ -11,6 +11,8 @@ export type WakeSettings = {
   model: string
   /** A saved detection threshold, or null to follow the backend default. */
   threshold: number | null
+  /** Send a fresh wake-started draft once Blab reports silence after speech. */
+  autoSend: boolean
 }
 
 export const DEFAULT_WAKE_SETTINGS: WakeSettings = {
@@ -18,6 +20,7 @@ export const DEFAULT_WAKE_SETTINGS: WakeSettings = {
   backend: DEFAULT_WAKE_BACKEND,
   model: '',
   threshold: null,
+  autoSend: false,
 }
 
 function defaults(): WakeSettings {
@@ -47,6 +50,7 @@ export function parseWakeSettings(raw: string | null): WakeSettings {
       backend,
       model,
       threshold,
+      autoSend: record.autoSend === true,
     }
   } catch {
     return defaults()
@@ -75,6 +79,7 @@ export function saveWakeSettings(patch: Partial<WakeSettings>): void {
     backend: patch.backend ?? current.backend,
     model: patch.model ?? current.model,
     threshold: patch.threshold === undefined ? current.threshold : patch.threshold,
+    autoSend: patch.autoSend ?? current.autoSend,
   }
   try {
     if (typeof window !== 'undefined') {

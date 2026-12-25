@@ -30,7 +30,7 @@ describe('resolveWakeSelection', () => {
   it('keeps a valid saved model and threshold', () => {
     expect(
       resolveWakeSelection(
-        { enabled: true, backend: 'blab', model: 'hey_jarvis', threshold: 0.75 },
+        { enabled: true, backend: 'blab', model: 'hey_jarvis', threshold: 0.75, autoSend: false },
         CAPABILITIES
       )
     ).toEqual({
@@ -44,7 +44,7 @@ describe('resolveWakeSelection', () => {
   it('falls back from a missing model and clamps an out-of-range threshold', () => {
     expect(
       resolveWakeSelection(
-        { enabled: true, backend: 'blab', model: 'gone', threshold: 2 },
+        { enabled: true, backend: 'blab', model: 'gone', threshold: 2, autoSend: false },
         CAPABILITIES
       )
     ).toEqual({
@@ -55,7 +55,7 @@ describe('resolveWakeSelection', () => {
     })
     expect(
       resolveWakeSelection(
-        { enabled: true, backend: 'blab', model: '', threshold: 0.1 },
+        { enabled: true, backend: 'blab', model: '', threshold: 0.1, autoSend: false },
         CAPABILITIES
       )
     ).toMatchObject({ threshold: 0.3, thresholdAdjusted: true })

@@ -12,10 +12,11 @@ export type UseWakeResult = WakeSnapshot & {
   changeBackend: (backend: string) => Promise<void>
   changeModel: (model: string) => Promise<void>
   changeThreshold: (threshold: number) => Promise<void>
+  changeAutoSend: (autoSend: boolean) => void
 }
 
 export function useWake(): UseWakeResult {
-  const { settings } = useWakeSettings()
+  const { settings, update } = useWakeSettings()
   const snapshot = useSyncExternalStore(
     wakeController.subscribe,
     wakeController.getSnapshot,
@@ -31,5 +32,6 @@ export function useWake(): UseWakeResult {
     changeBackend: wakeController.changeBackend,
     changeModel: wakeController.changeModel,
     changeThreshold: wakeController.changeThreshold,
+    changeAutoSend: (autoSend) => update({ autoSend }),
   }
 }

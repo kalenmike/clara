@@ -131,6 +131,22 @@ function WakeWordControls() {
         />
       </div>
 
+      <div id="setting-wake-word-auto-send" className="flex items-center justify-between gap-4">
+        <div>
+          <div className="text-sm">Send automatically after wake dictation</div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Send when silence ends speech started by the wake word. Only a fresh draft with no
+            attachments is sent; manual voice input always stays in the draft.
+          </p>
+        </div>
+        <Switch
+          checked={wake.settings.autoSend}
+          disabled={!enabled || checking}
+          onCheckedChange={wake.changeAutoSend}
+          aria-label="Send automatically after wake dictation"
+        />
+      </div>
+
       {enabled && wake.phase === 'listening' && (
         <p role="status" className="text-xs text-muted-foreground">
           Listening for the wake word on this device.

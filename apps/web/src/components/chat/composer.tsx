@@ -113,6 +113,8 @@ import {
 import type { ComposerEdit } from '@/features/chat/composer-provider'
 import { appendDictation } from '@/features/voice/append-dictation'
 import { useDictation } from '@/features/voice/use-dictation'
+import { canAutoSendWakeDictation } from '@/features/voice/wake-auto-send'
+import { readWakeSettings } from '@/features/wake/wake-settings'
 import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
 import { useScrollOverflow } from '@/hooks/use-scroll-overflow'
 import { describeConnectionError } from '@clara/sdk'
@@ -243,6 +245,8 @@ export function Composer({
   const scrollOverflow = useScrollOverflow(scrollRef)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textRef = useRef(text)
+  const filesRef = useRef(files)
+  filesRef.current = files
   const sendRef = useRef(false)
   /** The handoff already in the editor; a mounting composer starts with its own. */
   const appliedHandoff = useRef(handoffID)
@@ -418,7 +422,9 @@ export function Composer({
   const dictation = useDictation({
     onText: (spoken) => {
       setPaletteStart(null)
-      setText((current) => appendDictation(current, spoken))
+      const next = appendDictation(textRef.current, spoken)
+      textRef.current = next
+      setText(next)
     },
     onError: (error) => toast.error('Voice input stopped', { description: error.message }),
     onAbandon: (spoken) => {
@@ -426,6 +432,11 @@ export function Composer({
       textRef.current = next
       saveDraft(threadID, next)
       onDraftChange({ text: next, files })
+    },
+    onFinished: (completion) => {
+      if (completion.origin === 'wake' && completion.finish === 'silence') {
+        return sendWakeDictation(completion.text)
+      }
     },
   })
 
@@ -701,19 +712,25 @@ export function Composer({
     if (started) clear()
   }
 
-  const sendNow = async (delivery: 'steer' | 'queue') => {
-    const value = text.trim()
+  const sendNow = async (
+    delivery: 'steer' | 'queue',
+    draft?: { text: string; files: PromptFile[] },
+    allowDuringDictation = false
+  ): Promise<boolean> => {
+    const draftText = draft ? draft.text : text
+    const draftFiles = draft ? draft.files : files
+    const value = draftText.trim()
     const mode = edit ? 'steer' : delivery
-    if (disabled || dictation.active || sendRef.current) return
+    if (disabled || (!allowDuringDictation && dictation.active) || sendRef.current) return false
     if (
       !composerCanSend({
-        text,
+        text: draftText,
         formTouched: activeFormTouched,
         hasActiveForm: activeForm != null,
       }) ||
       !modelReady
     ) {
-      return
+      return false
     }
 
     sendRef.current = true
@@ -721,7 +738,7 @@ export function Composer({
 
     if (!(await applyStagedSelection())) {
       releaseSend()
-      return
+      return false
     }
 
     if (edit) {
@@ -729,11 +746,11 @@ export function Composer({
         await retract.mutateAsync({ messageID: edit.messageID, files: edit.files })
       } catch (cause) {
         releaseSend()
-        if (isLocationRecoveryError(cause)) return
+        if (isLocationRecoveryError(cause)) return false
         toast.error('Could not retract the message', {
           description: describeConnectionError(cause),
         })
-        return
+        return false
       }
     }
 
@@ -745,98 +762,96 @@ export function Composer({
       if (edit) {
         releaseSend()
         toast.error('Commands cannot replace a message')
-        return
+        return false
       }
       if (activeForm) {
         if (activeFormTouched) {
-          if (!(await submitActiveForm())) return
+          if (!(await submitActiveForm())) return false
         } else if (!(await skipActiveForm())) {
-          return
+          return false
         }
       }
 
       const [, ...rest] = value.slice(1).split(/\s+/)
-      runCommand.mutate(
-        { name: command.name, text: rest.join(' '), files, delivery: mode },
-        {
-          onSuccess: () => {
-            releaseSend()
-            clear()
-          },
-          onError: (cause) => {
-            releaseSend()
-            if (isLocationRecoveryError(cause)) return
-            toast.error('Could not run the command', {
-              description: describeConnectionError(cause),
-            })
-          },
-        }
-      )
-      return
+      try {
+        await runCommand.mutateAsync({
+          name: command.name,
+          text: rest.join(' '),
+          files: draftFiles,
+          delivery: mode,
+        })
+        releaseSend()
+        clear()
+        return true
+      } catch (cause) {
+        releaseSend()
+        if (isLocationRecoveryError(cause)) return false
+        toast.error('Could not run the command', {
+          description: describeConnectionError(cause),
+        })
+        return false
+      }
     }
 
     if (!activeForm) {
-      sendPrompt.mutate(
-        { text: value, files, delivery: mode },
-        {
-          onSuccess: () => {
-            releaseSend()
-            clear()
-            if (edit) onEditComplete()
-          },
-          onError: (cause) => {
-            releaseSend()
-            if (isLocationRecoveryError(cause)) return
-            toast.error(
-              mode === 'queue' ? 'Could not queue the message' : 'Could not send the message',
-              { description: describeConnectionError(cause) }
-            )
-          },
-        }
-      )
-      return
+      try {
+        await sendPrompt.mutateAsync({ text: value, files: draftFiles, delivery: mode })
+        releaseSend()
+        clear()
+        if (edit) onEditComplete()
+        return true
+      } catch (cause) {
+        releaseSend()
+        if (isLocationRecoveryError(cause)) return false
+        toast.error(
+          mode === 'queue' ? 'Could not queue the message' : 'Could not send the message',
+          { description: describeConnectionError(cause) }
+        )
+        return false
+      }
     }
 
     if (!activeFormTouched) {
-      if (!(await skipActiveForm())) return
-      sendPrompt.mutate(
-        { text: value, files, delivery: mode },
-        {
-          onSuccess: () => {
-            releaseSend()
-            clear()
-            if (edit) onEditComplete()
-          },
-          onError: (cause) => {
-            releaseSend()
-            if (isLocationRecoveryError(cause)) return
-            toast.error(
-              mode === 'queue' ? 'Could not queue the message' : 'Could not send the message',
-              { description: describeConnectionError(cause) }
-            )
-          },
-        }
-      )
-      return
+      if (!(await skipActiveForm())) return false
+      try {
+        await sendPrompt.mutateAsync({ text: value, files: draftFiles, delivery: mode })
+        releaseSend()
+        clear()
+        if (edit) onEditComplete()
+        return true
+      } catch (cause) {
+        releaseSend()
+        if (isLocationRecoveryError(cause)) return false
+        toast.error(
+          mode === 'queue' ? 'Could not queue the message' : 'Could not send the message',
+          { description: describeConnectionError(cause) }
+        )
+        return false
+      }
     }
 
     if (!value) {
-      if (!(await submitActiveForm())) return
+      if (!(await submitActiveForm())) return false
       releaseSend()
       clear()
-      return
+      return true
     }
 
     let sent: ClaraThreadInboxUser
     try {
-      sent = await sendPrompt.mutateAsync({ text: value, files, delivery: mode, resume: false })
+      sent = await sendPrompt.mutateAsync({
+        text: value,
+        files: draftFiles,
+        delivery: mode,
+        resume: false,
+      })
     } catch (cause) {
       releaseSend()
-      if (isLocationRecoveryError(cause)) return
+      if (isLocationRecoveryError(cause)) return false
       toast.error(mode === 'queue' ? 'Could not queue the message' : 'Could not send the message', {
         description: describeConnectionError(cause),
       })
-      return
+      return false
     }
 
     try {
@@ -852,17 +867,18 @@ export function Composer({
         cancelled = false
       }
       releaseSend()
-      if (isLocationRecoveryError(cause)) return
+      if (isLocationRecoveryError(cause)) return false
       toast.error('Could not submit the form response', {
         description: cancelled
           ? describeConnectionError(cause)
           : 'The message may already be queued. Check the thread before sending it again.',
       })
-      return
+      return false
     }
 
     releaseSend()
     clear()
+    return true
   }
 
   /**
@@ -1130,6 +1146,29 @@ export function Composer({
               : busy
                 ? 'Send and steer the active run'
                 : 'Send and start a run'
+
+  async function sendWakeDictation(spoken: string): Promise<void> {
+    const wake = readWakeSettings()
+    const draft = { text: textRef.current, files: filesRef.current }
+    if (
+      !canAutoSendWakeDictation({
+        completion: { text: spoken, origin: 'wake', finish: 'silence' },
+        autoSend: wake.enabled && wake.autoSend,
+        draft: {
+          text: draft.text,
+          fileCount: draft.files.length,
+          editing: edit != null,
+          hasActiveForm: activeForm != null,
+        },
+      })
+    ) {
+      return
+    }
+    if (disabled || pending || !modelReady) return
+    // The dictation controller keeps this session in `finishing` until the
+    // send settles, so wake listening cannot start a second request.
+    await sendNow('steer', draft, true)
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">

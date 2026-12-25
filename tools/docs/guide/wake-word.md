@@ -45,12 +45,19 @@ available.
 5. Choose a **Wake model** from the models Blab offers and, if needed, move the
    **Threshold** slider. A saved model or threshold that Blab no longer offers is
    replaced with a fallback and noted in the card.
-6. Open a thread and say your wake phrase. Clara starts the normal voice-input
+6. Optional: turn on **Send automatically after wake dictation**. It is off by
+   default. When on, silence after your wake-started speech sends the message
+   only if the draft contains just those new words and no attachments. Manual
+   microphone dictation, an existing draft you added to, edits during dictation,
+   or stopping the microphone yourself never send automatically; the words stay
+   in the draft.
+7. Open a thread and say your wake phrase. Clara starts the normal voice-input
    session in the active composer, so the microphone button shows listening.
    Clara asks Blab to monitor that speech, so pausing after you speak ends the
    wake-started dictation automatically while the dictation app finishes. You
    can also tap the microphone button or use the existing stop control to
-   finish first. The words appear in the draft; nothing is sent automatically.
+   finish first. The words appear in the draft; they are sent automatically only
+   in the fresh-draft case above.
 
 The setting stays on this device and is never synced.
 
@@ -60,9 +67,9 @@ The setting stays on this device and is never synced.
   desktop app window is open, including when the window is unfocused or
   minimized. After a wake phrase, Blab monitors speech to finish wake-started
   dictation on silence while the stream stays open; Clara resumes wake listening
-  only after the dictation session is idle. Manual microphone-button dictation
-  still pauses wake listening first and resumes it afterward; it does not use
-  speech monitoring.
+  only after the dictation session and any automatic send have settled. Manual
+  microphone-button dictation still pauses wake listening first and resumes it
+  afterward; it does not use speech monitoring.
 - Changing the wake model or service stops listening and checks again before
   restarting. Turning wake word off, reloading or closing the window, or closing
   Clara releases the microphone and cancels a recording Clara started.
@@ -83,6 +90,11 @@ The setting stays on this device and is never synced.
   Clara and uses Blab's default. It does not stop on a second wake phrase,
   interrupt speech, or choose a separate microphone for wake detection yet.
   Manual microphone dictation still continues until you end it.
+- Automatic sending is optional and applies only to a fresh draft started by the
+  wake phrase and ended by silence after speech. No speech, maximum length,
+  manual stops, errors, waiting questions, or spoken slash commands leave the
+  draft for you. A blocked or failed send stays in the draft and is not retried
+  automatically.
 - A listening or monitoring error stops wake listening, stops any active
   wake-started dictation safely, shows an error, and keeps the setting on so you
   can retry. Be mindful of what you say near the microphone.

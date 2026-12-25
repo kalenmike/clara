@@ -125,8 +125,9 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       id: 'wake-word',
       section: 'preferences',
       title: 'Wake word',
-      description: 'Start voice input by saying a wake word.',
-      keywords: 'wake-word wake word hands free microphone listening voice activation blab',
+      description: 'Start voice input by saying a wake word, optionally sending after silence.',
+      keywords:
+        'wake-word wake word hands free microphone listening voice activation blab auto send automatically silence',
       anchor: 'setting-wake-word',
     },
     {

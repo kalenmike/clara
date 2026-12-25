@@ -35,10 +35,11 @@ const ACTIONS = {
   changeBackend: async () => {},
   changeModel: async () => {},
   changeThreshold: async () => {},
+  changeAutoSend: () => {},
 }
 
 const BASE: UseWakeResult = {
-  settings: { enabled: false, backend: 'blab', model: '', threshold: null },
+  settings: { enabled: false, backend: 'blab', model: '', threshold: null, autoSend: false },
   phase: 'off',
   checking: false,
   capabilities: CAPABILITIES,
@@ -81,6 +82,12 @@ function switchTag(html: string): string {
   return /<button[^>]*aria-label="Use wake word"[^>]*>/.exec(html)?.[0] ?? ''
 }
 
+function autoSendSwitchTag(html: string): string {
+  return (
+    /<button[^>]*aria-label="Send automatically after wake dictation"[^>]*>/.exec(html)?.[0] ?? ''
+  )
+}
+
 function switchDisabled(html: string): boolean {
   return /\sdisabled=""/.test(switchTag(html))
 }
@@ -107,6 +114,27 @@ describe('WakeWordCard on desktop', () => {
     expect(switchDisabled(html)).toBe(false)
   })
 
+  it('offers automatic sending only for wake-started fresh drafts', () => {
+    const off = render()
+    expect(off).toContain('Send automatically after wake dictation')
+    expect(off).toContain('Only a fresh draft with no attachments is sent')
+    expect(off).toContain('manual voice input always stays in the draft')
+    expect(autoSendSwitchTag(off)).toContain('aria-checked="false"')
+    expect(/\sdisabled=""/.test(autoSendSwitchTag(off))).toBe(true)
+
+    const on = render({
+      settings: {
+        enabled: true,
+        backend: 'blab',
+        model: 'hey_clara',
+        threshold: 0.6,
+        autoSend: true,
+      },
+    })
+    expect(autoSendSwitchTag(on)).toContain('aria-checked="true"')
+    expect(/\sdisabled=""/.test(autoSendSwitchTag(on))).toBe(false)
+  })
+
   it('explains that voice input must be enabled first and keeps the switch off', () => {
     const html = render({}, voiceSettings(false))
 
@@ -128,7 +156,13 @@ describe('WakeWordCard on desktop', () => {
   it('shows the current listener error with a retry action while keeping the switch on', () => {
     const error = new WakeError('unknown', 'Blab stopped listening.')
     const html = render({
-      settings: { enabled: true, backend: 'blab', model: 'hey_clara', threshold: 0.6 },
+      settings: {
+        enabled: true,
+        backend: 'blab',
+        model: 'hey_clara',
+        threshold: 0.6,
+        autoSend: false,
+      },
       phase: 'error',
       error,
     })
@@ -142,7 +176,13 @@ describe('WakeWordCard on desktop', () => {
 
   it('shows the effective model fallback, saved threshold, and paused status', () => {
     const html = render({
-      settings: { enabled: true, backend: 'blab', model: 'gone', threshold: 0.75 },
+      settings: {
+        enabled: true,
+        backend: 'blab',
+        model: 'gone',
+        threshold: 0.75,
+        autoSend: false,
+      },
       phase: 'paused',
     })
 
@@ -153,7 +193,13 @@ describe('WakeWordCard on desktop', () => {
 
   it('shows that wake is monitoring speech while wake dictation is active', () => {
     const html = render({
-      settings: { enabled: true, backend: 'blab', model: 'hey_clara', threshold: 0.6 },
+      settings: {
+        enabled: true,
+        backend: 'blab',
+        model: 'hey_clara',
+        threshold: 0.6,
+        autoSend: false,
+      },
       phase: 'monitoring',
     })
 
