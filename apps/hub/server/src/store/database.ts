@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 42
+export const SCHEMA_VERSION = 43
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1790,6 +1790,22 @@ const MIGRATIONS: Migration[] = [
          JOIN harness_identities h ON h.harness_id = l.harness_id
         GROUP BY p.space_id, l.harness_id`
     ).run()
+  },
+  /**
+   * Hub-owned favorite model identities, shared by every paired client. They
+   * are keyed by harness kind plus catalog provider/model IDs, so adapters and
+   * devices never duplicate a favorite and offline models stay stored.
+   */
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS model_favorites (
+        harness_kind TEXT NOT NULL,
+        provider_id TEXT NOT NULL,
+        model_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (harness_kind, provider_id, model_id)
+      );
+    `)
   },
 ]
 

@@ -57,6 +57,10 @@ describe('queryKeys harness scope', () => {
     expect(queryKeys.commands()).toEqual(['commands', 'none'])
   })
 
+  it('keys the shared favorite model list once for the hub', () => {
+    expect(queryKeys.modelFavorites).toEqual(['model-favorites'])
+  })
+
   it('keeps catalogs and location data separate per harness', () => {
     expect(queryKeys.agents('one')).not.toEqual(queryKeys.agents('two'))
     expect(queryKeys.models('one')).toEqual(['models', 'one'])

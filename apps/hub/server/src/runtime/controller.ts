@@ -103,6 +103,7 @@ import { ThreadNotesStore } from '../threads/notes.ts'
 import { publishThreadMetadata } from '../threads/metadata-event.ts'
 import { SnoozeExpiry } from '../threads/snooze-expiry.ts'
 import { ThreadStarsStore } from '../threads/stars.ts'
+import { ModelFavoritesStore } from '../models/favorites.ts'
 import { HarnessOfflineError, HarnessValidationError } from '../harness/types.ts'
 import { broadcast, LocalTransport } from '../local-server.ts'
 import { PanelControlError } from '../panel/controls.ts'
@@ -265,6 +266,7 @@ export class RuntimeController {
   private readonly historyService?: HistoryService
   private readonly threadNotes?: ThreadNotesStore
   private readonly threadStars?: ThreadStarsStore
+  private readonly modelFavorites?: ModelFavoritesStore
   private readonly snoozeExpiry: SnoozeExpiry
   private readonly pushMonitor?: PushMonitor
   private pushMonitorRunning = false
@@ -286,6 +288,7 @@ export class RuntimeController {
     this.sshLinks = options.sshLinks
     if (options.database) this.threadNotes = new ThreadNotesStore(options.database)
     if (options.database) this.threadStars = new ThreadStarsStore(options.database)
+    if (options.database) this.modelFavorites = new ModelFavoritesStore(options.database)
     const { config } = options
     const serviceControl: () => LocalServiceControl | undefined =
       options.labService ??
@@ -421,6 +424,7 @@ export class RuntimeController {
       history: () => this.historyService,
       threadNotes: () => this.threadNotes,
       threadStars: () => this.threadStars,
+      modelFavorites: () => this.modelFavorites,
       log: options.log,
     }
     this.api = createApiApp(apiDeps, { token: options.apiToken })

@@ -52,6 +52,8 @@ import type {
   ClaraThreadMonitorQuery,
   ClaraThreadMonitorResponse,
   ClaraLocation,
+  ClaraModelFavorites,
+  ClaraModelFavoritesUpdate,
   ClaraModelListOutput,
   ClaraModelRef,
   ClaraPanelAuthStatus,
@@ -1194,6 +1196,13 @@ export type ClaraClient = {
   }
   model: {
     list: (input: ClaraCatalogInput, options?: RequestOptions) => Promise<ClaraModelListOutput>
+  }
+  modelFavorites: {
+    get: (options?: RequestOptions) => Promise<ClaraModelFavorites>
+    update: (
+      input: ClaraModelFavoritesUpdate,
+      options?: RequestOptions
+    ) => Promise<ClaraModelFavorites>
   }
   provider: {
     list: (input: ClaraCatalogInput, options?: RequestOptions) => Promise<ClaraProviderListOutput>

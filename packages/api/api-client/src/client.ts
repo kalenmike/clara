@@ -73,6 +73,7 @@ import type {
   ClaraThreadMonitorQuery,
   ClaraThreadMonitorResponse,
   ClaraLocation,
+  ClaraModelFavorites,
   ClaraModelListOutput,
   ClaraPanelAuthStatus,
   ClaraPanelLoginRequest,
@@ -1261,6 +1262,17 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
       list: (input, requestOptions) =>
         request<ClaraModelListOutput>('GET', '/v1/models', {
           query: { harnessID: input.harnessID },
+          options: requestOptions,
+        }),
+    },
+    modelFavorites: {
+      get: (requestOptions) =>
+        request<ClaraModelFavorites>('GET', '/v1/model-favorites', {
+          options: requestOptions,
+        }),
+      update: (input, requestOptions) =>
+        request<ClaraModelFavorites>('PATCH', '/v1/model-favorites', {
+          body: input,
           options: requestOptions,
         }),
     },

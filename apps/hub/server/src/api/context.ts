@@ -55,6 +55,7 @@ import type { SshLinkService } from '../ssh/service.ts'
 import type { HostActionService } from '../host/actions.ts'
 import type { ThreadNotesStore } from '../threads/notes.ts'
 import type { ThreadStarsStore } from '../threads/stars.ts'
+import type { ModelFavoritesStore } from '../models/favorites.ts'
 
 /**
  * The private loopback panel backend validates its launch token and sets this
@@ -241,6 +242,8 @@ export type ApiDependencies = {
   threadNotes?: () => ThreadNotesStore | undefined
   /** Hub-owned message stars for each thread. */
   threadStars?: () => ThreadStarsStore | undefined
+  /** Hub-owned favorite models shared by every paired client. */
+  modelFavorites?: () => ModelFavoritesStore | undefined
   /** Resolved lazily; the hub registry service is shared with the panel facade. */
   registry?: () => RegistryService | undefined
   /** Resolved lazily; the hub routing service owns engine access. */

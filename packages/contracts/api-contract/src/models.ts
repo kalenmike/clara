@@ -19,6 +19,55 @@ export const claraModelRefSchema = passthroughObject({
   variant: z.string().optional(),
 }).meta({ id: 'ClaraModelRef' })
 
+/** Model identity preferences are keyed by the machine IDs, never display names. */
+export const CLARA_MODEL_FAVORITE_MAX_LENGTH = 256
+
+/** The most favorite models one hub stores. */
+export const CLARA_MODEL_FAVORITE_MAX_COUNT = 500
+
+const claraModelFavoritePartSchema = z.string().trim().min(1).max(CLARA_MODEL_FAVORITE_MAX_LENGTH)
+
+/**
+ * One favorite model: its harness kind and catalog provider/model IDs. Two
+ * adapters exposing the same triple share one favorite.
+ */
+export const claraModelFavoriteSchema = passthroughObject({
+  harnessKind: claraModelFavoritePartSchema,
+  providerID: claraModelFavoritePartSchema,
+  modelID: claraModelFavoritePartSchema,
+}).meta({ id: 'ClaraModelFavorite' })
+
+export const claraModelFavoritesSchema = passthroughObject({
+  favorites: z.array(claraModelFavoriteSchema).max(CLARA_MODEL_FAVORITE_MAX_COUNT),
+}).meta({ id: 'ClaraModelFavorites' })
+
+export const claraModelFavoritesUpdateSchema = z
+  .strictObject({
+    add: z.array(claraModelFavoriteSchema).max(CLARA_MODEL_FAVORITE_MAX_COUNT).optional(),
+    remove: z.array(claraModelFavoriteSchema).max(CLARA_MODEL_FAVORITE_MAX_COUNT).optional(),
+  })
+  .meta({ id: 'ClaraModelFavoritesUpdate' })
+
+export type ClaraModelFavorite = z.infer<typeof claraModelFavoriteSchema>
+export type ClaraModelFavorites = z.infer<typeof claraModelFavoritesSchema>
+export type ClaraModelFavoritesUpdate = z.infer<typeof claraModelFavoritesUpdateSchema>
+
+/** Trim the machine IDs before comparing or storing them. */
+export function normalizeClaraModelFavorite(favorite: ClaraModelFavorite): ClaraModelFavorite {
+  return {
+    harnessKind: favorite.harnessKind.trim(),
+    providerID: favorite.providerID.trim(),
+    modelID: favorite.modelID.trim(),
+  }
+}
+
+/** A stable canonical key for deduplicating the exact identity triple. */
+export function claraModelFavoriteKey(
+  favorite: Pick<ClaraModelFavorite, 'harnessKind' | 'providerID' | 'modelID'>
+): string {
+  return JSON.stringify([favorite.harnessKind, favorite.providerID, favorite.modelID])
+}
+
 export const claraModelCostSchema = passthroughObject({
   tier: passthroughObject({
     type: z.literal('context'),
