@@ -3,6 +3,7 @@ export const HARNESS_KINDS = [
   { kind: 'opencode', label: 'OpenCode', shortLabel: 'OpenCode' },
   { kind: 'claude', label: 'Claude Code', shortLabel: 'Claude' },
   { kind: 'pi', label: 'Pi', shortLabel: 'Pi' },
+  { kind: 'antigravity', label: 'Antigravity', shortLabel: 'Antigravity' },
 ] as const
 
 export type HarnessKind = (typeof HARNESS_KINDS)[number]['kind']

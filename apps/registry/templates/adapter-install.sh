@@ -16,6 +16,7 @@ case "$KIND" in
   opencode) LABEL='OpenCode' ;;
   claude) LABEL='Claude Code' ;;
   pi) LABEL='Pi' ;;
+  antigravity) LABEL='Antigravity' ;;
   *) LABEL="$KIND" ;;
 esac
 

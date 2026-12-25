@@ -5,6 +5,7 @@ import { cn } from '@clara/ui/lib/utils'
 const HARNESS_ICON_PATHS: Record<Exclude<HarnessKind, 'opencode'>, string> = {
   claude: '/assets/claude-code.svg',
   pi: '/assets/pi.svg',
+  antigravity: '/assets/antigravity.svg',
 }
 
 const ICON_CLASS = 'size-3.5 shrink-0 object-contain'

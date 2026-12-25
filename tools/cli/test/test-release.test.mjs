@@ -57,6 +57,7 @@ const VERSIONS = {
   opencode: '1.1.0-dev.1797690600123+abc1234',
   claude: '2.1.0-dev.1797690600123+abc1234',
   pi: '3.1.0-dev.1797690600123+abc1234',
+  antigravity: '4.1.0-dev.1797690600123+abc1234',
 }
 
 function manifestResponse(versions) {
@@ -74,7 +75,15 @@ function spawnSteps(plan) {
 it('parses defaults to all channels and no host or port flags', () => {
   const parsed = parseTestReleaseArgs([])
   expect(parsed.channels).toEqual(['cli', 'desktop', 'tui', 'adapters'])
-  expect(parsed.targets).toEqual(['cli', 'desktop', 'tui', 'opencode', 'claude', 'pi'])
+  expect(parsed.targets).toEqual([
+    'cli',
+    'desktop',
+    'tui',
+    'opencode',
+    'claude',
+    'pi',
+    'antigravity',
+  ])
   expect(parsed.serve).toBe(false)
   expect(parsed.host).toBeUndefined()
   expect(parsed.port).toBeUndefined()
@@ -88,7 +97,12 @@ it('parses channels, deduplicates them, and expands adapters', () => {
     'tui',
     'adapters',
   ])
-  expect(parseTestReleaseArgs(['adapters']).targets).toEqual(['opencode', 'claude', 'pi'])
+  expect(parseTestReleaseArgs(['adapters']).targets).toEqual([
+    'opencode',
+    'claude',
+    'pi',
+    'antigravity',
+  ])
   expect(parseTestReleaseArgs(['tui', 'tui']).channels).toEqual(['tui'])
   expect(parseTestReleaseArgs(['all', 'cli']).channels).toEqual([
     'cli',
@@ -97,7 +111,7 @@ it('parses channels, deduplicates them, and expands adapters', () => {
     'adapters',
   ])
   expect(normalizeTestChannels(['adapters', 'adapters'])).toEqual(['adapters'])
-  expect(expandTestChannels(['adapters'])).toEqual(['opencode', 'claude', 'pi'])
+  expect(expandTestChannels(['adapters'])).toEqual(['opencode', 'claude', 'pi', 'antigravity'])
 })
 
 it('rejects unknown channels even when all is present', () => {
@@ -224,7 +238,15 @@ it('reports a missing shared registry config with dev-source guidance', () => {
 
 it('keeps canonical test-release constants and deterministic stage directories', () => {
   expect(TEST_RELEASE_CHANNELS).toEqual(['cli', 'desktop', 'tui', 'adapters'])
-  expect(TEST_RELEASE_TARGETS).toEqual(['cli', 'desktop', 'tui', 'opencode', 'claude', 'pi'])
+  expect(TEST_RELEASE_TARGETS).toEqual([
+    'cli',
+    'desktop',
+    'tui',
+    'opencode',
+    'claude',
+    'pi',
+    'antigravity',
+  ])
   expect(TEST_RELEASE_LIVE_TIMEOUT_MS).toBeLessThanOrEqual(5_000)
   expect(TEST_RELEASE_PROBE_TIMEOUT_MS).toBeLessThanOrEqual(TEST_RELEASE_LIVE_TIMEOUT_MS)
   expect(REGISTRY_MANIFEST_PATHS.cli).toBe('core/clara/index.json')
@@ -359,6 +381,7 @@ it('fetches live package manifests, filters prereleases, and falls back offline'
     'providers/clara/adapters/opencode/index.json': ['0.6.0'],
     'providers/clara/adapters/claude/index.json': ['0.7.0'],
     'providers/clara/adapters/pi/index.json': ['0.8.0'],
+    'providers/clara/adapters/antigravity/index.json': ['0.9.0'],
   }
   const requested = []
   const result = await resolveTestChannelVersions({
@@ -369,6 +392,7 @@ it('fetches live package manifests, filters prereleases, and falls back offline'
       opencode: '0.1.0',
       claude: '0.1.0',
       pi: '0.1.0',
+      antigravity: '0.1.0',
     },
     now: NOW,
     sha: 'abc1234',
@@ -379,7 +403,7 @@ it('fetches live package manifests, filters prereleases, and falls back offline'
       return manifestResponse(manifests[match])
     },
   })
-  expect(requested).toHaveLength(6)
+  expect(requested).toHaveLength(7)
   expect(result.warnings).toEqual([])
   expect(result.entries.cli.liveVersion).toBe('0.2.0')
   expect(result.entries.cli.version).toBe(`0.2.1-dev.${NOW}+abc1234`)
@@ -388,6 +412,7 @@ it('fetches live package manifests, filters prereleases, and falls back offline'
   expect(result.entries.opencode.version).toBe(`0.6.1-dev.${NOW}+abc1234`)
   expect(result.entries.claude.version).toBe(`0.7.1-dev.${NOW}+abc1234`)
   expect(result.entries.pi.version).toBe(`0.8.1-dev.${NOW}+abc1234`)
+  expect(result.entries.antigravity.version).toBe(`0.9.1-dev.${NOW}+abc1234`)
   for (const version of Object.values(result.versions)) {
     expect(REGISTRY_VERSION_PATTERN.test(version)).toBe(true)
   }
@@ -529,7 +554,7 @@ it('plans host-only build commands, versions, artifacts, and the store input', (
     to: join(STAGE, 'tui', 'clara-tui-linux-x64'),
   })
 
-  for (const kind of ['opencode', 'claude', 'pi']) {
+  for (const kind of ['opencode', 'claude', 'pi', 'antigravity']) {
     expect(steps[`adapter-${kind}-build`].args).toEqual([
       join(ROOT, 'tools/adapters/build.mjs'),
       '--kind',
@@ -572,7 +597,7 @@ it('plans host-only build commands, versions, artifacts, and the store input', (
     publishedAt: PUBLISHED_AT,
     artifacts: { 'linux-x64': join(STAGE, 'tui', 'clara-tui-linux-x64') },
   })
-  for (const kind of ['opencode', 'claude', 'pi']) {
+  for (const kind of ['opencode', 'claude', 'pi', 'antigravity']) {
     expect(input.adapters[kind]).toEqual({
       version: VERSIONS[kind],
       publishedAt: PUBLISHED_AT,
@@ -666,7 +691,7 @@ it('warns and skips desktop for default all on musl, but fails when desktop is e
     channels: ['adapters'],
     target: 'linux-x64-musl',
   })
-  expect(selection.targets).toEqual(['opencode', 'claude', 'pi'])
+  expect(selection.targets).toEqual(['opencode', 'claude', 'pi', 'antigravity'])
   expect(selection.warnings).toEqual([])
 })
 

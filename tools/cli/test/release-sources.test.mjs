@@ -69,11 +69,19 @@ const EXPECTED_TARGETS = {
     label: 'Clara Pi adapter',
     workflow: 'adapter-releases.yml',
   },
+  antigravity: {
+    id: 'antigravity',
+    packageFile: 'apps/adapters/antigravity/package.json',
+    versionFiles: ['apps/adapters/antigravity/package.json'],
+    tagPrefix: 'adapter-antigravity-v',
+    label: 'Clara Antigravity adapter',
+    workflow: 'adapter-releases.yml',
+  },
 }
 
 it('defines the client channels and adapter kinds', () => {
   expect(CLIENT_CHANNELS).toEqual(['cli', 'desktop', 'tui'])
-  expect(ADAPTER_KINDS).toEqual(['opencode', 'claude', 'pi'])
+  expect(ADAPTER_KINDS).toEqual(['opencode', 'claude', 'pi', 'antigravity'])
 })
 
 it('describes each release target', () => {

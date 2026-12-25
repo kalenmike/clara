@@ -335,6 +335,7 @@ it('reports registry deploy status from package manifests', async () => {
     artifact('opencode', '0.2.0', '0.2.0'),
     artifact('claude', '0.2.0', '0.2.0'),
     artifact('pi', '0.2.0', '0.2.0'),
+    artifact('antigravity', '0.2.0', '0.2.0'),
   ]
   const fetchImpl = async (url) => {
     if (url.endsWith('/core/clara/index.json')) {
@@ -415,6 +416,7 @@ it('offline status reports every artifact from local tags', () => {
     'opencode',
     'claude',
     'pi',
+    'antigravity',
   ])
   expect(report.registry.state).toBe('skipped')
   expect(
@@ -423,5 +425,5 @@ it('offline status reports every artifact from local tags', () => {
       report.summary.notReleased +
       report.summary.checkoutBehind +
       report.summary.unknown
-  ).toBe(6)
+  ).toBe(7)
 })

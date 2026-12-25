@@ -53,6 +53,9 @@ export function buildFixtureRegistry(
       ...legacy.filter((release) => release.adapters.pi),
       ...(history.adapters.pi ?? []).map((release) => adapterReleaseFromKind(release, 'pi')),
     ],
+    antigravity: (history.adapters.antigravity ?? []).map((release) =>
+      adapterReleaseFromKind(release, 'antigravity')
+    ),
   }
   const result = buildRegistry({
     outDir: dir,

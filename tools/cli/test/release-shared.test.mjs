@@ -12,7 +12,7 @@ import {
   sharedDecision,
 } from '../src/lib/release-shared.mjs'
 
-const ALL_KINDS = ['opencode', 'claude', 'pi']
+const ALL_KINDS = ['opencode', 'claude', 'pi', 'antigravity']
 const CHANGED = {
   changed: true,
   files: ['packages/adapters/runtime/src/index.ts'],

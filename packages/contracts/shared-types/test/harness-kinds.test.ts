@@ -3,7 +3,12 @@ import { HARNESS_KINDS, harnessKindLabel, isHarnessKind } from '../src/harness-k
 
 describe('harness kinds', () => {
   it('uses the fixed order the picker shows', () => {
-    expect(HARNESS_KINDS.map((item) => item.kind)).toEqual(['opencode', 'claude', 'pi'])
+    expect(HARNESS_KINDS.map((item) => item.kind)).toEqual([
+      'opencode',
+      'claude',
+      'pi',
+      'antigravity',
+    ])
   })
 
   it('labels known and unknown harness kinds', () => {

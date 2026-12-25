@@ -6,6 +6,7 @@ const OPENCODE_DARK = new URL('../assets/opencode-dark.svg', import.meta.url).hr
 const HARNESS_ICON_PATHS: Record<string, string> = {
   claude: new URL('../assets/claude-code.svg', import.meta.url).href,
   pi: new URL('../assets/pi.svg', import.meta.url).href,
+  antigravity: new URL('../assets/antigravity.svg', import.meta.url).href,
 }
 
 const ICON_CLASS = 'shrink-0 object-contain'
