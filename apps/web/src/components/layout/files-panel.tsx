@@ -13,17 +13,31 @@ import {
   CaretRightIcon,
   EyeIcon,
   EyeSlashIcon,
+  GitDiffIcon,
+  ListIcon,
   TreeStructureIcon,
 } from '@phosphor-icons/react'
+import { ChangesTree } from '@/components/layout/changes-tree'
 import { FileTree } from '@/components/layout/file-tree'
 import { GitPanelMessage } from '@/components/layout/git-panel-parts'
+import { useVcsSummary } from '@/features/git/use-git'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { useSectionOpenRequest } from '@/hooks/use-section-open-request'
-import { readShowHiddenFiles, saveShowHiddenFiles } from '@/lib/storage'
+import {
+  readFilesChangesFlat,
+  readFilesChangesView,
+  readShowHiddenFiles,
+  saveFilesChangesFlat,
+  saveFilesChangesView,
+  saveShowHiddenFiles,
+} from '@/lib/storage'
 
 const ACTION = 'size-6 shrink-0 text-muted-foreground max-md:size-11'
 
-/** The Files tab's collapsible section: the lazy file tree for the thread location. */
+/**
+ * The Files tab's collapsible section: the lazy file tree for the thread
+ * location, or only the files that differ from the base branch.
+ */
 export function FilesPanel({
   directory,
   selectedFile,
@@ -36,11 +50,16 @@ export function FilesPanel({
   /** A shortcut asked for this section and it has not opened yet. */
   openRequested?: boolean
   onOpenRequestHandled?: () => void
-  onOpenFile: (path: string) => void
+  onOpenFile: (path: string, options?: { diff?: boolean }) => void
 }) {
   const [open, setOpen] = usePersistentAccordion('files')
   const [showHidden, setShowHidden] = useState(readShowHiddenFiles)
+  const [changesView, setChangesView] = useState(readFilesChangesView)
+  const [flat, setFlat] = useState(readFilesChangesFlat)
   const queryClient = useQueryClient()
+  // Null means no repository. While it loads or after it fails, the choice stands.
+  const repository = useVcsSummary(directory).data
+  const showChanges = changesView && repository !== null
 
   const openSection = useCallback(() => {
     setOpen(true)
@@ -56,12 +75,23 @@ export function FilesPanel({
     saveShowHiddenFiles(!showHidden)
   }
 
+  const toggleChanges = () => {
+    setChangesView(!changesView)
+    saveFilesChangesView(!changesView)
+  }
+
+  const toggleFlat = () => {
+    setFlat(!flat)
+    saveFilesChangesFlat(!flat)
+  }
+
   const refresh = () => {
     for (const queryKey of [
       queryKeys.files,
       ['file-find'],
       ['vcs', 'summary'],
       ['vcs', 'changes'],
+      ['vcs', 'diff'],
     ]) {
       void queryClient.invalidateQueries({ queryKey })
     }
@@ -80,21 +110,48 @@ export function FilesPanel({
           </CollapsibleTrigger>
           {open && directory && (
             <div className="mr-1.5 flex shrink-0 items-center">
-              <Button
-                variant="ghost"
-                size="icon"
-                className={ACTION}
-                onClick={toggleHidden}
-                aria-pressed={showHidden}
-                aria-label="Show hidden files"
-                title={showHidden ? 'Hide hidden files' : 'Show hidden files'}
-              >
-                {showHidden ? (
-                  <EyeIcon className="size-3.5 max-md:size-5" />
-                ) : (
-                  <EyeSlashIcon className="size-3.5 max-md:size-5" />
-                )}
-              </Button>
+              {showChanges ? (
+                <Button
+                  variant={flat ? 'secondary' : 'ghost'}
+                  size="icon"
+                  className={ACTION}
+                  onClick={toggleFlat}
+                  aria-pressed={flat}
+                  aria-label="Flat list"
+                  title={flat ? 'Show as tree' : 'Show as flat list'}
+                >
+                  <ListIcon className="size-3.5 max-md:size-5" />
+                </Button>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={ACTION}
+                  onClick={toggleHidden}
+                  aria-pressed={showHidden}
+                  aria-label="Show hidden files"
+                  title={showHidden ? 'Hide hidden files' : 'Show hidden files'}
+                >
+                  {showHidden ? (
+                    <EyeIcon className="size-3.5 max-md:size-5" />
+                  ) : (
+                    <EyeSlashIcon className="size-3.5 max-md:size-5" />
+                  )}
+                </Button>
+              )}
+              {(repository || showChanges) && (
+                <Button
+                  variant={showChanges ? 'secondary' : 'ghost'}
+                  size="icon"
+                  className={ACTION}
+                  onClick={toggleChanges}
+                  aria-pressed={showChanges}
+                  aria-label="Changes only"
+                  title={showChanges ? 'Show all files' : 'Show only changes'}
+                >
+                  <GitDiffIcon className="size-3.5 max-md:size-5" />
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="icon"
@@ -109,12 +166,20 @@ export function FilesPanel({
           )}
         </div>
         <CollapsibleContent className="px-3 pt-1 pb-3">
-          {directory ? (
+          {directory && showChanges ? (
+            <ChangesTree
+              key={directory}
+              directory={directory}
+              selected={selectedFile}
+              flat={flat}
+              onOpen={(path) => onOpenFile(path, { diff: true })}
+            />
+          ) : directory ? (
             <FileTree
               directory={directory}
               selected={selectedFile}
               showHidden={showHidden}
-              onOpen={onOpenFile}
+              onOpen={(path) => onOpenFile(path)}
             />
           ) : (
             <GitPanelMessage
