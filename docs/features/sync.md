@@ -90,7 +90,7 @@ synchronized. See [connection](connection.md) for pairing and
 - **Model visibility conflict** — a pull replaces the entire per-harness hidden
   model group; individual toggles from the losing device are not merged.
 - **Pins that differ here** — an open Space unpinned elsewhere stays visible while
-  open, and a pinned Space this device has not loaded stays stored but hidden.
+  open, and a pinned Space this device has not loaded triggers one list refresh.
 - **Upgrade from Project** — that choice becomes **Spaces** with one full pull.
 - **Custom theme conflicts** — the list is one value, so a pull replaces it. A
   theme removed elsewhere makes the selected id fall back to Clara and the

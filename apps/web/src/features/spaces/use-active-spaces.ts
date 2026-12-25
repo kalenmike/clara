@@ -34,6 +34,12 @@ export function useActiveSpaces(
   )
   const spaceIDs = useMemo(() => resolve(stored), [resolve, stored])
 
+  /** Stored spaces this device has not loaded, as one stable value. */
+  const unloadedKey = useMemo(
+    () => (ready ? stored.filter((id) => !available.has(id)).join(' ') : ''),
+    [available, ready, stored]
+  )
+
   const toggle = useCallback(
     (spaceID: string) => {
       setActiveSpaces(toggleActiveSpace(resolve(getActiveSpaces()), spaceID, activeSpaceID))
@@ -48,5 +54,5 @@ export function useActiveSpaces(
     [resolve]
   )
 
-  return { spaceIDs, toggle, move }
+  return { spaceIDs, unloadedKey, toggle, move }
 }

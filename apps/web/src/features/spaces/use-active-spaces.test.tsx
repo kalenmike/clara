@@ -45,6 +45,8 @@ describe('useActiveSpaces', () => {
     changed.mockClear()
 
     expect(read(['a', 'b', 'open'], 'open').spaceIDs).toEqual(['a', 'b', 'open'])
+    expect(read(['a', 'b'], 'a').unloadedKey).toBe('not-loaded')
+    expect(read([], null, false).unloadedKey).toBe('')
     expect(read([], null, false).spaceIDs).toEqual(['a', 'not-loaded', 'b'])
     expect(getActiveSpaces()).toEqual(['a', 'not-loaded', 'b'])
     expect(changed).not.toHaveBeenCalled()

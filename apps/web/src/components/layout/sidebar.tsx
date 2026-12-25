@@ -308,9 +308,16 @@ export function SidebarContent({
 
   const {
     spaceIDs: activeSpaceIDs,
+    unloadedKey: unloadedSpaces,
     toggle: toggleActiveSpace,
     move: moveActiveSpace,
   } = useActiveSpaces(spaceOptions, selectedSpace?.id ?? null, spacesQuery.isSuccess)
+  // A synced pin can name a space created on another device after this list
+  // loaded. Fetch it once, so the row shows and the next edit here keeps it.
+  const refetchSpaces = spacesQuery.refetch
+  useEffect(() => {
+    if (unloadedSpaces) void refetchSpaces()
+  }, [refetchSpaces, unloadedSpaces])
   const displayedSpaceIDs = useMemo(
     () => (selectedSpace ? addActiveSpace(activeSpaceIDs, selectedSpace.id) : activeSpaceIDs),
     [activeSpaceIDs, selectedSpace]
