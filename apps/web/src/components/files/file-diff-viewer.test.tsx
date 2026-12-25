@@ -7,6 +7,14 @@ import { FileDiffViewer } from '@/components/files/file-diff-viewer'
 const git = vi.hoisted(() => ({
   file: undefined as ClaraFileDiff | null | undefined,
   error: null as Error | null,
+  current: undefined as { content: string; binary: boolean; truncated: boolean } | undefined,
+}))
+
+vi.mock('@/features/files/use-files', () => ({
+  useFileRead: (_directory: string, _path: string, _harness: undefined, enabled: boolean) => ({
+    data: enabled ? git.current : undefined,
+    refetch: vi.fn(),
+  }),
 }))
 
 vi.mock('@/features/git/use-git', () => ({
@@ -32,6 +40,7 @@ function render() {
 beforeEach(() => {
   git.file = undefined
   git.error = null
+  git.current = undefined
 })
 
 describe('FileDiffViewer', () => {
@@ -43,6 +52,17 @@ describe('FileDiffViewer', () => {
     expect(html).toMatch(/bg-emerald[^>]*>.*after/)
     expect(html).toContain('View file')
     expect(html).toContain('Modified')
+  })
+
+  it('offers the hidden lines once the file is read', () => {
+    git.file = entry(`${HEADER}@@ -3 +3 @@\n-before\n+after\n`)
+    expect(render()).not.toContain('Expand all')
+
+    git.current = { content: 'one\ntwo\nafter\nfour\n', binary: false, truncated: false }
+    const html = render()
+    expect(html).toContain('Expand all')
+    expect(html).toContain('Show 2 hidden lines')
+    expect(html).toContain('Show 1 hidden line<')
   })
 
   it('shows a deleted file without offering to open it', () => {

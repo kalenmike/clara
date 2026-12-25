@@ -32,12 +32,17 @@ export function ToolDiffView({
   filename,
   segmentID,
   fill = false,
+  full = false,
+  onExpandGap,
 }: {
   diff: ToolDiff
   filename: string
   segmentID: string
   /** Take the parent's height and leave the line counts to it. */
   fill?: boolean
+  /** Skip the first-part limit. */
+  full?: boolean
+  onExpandGap?: (id: number) => void
 }) {
   const ranges = useSegmentRanges(segmentID)
   const tokens = useDiffTokens(diff, filename)
@@ -47,9 +52,11 @@ export function ToolDiffView({
     return <p className="text-muted-foreground/60">No lines</p>
   }
 
-  const firstHidden = diff.lines[INITIAL_LINES]
+  // Lines someone asked for do not count, or opening a gap would hide changes.
+  const limit = INITIAL_LINES + diff.lines.filter((line) => line.revealed).length
+  const firstHidden = diff.lines[limit]
   const matchHidden = firstHidden && ranges.some((range) => range.end > firstHidden.start)
-  const lines = showAll || matchHidden ? diff.lines : diff.lines.slice(0, INITIAL_LINES)
+  const lines = showAll || full || matchHidden ? diff.lines : diff.lines.slice(0, limit)
   const hidden = diff.lines.length - lines.length
   const numbered = diff.lines.some((line) => line.number !== undefined)
 
@@ -72,6 +79,9 @@ export function ToolDiffView({
       >
         <div className="w-max min-w-full py-1">
           {lines.map((line, index) => {
+            if (line.gap && onExpandGap) {
+              return <GapRow key={index} gap={line.gap} onExpand={onExpandGap} />
+            }
             if (line.kind === 'gap') {
               return (
                 <div key={index} className="px-2 text-muted-foreground/60 select-none">
@@ -125,6 +135,37 @@ export function ToolDiffView({
         </Button>
       )}
     </div>
+  )
+}
+
+function GapRow({
+  gap,
+  onExpand,
+}: {
+  gap: NonNullable<ToolDiffLine['gap']>
+  onExpand: (id: number) => void
+}) {
+  const label =
+    gap.count === undefined
+      ? 'Show hidden lines'
+      : `Show ${formatCount(gap.count)} hidden ${gap.count === 1 ? 'line' : 'lines'}`
+  return (
+    <button
+      type="button"
+      className="flex w-full bg-muted/40 text-left text-muted-foreground outline-none select-none hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset max-md:min-h-11 max-md:items-center"
+      onClick={(event) => {
+        // The row goes away, so keep the keyboard in the diff.
+        event.currentTarget.closest<HTMLElement>('[role=region]')?.focus({ preventScroll: true })
+        onExpand(gap.id)
+      }}
+    >
+      <span className="sticky left-0 flex">
+        <span aria-hidden className="w-10 shrink-0 pr-1 text-right">
+          ⋯
+        </span>
+        <span className="pl-5">{label}</span>
+      </span>
+    </button>
   )
 }
 

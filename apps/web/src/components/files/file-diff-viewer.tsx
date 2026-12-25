@@ -1,10 +1,12 @@
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@clara/ui/components/button'
 import { cn } from '@clara/ui/lib/utils'
 import {
   ArrowLeftIcon,
   ArrowsClockwiseIcon,
+  ArrowsInLineVerticalIcon,
+  ArrowsOutLineVerticalIcon,
   FileIcon,
   GitDiffIcon,
   SpinnerIcon,
@@ -13,14 +15,16 @@ import {
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { ToolDiffView } from '@/components/chat/tool-views/tool-diff-view'
 import { Churn } from '@/components/layout/git-panel-parts'
-import { diffFromPatches } from '@/features/chat/tool-diff'
+import { diffWithGaps } from '@/features/chat/tool-diff'
+import { useFileRead } from '@/features/files/use-files'
 import { FILE_STATUS_COLOR, FILE_STATUS_NAME } from '@/features/git/file-status'
 import { changesBaseRef, useFileDiff, useVcsSummary } from '@/features/git/use-git'
 import { errorMessage } from '@/lib/errors'
 
 /**
- * One changed file against the base branch, in place of the transcript. It
- * never reads the file itself, so a deleted file opens like any other.
+ * One changed file against the base branch, in place of the transcript. The
+ * patch comes first; the file is read only to open the gaps between changes, so
+ * a deleted or unreadable file still shows its diff.
  */
 export function FileDiffViewer({
   directory,
@@ -43,10 +47,34 @@ export function FileDiffViewer({
   )
   const file = query.data
   const patch = file?.patch
-  const diff = useMemo(() => (patch ? diffFromPatches([patch]) : undefined), [patch])
+  const [expanded, setExpanded] = useState<ReadonlySet<number> | 'all'>(new Set())
+  const current = useFileRead(directory, path, undefined, file?.status === 'modified')
+  const text = current.data && !current.data.binary ? current.data : undefined
+  const result = useMemo(
+    () => (patch ? diffWithGaps(patch, text, expanded) : undefined),
+    [expanded, patch, text]
+  )
+  const diff = result?.diff
+  const canExpand = diff?.lines.some((line) => line.gap || line.revealed) ?? false
+
+  // Git events refresh the patch but not file reads. Read again once per patch.
+  const stale = result?.stale ?? false
+  const reread = useRef<string | undefined>(undefined)
+  const { refetch } = current
+  useEffect(() => {
+    if (!stale || reread.current === patch) return
+    reread.current = patch
+    void refetch()
+  }, [patch, refetch, stale])
+
   const fetching = summary.isFetching || query.isFetching
   const error = summary.error ?? query.error
-  const reload = () => void queryClient.invalidateQueries({ queryKey: ['vcs'] })
+  const reload = () => {
+    void queryClient.invalidateQueries({ queryKey: ['vcs'] })
+    if (file?.status === 'modified') void refetch()
+  }
+  const expandGap = (id: number) =>
+    setExpanded((open) => (open === 'all' ? open : new Set(open).add(id)))
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-region="file-diff-viewer" data-rain="none">
@@ -78,6 +106,24 @@ export function FileDiffViewer({
               </span>
               <Churn additions={file.additions} deletions={file.deletions} />
             </>
+          )}
+          {canExpand && (
+            <Button
+              variant={expanded === 'all' ? 'secondary' : 'ghost'}
+              size="icon-sm"
+              onClick={() => setExpanded(expanded === 'all' ? new Set() : 'all')}
+              title={expanded === 'all' ? 'Show only changes' : 'Expand all'}
+              className="max-md:size-11"
+            >
+              {expanded === 'all' ? (
+                <ArrowsInLineVerticalIcon className="size-3.5 max-md:size-5" />
+              ) : (
+                <ArrowsOutLineVerticalIcon className="size-3.5 max-md:size-5" />
+              )}
+              <span className="sr-only">
+                {expanded === 'all' ? 'Show only changes' : 'Expand all'}
+              </span>
+            </Button>
           )}
           {file?.status !== 'deleted' && (
             <Button
@@ -111,7 +157,14 @@ export function FileDiffViewer({
 
       {diff ? (
         <div className={cn(THREAD_COLUMN, 'flex min-h-0 flex-1 flex-col')}>
-          <ToolDiffView diff={diff} filename={path} segmentID={`file-diff:${path}`} fill />
+          <ToolDiffView
+            diff={diff}
+            filename={path}
+            segmentID={`file-diff:${path}`}
+            fill
+            full={expanded === 'all'}
+            onExpandGap={expandGap}
+          />
         </div>
       ) : file ? (
         <Message title="This diff can't be shown">
