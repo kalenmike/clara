@@ -79,6 +79,7 @@ press `Enter` to run a command:
 - **Find thread…** opens a thread by its ID. See
   [Open a thread by its ID](spaces-and-threads.md#open-a-thread-by-its-id).
 - **Go to** opens Activity, Running, Panel, Settings, and Lab where it is available.
+  From one of those screens, **Chat** takes you back to the thread or Space you left.
 - **Switch to light mode** or **Switch to dark mode** changes the appearance.
 
 The shortcut works from the composer and replaces the browser's print shortcut.

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MagnifyingGlassIcon, MoonIcon, SunIcon } from '@phosphor-icons/react'
+import { ChatCircleDotsIcon, MagnifyingGlassIcon, MoonIcon, SunIcon } from '@phosphor-icons/react'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { useTheme } from 'next-themes'
 import { useLocation, useNavigate } from 'react-router'
@@ -22,13 +22,14 @@ import { useClaraConnection } from '@clara/sdk-react'
 import { visibleSidebarNavItems } from '@/components/layout/sidebar-nav'
 import { FindThreadForm } from '@/components/master-control/find-thread-form'
 import {
+  chatReturnPath,
   looksLikeThreadReference,
   matchesCommand,
   parseThreadReference,
 } from '@/features/master-control/master-control'
 import { useOpenThread } from '@/features/master-control/use-open-thread'
 import { labEngineReachable } from '@/lib/desktop-lab'
-import { isChatPath, returnRoutePath, type ReturnRouteState } from '@/lib/routes'
+import type { ReturnRouteState } from '@/lib/routes'
 import { isDesktop } from '@/lib/runtime'
 
 type MasterCommand = {
@@ -51,11 +52,10 @@ export function MasterControlDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
 
   const dark = resolvedTheme === 'dark'
+  const chatPath = chatReturnPath(location)
   // Moving between full-window screens keeps the thread the person came from.
   const returnState: ReturnRouteState = {
-    from: isChatPath(location.pathname)
-      ? location.pathname + location.search + location.hash
-      : returnRoutePath(location.state),
+    from: chatPath ?? location.pathname + location.search + location.hash,
   }
 
   const groups: Array<{ heading: string; commands: MasterCommand[] }> = [
@@ -73,16 +73,33 @@ export function MasterControlDialog({ onClose }: { onClose: () => void }) {
     },
     {
       heading: 'Go to',
-      commands: visibleSidebarNavItems(isDesktop, labEngineReachable(relayStatus)).map((item) => ({
-        key: item.key,
-        label: item.label,
-        keywords: 'go to open',
-        icon: item.icon,
-        run: () => {
-          navigate(item.to, { state: returnState })
-          onClose()
-        },
-      })),
+      commands: [
+        ...(chatPath
+          ? [
+              {
+                key: 'chat',
+                label: 'Chat',
+                keywords: 'go to open back space thread home',
+                icon: ChatCircleDotsIcon,
+                run: () => {
+                  // Replaces the entry, like the header's Back to chat button.
+                  navigate(chatPath, { replace: true })
+                  onClose()
+                },
+              },
+            ]
+          : []),
+        ...visibleSidebarNavItems(isDesktop, labEngineReachable(relayStatus)).map((item) => ({
+          key: item.key,
+          label: item.label,
+          keywords: 'go to open',
+          icon: item.icon,
+          run: () => {
+            navigate(item.to, { state: returnState })
+            onClose()
+          },
+        })),
+      ],
     },
     {
       heading: 'Appearance',
