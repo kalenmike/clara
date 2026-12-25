@@ -28,9 +28,7 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 5. **Done** in the composer's send menu archives the thread without renaming it
    and returns to the Space's start view. An empty draft offers **Delete empty
    draft** instead.
-6. Snooze postpones a thread until it is reopened or engaged. Sending a reply,
-   starting work, saving a draft, or answering a request also unarchives it, and
-   an archived or snoozed thread still offers **Reopen** in the send menu.
+6. Snooze postpones a thread until the snooze time ends or it is reopened or engaged. **Settings → Preferences → Snooze time** offers 30 minutes, 1 hour, 4 hours, 1 day (the default), 3 days, or 1 week. Sending a reply, starting work, saving a draft, or answering a request also unarchives it, and an archived or snoozed thread still offers **Reopen** in the send menu.
 7. A normal click selects and opens a thread. Shift-click or Shift+Enter extends
    the selection from the anchor.
 8. In Clara Desktop, right-click a selection to snooze, archive, or delete it
@@ -52,12 +50,7 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
    the agent runs and on snoozed threads. **Delete empty draft** removes a
    non-archived draft immediately. Archive state comes only from the server's
    `archived` timestamp and `metadata.snoozed` and covers the sub-agent tree. Done and every single-thread archive show the result before the hub answers; Done also moves on at once. If the hub cannot archive the thread, it returns to its section with one toast, and the typed draft is kept. Sending and Reopen wait until the archive settles.
-5. Snoozed threads leave Inbox, Outbox, and Drafts. Sending a reply, starting
-   work, requesting a plan, running a command, saving a draft, or answering a
-   permission or question clears the snooze marker. The same actions clear an
-   archive marker first, so an archived thread that resumes work returns to
-   Inbox or Outbox. Snoozed threads do not trigger desktop notifications or
-   inbox sounds.
+5. Snoozed threads leave Inbox, Outbox, and Drafts. Sending a reply, starting work, requesting a plan, running a command, saving a draft, or answering a permission or question clears the snooze marker. The same actions clear an archive marker first, so an archived thread that resumes work returns to Inbox or Outbox. Snoozed threads do not trigger desktop notifications or inbox sounds. When the snooze time ends, the hub clears the marker itself and marks the thread unread, except an empty draft; the thread then returns to Inbox, Outbox, or Drafts by the usual mailbox rules. The time is one hub-wide value measured from the first snooze, so changing it also applies to threads already snoozed.
 6. **Reopen** clears the archived flag and any snooze metadata without changing
    the title, and restores its sub-agent tree. It works while idle and adds no
    new turn; the right panel's thread actions offer it on an archived thread regardless of state.
@@ -98,6 +91,8 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
   finishes; the right panel still offers it on an archived thread.
 - **Snoozing while running** — the run continues but stays out of Outbox and
   alerts; Reopen stays hidden until it finishes.
+- **Snooze ends with no client open or an offline harness** — the hub still returns the thread. A hub that was off returns overdue threads when it starts.
+- **Snoozed and archived** — an archived thread stays archived when its snooze time passes; Reopen clears both.
 - **Partial bulk action failure** — successful threads move or disappear, failed
   rows stay selected with their titles in the toast, and retrying acts only on
   what remains.
@@ -111,6 +106,7 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 
 ## Out of scope
 
+- Choosing a snooze time per thread, custom lengths, or an alert when one ends
 - Moving threads between Spaces or Projects, or between harnesses
 - Creating, switching, or removing worktrees
 - Organizing threads into folders or tags
@@ -134,6 +130,7 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
   and attachments still in memory. `discardEmptyDraft` rechecks before deleting.
 - Archive: one thread, **Done**, and a selection all use `archiveThreads` in `src/features/threads/use-archive-threads.ts`, which sends `client.thread.archiveMany`; `pending-archive.ts` holds the rows shown early. Reopen clears `archived` and any snooze metadata.
 - Mailbox state: `client.thread.update` with merged `metadata.snoozed` or the `archived` flag; `src/features/threads/engage.ts` clears both on engage.
+- Snooze time: `GET/PATCH /v1/snooze` with `{ durationMs }`, stored as `snooze.durationMs`; the lengths are `SNOOZE_DURATIONS_MS` in shared types. `SnoozeExpiry` in the hub's `src/threads/snooze-expiry.ts` checks `clara_threads.snoozed_at` at start, every minute, and after a change, then publishes `thread.metadata.updated`. That event only reaches clients while the harness is online, so `useThreads` also refetches every minute while its list holds a snoozed thread.
 - Selection: `selectRange`, `pruneSelection`, and `mergeSelectionAfterDelete` in `src/features/threads/thread-selection.ts`.
 - Move location: `client.thread.move({ threadID, directory })`; `src/features/threads/use-move-thread.ts` and `src/components/chat/move-thread-dialog.tsx` list same-project, same-harness Locations; `move-thread-dialog-host.tsx` mounts it once in the app shell and `requestMoveThread` opens it; the hub updates stored `location_id` when the destination matches one.
 - Bulk actions: `runThreadAction` in

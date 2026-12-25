@@ -47,7 +47,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 2. **Drafts** holds threads whose summary reports no projected user or assistant
    message and that are not running, including a first message saved with the
    harness's no-reply mode. A thread without a summary stays in Inbox until opened.
-   **Snoozed** holds `metadata.snoozed` threads, and **Archived** holds threads with
+   **Snoozed** holds `metadata.snoozed` threads until their snooze time ends, and **Archived** holds threads with
    a server `archived` timestamp; archived wins. Title text, including legacy
    `[DONE]`, never moves a thread; archiving also archives non-fork descendants.
 3. Search filters loaded active and archived threads by title on each keystroke, then asks the server after a 200 ms pause, cancelling older requests, and adds what it finds. The list never returns to placeholders; the search icon spins until the server answers.

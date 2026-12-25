@@ -28,6 +28,7 @@ import { ServerCard } from '@/components/settings/server-card'
 import { SettingsFilter } from '@/components/settings/settings-filter'
 import { SettingsSearchField } from '@/components/settings/settings-search-field'
 import { SettingsSearchResults } from '@/components/settings/settings-search-results'
+import { SnoozeCard } from '@/components/settings/snooze-card'
 import { SyncCard } from '@/components/settings/sync-card'
 import { ThemeCard } from '@/components/settings/theme-card'
 import { VoiceInputCard } from '@/components/settings/voice-input-card'
@@ -274,6 +275,7 @@ function SettingsScreen() {
 
         <TabsContent value="preferences" className={SECTION_CLASS}>
           <ModeCard />
+          <SnoozeCard />
           <CostCard />
           <VoiceInputCard />
         </TabsContent>

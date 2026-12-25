@@ -163,7 +163,7 @@ Threads are grouped into five sections:
 - **Inbox** — needs you; always expanded.
 - **Drafts** — empty threads or saved first prompts.
 - **Outbox** — the agent is working or still owes a reply.
-- **Snoozed** — postponed.
+- **Snoozed** — postponed until the snooze time ends.
 - **Archived** — finished.
 
 Inbox and Drafts come first. Inbox is always expanded, so it never hides what
@@ -272,6 +272,10 @@ the run.
 - **Done** in the composer's send menu archives the thread without renaming it.
   Archiving a thread also archives the sub-agent runs below it, and reopening
   the thread restores them.
+- A snoozed thread returns on its own, marked unread, when the snooze time ends.
+  Choose from 30 minutes to 1 week in **Settings → Preferences → Snooze time**;
+  the default is 1 day. The choice applies to all your devices and to threads
+  that are already snoozed.
 - **Reopen** appears in the send menu on an archived or snoozed thread and
   clears that state without sending a new message.
 - Replying, starting work, saving a draft, or answering a question clears a

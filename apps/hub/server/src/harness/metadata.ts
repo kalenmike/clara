@@ -28,6 +28,9 @@ export type HomedThreadRow = {
   harnessProjectID?: string
 }
 
+/** One thread whose snooze ended, named by both of its IDs. */
+export type WokenThread = { publicID: string; harnessID: string; threadID: string }
+
 export type ClaraThreadState = {
   titleOverride?: string
   archivedAt?: number
@@ -588,15 +591,55 @@ export class HarnessMetadataStore {
       .run(randomUUID(), harnessId, threadId, JSON.stringify(signals), now, now)
   }
 
+  /** Snoozing an already snoozed thread keeps its original start time. */
   setSnoozed(harnessId: string, threadId: string, snoozed: boolean): void {
     this.db
       .prepare(
         `INSERT INTO clara_threads
            (id, harness_id, thread_id, snoozed_at, first_seen_at, last_seen_at)
          VALUES (?, ?, ?, ?, ?, ?)
-         ON CONFLICT(harness_id, thread_id) DO UPDATE SET snoozed_at = excluded.snoozed_at`
+         ON CONFLICT(harness_id, thread_id) DO UPDATE SET snoozed_at =
+           CASE WHEN excluded.snoozed_at IS NULL THEN NULL
+                ELSE COALESCE(clara_threads.snoozed_at, excluded.snoozed_at) END`
       )
       .run(randomUUID(), harnessId, threadId, snoozed ? Date.now() : null, Date.now(), Date.now())
+  }
+
+  /**
+   * Clear every snooze that started at or before the cutoff and mark those
+   * threads unread, so an old thread is noticeable when it returns. An empty
+   * draft has nothing to read, and archived threads clear theirs on reopen.
+   */
+  wakeExpiredSnoozes(cutoff: number, now: number): WokenThread[] {
+    return this.db.transaction(() => {
+      const rows = this.db
+        .prepare(
+          `SELECT id, harness_id, thread_id, signals_json
+             FROM clara_threads
+            WHERE snoozed_at <= ? AND archived_at IS NULL AND id IS NOT NULL
+            ORDER BY snoozed_at ASC`
+        )
+        .all(cutoff) as Array<{
+        id: string
+        harness_id: string
+        thread_id: string
+        signals_json: string
+      }>
+      const wake = this.db.prepare(
+        `UPDATE clara_threads
+            SET snoozed_at = NULL, unread_at = COALESCE(?, unread_at)
+          WHERE id = ?`
+      )
+      for (const row of rows) {
+        const draft = parseSignals(row.signals_json)?.last === 'none'
+        wake.run(draft ? null : now, row.id)
+      }
+      return rows.map((row) => ({
+        publicID: row.id,
+        harnessID: row.harness_id,
+        threadID: row.thread_id,
+      }))
+    })()
   }
 
   setArchived(harnessId: string, threadId: string, archived: boolean): void {
