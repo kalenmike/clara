@@ -21,7 +21,7 @@ function padDisplay(text: string, width: number, align: 'left' | 'right' = 'left
 type SummaryRow = { label: string; value: string }
 
 function serviceRows(snapshot: StatusSnapshot): SummaryRow[] {
-  const order = ['engine', 'lab', 'panel', 'web'] as const
+  const order = ['engine', 'lab', 'panel', 'web', 'voice'] as const
   return order.flatMap((name) => {
     const service = snapshot.services.find((entry) => entry.name === name)
     if (!service || !service.reachable) return []

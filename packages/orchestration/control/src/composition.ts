@@ -8,7 +8,13 @@ const COMPOSITION_SCHEMA_VERSION = 1
 export type OptionalServiceName = Exclude<ServiceName, 'hub'>
 export type RunnerName = 'hub'
 
-export const OPTIONAL_SERVICES: readonly OptionalServiceName[] = ['engine', 'lab', 'panel', 'web']
+export const OPTIONAL_SERVICES: readonly OptionalServiceName[] = [
+  'engine',
+  'lab',
+  'panel',
+  'web',
+  'voice',
+]
 export const RUNNER_NAMES: readonly RunnerName[] = ['hub']
 
 export const ADAPTER_KINDS = ['opencode', 'claude', 'pi', 'antigravity'] as const
@@ -28,7 +34,7 @@ export type Composition = {
 export function defaultComposition(): Composition {
   return {
     schemaVersion: COMPOSITION_SCHEMA_VERSION,
-    services: { engine: false, lab: false, panel: false, web: false },
+    services: { engine: false, lab: false, panel: false, web: false, voice: false },
     adapters: { opencode: false, claude: false, pi: false, antigravity: false },
     runners: { hub: false },
   }
@@ -64,6 +70,7 @@ function parseServices(value: unknown): Composition['services'] | undefined {
     lab: false,
     panel: false,
     web: false,
+    voice: false,
   }
   if (value === undefined) return result
   if (!isRecord(value)) return undefined

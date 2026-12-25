@@ -64,7 +64,14 @@ function adapter(kind: string, overrides: Partial<AdapterSeed> = {}): AdapterSee
 function baseInput() {
   return {
     version: '1.2.3',
-    services: [service('hub'), service('engine'), service('lab'), service('panel'), service('web')],
+    services: [
+      service('hub'),
+      service('engine'),
+      service('lab'),
+      service('panel'),
+      service('web'),
+      service('voice'),
+    ],
     devices: [device('hub', { runner: 'live' })],
     adapters: [adapter('opencode', { expectedVersion: '1.2.3' })],
   }
@@ -95,6 +102,7 @@ describe('status snapshot drift and summary', () => {
         service('lab'),
         service('panel'),
         service('web'),
+        service('voice'),
       ],
       devices: [
         device('hub', { runner: 'live', version: '1.0.0' }),
@@ -122,12 +130,12 @@ describe('status snapshot drift and summary', () => {
     expect(summarizeStatus(snapshot)).toEqual(snapshot.summary)
     expect(snapshot.summary).toMatchObject({
       hub: { running: true, state: 'running' },
-      services: { running: 4, total: 4 },
+      services: { running: 5, total: 5 },
       devices: { connected: 2, total: 5 },
       adapters: { running: 1, total: 6 },
       drift: { services: 0, devices: 5, adapters: 6, total: 11 },
     })
-    expect(snapshot.services).toHaveLength(5)
+    expect(snapshot.services).toHaveLength(6)
     expect(snapshot.devices).toHaveLength(5)
     expect(snapshot.adapters).toHaveLength(6)
     // All adapters differ from their installed expectation, even though the
@@ -140,7 +148,7 @@ describe('status snapshot drift and summary', () => {
     expect(overview.split('\n')[0]).toContain('hub host · up')
     expect(overview).toContain('Clara 1.2.3')
     expect(overview).toContain('hub host')
-    expect(overview).toContain('SERVICES 4/4 running')
+    expect(overview).toContain('SERVICES 5/5 running')
     expect(overview).toContain('DEVICES 2/5 connected')
     expect(overview).toContain('ADAPTERS 1/6 running')
     expect(overview).toContain('http://127.0.0.1:8789')
@@ -161,6 +169,7 @@ describe('status snapshot drift and summary', () => {
         service('lab', { state: 'stopped', version: '1.0.0' }),
         service('panel'),
         service('web', { state: 'failed' }),
+        service('voice', { state: 'stopped' }),
       ],
       devices: [
         device('hub', { runner: 'live' }),
@@ -173,13 +182,13 @@ describe('status snapshot drift and summary', () => {
     })
 
     expect(snapshot.summary).toMatchObject({
-      services: { running: 2, total: 4 },
+      services: { running: 2, total: 5 },
       devices: { connected: 1, total: 2 },
       adapters: { running: 1, total: 2 },
       drift: { services: 1, devices: 1, adapters: 1 },
     })
     const overview = renderStatusOverview(snapshot)
-    expect(overview).toContain('SERVICES 2/4 running')
+    expect(overview).toContain('SERVICES 2/5 running')
     expect(overview).not.toMatch(/\blab\b/)
     expect(overview).not.toMatch(/\bweb\b/)
     expect(overview).not.toContain('down-one')
@@ -271,7 +280,7 @@ describe('status overview formatting', () => {
     const overview = renderStatusOverview(snapshot)
     expect(overview.split('\n')[0]).toContain('hub host · down')
     expect(overview).not.toContain(' hub host · up')
-    expect(overview).toContain('SERVICES 0/4 running')
+    expect(overview).toContain('SERVICES 0/5 running')
     expect(overview).toContain('DEVICES 0/1 connected')
     expect(overview).toContain('ADAPTERS 0/0 running')
     expect(overview).toContain('Drift: services (none) · devices (none) · adapters (none)')

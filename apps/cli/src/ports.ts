@@ -9,6 +9,7 @@ export type Ports = {
   engine: number
   web: number
   lab: number
+  voice: number
 }
 
 const DEFAULTS: Ports = {
@@ -18,6 +19,7 @@ const DEFAULTS: Ports = {
   engine: 8789,
   web: 8080,
   lab: 8791,
+  voice: 8880,
 }
 
 export function resolvePorts(env: NodeJS.ProcessEnv = process.env): Ports {
@@ -28,6 +30,7 @@ export function resolvePorts(env: NodeJS.ProcessEnv = process.env): Ports {
     engine: positive(env.CLARA_ENGINE_PORT, DEFAULTS.engine),
     web: positive(env.CLARA_WEB_PORT, DEFAULTS.web),
     lab: positive(env.CLARA_LAB_PORT, DEFAULTS.lab),
+    voice: positive(env.CLARA_VOICE_PORT, DEFAULTS.voice),
   }
 }
 
@@ -36,6 +39,7 @@ export function portFor(service: ServiceName, ports: Ports): number {
   if (service === 'panel') return ports.hubPanel
   if (service === 'engine') return ports.engine
   if (service === 'lab') return ports.lab
+  if (service === 'voice') return ports.voice
   return ports.web
 }
 

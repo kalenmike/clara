@@ -26,7 +26,7 @@ import {
 import { clearStopRequest, readStopRequest } from '../state/stop-request.ts'
 import { clearDeadEnginePid } from '../service/engine-pid.ts'
 import { probe, waitFor } from '../service/probe.ts'
-import { SPECS, START_ORDER, STOP_ORDER } from '../service/specs.ts'
+import { probeExpectation, SPECS, START_ORDER, STOP_ORDER } from '../service/specs.ts'
 import { HubRunnerController } from '../runner/hub-consumer.ts'
 import {
   clearHubRunnerHold,
@@ -92,7 +92,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
   const env = options.env ?? process.env
   const names = new Set<ServiceName>(START_ORDER.filter((name) => options.services.includes(name)))
   if (names.size === 0) {
-    console.error('No services selected. Expected hub, engine, lab, panel, or web.')
+    console.error('No services selected. Expected hub, engine, lab, panel, web, or voice.')
     return 2
   }
   const convergeLocal = options.convergeLocal ?? env.CLARA_SUPERVISE_EXPLICIT !== '1'
@@ -191,7 +191,10 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
   const healthy = async (name: ServiceName): Promise<boolean> => {
     if (options.hooks?.healthy) return options.hooks.healthy(name)
     const spec = SPECS[name]
-    const result = await probe(`${spec.url(options.ports)}${spec.healthPath}`, spec.serviceId)
+    const result = await probe(
+      `${spec.url(options.ports)}${spec.healthPath}`,
+      probeExpectation(spec)
+    )
     return result.ok
   }
 

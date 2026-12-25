@@ -263,7 +263,7 @@ export async function stopServices(options: ServicesLifecycleOptions): Promise<L
     updateComposition(
       ctx.paths,
       (current) =>
-        (['engine', 'lab', 'panel', 'web'] as const).reduce(
+        (['engine', 'lab', 'panel', 'web', 'voice'] as const).reduce(
           (next, name) => withServiceIntent(next, name, false),
           current
         ),

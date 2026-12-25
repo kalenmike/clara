@@ -650,6 +650,7 @@ describe('Phase 4 host service, interface, and runner APIs', () => {
     const dirs = { configDir: join(dir, 'config'), dataDir: join(dir, 'data') }
     mkdirSync(join(dirs.dataDir, 'logs'), { recursive: true })
     writeFileSync(join(dirs.dataDir, 'logs', 'engine.log'), 'one\ntwo\nthree\n')
+    writeFileSync(join(dirs.dataDir, 'logs', 'voice.log'), 'voice ready\n')
     const calls: string[] = []
     const host = hostService(dirs, calls)
     const app = createTestApi({ hostActions: () => host })
@@ -684,6 +685,15 @@ describe('Phase 4 host service, interface, and runner APIs', () => {
     expect(badTail.status).toBe(400)
     const missingLog = await app.fetch(request('/v1/services/lab/logs'))
     expect(missingLog.status).toBe(404)
+    const voiceStarted = await app.fetch(request('/v1/services/voice/start', { method: 'POST' }))
+    expect(voiceStarted.status).toBe(200)
+    expect(calls).toContain('services voice start')
+    const voiceLogs = await app.fetch(request('/v1/services/voice/logs'))
+    expect(voiceLogs.status).toBe(200)
+    expect(await voiceLogs.json()).toMatchObject({
+      name: 'voice',
+      lines: ['voice ready'],
+    })
     const hubControl = await app.fetch(request('/v1/services/hub/start', { method: 'POST' }))
     expect(hubControl.status).toBe(400)
   })

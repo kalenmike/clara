@@ -48,22 +48,31 @@ function response(): ClaraServicesResponse {
       service('hub'),
       service('lab'),
       service('panel'),
+      service('voice'),
     ],
   }
 }
 
 describe('service helpers', () => {
-  it('orders the five services and always uses the dedicated hub row', () => {
+  it('orders the six services and always uses the dedicated hub row', () => {
     const payload = response()
     payload.hub = service('hub', { pid: 42 })
     const rows = serviceRows(payload)
-    expect(rows.map((entry) => entry.name)).toEqual(['hub', 'engine', 'lab', 'panel', 'web'])
+    expect(rows.map((entry) => entry.name)).toEqual([
+      'hub',
+      'engine',
+      'lab',
+      'panel',
+      'web',
+      'voice',
+    ])
     expect(rows[0]?.pid).toBe(42)
   })
 
   it('labels states and tones and exposes open links only for browser surfaces', () => {
     expect(serviceLabel('hub')).toBe('Hub')
     expect(serviceLabel('engine')).toBe('Engine')
+    expect(serviceLabel('voice')).toBe('Voice')
     expect(serviceStateLabel('running')).toBe('Running')
     expect(serviceStateLabel('starting')).toBe('Starting')
     expect(serviceStateLabel('stopped')).toBe('Stopped')

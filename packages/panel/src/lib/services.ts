@@ -9,7 +9,7 @@ import { getPanelHubClient } from './hub-api.ts'
 export type ServiceName = ClaraServiceSnapshot['name']
 export type ManagedServiceName = Exclude<ServiceName, 'hub'>
 
-const SERVICE_ORDER: readonly ServiceName[] = ['hub', 'engine', 'lab', 'panel', 'web']
+const SERVICE_ORDER: readonly ServiceName[] = ['hub', 'engine', 'lab', 'panel', 'web', 'voice']
 
 type ServiceTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info'
 
@@ -38,6 +38,8 @@ export function serviceLabel(name: ServiceName): string {
       return 'Panel'
     case 'web':
       return 'Web'
+    case 'voice':
+      return 'Voice'
   }
 }
 

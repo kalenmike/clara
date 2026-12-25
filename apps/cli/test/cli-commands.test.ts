@@ -196,15 +196,15 @@ describe('services namespace lifecycle and open scoping', () => {
       )
       expect(await runServicesCommand(['start'])).toBe(0)
       expect(mocks.startServices.mock.calls.at(-1)?.[0]).toMatchObject({
-        services: ['engine', 'lab', 'panel', 'web'],
+        services: ['engine', 'lab', 'panel', 'web', 'voice'],
       })
       expect(await runServicesCommand(['stop'])).toBe(0)
       expect(mocks.stopServices.mock.calls.at(-1)?.[0]).toMatchObject({
-        services: ['engine', 'lab', 'panel', 'web'],
+        services: ['engine', 'lab', 'panel', 'web', 'voice'],
       })
       expect(await runServicesCommand(['restart'])).toBe(0)
       expect(mocks.restartServices.mock.calls.at(-1)?.[0]).toMatchObject({
-        services: ['engine', 'lab', 'panel', 'web'],
+        services: ['engine', 'lab', 'panel', 'web', 'voice'],
       })
       expect(captured.errors).toEqual([])
     } finally {
