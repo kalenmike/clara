@@ -194,7 +194,12 @@ device, runners }`, where `engine` is `{ url, reachable, error, route? }` and
 - Files, VCS, and git are read inside the adapter. `/files/list` and
   `/files/read` take a flat `directory` and a directory-relative `path`, return
   relative entries, and cap one directory at 500 entries and one read at
-  512 KiB. `/directories` backs the Add project folder picker:
+  512 KiB. `/threads/:threadID/artifacts` (capability `files.artifacts`) lists
+  files outside the project that the thread's agent made or changed, and
+  `/threads/:threadID/artifacts/:artifactID?raw=` reads one that is on that list.
+  The runtime implements both; an adapter supplies the whole transcript, the
+  thread's directories, and an optional filter for the harness's own state files.
+  `/directories` backs the Add project folder picker:
   `GET /harness/v1/directories?path=<absolute optional>` defaults to the adapter
   user's home and returns canonical absolute paths for directories only, sorted
   case-insensitively and capped at 500 with `truncated`; hidden directories stay
@@ -277,6 +282,7 @@ again from `/info`. It branches on flags, never on harness kind:
 | `directories.list\|create`                                        | Host directory browsing and folder creation in Add project   |
 | `events`                                                          | The event stream                                             |
 | `host.metrics`                                                    | `/host` samples in the panel                                 |
+| `files.artifacts`                                                 | The Artifacts section in the Files tab                       |
 | `background`                                                      | `/threads/background` snapshots for Running                  |
 | `usage`                                                           | `/usage` subscription plan usage in the thread panel         |
 | `todos`                                                           | Request Plan; an agent always has a native to-do tool        |
@@ -305,6 +311,7 @@ new routes without a new pairing.
 | `catalog.references`      | yes      | yes         | no  |
 | `directories.list/create` | yes      | yes         | yes |
 | `host.metrics`            | yes      | yes         | yes |
+| `files.artifacts`         | yes      | yes         | yes |
 | `background`              | no       | yes         | no  |
 | `usage`                   | yes      | yes         | no  |
 
