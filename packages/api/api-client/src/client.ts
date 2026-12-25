@@ -132,10 +132,14 @@ import type {
   ClaraVcsSummaryOutput,
   GitCommit,
   LabServiceStatus,
+  VoiceCapabilities,
+  VoiceSpeechRequest,
+  VoiceSpeechStopResponse,
 } from '@clara/api-contract'
 import { ClaraApiError } from './errors.ts'
 import { queryString } from './query.ts'
 import { subscribeEvents } from './sse.ts'
+import { streamVoiceSpeech } from './voice.ts'
 import type {
   ClaraClient,
   ClaraClientOptions,
@@ -1400,6 +1404,20 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
     },
     event: {
       subscribe: (requestOptions) => subscribeEvents(fetch, baseUrl, requestOptions),
+    },
+    voice: {
+      capabilities: (requestOptions) =>
+        request<VoiceCapabilities>('GET', '/v1/voice/capabilities', {
+          options: requestOptions,
+        }),
+      speech: (input: VoiceSpeechRequest, requestOptions) =>
+        streamVoiceSpeech(fetch, baseUrl, defaultHeaders, input, requestOptions),
+      stop: (input, requestOptions) =>
+        request<VoiceSpeechStopResponse>(
+          'POST',
+          `/v1/voice/speech/${encodeURIComponent(input.utteranceId)}/stop`,
+          { options: requestOptions }
+        ),
     },
   }
 }

@@ -66,7 +66,7 @@ common controls in view and hides the detail rows that most people leave alone.
    controls whether every cost surface shows the reported amount or an estimate
    from model prices. The composer header's **Verbosity** choice is stored under
    `clara.verbosity`, defaults to both extra levels off, and is part of the same
-   Preferences sync category. **Voice input** (`clara.voiceInput`) and voice output (`clara.voiceOutput`) are device-local and never sync; voice output is desktop-only.
+   Preferences sync category. **Voice input** (`clara.voiceInput`) and voice output (`clara.voiceOutput`) are device-local and never sync; voice output is available in every connected web or desktop client and stores its playback choice (`stream` or `device`) per device.
 9. The **Spaces** section carries the All Spaces list and its empty and
    archived filters. Opening a Space shows its detail in place with a back
    arrow to the list; `/spaces` redirects here, and `/s/:spaceId` opens the

@@ -1,11 +1,25 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-export type ServiceName = 'hub' | 'panel' | 'engine' | 'web' | 'lab'
+export type ServiceName = 'hub' | 'panel' | 'engine' | 'web' | 'lab' | 'voice'
 
-export const SERVICE_START_ORDER: readonly ServiceName[] = ['hub', 'engine', 'lab', 'panel', 'web']
+export const SERVICE_START_ORDER: readonly ServiceName[] = [
+  'hub',
+  'engine',
+  'lab',
+  'panel',
+  'web',
+  'voice',
+]
 
-export const SERVICE_STOP_ORDER: readonly ServiceName[] = ['web', 'panel', 'lab', 'engine', 'hub']
+export const SERVICE_STOP_ORDER: readonly ServiceName[] = [
+  'voice',
+  'web',
+  'panel',
+  'lab',
+  'engine',
+  'hub',
+]
 
 export type ServiceRecord = {
   pid: number | null

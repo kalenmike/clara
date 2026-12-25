@@ -1,19 +1,23 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
-import { isDesktop } from '@/lib/runtime'
+import { useClaraConnection } from '@clara/sdk-react'
 import type { SpeechBackendInfo, SpeechCapabilities, VoiceOutputError } from './provider'
 import {
+  bindVoiceOutputClient,
   checkVoiceOutput,
   ensureVoiceOutputChecked,
   getVoiceOutputSnapshot,
   loadVoiceOutputBackends,
+  resolveVoiceOutput,
   resolveVoiceSelection,
   speakVoiceOutput,
   stopAllVoiceOutput,
   stopVoiceOutput,
   subscribeVoiceOutput,
   voiceOutputAvailable,
+  voiceOutputPlaybackError,
   type SpeakVoiceOutputOptions,
   type VoiceOutputSnapshot,
+  type VoicePlaybackResolution,
   type VoiceSelectionResolution,
 } from './voice-output-controller'
 import { useVoiceOutputSettings } from './use-voice-output-settings'
@@ -31,6 +35,8 @@ export type UseVoiceOutputResult = {
   checkError?: VoiceOutputError
   available: boolean
   resolution?: VoiceSelectionResolution
+  playback?: VoicePlaybackResolution
+  playbackError?: VoiceOutputError
   active?: VoiceOutputSnapshot['active']
   previewActive: boolean
   speakingMessageID?: string
@@ -43,39 +49,48 @@ export type UseVoiceOutputResult = {
 }
 
 export function useVoiceOutput(): UseVoiceOutputResult {
+  const { client, generation } = useClaraConnection()
   const { settings, update } = useVoiceOutputSettings()
   const snapshot = useSyncExternalStore(
     subscribeVoiceOutput,
     getVoiceOutputSnapshot,
     getVoiceOutputSnapshot
   )
-  const currentBackend = snapshot.checkedBackend === settings.backend
-  const capabilities = currentBackend ? snapshot.capabilities : undefined
-  const checkError = currentBackend ? snapshot.checkError : undefined
-  const checking = currentBackend && snapshot.checking
-  const available = voiceOutputAvailable(settings, snapshot, isDesktop)
+
+  useEffect(() => {
+    bindVoiceOutputClient(client, generation)
+  }, [client, generation])
+
+  const capabilities = snapshot.capabilities
+  const checkError = snapshot.checkError
+  const checking = snapshot.checking
+  const available = voiceOutputAvailable(settings, snapshot)
   const resolution =
     capabilities !== undefined
       ? resolveVoiceSelection(capabilities, settings.selected[settings.backend])
       : undefined
+  const playback =
+    capabilities !== undefined ? resolveVoiceOutput(settings.output, capabilities) : undefined
+  const playbackError =
+    capabilities !== undefined ? voiceOutputPlaybackError(settings.output, capabilities) : undefined
   const active = snapshot.active
   const previewActive = active?.kind === 'preview'
   const speakingMessageID = active?.kind === 'message' ? active.messageId : undefined
 
   useEffect(() => {
-    if (!isDesktop || !settings.enabled) return
-    void ensureVoiceOutputChecked(settings.backend).catch(() => {})
-  }, [settings.backend, settings.enabled])
+    if (!client || !settings.enabled) return
+    void ensureVoiceOutputChecked().catch(() => {})
+  }, [client, generation, settings.enabled])
 
-  const previousBackend = useRef(settings.backend)
+  const previousOutput = useRef(settings.output)
   useEffect(() => {
-    if (previousBackend.current === settings.backend) return
-    previousBackend.current = settings.backend
+    if (previousOutput.current === settings.output) return
+    previousOutput.current = settings.output
     stopAllVoiceOutput()
-  }, [settings.backend])
+  }, [settings.output])
 
   useEffect(() => {
-    if (!isDesktop || !settings.enabled) stopAllVoiceOutput()
+    if (!settings.enabled) stopAllVoiceOutput()
   }, [settings.enabled])
 
   return {
@@ -90,6 +105,8 @@ export function useVoiceOutput(): UseVoiceOutputResult {
     ...(checkError ? { checkError } : {}),
     available,
     ...(resolution ? { resolution } : {}),
+    ...(playback ? { playback } : {}),
+    ...(playbackError ? { playbackError } : {}),
     ...(active ? { active } : {}),
     previewActive,
     ...(speakingMessageID ? { speakingMessageID } : {}),

@@ -184,7 +184,7 @@ function expectStopped(env) {
   if (result.status !== 0) throw failure(`clara status --json exited ${result.status}`, env, result)
   const report = parseJson(result.stdout, 'clara status --json')
   expect(Array.isArray(report.services), 'the status report has no services')
-  const expected = ['hub', 'engine', 'lab', 'panel', 'web']
+  const expected = ['hub', 'engine', 'lab', 'panel', 'web', 'voice']
   const listed = report.services.map((service) => service.name)
   expect(
     listed.length === expected.length && expected.every((name) => listed.includes(name)),
@@ -317,7 +317,7 @@ function failure(message, env, result) {
   const lines = [message]
   if (result?.stdout?.trim()) lines.push(result.stdout.trimEnd())
   if (result?.stderr?.trim()) lines.push(result.stderr.trimEnd())
-  for (const service of ['engine', 'hub', 'panel', 'web', 'lab']) {
+  for (const service of ['engine', 'hub', 'panel', 'web', 'lab', 'voice']) {
     const tail = readTail(join(env.CLARA_DATA_DIR, 'logs', `${service}.log`))
     if (tail) lines.push(`--- ${service} ---`, tail)
   }

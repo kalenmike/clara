@@ -106,7 +106,7 @@ pnpm task cli reinstall # Build, stop, install, and start the command
 clara start|stop|restart|status [--json] # Packaged hub-server lifecycle; global ops use the persisted desired composition
 clara log           # Follow the hub-server log (singular; hub-server only)
 clara services status [--json] # Full service table
-clara services <engine|lab|panel|web> start|stop|restart|status|log # Scoped service lifecycle; scoped start enables and scoped stop disables at boot
+clara services <engine|lab|panel|web|voice> start|stop|restart|status|log # Scoped service lifecycle; scoped start enables and scoped stop disables at boot
 clara services engine routing show|set|clear # Manage engine adapter, provider, and model defaults
 clara services panel --open # Open the panel service (panel|lab|web support --open)
 clara clients status [--json] # Focused live client snapshot from GET /v1/clients

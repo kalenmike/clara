@@ -317,7 +317,7 @@ ConnectionProvider
   it and treats every choice as off, so upgrade the CLI before installing a new
   kind.
 - Desired resource choices live in `composition.json` under the config directory:
-  engine, Lab, panel, and web are off by default on a fresh install, and scoped
+  engine, Lab, panel, web, and voice are off by default on a fresh install, and scoped
   service starts enable while scoped stops disable and stay off at boot. Top-level
   stop stops all local resources (adapters, runner, services, hub-server last)
   without changing intent; top-level start/restart starts hub-server plus the

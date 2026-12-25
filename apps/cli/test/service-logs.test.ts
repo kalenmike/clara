@@ -68,7 +68,7 @@ describe('formatFollowedLogLine', () => {
   })
 
   it('prefixes legacy lines with each service name', () => {
-    const services: ServiceName[] = ['hub', 'panel', 'engine', 'web', 'lab']
+    const services: ServiceName[] = ['hub', 'panel', 'engine', 'web', 'lab', 'voice']
     for (const name of services) {
       expect(formatFollowedLogLine(name, 'legacy line')).toBe(`[${name}] legacy line`)
     }

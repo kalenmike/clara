@@ -16,8 +16,8 @@ import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../con
 import { jsonResponse, responses } from '../schemas.ts'
 
 const HOST_TAG = 'host'
-const serviceNameSchema = z.enum(['hub', 'panel', 'engine', 'web', 'lab'])
-const optionalServiceNameSchema = z.enum(['engine', 'lab', 'panel', 'web'])
+const serviceNameSchema = z.enum(['hub', 'panel', 'engine', 'web', 'lab', 'voice'])
+const optionalServiceNameSchema = z.enum(['engine', 'lab', 'panel', 'web', 'voice'])
 const serviceActionSchema = z.enum(['start', 'stop', 'restart'])
 const interfaceKindSchema = z.enum(['desktop', 'tui'])
 const interfaceActionSchema = z.enum(['install', 'upgrade', 'uninstall'])

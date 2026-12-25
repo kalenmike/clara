@@ -301,7 +301,7 @@ function devicePairingFixture(overrides: Record<string, unknown> = {}) {
 }
 
 function service(
-  name: 'hub' | 'engine' | 'lab' | 'panel' | 'web',
+  name: 'hub' | 'engine' | 'lab' | 'panel' | 'web' | 'voice',
   overrides: Record<string, unknown> = {}
 ) {
   return {
@@ -323,7 +323,14 @@ function snapshotWithClients(
   return buildStatusSnapshot({
     version: '1.2.3',
     generatedAt: NOW_ISO,
-    services: [service('hub'), service('engine'), service('lab'), service('panel'), service('web')],
+    services: [
+      service('hub'),
+      service('engine'),
+      service('lab'),
+      service('panel'),
+      service('web'),
+      service('voice'),
+    ],
     devices: [{ key: 'hub', device: 'hub', runtime: 'host', connected: true, version: '1.2.3' }],
     adapters: [
       {

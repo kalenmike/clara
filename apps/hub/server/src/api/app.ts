@@ -16,6 +16,7 @@ import {
 import { registerActivityRoutes } from './routes/activity.ts'
 import { registerHarnessControlRoutes } from './routes/harness-control.ts'
 import { registerHostRoutes } from './routes/host.ts'
+import { registerVoiceRoutes } from './routes/voice.ts'
 import { registerInstallRoutes } from './routes/install.ts'
 import { registerOrchestrationRoutes } from './routes/orchestration.ts'
 import { registerSshLinkRoutes } from './routes/ssh-links.ts'
@@ -120,6 +121,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerSshLinkRoutes(app, deps)
   registerOrchestrationRoutes(app, deps)
   registerHostRoutes(app, deps)
+  registerVoiceRoutes(app, deps)
   registerControlRoutes(app, deps)
   deps.cloudflare?.()?.registerRoutes(app)
   const threadSignals = new ThreadSignalsService(deps)
@@ -190,6 +192,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
             { name: 'ssh-links', description: 'Hub-owned SSH reverse-forward host links' },
             { name: 'orchestration', description: 'Local orchestration service state' },
             { name: 'host', description: 'Host service, interface, and runner controls' },
+            { name: 'voice', description: 'Local speech capabilities and speech event streams' },
             { name: 'controls', description: 'Hub feature, connection, sync, and config controls' },
             { name: 'cloudflare', description: 'Optional Cloudflare relay deployment' },
           ],

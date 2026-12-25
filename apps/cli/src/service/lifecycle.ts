@@ -8,7 +8,7 @@ import { liveServicesState, processAlive, type ServicesState } from '../state/se
 import { desiredServices, readComposition } from '../lifecycle/composition.ts'
 import { probe, waitFor } from './probe.ts'
 import { preferredEndpoint } from './endpoint.ts'
-import { isServiceName, SPECS, START_ORDER, ordered } from './specs.ts'
+import { isServiceName, probeExpectation, SPECS, START_ORDER, ordered } from './specs.ts'
 import { clearStaleStack } from './stop.ts'
 import type { LifecycleItemResult } from '../lifecycle/result.ts'
 import { version } from '../version.ts'
@@ -77,7 +77,9 @@ export async function statusStack(
     const pid = record?.pid ?? null
     const alive = processAlive(pid)
     const probeUrl = url
-    const result = alive ? await probe(`${probeUrl}${spec.healthPath}`, spec.serviceId) : undefined
+    const result = alive
+      ? await probe(`${probeUrl}${spec.healthPath}`, probeExpectation(spec))
+      : undefined
     const healthy = result?.ok === true
     const reported = healthy ? reportedService(result.body) : {}
     const endpoint = preferredEndpoint(probeUrl, reported.bindHost)

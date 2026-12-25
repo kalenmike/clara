@@ -36,14 +36,14 @@ managed by \`clara start|stop|restart\` and is not an optional service.
 Usage:
   clara services status [--json]
   clara services start|stop|restart
-  clara services <engine|lab|panel|web> [start|stop|restart|status|log] [options]
+  clara services <engine|lab|panel|web|voice> [start|stop|restart|status|log] [options]
   clara services panel --open
   clara services lab --open
   clara services web --open
   clara services engine routing show|set|clear [options]
 
 Services:
-  engine, lab, panel, web
+  engine, lab, panel, web, voice
 
 Options:
   --json       machine-readable snapshot (status)
@@ -55,14 +55,15 @@ export function renderServicesHelp(args: readonly string[] = []): string {
   if (args[0] === 'engine' && args[1] === 'routing') return renderRoutingHelp()
   const service = args.find((arg) => isServiceName(arg) && arg !== 'hub')
   if (service) {
-    const open = service === 'engine' ? '' : ' [--open]'
+    const canOpen = service !== 'engine' && service !== 'voice'
+    const open = canOpen ? ' [--open]' : ''
     const options = [
       `  clara services ${service} start [--foreground]${open}`,
       `  clara services ${service} stop`,
       `  clara services ${service} restart`,
       `  clara services ${service} status [--json]${open}`,
       `  clara services ${service} log [--tail <n>] [--no-follow]`,
-      ...(service === 'engine' ? [] : [`  clara services ${service} --open`]),
+      ...(canOpen ? [`  clara services ${service} --open`] : []),
     ]
     return [
       `${bold(`Clara ${service} service`)}`,
@@ -72,7 +73,7 @@ export function renderServicesHelp(args: readonly string[] = []): string {
       '',
       'Options:',
       '  --json       machine-readable snapshot (status)',
-      ...(service === 'engine' ? [] : ['  --open       open the service in a browser']),
+      ...(canOpen ? ['  --open       open the service in a browser'] : []),
       '  --tail <n>   number of log lines to print first (default 80)',
       '  --no-follow  print the log tail and exit',
     ].join('\n')
@@ -316,7 +317,7 @@ export async function runServicesCommand(args: readonly string[]): Promise<numbe
   }
 
   if (!isServiceName(first) || first === 'hub') {
-    throw new Error(`unknown service: ${first} (expected engine, lab, panel, web)`)
+    throw new Error(`unknown service: ${first} (expected engine, lab, panel, web, voice)`)
   }
   const service = first as OptionalServiceName
   const maybeAction = parsed.positionals[1]
@@ -327,8 +328,8 @@ export async function runServicesCommand(args: readonly string[]): Promise<numbe
   if (action !== undefined && !actions.has(action)) {
     throw new Error(`unknown service action: ${action}`)
   }
-  if (parsed.flags.has('--open') && service === 'engine') {
-    console.error('--open is not supported for engine.')
+  if (parsed.flags.has('--open') && (service === 'engine' || service === 'voice')) {
+    console.error(`--open is not supported for ${service}.`)
     return 2
   }
   if (parsed.flags.has('--json') && action !== 'status') {
@@ -427,7 +428,7 @@ function runGlobalServiceLog(parsed: ParsedServiceArgs): Promise<number> {
     selected.length > 0 ? selected.map((name) => name as ServiceName) : [...OPTIONAL_SERVICES]
   for (const name of services) {
     if (!isServiceName(name) || name === 'hub') {
-      throw new Error(`unknown service: ${name} (expected engine, lab, panel, web)`)
+      throw new Error(`unknown service: ${name} (expected engine, lab, panel, web, voice)`)
     }
   }
   return followLogs({

@@ -49,26 +49,27 @@ thread's owner, the Location that holds the directory, an explicit
 | Themes      | `GET /v1/themes`, `GET /v1/themes/:registryId/:provider/:product/:version/:file`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Lab         | `GET /v1/lab/service`, `POST /v1/lab/service/start`, `POST /v1/lab/service/restart`, `ALL /v1/lab/*` (lab service status/control and authenticated bridge to the lab service next to the engine)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
-| Area          | Endpoints                                                                                    |
-| ------------- | -------------------------------------------------------------------------------------------- |
-| Orchestration | `GET /v1/orchestration`, `PUT /v1/orchestration` (`{ enabled }`) returns `{ orchestration }` |
-| Install       | `GET /v1/install?refresh=`, `GET /v1/install/targets`, `GET /v1/install/harnesses`           |
-|               | `POST /v1/install/jobs`                                                                      |
-|               | `GET /v1/install/jobs/:id`, `DELETE /v1/install/jobs/:id` (returns `{ ok: true }`)           |
-| Harness       | `POST /v1/harnesses/:id/test`, `/update`, `/offline-alerts` (`{ enabled }`), `/forget`       |
-|               | `GET /v1/harnesses/:id/runner`, `POST /v1/harnesses/:id/runner/:action` (start/stop)         |
-|               | `GET /v1/harnesses/:id/runner/details`, `GET /v1/harnesses/:id/runner/logs?tail=`            |
-|               | `POST /v1/harnesses/:id/runner/workspaces/stop` (`{ workspace }`)                            |
-|               | `DELETE /v1/harnesses/:id` (permanent delete of a forgotten record)                          |
-| SSH links     | `GET,POST /v1/ssh-links`, `GET,PATCH,DELETE /v1/ssh-links/:id`                               |
-|               | `POST /v1/ssh-links/:id/open/close/refresh`                                                  |
-|               | `POST /v1/ssh-links/:id/adapters/:harnessId/start/stop`                                      |
-|               | `GET /v1/ssh-links/:id/logs?source=link/adapter&harnessId=&limit=`                           |
-| Host          | `GET /v1/services`, `POST /v1/services/:name/start/stop/restart`                             |
-|               | `GET /v1/services/:name/logs?tail=`, `GET /v1/interfaces`                                    |
-|               | `POST /v1/interfaces/:kind/:action` (desktop, tui install/upgrade/uninstall)                 |
-|               | `GET /v1/runners?workspace=`, `GET /v1/runners/logs?tail=`                                   |
-|               | `POST /v1/runners/:action` (start/stop/restart, optional `{ workspace }`)                    |
+| Area          | Endpoints                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------ |
+| Orchestration | `GET /v1/orchestration`, `PUT /v1/orchestration` (`{ enabled }`) returns `{ orchestration }`     |
+| Install       | `GET /v1/install?refresh=`, `GET /v1/install/targets`, `GET /v1/install/harnesses`               |
+|               | `POST /v1/install/jobs`                                                                          |
+|               | `GET /v1/install/jobs/:id`, `DELETE /v1/install/jobs/:id` (returns `{ ok: true }`)               |
+| Harness       | `POST /v1/harnesses/:id/test`, `/update`, `/offline-alerts` (`{ enabled }`), `/forget`           |
+|               | `GET /v1/harnesses/:id/runner`, `POST /v1/harnesses/:id/runner/:action` (start/stop)             |
+|               | `GET /v1/harnesses/:id/runner/details`, `GET /v1/harnesses/:id/runner/logs?tail=`                |
+|               | `POST /v1/harnesses/:id/runner/workspaces/stop` (`{ workspace }`)                                |
+|               | `DELETE /v1/harnesses/:id` (permanent delete of a forgotten record)                              |
+| SSH links     | `GET,POST /v1/ssh-links`, `GET,PATCH,DELETE /v1/ssh-links/:id`                                   |
+|               | `POST /v1/ssh-links/:id/open/close/refresh`                                                      |
+|               | `POST /v1/ssh-links/:id/adapters/:harnessId/start/stop`                                          |
+|               | `GET /v1/ssh-links/:id/logs?source=link/adapter&harnessId=&limit=`                               |
+| Host          | `GET /v1/services`, `POST /v1/services/:name/start/stop/restart`                                 |
+|               | `GET /v1/services/:name/logs?tail=`, `GET /v1/interfaces`                                        |
+|               | `POST /v1/interfaces/:kind/:action` (desktop, tui install/upgrade/uninstall)                     |
+|               | `GET /v1/runners?workspace=`, `GET /v1/runners/logs?tail=`                                       |
+|               | `POST /v1/runners/:action` (start/stop/restart, optional `{ workspace }`)                        |
+| Voice         | `GET /v1/voice/capabilities`, `POST /v1/voice/speech`, `POST /v1/voice/speech/:utteranceId/stop` |
 
 `GET /v1/events` streams one harness and requires `?harnessID=`. A client that
 needs every harness opens one stream per online harness. The wire payloads are typed as the Clara `ClaraEvent` union from
@@ -320,7 +321,7 @@ the child with `SIGTERM` then `SIGKILL`.
 - `GET /v1/services` returns the host service snapshot (`schemaVersion`,
   `generatedAt`, `version`, `role`, `hub`, and `services`).
   `POST /v1/services/:name/start/stop/restart` controls `engine`, `lab`,
-  `panel`, or `web` and returns the fresh snapshot; `hub` is not a control
+  `panel`, `web`, or `voice` and returns the fresh snapshot; `hub` is not a control
   target and is rejected. `GET /v1/services/:name/logs?tail=` returns a bounded
   tail (1–500 lines, default 200, 256 KB window) of
   `<dataDir>/logs/<name>.log`.
@@ -356,6 +357,37 @@ The panel's Network **Services** card, **Devices** runner modal, and
 Registry source management and the read-only package catalog are hub routes
 under `/v1/registry-sources` and `/v1/registry/catalog`; the panel's **Store**
 calls these routes directly. See [registry.md](../features/registry.md).
+
+### Voice output
+
+The hub owns the local Blab endpoint and token. It resolves `BLAB_URL` and
+`BLAB_TOKEN` first, then Blab's config file under `BLAB_CONFIG_DIR`,
+`CLARA_VOICE_CONFIG_DIR`, XDG, or `~/.config/blab`; clients never send a URL,
+path, token, or command. A missing token or invalid address returns
+`503 voice_not_configured`; unreachable Blab returns `503 voice_unavailable`,
+refused credentials return `502 voice_unauthorized`, and unreadable or 5xx
+answers return `503 voice_not_ready`.
+
+- `GET /v1/voice/capabilities` validates Blab `GET /v1/capabilities` and returns
+  normalized `{ backend, voices, defaultVoice, speed, sampleRate, outputs,
+audioFormat? }` (`backend` is `{ id: "blab", name, description, version? }`).
+- `POST /v1/voice/speech` accepts strict `{ utteranceId, text, voice?, speed?,
+output? }` (`output` is `device` or `stream`), verifies the voice, speed range,
+  and advertised output (`400 voice_unsupported_voice`, `voice_invalid_speed`,
+  or `voice_unsupported_output`), opens one fresh Blab `WS /v1/speech` session,
+  sends `start`, `append`, and `end`, and streams newline-delimited JSON events:
+  `started`, `segment` (source spans and camelCase word timings), `audio` (only
+  for `output: "stream"`: base64 `f32le` bytes with `seq`, `timestamp`,
+  `encoding`, `sampleRate`, `channels`), terminal `ended`/`cancelled`/`error`.
+  `device` requests still receive events only and never audio bytes; Blab binary
+  frames are dropped. Event timings stay on Blab's cumulative utterance
+  timeline. Hub OpenAPI tags these routes `voice`.
+- Aborting the streaming request (or cancelling its body, which sends
+  `http.abort` over E2EE) sends Blab `stop` and closes the Blab socket promptly,
+  including for device playback. `POST /v1/voice/speech/:utteranceId/stop` is an
+  explicit idempotent stop route returning `{ stopped: boolean }`; the active
+  stream receives Blab's `cancelled` event. Request bodies and streaming output
+  use the normal `/v1` authentication and setup gates.
 
 ### Engine routing
 

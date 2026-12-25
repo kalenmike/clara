@@ -111,6 +111,7 @@ import { RoutingService } from '../routing/service.ts'
 import { harnessList, harnessState, toPanelHarnessTest } from '../panel/harness.ts'
 import type { InstallService } from '../panel/install-service.ts'
 import type { HostActionService } from '../host/actions.ts'
+import type { VoiceService } from '../voice/service.ts'
 import type { RegistryService } from '../registry/registry-service.ts'
 import type { SshLinkService } from '../ssh/service.ts'
 import { createPairingPayload, pairingLinkBase, relayWsUrl } from '../pairing.ts'
@@ -177,6 +178,8 @@ export type ControllerOptions = {
   sshLinks?: SshLinkService
   /** Allowlisted host-local CLI operations exposed by the hub API. */
   hostActions?: HostActionService
+  /** Hub-owned local speech backend capabilities and speech streams. */
+  voice?: VoiceService
   /** Shared panel owner/session store for the hub panel auth API. */
   panelAuth?: () => PanelAuth | undefined
   /** Hub-owned Case settings and catalog. */
@@ -404,6 +407,7 @@ export class RuntimeController {
       ...(options.threadMonitor ? { threadMonitor: options.threadMonitor } : {}),
       ...(options.cloudflare ? { cloudflare: options.cloudflare } : {}),
       ...(options.hostActions ? { hostActions: () => options.hostActions } : {}),
+      ...(options.voice ? { voice: () => options.voice } : {}),
       routing: () => this.routing,
       registry: () => options.registry,
       ...(options.registry
@@ -1876,6 +1880,7 @@ export class RuntimeController {
     this.harnessUnsubscribe?.()
     this.harnessUnsubscribe = undefined
     await this.stopLocal('agent shutting down')
+    this.options.voice?.close()
     this.relayClient?.close()
     this.stopPushMonitor()
     this.caseService?.stop()

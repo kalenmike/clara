@@ -88,11 +88,26 @@ export class LocalTransport {
     // The WebSocket bridge authenticates with E2EE and marks its own requests.
     // Strip that marker from local HTTP so a loopback client cannot skip the
     // bearer token by forging the header.
-    const listener = getRequestListener(async (request) => {
+    const listener = getRequestListener(async (request, env) => {
       const headers = new Headers(request.headers)
       headers.delete('x-clara-agent')
       headers.delete(TRUSTED_API_HEADER)
-      return this.options.api.fetch(new Request(request, { headers }))
+      // Track the socket ourselves so a client abort always reaches the API
+      // handler, including while a streamed response body is still open.
+      const controller = new AbortController()
+      const abort = (): void => {
+        if (!controller.signal.aborted) controller.abort()
+      }
+      if (request.signal.aborted || env.incoming.aborted || env.outgoing.destroyed) {
+        abort()
+      } else {
+        request.signal.addEventListener('abort', abort, { once: true })
+        env.incoming.once('aborted', abort)
+        env.outgoing.once('close', () => {
+          if (!env.outgoing.writableFinished) abort()
+        })
+      }
+      return this.options.api.fetch(new Request(request, { headers, signal: controller.signal }))
     })
 
     const servers = hosts.map((host) => {

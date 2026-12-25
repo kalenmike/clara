@@ -1,3 +1,5 @@
+import type { VoiceSpeechOutput } from '@clara/api-contract'
+
 const VOICE_OUTPUT_SETTINGS_KEY = 'clara.voiceOutput'
 
 export type VoiceOutputSelection = {
@@ -6,10 +8,13 @@ export type VoiceOutputSelection = {
 }
 
 export type VoiceOutputSettings = {
-  /** Set only after the backend proved that it works on this device. */
+  /** Set only after the hub's speech service proved that it works. */
   enabled: boolean
+  /** Legacy backend key, kept so saved per-backend selections still apply. */
   backend: string
   alwaysSpeak: boolean
+  /** Where speech audio plays: streamed to this client or on the hub computer. */
+  output: VoiceSpeechOutput
   /** Saved voice and speed by backend ID. */
   selected: Record<string, VoiceOutputSelection>
 }
@@ -18,11 +23,16 @@ export const DEFAULT_VOICE_OUTPUT_SETTINGS: VoiceOutputSettings = {
   enabled: false,
   backend: 'blab',
   alwaysSpeak: false,
+  output: 'stream',
   selected: {},
 }
 
 function defaults(): VoiceOutputSettings {
   return { ...DEFAULT_VOICE_OUTPUT_SETTINGS, selected: {} }
+}
+
+function parseOutput(value: unknown): VoiceSpeechOutput {
+  return value === 'device' || value === 'stream' ? value : DEFAULT_VOICE_OUTPUT_SETTINGS.output
 }
 
 let cached: VoiceOutputSettings | null = null
@@ -56,6 +66,7 @@ export function parseVoiceOutputSettings(raw: string | null): VoiceOutputSetting
           ? record.backend
           : DEFAULT_VOICE_OUTPUT_SETTINGS.backend,
       alwaysSpeak: record.alwaysSpeak === true,
+      output: parseOutput(record.output),
       selected: parseSelected(record.selected),
     }
   } catch {
@@ -73,12 +84,13 @@ export function readVoiceOutputSettings(): VoiceOutputSettings {
   return cached
 }
 
-/** Device-local: a backend and its voices differ per device, so never synced. */
+/** Device-local: playback and voice choices differ per device, so never synced. */
 export function saveVoiceOutputSettings(patch: Partial<VoiceOutputSettings>): void {
   const current = readVoiceOutputSettings()
   cached = {
     ...current,
     ...patch,
+    output: patch.output === undefined ? current.output : parseOutput(patch.output),
     selected: patch.selected ? { ...patch.selected } : current.selected,
   }
   try {

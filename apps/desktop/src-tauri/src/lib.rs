@@ -2,13 +2,11 @@ mod blab;
 mod dictation;
 mod onboarding;
 mod process;
-mod speech;
 mod wake;
 
 use std::{path::PathBuf, sync::Mutex};
 
 use dictation::Dictation;
-use speech::Speech;
 use tauri::{
     AppHandle, Emitter, Manager, RunEvent, Url,
     webview::{NewWindowResponse, PageLoadEvent},
@@ -20,10 +18,9 @@ struct AppState {
     pending_link: Mutex<Option<String>>,
 }
 
-/// Release recordings, speech, and wake listening that belong to the page.
+/// Release recordings and wake listening that belong to the page.
 fn release_media(app: &AppHandle) {
     app.state::<Dictation>().cancel();
-    app.state::<Speech>().abort_all();
     app.state::<Wake>().abort_all();
 }
 
@@ -170,12 +167,6 @@ pub fn run() {
             dictation::commands::dictation_start,
             dictation::commands::dictation_stop,
             dictation::commands::dictation_cancel,
-            speech::commands::speech_backends,
-            speech::commands::speech_check,
-            speech::commands::speech_start,
-            speech::commands::speech_append,
-            speech::commands::speech_end,
-            speech::commands::speech_stop,
             wake::commands::wake_check,
             wake::commands::wake_start,
             wake::commands::wake_pause,
@@ -187,7 +178,6 @@ pub fn run() {
                 pending_link: Mutex::new(None),
             });
             app.manage(Dictation::default());
-            app.manage(Speech::default());
             app.manage(Wake::default());
 
             let handle = app.handle().clone();

@@ -13,7 +13,7 @@ export const claraOrchestrationResponseSchema = z
 
 export type ClaraOrchestrationResponse = z.infer<typeof claraOrchestrationResponseSchema>
 
-const serviceNameSchema = z.enum(['hub', 'panel', 'engine', 'web', 'lab'])
+const serviceNameSchema = z.enum(['hub', 'panel', 'engine', 'web', 'lab', 'voice'])
 const serviceStateSchema = z.enum(['running', 'starting', 'stopped', 'degraded', 'failed'])
 
 export const claraServiceSnapshotSchema = z

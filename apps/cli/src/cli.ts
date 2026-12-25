@@ -206,7 +206,7 @@ const SUBSYSTEM_COMMANDS: Command[] = [
     group: 'subsystem',
     summary: 'Manage optional services and engine routing',
     usage:
-      'status [--json] | start|stop|restart | <engine|lab|panel|web> [start|stop|restart|status|log] [options]',
+      'status [--json] | start|stop|restart | <engine|lab|panel|web|voice> [start|stop|restart|status|log] [options]',
     options: [
       { flags: '--json', description: 'machine-readable snapshot (status)' },
       { flags: '--open', description: 'open panel, lab, or web in a browser' },
@@ -455,6 +455,10 @@ async function serve(name: string | undefined): Promise<number> {
   }
   if (name === 'panel') {
     await (await import('./serve/panel.ts')).servePanel()
+    return typeof process.exitCode === 'number' ? process.exitCode : 0
+  }
+  if (name === 'voice') {
+    await (await import('./serve/voice.ts')).serveVoice()
     return typeof process.exitCode === 'number' ? process.exitCode : 0
   }
   console.error(`unknown service: ${name ?? '(missing)'}`)

@@ -22,6 +22,17 @@ export function jsonResponse(schema: unknown, description = 'OK'): OpenAPIV3_1.R
   } as OpenAPIV3_1.ResponseObject
 }
 
+export function ndjsonResponse(schema: unknown, description = 'OK'): OpenAPIV3_1.ResponseObject {
+  return {
+    description,
+    content: {
+      'application/x-ndjson': {
+        schema,
+      },
+    },
+  } as OpenAPIV3_1.ResponseObject
+}
+
 export function emptyResponse(description = 'No content'): OpenAPIV3_1.ResponseObject {
   return { description }
 }

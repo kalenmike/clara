@@ -1,8 +1,15 @@
-import { isDesktop } from '@/lib/runtime'
-import { desktopSpeechBackends, desktopProvider } from './desktop-provider'
+import type { VoiceSpeechOutput } from '@clara/api-contract'
+import type { ClaraClient } from '@clara/sdk'
+import { hubSpeechProvider } from './hub-provider'
+import {
+  SpeechAudioPlayer,
+  isSpeechAudioSupported,
+  STREAM_AUDIO_UNSUPPORTED_MESSAGE,
+} from './speech-player'
 import {
   VoiceOutputError,
   toVoiceOutputError,
+  type SpeechAudioChunk,
   type SpeechBackendInfo,
   type SpeechCapabilities,
   type SpeechOutputProvider,
@@ -67,30 +74,71 @@ function patchState(patch: Partial<VoiceOutputSnapshot>): void {
   setState({ ...state, ...patch })
 }
 
+function notConnectedError(): VoiceOutputError {
+  return new VoiceOutputError(
+    'unavailable',
+    'Clara is not connected to a hub. Connect to a hub to use voice output.'
+  )
+}
+
+let boundClient: ClaraClient | null = null
+let boundGeneration: number | undefined
 let backendsPromise: Promise<SpeechBackendInfo[]> | undefined
+let checkSerial = 0
+let inFlightCheck: { backendId: string; promise: Promise<SpeechCapabilities> } | undefined
+
+function resetCheckState(): void {
+  checkSerial += 1
+  inFlightCheck = undefined
+  backendsPromise = undefined
+  stopCurrentSpeech()
+  speechHighlight.reset()
+  setState({ ...INITIAL_STATE, backends: [] })
+}
+
+/**
+ * Point the controller at the active Clara connection. Disconnecting or a new
+ * connection generation clears check results, backend metadata, and speech.
+ */
+export function bindVoiceOutputClient(
+  client: ClaraClient | null,
+  generation: number | undefined = 0
+): void {
+  if (boundClient === client && boundGeneration === generation) return
+  boundClient = client
+  boundGeneration = generation
+  resetCheckState()
+}
 
 export async function loadVoiceOutputBackends(force = false): Promise<SpeechBackendInfo[]> {
   if (!force && state.backendsLoaded) return state.backends
   if (!force && backendsPromise) return backendsPromise
-  if (!isDesktop) {
-    const error = new VoiceOutputError('unsupported')
+  const client = boundClient
+  const provider = hubSpeechProvider(client)
+  if (!provider || !client) {
+    const error = notConnectedError()
     patchState({ backendsLoading: false, backendsError: error })
     throw error
   }
   patchState({ backendsLoading: true, backendsError: undefined })
-  const promise = desktopSpeechBackends().then(
-    (backends) => {
-      patchState({
-        backends,
-        backendsLoaded: true,
-        backendsLoading: false,
-        backendsError: undefined,
-      })
+  const promise = provider.check().then(
+    (capabilities) => {
+      const backends = [capabilities.backend]
+      if (boundClient === client) {
+        patchState({
+          backends,
+          backendsLoaded: true,
+          backendsLoading: false,
+          backendsError: undefined,
+        })
+      }
       return backends
     },
     (cause: unknown) => {
       const error = toVoiceOutputError(cause)
-      patchState({ backendsLoading: false, backendsError: error })
+      if (boundClient === client) {
+        patchState({ backendsLoading: false, backendsError: error })
+      }
       throw error
     }
   )
@@ -101,9 +149,6 @@ export async function loadVoiceOutputBackends(force = false): Promise<SpeechBack
     if (backendsPromise === promise) backendsPromise = undefined
   }
 }
-
-let checkSerial = 0
-let inFlightCheck: { backendId: string; promise: Promise<SpeechCapabilities> } | undefined
 
 export async function checkVoiceOutput(
   backendId: string = readVoiceOutputSettings().backend
@@ -117,13 +162,16 @@ export async function checkVoiceOutput(
     checkError: undefined,
   })
   const run = (async () => {
-    if (!isDesktop) throw new VoiceOutputError('unsupported')
-    const provider = desktopProvider(target)
-    if (!provider || !provider.supported()) throw new VoiceOutputError('unsupported')
-    const [backends, capabilities] = await Promise.all([
-      loadVoiceOutputBackends(),
-      provider.check(),
-    ])
+    const provider = hubSpeechProvider(boundClient)
+    if (!provider) throw notConnectedError()
+    const capabilities = await provider.check()
+    if (capabilities.outputs.length === 0) {
+      throw new VoiceOutputError(
+        'unsupported',
+        'The speech service on the hub offers no playback option Clara supports.'
+      )
+    }
+    const backends = [capabilities.backend]
     if (serial === checkSerial) {
       patchState({
         checking: false,
@@ -221,18 +269,50 @@ export function resolveVoiceSelection(
   return { voice, speed, voiceFallback, speedAdjusted, speedClamped }
 }
 
+export type VoicePlaybackResolution = {
+  output: VoiceSpeechOutput
+  /** The saved playback choice is no longer advertised, so another one is used. */
+  outputFallback: boolean
+}
+
+export function resolveVoiceOutput(
+  savedOutput: VoiceSpeechOutput,
+  capabilities: SpeechCapabilities
+): VoicePlaybackResolution {
+  if (capabilities.outputs.includes(savedOutput) || capabilities.outputs.length === 0) {
+    return { output: savedOutput, outputFallback: false }
+  }
+  const output = capabilities.outputs[0] ?? savedOutput
+  return { output, outputFallback: output !== savedOutput }
+}
+
+/**
+ * Why the selected playback option cannot run in this browser, if anything.
+ * Device playback needs no Web Audio; streamed playback does.
+ */
+export function voiceOutputPlaybackError(
+  savedOutput: VoiceSpeechOutput,
+  capabilities: SpeechCapabilities
+): VoiceOutputError | undefined {
+  if (capabilities.outputs.length === 0) {
+    return new VoiceOutputError(
+      'unsupported',
+      'The speech service on the hub offers no playback option Clara supports.'
+    )
+  }
+  const { output } = resolveVoiceOutput(savedOutput, capabilities)
+  if (output === 'stream' && !isSpeechAudioSupported()) {
+    return new VoiceOutputError('unsupported', STREAM_AUDIO_UNSUPPORTED_MESSAGE)
+  }
+  return undefined
+}
+
 export function voiceOutputAvailable(
   settings: VoiceOutputSettings,
-  snapshot: VoiceOutputSnapshot = state,
-  desktop: boolean = isDesktop
+  snapshot: VoiceOutputSnapshot = state
 ): boolean {
-  return (
-    desktop &&
-    settings.enabled &&
-    !snapshot.checking &&
-    snapshot.checkedBackend === settings.backend &&
-    snapshot.capabilities !== undefined
-  )
+  if (!settings.enabled || snapshot.checking || !snapshot.capabilities) return false
+  return voiceOutputPlaybackError(settings.output, snapshot.capabilities) === undefined
 }
 
 let utteranceSerial = 0
@@ -249,14 +329,29 @@ function nextUtteranceId(): string {
 let currentUtteranceId: string | undefined
 let currentSession: SpeechSession | undefined
 let currentOnError: ((error: VoiceOutputError) => void) | undefined
+let currentPlayer: SpeechAudioPlayer | undefined
+let currentOutput: VoiceSpeechOutput = 'stream'
 
-function clearCurrent(utteranceId: string): boolean {
-  if (currentUtteranceId !== utteranceId) return false
+function forgetCurrent(utteranceId: string): SpeechAudioPlayer | undefined {
+  if (currentUtteranceId !== utteranceId) return undefined
+  const player = currentPlayer
   currentUtteranceId = undefined
   currentSession = undefined
   currentOnError = undefined
+  currentPlayer = undefined
   speechHighlight.clear(utteranceId)
   if (state.active) patchState({ active: undefined })
+  return player
+}
+
+function clearCurrent(utteranceId: string): boolean {
+  const player = forgetCurrent(utteranceId)
+  if (!player) return false
+  try {
+    player.stop()
+  } catch {
+    // Stopping is best effort; the speech is already forgotten.
+  }
   return true
 }
 
@@ -264,8 +359,35 @@ function failSpeech(utteranceId: string, cause: unknown): void {
   if (currentUtteranceId !== utteranceId) return
   const error = toVoiceOutputError(cause)
   const onError = currentOnError
+  const session = currentSession
   clearCurrent(utteranceId)
-  onError?.(error)
+  if (session) {
+    try {
+      void session.stop().catch(() => {})
+    } catch {
+      // Stopping is best effort; the speech is already cleared.
+    }
+  }
+  if (currentUtteranceId !== utteranceId) onError?.(error)
+}
+
+function createStreamingPlayer(utteranceId: string): SpeechAudioPlayer {
+  const player = new SpeechAudioPlayer({
+    onFinished: () => {
+      if (currentUtteranceId !== utteranceId) return
+      clearCurrent(utteranceId)
+    },
+    onError: (error) => {
+      failSpeech(utteranceId, error)
+    },
+  })
+  try {
+    player.prepare()
+  } catch (cause) {
+    player.stop()
+    throw cause
+  }
+  return player
 }
 
 function handleSpeechEvent(utteranceId: string, event: SpeechSessionEvent): void {
@@ -286,7 +408,31 @@ function handleSpeechEvent(utteranceId: string, event: SpeechSessionEvent): void
         })
       }
       return
-    case 'ended':
+    case 'audio': {
+      if (currentOutput !== 'stream' || !currentPlayer) return
+      const chunk: SpeechAudioChunk = {
+        seq: event.seq,
+        timestamp: event.timestamp,
+        encoding: event.encoding,
+        sampleRate: event.sampleRate,
+        channels: event.channels,
+        data: event.data,
+      }
+      try {
+        currentPlayer.enqueue(chunk)
+      } catch (cause) {
+        failSpeech(utteranceId, cause)
+      }
+      return
+    }
+    case 'ended': {
+      if (currentOutput === 'stream' && currentPlayer) {
+        currentPlayer.finishInput()
+        return
+      }
+      clearCurrent(utteranceId)
+      return
+    }
     case 'cancelled':
       clearCurrent(utteranceId)
       return
@@ -298,11 +444,20 @@ function handleSpeechEvent(utteranceId: string, event: SpeechSessionEvent): void
 
 function stopCurrentSpeech(): void {
   const session = currentSession
+  const player = currentPlayer
   const utteranceId = currentUtteranceId
   if (utteranceId === undefined && !state.active) return
   currentUtteranceId = undefined
   currentSession = undefined
   currentOnError = undefined
+  currentPlayer = undefined
+  if (player) {
+    try {
+      player.stop()
+    } catch {
+      // Stopping is best effort; the current speech is already forgotten.
+    }
+  }
   speechHighlight.clear(utteranceId)
   if (state.active) patchState({ active: undefined })
   if (session) {
@@ -332,20 +487,22 @@ export type SpeakVoiceOutputOptions = {
 export function speakVoiceOutput(text: string, options: SpeakVoiceOutputOptions = {}): void {
   if (!text.trim()) return
   const settings = readVoiceOutputSettings()
-  const backendId = settings.backend
-  const capabilities =
-    state.checkedBackend === backendId && !state.checking ? state.capabilities : undefined
-  const provider: SpeechOutputProvider | undefined = isDesktop
-    ? desktopProvider(backendId)
-    : undefined
+  const capabilities = state.checking ? undefined : state.capabilities
+  const provider: SpeechOutputProvider | undefined = hubSpeechProvider(boundClient)
   if (!capabilities || !provider || !provider.supported()) {
-    options.onError?.(new VoiceOutputError('unavailable'))
+    options.onError?.(boundClient ? new VoiceOutputError('unavailable') : notConnectedError())
+    return
+  }
+  const playbackError = voiceOutputPlaybackError(settings.output, capabilities)
+  if (playbackError) {
+    options.onError?.(playbackError)
     return
   }
 
   stopCurrentSpeech()
 
-  const resolution = resolveVoiceSelection(capabilities, settings.selected[backendId])
+  const resolution = resolveVoiceSelection(capabilities, settings.selected[settings.backend])
+  const output = resolveVoiceOutput(settings.output, capabilities).output
   const utteranceId = nextUtteranceId()
   const kind = options.kind ?? 'message'
   const active: ActiveSpeech = {
@@ -356,9 +513,26 @@ export function speakVoiceOutput(text: string, options: SpeakVoiceOutputOptions 
   }
   currentUtteranceId = utteranceId
   currentOnError = options.onError
+  currentOutput = output
   patchState({ active })
+
+  let player: SpeechAudioPlayer | undefined
+  if (output === 'stream') {
+    try {
+      player = createStreamingPlayer(utteranceId)
+    } catch (cause) {
+      failSpeech(utteranceId, cause)
+      return
+    }
+    currentPlayer = player
+  }
+
   if (kind === 'message' && options.messageId) {
-    speechHighlight.begin({ utteranceId, messageId: options.messageId })
+    speechHighlight.begin({
+      utteranceId,
+      messageId: options.messageId,
+      ...(player ? { clock: () => player.position() } : {}),
+    })
   }
 
   let session: SpeechSession
@@ -367,6 +541,7 @@ export function speakVoiceOutput(text: string, options: SpeakVoiceOutputOptions 
       utteranceId,
       voice: resolution.voice,
       speed: resolution.speed,
+      output,
       onEvent: (event) => handleSpeechEvent(utteranceId, event),
     })
   } catch (cause) {
@@ -402,6 +577,8 @@ export function speakVoiceOutput(text: string, options: SpeakVoiceOutputOptions 
 }
 
 export function resetVoiceOutputControllerForTests(): void {
+  boundClient = null
+  boundGeneration = undefined
   checkSerial = 0
   inFlightCheck = undefined
   backendsPromise = undefined
@@ -409,6 +586,8 @@ export function resetVoiceOutputControllerForTests(): void {
   currentUtteranceId = undefined
   currentSession = undefined
   currentOnError = undefined
+  currentPlayer = undefined
+  currentOutput = 'stream'
   speechHighlight.reset()
   setState({ ...INITIAL_STATE, backends: [] })
 }

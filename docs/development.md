@@ -653,7 +653,7 @@ and the bundle check fails if it reaches a build.
 clara start|stop|restart|status [--json]
 clara log
 clara services status [--json]
-clara services <engine|lab|panel|web> start|stop|restart|status|log
+clara services <engine|lab|panel|web|voice> start|stop|restart|status|log
 clara services panel|lab|web --open
 clara services engine routing show|set|clear
 clara clients status [--json]
@@ -697,7 +697,7 @@ clara doctor
 
 The packaged command supervises hub-server and the desired resources and owns
 optional services, devices, adapters, runners, registry, interfaces, setup, and
-updates. Optional services (engine, Lab, panel, web) are off by default on a
+updates. Optional services (engine, Lab, panel, web, voice) are off by default on a
 fresh install; desired choices for services, adapters, and the hub runner persist
 in `composition.json` under the config directory. Scoped `services` start enables
 and scoped stop disables so the choice stays off at boot; top-level stop stops

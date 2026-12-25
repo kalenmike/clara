@@ -43,7 +43,7 @@ Both use the same hub panel, pairing command, and data model.
 If you do not want a checkout, install the packaged command and run
 `clara setup`. It contains the hub-server, panel, engine, Lab, and web client,
 creates the owner account, and can install a per-user login service. Optional
-services — engine, Lab, panel, and web — are off on a fresh install and are
+services — engine, Lab, panel, web, and voice — are off on a fresh install and are
 enabled or disabled per service with `clara services`. See
 [Install the Clara command](../get-clara.md).
 

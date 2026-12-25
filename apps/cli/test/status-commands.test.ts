@@ -342,7 +342,7 @@ describe('status overview and full snapshot commands', () => {
       expect(await runStatus([])).toBe(0)
       const human = captured.logs.join('\n')
       expect(human.split('\n')[0]).toContain('hub host · down')
-      expect(human).toContain('SERVICES 0/4 running')
+      expect(human).toContain('SERVICES 0/5 running')
       expect(human).toContain('DEVICES 0/1 connected')
       expect(human).toContain('Drift: services (none) · devices (none) · adapters (none)')
 
@@ -365,6 +365,7 @@ describe('status overview and full snapshot commands', () => {
         'lab',
         'panel',
         'web',
+        'voice',
       ])
       expect(snapshot.services.every((row) => 'observed' in row && 'desired' in row)).toBe(true)
       expect(
@@ -372,7 +373,7 @@ describe('status overview and full snapshot commands', () => {
       ).toBe(true)
       expect(snapshot.summary).toMatchObject({
         hub: { state: 'stopped', running: false },
-        services: { running: 0, total: 4 },
+        services: { running: 0, total: 5 },
         devices: { connected: 0, total: 1 },
         adapters: { running: 0, total: 0 },
         drift: { services: 0, devices: 0, adapters: 0, total: 0 },
@@ -397,19 +398,19 @@ describe('status overview and full snapshot commands', () => {
         () => runServicesCommand(['status', '--json']),
         captured.logs
       )
-      expect(servicesJson.services).toHaveLength(5)
-      expect(servicesJson.summary.services.total).toBe(4)
+      expect(servicesJson.services).toHaveLength(6)
+      expect(servicesJson.summary.services.total).toBe(5)
       const scopedJson = await jsonOutput(
         () => runServicesCommand(['engine', 'status', '--json']),
         captured.logs
       )
       // Scoped JSON exposes the full snapshot, not just the selected row.
-      expect(scopedJson.services).toHaveLength(5)
+      expect(scopedJson.services).toHaveLength(6)
 
       captured.logs.length = 0
       expect(await runServicesCommand(['status'])).toBe(0)
       const servicesHuman = captured.logs.join('\n')
-      for (const name of ['hub', 'engine', 'lab', 'panel', 'web']) {
+      for (const name of ['hub', 'engine', 'lab', 'panel', 'web', 'voice']) {
         expect(servicesHuman).toContain(name)
       }
       expect(servicesHuman).toContain('STATE')
@@ -423,7 +424,7 @@ describe('status overview and full snapshot commands', () => {
         captured.logs
       )
       expect(devicesJson.schemaVersion).toBe(1)
-      expect(devicesJson.services).toHaveLength(5)
+      expect(devicesJson.services).toHaveLength(6)
       expect(devicesJson.devices).toHaveLength(1)
 
       captured.logs.length = 0
@@ -436,7 +437,7 @@ describe('status overview and full snapshot commands', () => {
 
       const adaptersJson = await jsonOutput(() => runAdapters(['status', '--json']), captured.logs)
       expect(adaptersJson.schemaVersion).toBe(1)
-      expect(adaptersJson.services).toHaveLength(5)
+      expect(adaptersJson.services).toHaveLength(6)
 
       captured.logs.length = 0
       expect(await runAdapters(['status'])).toBe(0)
@@ -683,7 +684,7 @@ describe('hub-first status', () => {
         })
         expect(snapshot.clients).not.toHaveProperty('clients')
         expect(snapshot.clients).not.toHaveProperty('pairedDevices')
-        expect(snapshot.services).toHaveLength(5)
+        expect(snapshot.services).toHaveLength(6)
 
         captured.logs.length = 0
         expect(await runStatus([])).toBe(0)
@@ -710,7 +711,7 @@ describe('hub-first status', () => {
       const snapshot = JSON.parse(captured.logs.join('\n')) as FullStatusOutput
       expect(snapshot.clients).toMatchObject({ available: false, reason: 'unreachable' })
       expect(snapshot.clients).not.toHaveProperty('clients')
-      expect(snapshot.services).toHaveLength(5)
+      expect(snapshot.services).toHaveLength(6)
     } finally {
       captured.restore()
     }

@@ -41,7 +41,7 @@ export type ControlResult = {
   finishedAt: string
 }
 
-const SERVICE_NAMES: readonly ServiceName[] = ['hub', 'engine', 'web', 'lab', 'panel']
+const SERVICE_NAMES: readonly ServiceName[] = ['hub', 'engine', 'web', 'lab', 'panel', 'voice']
 
 function isServiceName(value: unknown): value is ServiceName {
   return typeof value === 'string' && SERVICE_NAMES.includes(value as ServiceName)

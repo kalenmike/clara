@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { VoiceSpeechOutput } from '@clara/api-contract'
 import { PlayIcon, SpeakerHighIcon, StopIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -19,13 +20,26 @@ import {
 import { Slider } from '@clara/ui/components/slider'
 import { Switch } from '@clara/ui/components/switch'
 import { toVoiceOutputError } from '@/features/voice-output/provider'
-import { PREVIEW_PHRASE } from '@/features/voice-output/voice-output-controller'
+import { warmSpeechAudioContext } from '@/features/voice-output/speech-player'
+import {
+  PREVIEW_PHRASE,
+  voiceOutputPlaybackError,
+} from '@/features/voice-output/voice-output-controller'
 import { useVoiceOutput } from '@/features/voice-output/use-voice-output'
 import type { VoiceOutputSelection } from '@/features/voice-output/voice-output-settings'
-import { isDesktop } from '@/lib/runtime'
 
 function failureMessage(cause: unknown): string {
   return toVoiceOutputError(cause).message
+}
+
+function playbackLabel(output: VoiceSpeechOutput): string {
+  return output === 'device' ? 'Speech service device' : 'This device'
+}
+
+function playbackDescription(output: VoiceSpeechOutput): string {
+  return output === 'device'
+    ? 'Plays on the computer running the speech service; no audio is streamed. Choose this when Clara and the speech service run on the same computer.'
+    : 'Streams speech audio from the hub to this browser or app.'
 }
 
 export function VoiceOutputCard() {
@@ -36,17 +50,11 @@ export function VoiceOutputCard() {
           <SpeakerHighIcon className="size-4" /> Voice output
         </CardTitle>
         <CardDescription>
-          Read assistant replies aloud with a speech service on this device.
+          Read assistant replies aloud with the speech service on your Clara hub.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {isDesktop ? (
-          <VoiceOutputControls />
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            Voice output is not available on this device. It is available in the desktop app.
-          </p>
-        )}
+        <VoiceOutputControls />
       </CardContent>
     </Card>
   )
@@ -63,6 +71,8 @@ function VoiceOutputControls() {
     checking,
     capabilities,
     checkError,
+    playback,
+    playbackError,
     available,
     resolution,
     previewActive,
@@ -74,26 +84,34 @@ function VoiceOutputControls() {
   const [failure, setFailure] = useState<string>()
 
   useEffect(() => {
+    if (backendsLoaded) return
     void loadBackends().catch(() => {})
-  }, [loadBackends])
+  }, [backendsLoaded, loadBackends])
 
-  const selectedBackend = backends.find((backend) => backend.id === settings.backend)
+  const problemMessage = checkError?.message ?? playbackError?.message
 
   useEffect(() => {
-    if (!settings.enabled || checking || !checkError) return
+    if (!settings.enabled || checking || !problemMessage) return
     updateSettings({ enabled: false })
-    setFailure(checkError.message)
-  }, [checkError, checking, settings.enabled, updateSettings])
+    setFailure(problemMessage)
+  }, [checking, problemMessage, settings.enabled, updateSettings])
 
   const toggle = async (next: boolean) => {
     setFailure(undefined)
+    if (next) warmSpeechAudioContext()
     if (!next) {
       updateSettings({ enabled: false })
       stop()
       return
     }
     try {
-      await check(settings.backend)
+      const checked = await check()
+      const blocked = voiceOutputPlaybackError(settings.output, checked)
+      if (blocked) {
+        updateSettings({ enabled: false })
+        setFailure(blocked.message)
+        return
+      }
       updateSettings({ enabled: true })
     } catch (cause) {
       updateSettings({ enabled: false })
@@ -104,7 +122,11 @@ function VoiceOutputControls() {
   const retry = async () => {
     setFailure(undefined)
     try {
-      await check(settings.backend)
+      const checked = await check()
+      const blocked = voiceOutputPlaybackError(settings.output, checked)
+      if (blocked) {
+        setFailure(blocked.message)
+      }
     } catch (cause) {
       setFailure(failureMessage(cause))
     }
@@ -112,17 +134,24 @@ function VoiceOutputControls() {
 
   const preview = async () => {
     setFailure(undefined)
+    if (!previewActive) warmSpeechAudioContext()
     if (previewActive) {
       stop()
       return
     }
-    if (!capabilities) {
+    let checked = capabilities
+    if (!checked) {
       try {
-        await check(settings.backend)
+        checked = await check()
       } catch (cause) {
         setFailure(failureMessage(cause))
         return
       }
+    }
+    const blocked = voiceOutputPlaybackError(settings.output, checked)
+    if (blocked) {
+      setFailure(blocked.message)
+      return
     }
     speak(PREVIEW_PHRASE, {
       kind: 'preview',
@@ -143,49 +172,33 @@ function VoiceOutputControls() {
     })
   }
 
-  const errorText = failure ?? checkError?.message ?? backendsError?.message
+  const errorText =
+    failure ?? checkError?.message ?? playbackError?.message ?? backendsError?.message
+  const service = capabilities?.backend ?? backends[0]
+  const effectiveOutput = playback?.output ?? settings.output
   const voiceLabel =
     capabilities?.voices.find((voice) => voice.id === resolution?.voice)?.name ?? resolution?.voice
   const selectedVoice = resolution?.voice ?? ''
 
   return (
     <>
-      <div className="space-y-1.5">
-        <Label htmlFor="voice-output-backend">Speech service</Label>
-        <Select
-          value={settings.backend}
-          disabled={checking || backendsLoading}
-          onValueChange={(id) => {
-            setFailure(undefined)
-            stop()
-            updateSettings({ backend: id, enabled: false })
-          }}
-        >
-          <SelectTrigger id="voice-output-backend" className="w-full sm:w-72">
-            <SelectValue
-              placeholder={
-                backendsLoaded
-                  ? backends.length > 0
-                    ? 'Choose a speech service'
-                    : 'No speech service available'
-                  : 'Looking for speech services…'
-              }
-            />
-          </SelectTrigger>
-          <SelectContent>
-            {backends.map((backend) => (
-              <SelectItem key={backend.id} value={backend.id}>
-                {backend.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {selectedBackend?.description && (
-          <p className="text-xs text-muted-foreground">{selectedBackend.description}</p>
-        )}
-        {backendsLoaded && backends.length === 0 && (
+      <div className="space-y-1">
+        <div className="text-sm">Speech service</div>
+        {service ? (
+          <>
+            <p className="text-xs text-muted-foreground">
+              {service.name}
+              {service.version ? ` ${service.version}` : ''}
+            </p>
+            {service.description && (
+              <p className="text-xs text-muted-foreground">{service.description}</p>
+            )}
+          </>
+        ) : (
           <p className="text-xs text-muted-foreground">
-            No speech service is available in this build.
+            {backendsLoading
+              ? 'Looking for the hub’s speech service…'
+              : 'The hub defines the speech service.'}
           </p>
         )}
       </div>
@@ -195,8 +208,8 @@ function VoiceOutputControls() {
           <div className="text-sm">Use voice output</div>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {checking
-              ? 'Checking that voice output works…'
-              : 'Clara checks that the speech service works here before turning it on.'}
+              ? 'Checking the hub’s speech service…'
+              : 'Clara checks the hub’s speech service before turning voice output on.'}
           </p>
         </div>
         <Switch
@@ -228,6 +241,39 @@ function VoiceOutputControls() {
       {capabilities && resolution && (
         <div className="space-y-4">
           <div className="space-y-1.5">
+            <Label htmlFor="voice-output-playback">Playback</Label>
+            <Select
+              value={effectiveOutput}
+              disabled={checking || capabilities.outputs.length === 0}
+              onValueChange={(value) => {
+                if (value !== 'device' && value !== 'stream') return
+                setFailure(undefined)
+                stop()
+                updateSettings({ output: value })
+              }}
+            >
+              <SelectTrigger id="voice-output-playback" className="w-full sm:w-72">
+                <SelectValue placeholder="Choose playback" />
+              </SelectTrigger>
+              <SelectContent>
+                {capabilities.outputs.includes('stream') && (
+                  <SelectItem value="stream">This device</SelectItem>
+                )}
+                {capabilities.outputs.includes('device') && (
+                  <SelectItem value="device">Speech service device</SelectItem>
+                )}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">{playbackDescription(effectiveOutput)}</p>
+            {playback?.outputFallback && (
+              <p role="status" className="text-xs text-muted-foreground">
+                Your saved playback option isn&apos;t offered by the hub. Using{' '}
+                {playbackLabel(effectiveOutput)} instead.
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
             <Label htmlFor="voice-output-voice">Voice</Label>
             <Select
               value={selectedVoice}
@@ -246,7 +292,7 @@ function VoiceOutputControls() {
               </SelectContent>
             </Select>
             {capabilities.voices.length === 0 && (
-              <p className="text-xs text-muted-foreground">This speech service offers no voices.</p>
+              <p className="text-xs text-muted-foreground">The speech service offers no voices.</p>
             )}
           </div>
 
@@ -316,13 +362,15 @@ function VoiceOutputControls() {
           {previewActive ? 'Stop' : 'Preview voice'}
         </Button>
         <p className="text-xs text-muted-foreground">
-          Hear the current voice and speed. The phrase is &ldquo;{PREVIEW_PHRASE}&rdquo;.
+          Hear the current voice, speed, and playback. The phrase is &ldquo;{PREVIEW_PHRASE}&rdquo;.
         </p>
       </div>
 
       <p className="text-[11px] text-muted-foreground">
-        {selectedBackend?.name ?? 'The speech service'} runs on this device. Audio never goes to
-        your Clara hub. This setting stays on this device.
+        Voice output uses the speech service configured on your Clara hub. With This device
+        playback, audio streams from the hub to this browser or app. With Speech service device,
+        audio plays on the computer running the speech service and is never streamed. This setting
+        is stored only in this browser or app.
       </p>
     </>
   )
