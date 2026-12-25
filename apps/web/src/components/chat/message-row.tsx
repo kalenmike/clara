@@ -10,6 +10,7 @@ import {
   MessageRail,
   StarStateIcon,
   type MessageItemActions,
+  type MessageSpeech,
   type MessageStar,
 } from '@/components/chat/message-actions'
 import type { PendingPromptState } from '@/features/chat/pending-prompts'
@@ -38,6 +39,7 @@ export function MessageRow({
   collapsible = true,
   actions,
   star,
+  speech,
   onToggle,
   children,
 }: {
@@ -63,10 +65,12 @@ export function MessageRow({
   collapsible?: boolean
   actions?: MessageItemActions
   star?: MessageStar
+  speech?: MessageSpeech
   onToggle?: () => void
   children: React.ReactNode
 }) {
   const awaitingAgent = pending === 'waiting' || pending === 'queued'
+  const hasRail = Boolean(actions || star || speech)
 
   return (
     <Collapsible
@@ -117,7 +121,7 @@ export function MessageRow({
               className={cn(
                 'relative flex items-end gap-2',
                 collapsible && 'pointer-events-none',
-                (actions || star) && 'max-md:pr-12'
+                hasRail && 'max-md:pr-12'
               )}
             >
               <div className="min-w-0 flex-1">
@@ -141,12 +145,22 @@ export function MessageRow({
                     collapsed && 'lowercase',
                     // Keep the line clear of the rail in the same corner.
                     actions
-                      ? 'md:pr-44'
-                      : star
-                        ? collapsible
-                          ? 'md:pr-22'
-                          : 'md:pr-12'
-                        : collapsible && 'md:pr-10'
+                      ? speech
+                        ? 'md:pr-52'
+                        : 'md:pr-44'
+                      : speech
+                        ? star
+                          ? collapsible
+                            ? 'md:pr-30'
+                            : 'md:pr-20'
+                          : collapsible
+                            ? 'md:pr-20'
+                            : 'md:pr-12'
+                        : star
+                          ? collapsible
+                            ? 'md:pr-22'
+                            : 'md:pr-12'
+                          : collapsible && 'md:pr-10'
                   )}
                 >
                   {senderIcon}
@@ -195,10 +209,11 @@ export function MessageRow({
         <MessageRail
           actions={actions}
           star={star}
+          speech={speech}
           collapsed={collapsed}
           onToggle={collapsible ? onToggle : undefined}
         />
-        <MessageActionMenu actions={actions} star={star} />
+        <MessageActionMenu actions={actions} star={star} speech={speech} />
       </article>
     </Collapsible>
   )

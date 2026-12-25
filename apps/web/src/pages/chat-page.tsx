@@ -103,6 +103,9 @@ import { useNewThread } from '@/features/threads/use-new-thread'
 import { useStartThread, type ChatComposeState } from '@/features/threads/use-start-thread'
 import type { ToolCallTarget } from '@/features/chat/tool-calls'
 import { useVerbosity } from '@/features/chat/use-verbosity'
+import { speechTextForMessage } from '@/features/voice-output/message-speech'
+import { useAutoSpeak } from '@/features/voice-output/use-auto-speak'
+import { useVoiceOutput } from '@/features/voice-output/use-voice-output'
 import { useCollapsedMessages } from '@/hooks/use-collapsed-messages'
 import { useKeybinds } from '@/hooks/use-keybinds'
 import type { SidePanelSection } from '@/hooks/use-section-open-request'
@@ -291,6 +294,48 @@ function ChatPageContent() {
     ]
   )
   const timelineMessages = useMemo(() => messagesOf(timeline), [timeline])
+  const voiceOutput = useVoiceOutput()
+  const {
+    speak: speakOutput,
+    stop: stopOutput,
+    stopAll: stopAllOutput,
+    available: voiceOutputAvailable,
+    speakingMessageID,
+  } = voiceOutput
+  const speakAssistantReply = useCallback(
+    (text: string, messageID: string) => {
+      speakOutput(text, {
+        messageId: messageID,
+        kind: 'message',
+        onError: (error) => toast.error('Could not speak reply', { description: error.message }),
+      })
+    },
+    [speakOutput]
+  )
+  const { markSeen: markMessageSeen } = useAutoSpeak({
+    threadID: threadId ?? null,
+    messages: allMessages,
+    baselineKey: `${threadId ?? ''}:${messagesQuery.dataUpdatedAt}:${snapshot.historyRevision}`,
+    enabled: voiceOutput.settings.enabled,
+    available: voiceOutputAvailable,
+    alwaysSpeak: voiceOutput.settings.alwaysSpeak,
+    activeMessageID: speakingMessageID,
+    onSpeak: speakAssistantReply,
+    stop: stopAllOutput,
+  })
+  const handleToggleSpeech = useCallback(
+    (message: ClaraThreadMessage) => {
+      const text = speechTextForMessage(message)
+      if (!text) return
+      if (speakingMessageID === message.id) {
+        stopOutput()
+        return
+      }
+      markMessageSeen(message.id)
+      speakAssistantReply(text, message.id)
+    },
+    [markMessageSeen, speakAssistantReply, speakingMessageID, stopOutput]
+  )
   const historyNotice = historyNoticeFor(messagesQuery.data?.history)
   const historyEmpty =
     historyNotice !== undefined &&
@@ -1092,6 +1137,9 @@ function ChatPageContent() {
                             hasOlder={snapshot.hasOlder && !starredOnly}
                             loadingOlder={messagesQuery.loadingOlder}
                             onLoadOlder={messagesQuery.loadOlder}
+                            speechEnabled={voiceOutputAvailable}
+                            speakingMessageID={speakingMessageID}
+                            onToggleSpeech={handleToggleSpeech}
                             onToggleMessage={toggleMessage}
                             onForkMessage={handleForkMessage}
                             onForwardMessage={handleForwardMessage}
