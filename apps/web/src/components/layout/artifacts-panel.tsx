@@ -146,7 +146,7 @@ function ArtifactRow({
         }
         aria-current={selected || undefined}
         title={`${artifact.path}\n${formatDateTime(artifact.modified)}`}
-        className="flex min-w-0 flex-1 items-center gap-2 px-1.5 py-1 text-left max-md:min-h-11"
+        className="flex min-w-0 flex-1 items-center gap-2 px-1.5 py-1 text-left text-[11px] max-md:min-h-11 max-md:text-sm"
       >
         <Icon className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">

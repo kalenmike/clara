@@ -1,9 +1,6 @@
 import { z } from 'zod'
 import { passthroughObject } from './schema.ts'
 
-/** The largest artifact one read returns whole, in bytes. */
-export const CLARA_ARTIFACT_MAX_BYTES = 5 * 1024 * 1024
-
 /**
  * A file outside the project that a thread's agent made or changed. Clients
  * open it by `id`, which names the file and never where the bytes come from.
