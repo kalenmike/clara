@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { CaretRightIcon, ChatTextIcon, NotepadIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -19,10 +19,6 @@ import {
 import { useThreadNotes } from '@/features/notes/use-thread-notes'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 
-const PLACEHOLDER = `Write something down for this thread…
-
-Only for you. Notes aren't sent to the agent.`
-
 /**
  * Plain-text scratch pad linked to one thread. Edits autosave to the hub and
  * survive across devices through a revision check instead of last-write-wins.
@@ -40,7 +36,9 @@ export function NotesPanel({
   const [hasSelection, setHasSelection] = useState(false)
   const editorRef = useRef<HTMLTextAreaElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
+  const hintID = useId()
   const loaded = Boolean(threadID && notes.query.data)
+  const empty = notes.body === ''
 
   const addToMessage = () => {
     const editor = editorRef.current
@@ -131,7 +129,8 @@ export function NotesPanel({
               <Textarea
                 ref={editorRef}
                 aria-label="Thread notes"
-                placeholder={PLACEHOLDER}
+                aria-describedby={empty ? hintID : undefined}
+                placeholder="Add a note…"
                 value={notes.body}
                 onChange={(event) => notes.change(event.target.value)}
                 onSelect={(event) => {
@@ -143,8 +142,13 @@ export function NotesPanel({
                   // Tabbing to the header actions keeps the selection in play.
                   if (!actionsRef.current?.contains(event.relatedTarget)) setHasSelection(false)
                 }}
-                className="min-h-40 grow resize-none [scrollbar-width:thin] rounded-none border-0 bg-transparent px-3 pt-1 pb-3 text-base leading-relaxed shadow-none [field-sizing:fixed] focus-visible:ring-0 md:text-xs md:leading-relaxed dark:bg-transparent"
+                className="min-h-40 grow resize-none [scrollbar-width:thin] rounded-none border-0 bg-transparent px-3 pt-1 pb-3 text-base leading-relaxed shadow-none [field-sizing:fixed] placeholder:italic focus-visible:ring-0 md:text-xs md:leading-relaxed dark:bg-transparent"
               />
+              {empty && (
+                <p id={hintID} className="shrink-0 px-3 pb-3 text-[11px] text-muted-foreground">
+                  Only for you. Notes aren&apos;t sent to the agent.
+                </p>
+              )}
             </>
           )}
         </CollapsibleContent>
