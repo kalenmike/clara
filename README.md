@@ -25,8 +25,8 @@
 Clara brings your coding agents together — on your machine, on a remote host, or
 in a container — and lets you reach them from wherever you are.
 
-- **Every agent, one place.** OpenCode, Claude Code, and Pi share the same Spaces
-  and threads. More adapters are on the way.
+- **Every agent, one place.** OpenCode, Claude Code, Pi, and Antigravity
+  share the same Spaces and threads. More adapters are on the way.
 - **Remote access without opening ports.** Reach your hub from anywhere through
   an end-to-end encrypted relay. No public IP, no port forwarding, no exposed
   machine.

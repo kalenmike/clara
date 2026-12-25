@@ -6,7 +6,7 @@ The web app reads spaces, projects, threads, and messages; the hub owns
 transport, adapter routing, the outbound relay connection, and Web Push delivery
 while Clara is closed. A harness is reached through an **adapter** on the
 harness machine.
-This repository includes the OpenCode, Claude Code, and Pi adapters; the hub and
+This repository includes the OpenCode, Claude Code, Pi, and Antigravity adapters; the hub and
 web client do not depend on any harness.
 
 ## Vocabulary
@@ -97,7 +97,7 @@ inside `apps/adapters/opencode` and `tools/lab`, and pins
 `@anthropic-ai/claude-agent-sdk` (0.3.325, bundling Claude Code 2.1.325)
 inside `apps/adapters/claude`. The Pi adapter has no versioned SDK dependency:
 it runs the installed `pi` binary over JSONL RPC, so it follows the user's Pi
-release. The OpenCode adapter also starts the machine's installed `opencode`
+release. The Antigravity adapter does the same with `agy acp`, tested on 1.6.x. The OpenCode adapter also starts the machine's installed `opencode`
 command as a private local fallback server when no configured server answers;
 it attempts any version and logs an experimental warning outside the tested
 2.1.x line. The hub has no harness SDK. The
@@ -313,6 +313,9 @@ ConnectionProvider
   bundled `/hub` keeps working while the hub is up because it calls the hub API
   directly. See [panel/index.md](../features/panel/index.md) and
   [panel/controls.md](../features/panel/controls.md).
+- A CLI that does not know an adapter kind rejects a `composition.json` that names
+  it and treats every choice as off, so upgrade the CLI before installing a new
+  kind.
 - Desired resource choices live in `composition.json` under the config directory:
   engine, Lab, panel, and web are off by default on a fresh install, and scoped
   service starts enable while scoped stops disable and stay off at boot. Top-level
@@ -333,7 +336,8 @@ ConnectionProvider
   together; the Claude Code adapter installs only its daemon and relies on the
   machine's Claude Code login; the Pi adapter installs only its daemon and runs
   the machine's Pi in RPC mode against the same session store, extensions, and
-  commands. Thread and harness project metadata is keyed by a stable harness
+  commands; the Antigravity adapter installs only its daemon and runs the
+  machine's `agy`. Thread and harness project metadata is keyed by a stable harness
   identity, so a reinstall or re-pair reconnects the same threads.
 - Feature choices, the stopped flag, monitoring, the orchestration switch, the
   client-sync gate and interval, panel users, and harness connections live in a

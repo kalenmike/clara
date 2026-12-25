@@ -198,14 +198,15 @@ no direct SQLite fallback.
 ### Adapter pairing
 
 `POST /v1/harness/pairings` creates a one-time adapter pairing and returns the
-full offer. The body accepts `kind` (`opencode|claude|pi`), optional `method`
+full offer. The body accepts `kind` (`opencode|claude|pi|antigravity`), optional `method`
 (`local|ssh|docker`), `transport` (`local|relay|docker|forward`), `wsUrl`,
 `opencodeUrl`, `harnessPath`, `registryId`, and `forward` with the SSH target
 fields (`alias`, `hostname`, `user`, `port`, `remotePort`). `method` describes
 where the installer runs, `transport` overrides the relay/local/Docker choice
 derived from it, and `wsUrl` sets a direct address for local or Docker
 transport. `harnessPath` optionally overrides the binary path for Claude Code
-(`--claude-path`) or Pi (`--pi-path`) and is ignored by other adapters. The
+(`--claude-path`), Pi (`--pi-path`), OpenCode (`--opencode-path`), or Antigravity
+(`--agy-path`). The
 response has `pairing` (including `transport`, optional `installMethod`, `code`,
 `wsUrl`, `room`, `fingerprint`, `expiry`, and `createdAt`), optional `manifest`,
 `command`, `deepLink` (`clara://adapter?code=…&kind=…`), and resolved registry
@@ -691,8 +692,8 @@ management refuses manual creation and Start thread, and stops new Cases, draft
 activation, summaries, and lifecycle transitions; Case reads remain available.
 Hidden summary threads are marked in
 the hub on every adapter and created in Plan mode with deny-all permissions.
-OpenCode and Claude enforce that restriction; Pi ignores permission payloads, so
-the prompt guard is its fallback. The threads stay out of `/v1/activity/threads`,
+OpenCode and Claude enforce that restriction; Pi and Antigravity ignore permission payloads, so
+the prompt guard is their fallback. The threads stay out of `/v1/activity/threads`,
 panel threads, push, and Case tracking, and are archived or deleted after use.
 Case reads work while the owning harness is offline; lifecycle actions and
 summaries need it online. See [cases.md](../features/cases.md).

@@ -9,11 +9,12 @@ tool never writes registry manifests.
 
 Adapters do not share a bundle or a tag any more:
 
-| Kind       | Tag                           | Version source                        |
-| ---------- | ----------------------------- | ------------------------------------- |
-| `opencode` | `adapter-opencode-v<version>` | `apps/adapters/opencode/package.json` |
-| `claude`   | `adapter-claude-v<version>`   | `apps/adapters/claude/package.json`   |
-| `pi`       | `adapter-pi-v<version>`       | `apps/adapters/pi/package.json`       |
+| Kind          | Tag                              | Version source                           |
+| ------------- | -------------------------------- | ---------------------------------------- |
+| `opencode`    | `adapter-opencode-v<version>`    | `apps/adapters/opencode/package.json`    |
+| `claude`      | `adapter-claude-v<version>`      | `apps/adapters/claude/package.json`      |
+| `pi`          | `adapter-pi-v<version>`          | `apps/adapters/pi/package.json`          |
+| `antigravity` | `adapter-antigravity-v<version>` | `apps/adapters/antigravity/package.json` |
 
 One GitHub release holds only that kind's archives. The legacy `adapters-v<version>`
 bundle is historical: the registry can still read it, but this tooling no
@@ -33,7 +34,7 @@ workflow** once per kind. It builds every OS on its own runner:
 
 Inputs:
 
-- `kind` — required choice: `opencode`, `claude`, or `pi`.
+- `kind` — required choice: `opencode`, `claude`, `pi`, or `antigravity`.
 - `version` — optional exact version without a leading `v`. When empty, the
   workflow uses `<apps/adapters/<kind>/package.json version>-dev+<short commit>`;
   when set it must be valid semver.
@@ -50,7 +51,11 @@ Archive names include the adapter kind:
 clara-adapter-opencode-v0.1.0-linux-x64.tar.gz
 clara-adapter-claude-v0.1.0-linux-x64.tar.gz
 clara-adapter-pi-v0.1.0-linux-x64.tar.gz
+clara-adapter-antigravity-v0.1.0-linux-x64.tar.gz
 ```
+
+The official registry build needs at least one published release of every kind, so
+release a new kind before the next registry deploy.
 
 It does not rebuild the registry. After the release publishes, build and deploy
 the signed site locally, or dispatch `.github/workflows/registry-releases.yml`
@@ -164,5 +169,5 @@ The registry site publishes one package per adapter under the `clara` provider:
 The OpenCode archive contains the compiled adapter and its `plugin/` assets. The
 installer passes `--no-runner`; the orchestration runner is not part of a remote
 adapter install. The Claude Code adapter uses the `claude` binary already
-installed on the machine, and the Pi adapter uses the machine's installed `pi`
-binary in RPC mode.
+installed on the machine, the Pi adapter uses the machine's installed `pi`
+binary in RPC mode, and the Antigravity adapter uses its installed `agy` binary.

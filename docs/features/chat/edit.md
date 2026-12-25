@@ -34,7 +34,7 @@ discarded, including after a reload or from another device.
 ## Core business rules
 
 1. Editing is available only on a harness that advertises `threads.retract`.
-   OpenCode supports it; Claude Code and Pi are append-only and keep **Fork from
+   OpenCode supports it; Claude Code, Pi, and Antigravity are append-only and keep **Fork from
    here** as the way to branch from a message.
 2. Inline Undo belongs to the newest prompt and closes 30 seconds after the
    prompt was created. Sending another prompt moves it; after the window closes,
@@ -107,7 +107,7 @@ discarded, including after a reload or from another device.
 - The confirmation counts the messages Clara has loaded, and a very old
   conversation may have older pages not represented in the count.
 - Restoring a URI attachment fails when the referenced file no longer exists.
-- Claude Code and Pi cannot truncate history in place; use Fork from here.
+- Claude Code, Pi, and Antigravity cannot truncate history in place; use Fork from here.
 
 ## Technical appendix
 

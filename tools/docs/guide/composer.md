@@ -138,7 +138,8 @@ with a lock.
 harness's own modes. OpenCode lists its primary agents, with **Build (Act)**
 marking its normal write agent. Claude Code lists Plan, Act (Claude's Auto mode
 by default), Default, and Accept Edits. Subagents are listed for reference; the
-model invokes them. Pi has no Plan mode or selectable agent, so it always runs
+model invokes them. Antigravity lists Plan, Act (its Auto mode), Default, and
+Accept Edits. Pi has no Plan mode or selectable agent, so it always runs
 Act. If the choices cannot load, the window offers a retry. For a harness you
 have not used in the Space yet, only Plan and Act are listed.
 
