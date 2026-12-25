@@ -45,6 +45,7 @@ const SUPPORTED_TARGETS = [
 ]
 const args = parseArgs(process.argv.slice(2))
 const versionOverride = args.version === undefined ? undefined : readString(args.version)
+const ADAPTER_KINDS = ['opencode', 'claude', 'pi', 'antigravity']
 const kinds = parseKinds(args.kind)
 const targets = parseTargets(args)
 const buildRoot = resolve(repoRoot, readString(args.build, 'dist/adapters'))
@@ -218,13 +219,13 @@ function parseArgs(argv) {
 }
 
 function parseKinds(value) {
-  if (!value || value === true || value === 'all') return ['opencode', 'claude', 'pi']
+  if (!value || value === true || value === 'all') return [...ADAPTER_KINDS]
   const kinds = String(value)
     .split(',')
     .map((kind) => kind.trim())
     .filter(Boolean)
   for (const kind of kinds) {
-    if (kind !== 'opencode' && kind !== 'claude' && kind !== 'pi') {
+    if (!ADAPTER_KINDS.includes(kind)) {
       fail(`Unknown adapter kind: ${kind}`)
     }
   }

@@ -405,7 +405,7 @@ it('release all patch dry-run lists every target and tag', () => {
   expect(result.stdout).toMatch(/Channel:\s+all/)
   expect(result.stdout).toMatch(/Level:\s+patch/)
 
-  for (const id of ['cli', 'desktop', 'tui', 'opencode', 'claude', 'pi']) {
+  for (const id of ['cli', 'desktop', 'tui', 'opencode', 'claude', 'pi', 'antigravity']) {
     const next = nextVersion(id, 'patch')
     const tag = tagFor(id, next)
     expect(result.stdout).toMatch(

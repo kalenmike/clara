@@ -48,8 +48,8 @@ a run can explain where each value came from.
   or step default for deterministic behavior.
 - A model without a provider (or the reverse) cannot pin an OpenCode worker; the
   adapter logs an incomplete reference and uses the harness default.
-- Only the OpenCode adapter implements the orchestration binding. Claude Code
-  and Pi are harness adapters, so engine agent work is OpenCode-only today.
+- Only the OpenCode adapter implements the orchestration binding. Claude Code, Pi,
+  and Antigravity are harness adapters, so engine agent work is OpenCode-only today.
 - Space and Project rows resolve only when the run origin records those ids.
   The OpenCode adapter does not send them yet.
 - A step row follows the compiled path. Recompile after a pipeline changes shape.

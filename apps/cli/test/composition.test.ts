@@ -99,7 +99,12 @@ describe('composition store', () => {
     updateComposition(paths, (current) => withAdapterIntent(current, 'opencode', true), customEnv)
     const composition = readComposition(paths, customEnv)
     expect(composition.services.panel).toBe(true)
-    expect(composition.adapters).toEqual({ opencode: true, claude: true, pi: false })
+    expect(composition.adapters).toEqual({
+      opencode: true,
+      claude: true,
+      pi: false,
+      antigravity: false,
+    })
     expect(composition.runners.hub).toBe(true)
   })
 })

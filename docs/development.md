@@ -32,7 +32,7 @@ Move the OpenCode session (the harness session) into the printed directory, or `
 edits, tests, and commits in the worktree. Do not reuse a worktree for a
 different task.
 
-Claude Code and Pi cannot move into a worktree, so `start` links it to the
+Claude Code, Pi, and Antigravity cannot move into a worktree, so `start` links it to the
 Clara thread that ran the command and the thread's Git panel follows it. Their
 adapters set `CLARA_THREAD_ID`; without it, `start` skips the link. Use `attach`
 to link an existing worktree, for example when a new thread continues the work.

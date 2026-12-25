@@ -66,7 +66,7 @@ notes before a thread. The hub owns lifecycle, summary, and plan logic.
 4. **Summaries are structured and isolated.** The hub creates a hidden
    automation thread in Plan mode with deny-all permissions where supported,
    sends the transcript and JSON schema, validates the answer, then deletes or
-   archives it. OpenCode and Claude enforce read-only access; Pi relies on the
+   archives it. OpenCode and Claude enforce read-only access; Pi and Antigravity rely on the
    prompt guard. It stays out of Activity, push, and Case tracking, while the
    panel Threads view lists and tags it **automation**. A target failure warns
    and pauses summaries until settings change or a retry runs; it never falls

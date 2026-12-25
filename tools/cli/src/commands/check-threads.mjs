@@ -84,7 +84,7 @@ const ALLOWLIST = [
     id: 'harness-adapter-sessions',
     prefixes: ADAPTER_PREFIXES,
     rules: ['sessionID', 'sessionIdColumn', 'bareSession'],
-    reason: 'adapter code wraps the harness session API (OpenCode, Claude, or Pi)',
+    reason: 'adapter code wraps the harness session API (OpenCode, Claude, Pi, or Antigravity)',
   },
   {
     id: 'historical-records',

@@ -11,13 +11,14 @@ machine, connects out to the hub, and carries your threads. Normally the hub
 never opens a port on the harness machine; when you pair an adapter in **Forward**
 connection mode, the hub opens an SSH reverse forward to the host’s loopback port
 and the adapter connects through that link. This release includes the OpenCode,
-Claude Code, and Pi adapters; the hub and web client are harness-neutral.
+Claude Code, Pi, and Antigravity adapters; the hub and web client are harness-neutral.
 
-| Harness     | Install                                        |
-| ----------- | ---------------------------------------------- |
-| OpenCode    | `clara-adapter-opencode install --pair <code>` |
-| Claude Code | `clara-adapter-claude install --pair <code>`   |
-| Pi          | `clara-adapter-pi install --pair <code>`       |
+| Harness     | Install                                           |
+| ----------- | ------------------------------------------------- |
+| OpenCode    | `clara-adapter-opencode install --pair <code>`    |
+| Claude Code | `clara-adapter-claude install --pair <code>`      |
+| Pi          | `clara-adapter-pi install --pair <code>`          |
+| Antigravity | `clara-adapter-antigravity install --pair <code>` |
 
 Inside the Clara repository you can use
 `clara adapters install opencode --pair <code>`,
@@ -33,7 +34,7 @@ clara registry install clara/adapters/opencode --registry dev
 ## Pair an adapter
 
 1. Open the hub panel's **Devices** view and choose **Pair Harness**.
-2. Pick the harness card: OpenCode, Claude Code, or Pi. No harness is selected
+2. Pick the harness card: OpenCode, Claude Code, Pi, or Antigravity. No harness is selected
    by default. Then choose a **Target** in the filterable Local/Remote list. The
    target list comes from the hub machine, not from the browser or desktop
    running the panel. Local shows **Hub machine** and the hub machine's Docker
@@ -58,10 +59,10 @@ clara registry install clara/adapters/opencode --registry dev
    on the hub machine; the hub uses its SSH config and agent in batch mode, with
    no password prompt, and accepts a new host key on first connection while
    rejecting a changed key.
-4. **Harness Configuration**, also in **Advanced**, holds harness-specific settings. Pi
-   and OpenCode accept an optional binary path or command, and OpenCode also
+4. **Harness Configuration**, also in **Advanced**, holds harness-specific settings. Every
+   harness accepts an optional binary path or command, and OpenCode also
    accepts an optional server URL. Paths are interpreted on the target, so leave
-   a path blank to discover `pi` or `opencode` on its PATH. If no OpenCode
+   a path blank to discover the harness on its PATH. If no OpenCode
    server answers, the adapter starts its own local server from that command.
 5. For a hub target, start the install from the panel. When the target uses
    **SSH reverse forward**, Clara first waits for the forward to connect; if it
@@ -405,6 +406,45 @@ If **Harness Adapters** shows **Offline** for the adapter, start it with:
 ```bash
 clara adapters start pi
 clara adapters log pi
+```
+
+### Antigravity
+
+Install the adapter on the machine where Google Antigravity's `agy` command is
+installed. Sign in there first with `agy login`. The adapter runs your own `agy`,
+so it uses the same account, models, permission rules, skills, and MCP servers,
+and it never reads your Google login.
+
+```bash
+clara-adapter-antigravity install --pair <code>
+```
+
+The installer finds `agy` on `PATH` or under `~/.local/bin`. Use `--agy-path` for
+another location. `--model` and `--effort` set the default for new threads.
+
+**Act is Antigravity's Auto mode.** It approves edits in the thread's directory and
+runs commands in a sandbox. Antigravity reviews a command that needs to leave the
+sandbox and can allow it without asking you. To approve every edit and command
+yourself, choose **Default** in the model settings.
+
+Conversations are shared: Clara lists the ones you started in `agy`, and deleting
+a thread in Clara deletes the conversation. A few things differ from other
+harnesses:
+
+- A title you set in Clara stays in Clara. `agy` keeps its own.
+- A fork can only start after a finished reply, so use **Fork from here** on a
+  reply rather than on your own message.
+- There is no to-do list, so Plan on **Info** stays empty. Plan mode works.
+- Clara turns off automatic updates in the `agy` processes it starts. Run
+  `agy update` yourself; Clara is tested with 1.6.
+
+Avoid driving the same conversation from Clara and the `agy` terminal at the same
+time. If it changed while the thread was idle, Clara reloads it before the next
+prompt. If **Harness Adapters** shows **Offline**, start the adapter with:
+
+```bash
+clara adapters start antigravity
+clara adapters log antigravity
 ```
 
 ## Pair more than one harness

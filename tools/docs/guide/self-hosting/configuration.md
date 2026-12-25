@@ -70,7 +70,7 @@ relay or its room can require adapters and devices to pair again.
    shows Forward even before a host is entered, but needs a hostname before
    pairing. For SSH, the hub creates or reuses one host link and its forwarding
    port, and the adapter dials through that link. **Harness Configuration** holds
-   optional Claude Code or Pi binary paths and the OpenCode URL, which defaults
+   optional harness binary paths and the OpenCode URL, which defaults
    to `http://127.0.0.1:4096`. The hub resolves the manifest from the verified
    registry and returns a one-time code and command in **Pairing details**.
 3. For a Hub machine, Docker, or SSH target, the panel starts an install through

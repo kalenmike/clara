@@ -32,6 +32,7 @@ describe.skipIf(process.platform === 'win32')('detectHarnesses', () => {
       { kind: 'opencode', installed: true, version: '2.1.1' },
       { kind: 'claude', installed: true, version: '2.1.325' },
       { kind: 'pi', installed: false },
+      { kind: 'antigravity', installed: false },
     ])
   })
 
@@ -46,6 +47,12 @@ describe.skipIf(process.platform === 'win32')('detectHarnesses', () => {
     script('tools/pi', 'exec helper')
     const found = await detectHarnesses({ env: loginEnv(), homeDir: home })
     expect(found.find((harness) => harness.kind === 'pi')?.version).toBe('1.5.0')
+  })
+
+  it('checks for Antigravity without letting it update itself', async () => {
+    script('tools/agy', 'echo "1.6.$AGY_CLI_DISABLE_AUTO_UPDATE"')
+    const found = await detectHarnesses({ env: loginEnv(), homeDir: home })
+    expect(found.find((harness) => harness.kind === 'antigravity')?.version).toBe('1.6.1')
   })
 
   it('keeps the current PATH when no shell can be read', async () => {

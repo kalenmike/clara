@@ -13,6 +13,12 @@ export const HARNESS_KINDS = [
     installUrl: 'https://code.claude.com/docs/en/setup',
   },
   { kind: 'pi', label: 'Pi', shortLabel: 'Pi', installUrl: 'https://pi.dev' },
+  {
+    kind: 'antigravity',
+    label: 'Antigravity',
+    shortLabel: 'Antigravity',
+    installUrl: 'https://antigravity.google',
+  },
 ] as const
 
 export type HarnessKind = (typeof HARNESS_KINDS)[number]['kind']

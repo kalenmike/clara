@@ -7,10 +7,19 @@ import { mergePath, readShellPath } from './shell-path.ts'
 const VERSION_TIMEOUT_MS = 5_000
 
 /** Each harness command, and where its own installer puts it under the home. */
-const HARNESS_COMMANDS: Record<string, { command: string; homeDirs: string[][] }> = {
+const HARNESS_COMMANDS: Record<
+  string,
+  { command: string; homeDirs: string[][]; env?: Record<string, string> }
+> = {
   opencode: { command: 'opencode', homeDirs: [['.opencode', 'bin']] },
   claude: { command: 'claude', homeDirs: [['.claude', 'local']] },
   pi: { command: 'pi', homeDirs: [['.pi', 'agent', 'bin']] },
+  antigravity: {
+    command: 'agy',
+    homeDirs: [],
+    // Any `agy` command can replace the installed binary; looking must not.
+    env: { AGY_CLI_DISABLE_AUTO_UPDATE: '1' },
+  },
 }
 
 const COMMON_HOME_DIRS = [['.local', 'bin'], ['bin']]
@@ -49,10 +58,10 @@ export async function detectHarnesses(
   const env = options.env ?? process.env
   const path = await userToolPath(options)
   return Promise.all(
-    Object.entries(HARNESS_COMMANDS).map(async ([kind, { command }]) => {
+    Object.entries(HARNESS_COMMANDS).map(async ([kind, { command, env: extra }]) => {
       const binary = findCommand(command, path)
       if (!binary) return { kind, installed: false }
-      const version = await readVersion(binary, { ...env, PATH: path })
+      const version = await readVersion(binary, { ...env, ...extra, PATH: path })
       return { kind, installed: true, ...(version ? { version } : {}) }
     })
   )

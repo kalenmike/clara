@@ -118,8 +118,8 @@ it to the thread's open composer. The source thread keeps running throughout.
 - Forwarded text is stored as a local composer draft until sent; reloading
   keeps the text but not attachments. Forwarded assistant replies become user
   input because the harness has no stable API for injecting assistant messages.
-- Claude Code and Pi cannot truncate a conversation in place, so Fork is their
-  route to revising an earlier message; OpenCode also offers [edit](edit.md).
+- Antigravity forks only after a finished reply. **Fork from here** on a message of yours that has a reply is refused with that reason; fork from a reply.
+- Claude Code, Pi, and Antigravity cannot truncate a conversation in place, so Fork is their route to revising an earlier message; OpenCode also offers [edit](edit.md).
 
 ## Technical appendix
 

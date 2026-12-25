@@ -148,7 +148,7 @@ export function headShort(cwd = repoRoot) {
 
 /**
  * Record which Clara thread works in a worktree, so its Git panel can follow.
- * Claude Code and Pi cannot move into a worktree themselves; their adapters
+ * Claude Code, Pi, and Antigravity cannot move into a worktree themselves; their adapters
  * set CLARA_THREAD_ID and read this file back. Keep the file name in step with
  * packages/adapters/runtime/src/thread-worktree.ts.
  */

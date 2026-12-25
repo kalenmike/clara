@@ -242,7 +242,7 @@ device, runners }`, where `engine` is `{ url, reachable, error, route? }` and
 ## Thread worktrees
 
 OpenCode moves its session into a worktree and reports a new
-`location.directory`. Claude Code and Pi stay in the directory they started in,
+`location.directory`. Claude Code, Pi, and Antigravity stay in the directory they started in,
 which their resume, transcripts, and permissions depend on, so their adapters
 report a separate optional `worktree: { directory }` on the thread. Only Git
 views use it.
@@ -301,19 +301,19 @@ new routes without a new pairing.
 
 ## Per-adapter differences
 
-| Flag                      | OpenCode | Claude Code | Pi  |
-| ------------------------- | -------- | ----------- | --- |
-| `projects.archive/delete` | yes      | no          | no  |
-| `threads.move`            | yes      | yes         | no  |
-| `threads.agent`           | yes      | yes         | no  |
-| `threads.retract`         | yes      | no          | no  |
-| `catalog.agents`          | yes      | yes         | no  |
-| `catalog.references`      | yes      | yes         | no  |
-| `directories.list/create` | yes      | yes         | yes |
-| `host.metrics`            | yes      | yes         | yes |
-| `files.artifacts`         | yes      | yes         | yes |
-| `background`              | no       | yes         | no  |
-| `usage`                   | yes      | yes         | no  |
+| Flag                      | OpenCode | Claude Code | Pi  | Antigravity |
+| ------------------------- | -------- | ----------- | --- | ----------- |
+| `projects.archive/delete` | yes      | no          | no  | no          |
+| `threads.move`            | yes      | yes         | no  | no          |
+| `threads.agent`           | yes      | yes         | no  | no          |
+| `threads.retract`         | yes      | no          | no  | no          |
+| `catalog.agents`          | yes      | yes         | no  | no          |
+| `catalog.references`      | yes      | yes         | no  | no          |
+| `directories.list/create` | yes      | yes         | yes | yes         |
+| `host.metrics`            | yes      | yes         | yes | yes         |
+| `files.artifacts`         | yes      | yes         | yes | yes         |
+| `background`              | no       | yes         | no  | no          |
+| `usage`                   | yes      | yes         | no  | yes         |
 
 ## Sealed-frame limits
 
@@ -481,6 +481,54 @@ Titles come from Pi's `session_info` name. The adapter keeps one idle-evicted
 `pi` process per active harness session and restarts it before the next prompt when the
 file changed underneath, so work done in the Pi TUI is followed rather than
 branched. Models and providers come from `get_available_models`.
+
+### Antigravity
+
+| Clara concept        | Antigravity mapping                                                                     |
+| -------------------- | --------------------------------------------------------------------------------------- |
+| Harness project id   | Canonical session directory                                                             |
+| Harness session id   | Antigravity conversation id                                                             |
+| Assistant step       | Everything after one user message; the id is derived from that message's id             |
+| Model                | `antigravity` provider; the `model` option is the id and `thought_level` the variant    |
+| Harness session list | `session/list`, plus threads created in Clara that have no prompt yet                   |
+| Messages             | `session/load` replay; live updates run through the same code                           |
+| Streaming            | `session/update` message, thought, and tool chunks                                      |
+| Approvals            | `session/request_permission`; the adapter remembers **Always** for an identical request |
+| Questions            | `elicitation/create` forms; an `_other` field becomes a custom answer                   |
+| Commands/skills      | `available_commands_update`; a command with a matching `SKILL.md` is a skill            |
+| Thread mode          | Plan is `plan`; Act is `auto`, or `accept-edits` without it; the others are custom      |
+| Compaction           | `/compact` sent as a prompt                                                             |
+| Usage                | Prompt result usage, summed by the adapter; plan limits come from `agy usage --json`    |
+| Fork                 | `session/fork` at the last step of the reply before the boundary                        |
+| Delete               | `agy conversations clean --yes <id>`                                                    |
+| Archive/move/rename  | Unsupported on the harness; Clara keeps its own archive state and title                 |
+
+The adapter speaks Agent Client Protocol 1 to `agy acp`. Each open thread has its
+own idle-evicted process, which gives the thread its own `CLARA_THREAD_ID`. One
+shared process lists and reads conversations. These behaviors of `agy` 1.6 shape
+the adapter:
+
+- **A session keeps the directory of the process that created or forked it** as
+  an extra workspace, permanently, and Auto approves edits in every workspace.
+  Create and fork only from a process started in the thread's directory. The
+  shared process runs in an empty directory.
+- Loading a session resets its model, level, and mode. The adapter stores the
+  selection, applies it before each turn, and fails the prompt when `agy` does
+  not confirm it.
+- Replay has no times and no user message ids. The adapter stores both in
+  `threads.json` with a hash of each prompt, never its text, and matches them in
+  order. Messages written outside Clara get positional ids.
+- Loading a session that is running cancels its prompt, so a running thread is
+  read from memory.
+- Steering is a second `session/prompt`. The first returns at once, so a turn
+  ends when no prompt is outstanding. Background work holds the prompt open;
+  output after it opens a turn that ends after five quiet seconds.
+- A process keeps listing a conversation another process deleted, so the shared
+  one restarts after a delete.
+- `agy conversations clean` without an id deletes in bulk. The adapter only runs
+  it with a full conversation id.
+- Any `agy` command can replace the installed binary. Every child runs with
+  `AGY_CLI_DISABLE_AUTO_UPDATE=1`.
 
 ## Related
 

@@ -3,7 +3,7 @@
 // The three adapters are released independently, but they depend on the same
 // adapter runtime, artifact/state/runner packages, contracts, crypto, registry,
 // and release helpers. These paths are the transitive shared dependencies of
-// the OpenCode, Claude, and Pi adapters: a change here can require releasing
+// the OpenCode, Claude, Pi, and Antigravity adapters: a change here can require releasing
 // every adapter even when only one adapter package changed.
 
 import { compareVersions, normalizeVersion } from './release-version.mjs'

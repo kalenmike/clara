@@ -151,7 +151,7 @@ Open the Space in Settings → Spaces and use the menu on a Project row:
 - **Delete project and threads** permanently deletes the Project, its Cases, and
   all of its thread history saved in Clara, for every harness. Clara also asks each
   harness to delete its own threads. Only the included OpenCode adapter can do
-  that; Claude Code, Pi, and offline harnesses keep the copies they store
+  that; Claude Code, Pi, Antigravity, and offline harnesses keep the copies they store
   themselves. Work shared with another Space is left alone.
 
 None of these touch the files in the directory.

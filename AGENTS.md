@@ -20,6 +20,7 @@ apps/engine                          Loopback engine service, REST/SSE/MCP
 apps/adapters/opencode               OpenCode harness adapter, binding, and standalone bin
 apps/adapters/claude                 Claude Code harness adapter and standalone bin
 apps/adapters/pi                     Pi harness adapter and standalone bin (RPC mode)
+apps/adapters/antigravity            Antigravity harness adapter and standalone bin (ACP over `agy acp`)
 tools/lab                            Standalone lab CLI and UI entry (clara-lab bin)
 tools/docs                           User guide and internal documentation site
 tools/cli                            Developer CLI for worktrees and checkout maintenance
@@ -64,6 +65,7 @@ infra/docker                         Desktop build image, OpenCode adapter conta
 - `@opencode/client@2.1.1` — pinned to the targeted OpenCode server version; used only by the OpenCode adapter
 - `@anthropic-ai/claude-agent-sdk@0.3.325` — pinned to Claude Code 2.1.325; used only by the Claude Code adapter
 - Pi 1.5.x — driven as the user's installed `pi` binary over `--mode rpc`; the Pi SDK is not a dependency
+- Antigravity 1.6.x — driven as the user's installed `agy` binary over `agy acp`; no Google SDK is a dependency
 - Tauri 2 and Rust for the web desktop app; `@tauri-apps/cli` and the `tauri` crates live only in `apps/desktop`
 - Bun 1.4+ for the hub executable; `@clara/sqlite` selects `better-sqlite3` on Node and `bun:sqlite` under Bun
 - `ws`, WebCrypto, Cloudflare Workers/Durable Objects, Wrangler
@@ -156,6 +158,7 @@ pnpm dev:registry   # Build and serve a local dev registry on 127.0.0.1:8799
 pnpm task deploy registry # Rebuild, verify, and deploy the registry tree
 clara-adapter-claude install --pair <code> # Standalone Claude Code adapter install
 clara-adapter-pi install --pair <code> # Standalone Pi adapter install
+clara-adapter-antigravity install --pair <code> # Standalone Antigravity adapter install
 clara-adapter-opencode install --pair <code> [--mcp] # Standalone OpenCode adapter install
 pnpm typecheck      # tsc -b
 pnpm lint           # ESLint
@@ -191,7 +194,7 @@ checkout or commit on `main`.
    `../clara-worktrees/<name>` on branch `task/<name>` and installs
    dependencies. A name is optional, but name parallel work explicitly.
 2. Move the OpenCode agent session (the harness session) into the printed directory (or `cd` there) and do
-   all edits, tests, and commits there. In a Claude Code or Pi thread, `start`
+   all edits, tests, and commits there. In a Claude Code, Pi, or Antigravity thread, `start`
    links the worktree to the thread so Clara's Git panel follows it. When you
    continue an existing worktree from another thread, run
    `pnpm task session attach <name>` first.
@@ -208,14 +211,17 @@ create a task worktree outside `../clara-worktrees` (override with
 
 - Clara targets OpenCode 2.1.x through the included adapter and the v2 HTTP API
   under `/api`, Claude Code 2.1.325 through the Agent SDK in the Claude Code
-  adapter, and Pi 1.5.x by driving the installed `pi` binary in RPC mode.
+  adapter, Pi 1.5.x by driving the installed `pi` binary in RPC mode, and
+  Antigravity 1.6.x by driving the installed `agy` binary over ACP.
 - The OpenCode harness SDK is `@opencode/client`, version-matched to the server
   and used only inside `apps/adapters/opencode`. Do not swap it
   for `@opencode-ai/sdk` (v1 API) or import `@opencode/sdk` into the browser
   (embedded Node server). The Claude Code harness SDK is
   `@anthropic-ai/claude-agent-sdk`, pinned inside `apps/adapters/claude`. Neither
   SDK may appear in the hub, web, shared packages, or the other adapter. The Pi
-  adapter has no Pi SDK dependency: it runs the user's binary over JSONL RPC.
+  adapter has no Pi SDK dependency: it runs the user's binary over JSONL RPC. The
+  Antigravity adapter likewise runs the user's `agy` and never reads its login or
+  its conversation databases.
 - The hub API contract in `packages/contracts/api-contract` owns the Clara DTOs and
   OpenAPI components. The web, `@clara/api-client`, and `@clara/api-contract`
   must not import or depend on a harness SDK. The hub itself has no harness
@@ -433,7 +439,7 @@ is never published.
    `pnpm hub:binary` when it touches the hub executable.
 3. The touched screen works against a live target harness, through the
    affected transport. For the included adapters, that means OpenCode 2.1.x,
-   Claude Code 2.1.325, or Pi 1.5.x.
+   Claude Code 2.1.325, Pi 1.5.x, or Antigravity 1.6.x.
    A desktop shell change is verified by building the app on the affected
    platform and pairing it once.
 4. Shipped-scope changes update

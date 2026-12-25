@@ -11,7 +11,7 @@ export type RunnerName = 'hub'
 export const OPTIONAL_SERVICES: readonly OptionalServiceName[] = ['engine', 'lab', 'panel', 'web']
 export const RUNNER_NAMES: readonly RunnerName[] = ['hub']
 
-export const ADAPTER_KINDS = ['opencode', 'claude', 'pi'] as const
+export const ADAPTER_KINDS = ['opencode', 'claude', 'pi', 'antigravity'] as const
 export type AdapterKind = (typeof ADAPTER_KINDS)[number]
 
 export function isAdapterKind(value: string): value is AdapterKind {
@@ -29,7 +29,7 @@ export function defaultComposition(): Composition {
   return {
     schemaVersion: COMPOSITION_SCHEMA_VERSION,
     services: { engine: false, lab: false, panel: false, web: false },
-    adapters: { opencode: false, claude: false, pi: false },
+    adapters: { opencode: false, claude: false, pi: false, antigravity: false },
     runners: { hub: false },
   }
 }
@@ -76,7 +76,12 @@ function parseServices(value: unknown): Composition['services'] | undefined {
 }
 
 function parseAdapters(value: unknown): Composition['adapters'] | undefined {
-  const result: Composition['adapters'] = { opencode: false, claude: false, pi: false }
+  const result: Composition['adapters'] = {
+    opencode: false,
+    claude: false,
+    pi: false,
+    antigravity: false,
+  }
   if (value === undefined) return result
   if (!isRecord(value)) return undefined
   for (const [key, entry] of Object.entries(value)) {

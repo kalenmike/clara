@@ -243,5 +243,13 @@ describe('install command helpers', () => {
       harnessPath: '/opt/My Tools/pi',
     })
     expect(pi.script).toContain("'--pi-path' '/opt/My Tools/pi'")
+    const antigravity = buildInstallPlan({
+      kind: 'antigravity',
+      method: 'local',
+      manifest: { ...manifest, harness: 'antigravity' },
+      pairingCode: 'code',
+      harnessPath: '/opt/My Tools/agy',
+    })
+    expect(antigravity.script).toContain("'--agy-path' '/opt/My Tools/agy'")
   })
 })

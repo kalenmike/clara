@@ -413,7 +413,7 @@ already in the base branch, then the base, commits behind, worktree, and remote.
 Hover or tap it for the full names and remote URLs. When Git is closed, its
 header shows the branch state. It follows the worktree
 a thread is working in and returns to the thread's directory when that worktree
-is removed. Claude Code and Pi threads need the worktree to be linked to the
+is removed. Claude Code, Pi, and Antigravity threads need the worktree to be linked to the
 thread, which Claude Code's own worktree tool does for you. **Changes** compares the
 base branch with your working tree, and **Commits** lists up to ten commits
 since the base branch. Files are read-only: Clara opens text files up to a size
@@ -446,6 +446,7 @@ doesn't add one, so what you see depends on the harness:
 - **Claude Code** gives some models a to-do tool and not others. Plan follows it
   when the model has one.
 - **Pi** has none of its own. Plan can follow a to-do extension you install.
+- **Antigravity** does not share a to-do list with Clara.
 
 **Request Plan** appears only when the agent has a tool to answer with. An agent
 without one leaves Plan empty.

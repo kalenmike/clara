@@ -172,7 +172,9 @@ function attachSession(args) {
   )
   if (!existsSync(target.path)) fail(`The worktree directory is missing: ${target.path}`)
   if (!linkThread(target.path)) {
-    fail('CLARA_THREAD_ID is not set. Run this from a Claude Code or Pi thread in Clara.')
+    fail(
+      'CLARA_THREAD_ID is not set. Run this from a Claude Code, Pi, or Antigravity thread in Clara.'
+    )
   }
   console.log(`Linked ${target.path} to this Clara thread.`)
   return 0

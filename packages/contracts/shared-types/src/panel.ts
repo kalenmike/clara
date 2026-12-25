@@ -327,7 +327,7 @@ export type AdapterInstallOfferInput = {
   /** A direct WebSocket URL; ignored for relay and forward transport. */
   wsUrl?: string
   opencodeUrl?: string
-  /** Optional harness binary path; passed as `--claude-path` or `--pi-path`. */
+  /** Optional harness binary path; passed with that installer's path flag. */
   harnessPath?: string
   /** Choose a specific resolved registry source instead of the winner. */
   registryId?: string

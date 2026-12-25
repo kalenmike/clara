@@ -24,11 +24,12 @@ import { writeSite } from './site.ts'
 
 const PROVIDER = 'clara'
 const PROVIDER_NAME = 'Clara'
-const ADAPTER_ORDER: AdapterKind[] = ['opencode', 'claude', 'pi']
+const ADAPTER_ORDER: AdapterKind[] = ['opencode', 'claude', 'pi', 'antigravity']
 const ADAPTER_NAMES: Record<AdapterKind, string> = {
   opencode: 'OpenCode adapter',
   claude: 'Claude Code adapter',
   pi: 'Pi adapter',
+  antigravity: 'Antigravity adapter',
 }
 
 /**
