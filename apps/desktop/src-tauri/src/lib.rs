@@ -1,3 +1,4 @@
+mod blab;
 mod dictation;
 mod onboarding;
 mod process;
