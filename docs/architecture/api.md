@@ -591,6 +591,8 @@ without a summary keeps the Inbox fallback until opened or observed.
 
 `GET /v1/threads/:threadID/stars` returns the hub-owned message stars as `{ threadID, messageIDs }`. `PUT` and `DELETE /v1/threads/:threadID/stars/:messageID` add and remove one star; both are idempotent and return the same shape, so two devices never overwrite each other. A question answer is starred as `question:<toolID>`. Each change publishes `thread.stars.updated` on the harness event stream. Like notes, stars never call an adapter, start empty for forked threads, and are removed with the thread.
 
+`GET /v1/model-favorites` returns the hub-owned favorite models as `{ favorites }`. `PATCH /v1/model-favorites` accepts optional `add` and `remove` arrays of `{ harnessKind, providerID, modelID }` triples and returns the updated list. Both operations are idempotent, so devices can toggle different favorites without overwriting each other. The hub stores the exact machine-ID triple without requiring a catalog or adapter to be online; clients resolve available copies from their live catalogs. Favorites are never stored in browser storage, and the route never calls a harness.
+
 `GET /v1/threads/:threadID/artifacts` lists files outside the project that the
 thread's agent made or changed as `{ data, truncated }`, newest first and at most 100. `GET /v1/threads/:threadID/artifacts/:artifactID` reads one: text as a UTF-8
 preview of up to 512 KiB, and other files as base64. `raw=true` returns the exact

@@ -94,6 +94,7 @@ Clara works; the guide describes how to use it.
 | [sync.md](features/sync.md)                               | You are working on client settings sync, its protocol, or the Sync tab  |
 | [theme.md](features/theme.md)                             | You are working on appearance, color themes, or light/dark mode         |
 | [models.md](features/models.md)                           | You are working on model visibility, the Models tab, or model details   |
+| [model-picker.md](features/model-picker.md)               | You are working on model picker search or favorite models               |
 | [notifications.md](features/notifications.md)             | You are working on Inbox alerts, desktop notifications, or alert sounds |
 | [master-control.md](features/master-control.md)           | You are working on the Ctrl+P command panel or opening a thread by ID   |
 | [shortcuts.md](features/shortcuts.md)                     | You are working on keyboard behavior                                    |
