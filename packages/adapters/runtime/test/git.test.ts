@@ -288,6 +288,46 @@ describe('Claude git helpers', () => {
     })
   })
 
+  it('keeps changes that have no text patch', async () => {
+    const { directory, git, commit } = committedRepository()
+    writeFileSync(join(directory, 'old logo.png'), Buffer.from([0, 1, 2]))
+    writeFileSync(join(directory, 'moved.txt'), 'one\ntwo\nthree\n')
+    writeFileSync(join(directory, 'gone.png'), Buffer.from([0, 9]))
+    git('add', '-A')
+    commit('assets')
+    writeFileSync(join(directory, 'old logo.png'), Buffer.from([0, 3, 4]))
+    git('mv', 'moved.txt', 'renamed.txt')
+    git('rm', 'gone.png')
+    writeFileSync(join(directory, 'empty.txt'), '')
+    git('add', 'empty.txt')
+    writeFileSync(join(directory, 'untracked.png'), Buffer.from([0, 5]))
+
+    const diff = await vcsDiff(directory, { mode: 'working' })
+
+    expect(diff.data.map(({ file, status }) => [file, status])).toEqual([
+      ['empty.txt', 'added'],
+      ['gone.png', 'deleted'],
+      ['old logo.png', 'modified'],
+      ['renamed.txt', 'modified'],
+      ['untracked.png', 'added'],
+    ])
+    expect(diff.data.every((entry) => entry.additions + entry.deletions === 0)).toBe(true)
+  })
+
+  it('reads status and paths from the header, not from changed text', async () => {
+    const { directory, git, commit } = committedRepository()
+    writeFileSync(join(directory, 'a note é.md'), 'keep\n-- old\n')
+    git('add', '-A')
+    commit('note')
+    writeFileSync(join(directory, 'a note é.md'), 'keep\n++ deleted file mode\n')
+
+    const diff = await vcsDiff(directory, { mode: 'working' })
+
+    expect(diff.data).toMatchObject([
+      { file: 'a note é.md', status: 'modified', additions: 1, deletions: 1 },
+    ])
+  })
+
   it('reads commits on the branch since the base commit', async () => {
     const directory = repository()
     const git = (...args: string[]) => execFileSync('git', args, { cwd: directory })
