@@ -52,6 +52,7 @@ the rules.
    keeps up to five chosen Spaces in added order. Drag or use
    `Alt+ArrowUp`/`Alt+ArrowDown` to change and persist that order without
    switching. `Alt+1` through `Alt+5` read it and open the matching Space.
+   The **Spaces** category in [sync](../sync.md) can share that list.
 2. Every active Space stays visible in the selector and Spaces tab, including one
    with no threads yet. Archive hides a Space until the archived filter reveals
    it; the filter is saved on the device.

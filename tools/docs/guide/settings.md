@@ -139,8 +139,12 @@ test alerts. See [Notifications](notifications.md).
 ## Sync
 
 When the hub allows it, Sync shows per-category switches for Theme, Preferences,
-Models, Notifications, and Space. Each device stores its own choices. Enabling a
+Models, Notifications, and Spaces. Each device stores its own choices. Enabling a
 category can pull the hub's value and fill missing keys from this device.
+
+**Spaces** shares the Spaces pinned in your sidebar, their order, and the Space
+you used last. Another device opens on that Space the next time it starts; its
+current screen never moves.
 
 A separate **Single setting** section shares **Orchestrator mode** on its own. It
 is not part of any category: enabling it shares only the choice to use the

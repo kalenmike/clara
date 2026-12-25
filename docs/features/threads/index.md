@@ -82,7 +82,8 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    the selector disables other rows, and opening an outside Space drops the first
    other one. Inactive Spaces show one row mark: question, unread, running, then
    seen. Drag or use `Alt+ArrowUp`/`Alt+ArrowDown` to reorder without switching;
-   `Alt+1` through `Alt+5` open a slot in that order.
+   `Alt+1` through `Alt+5` open a slot in that order. The list and its order can
+   follow the person across devices; see [sync](../sync.md).
 9. The project filter lists every Project in the open Space and starts checked.
    No stored filter shows all; the last checked Project cannot be unchecked and
    its checkbox is disabled. **Show all projects** clears the filter. It changes
