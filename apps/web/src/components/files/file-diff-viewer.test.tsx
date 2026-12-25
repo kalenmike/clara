@@ -65,7 +65,7 @@ describe('FileDiffViewer', () => {
       additions: 0,
       deletions: 0,
     })
-    expect(render()).toContain('The file is binary or empty')
+    expect(render()).toContain('The file is binary, empty')
   })
 
   it('separates loading, unchanged, and failed', () => {

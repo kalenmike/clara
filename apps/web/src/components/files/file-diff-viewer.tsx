@@ -116,7 +116,7 @@ export function FileDiffViewer({
       ) : file ? (
         <Message title="This diff can't be shown">
           {file.additions + file.deletions === 0
-            ? 'The file is binary or empty, or it only changed its name or mode.'
+            ? 'The file is binary, empty, or too large, or only its name or mode changed.'
             : 'The harness did not return a complete patch. The change may be too large.'}
         </Message>
       ) : error ? (
