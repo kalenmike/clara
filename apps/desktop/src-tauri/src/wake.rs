@@ -7,6 +7,7 @@
 //! Tauri commands:
 //! - `wake_check` `{ backend }` -> `WakeCheck` (`threshold: { min, max, default }`)
 //! - `wake_start` `{ backend, model, threshold? }` -> `null`
+//! - `wake_monitor` `{ backend, silenceMs? }` -> `null`
 //! - `wake_pause` `{ backend }` -> `null`
 //! - `wake_resume` `{ backend }` -> `null`
 //! - `wake_stop` `{ backend }` -> `null`
@@ -15,6 +16,9 @@
 //! - `{ "type": "listening" }`
 //! - `{ "type": "paused" }`
 //! - `{ "type": "resumed" }`
+//! - `{ "type": "monitoring", "model": "...", "silenceMs": 1200 }`
+//! - `{ "type": "speech" }`
+//! - `{ "type": "silence", "reason": "silence", "durationMs": 1200 }`
 //! - `{ "type": "wake", "model": "...", "score": 0.9, "timestamp": 123 }`
 //! - `{ "type": "error", "code": "...", "message": "..." }`
 
@@ -125,6 +129,14 @@ impl WakeCapabilities {
     }
 }
 
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "kebab-case")]
+pub enum SilenceReason {
+    Silence,
+    NoSpeech,
+    Max,
+}
+
 /// Normalized events emitted to the web client on `wake-event`.
 #[derive(Debug, Serialize, Clone, PartialEq)]
 #[serde(
@@ -136,6 +148,16 @@ pub enum WakeEvent {
     Listening,
     Paused,
     Resumed,
+    Monitoring {
+        model: String,
+        silence_ms: serde_json::Number,
+    },
+    Speech,
+    Silence {
+        reason: SilenceReason,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        duration_ms: Option<serde_json::Number>,
+    },
     Wake {
         model: String,
         score: f64,
@@ -344,11 +366,13 @@ type BlabStream = SplitStream<BlabSocket>;
 enum WakeStatus {
     Listening,
     Paused,
+    Monitoring,
 }
 
 enum WakeControl {
     Pause,
     Resume,
+    Monitor(Option<f64>),
     Stop(Option<oneshot::Sender<()>>),
 }
 
@@ -363,10 +387,35 @@ fn start_frame(model: &str, threshold: Option<f64>) -> Value {
     frame
 }
 
+fn monitor_frame(silence_ms: Option<f64>) -> Value {
+    let mut frame = json!({ "type": "monitor" });
+    if let Some(silence_ms) = silence_ms {
+        if silence_ms.is_finite()
+            && silence_ms >= 0.0
+            && silence_ms.fract() == 0.0
+            && silence_ms <= u64::MAX as f64
+        {
+            frame["silenceMs"] = json!(silence_ms as u64);
+        } else {
+            frame["silenceMs"] = json!(silence_ms);
+        }
+    }
+    frame
+}
+
+fn validate_monitor_silence(silence_ms: Option<f64>) -> Result<Option<f64>> {
+    match silence_ms {
+        None => Ok(None),
+        Some(silence_ms) if silence_ms.is_finite() && silence_ms > 0.0 => Ok(Some(silence_ms)),
+        Some(_) => Err(error(ErrorCode::Unknown, "Choose a valid silence duration.")),
+    }
+}
+
 fn control_frame(control: &WakeControl) -> Value {
     match control {
         WakeControl::Pause => json!({ "type": "pause" }),
         WakeControl::Resume => json!({ "type": "resume" }),
+        WakeControl::Monitor(silence_ms) => monitor_frame(*silence_ms),
         WakeControl::Stop(_) => json!({ "type": "stop" }),
     }
 }
@@ -587,6 +636,44 @@ impl Wake {
         Ok(())
     }
 
+    fn monitor_with(
+        &self,
+        silence_ms: Option<f64>,
+        mut on_failure: impl FnMut(u64, &'static str, &'static str),
+    ) -> Result<()> {
+        let Some((generation, shared)) = self.snapshot() else {
+            return Err(no_active_wake());
+        };
+        {
+            let mut status = shared
+                .status
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            match *status {
+                WakeStatus::Monitoring => return Ok(()),
+                WakeStatus::Paused => {
+                    return Err(error(
+                        ErrorCode::NotReady,
+                        "Wake listening is paused. Resume wake listening before monitoring for speech.",
+                    ));
+                }
+                WakeStatus::Listening => *status = WakeStatus::Monitoring,
+            }
+        }
+        if shared.send(WakeControl::Monitor(silence_ms)).is_err() {
+            on_failure(
+                generation,
+                "send-failed",
+                "Clara could not start speech monitoring.",
+            );
+            return Err(error(
+                ErrorCode::NotReady,
+                "Clara could not start speech monitoring.",
+            ));
+        }
+        Ok(())
+    }
+
     fn resume_with(
         &self,
         mut on_failure: impl FnMut(u64, &'static str, &'static str),
@@ -735,6 +822,7 @@ async fn write_loop(
         let (is_stop, done) = match control {
             WakeControl::Pause => (false, None),
             WakeControl::Resume => (false, None),
+            WakeControl::Monitor(_) => (false, None),
             WakeControl::Stop(done) => (true, done),
         };
         let payload = match serde_json::to_string(&frame) {
@@ -793,6 +881,11 @@ async fn read_loop(
                         }
                         WakeEvent::Paused => {
                             shared.set_status(WakeStatus::Paused);
+                        }
+                        WakeEvent::Monitoring { .. }
+                        | WakeEvent::Speech
+                        | WakeEvent::Silence { .. } => {
+                            shared.set_status(WakeStatus::Monitoring);
                         }
                         WakeEvent::Wake { .. } => {}
                         WakeEvent::Error { .. } => {
@@ -878,6 +971,31 @@ struct ServerWakeError {
     message: Option<String>,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ServerMonitoring {
+    model: String,
+    silence_ms: serde_json::Number,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ServerSilence {
+    reason: SilenceReason,
+    #[serde(default)]
+    duration_ms: Option<serde_json::Number>,
+}
+
+fn unreadable_wake_event() -> BlabError {
+    error(ErrorCode::NotReady, "Blab sent an event Clara cannot read.")
+}
+
+fn valid_millis(number: &serde_json::Number) -> bool {
+    number
+        .as_f64()
+        .is_some_and(|value| value.is_finite() && value >= 0.0)
+}
+
 fn decode_event<T: for<'de> Deserialize<'de>>(value: Value) -> Result<T> {
     serde_json::from_value(value)
         .map_err(|_| error(ErrorCode::NotReady, "Blab sent an event Clara cannot read."))
@@ -898,6 +1016,31 @@ fn parse_blab_wake_event(text: &str) -> Result<Option<WakeEvent>> {
         "listening" => WakeEvent::Listening,
         "paused" => WakeEvent::Paused,
         "resumed" => WakeEvent::Resumed,
+        "monitoring" => {
+            let raw: ServerMonitoring = decode_event(value)?;
+            if raw.model.trim().is_empty() || !valid_millis(&raw.silence_ms) {
+                return Err(unreadable_wake_event());
+            }
+            WakeEvent::Monitoring {
+                model: raw.model,
+                silence_ms: raw.silence_ms,
+            }
+        }
+        "speech" => WakeEvent::Speech,
+        "silence" => {
+            let raw: ServerSilence = decode_event(value)?;
+            if raw
+                .duration_ms
+                .as_ref()
+                .is_some_and(|duration| !valid_millis(duration))
+            {
+                return Err(unreadable_wake_event());
+            }
+            WakeEvent::Silence {
+                reason: raw.reason,
+                duration_ms: raw.duration_ms,
+            }
+        }
         "wake" => {
             let raw: ServerWake = decode_event(value)?;
             WakeEvent::Wake {
@@ -956,6 +1099,21 @@ pub mod commands {
         let (generation, driver) = handle.state::<Wake>().prepare_start(connect).await?;
         driver.spawn(handle.clone(), generation);
         Ok(())
+    }
+
+    #[tauri::command]
+    pub async fn wake_monitor(
+        handle: AppHandle,
+        backend: String,
+        silence_ms: Option<f64>,
+    ) -> Result<()> {
+        find_backend(&backend)?;
+        let silence_ms = validate_monitor_silence(silence_ms)?;
+        handle
+            .state::<Wake>()
+            .monitor_with(silence_ms, |generation, code, message| {
+                fail_active(&handle, generation, code, message)
+            })
     }
 
     #[tauri::command]
@@ -1161,6 +1319,45 @@ mod tests {
             serde_json::to_value(&resumed).unwrap(),
             json!({"type":"resumed"})
         );
+        let monitoring = parse_blab_wake_event(
+            r#"{"type":"monitoring","model":"hey_clara","silenceMs":1200}"#,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(
+            serde_json::to_value(&monitoring).unwrap(),
+            json!({"type":"monitoring","model":"hey_clara","silenceMs":1200})
+        );
+        let speech = parse_blab_wake_event(r#"{"type":"speech"}"#)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            serde_json::to_value(&speech).unwrap(),
+            json!({"type":"speech"})
+        );
+        let silence = parse_blab_wake_event(
+            r#"{"type":"silence","reason":"silence","durationMs":1450}"#,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(
+            serde_json::to_value(&silence).unwrap(),
+            json!({"type":"silence","reason":"silence","durationMs":1450})
+        );
+        let no_speech = parse_blab_wake_event(r#"{"type":"silence","reason":"no-speech"}"#)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            serde_json::to_value(&no_speech).unwrap(),
+            json!({"type":"silence","reason":"no-speech"})
+        );
+        let max = parse_blab_wake_event(r#"{"type":"silence","reason":"max","durationMs":0}"#)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            serde_json::to_value(&max).unwrap(),
+            json!({"type":"silence","reason":"max","durationMs":0})
+        );
 
         let wake = parse_blab_wake_event(
             r#"{"type":"wake","model":"hey_clara","score":0.87,"timestamp":1712345678123}"#,
@@ -1202,6 +1399,20 @@ mod tests {
                 "message":"Blab reported an error."
             })
         );
+
+        let invalid_silence = parse_blab_wake_event(
+            r#"{"type":"error","code":"invalid-silence","message":"bad silence"}"#,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(
+            serde_json::to_value(&invalid_silence).unwrap(),
+            json!({
+                "type":"error",
+                "code":"invalid-silence",
+                "message":"bad silence"
+            })
+        );
     }
 
     #[test]
@@ -1226,6 +1437,22 @@ mod tests {
             parse_blab_wake_event(r#"{"type":"future_event","x":1}"#).unwrap(),
             None
         );
+        for payload in [
+            r#"{"type":"monitoring"}"#,
+            r#"{"type":"monitoring","model":"hey_clara"}"#,
+            r#"{"type":"monitoring","model":"hey_clara","silenceMs":"fast"}"#,
+            r#"{"type":"monitoring","model":" ","silenceMs":900}"#,
+            r#"{"type":"monitoring","model":"hey_clara","silenceMs":-1}"#,
+            r#"{"type":"silence"}"#,
+            r#"{"type":"silence","reason":"future"}"#,
+            r#"{"type":"silence","reason":"silence","durationMs":"long"}"#,
+            r#"{"type":"silence","reason":"silence","durationMs":-1}"#,
+        ] {
+            assert_eq!(
+                parse_blab_wake_event(payload).unwrap_err().code,
+                ErrorCode::NotReady
+            );
+        }
     }
 
     #[test]
@@ -1237,6 +1464,26 @@ mod tests {
         assert_eq!(
             start_frame("hey_clara", None),
             json!({"type":"start","model":"hey_clara"})
+        );
+        assert_eq!(
+            monitor_frame(None),
+            json!({"type":"monitor"})
+        );
+        assert_eq!(
+            monitor_frame(Some(1200.0)),
+            json!({"type":"monitor","silenceMs":1200})
+        );
+        assert_eq!(
+            monitor_frame(Some(1200.5)),
+            json!({"type":"monitor","silenceMs":1200.5})
+        );
+        assert_eq!(
+            control_frame(&WakeControl::Monitor(None)),
+            json!({"type":"monitor"})
+        );
+        assert_eq!(
+            control_frame(&WakeControl::Monitor(Some(900.0))),
+            json!({"type":"monitor","silenceMs":900})
         );
         assert_eq!(control_frame(&WakeControl::Pause), json!({"type":"pause"}));
         assert_eq!(
@@ -1255,6 +1502,28 @@ mod tests {
             wake_ws_url("http://127.0.0.1:8880/"),
             "ws://127.0.0.1:8880/v1/wake"
         );
+        assert_eq!(validate_monitor_silence(None).unwrap(), None);
+        assert_eq!(validate_monitor_silence(Some(1200.0)).unwrap(), Some(1200.0));
+        assert_eq!(validate_monitor_silence(Some(1200.5)).unwrap(), Some(1200.5));
+        for invalid in [0.0, -1.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let failure = validate_monitor_silence(Some(invalid)).unwrap_err();
+            assert_eq!(failure.code, ErrorCode::Unknown);
+            assert!(!failure.message.is_empty());
+        }
+    }
+
+    #[test]
+    fn wake_capabilities_ignore_extra_endpointing_info() {
+        let check = parse_blab_wake_capabilities(
+            r#"{
+                "models":["hey_clara"],
+                "threshold":0.5,
+                "endpointing":{"min":300,"max":5000,"default":1200}
+            }"#,
+        )
+        .unwrap()
+        .into_check("blab", true);
+        assert_eq!(check.models[0].id, "hey_clara");
     }
 
     #[test]
@@ -1300,6 +1569,93 @@ mod tests {
         wake.pause_with(|_, _, _| failures += 1).unwrap();
         wake.resume_with(|_, _, _| failures += 1).unwrap();
         assert_eq!(failures, 0);
+    }
+
+    #[tokio::test]
+    async fn monitor_is_idempotent_latches_until_resume_and_rejects_bad_states() {
+        let wake = Wake::default();
+        let mut failures = 0;
+        let inactive = wake
+            .monitor_with(None, |_, _, _| failures += 1)
+            .unwrap_err();
+        assert_eq!(inactive.code, ErrorCode::NotReady);
+
+        let (shared, mut controls) = shared_with_channel();
+        let generation = wake.next_generation();
+        wake.insert(ActiveWake::new(generation, shared.clone()));
+        let status = || *shared.status.lock().unwrap();
+
+        wake.monitor_with(Some(1200.0), |_, _, _| failures += 1)
+            .unwrap();
+        assert!(matches!(
+            controls.try_recv(),
+            Ok(WakeControl::Monitor(Some(ms))) if ms == 1200.0
+        ));
+        assert_eq!(status(), WakeStatus::Monitoring);
+
+        // Repeating monitor while already monitoring is a no-op.
+        wake.monitor_with(None, |_, _, _| failures += 1)
+            .unwrap();
+        assert!(matches!(controls.try_recv(), Err(TryRecvError::Empty)));
+
+        // Silence leaves Blab latched in monitoring until resume.
+        shared.set_status(WakeStatus::Monitoring);
+        wake.resume_with(|_, _, _| failures += 1).unwrap();
+        assert!(matches!(controls.try_recv(), Ok(WakeControl::Resume)));
+        assert_eq!(status(), WakeStatus::Listening);
+
+        // Monitoring may still be paused; monitor from paused sends nothing.
+        wake.pause_with(|_, _, _| failures += 1).unwrap();
+        assert!(matches!(controls.try_recv(), Ok(WakeControl::Pause)));
+        assert_eq!(status(), WakeStatus::Paused);
+        let paused = wake
+            .monitor_with(None, |_, _, _| failures += 1)
+            .unwrap_err();
+        assert_eq!(paused.code, ErrorCode::NotReady);
+        assert!(matches!(controls.try_recv(), Err(TryRecvError::Empty)));
+
+        wake.resume_with(|_, _, _| failures += 1).unwrap();
+        assert!(matches!(controls.try_recv(), Ok(WakeControl::Resume)));
+        assert_eq!(status(), WakeStatus::Listening);
+
+        shared.set_status(WakeStatus::Monitoring);
+        wake.pause_with(|_, _, _| failures += 1).unwrap();
+        assert!(matches!(controls.try_recv(), Ok(WakeControl::Pause)));
+        assert_eq!(status(), WakeStatus::Paused);
+        assert_eq!(failures, 0);
+
+        wake.abort_all();
+        assert!(shared.tasks_aborted());
+    }
+
+    #[tokio::test]
+    async fn monitor_send_failure_reports_error_and_cleanup_aborts_tasks() {
+        let wake = Wake::default();
+        let (control, controls) = mpsc::unbounded_channel();
+        drop(controls);
+        let shared = Arc::new(WakeShared::new(control));
+        let generation = wake.next_generation();
+        wake.insert(ActiveWake::new(generation, shared.clone()));
+
+        let mut failures = Vec::new();
+        let failure = wake
+            .monitor_with(None, |generation, code, message| {
+                failures.push((generation, code, message));
+            })
+            .unwrap_err();
+        assert_eq!(failure.code, ErrorCode::NotReady);
+        assert_eq!(
+            failures,
+            vec![(
+                generation,
+                "send-failed",
+                "Clara could not start speech monitoring."
+            )]
+        );
+
+        wake.abort_all();
+        assert!(!wake.is_current(generation));
+        assert!(shared.tasks_aborted());
     }
 
     #[tokio::test]

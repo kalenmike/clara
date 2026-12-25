@@ -169,6 +169,7 @@ pub fn run() {
             dictation::commands::dictation_cancel,
             wake::commands::wake_check,
             wake::commands::wake_start,
+            wake::commands::wake_monitor,
             wake::commands::wake_pause,
             wake::commands::wake_resume,
             wake::commands::wake_stop,
