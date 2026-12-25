@@ -26,7 +26,7 @@ export function isHiddenPath(path: string): boolean {
   return path.split('/').some((segment) => segment.startsWith('.'))
 }
 
-export type TreeStatus = Exclude<FileStatus, 'deleted'>
+type TreeStatus = Exclude<FileStatus, 'deleted'>
 
 export type TreeStatuses = {
   files: ReadonlyMap<string, TreeStatus>
