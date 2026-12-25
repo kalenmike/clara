@@ -88,8 +88,8 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    its checkbox is disabled. **Show all projects** clears the filter. It changes
    threads and counts, never where a new thread starts. A filtered-out thread cannot be selected
    or bulk-acted. It is per Space at `clara.projectFilter:<spaceID>`. **Group by project** is a device setting at `clara.groupThreadsByProject` that splits every section into Project-ordered, collapsible headings named by the Project or directory; only groups with threads appear, each count sits beside its label, unresolved threads collect in **Other**, rows drop their directory subtitle, and each Inbox heading has a ghost **+** button whose center shares the status-mark column (disabled without an online location).
-10. New-thread empty-draft reuse is scoped to the target Project, and
-    its folder, so a new thread never reuses another Project's draft.
+10. New reopens this browser's empty draft only in the target Project and
+    folder; an empty draft in another Project is replaced, not reused.
 
 ## Edge cases
 

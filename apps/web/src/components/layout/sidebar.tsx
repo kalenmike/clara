@@ -33,7 +33,6 @@ import {
 import { SidebarThreadRow } from '@/components/layout/sidebar-thread-row'
 import { ThreadActionDialog } from '@/components/threads/thread-action-dialog'
 import { useLocationPendingPermissions } from '@/features/chat/use-permissions'
-import { usePruneEmptyDrafts } from '@/features/chat/use-prune-empty-drafts'
 import { threadModeOf } from '@/features/chat/thread-mode'
 import { resolveAttentionKind } from '@/features/notifications/attention'
 import { countRunningCommands } from '@/features/running/running-tools'
@@ -419,11 +418,8 @@ export function SidebarContent({
     () => topLevelThreads.filter((thread) => !isArchivedThread(thread) && !isSnoozedThread(thread)),
     [topLevelThreads]
   )
-  const {
-    signals: mailboxSignals,
-    pending: mailboxesPending,
-    pendingIDs: mailboxPendingIDs,
-  } = useThreadMailboxSignals(mailboxThreads)
+  const { signals: mailboxSignals, pendingIDs: mailboxPendingIDs } =
+    useThreadMailboxSignals(mailboxThreads)
 
   /**
    * A new thread stays out of the mailbox until its own signals settle. Known
@@ -433,13 +429,6 @@ export function SidebarContent({
     () => topLevelThreads.filter((thread) => !mailboxPendingIDs.has(thread.id)),
     [mailboxPendingIDs, topLevelThreads]
   )
-
-  usePruneEmptyDrafts({
-    threads: mailboxThreads,
-    signals: mailboxSignals,
-    running: activeQuery.data,
-    enabled: !mailboxesPending && !params.threadId,
-  })
 
   const { requests: permissions } = useLocationPendingPermissions(filteredLocationList)
   const awaitingInput = useMemo(

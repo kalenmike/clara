@@ -102,7 +102,7 @@ function PendingSettings({
   const nextVariant =
     picked && !resolved.variants.some((item) => item.id === wanted) ? 'default' : wanted
 
-  const modes = useHarnessModes(thread, targetID, target?.capabilities.agents !== false)
+  const modes = useHarnessModes(thread, targetID, target)
   const choice = targetID ? choices[targetID] : undefined
   const current = threadModeOf(thread)
   const carried = away && targetID ? carriedMode(current, mode, targetID) : mode

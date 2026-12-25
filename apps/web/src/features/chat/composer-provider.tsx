@@ -35,6 +35,7 @@ import {
 } from '@/features/chat/composer-tabs'
 import type { ClaraModelRef } from '@clara/api-contract'
 import { sameModel, type ComposerStaging, type StagedMode } from '@/features/chat/composer-staging'
+import { clearLiveInput, setLiveInput } from '@/features/chat/unsent-input'
 import type { PromptFile } from '@/features/chat/use-chat'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { readComposerTabsRaw, readDraft, saveComposerTabsRaw } from '@/lib/storage'
@@ -164,6 +165,8 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isDesktop) setLayout((current) => restoreComposer(current))
   }, [isDesktop])
+
+  useEffect(() => clearLiveInput, [])
 
   const stagedFor = useCallback(
     (threadID: string): ComposerStaging => staging[threadID] ?? {},
@@ -377,6 +380,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setDraft = useCallback((threadID: string, draft: ComposerDraft) => {
+    setLiveInput(threadID, hasComposerInput(draft))
     const existing = draftsRef.current[threadID]
     if (existing && existing.text === draft.text && existing.files === draft.files) return
     draftsRef.current = { ...draftsRef.current, [threadID]: draft }

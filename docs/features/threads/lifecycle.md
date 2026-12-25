@@ -17,7 +17,8 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 ## User flow
 
 1. **New thread** opens the composer in the Project last used in the Space, then
-   its default Project, reusing an existing empty untitled draft there. It never
+   its default Project, reopening this browser's empty untitled draft when it is
+   already there. It never
    shows a menu or asks for a harness first.
 2. An unsent, unsaved draft can change Project or Device, harness, and model in the composer without losing its content; sending or saving the first message fixes the Project and harness.
 3. The new empty thread appears in Drafts with its composer focused, ready for
@@ -32,7 +33,7 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
    the selection from the anchor.
 8. In Clara Desktop, right-click a selection to snooze, archive, or delete it
    after one confirmation. Delete or Backspace opens the same confirmation.
-9. Leaving an untitled draft with nothing in it discards the empty thread; the check re-reads the thread and composer after the view leaves, so a slow load or quick switch does not leave the row behind.
+9. Leaving a draft never deletes it. An empty one waits in Drafts until **New** reopens or replaces it.
 
 ## Core business rules
 
@@ -44,7 +45,7 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
    project picker amber with the reason, until the person picks a Project,
    picks the same one, or sends. The last-used Project changes only then.
 2. A new thread inherits the most recent model on the chosen harness; a harness without a recent thread uses its default, and hidden models are never inherited. An unsent draft may switch harness and model; sending or saving fixes the harness while later model switches stay available. Its mode follows **Default mode**; a Plan or Act choice is staged for an empty draft and applied with its first send.
-3. New thread reuses an existing empty untitled draft in the Space instead of adding another and removes the extra confirmed-empty drafts. Leaving an untitled thread with no user or assistant message, no composer text or attachments, no saved draft, and no waiting request removes it; the check re-reads the fresh thread, run state, messages, inbox, and forms after the view leaves, and the list sweep retries a failed check. Titled, running, archived, and snoozed threads are kept, and selection or an idle note does not count as content. Old untitled empty threads are swept from the list when the chat view is closed.
+3. Each browser keeps at most one untitled draft with no input. **New** reopens that draft when it is already in the target Project, folder, and harness, and resets its model, mode, and staged choices to what a new thread would get. When it is elsewhere, or a default has no name to switch back to, New creates a thread and removes the old empty draft. A draft with cached text, attachments, a saved draft, a message, or a waiting request is not empty, so New leaves it and creates another. Titled, running, archived, snoozed, and Case threads are kept. New only considers drafts created in the same browser, because unsent text is not visible to any other; there is no background or on-leave cleanup.
 4. **Done** sets the archived flag without changing the title and is hidden while
    the agent runs and on snoozed threads. **Delete empty draft** removes a
    non-archived draft immediately. Archive state comes only from the server's
@@ -122,11 +123,11 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 <summary>Routes, data, and references</summary>
 - Create: `client.thread.create({ location: { directory }, harnessID, mode, modeID, model })`; mode resolves from `clara.defaultMode`, with each harness's last mode in `clara.lastMode`.
 - Project and Location choice: `resolveSpaceLocationTarget` and `locationHarnessLabels` in `src/features/projects/project-locations.ts`; the last Location is `clara.lastLocation:<projectID>` in local storage.
-- Empty-draft discard: `useDiscardEmptyDraft` waits, rechecks the composer,
-  `clara.draft.<threadID>`, the latest user and assistant messages, and the
-  thread inbox, then removes the thread and closes its tab.
-- Sweep: `usePruneEmptyDrafts` runs from the sidebar outside the chat view with
-  a 60-second grace period.
+- One empty draft: `useStartThread` reads `findOwnEmptyDrafts` in
+  `src/features/threads/empty-draft.ts`. `clara.ownDrafts` records the drafts
+  created in this browser, and `hasUnsentInput` in
+  `src/features/chat/unsent-input.ts` covers `clara.draft.<threadID>` plus text
+  and attachments still in memory. `discardEmptyDraft` rechecks before deleting.
 - Archive: one thread, **Done**, and a selection all use `archiveThreads` in `src/features/threads/use-archive-threads.ts`, which sends `client.thread.archiveMany`; `pending-archive.ts` holds the rows shown early. Reopen clears `archived` and any snooze metadata.
 - Mailbox state: `client.thread.update` with merged `metadata.snoozed` or the `archived` flag; `src/features/threads/engage.ts` clears both on engage.
 - Snooze time: `GET/PATCH /v1/snooze` with `{ durationMs }`, stored as `snooze.durationMs`; the lengths are `SNOOZE_DURATIONS_MS` in shared types. `SnoozeExpiry` in the hub's `src/threads/snooze-expiry.ts` checks `clara_threads.snoozed_at` at start, every minute, and after a change, then publishes `thread.metadata.updated`. That event only reaches clients while the harness is online, so `useThreads` also refetches every minute while its list holds a snoozed thread.
