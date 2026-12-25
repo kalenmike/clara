@@ -22,6 +22,7 @@ import { hasScrollOverflow } from '@/features/chat/scroll-overflow'
 import { isScrolledToBottom } from '@/features/chat/scroll-position'
 import { canForwardMessage } from '@/features/threads/forward'
 import { starID } from '@/features/chat/starred-timeline'
+import { messageSpeechFor } from '@/features/voice-output/message-speech'
 import type { TimelineItem } from '@/features/chat/timeline'
 import { timelineSender } from '@/features/chat/timeline-sender'
 import { toolCallRowIndex, type ToolCallTarget } from '@/features/chat/tool-calls'
@@ -80,6 +81,9 @@ export function MessageList({
   onToolCallRevealed,
   starredIDs,
   onToggleStar,
+  speechEnabled = false,
+  speakingMessageID,
+  onToggleSpeech,
   filtered = false,
   emptyNotice,
 }: {
@@ -128,6 +132,10 @@ export function MessageList({
   starredIDs: ReadonlySet<string>
   /** Omitted while the hub cannot store stars. */
   onToggleStar?: (id: string) => void
+  /** Voice output can speak assistant replies right now. */
+  speechEnabled?: boolean
+  speakingMessageID?: string | null
+  onToggleSpeech?: (message: ClaraThreadMessage) => void
   /** `items` is a temporary subset; the reading position returns afterwards. */
   filtered?: boolean
   /** Said in place of the rows when a filter leaves none. */
@@ -714,6 +722,15 @@ export function MessageList({
             const entry = items[item.index]
             if (!entry) return null
             const star = starFor(entry)
+            const speech =
+              speechEnabled && onToggleSpeech && entry.type === 'message'
+                ? messageSpeechFor({
+                    message: entry.message,
+                    available: true,
+                    speakingMessageID,
+                    onToggle: onToggleSpeech,
+                  })
+                : undefined
             const next = items[item.index + 1]
             const grouped = next && timelineSender(next) === timelineSender(entry)
             return (
@@ -753,6 +770,7 @@ export function MessageList({
                     modelName={modelName}
                     directory={directory}
                     star={star}
+                    speech={speech}
                     revealToolID={
                       toolCallTarget?.messageID === entry.message.id
                         ? toolCallTarget.toolID

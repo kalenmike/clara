@@ -15,6 +15,8 @@ import {
   GitForkIcon,
   CursorTextIcon,
   StarIcon,
+  SpeakerHighIcon,
+  StopIcon,
 } from '@phosphor-icons/react'
 
 export type MessageItemActions = {
@@ -38,7 +40,17 @@ export type MessageStar = {
   onToggle: () => void
 }
 
+/** Reading an assistant reply aloud, when voice output can speak it. */
+export type MessageSpeech = {
+  speaking: boolean
+  onToggle: () => void
+  /** Optional action label; defaults to Speak message. */
+  label?: string
+}
+
 const starLabel = (starred: boolean) => (starred ? 'Unstar message' : 'Star message')
+const speechLabel = (speech: MessageSpeech) =>
+  speech.speaking ? 'Stop speaking' : (speech.label ?? 'Speak message')
 
 /** Filled in the accent color when starred, and an outline otherwise. */
 export function StarStateIcon({ starred, className }: { starred: boolean; className?: string }) {
@@ -64,20 +76,40 @@ export function StarStateIcon({ starred, className }: { starred: boolean; classN
 export function MessageRail({
   actions,
   star,
+  speech,
   collapsed,
   onToggle,
 }: {
   actions?: MessageItemActions
   star?: MessageStar
+  speech?: MessageSpeech
   collapsed: boolean
   /** Omitted for rows that cannot fold. */
   onToggle?: () => void
 }) {
-  if (!actions && !star && !onToggle) return null
+  if (!actions && !star && !speech && !onToggle) return null
 
   return (
     <div className="pointer-events-none absolute right-2 bottom-2 z-10 hidden sm:right-4 md:block">
       <div className="flex items-center gap-px rounded-lg border border-border/60 bg-background/95 opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover/row:pointer-events-auto group-hover/row:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100">
+        {speech ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={speech.onToggle}
+            title={speechLabel(speech)}
+            aria-pressed={speech.speaking}
+            className="size-8"
+          >
+            {speech.speaking ? (
+              <StopIcon weight="fill" className="size-3.5" />
+            ) : (
+              <SpeakerHighIcon className="size-3.5" />
+            )}
+            <span className="sr-only">{speechLabel(speech)}</span>
+          </Button>
+        ) : null}
         {star ? (
           <Button
             type="button"
@@ -92,7 +124,7 @@ export function MessageRail({
           </Button>
         ) : null}
         {actions ? <RailActions {...actions} /> : null}
-        {(actions || star) && onToggle ? (
+        {(actions || star || speech) && onToggle ? (
           <Separator orientation="vertical" className="mx-0.5 my-1.5" />
         ) : null}
         {onToggle ? (
@@ -199,11 +231,13 @@ function RailActions({
 export function MessageActionMenu({
   actions,
   star,
+  speech,
 }: {
   actions?: MessageItemActions
   star?: MessageStar
+  speech?: MessageSpeech
 }) {
-  if (!actions && !star) return null
+  if (!actions && !star && !speech) return null
 
   return (
     <div className="absolute right-2 bottom-0 z-10 md:hidden sm:right-4">
@@ -220,6 +254,16 @@ export function MessageActionMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          {speech ? (
+            <DropdownMenuItem onSelect={speech.onToggle}>
+              {speech.speaking ? (
+                <StopIcon weight="fill" className="size-3.5" />
+              ) : (
+                <SpeakerHighIcon className="size-3.5" />
+              )}
+              {speechLabel(speech)}
+            </DropdownMenuItem>
+          ) : null}
           {star ? (
             <DropdownMenuItem onSelect={star.onToggle}>
               <StarStateIcon starred={star.starred} className="size-3.5" />

@@ -114,6 +114,14 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       anchor: 'setting-voice-input',
     },
     {
+      id: 'voice-output',
+      section: 'preferences',
+      title: 'Voice output',
+      description: 'Read assistant replies aloud with a speech service.',
+      keywords: 'tts text to speech speak audio blab always speak',
+      anchor: 'setting-voice-output',
+    },
+    {
       id: 'models',
       section: 'models',
       title: 'Model visibility',

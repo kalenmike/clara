@@ -67,7 +67,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    System rows name a category beside a small tinted icon (**Announcement**, **Navigation**, **Plan**,
    **Skill**, **Model**, **Agent**, **Compaction**) and preview the first line. Question
    answers and confirmation handoffs use the **You** row and, expanded, name **Questions** or
-   **Confirmation**, previewing **Answered N questions.** or **Confirmed. Start Work**.
+   **Confirmation**, previewing **Answered N questions.** or **Confirmed. Start Work**. When voice output is enabled and its check passed, an assistant reply with speakable text adds a play/stop button to this rail (overflow menu on narrow layouts); one speech plays at a time, and **Always speak response** reads only newly finalized replies in the visible thread; see [voice output](../voice-output.md).
 4. The newest prompt or reply starts expanded and earlier replies start collapsed. An
    assistant step does not count as a reply until it has text or fails, so the prompt stays
    expanded while the agent thinks. A collapsed row shows one summary line above a
@@ -134,7 +134,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
 - Stream: `client.event.subscribe()` through `EventProvider`
 - Send: `client.thread.prompt({ threadID, text, files, delivery })`
 - Store: `chat-store.ts`; timeline rows come from `timeline.ts`
-- Message rows: `message-item.tsx`; list, scroll, and arrows live in
+- Message rows: `message-item.tsx`; the hover rail and overflow actions live in `message-actions.tsx`; list, scroll, and arrows live in
   `message-list.tsx` via `composer-header-slot.tsx`, plus `message-navigation.ts`
 - Collapse: `src/hooks/use-collapsed-messages.ts`; the all-messages button is in
   `chat-header.tsx` and portals into `composer-header-slot.tsx`

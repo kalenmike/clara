@@ -15,7 +15,11 @@ import { HighlightedText } from '@/components/chat/highlighted-text'
 import { useFindHighlight, useFindReveal, useSegmentRanges } from '@/components/chat/find-highlight'
 import { InlineMarkdown, Markdown } from '@/components/chat/markdown'
 import { MarkdownSelectionProvider } from '@/components/chat/markdown-selection'
-import type { MessageItemActions, MessageStar } from '@/components/chat/message-actions'
+import type {
+  MessageItemActions,
+  MessageSpeech,
+  MessageStar,
+} from '@/components/chat/message-actions'
 import { MessageRow } from '@/components/chat/message-row'
 import { SystemRow } from '@/components/chat/system-event-row'
 import { ToolCard } from '@/components/chat/tool-card'
@@ -66,6 +70,7 @@ export function MessageItem({
   collapsed = false,
   actions,
   star,
+  speech,
   onToggle,
   onUndo,
   undoPending = false,
@@ -83,6 +88,7 @@ export function MessageItem({
   collapsed?: boolean
   actions?: MessageItemActions
   star?: MessageStar
+  speech?: MessageSpeech
   onToggle?: () => void
   /** Take a just-sent prompt back. Only the newest prompt receives this. */
   onUndo?: () => void
@@ -119,6 +125,7 @@ export function MessageItem({
           collapsed={collapsed}
           actions={actions}
           star={star}
+          speech={speech}
           onToggle={onToggle}
           modelName={modelName}
           directory={directory}
@@ -326,6 +333,7 @@ function AssistantMessage({
   collapsed,
   actions,
   star,
+  speech,
   onToggle,
   modelName,
   directory,
@@ -339,6 +347,7 @@ function AssistantMessage({
   collapsed: boolean
   actions?: MessageItemActions
   star?: MessageStar
+  speech?: MessageSpeech
   onToggle?: () => void
   modelName?: (model: ClaraModelRef) => string
   directory?: string
@@ -383,6 +392,7 @@ function AssistantMessage({
       previewAfter={preview.after}
       actions={actions}
       star={star}
+      speech={speech}
       onToggle={onToggle}
     >
       {message.error && (

@@ -99,3 +99,4 @@ Clara works; the guide describes how to use it.
 | [master-control.md](features/master-control.md)           | You are working on the Ctrl+P command panel or opening a thread by ID   |
 | [shortcuts.md](features/shortcuts.md)                     | You are working on keyboard behavior                                    |
 | [voice-input.md](features/voice-input.md)                 | You are working on dictation in the composer or its setting             |
+| [voice-output.md](features/voice-output.md)               | You are working on reading replies aloud or the voice output setting    |

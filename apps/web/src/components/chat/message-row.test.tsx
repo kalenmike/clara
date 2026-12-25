@@ -85,6 +85,24 @@ describe('MessageRow rail', () => {
   it('has no fold control on a static row', () => {
     expect(renderRow({ collapsible: false, onToggle: () => {} })).not.toContain('Expand message')
   })
+
+  it('offers play and stop for a speakable row', () => {
+    const idle = renderRow({ speech: { speaking: false, onToggle: () => {} } })
+    expect(idle).toContain('title="Speak message"')
+    expect(idle).toContain('aria-pressed="false"')
+    expect(idle).toContain('Speak message')
+    expect(idle).toContain('aria-label="Message actions"')
+
+    const speaking = renderRow({ speech: { speaking: true, onToggle: () => {} } })
+    expect(speaking).toContain('title="Stop speaking"')
+    expect(speaking).toContain('aria-pressed="true"')
+    expect(speaking).toContain('Stop speaking')
+  })
+
+  it('keeps the speech control out of rows without speech', () => {
+    expect(renderRow({ actions })).not.toContain('Speak message')
+    expect(renderRow({ actions })).not.toContain('Stop speaking')
+  })
 })
 
 describe('MessageRow footer', () => {

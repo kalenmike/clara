@@ -32,6 +32,7 @@ import { SnoozeCard } from '@/components/settings/snooze-card'
 import { SyncCard } from '@/components/settings/sync-card'
 import { ThemeCard } from '@/components/settings/theme-card'
 import { VoiceInputCard } from '@/components/settings/voice-input-card'
+import { VoiceOutputCard } from '@/components/settings/voice-output-card'
 import { useNotificationSettings } from '@/features/notifications/use-notification-settings'
 import { revealSetting } from '@/features/settings/reveal-setting'
 import {
@@ -278,6 +279,7 @@ function SettingsScreen() {
           <SnoozeCard />
           <CostCard />
           <VoiceInputCard />
+          <VoiceOutputCard />
         </TabsContent>
 
         <TabsContent value="models" className={SECTION_CLASS}>

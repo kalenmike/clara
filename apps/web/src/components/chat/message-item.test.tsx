@@ -135,6 +135,31 @@ describe('user message markdown', () => {
   })
 })
 
+describe('message speech control', () => {
+  it('offers speech on assistant replies and leaves user messages alone', () => {
+    const speech = { speaking: false, onToggle: () => {} }
+    const assistant = renderMarkup(
+      <MessageItem
+        message={assistantMessage()}
+        streaming={false}
+        verbosity={BASE}
+        speech={speech}
+      />
+    )
+    expect(assistant).toContain('title="Speak message"')
+
+    const user = renderMarkup(
+      <MessageItem
+        message={userMessage('hello')}
+        streaming={false}
+        verbosity={BASE}
+        speech={speech}
+      />
+    )
+    expect(user).not.toContain('Speak message')
+  })
+})
+
 describe('message row layout', () => {
   it.each([
     ['waiting', 'Waiting for agent', false],

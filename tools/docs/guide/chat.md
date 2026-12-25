@@ -194,6 +194,19 @@ Press the star again to bring everything back. Clara takes you to the match you
 had selected, or to where you were reading. Closing Find, sending a message,
 opening a file, or changing threads also turns the filter off.
 
+## Hear a reply aloud
+
+With voice output turned on in the desktop app, an assistant reply with text
+shows a speaker button in its hover bar, or under the message's **⋯** menu on a
+narrow layout. Press it to hear the reply; press the stop button to stop. Starting
+another reply stops the current one. Edited or regenerated replies are not
+spoken automatically.
+
+Turn on **Always speak response** in **Settings → Preferences → Voice output** to
+read new assistant replies in the open thread as they finish. Older replies,
+replies still being written, and replies in other threads do not play. See
+[Voice output](voice-output.md).
+
 ## Find in an open file
 
 With a file open from the thread panel, press `Ctrl+F` or `Command+F`, or select
