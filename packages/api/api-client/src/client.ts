@@ -21,6 +21,7 @@ import type {
   ClaraHarnessRunnerStatus,
   ClaraHarnessRunnerWorkspaceRequest,
   ClaraInstallInfo,
+  ClaraInstallHarnesses,
   ClaraInstallTargets,
   ClaraInterfaceMutationResponse,
   ClaraInterfacesResponse,
@@ -564,6 +565,10 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
         }),
       targets: (requestOptions) =>
         request<ClaraInstallTargets>('GET', '/v1/install/targets', {
+          options: requestOptions,
+        }),
+      harnesses: (requestOptions) =>
+        request<ClaraInstallHarnesses>('GET', '/v1/install/harnesses', {
           options: requestOptions,
         }),
       startJob: (input, requestOptions) =>

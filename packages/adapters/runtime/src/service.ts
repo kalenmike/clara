@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { SHELL_PATH_TIMEOUT_MS } from './shell-path.ts'
+import { SHELL_PATH_TIMEOUT_MS } from '@clara/adapter-install'
 import type { AdapterPaths, AdapterProcessStatus, ServiceResult } from './types.ts'
 
 export type AdapterServiceInput = {

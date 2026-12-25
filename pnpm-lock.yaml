@@ -789,6 +789,9 @@ importers:
       '@clara/adapter-artifact':
         specifier: workspace:*
         version: link:../artifact
+      '@clara/adapter-install':
+        specifier: workspace:*
+        version: link:../install
       '@clara/adapter-state':
         specifier: workspace:*
         version: link:../state

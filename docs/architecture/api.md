@@ -52,7 +52,8 @@ thread's owner, the Location that holds the directory, an explicit
 | Area          | Endpoints                                                                                    |
 | ------------- | -------------------------------------------------------------------------------------------- |
 | Orchestration | `GET /v1/orchestration`, `PUT /v1/orchestration` (`{ enabled }`) returns `{ orchestration }` |
-| Install       | `GET /v1/install?refresh=`, `GET /v1/install/targets`, `POST /v1/install/jobs`               |
+| Install       | `GET /v1/install?refresh=`, `GET /v1/install/targets`, `GET /v1/install/harnesses`           |
+|               | `POST /v1/install/jobs`                                                                      |
 |               | `GET /v1/install/jobs/:id`, `DELETE /v1/install/jobs/:id` (returns `{ ok: true }`)           |
 | Harness       | `POST /v1/harnesses/:id/test`, `/update`, `/offline-alerts` (`{ enabled }`), `/forget`       |
 |               | `GET /v1/harnesses/:id/runner`, `POST /v1/harnesses/:id/runner/:action` (start/stop)         |
@@ -226,7 +227,8 @@ targets the hub starts server-side install jobs through the hub API:
 `GET /v1/install` returns registry availability and resolved manifests, with
 `?refresh=true|false` forcing or skipping a fresh registry read (any other value
 returns `400 invalid_query`); `GET /v1/install/targets` lists the hub machine's
-SSH hosts and Docker containers; `POST /v1/install/jobs` starts a validated
+SSH hosts and Docker containers; `GET /v1/install/harnesses` reports which
+supported harnesses the hub user has installed; `POST /v1/install/jobs` starts a validated
 install job; `GET /v1/install/jobs/:id` polls status and logs; and
 `DELETE /v1/install/jobs/:id` cancels a running job and returns `{ ok: true }`.
 The hub resolves the manifest from the verified registry and rejects

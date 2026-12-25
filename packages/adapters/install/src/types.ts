@@ -27,7 +27,8 @@ export type InstallRunner = (
   command: string,
   args: string[],
   onLine: (line: string) => void,
-  signal: AbortSignal
+  signal: AbortSignal,
+  env?: NodeJS.ProcessEnv
 ) => Promise<InstallRunResult>
 
 export type InstallPlanInput = {
@@ -46,11 +47,14 @@ export type InstallPlanInput = {
     port?: number
   }
   container?: string
+  /** Set on a hub without a POSIX shell; its `clara` command installs instead. */
+  localCli?: { command: string; registryId?: string }
 }
 
 export type InstallPlan = {
   command: string
   args: string[]
   target: string
-  script: string
+  /** Absent when a command other than the install script runs. */
+  script?: string
 }

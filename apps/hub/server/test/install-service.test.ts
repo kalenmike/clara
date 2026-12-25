@@ -111,12 +111,13 @@ type CapturedRun = {
   command: string
   args: string[]
   signal: AbortSignal
+  env?: NodeJS.ProcessEnv
 }
 
 function runnerFixture(hold = false): { jobs: InstallJobService; runs: CapturedRun[] } {
   const runs: CapturedRun[] = []
-  const runner: InstallRunner = (command, args, _onLine, signal) => {
-    runs.push({ command, args, signal })
+  const runner: InstallRunner = (command, args, _onLine, signal, env) => {
+    runs.push({ command, args, signal, ...(env ? { env } : {}) })
     if (!hold) return Promise.resolve({ exitCode: 0 })
     return new Promise((resolve) => {
       const abort = () => resolve({ exitCode: null, signal: 'SIGTERM' })
@@ -140,6 +141,36 @@ async function settle(install: InstallService, id: string) {
 }
 
 describe('install service', () => {
+  it('runs a local install with the PATH of the hub user', async () => {
+    const { jobs, runs } = runnerFixture()
+    const install = service({ jobs, platform: 'linux', toolPath: async () => '/home/me/tools' })
+    await install.start({ kind: 'opencode', method: 'local', pairingCode: 'code' })
+    expect(runs[0]).toMatchObject({ command: 'sh', env: { PATH: '/home/me/tools' } })
+    await install.start({
+      kind: 'opencode',
+      method: 'docker',
+      container: 'box',
+      pairingCode: 'code',
+    })
+    expect(runs[1]?.env).toBeUndefined()
+  })
+
+  it('installs through the clara command on Windows, which has no sh', async () => {
+    const { jobs, runs } = runnerFixture()
+    const install = service({ jobs, platform: 'win32', toolPath: async () => 'C:\\tools' })
+    await install.start({ kind: 'opencode', method: 'local', pairingCode: 'code' })
+    expect(runs[0]?.command).toMatch(/clara/)
+    expect(runs[0]?.args.slice(0, 5)).toEqual(['adapters', 'install', 'opencode', '--pair', 'code'])
+    await expect(
+      install.start({
+        kind: 'opencode',
+        method: 'local',
+        pairingCode: 'code',
+        harnessPath: 'C:\\opencode.exe',
+      })
+    ).rejects.toMatchObject({ code: 'unsupported_option' })
+  })
+
   it('reports availability and registry entries', async () => {
     const available = await service().info()
     expect(available.enabled).toBe(true)
