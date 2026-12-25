@@ -3,7 +3,7 @@ import { ACP_NOT_FOUND, AcpError } from './acp/client.ts'
 
 export { AdapterError }
 
-export const SIGN_IN_MESSAGE =
+const SIGN_IN_MESSAGE =
   'Antigravity is not signed in on this machine. Run `agy login` there, then retry.'
 
 /** Translate Antigravity process and protocol failures into the adapter's wire shape. */

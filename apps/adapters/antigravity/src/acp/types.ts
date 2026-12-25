@@ -9,7 +9,7 @@ export type AcpContentBlock =
   | { type: 'resource_link'; uri: string; name: string; mimeType?: string }
   | { type: 'resource'; resource: { uri: string; text: string; mimeType?: string } }
 
-export type AcpToolContent = {
+type AcpToolContent = {
   type?: string
   content?: { type?: string; text?: string; data?: string; mimeType?: string }
   path?: string
