@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraThread } from '@clara/api-contract'
-import { isSnoozedThread, snoozeMetadata, unsnoozeMetadata } from './thread-snooze'
+import { SNOOZE_DURATIONS_MS } from '@clara/shared-types'
+import {
+  isSnoozedThread,
+  snoozeDurationLabel,
+  snoozeMetadata,
+  snoozeRefetchInterval,
+  unsnoozeMetadata,
+} from './thread-snooze'
 
 function thread(metadata?: ClaraThread['metadata']): ClaraThread {
   return { metadata } as ClaraThread
@@ -32,5 +39,26 @@ describe('unsnoozeMetadata', () => {
   it('returns an empty object when nothing else is stored', () => {
     expect(unsnoozeMetadata({ snoozed: true })).toEqual({})
     expect(unsnoozeMetadata(undefined)).toEqual({})
+  })
+})
+
+describe('snoozeDurationLabel', () => {
+  it('names every offered duration', () => {
+    expect(SNOOZE_DURATIONS_MS.map(snoozeDurationLabel)).toEqual([
+      '30 minutes',
+      '1 hour',
+      '4 hours',
+      '1 day',
+      '3 days',
+      '1 week',
+    ])
+  })
+})
+
+describe('snoozeRefetchInterval', () => {
+  it('polls only while the list holds a snoozed thread', () => {
+    expect(snoozeRefetchInterval(undefined)).toBe(false)
+    expect(snoozeRefetchInterval([thread()])).toBe(false)
+    expect(snoozeRefetchInterval([thread(), thread({ snoozed: true })])).toBe(60_000)
   })
 })

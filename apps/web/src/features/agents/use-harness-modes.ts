@@ -1,9 +1,14 @@
-import type { ClaraThread, ClaraThreadModeOption } from '@clara/api-contract'
+import type {
+  ClaraHarnessConnection,
+  ClaraThread,
+  ClaraThreadModeOption,
+} from '@clara/api-contract'
 import { useAgents } from '@/features/catalog/use-catalog'
 import { agentPickerStatus, type AgentPickerStatus } from '@/features/agents/agent-picker-status'
 import { primaryAgents, subagents } from '@/features/agents/default-agent'
 import { COMMON_MODES } from '@/features/agents/pending-mode'
 import { useThreadModes } from '@/features/chat/use-chat'
+import { harnessLacks } from '@/features/harness/capabilities'
 import { latestThreadForHarness } from '@/features/projects/project-locations'
 import { useThreads } from '@/features/threads/use-threads'
 
@@ -15,9 +20,11 @@ import { useThreads } from '@/features/threads/use-threads'
 export function useHarnessModes(
   thread: ClaraThread | undefined,
   harnessID: string | undefined,
-  /** False when the harness has no agents, so an empty list is not a failure. */
-  supported: boolean
+  /** The connection behind `harnessID`; undefined while it is not known. */
+  harness: Pick<ClaraHarnessConnection, 'capabilities'> | undefined
 ) {
+  // A harness without agents has no modes either, so an empty list is not a failure.
+  const supported = !harnessLacks(harness, 'catalog.agents')
   const away = Boolean(thread?.harnessID && harnessID !== thread.harnessID)
   const threadsQuery = useThreads(thread?.spaceID ?? null, '', away && supported)
   const threads = threadsQuery.data?.data ?? []

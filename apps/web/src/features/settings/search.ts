@@ -90,6 +90,14 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       anchor: 'setting-default-mode',
     },
     {
+      id: 'snooze-time',
+      section: 'preferences',
+      title: 'Snooze time',
+      description: 'Choose how long a snoozed thread stays out of the Inbox.',
+      keywords: 'duration timer remind return later minutes hours days week',
+      anchor: 'setting-snooze-time',
+    },
+    {
       id: 'cost-display',
       section: 'preferences',
       title: 'Cost display',

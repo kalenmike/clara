@@ -1,4 +1,6 @@
 import type {
+  ClaraArtifactListOutput,
+  ClaraArtifactReadOutput,
   ApiInfo,
   ClaraAgentListOutput,
   ClaraCommandListOutput,
@@ -21,6 +23,7 @@ import type {
   ClaraHarnessRunnerStatus,
   ClaraHarnessRunnerWorkspaceRequest,
   ClaraInstallInfo,
+  ClaraInstallHarnesses,
   ClaraInstallTargets,
   ClaraInterfaceMutationResponse,
   ClaraInterfacesResponse,
@@ -64,6 +67,7 @@ import type {
   ClaraHubCloudflareForgetResponse,
   ClaraHubHistoryUpdate,
   ClaraHubCasesUpdate,
+  ClaraHubSnoozeSettings,
   ClaraHubCasesResponse,
   ClaraHubCasesCatalog,
   ClaraThreadMonitorQuery,
@@ -390,6 +394,15 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
       clear: (requestOptions) =>
         request<{ cleared: number }>('DELETE', '/v1/history', { options: requestOptions }),
     },
+    snooze: {
+      settings: (requestOptions) =>
+        request<ClaraHubSnoozeSettings>('GET', '/v1/snooze', { options: requestOptions }),
+      updateSettings: (input: ClaraHubSnoozeSettings, requestOptions) =>
+        request<ClaraHubSnoozeSettings>('PATCH', '/v1/snooze', {
+          body: input,
+          options: requestOptions,
+        }),
+    },
     cases: {
       settings: (requestOptions) =>
         request<ClaraHubCasesResponse>('GET', '/v1/cases/settings', {
@@ -564,6 +577,10 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
         }),
       targets: (requestOptions) =>
         request<ClaraInstallTargets>('GET', '/v1/install/targets', {
+          options: requestOptions,
+        }),
+      harnesses: (requestOptions) =>
+        request<ClaraInstallHarnesses>('GET', '/v1/install/harnesses', {
           options: requestOptions,
         }),
       startJob: (input, requestOptions) =>
@@ -1132,6 +1149,20 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
             { body, options: requestOptions }
           )
         },
+      },
+      artifacts: {
+        list: (input, requestOptions) =>
+          request<ClaraArtifactListOutput>(
+            'GET',
+            `/v1/threads/${encodeURIComponent(input.threadID)}/artifacts`,
+            { options: requestOptions }
+          ),
+        read: (input, requestOptions) =>
+          request<ClaraArtifactReadOutput>(
+            'GET',
+            `/v1/threads/${encodeURIComponent(input.threadID)}/artifacts/${encodeURIComponent(input.artifactID)}`,
+            { query: { raw: input.raw }, options: requestOptions }
+          ),
       },
       stars: {
         get: (input, requestOptions) =>

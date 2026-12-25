@@ -39,6 +39,19 @@ export async function fetchInstallTargets(): Promise<PanelInstallTargets> {
   return getPanelHubClient().install.targets()
 }
 
+/**
+ * The harness kinds installed on the hub machine. An older hub cannot tell, and
+ * the picker works without it, so a failure means nothing was detected.
+ */
+export async function fetchDetectedHarnesses(): Promise<string[]> {
+  try {
+    const { harnesses } = await getPanelHubClient().install.harnesses()
+    return harnesses.filter((harness) => harness.installed).map((harness) => harness.kind)
+  } catch {
+    return []
+  }
+}
+
 /** Start an adapter install job on the hub machine. */
 export async function startInstallJob(input: AdapterInstallJobInput): Promise<AdapterInstallJob> {
   return getPanelHubClient().install.startJob(input)

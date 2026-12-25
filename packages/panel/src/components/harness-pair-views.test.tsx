@@ -32,6 +32,8 @@ function offer(): AdapterInstallOffer {
 
 function flow(overrides: Partial<HarnessPairingFlow> = {}): HarnessPairingFlow {
   return {
+    guided: false,
+    detected: [],
     kind: '',
     targetOptions: [
       {
@@ -120,6 +122,23 @@ function render(value: HarnessPairingFlow): string {
 }
 
 describe('harness pairing wizard', () => {
+  it('lists harnesses found on the hub machine first', () => {
+    const html = render(flow({ detected: ['pi'] }))
+    expect(html).toContain('Found on the hub machine')
+    expect(html.indexOf('>Pi<')).toBeLessThan(html.indexOf('>OpenCode<'))
+  })
+
+  it('keeps other targets in Advanced during guided setup', () => {
+    const target = flow().targetOptions[0]!
+    const guided = flow({ guided: true, targetId: target.id, target })
+    const targetText = 'Choose the machine you are connecting the hub to'
+    const html = render(guided)
+    expect(html.indexOf(targetText)).toBeGreaterThan(html.indexOf('>Advanced<'))
+    // Without a hub-side installer there is no default, so the choice stays visible.
+    const manual = render({ ...guided, installAvailable: false })
+    expect(manual.indexOf(targetText)).toBeLessThan(manual.indexOf('>Advanced<'))
+  })
+
   it('starts with no harness or target selected and no legacy warnings', () => {
     const value = flow()
     const html = render(value)

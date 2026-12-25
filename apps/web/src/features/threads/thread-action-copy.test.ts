@@ -5,7 +5,8 @@ describe('threadActionDialogCopy', () => {
   it('describes snoozing one thread', () => {
     expect(threadActionDialogCopy('snooze', 1)).toEqual({
       title: 'Snooze this thread?',
-      description: 'This moves the thread to Snoozed until you reply or reopen it.',
+      description:
+        'This moves the thread to Snoozed until the snooze time ends, or you reply or reopen it.',
       confirmLabel: 'Snooze thread',
       pendingLabel: 'Snoozing…',
       destructive: false,

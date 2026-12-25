@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom'
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { useAppHeaderSlot } from '@/components/layout/app-header-slot'
+import { ArtifactsPanel } from '@/components/layout/artifacts-panel'
 import { FilesPanel } from '@/components/layout/files-panel'
 import { NotesPanel } from '@/components/layout/notes-panel'
 import type { ThreadHarnessInfo } from '@/components/layout/thread-info-panel'
@@ -38,6 +39,8 @@ export function SidePanel({
   onSelectToolCall,
   selectedFile,
   onOpenFile,
+  selectedArtifact,
+  onOpenArtifact,
   onAddToMessage,
   onFork,
   forkPending,
@@ -62,6 +65,8 @@ export function SidePanel({
   onSelectToolCall: (target: ToolCallTarget) => void
   selectedFile?: string
   onOpenFile: (path: string, options?: { diff?: boolean }) => void
+  selectedArtifact?: string
+  onOpenArtifact: (artifactID: string) => void
   /** Puts text from Notes at the end of the thread's unsent message. */
   onAddToMessage: (text: string) => void
   onFork: () => void
@@ -184,6 +189,7 @@ export function SidePanel({
         >
           {/* Further Files sections stack here, as they do on Info. */}
           <div className="flex flex-col [&>section:first-child]:border-t-0">
+            <ArtifactsPanel thread={thread} selectedID={selectedArtifact} onOpen={onOpenArtifact} />
             <FilesPanel
               directory={directory}
               selectedFile={selectedFile}

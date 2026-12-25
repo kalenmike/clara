@@ -315,6 +315,7 @@ export function dockerInvocation(target: DockerInstallTarget, script: string): s
  * targets share one execution path.
  */
 export function buildInstallPlan(input: InstallPlanInput): InstallPlan {
+  if (input.method === 'local' && input.localCli) return localCliPlan(input, input.localCli)
   const script = buildInstallScript({
     kind: input.kind,
     manifest: input.manifest,
@@ -344,6 +345,23 @@ export function buildInstallPlan(input: InstallPlanInput): InstallPlan {
     target: docker.label,
     script,
   }
+}
+
+/** Windows has no `sh`. The `clara` command does the same verified install. */
+function localCliPlan(
+  input: InstallPlanInput,
+  cli: NonNullable<InstallPlanInput['localCli']>
+): InstallPlan {
+  if (input.harnessPath || input.opencodeUrl) {
+    throw new InstallRequestError(
+      400,
+      'unsupported_option',
+      'A custom harness path or URL cannot be set from here on Windows. Leave it empty.'
+    )
+  }
+  const args = ['adapters', 'install', input.kind, '--pair', input.pairingCode]
+  if (cli.registryId) args.push('--registry', cli.registryId)
+  return { command: cli.command, args, target: 'this machine' }
 }
 
 export function isAdapterInstallMethod(value: unknown): value is AdapterInstallMethod {

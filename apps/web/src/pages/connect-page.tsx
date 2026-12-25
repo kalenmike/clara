@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
@@ -15,12 +16,14 @@ export function ConnectPage() {
   const location = useLocation()
   const { status, error, attempt, booting, bootSource, relayStatus } = useClaraConnection()
   const form = usePairingForm()
+  // Desktop setup keeps this page after connecting, to add a first harness.
+  const [held, setHeld] = useState(false)
 
   const target = (location.state as { from?: string } | null)?.from ?? '/'
   const connecting = status === 'connecting'
   const canScan = isCameraScanningAvailable()
 
-  if (status === 'connected') return <Navigate to={target} replace />
+  if (status === 'connected' && !held) return <Navigate to={target} replace />
 
   if (booting) {
     const label = bootSource === 'pairing-link' || attempt ? 'Connecting…' : 'Checking connection…'
@@ -42,7 +45,7 @@ export function ConnectPage() {
               </div>
             </div>
 
-            <DesktopOnboarding fresh={bootSource === null && !error}>
+            <DesktopOnboarding fresh={bootSource === null && !error} onHold={setHeld}>
               {error && (
                 <Alert variant="destructive">
                   <AlertTitle>Connection failed</AlertTitle>

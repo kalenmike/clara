@@ -1,6 +1,8 @@
 import type {
   ApiInfo,
   ClaraAgentListOutput,
+  ClaraArtifactListOutput,
+  ClaraArtifactReadOutput,
   ClaraCommandListOutput,
   ClaraDirectory,
   ClaraDirectoryListOutput,
@@ -44,6 +46,7 @@ import type {
   ClaraHubCloudflareForgetResponse,
   ClaraHubHistoryUpdate,
   ClaraHubCasesUpdate,
+  ClaraHubSnoozeSettings,
   ClaraHubCasesResponse,
   ClaraHubCasesCatalog,
   ClaraThreadMonitorQuery,
@@ -133,6 +136,7 @@ import type {
   ClaraHarnessRunnerStatus,
   ClaraHarnessRunnerWorkspaceRequest,
   ClaraInstallInfo,
+  ClaraInstallHarnesses,
   ClaraInstallTargets,
   ClaraInterfaceAction,
   ClaraInterfaceKind,
@@ -441,6 +445,17 @@ export type ClaraThreadStarsInput = {
 export type ClaraThreadStarInput = {
   threadID: string
   messageID: string
+}
+
+export type ClaraArtifactListInput = {
+  readonly threadID: string
+}
+
+export type ClaraArtifactReadInput = {
+  readonly threadID: string
+  readonly artifactID: string
+  /** The exact bytes as base64, instead of a capped text preview. */
+  readonly raw?: boolean
 }
 
 export type ClaraThreadNotesUpdateInput = ClaraThreadNotesUpdate & {
@@ -756,6 +771,13 @@ export type ClaraClient = {
     clearThread: (input: { readonly threadID: string }, options?: RequestOptions) => Promise<void>
     clear: (options?: RequestOptions) => Promise<{ cleared: number }>
   }
+  snooze: {
+    settings: (options?: RequestOptions) => Promise<ClaraHubSnoozeSettings>
+    updateSettings: (
+      input: ClaraHubSnoozeSettings,
+      options?: RequestOptions
+    ) => Promise<ClaraHubSnoozeSettings>
+  }
   cases: {
     settings: (options?: RequestOptions) => Promise<ClaraHubCasesResponse>
     updateSettings: (
@@ -897,6 +919,7 @@ export type ClaraClient = {
   install: {
     info: (input?: { refresh?: boolean }, options?: RequestOptions) => Promise<ClaraInstallInfo>
     targets: (options?: RequestOptions) => Promise<ClaraInstallTargets>
+    harnesses: (options?: RequestOptions) => Promise<ClaraInstallHarnesses>
     startJob: (
       input: ClaraAdapterInstallJobInput,
       options?: RequestOptions
@@ -1122,6 +1145,16 @@ export type ClaraClient = {
         input: ClaraThreadNotesUpdateInput,
         options?: RequestOptions
       ) => Promise<ClaraThreadNotes>
+    }
+    artifacts: {
+      list: (
+        input: ClaraArtifactListInput,
+        options?: RequestOptions
+      ) => Promise<ClaraArtifactListOutput>
+      read: (
+        input: ClaraArtifactReadInput,
+        options?: RequestOptions
+      ) => Promise<ClaraArtifactReadOutput>
     }
     stars: {
       get: (input: ClaraThreadStarsInput, options?: RequestOptions) => Promise<ClaraThreadStars>

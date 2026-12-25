@@ -10,17 +10,21 @@ import {
 } from '@clara/shared-types'
 import {
   buildInstallPlan,
+  detectHarnesses,
   harnessPathFlag,
   InstallJobService,
   InstallRequestError,
   isAdapterInstallMethod,
   listDockerTargets,
   listSshTargets,
+  userToolPath,
+  type DetectedHarness,
   quoteShellArgument,
   validateHarnessPath,
   validateKind,
   validateOpencodeUrl,
 } from '@clara/adapter-install'
+import { resolveCliCommand } from '../host/actions.ts'
 import type { ServerConfig } from '../config.ts'
 import type { RegistryService, ResolvedAdapterInstall } from '../registry/registry-service.ts'
 
@@ -41,6 +45,10 @@ export type InstallServiceOptions = {
   /** Override target discovery in tests. */
   sshTargets?: () => Promise<PanelInstallSshTargets>
   dockerTargets?: () => Promise<PanelInstallDockerTargets>
+  /** Override the PATH for local installs in tests. */
+  toolPath?: () => Promise<string>
+  /** Override the host platform in tests. */
+  platform?: NodeJS.Platform
   log: (message: string, detail?: unknown) => void
 }
 
@@ -69,6 +77,11 @@ export class InstallService {
     return { ssh, docker }
   }
 
+  /** Detect the harnesses the hub's user has installed. */
+  harnesses(): Promise<DetectedHarness[]> {
+    return detectHarnesses()
+  }
+
   /** Resolve the manifest and start one install job on the hub machine. */
   async start(input: AdapterInstallJobInput): Promise<AdapterInstallJob> {
     const kind = validateKind(input.kind)
@@ -78,6 +91,7 @@ export class InstallService {
     const opencodeUrl = validateOpencodeUrl(input.opencodeUrl)
     const harnessPath = validateHarnessPath(input.harnessPath)
     const resolved = await this.registry.resolveAdapter(kind, input.registryId)
+    const windows = (this.options.platform ?? process.platform) === 'win32'
     const plan = buildInstallPlan({
       kind,
       method: input.method,
@@ -88,13 +102,25 @@ export class InstallService {
       ...(opencodeUrl ? { opencodeUrl } : {}),
       ...(harnessPath ? { harnessPath } : {}),
       ...(resolved.sourceUrl ? { registryUrl: resolved.sourceUrl } : {}),
+      ...(windows
+        ? {
+            localCli: {
+              command: resolveCliCommand(process.env.CLARA_CLI_COMMAND),
+              ...(resolved.registryId ? { registryId: resolved.registryId } : {}),
+            },
+          }
+        : {}),
     })
+    // The installer looks for the harness, which a login service's PATH misses.
+    const path =
+      input.method === 'local' ? await (this.options.toolPath ?? userToolPath)() : undefined
     return this.jobs.start({
       kind,
       method: input.method,
       target: plan.target,
       command: plan.command,
       args: plan.args,
+      ...(path ? { env: { ...process.env, PATH: path } } : {}),
     })
   }
 

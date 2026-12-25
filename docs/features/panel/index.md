@@ -22,7 +22,7 @@ It is also the setup surface for the owner account, browser pairing, adapters, a
    `CLARA_ADMIN_USERNAME` with `CLARA_ADMIN_PASSWORD` or its `_FILE` variant. A
    host-supplied `CLARA_ADMIN_SETUP_TOKEN` adds token mode.
 3. A dismissible **Setup** modal derives progress from the live snapshot: choose
-   **Local only** or **Remote via relay**, then pair a harness and a client. Resume
+   **Local only** or **Remote via relay**, then pair a harness and a client. The harness step lists harnesses found on the hub machine first and keeps other targets in **Advanced**. Resume
    from **Settings → Setup**; it never reopens automatically after completion.
 4. Sign in with the owner account. **Keep me signed in** is on by default. After
    a host reset, the sign-in screen accepts the one-time reset token and a new

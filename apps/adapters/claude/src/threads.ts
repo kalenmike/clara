@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { basename } from 'node:path'
+import { homedir } from 'node:os'
+import { basename, join, sep } from 'node:path'
 import { realpathSync } from 'node:fs'
-import { threadWorktree } from '@clara/adapter-runtime'
+import { threadWorktree, type ArtifactSource } from '@clara/adapter-runtime'
 import type {
   ClaraEvent,
   ClaraHarnessProject,
@@ -383,20 +384,7 @@ export class ThreadService {
     threadId: string,
     input: MessageListInput
   ): Promise<{ data: ClaraThreadMessage[]; cursor: { previous: null; next: string | null } }> {
-    const record = await this.lookup(threadId)
-    if (!record) throw notFound(threadId)
-    if (record.stored?.started === false && !record.info) {
-      return { data: [], cursor: { previous: null, next: null } }
-    }
-    const directory = record.stored?.directory ?? record.info?.cwd ?? ''
-    const start = record.info?.createdAt ?? record.info?.lastModified ?? Date.now()
-    const entries = await this.transcriptEntries(threadId, directory)
-    const messages = mapTranscript(
-      entries,
-      start,
-      this.claude.provider().id,
-      record.stored?.synthetics
-    )
+    const messages = (await this.transcript(threadId)).messages
     const limit = pageLimit(input.limit)
     const offset = cursorOffset(input.cursor)
 
@@ -417,6 +405,43 @@ export class ThreadService {
       data: messages.slice(from, end).reverse(),
       cursor: { previous: null, next: from > 0 ? `offset:${offset + limit}` : null },
     }
+  }
+
+  /** What the shared artifact search needs from a thread. */
+  async artifacts(threadId: string): Promise<ArtifactSource> {
+    const { directory, messages } = await this.transcript(threadId)
+    const worktree = threadWorktree(directory, threadId)
+    const auth = await this.claude.auth()
+    const projects = claudeProjectsDirectory(auth?.projectsDirectory)
+    const state = join(homedir(), '.claude.json')
+    return {
+      messages,
+      directory,
+      ...(worktree ? { worktree } : {}),
+      // Transcripts, cached tool results, background task logs, and live state.
+      ignore: (path) =>
+        path === state ||
+        path.startsWith(projects + sep) ||
+        /[\\/]tasks[\\/][^\\/]+\.output$/.test(path),
+    }
+  }
+
+  private async transcript(
+    threadId: string
+  ): Promise<{ directory: string; messages: ClaraThreadMessage[] }> {
+    const record = await this.lookup(threadId)
+    if (!record) throw notFound(threadId)
+    const directory = record.stored?.directory ?? record.info?.cwd ?? ''
+    if (record.stored?.started === false && !record.info) return { directory, messages: [] }
+    const start = record.info?.createdAt ?? record.info?.lastModified ?? Date.now()
+    const entries = await this.transcriptEntries(threadId, directory)
+    const messages = mapTranscript(
+      entries,
+      start,
+      this.claude.provider().id,
+      record.stored?.synthetics
+    )
+    return { directory, messages }
   }
 
   setSelection(

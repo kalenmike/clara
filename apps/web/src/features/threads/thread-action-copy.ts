@@ -22,8 +22,8 @@ export function threadActionDialogCopy(
         title: count === 1 ? `Snooze this thread?` : `Snooze ${count} ${noun}?`,
         description:
           count === 1
-            ? `This moves the thread to Snoozed until you reply or reopen it.`
-            : `This moves ${count} ${noun} to Snoozed until you reply or reopen them.`,
+            ? `This moves the thread to Snoozed until the snooze time ends, or you reply or reopen it.`
+            : `This moves ${count} ${noun} to Snoozed until the snooze time ends, or you reply or reopen them.`,
         confirmLabel: count === 1 ? `Snooze ${noun}` : `Snooze ${count} ${noun}`,
         pendingLabel,
         destructive: false,

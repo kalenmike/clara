@@ -38,6 +38,7 @@ import {
   startInstallJob,
   cancelInstallJob,
   createAdapterOffer,
+  fetchDetectedHarnesses,
   fetchInstallInfo,
   fetchInstallJob,
   fetchInstallTargets,
@@ -58,6 +59,10 @@ export const MANUAL_WS_URL = '__manual__'
 type HarnessPairingPending = 'create' | 'install' | 'close'
 
 export type HarnessPairingFlow = {
+  /** First-run setup: start on the hub machine and keep other targets in Advanced. */
+  guided: boolean
+  /** Harness kinds installed on the hub machine. */
+  detected: string[]
   kind: string
   targetOptions: HarnessTargetChoice[]
   target?: HarnessTargetChoice
@@ -138,6 +143,7 @@ export function useHarnessPairing({
   onChanged,
   onClose,
   initialCode,
+  guided = false,
 }: {
   open: boolean
   snapshot: PanelSnapshot
@@ -145,6 +151,7 @@ export function useHarnessPairing({
   onChanged: () => void
   onClose?: () => void
   initialCode?: string
+  guided?: boolean
 }): HarnessPairingFlow {
   const runtime = usePanelRuntime()
   const defaultTransport = runtime.defaultTransport ?? 'local'
@@ -165,6 +172,7 @@ export function useHarnessPairing({
   const [imported, setImported] = useState(false)
 
   const [info, setInfo] = useState<PanelInstallInfo>()
+  const [detected, setDetected] = useState<string[]>([])
   const [infoLoading, setInfoLoading] = useState(false)
   const [infoError, setInfoError] = useState<string>()
   const [targetsError, setTargetsError] = useState<string>()
@@ -222,6 +230,11 @@ export function useHarnessPairing({
       .catch(() => {
         // Manual SSH entry remains available when the hub link list cannot load.
       })
+    void fetchDetectedHarnesses().then((kinds) => {
+      if (!active) return
+      setDetected(kinds)
+      if (guided && kinds[0]) setKindState((current) => current || kinds[0]!)
+    })
     void fetchInstallTargets()
       .then((value) => {
         if (!active) return
@@ -236,7 +249,7 @@ export function useHarnessPairing({
     return () => {
       active = false
     }
-  }, [open])
+  }, [open, guided])
 
   const reset = useCallback(() => {
     setOffer(undefined)
@@ -253,6 +266,11 @@ export function useHarnessPairing({
   }, [open, reset])
 
   const installAvailable = info?.available === true
+
+  useEffect(() => {
+    if (guided && installAvailable) setTargetIdState((current) => current || 'local-host')
+  }, [guided, installAvailable])
+
   const targetOptions = harnessTargetOptions({
     hasInstall: installAvailable,
     containers,
@@ -618,8 +636,8 @@ export function useHarnessPairing({
   }
 
   const clearSelection = () => {
-    setKindState('')
-    setTargetIdState('')
+    setKindState((guided && detected[0]) || '')
+    setTargetIdState(guided && installAvailable ? 'local-host' : '')
     setConnectionChoice(undefined)
     setRegistryIdState(undefined)
     setSshHostname('')
@@ -670,6 +688,8 @@ export function useHarnessPairing({
   }
 
   return {
+    guided,
+    detected,
     kind,
     targetOptions,
     ...(target ? { target } : {}),

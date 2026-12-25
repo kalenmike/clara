@@ -1,4 +1,3 @@
-import { PlugsConnectedIcon } from '@phosphor-icons/react'
 import { harnessHostSummary, type PanelSnapshot } from '@clara/shared-types'
 import { findFeature } from '../../lib/feature-control.ts'
 import { useHarnessPairing } from '../../lib/use-harness-pairing.ts'
@@ -20,6 +19,7 @@ export function HarnessStep({
     snapshot,
     now,
     onChanged,
+    guided: true,
   })
   const activeHarnesses = snapshot.harnesses.filter((harness) => !harness.forgottenAt)
   const online = activeHarnesses.filter((harness) => harness.online).length
@@ -29,20 +29,8 @@ export function HarnessStep({
       <div>
         <h3 className="text-sm font-semibold">Connect a harness</h3>
         <p className="text-muted-foreground mt-1 text-xs">
-          An adapter runs next to the harness and connects out to this hub. The hub never contacts
-          the harness directly.
-        </p>
-      </div>
-
-      <div className="rounded-lg border border-border bg-muted p-3 text-[11px] text-foreground">
-        <p className="flex items-center gap-1.5 font-semibold">
-          <PlugsConnectedIcon className="size-3.5" aria-hidden="true" />
-          What is a harness?
-        </p>
-        <p className="mt-1">
-          It is the agent server that runs your threads. This release includes OpenCode 2.1.x,
-          Claude Code 2.1.325, and Pi 1.5.x adapters. Choose the harness you run, then install the
-          adapter on the machine that runs it.
+          A harness is the coding agent that does the work, such as Claude Code. Clara installs a
+          small adapter next to it so the two can talk.
         </p>
       </div>
 

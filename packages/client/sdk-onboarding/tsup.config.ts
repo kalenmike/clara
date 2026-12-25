@@ -9,5 +9,6 @@ export default defineConfig({
   sourcemap: true,
   platform: 'neutral',
   target: 'es2022',
+  noExternal: [/^@clara\//],
   external: ['react', /^node:/],
 })

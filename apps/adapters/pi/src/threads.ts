@@ -7,7 +7,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { basename, join } from 'node:path'
+import { basename, join, sep } from 'node:path'
 import type {
   ClaraEvent,
   ClaraHarnessProject,
@@ -17,7 +17,7 @@ import type {
   ClaraThreadsResponse,
   ClaraTokenUsage,
 } from '@clara/api-contract'
-import { AdapterError, threadWorktree } from '@clara/adapter-runtime'
+import { AdapterError, threadWorktree, type ArtifactSource } from '@clara/adapter-runtime'
 import { sessionDirFor, sessionRoots, type PiConfig } from './config.ts'
 import type { PiSessionSummary, ParsedSession } from './pi/format.ts'
 import { parseSession, sessionSummary } from './pi/format.ts'
@@ -142,14 +142,7 @@ export class ThreadService {
     threadID: string,
     input: MessageListInput
   ): Promise<{ data: ClaraThreadMessage[]; cursor: { previous: null; next: string | null } }> {
-    const resolved = await this.require(threadID)
-    const session = await this.index.read(resolved.path)
-    let messages = mapTranscript({
-      session,
-      providerID: resolved.summary.model?.providerID ?? 'pi',
-      agent: AGENT,
-      prompts: this.prompts.identities(threadID),
-    })
+    let { messages } = await this.transcript(threadID)
     if (input.type) messages = messages.filter((message) => message.type === input.type)
 
     const limit = pageLimit(input.limit)
@@ -170,6 +163,33 @@ export class ThreadService {
       data: messages.slice(from, end).reverse(),
       cursor: { previous: null, next: from > 0 ? `offset:${offset + limit}` : null },
     }
+  }
+
+  /** What the shared artifact search needs from a thread. */
+  async artifacts(threadID: string): Promise<ArtifactSource> {
+    const { directory, messages } = await this.transcript(threadID)
+    const worktree = threadWorktree(directory, threadID)
+    const sessions = sessionRoots(this.config, directory)
+    return {
+      messages,
+      directory,
+      ...(worktree ? { worktree } : {}),
+      ignore: (path) => sessions.some((root) => path.startsWith(root + sep)),
+    }
+  }
+
+  private async transcript(
+    threadID: string
+  ): Promise<{ directory: string; messages: ClaraThreadMessage[] }> {
+    const resolved = await this.require(threadID)
+    const session = await this.index.read(resolved.path)
+    const messages = mapTranscript({
+      session,
+      providerID: resolved.summary.model?.providerID ?? 'pi',
+      agent: AGENT,
+      prompts: this.prompts.identities(threadID),
+    })
+    return { directory: resolved.summary.cwd, messages }
   }
 
   async create(input: CreateThreadInput): Promise<ClaraThread> {

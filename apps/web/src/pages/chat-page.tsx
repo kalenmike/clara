@@ -37,6 +37,7 @@ import {
 import { SelectionBarSlotContext } from '@/components/chat/markdown-selection'
 import { MessageList } from '@/components/chat/message-list'
 import { ThreadFindBar } from '@/components/chat/thread-find-bar'
+import { ArtifactViewer } from '@/components/files/artifact-viewer'
 import { FileDiffViewer } from '@/components/files/file-diff-viewer'
 import { FileViewer } from '@/components/files/file-viewer'
 import { messageFilePath } from '@/features/files/file-lines'
@@ -58,7 +59,6 @@ import { useThreadStars } from '@/features/chat/use-thread-stars'
 import { FIND_YIELD_SELECTOR, isFindShortcut } from '@/features/find/find-shortcut'
 import { useThreadFind } from '@/features/chat/use-thread-find'
 import { isTextEntryTarget } from '@/lib/keyboard'
-import { useDiscardEmptyDraft } from '@/features/chat/use-discard-empty-draft'
 import { estimateStepCost } from '@/features/cost/estimate'
 import { useCostDisplay } from '@/features/cost/use-cost-display'
 import {
@@ -225,6 +225,7 @@ function ChatPageContent() {
     beginEdit,
     endEdit,
     stagedFor,
+    clearStaged,
     setStagedMode,
     setStagedModel,
   } = useComposer()
@@ -320,7 +321,6 @@ function ChatPageContent() {
     thread != null &&
     !isArchivedThread(thread) &&
     !isSnoozedThread(thread)
-  useDiscardEmptyDraft(threadId)
   const [toolCallTarget, setToolCallTarget] = useState<ToolCallTarget | null>(null)
   const clearToolCallTarget = useCallback(() => setToolCallTarget(null), [])
   const [visibleRowKey, setVisibleRowKey] = useState<string | null>(null)
@@ -392,15 +392,18 @@ function ChatPageContent() {
   const [openRequest, setOpenRequest] = useState<SidePanelSection>()
   const openFilePath = searchParams.get('file') ?? undefined
   const openFileDiff = searchParams.get('diff') === '1'
+  const openArtifactID = searchParams.get('artifact') ?? undefined
+  /** A project file or an artifact covers the transcript. */
+  const fileOpen = openFilePath !== undefined || openArtifactID !== undefined
   const isDesktop = useMediaQuery('(min-width: 1280px)')
   useReportDockedSidePanel(thread != null && infoOpen && isDesktop)
 
   useEffect(() => {
-    if (openFilePath) closeFind()
-  }, [closeFind, openFilePath])
+    if (fileOpen) closeFind()
+  }, [closeFind, fileOpen])
 
   useEffect(() => {
-    if (!threadId || openFilePath) return
+    if (!threadId || fileOpen) return
     const handleShortcut = (event: KeyboardEvent) => {
       const findShortcut = isFindShortcut(event)
       if (!findShortcut && !(event.key === 'Escape' && find.open)) return
@@ -413,7 +416,7 @@ function ChatPageContent() {
     }
     window.addEventListener('keydown', handleShortcut)
     return () => window.removeEventListener('keydown', handleShortcut)
-  }, [find.open, handleCloseFind, handleOpenFind, openFilePath, threadId])
+  }, [find.open, handleCloseFind, handleOpenFind, fileOpen, threadId])
 
   const draftModeReset = useRef<string | null>(null)
   const { visibility } = useModelVisibility(harnessID)
@@ -593,13 +596,15 @@ function ChatPageContent() {
     if (!composeState?.compose || !threadId) return
     if (handledCompose.current === location.key) return
     handledCompose.current = location.key
+    // New can reopen the empty draft already on screen; start it from defaults.
+    if (composeState.resetStaged) clearStaged(threadId)
     openComposer({
       target: { threadID: threadId, spaceID: spaceId },
       text: composeState.draftText,
       files: composeState.draftFiles,
     })
     clearComposeState()
-  }, [clearComposeState, composeState, location.key, openComposer, spaceId, threadId])
+  }, [clearComposeState, clearStaged, composeState, location.key, openComposer, spaceId, threadId])
 
   const switchDraftLocation = useCallback(
     async (
@@ -721,9 +726,22 @@ function ChatPageContent() {
   const openFile = useCallback(
     (path: string, { diff = false }: { diff?: boolean } = {}) => {
       const next = new URLSearchParams(searchParams)
+      next.delete('artifact')
       next.set('file', path)
       if (diff) next.set('diff', '1')
       else next.delete('diff')
+      setSearchParams(next)
+      if (!isDesktop) setInfoOpen(false)
+    },
+    [isDesktop, searchParams, setSearchParams]
+  )
+
+  const openArtifact = useCallback(
+    (artifactID: string) => {
+      const next = new URLSearchParams(searchParams)
+      next.delete('file')
+      next.delete('diff')
+      next.set('artifact', artifactID)
       setSearchParams(next)
       if (!isDesktop) setInfoOpen(false)
     },
@@ -734,17 +752,18 @@ function ChatPageContent() {
     const next = new URLSearchParams(searchParams)
     next.delete('file')
     next.delete('diff')
+    next.delete('artifact')
     setSearchParams(next)
   }, [searchParams, setSearchParams])
 
   /** The composer is hidden behind an open file, and the sheet covers it. */
   const addToMessage = useCallback(
     (text: string) => {
-      if (openFilePath) closeFile()
+      if (fileOpen) closeFile()
       if (!isDesktop) setInfoOpen(false)
       openComposer({ text, append: true })
     },
-    [closeFile, isDesktop, openComposer, openFilePath]
+    [closeFile, fileOpen, isDesktop, openComposer]
   )
 
   /** The sheet covers the thread that opens next, so close it on narrow screens. */
@@ -768,21 +787,22 @@ function ChatPageContent() {
   const revealToolCall = useCallback(
     (target: ToolCallTarget) => {
       if (!verbosity.activity) setVerbosityLevel('activity', true)
-      if (openFilePath) closeFile()
+      if (fileOpen) closeFile()
       if (!isDesktop) setInfoOpen(false)
       showAll()
       setToolCallTarget(target)
     },
-    [closeFile, isDesktop, openFilePath, setVerbosityLevel, showAll, verbosity.activity]
+    [closeFile, fileOpen, isDesktop, setVerbosityLevel, showAll, verbosity.activity]
   )
 
   const previousFileThread = useRef(threadId)
   useEffect(() => {
     if (previousFileThread.current === threadId) return
     previousFileThread.current = threadId
-    if (!searchParams.has('file')) return
+    if (!searchParams.has('file') && !searchParams.has('artifact')) return
     const next = new URLSearchParams(searchParams)
     next.delete('file')
+    next.delete('artifact')
     setSearchParams(next, { replace: true })
   }, [searchParams, threadId, setSearchParams])
 
@@ -876,6 +896,8 @@ function ChatPageContent() {
               onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}
+              selectedArtifact={openArtifactID}
+              onOpenArtifact={openArtifact}
               onAddToMessage={addToMessage}
               onFork={forkFromPanel}
               forkPending={forkPending}
@@ -913,7 +935,7 @@ function ChatPageContent() {
                 infoOpen={infoOpen}
                 onToggleInfo={togglePanel}
                 onFind={handleOpenFind}
-                canFind={canFind && !openFilePath}
+                canFind={canFind && !fileOpen}
                 allCollapsed={allCollapsed}
                 canToggleAll={canToggleAll}
                 onToggleAll={toggleAll}
@@ -932,7 +954,7 @@ function ChatPageContent() {
                 thread={activeThread}
                 spaceID={owningSpace?.id ?? spaceId}
               />
-              {openFilePath && directory ? (
+              {fileOpen && directory ? (
                 <>
                   <PermissionPanel
                     threadID={threadId}
@@ -941,7 +963,15 @@ function ChatPageContent() {
                     messages={allMessages}
                     verbosity={verbosity}
                   />
-                  {openFileDiff ? (
+                  {openArtifactID !== undefined ? (
+                    <ArtifactViewer
+                      key={openArtifactID}
+                      threadID={threadId}
+                      artifactID={openArtifactID}
+                      onSend={addToMessage}
+                      onClose={closeFile}
+                    />
+                  ) : openFilePath && openFileDiff ? (
                     <FileDiffViewer
                       key={`${filesDirectory}:${openFilePath}`}
                       directory={filesDirectory}
@@ -949,7 +979,7 @@ function ChatPageContent() {
                       onViewFile={() => openFile(openFilePath)}
                       onClose={closeFile}
                     />
-                  ) : (
+                  ) : openFilePath ? (
                     <FileViewer
                       key={`${filesDirectory}:${openFilePath}`}
                       directory={filesDirectory}
@@ -958,7 +988,7 @@ function ChatPageContent() {
                       onSend={addToMessage}
                       onClose={closeFile}
                     />
-                  )}
+                  ) : null}
                 </>
               ) : (
                 <>
@@ -1092,7 +1122,7 @@ function ChatPageContent() {
             </>
           )}
 
-          {!(openFilePath && directory) && (
+          {!(fileOpen && directory) && (
             <ComposerPanel
               harnessID={harnessID}
               onDone={handleComposerDone}
@@ -1128,6 +1158,8 @@ function ChatPageContent() {
               onSelectToolCall={revealToolCall}
               selectedFile={openFilePath}
               onOpenFile={openFile}
+              selectedArtifact={openArtifactID}
+              onOpenArtifact={openArtifact}
               onAddToMessage={addToMessage}
               onFork={forkFromPanel}
               forkPending={forkPending}

@@ -1,6 +1,7 @@
 export { PanelApp } from './App.tsx'
 
 export { PanelThemeProvider } from './lib/theme-provider.tsx'
+export { rememberLocalSetupPath } from './lib/onboarding.ts'
 export { applyStoredPanelTheme } from './lib/theme.ts'
 
 export {

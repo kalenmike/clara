@@ -420,6 +420,32 @@ describe('adapter handler', () => {
     })
   })
 
+  it('finds artifacts across every message page', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'clara-opencode-artifacts-'))
+    const shot = join(directory, 'shot.png')
+    writeFileSync(shot, 'png')
+    const reply = (id: string, text: string) => ({
+      id,
+      type: 'assistant',
+      time: { created: Date.now() },
+      agent: 'build',
+      model: { id: 'm', providerID: 'p' },
+      content: [{ type: 'text', text }],
+    })
+    const { fetch } = createFakeFetch((request) => {
+      if (request.url.pathname === '/api/session/s1') return jsonResponse({ data: SESSION })
+      const cursor = request.url.searchParams.get('cursor')
+      if (cursor === 'end') return jsonResponse({ data: [], cursor: { next: 'end-again' } })
+      return cursor === 'older'
+        ? jsonResponse({ data: [reply('m1', `Saved ${shot}`)], cursor: { next: 'end' } })
+        : jsonResponse({ data: [reply('m2', 'Done')], cursor: { next: 'older' } })
+    })
+
+    const response = await createApp(fetch).request('/harness/v1/threads/s1/artifacts')
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ data: [{ path: shot, mime: 'image/png' }] })
+  })
+
   it('lists and creates host directories for the folder picker', async () => {
     const directory = realpathSync(mkdtempSync(join(tmpdir(), 'clara-opencode-dirs-')))
     mkdirSync(join(directory, 'beta'))

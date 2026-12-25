@@ -4,11 +4,12 @@ import type { InstallRunner } from './types.ts'
 const KILL_GRACE_MS = 3_000
 
 /** Spawn a command, forward complete output lines, and honor cancellation. */
-export const runProcess: InstallRunner = (command, args, onLine, signal) => {
+export const runProcess: InstallRunner = (command, args, onLine, signal, env) => {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: process.env,
+      env: env ?? process.env,
+      windowsHide: true,
     })
     let stdout = ''
     let stderr = ''
