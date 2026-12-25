@@ -501,6 +501,80 @@ describe('agent', () => {
     }
   })
 
+  it('streams /v1 API response chunks and forwards http.abort to the API request', async () => {
+    const fake = await startFakeOpenCode()
+    try {
+      let closeBody: (() => void) | undefined
+      let aborted = false
+      const api: ApiApp = {
+        fetch: async (request) => {
+          request.signal.addEventListener('abort', () => {
+            aborted = true
+          })
+          const body = new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(utf8('{"type":"started"}\n'))
+              closeBody = () => {
+                try {
+                  controller.close()
+                } catch {
+                  // Already cancelled.
+                }
+              }
+            },
+          })
+          return new Response(body, {
+            status: 200,
+            headers: { 'content-type': 'application/x-ndjson' },
+          })
+        },
+        openapi: async () => ({}),
+      }
+      const { agent, client, frames } = await connect(
+        fake,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        true,
+        api
+      )
+      await waitFor(() => (frames.length >= 2 ? true : undefined))
+      await send(client, agent, { type: 'ready.ack', agent: { version: 'web', protocol: 1 } })
+      await send(client, agent, {
+        type: 'http.request',
+        id: 'voice-stream',
+        method: 'POST',
+        path: '/v1/voice/speech',
+        headers: { 'content-type': 'application/json' },
+        body: bytesToBase64Url(utf8('{}')),
+      })
+
+      const started = await waitFor(async () => {
+        const parsed = await readStates(client, frames)
+        return parsed.some((state) => state.type === 'http.chunk') ? parsed : undefined
+      })
+      const response = started.find((state) => state.type === 'http.response')
+      expect(
+        response?.type === 'http.response' ? response.headers['content-type'] : undefined
+      ).toBe('application/x-ndjson')
+      expect(started.some((state) => state.type === 'http.end')).toBe(false)
+      const body = started
+        .filter((state) => state.type === 'http.chunk')
+        .map((state) =>
+          Buffer.from(state.type === 'http.chunk' ? state.data : '', 'base64url').toString('utf8')
+        )
+        .join('')
+      expect(body).toContain('"type":"started"')
+
+      await send(client, agent, { type: 'http.abort', id: 'voice-stream' })
+      await waitFor(() => (aborted ? true : undefined))
+      closeBody?.()
+    } finally {
+      await fake.close()
+    }
+  })
+
   it('proxies an API request over an encrypted session', async () => {
     const fake = await startFakeOpenCode()
     try {

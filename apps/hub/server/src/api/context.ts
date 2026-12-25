@@ -53,6 +53,7 @@ import type { CaseRouteService } from './routes/cases.ts'
 import type { InstallService } from '../panel/install-service.ts'
 import type { SshLinkService } from '../ssh/service.ts'
 import type { HostActionService } from '../host/actions.ts'
+import type { VoiceService } from '../voice/service.ts'
 import type { ThreadNotesStore } from '../threads/notes.ts'
 import type { ThreadStarsStore } from '../threads/stars.ts'
 import type { ModelFavoritesStore } from '../models/favorites.ts'
@@ -223,6 +224,8 @@ export type ApiDependencies = {
   cloudflare?: () => CloudflareRouteRegistrar | undefined
   /** Allowlisted host-local CLI operations for services, interfaces, and runners. */
   hostActions?: () => HostActionService | undefined
+  /** Hub-owned local speech backend capabilities and streaming speech sessions. */
+  voice?: () => VoiceService | undefined
   /** Verified theme catalog and file bytes; only present when a registry exists. */
   themeCatalog?: () => Promise<PanelThemeCatalog>
   themeFile?: (input: ThemeFileRequest) => Promise<ThemeFileResult>
