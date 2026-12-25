@@ -2,6 +2,7 @@ import { isValidElement, useEffect, useRef, useState, type ReactNode } from 'rea
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
+import type { PluggableList } from 'unified'
 import { useFindHighlight, useSegmentRanges } from '@/components/chat/find-highlight'
 import { HighlightedText } from '@/components/chat/highlighted-text'
 import { useMarkdownSelection } from '@/components/chat/markdown-selection'
@@ -9,6 +10,9 @@ import { Button } from '@clara/ui/components/button'
 import { headingLevel } from '@/features/chat/markdown-blocks'
 import { rehypeFindHighlight } from '@/features/chat/markdown-find'
 import { rangeLookupFor } from '@/features/chat/transcript-search'
+import { rehypeSpeechWords } from '@/features/voice-output/markdown-speech'
+import { registerSpeechHighlightRoot } from '@/features/voice-output/speech-highlight-dom'
+import { speechBlocksForPart, type SpeechPlan } from '@/features/voice-output/speech-plan'
 import { cn } from '@clara/ui/lib/utils'
 import { CheckIcon, CopyIcon } from '@phosphor-icons/react'
 
@@ -166,6 +170,7 @@ export function Markdown({
   partIndex = 0,
   breaks = false,
   segmentPrefix,
+  speech,
 }: {
   children: string
   className?: string
@@ -175,15 +180,44 @@ export function Markdown({
   breaks?: boolean
   /** Find segment prefix for projected block ranges. */
   segmentPrefix?: string
+  /** Active speech plan for this message part, enabling word spans. */
+  speech?: { plan: SpeechPlan; contentIndex: number }
 }) {
   const selection = useMarkdownSelection()
   const find = useFindHighlight()
   const rootRef = useRef<HTMLDivElement>(null)
+  const speechPlan = speech?.plan
+  const speechBlocks =
+    speechPlan && speech ? speechBlocksForPart(speechPlan, speech.contentIndex) : undefined
+  const hasSpeech = speechBlocks !== undefined && speechBlocks.length > 0
 
   useEffect(() => {
     if (!selection?.active) return
     return selection.register(partIndex, children, rootRef.current)
   }, [children, partIndex, selection])
+
+  // Re-register after every render while speaking: a find/search re-render can
+  // replace token spans, and registration re-applies the current word state.
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root || !speechPlan || !hasSpeech) return
+    return registerSpeechHighlightRoot(speechPlan.messageId, root)
+  })
+
+  const rehypePlugins: PluggableList = []
+  if (find && segmentPrefix) {
+    rehypePlugins.push([
+      rehypeFindHighlight,
+      {
+        segmentPrefix,
+        ranges: rangeLookupFor(find.ranges),
+        currentMatchID: find.currentMatchID,
+      },
+    ])
+  }
+  if (speechBlocks && hasSpeech) {
+    rehypePlugins.push([rehypeSpeechWords, { blocks: speechBlocks }])
+  }
 
   return (
     <div
@@ -208,20 +242,7 @@ export function Markdown({
     >
       <ReactMarkdown
         remarkPlugins={breaks ? [remarkGfm, remarkBreaks] : [remarkGfm]}
-        rehypePlugins={
-          find && segmentPrefix
-            ? [
-                [
-                  rehypeFindHighlight,
-                  {
-                    segmentPrefix,
-                    ranges: rangeLookupFor(find.ranges),
-                    currentMatchID: find.currentMatchID,
-                  },
-                ],
-              ]
-            : undefined
-        }
+        rehypePlugins={rehypePlugins.length > 0 ? rehypePlugins : undefined}
         components={components}
       >
         {children}

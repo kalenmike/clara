@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 
 import type {
   ClaraModelRef,
@@ -40,6 +40,7 @@ import { stripAnsi } from '@/features/chat/tool-view'
 import type { PendingPromptState } from '@/features/chat/pending-prompts'
 import { useUndoWindow } from '@/features/chat/undo-window'
 import type { Verbosity } from '@/features/chat/verbosity'
+import { speechPlanForMessage } from '@/features/voice-output/message-speech'
 import {
   formatTokenUsage,
   formatUsageSummary,
@@ -363,6 +364,10 @@ function AssistantMessage({
   const errorRanges = useSegmentRanges(errorSegmentID)
   const errorHintRanges = useSegmentRanges(errorHintSegmentID)
   const hint = message.error ? errorHint(message.error.type) : null
+  const speechPlan = useMemo(
+    () => (speech?.speaking ? speechPlanForMessage(message) : null),
+    [message, speech?.speaking]
+  )
 
   // Selection needs the rendered blocks, so it ends when the message folds or
   // stops being actionable (a new run started or the thread changed).
@@ -445,6 +450,7 @@ function AssistantMessage({
                   key={`text-${index}`}
                   partIndex={textPartIndex(message, index)}
                   segmentPrefix={transcriptSegmentIDs.assistantText(message.id, index)}
+                  speech={speechPlan ? { plan: speechPlan, contentIndex: index } : undefined}
                 >
                   {part.text}
                 </Markdown>

@@ -103,7 +103,7 @@ import { useNewThread } from '@/features/threads/use-new-thread'
 import { useStartThread, type ChatComposeState } from '@/features/threads/use-start-thread'
 import type { ToolCallTarget } from '@/features/chat/tool-calls'
 import { useVerbosity } from '@/features/chat/use-verbosity'
-import { speechTextForMessage } from '@/features/voice-output/message-speech'
+import { speechPlanForMessage, speechTextForMessage } from '@/features/voice-output/message-speech'
 import { useAutoSpeak } from '@/features/voice-output/use-auto-speak'
 import { useVoiceOutput } from '@/features/voice-output/use-voice-output'
 import { useCollapsedMessages } from '@/hooks/use-collapsed-messages'
@@ -302,15 +302,20 @@ function ChatPageContent() {
     available: voiceOutputAvailable,
     speakingMessageID,
   } = voiceOutput
+  const expandMessageRef = useRef<(id: string) => void>(() => {})
   const speakAssistantReply = useCallback(
-    (text: string, messageID: string) => {
+    (fallbackText: string, messageID: string) => {
+      const message = allMessages.find((candidate) => candidate.id === messageID)
+      const text = (message ? speechPlanForMessage(message)?.text : undefined) ?? fallbackText
+      if (!text?.trim()) return
+      expandMessageRef.current(messageID)
       speakOutput(text, {
         messageId: messageID,
         kind: 'message',
         onError: (error) => toast.error('Could not speak reply', { description: error.message }),
       })
     },
-    [speakOutput]
+    [allMessages, speakOutput]
   )
   const { markSeen: markMessageSeen } = useAutoSpeak({
     threadID: threadId ?? null,
@@ -406,6 +411,7 @@ function ChatPageContent() {
   )
   const { collapsedIDs, allCollapsed, canToggleAll, toggleMessage, toggleAll, expandMessage } =
     useCollapsedMessages(threadId ?? '', timelineMessages, shownMessages)
+  expandMessageRef.current = expandMessage
   const findOpenerRef = useRef<HTMLElement | null>(null)
   const canFind = timeline.length > 0 || snapshot.hasOlder
   const handleOpenFind = useCallback(
