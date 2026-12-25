@@ -335,6 +335,26 @@ describe('settled turns', () => {
     expect(again.message?.messageID).toBe('a3')
   })
 
+  it('leaves an empty settled turn unseen until its text arrives', () => {
+    let state = syncAutoSpeak(createAutoSpeakState(), {
+      threadID: 't1',
+      messages: [],
+      speak: true,
+    }).state
+    const empty = autoSpeakSettleResult(state, 't1', [assistant('a1', [], 20)])
+    expect(empty.message).toBeUndefined()
+    expect(empty.state).toBe(state)
+    expect(isAutoSpeakSeen(empty.state, 't1', 'a1')).toBe(false)
+    state = empty.state
+
+    const hydrated = syncAutoSpeak(state, {
+      threadID: 't1',
+      messages: [text('a1', 'text from history', 20)],
+      speak: true,
+    })
+    expect(hydrated.message?.messageID).toBe('a1')
+  })
+
   it('does not repeat a reply already spoken on step completion', () => {
     const spoken = autoSpeakEventResult(
       createAutoSpeakState(),
