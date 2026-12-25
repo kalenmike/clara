@@ -6,9 +6,10 @@ sidebar_position: 11.6
 
 # Voice output
 
-Voice output reads assistant replies aloud in the desktop app. It is off by
-default, available in Clara Desktop only, and stays on this computer. Audio
-plays on your computer and never goes to your hub or relay.
+Voice output reads assistant replies aloud in the desktop app and highlights
+each word as it is spoken. It is off by default, available in Clara Desktop
+only, and stays on this computer. Audio plays on your computer and never goes
+to your hub or relay.
 
 ## Install and start Blab
 
@@ -59,6 +60,14 @@ Press it to hear the reply; press the stop button to stop. Starting another
 reply stops the current one. Edited or regenerated replies are not spoken
 automatically.
 
+A reply that is folded opens when it starts speaking. Its words dim while
+waiting, then return to normal one by one as they are spoken. If you fold it
+again while it speaks, the speech continues; unfolding it shows where the
+voice is. Code blocks are not read aloud: the voice says a short phrase in
+their place, such as "TypeScript code here." or "Code block here." Inline code
+is read and highlighted normally, and the preview voice in Settings does not
+highlight anything.
+
 Turning voice output off, or switching threads, stops the current speech.
 **Always speak response** only reads newly finished replies in the open thread;
 older replies, replies still being written, and replies in other threads do not
@@ -68,7 +77,7 @@ play.
 
 - Voice output is available in Clara Desktop only.
 - Blab is the only speech service for now.
-- Words are not highlighted while speaking.
+- Code blocks are announced in words rather than read aloud.
 - Speech starts after a reply finishes, not while it is still streaming.
 - Audio is not streamed to a browser, and the hub does not manage the speech
   service.
