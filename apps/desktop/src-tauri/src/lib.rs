@@ -1,10 +1,12 @@
 mod dictation;
 mod onboarding;
 mod process;
+mod speech;
 
 use std::{path::PathBuf, sync::Mutex};
 
 use dictation::Dictation;
+use speech::Speech;
 use tauri::{
     AppHandle, Emitter, Manager, RunEvent, Url,
     webview::{NewWindowResponse, PageLoadEvent},
@@ -158,12 +160,19 @@ pub fn run() {
             dictation::commands::dictation_start,
             dictation::commands::dictation_stop,
             dictation::commands::dictation_cancel,
+            speech::commands::speech_backends,
+            speech::commands::speech_check,
+            speech::commands::speech_start,
+            speech::commands::speech_append,
+            speech::commands::speech_end,
+            speech::commands::speech_stop,
         ])
         .setup(|app| {
             app.manage(AppState {
                 pending_link: Mutex::new(None),
             });
             app.manage(Dictation::default());
+            app.manage(Speech::default());
 
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {
@@ -199,10 +208,13 @@ pub fn run() {
             // Without a handler, macOS drops downloads such as a thread's artifacts.
             .on_download(|_webview, _event| true)
             .on_page_load(|window, payload| {
-                // A reload forgets the recording, so it must not keep running.
+                // A reload forgets the recording and speech, so they must not keep running.
                 if payload.event() == PageLoadEvent::Started {
                     let app = window.app_handle().clone();
-                    std::thread::spawn(move || app.state::<Dictation>().cancel());
+                    std::thread::spawn(move || {
+                        app.state::<Dictation>().cancel();
+                        app.state::<Speech>().abort_all();
+                    });
                 }
             })
             .on_new_window(|url, _features| {
@@ -217,6 +229,7 @@ pub fn run() {
         .run(|app, event| {
             if let RunEvent::Exit = event {
                 app.state::<Dictation>().cancel();
+                app.state::<Speech>().abort_all();
             }
         });
 }
