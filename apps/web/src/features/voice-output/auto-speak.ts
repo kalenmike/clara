@@ -1,4 +1,4 @@
-import type { ClaraThreadMessage } from '@clara/api-contract'
+import type { ClaraEvent, ClaraThreadMessage } from '@clara/api-contract'
 
 /** The raw Markdown text of an assistant reply that can be read aloud. */
 export function speakableAssistantText(message: ClaraThreadMessage): string | null {
@@ -19,8 +19,38 @@ function isFinalizedAssistantMessage(message: ClaraThreadMessage): boolean {
   )
 }
 
+/**
+ * The assistant message a live completion event finalized in the open thread,
+ * if any. Live completion is observed directly so a history refetch cannot
+ * swallow a reply that finished while the thread was on screen.
+ */
+export function autoSpeakEventMessage(
+  event: ClaraEvent,
+  activeThreadID: string | null
+): string | undefined {
+  if (!activeThreadID) return undefined
+  if (event.type !== 'thread.step.ended' && event.type !== 'thread.step.failed') return undefined
+  if (event.data.threadID !== activeThreadID) return undefined
+  return event.data.assistantMessageID
+}
+
+/** Terminal turn events that do not name a specific assistant message. */
+export function isAutoSpeakSettleEvent(event: ClaraEvent, activeThreadID: string | null): boolean {
+  if (!activeThreadID) return false
+  if (
+    event.type !== 'thread.idle' &&
+    event.type !== 'thread.execution.succeeded' &&
+    event.type !== 'thread.execution.failed' &&
+    event.type !== 'thread.execution.interrupted'
+  ) {
+    return false
+  }
+  return event.data.threadID === activeThreadID
+}
+
 export type AutoSpeakState = {
   threadID: string | null
+
   /** Finalized assistant IDs already accounted for, by thread. */
   seenByThread: Readonly<Record<string, ReadonlySet<string>>>
 }
@@ -87,6 +117,64 @@ export type AutoSpeakResult = {
   /** The active thread moved away from a thread that could have been speaking. */
   stop: boolean
   message?: { threadID: string; messageID: string; text: string }
+}
+
+/**
+ * Resolve a live completion event against the transcript. Missing or empty
+ * content is left unseen so the rendered snapshot can still speak it later.
+ */
+export function autoSpeakEventResult(
+  state: AutoSpeakState,
+  event: ClaraEvent,
+  activeThreadID: string | null,
+  messages: readonly ClaraThreadMessage[]
+): AutoSpeakResult {
+  const messageID = autoSpeakEventMessage(event, activeThreadID)
+  if (!activeThreadID || !messageID) return { state, stop: false }
+  if (isAutoSpeakSeen(state, activeThreadID, messageID)) return { state, stop: false }
+  const message = messages.find((candidate) => candidate.id === messageID)
+  if (!message) return { state, stop: false }
+  const text = speakableAssistantText(message)
+  if (!text) return { state, stop: false }
+  return {
+    state: markAutoSpeakSeen(state, activeThreadID, messageID),
+    stop: false,
+    message: { threadID: activeThreadID, messageID, text },
+  }
+}
+
+/**
+ * Settle a finished turn even when the completion event did not name a message
+ * or mark the assistant step final. Picks the newest assistant reply with text
+ * and marks every assistant step in the turn as seen.
+ */
+export function autoSpeakSettleResult(
+  state: AutoSpeakState,
+  activeThreadID: string | null,
+  messages: readonly ClaraThreadMessage[]
+): AutoSpeakResult {
+  if (!activeThreadID) return { state, stop: false }
+  const assistantIDs = messages
+    .filter((message) => message.type === 'assistant')
+    .map((message) => message.id)
+  let candidate: { messageID: string; text: string } | undefined
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index]
+    if (!message || message.type !== 'assistant') continue
+    const text = speakableAssistantText(message)
+    if (!text) continue
+    candidate = { messageID: message.id, text }
+    break
+  }
+  const next = addSeen(state, activeThreadID, assistantIDs)
+  if (!candidate || isAutoSpeakSeen(state, activeThreadID, candidate.messageID)) {
+    return { state: next, stop: false }
+  }
+  return {
+    state: next,
+    stop: false,
+    message: { threadID: activeThreadID, ...candidate },
+  }
 }
 
 /**

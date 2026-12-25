@@ -13,6 +13,7 @@ import type {
   ClaraThreadMessage,
   ClaraThreadMessageUser,
 } from '@clara/api-contract'
+import { chatStore } from '@clara/sdk'
 import { harnessKindLabel, isPersonMessage } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -305,7 +306,10 @@ function ChatPageContent() {
   const expandMessageRef = useRef<(id: string) => void>(() => {})
   const speakAssistantReply = useCallback(
     (fallbackText: string, messageID: string) => {
-      const message = allMessages.find((candidate) => candidate.id === messageID)
+      const live = threadId ? chatStore.getSnapshot(threadId).messages : []
+      const message =
+        live.find((candidate) => candidate.id === messageID) ??
+        allMessages.find((candidate) => candidate.id === messageID)
       const text = (message ? speechPlanForMessage(message)?.text : undefined) ?? fallbackText
       if (!text?.trim()) return
       expandMessageRef.current(messageID)
@@ -315,15 +319,16 @@ function ChatPageContent() {
         onError: (error) => toast.error('Could not speak reply', { description: error.message }),
       })
     },
-    [allMessages, speakOutput]
+    [allMessages, speakOutput, threadId]
   )
   const { markSeen: markMessageSeen } = useAutoSpeak({
     threadID: threadId ?? null,
     messages: allMessages,
-    baselineKey: `${threadId ?? ''}:${messagesQuery.dataUpdatedAt}:${snapshot.historyRevision}`,
+    baselineKey: `${threadId ?? ''}:${messagesQuery.isSuccess ? 'ready' : 'pending'}:${snapshot.historyRevision}`,
     enabled: voiceOutput.settings.enabled,
     available: voiceOutputAvailable,
     alwaysSpeak: voiceOutput.settings.alwaysSpeak,
+    busy,
     activeMessageID: speakingMessageID,
     onSpeak: speakAssistantReply,
     stop: stopAllOutput,

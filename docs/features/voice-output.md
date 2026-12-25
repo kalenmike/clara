@@ -49,9 +49,11 @@ plays on the computer running the service and never goes to the hub or relay.
    text while voice output is enabled and checked. One speech plays at a time:
    starting another, disabling voice output, or leaving the thread stops it.
 6. **Always speak response** reads only newly finalized assistant replies in the
-   active visible thread. Streaming partials, existing history, non-assistant
-   rows, and background threads never speak. Manual play causes no duplicate
-   auto-speech, and edited or regenerated replies are not re-spoken.
+   active visible thread. Streaming partials, existing history on load, switch,
+   or reconnect, non-assistant rows, and background threads never speak. Live
+   completion events are observed directly, so a background window or refresh
+   cannot drop a finished reply. Manual play causes no duplicate auto-speech;
+   edited or regenerated replies are not re-spoken.
 7. Speech sends the rendered Markdown text of the reply, with text parts joined
    in order, not the raw Markdown source. Code blocks are not read aloud: each
    becomes a short spoken placeholder — "TypeScript code here.", "C code
@@ -82,12 +84,10 @@ plays on the computer running the service and never goes to the hub or relay.
   default voice or nearest allowed speed with an inline note.
 - **Reply stopped mid-sentence** — stops the session, clears the highlight,
   and ignores late events from the stopped utterance.
-- **Reply folded when speech starts** — it unfolds before words are marked, so
-  the highlight is visible. Folding it again mid-speech leaves speech running;
-  unfolding re-applies current progress.
-- **Reply with code blocks or only code** — code blocks become spoken
-  placeholders and never dim or highlight; a code-only reply speaks its
-  placeholder and has no highlighted words.
+- **Reply folded when speech starts** — it unfolds first; refolding mid-speech
+  leaves speech running, and unfolding re-applies current progress.
+- **Reply with code blocks** — they become spoken placeholders and never dim
+  or highlight; a code-only reply has no highlighted words.
 - **Words the service drops** — text Blab removes before speaking (such as a
   bare URL or emoji) stays dimmed until the utterance ends or stops.
 - **Speech fails or the connection closes** — a reply shows a toast; preview
