@@ -14,6 +14,7 @@ import {
   claraAdapterInstallJobCancelResponseSchema,
   claraAdapterInstallJobInputSchema,
   claraAdapterInstallJobSchema,
+  claraInstallHarnessesSchema,
   claraInstallInfoSchema,
   claraInstallTargetsSchema,
   type ClaraAdapterInstallJobInput,
@@ -65,6 +66,25 @@ export function registerInstallRoutes(
     async (c) => {
       const install = requireInstall(deps)
       return c.json(await mapFailure(() => install.targets()))
+    }
+  )
+
+  app.get(
+    '/v1/install/harnesses',
+    describeRoute({
+      tags: [INSTALL_TAG],
+      operationId: 'listInstalledHarnesses',
+      summary: 'Detect the harnesses installed on the hub machine',
+      description:
+        "Looks for each supported harness command on the hub user's PATH and in the directories " +
+        'harness installers use.',
+      responses: responses(
+        jsonResponse(resolver(claraInstallHarnessesSchema), 'Harnesses on the hub machine')
+      ),
+    }),
+    async (c) => {
+      const install = requireInstall(deps)
+      return c.json(await mapFailure(async () => ({ harnesses: await install.harnesses() })))
     }
   )
 

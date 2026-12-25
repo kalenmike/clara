@@ -133,6 +133,7 @@ import type {
   ClaraHarnessRunnerStatus,
   ClaraHarnessRunnerWorkspaceRequest,
   ClaraInstallInfo,
+  ClaraInstallHarnesses,
   ClaraInstallTargets,
   ClaraInterfaceAction,
   ClaraInterfaceKind,
@@ -897,6 +898,7 @@ export type ClaraClient = {
   install: {
     info: (input?: { refresh?: boolean }, options?: RequestOptions) => Promise<ClaraInstallInfo>
     targets: (options?: RequestOptions) => Promise<ClaraInstallTargets>
+    harnesses: (options?: RequestOptions) => Promise<ClaraInstallHarnesses>
     startJob: (
       input: ClaraAdapterInstallJobInput,
       options?: RequestOptions

@@ -25,6 +25,13 @@ sets it up for you:
 2. Choose them once and select **Create account**. The first start can take a
    minute.
 3. Clara connects by itself. You stay signed in to **Hub** as well.
+4. Clara lists the coding agents it finds on this computer, such as Claude Code or
+   OpenCode. Select **Connect** for each one you want, or **Skip for now**. If one
+   still needs you to sign in, Clara tells you how.
+5. Select **Open Clara**, then create a Space and add a project.
+
+Clara connects to coding agents but does not install them. Follow the link to
+install one, sign in to it, and select **Check again**.
 
 Leave **Start the hub when I sign in to this computer** on if you also use Clara
 from your phone or another computer.

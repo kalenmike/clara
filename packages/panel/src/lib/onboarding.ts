@@ -112,6 +112,11 @@ export function readSetupPreferences(storage: Storage | undefined): SetupPrefere
   }
 }
 
+/** Another setup flow already connected this device locally; do not ask again. */
+export function rememberLocalSetupPath(storage: Storage | undefined): void {
+  writeSetupPreferences(storage, { ...readSetupPreferences(storage), path: 'local' })
+}
+
 export function writeSetupPreferences(
   storage: Storage | undefined,
   preferences: SetupPreferences

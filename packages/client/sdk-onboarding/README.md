@@ -29,13 +29,24 @@ Render `snapshot.step`, and call `claim`, `start`, `retry`, `check`, or `useCode
 from the matching screen. `code` means the hub already has an account: show your
 own pairing-code form.
 
+Once connected, `HarnessSetup` finds the harnesses installed on the hub's machine
+and installs the adapter for one of them:
+
+```ts
+const harnesses = new HarnessSetup({ client: () => clara.client })
+await harnesses.detect()
+await harnesses.connect('claude')
+```
+
+It never installs a harness itself; each entry carries an `installUrl` instead.
+
 ## Entry points
 
 - `@clara/sdk-onboarding`: the `Onboarding` controller and the `OnboardingHost`
   interface. `createCommandHost` builds a host from any function that can run
   `clara onboard <action>`, such as a native bridge.
 - `@clara/sdk-onboarding/node`: a host that runs the installed `clara` command.
-- `@clara/sdk-onboarding/react`: the `useOnboarding` hook.
+- `@clara/sdk-onboarding/react`: the `useOnboarding` and `useHarnessSetup` hooks.
 
 ## Rules
 
