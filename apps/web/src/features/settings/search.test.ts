@@ -55,7 +55,7 @@ describe('settings search', () => {
     expect(find('always speak')).toEqual(['voice-output'])
     expect(find('voice output')).toEqual(['voice-output'])
     expect(find('playback')).toEqual(['voice-output'])
-    expect(find('blab')).toEqual(['voice-output'])
+    expect(find('blab')).toEqual(['voice-output', 'wake-word'])
     expect(find('wake-word')).toEqual(['wake-word'])
     expect(find('wake word')).toEqual(['wake-word'])
     expect(find('hands free')).toEqual(['wake-word'])
