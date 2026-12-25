@@ -16,6 +16,7 @@ import {
   adapterLabel,
   defaultHarnessKind,
   harnessKindOptions,
+  harnessModelSearchDocument,
   harnessModelSearchValue,
   harnessOptionSummary,
   isHarnessReady,
@@ -26,6 +27,7 @@ import {
   modelOptionsForKind,
   resolveModelFavorites,
 } from '@/features/models/model-favorites'
+import { searchModelGroups } from '@/features/models/model-search-groups'
 import { useHarnessModelOptions } from '@/features/models/use-harness-models'
 import { useModelFavorites } from '@/features/models/use-model-favorites'
 import { orderModelGroups, type PinnedModel } from '@/features/models/picker-order'
@@ -142,6 +144,7 @@ export function ModelBrowser({
   // `undefined` keeps the default filter; `null` is an explicit "All".
   const [choice, setChoice] = useState<string | null | undefined>(undefined)
   const [view, setView] = useState<'favorites' | 'harness'>('harness')
+  const [query, setQuery] = useState('')
   const [pinned] = useState<PinnedModel | null>(() =>
     current?.harnessID && current.providerID && current.modelID
       ? {
@@ -207,6 +210,13 @@ export function ModelBrowser({
     [pinned, resolvedFavorites]
   )
   const shownGroups = favoritesView ? favoriteGroups : groups
+  const visibleGroups = useMemo(
+    () =>
+      searchModelGroups(shownGroups, query, (model) =>
+        harnessModelSearchDocument({ harness: model.harness, model })
+      ),
+    [query, shownGroups]
+  )
   const favoriteTab = {
     selected: favoritesView,
     onSelect: () => setView('favorites'),
@@ -253,8 +263,16 @@ export function ModelBrowser({
         )}
       </div>
       <div className={cn('flex min-h-0 flex-1 flex-col', className)}>
-        <Command className="h-auto min-h-40 min-w-0 flex-1 rounded-none! bg-transparent max-md:shrink-0">
-          <CommandInput ref={searchRef} placeholder="Search models…" />
+        <Command
+          shouldFilter={false}
+          className="h-auto min-h-40 min-w-0 flex-1 rounded-none! bg-transparent max-md:shrink-0"
+        >
+          <CommandInput
+            ref={searchRef}
+            value={query}
+            onValueChange={setQuery}
+            placeholder="Search models…"
+          />
           <CommandList className="max-h-none min-h-0 flex-1 max-md:max-h-[38dvh]">
             <CommandEmpty>
               {favoritesView ? (
@@ -299,7 +317,7 @@ export function ModelBrowser({
                 (emptyMessage ?? 'No models found.')
               )}
             </CommandEmpty>
-            {shownGroups.map((group) => (
+            {visibleGroups.map((group) => (
               <CommandGroup key={group.provider} heading={group.provider}>
                 {group.models.map((model) => {
                   const favorite = modelFavoriteFor(model.harness, model)
