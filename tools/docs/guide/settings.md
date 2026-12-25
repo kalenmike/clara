@@ -133,10 +133,12 @@ all happen here. See [Spaces and threads](spaces-and-threads.md).
 - **Wake word** — desktop only and off by default. Requires voice input to be
   enabled first. Choose the wake service (today Blab), model, and threshold;
   Clara checks Blab before turning it on. Say the wake phrase in an open thread
-  to start voice input in the active composer. The microphone is used only
-  while listening, audio stays on this computer and never goes to your hub or
-  relay, and the choice stays on this device. See
-  [Wake word](wake-word.md).
+  to start voice input in the active composer; Blab monitors that speech and
+  ends wake-started dictation on silence, while manual microphone dictation
+  keeps its pause/resume behavior. Words append to the draft and nothing sends
+  automatically. The microphone is used only while listening or monitoring,
+  audio stays on this computer and never goes to your hub or relay, and the
+  choice stays on this device. See [Wake word](wake-word.md).
 
 ## Models
 

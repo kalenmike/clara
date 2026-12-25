@@ -43,9 +43,13 @@ Linux.
 8. The web client names a dictation app by ID. The shell runs a fixed command
    without a shell and never accepts a path, URL, or command from the page.
 9. In Clara Desktop, [wake word](wake-word.md) starts the same dictation session
-   in the active composer through the shared controller, pauses wake while
-   dictating, and resumes it afterward. The existing microphone or stop control
-   ends it; words append to the draft and nothing sends automatically.
+   in the active composer through the shared controller. Wake-started dictation
+   keeps the Blab wake stream open in monitoring mode so silence ends it through
+   that same controller's stop action; Blab stays latched until dictation is idle
+   and then resumes wake listening. The existing microphone or stop control also
+   ends it, manual microphone-button dictation keeps pause/resume behavior
+   without monitoring, words append to the draft, and nothing sends
+   automatically.
 
 ## Edge cases
 
@@ -62,7 +66,13 @@ Linux.
 - **Dictation app missing, stopped, not set up, or already recording** — the card or
   a toast says which, and that recording is left alone.
 - **Desktop window reloaded or closed** — a recording Clara started is cancelled.
-- **Silence in a dictation app** — listening continues until the button ends it.
+- **Silence in a dictation app** — manual dictation continues until the button
+  ends it. Wake-started dictation requests Blab speech monitoring and ends on
+  Blab's terminal silence event; wake resumes only after the dictation session
+  is idle, and no send happens automatically.
+- **Wake monitor or listener failure** — any wake-started dictation is stopped
+  safely, wake cleans up its listener and session, and the card keeps the
+  setting on with the existing error and Retry behavior.
 - **Chosen microphone missing** — the menu marks it as not connected, and a press
   reports it instead of recording from another device.
 - **iPhone home-screen app** — iOS may refuse recognition there; the check then
@@ -84,6 +94,11 @@ Linux.
 - `apps/web/src/features/voice/provider.ts` defines the provider interface;
   `browser-provider.ts` implements it with the Web Speech API and
   `desktop-provider.ts` with the shell's `dictation_*` commands
+- Wake-started dictation in `features/wake/wake-controller.ts`: marks
+  wake-origin before the shared controller `toggle`, calls `wake_monitor` instead
+  of `wake_pause`, stops the same controller on terminal `silence`, keeps Blab
+  latched through `finishing`, and sends `wake_resume` once after `idle`. Manual
+  microphone dictation remains on `pause`/`resume`.
 - `apps/desktop/src-tauri/src/dictation.rs` runs dictation apps. To add one,
   implement `DictationApp` and list it in `APPS` for its platforms
 - Hex: `hex status --json`, `hex dictation start`, `stop --print`, `cancel`,

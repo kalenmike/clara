@@ -4,7 +4,9 @@
 
 Wake word starts voice input when a person says a configured wake phrase in Clara
 Desktop. It is off by default, uses the local Blab server to listen on this
-computer, and never sends audio to the hub or relay.
+computer, and never sends audio to the hub or relay. For wake-started dictation,
+Clara opts in to Blab silence endpointing so the utterance finishes when speech
+ends; manual microphone dictation keeps its existing push-to-talk/toggle flow.
 
 ## User flow
 
@@ -20,9 +22,13 @@ computer, and never sends audio to the hub or relay.
 5. Choose a discovered wake model and, if needed, adjust the detection
    threshold from Blab's capabilities.
 6. In an open thread, say the wake phrase. Clara starts the normal voice-input
-   session in the active composer so the microphone button shows listening.
-7. Stop with the existing microphone or stop control, review the words added to
-   the draft, and send manually.
+   session in the active composer and asks Blab to monitor that speech, so the
+   microphone button shows listening and the card shows monitoring.
+7. Finish by quieting down: Blab ends wake-started dictation on silence (or
+   **no-speech**/maximum length) and Clara keeps the wake stream latched only
+   while the dictation app finishes. You can also stop with the existing
+   microphone or stop control. Review the words added to the draft, then send
+   manually; nothing sends automatically.
 
 ## Core business rules
 
@@ -37,19 +43,29 @@ computer, and never sends audio to the hub or relay.
 3. The desktop shell reads Blab's own configuration and talks to the same Blab
    process, port, and token as speech output. The web client names only a backend
    ID and model ID and never sends a URL, token, path, or command. Blab detects
-   wake phrases only; it knows nothing about Clara threads or composers.
+   wake phrases and endpointing events only; it knows nothing about Clara threads
+   or composers.
 4. A wake event starts the existing composer dictation through the same
    controller path as the microphone button: words append to the active thread's
    draft, nothing sends automatically, and Send, Enter, and the send menu stay
-   blocked while listening. Events are ignored while wake is paused, dictation
-   is active, or no active composer is available.
-5. Wake pauses before any dictation session and resumes after it ends, cancels,
-   or errors, including dictation started manually. Thread or tab changes keep
-   the existing desktop cancellation behavior and resume wake afterward.
-6. Audio is captured only while the listener is listening, is never stored or
-   forwarded, and stays on the local machine; only wake events carrying model,
-   score, and timestamp cross the Blab WebSocket. Blab suppresses detections
-   while its speech output is playing.
+   blocked while listening or finishing. Events are ignored while wake is paused,
+   monitoring, dictating, or no active composer is available. Duplicate wake
+   events and duplicate terminal events for the same dictation generation are
+   ignored.
+5. Wake-started dictation sends `monitor` instead of `pause`, so Blab keeps the
+   wake stream open while it listens for speech and silence. On terminal silence
+   Clara stops that same wake-started dictation controller, the same action as the
+   microphone stop control. Blab stays latched in monitoring after silence until
+   Clara sends `resume`, which happens exactly once after the dictation phase
+   returns to idle (including finishing, manual stop, error, cancellation,
+   composer unmount, or thread change). No auto-send path exists.
+6. Manual microphone-button dictation while wake is listening keeps the existing
+   `pause`/`resume` behavior and never uses `monitor`; wake releases the
+   microphone before manual dictation and reopens wake listening afterward.
+7. Audio is captured only while the listener is listening, is never stored or
+   forwarded, and stays on the local machine; only wake/control events carrying
+   model, score, timestamp, speech, or silence metadata cross the Blab WebSocket.
+   Blab suppresses detections while its speech output is playing.
 
 ## Edge cases
 
@@ -59,20 +75,33 @@ computer, and never sends audio to the hub or relay.
   speech output continues to work when wake is unavailable.
 - **Voice input turned off or its check fails** — the card explains that voice
   input must be enabled first and the wake switch cannot turn on.
-- **Listener errors or Blab goes away while enabled** — listening stops, a toast
-  and the card show the error, the setting stays on, and retry or reconnect
-  restarts once without a hot retry loop.
+- **Listener or monitor failure, or Blab goes away while enabled** — listening
+  stops, any active wake-started dictation is stopped safely, a toast and the
+  card show the error, the setting stays on, and retry or reconnect restarts once
+  without a hot retry loop or double handling.
 - **Repeated wake phrase or concurrent events** — wake is ignored while
-  dictation is active, and Blab debounces repeated detections.
+  dictation is active or wake is monitoring, and duplicate terminal events are
+  ignored for that generation. Stale events from an old session or listener
+  cannot affect a new session. Blab debounces repeated detections.
+- **Silence, no speech, or maximum duration** — Blab emits a terminal `silence`
+  event with its reason; Clara stops wake-started dictation and resumes wake only
+  after the dictation session is idle. Dictation wording still appends to the
+  draft and is never sent automatically. **Speech while monitoring** keeps the
+  wake stream latched; Clara waits for the terminal silence event.
+- **Manual stop or composer/tab change before silence** — the wake-started
+  dictation stops or cancels, any late terminal event is ignored, and wake
+  resumes once after idle. Manual microphone dictation still pauses and resumes
+  wake without using monitoring.
 - **Blab speaks while listening** — predictions are suppressed and stale audio
   is discarded until playback ends, then listening resumes.
 - **Window reload, navigation, or close** — the desktop shell releases the
-  microphone and ends the wake session; disabling wake does the same.
+  microphone, cancels the dictation recording, and ends the wake session; disabling
+  wake does the same for wake listening.
 - **Non-desktop client** — the card says wake word is unavailable on that device.
 
 ## Out of scope
 
-- Auto-endpointing or stopping dictation on silence
+- A user-facing silence duration setting in Clara (Blab uses its default)
 - A second wake phrase to stop dictation, barge-in, or interrupting speech
 - Choosing a separate microphone for wake detection
 - Training or shipping a model, including a "hey clara" model
@@ -87,23 +116,34 @@ computer, and never sends audio to the hub or relay.
 - Setting: `clara.wakeWord` in `features/wake/wake-settings.ts`;
   selection/threshold fallback in `wake-selection.ts`
 - Feature module `apps/web/src/features/wake/`: `provider.ts` types and
-  capability validation, `desktop-provider.ts` Tauri bridge, `wake-controller.ts`
-  lifecycle/check/pause/resume/trigger, `wake-coordinator.tsx` app-root sync,
-  `use-wake.ts` and `use-wake-settings.ts` hooks
+  capability validation (including normalized `monitoring`, `speech`, and
+  `silence` events), `desktop-provider.ts` Tauri bridge (`wake_monitor`),
+  `wake-controller.ts` lifecycle/check/monitor/pause/resume/trigger,
+  `wake-coordinator.tsx` app-root sync, `use-wake.ts` and `use-wake-settings.ts`
+  hooks
 - Dictation sharing: `features/voice/dictation-controller.ts` publishes the
   active composer controller and phase events; `use-dictation.ts` uses it, so
-  wake triggers the same toggle path as the microphone button
+  wake triggers the same toggle path as the microphone button. The wake
+  controller marks wake-origin before invoking `input({type:"toggle"})`, sends
+  `monitor` instead of `pause`, calls the same controller's `stop()` on terminal
+  `silence`, keeps Blab latched while the phase is `finishing`, and sends
+  `resume` once on idle. Manual microphone dictation stays on the existing
+  pause/resume path.
 - Settings card `components/settings/wake-word-card.tsx` under **Settings →
   Preferences** after voice output; search entry `wake-word` in
   `features/settings/search.ts`
 - Desktop shell `apps/desktop/src-tauri/src/wake.rs`: `wake_check`,
-  `wake_start`, `wake_pause`, `wake_resume`, `wake_stop` commands and normalized
-  `wake-event` payloads; shared Blab config/error helpers live in `blab.rs`.
-  `lib.rs` releases wake listening on page load/navigation, window close, and
-  app exit.
+  `wake_start`, `wake_monitor`, `wake_pause`, `wake_resume`, `wake_stop`
+  commands and normalized `wake-event` payloads, including monitoring state and
+  latched monitoring after silence; shared Blab config/error helpers live in
+  `blab.rs`. `lib.rs` releases wake listening on page load/navigation, window
+  close, and app exit.
 - Blab (separate standalone project): `GET /v1/wake/capabilities` and
   `WS /v1/wake` on the same server/token as speech; models in
-  `<config_dir>/models/`; install the optional extra with `uv sync --extra wake`
+  `<config_dir>/models/`; install the optional extra with `uv sync --extra wake`.
+  The desktop sends `{"type":"monitor"}` (omitting `silenceMs` to use Blab's
+  default) after the wake phrase and `{"type":"resume"}` after dictation goes
+  idle.
 - Related: [voice input](voice-input.md), [voice output](voice-output.md),
   [desktop](desktop.md), [settings](settings.md)
 

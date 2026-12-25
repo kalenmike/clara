@@ -47,8 +47,10 @@ available.
    replaced with a fallback and noted in the card.
 6. Open a thread and say your wake phrase. Clara starts the normal voice-input
    session in the active composer, so the microphone button shows listening.
-   Tap the microphone button or use the existing stop control to finish. The
-   words appear in the draft; nothing is sent automatically.
+   Clara asks Blab to monitor that speech, so pausing after you speak ends the
+   wake-started dictation automatically while the dictation app finishes. You
+   can also tap the microphone button or use the existing stop control to
+   finish first. The words appear in the draft; nothing is sent automatically.
 
 The setting stays on this device and is never synced.
 
@@ -56,11 +58,14 @@ The setting stays on this device and is never synced.
 
 - While wake word is on and voice input is ready, Clara listens only while the
   desktop app window is open, including when the window is unfocused or
-  minimized. It pauses before voice input starts and resumes after voice input
-  ends, cancels, or errors.
+  minimized. After a wake phrase, Blab monitors speech to finish wake-started
+  dictation on silence while the stream stays open; Clara resumes wake listening
+  only after the dictation session is idle. Manual microphone-button dictation
+  still pauses wake listening first and resumes it afterward; it does not use
+  speech monitoring.
 - Changing the wake model or service stops listening and checks again before
   restarting. Turning wake word off, reloading or closing the window, or closing
-  Clara releases the microphone.
+  Clara releases the microphone and cancels a recording Clara started.
 - Only wake events (model, score, and timestamp) leave Blab. Captured audio is
   never stored or sent to the hub or relay.
 - While Blab is playing speech through voice output, wake detection is
@@ -72,11 +77,15 @@ The setting stays on this device and is never synced.
 - Wake word is available in Clara Desktop only.
 - Blab is the only wake service for now, and you must install its wake extra and
   place a model yourself.
-- Wake word starts the existing dictation flow in the active composer. It does
-  not stop on silence, stop on a second wake phrase, interrupt speech, or choose
-  a separate microphone for wake detection yet.
-- A listening error stops wake listening, shows an error, and keeps the setting
-  on so you can retry. Be mindful of what you say near the microphone.
+- Wake word starts the existing dictation flow in the active composer.
+  Wake-started dictation ends on Blab's silence endpointing (or by the
+  microphone/stop control); the silence timing itself is not configurable in
+  Clara and uses Blab's default. It does not stop on a second wake phrase,
+  interrupt speech, or choose a separate microphone for wake detection yet.
+  Manual microphone dictation still continues until you end it.
+- A listening or monitoring error stops wake listening, stops any active
+  wake-started dictation safely, shows an error, and keeps the setting on so you
+  can retry. Be mindful of what you say near the microphone.
 - Wake word settings do not sync between devices.
 
 ## Related
