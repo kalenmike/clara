@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode, type Ref } from 'react'
-import type { ClaraHarnessConnection } from '@clara/api-contract'
+import type { ClaraHarnessConnection, ClaraModel } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
   Command,
@@ -20,9 +20,16 @@ import {
   harnessOptionSummary,
   isHarnessReady,
 } from '@/features/models/harness-models'
+import {
+  modelFavoriteFor,
+  modelFavoriteKey,
+  modelOptionsForKind,
+  resolveModelFavorites,
+} from '@/features/models/model-favorites'
 import { useHarnessModelOptions } from '@/features/models/use-harness-models'
+import { useModelFavorites } from '@/features/models/use-model-favorites'
 import { orderModelGroups, type PinnedModel } from '@/features/models/picker-order'
-import { CheckIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { CheckIcon, StarIcon, WarningCircleIcon } from '@phosphor-icons/react'
 
 export type HarnessModelSelection = {
   harnessID: string
@@ -30,6 +37,73 @@ export type HarnessModelSelection = {
   harnessLabel: string
   providerID: string
   modelID: string
+}
+
+function ModelRow({
+  harness,
+  model,
+  selected,
+  favorited,
+  onToggleFavorite,
+  onSelect,
+}: {
+  harness: ClaraHarnessConnection
+  model: ClaraModel
+  selected: boolean
+  favorited: boolean
+  onToggleFavorite?: () => void
+  onSelect: () => void
+}) {
+  const favoriteLabel = favorited
+    ? `Remove ${model.name} from favorites`
+    : `Add ${model.name} to favorites`
+
+  return (
+    <CommandItem
+      value={harnessModelSearchValue({ harness, model })}
+      onSelect={onSelect}
+      title={adapterLabel(harness)}
+      className="gap-2"
+    >
+      <HarnessIcon kind={harness.kind} />
+      <span className="min-w-0 flex-1 truncate">{model.name}</span>
+      <span className="truncate font-mono text-[10px] text-muted-foreground">
+        {model.providerID}/{model.modelID}
+      </span>
+      {selected && <CheckIcon className="size-3.5" />}
+      {onToggleFavorite && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          aria-label={favoriteLabel}
+          aria-pressed={favorited}
+          title={favoriteLabel}
+          onClick={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            onToggleFavorite()
+          }}
+          onPointerDown={(event) => event.stopPropagation()}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') event.stopPropagation()
+          }}
+          className={cn(
+            'shrink-0 transition-opacity',
+            favorited
+              ? 'text-primary opacity-100 hover:text-primary'
+              : 'text-muted-foreground opacity-0 group-hover/command-item:opacity-100 group-focus-within/command-item:opacity-100 group-data-[selected=true]/command-item:opacity-100 focus-visible:opacity-100'
+          )}
+        >
+          <StarIcon
+            aria-hidden="true"
+            weight={favorited ? 'fill' : 'regular'}
+            className="size-3.5"
+          />
+        </Button>
+      )}
+    </CommandItem>
+  )
 }
 
 /**
@@ -67,6 +141,7 @@ export function ModelBrowser({
 }) {
   // `undefined` keeps the default filter; `null` is an explicit "All".
   const [choice, setChoice] = useState<string | null | undefined>(undefined)
+  const [view, setView] = useState<'favorites' | 'harness'>('harness')
   const [pinned] = useState<PinnedModel | null>(() =>
     current?.harnessID && current.providerID && current.modelID
       ? {
@@ -76,6 +151,7 @@ export function ModelBrowser({
         }
       : null
   )
+  const favoritesView = view === 'favorites'
   const kinds = useMemo(() => harnessKindOptions(harnesses), [harnesses])
   const single = locked || kinds.length <= 1
   const kind = single
@@ -88,32 +164,91 @@ export function ModelBrowser({
     () => (locked ? harnesses : harnesses.filter(isHarnessReady)),
     [harnesses, locked]
   )
-  const options = useHarnessModelOptions(modelHarnesses, kind)
+  const options = useHarnessModelOptions(modelHarnesses)
+  const regularOptions = useMemo(
+    () => modelOptionsForKind(options.options, kind),
+    [kind, options.options]
+  )
+  const favorites = useModelFavorites()
+  const currentHarnessID = current?.harnessID
+  const resolvedFavorites = useMemo(
+    () =>
+      resolveModelFavorites({
+        favorites: favorites.favorites,
+        options: options.options,
+        ...(currentHarnessID ? { currentHarnessID } : {}),
+      }),
+    [currentHarnessID, favorites.favorites, options.options]
+  )
   const shownKind = single ? kinds[0] : kinds.find((option) => option.kind === kind)
   const unavailable = shownKind && shownKind.status !== 'ready' ? shownKind : undefined
   const groups = useMemo(
     () =>
       orderModelGroups(
-        options.options.map(({ harness, model }) => ({
+        regularOptions.map(({ harness, model }) => ({
           ...model,
           harnessID: harness.harnessID,
           harness,
         })),
         pinned
       ),
-    [options.options, pinned]
+    [pinned, regularOptions]
+  )
+  const favoriteGroups = useMemo(
+    () =>
+      orderModelGroups(
+        resolvedFavorites.map(({ option }) => ({
+          ...option.model,
+          harnessID: option.harness.harnessID,
+          harness: option.harness,
+        })),
+        pinned
+      ),
+    [pinned, resolvedFavorites]
+  )
+  const shownGroups = favoritesView ? favoriteGroups : groups
+  const favoriteTab = {
+    selected: favoritesView,
+    onSelect: () => setView('favorites'),
+  }
+
+  const toggleFavorite = favorites.toggleFavorite
+  const catalogError = (
+    <span className="inline-flex flex-col items-center gap-2">
+      <span className="inline-flex items-center gap-1.5">
+        <WarningCircleIcon className="size-3.5" />
+        Could not load models from every adapter.
+      </span>
+      <Button
+        type="button"
+        variant="link"
+        size="sm"
+        className="h-auto p-0 text-xs"
+        onClick={options.refetch}
+      >
+        Try again
+      </Button>
+    </span>
   )
 
   return (
     <>
       <div className="shrink-0">
         {single ? (
-          <HarnessIdentity harnesses={harnesses} locked={started} />
+          <HarnessIdentity
+            harnesses={harnesses}
+            locked={started}
+            favorites={{ ...favoriteTab, onSelectHarness: () => setView('harness') }}
+          />
         ) : (
           <HarnessTabs
             options={kinds}
             selected={kind}
-            onSelect={(next) => setChoice(next ?? null)}
+            onSelect={(next) => {
+              setView('harness')
+              setChoice(next ?? null)
+            }}
+            favorites={favoriteTab}
           />
         )}
       </div>
@@ -122,46 +257,65 @@ export function ModelBrowser({
           <CommandInput ref={searchRef} placeholder="Search models…" />
           <CommandList className="max-h-none min-h-0 flex-1 max-md:max-h-[38dvh]">
             <CommandEmpty>
-              {unavailable ? (
+              {favoritesView ? (
+                favorites.pending ? (
+                  'Loading favorite models…'
+                ) : favorites.failed && !favorites.hasData ? (
+                  <span className="inline-flex flex-col items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5">
+                      <WarningCircleIcon className="size-3.5" />
+                      Could not load favorite models.
+                    </span>
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0 text-xs"
+                      onClick={favorites.refetch}
+                    >
+                      Try again
+                    </Button>
+                  </span>
+                ) : favorites.favorites.length === 0 ? (
+                  'No favorite models yet. Star a model to keep it here.'
+                ) : options.pending && favoriteGroups.length === 0 ? (
+                  'Loading models…'
+                ) : options.failed && favoriteGroups.length === 0 ? (
+                  catalogError
+                ) : favoriteGroups.length === 0 ? (
+                  'None of your favorite models are available right now.'
+                ) : (
+                  (emptyMessage ?? 'No models found.')
+                )
+              ) : unavailable ? (
                 `${harnessOptionSummary(unavailable)}. Models load when it reconnects.`
               ) : options.pending ? (
                 'Loading models…'
               ) : options.failed ? (
-                <span className="inline-flex flex-col items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5">
-                    <WarningCircleIcon className="size-3.5" />
-                    Could not load models from every adapter.
-                  </span>
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    className="h-auto p-0 text-xs"
-                    onClick={options.refetch}
-                  >
-                    Try again
-                  </Button>
-                </span>
+                catalogError
               ) : modelHarnesses.length === 0 ? (
                 (emptyMessage ?? 'No active adapter is available.')
               ) : (
                 (emptyMessage ?? 'No models found.')
               )}
             </CommandEmpty>
-            {groups.map((group) => (
+            {shownGroups.map((group) => (
               <CommandGroup key={group.provider} heading={group.provider}>
                 {group.models.map((model) => {
+                  const favorite = modelFavoriteFor(model.harness, model)
+                  const favorited = favorites.favoriteKeys.has(modelFavoriteKey(favorite))
                   const selected =
                     model.harnessID === current?.harnessID &&
                     model.providerID === current?.providerID &&
                     model.modelID === current?.modelID
                   return (
-                    <CommandItem
+                    <ModelRow
                       key={`${model.harnessID}/${model.providerID}/${model.modelID}`}
-                      value={harnessModelSearchValue({
-                        harness: model.harness,
-                        model,
-                      })}
+                      harness={model.harness}
+                      model={model}
+                      selected={selected}
+                      favorited={favorited}
+                      onToggleFavorite={toggleFavorite ? () => toggleFavorite(favorite) : undefined}
                       onSelect={() =>
                         onSelect({
                           harnessID: model.harnessID,
@@ -171,22 +325,13 @@ export function ModelBrowser({
                           modelID: model.modelID,
                         })
                       }
-                      title={adapterLabel(model.harness)}
-                      className="gap-2"
-                    >
-                      <HarnessIcon kind={model.harness.kind} />
-                      <span className="min-w-0 flex-1 truncate">{model.name}</span>
-                      <span className="truncate font-mono text-[10px] text-muted-foreground">
-                        {model.providerID}/{model.modelID}
-                      </span>
-                      {selected && <CheckIcon className="size-3.5" />}
-                    </CommandItem>
+                    />
                   )
                 })}
               </CommandGroup>
             ))}
           </CommandList>
-          {options.failed && groups.length > 0 && (
+          {options.failed && shownGroups.length > 0 && (
             <div className="flex shrink-0 items-center gap-2 px-2 py-1 text-xs text-muted-foreground">
               <WarningCircleIcon className="size-3.5 shrink-0" />
               Some models could not load.
@@ -196,6 +341,21 @@ export function ModelBrowser({
                 size="sm"
                 className="h-auto p-0 text-xs"
                 onClick={options.refetch}
+              >
+                Try again
+              </Button>
+            </div>
+          )}
+          {favoritesView && favorites.failed && favorites.hasData && (
+            <div className="flex shrink-0 items-center gap-2 px-2 py-1 text-xs text-muted-foreground">
+              <WarningCircleIcon className="size-3.5 shrink-0" />
+              Could not refresh favorite models.
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-xs"
+                onClick={favorites.refetch}
               >
                 Try again
               </Button>

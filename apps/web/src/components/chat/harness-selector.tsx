@@ -9,7 +9,7 @@ import {
   isHarnessReady,
   type HarnessKindOption,
 } from '@/features/models/harness-models'
-import { LockKeyIcon, WifiSlashIcon } from '@phosphor-icons/react'
+import { LockKeyIcon, StarIcon, WifiSlashIcon } from '@phosphor-icons/react'
 
 const ALL_LABEL = 'All harnesses'
 
@@ -52,15 +52,23 @@ function HarnessCluster({ kinds }: { kinds: readonly string[] }) {
  * selected tab, or the one being pointed at, so an offline harness can explain
  * itself on touch screens too. Offline tabs stay focusable for that reason.
  */
+export type FavoritesTab = {
+  selected: boolean
+  onSelect: () => void
+}
+
 export function HarnessTabs({
   options,
   selected,
   onSelect,
+  favorites,
 }: {
   options: readonly HarnessKindOption[]
   /** The kind the list is filtered to; undefined shows every ready harness. */
   selected: string | undefined
   onSelect: (kind: string | undefined) => void
+  /** When supplied, a Favorites tab sits before the harness tabs. */
+  favorites?: FavoritesTab
 }) {
   const [previewed, setPreviewed] = useState<string | null>(null)
   const ready = options.filter((option) => option.status === 'ready')
@@ -71,9 +79,10 @@ export function HarnessTabs({
     return showAll ? ALL_LABEL : 'No harness is available'
   }
   const caption =
-    previewed === null
-      ? captionFor(selected)
-      : captionFor(previewed === 'all' ? undefined : previewed)
+    previewed === 'favorites' || (previewed === null && favorites?.selected)
+      ? 'Favorites'
+      : captionFor(previewed === null ? selected : previewed === 'all' ? undefined : previewed)
+  const harnessSelection = !favorites?.selected
 
   const preview = (key: string) => ({
     onPointerEnter: () => setPreviewed(key),
@@ -87,12 +96,29 @@ export function HarnessTabs({
 
   return (
     <div className="flex min-w-0 items-center gap-3 border-b px-3 pt-1.5">
+      {favorites ? (
+        <button
+          type="button"
+          aria-label="Favorites"
+          aria-pressed={favorites.selected}
+          className={TAB_CLASS}
+          onClick={favorites.onSelect}
+          {...preview('favorites')}
+        >
+          <StarIcon
+            aria-hidden="true"
+            weight={favorites.selected ? 'fill' : 'regular'}
+            className={cn('size-4 max-md:size-5', favorites.selected && 'text-primary')}
+          />
+          <Underline />
+        </button>
+      ) : null}
       <div role="group" aria-label="Harness" className="flex min-w-0 shrink-0 items-center gap-0.5">
         {showAll && (
           <button
             type="button"
             aria-label={ALL_LABEL}
-            aria-pressed={selected === undefined}
+            aria-pressed={harnessSelection && selected === undefined}
             className={TAB_CLASS}
             onClick={() => onSelect(undefined)}
             {...preview('all')}
@@ -108,7 +134,7 @@ export function HarnessTabs({
               key={option.kind}
               type="button"
               aria-label={harnessOptionSummary(option)}
-              aria-pressed={selected === option.kind}
+              aria-pressed={harnessSelection && selected === option.kind}
               aria-disabled={!available}
               className={cn(TAB_CLASS, !available && 'cursor-not-allowed')}
               onClick={() => {
@@ -139,24 +165,97 @@ export function HarnessTabs({
   )
 }
 
-/** One harness and nothing to switch to: a line instead of a single tab. */
+/** One harness and nothing to switch to: a line instead of harness tabs. */
 export function HarnessIdentity({
   harnesses,
   locked,
+  favorites,
 }: {
   /** The adapters of one harness kind. */
   harnesses: readonly ClaraHarnessConnection[]
   /** The thread has started, so its harness can no longer change. */
   locked: boolean
+  /** Adds the Favorites tab and a way back to the fixed harness. */
+  favorites?: FavoritesTab & { onSelectHarness: () => void }
 }) {
   const harness = harnesses[0]
   // A connection without a kind is a placeholder while the list loads.
-  if (!harness?.kind) return null
+  if (!harness?.kind) {
+    if (!favorites) return null
+    return (
+      <div className="flex min-w-0 items-center gap-3 border-b px-3 pt-1.5">
+        <button
+          type="button"
+          aria-label="Favorites"
+          aria-pressed={favorites.selected}
+          className={TAB_CLASS}
+          onClick={favorites.onSelect}
+        >
+          <StarIcon
+            aria-hidden="true"
+            weight={favorites.selected ? 'fill' : 'regular'}
+            className={cn('size-4 max-md:size-5', favorites.selected && 'text-primary')}
+          />
+          <Underline />
+        </button>
+      </div>
+    )
+  }
   const ready = harnesses.some(isHarnessReady)
   const label =
     harnesses.length === 1
       ? adapterLabel(harness)
       : `${harnessKindLabel(harness.kind)} · ${harnesses.filter(isHarnessReady).length} of ${harnesses.length} online`
+
+  if (favorites) {
+    return (
+      <div className="flex min-w-0 items-center gap-3 border-b px-3 pt-1.5">
+        <div className="flex min-w-0 shrink-0 items-center gap-0.5">
+          <button
+            type="button"
+            aria-label="Favorites"
+            aria-pressed={favorites.selected}
+            className={TAB_CLASS}
+            onClick={favorites.onSelect}
+          >
+            <StarIcon
+              aria-hidden="true"
+              weight={favorites.selected ? 'fill' : 'regular'}
+              className={cn('size-4 max-md:size-5', favorites.selected && 'text-primary')}
+            />
+            <Underline />
+          </button>
+          <button
+            type="button"
+            aria-label={label}
+            aria-pressed={!favorites.selected}
+            className={TAB_CLASS}
+            onClick={favorites.onSelectHarness}
+          >
+            <HarnessIcon
+              kind={harness.kind}
+              className={cn('size-4 max-md:size-5', !ready && 'opacity-40 grayscale')}
+            />
+            <Underline />
+          </button>
+        </div>
+        <span className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted-foreground">
+          <span className="min-w-0 truncate">{label}</span>
+          {!ready ? (
+            <span className="flex shrink-0 items-center gap-1">
+              <WifiSlashIcon aria-hidden="true" className="size-3.5" />
+              {harnesses.some((item) => item.online) ? 'Not responding' : 'Offline'}
+            </span>
+          ) : locked ? (
+            <span className="flex shrink-0 items-center gap-1">
+              <LockKeyIcon aria-hidden="true" className="size-3.5" />
+              Set for this thread
+            </span>
+          ) : null}
+        </span>
+      </div>
+    )
+  }
 
   return (
     <div className="flex min-w-0 items-center gap-2 border-b px-4 py-3 text-xs">
