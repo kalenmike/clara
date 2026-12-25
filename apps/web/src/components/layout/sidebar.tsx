@@ -42,6 +42,7 @@ import { addActiveSpace } from '@/features/spaces/active-spaces'
 import { resolveActiveSpace, resolveRouteSpace } from '@/features/spaces/active-space'
 import { filterThreadsByProject, visibleProjects } from '@/features/spaces/project-filter'
 import { sortSpacesByRecency } from '@/features/spaces/space-list'
+import { pinOpenedSpace } from '@/features/spaces/active-spaces-store'
 import { useActiveSpaces } from '@/features/spaces/use-active-spaces'
 import { useProjectFilter } from '@/features/spaces/use-project-filter'
 import { useSpaceShortcuts } from '@/features/spaces/use-space-shortcuts'
@@ -365,6 +366,21 @@ export function SidebarContent({
   useEffect(() => {
     if (routeSpaceID) saveLastSpace(routeSpaceID)
   }, [routeSpaceID])
+
+  // Opening a space pins it once. A synced list that leaves out the open space
+  // must not pin it again, or two devices would keep undoing each other.
+  const pinnedRouteRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!routeSpaceID) {
+      pinnedRouteRef.current = null
+      return
+    }
+    if (!spacesQuery.isSuccess || pinnedRouteRef.current === routeSpaceID) return
+    const available = new Set(spaceOptions.map((space) => space.id))
+    if (!available.has(routeSpaceID)) return
+    pinnedRouteRef.current = routeSpaceID
+    pinOpenedSpace(routeSpaceID, available)
+  }, [routeSpaceID, spaceOptions, spacesQuery.isSuccess])
 
   const recentThreads = useMemo(
     () => recentThreadsQuery.data?.data ?? [],

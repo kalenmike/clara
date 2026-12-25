@@ -1,10 +1,12 @@
 import {
+  ACTIVE_SPACE_LIMIT,
   ACTIVE_SPACES_KEY,
   normalizeActiveSpaceIDs,
   readActiveSpaces,
   saveActiveSpaces,
 } from '@/lib/storage'
-import { sameSpaceIDs } from '@/features/spaces/active-spaces'
+import { addActiveSpace, pruneActiveSpaces, sameSpaceIDs } from '@/features/spaces/active-spaces'
+import { notifySettingChanged } from '@/lib/setting-events'
 
 let current: string[] | null = null
 const listeners = new Set<() => void>()
@@ -25,6 +27,21 @@ export function setActiveSpaces(next: readonly string[]): void {
   current = normalized
   saveActiveSpaces(normalized)
   emit()
+  notifySettingChanged(ACTIVE_SPACES_KEY)
+}
+
+/**
+ * Pin a space the person just opened. Unknown IDs are dropped only when the
+ * list is full: another device may have pinned a space not loaded here yet.
+ */
+export function pinOpenedSpace(spaceID: string, available: ReadonlySet<string>): void {
+  const stored = getActiveSpaces()
+  if (stored.includes(spaceID) || !available.has(spaceID)) return
+  setActiveSpaces(
+    stored.length < ACTIVE_SPACE_LIMIT
+      ? addActiveSpace(stored, spaceID)
+      : pruneActiveSpaces(stored, available, spaceID)
+  )
 }
 
 export function subscribeActiveSpaces(listener: () => void): () => void {
