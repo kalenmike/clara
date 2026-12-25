@@ -42,6 +42,7 @@ function setup(initial: Partial<WakeSettings> = {}) {
   const events: string[] = []
   let capabilities = CAPABILITIES
   let emitEvent: ((event: WakeEvent) => void) | undefined
+  const listeners: Array<(event: WakeEvent) => void> = []
   const unlisten = vi.fn()
   const check = vi.fn(async (_backend: string) => {
     events.push('check')
@@ -49,6 +50,9 @@ function setup(initial: Partial<WakeSettings> = {}) {
   })
   const start = vi.fn(async (_backend: string, _model: string, _threshold?: number) => {
     events.push('start')
+  })
+  const monitor = vi.fn(async (_backend: string, _silenceMs?: number) => {
+    events.push('monitor')
   })
   const pause = vi.fn(async (_backend: string) => {
     events.push('pause')
@@ -62,12 +66,14 @@ function setup(initial: Partial<WakeSettings> = {}) {
   const listen = vi.fn(async (handler: (event: WakeEvent) => void) => {
     events.push('listen')
     emitEvent = handler
+    listeners.push(handler)
     return unlisten
   })
   const backend: WakeBackend = {
     supported: () => true,
     check,
     start,
+    monitor,
     pause,
     resume,
     stop,
@@ -128,8 +134,9 @@ function setup(initial: Partial<WakeSettings> = {}) {
 
   return {
     controller,
-    backend: { check, start, pause, resume, stop, listen },
+    backend: { check, start, monitor, pause, resume, stop, listen },
     unlisten,
+    listeners,
     voiceStarts,
     dictation,
     onText,
@@ -148,6 +155,7 @@ function setup(initial: Partial<WakeSettings> = {}) {
       activeDictation = next
     },
     emit: (event: WakeEvent) => emitEvent?.(event),
+    emitFrom: (index: number, event: WakeEvent) => listeners[index]?.(event),
     sync: (env: Partial<WakeEnvironment> = {}) =>
       controller.sync({ desktop: true, voiceReady: true, connected: true, ...env }),
   }
@@ -412,13 +420,15 @@ describe('wake-triggered and manual dictation', () => {
     h.events.length = 0
 
     h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 1 })
-    expect(h.events).toEqual(['pause', 'voice.start'])
-    expect(h.controller.getSnapshot().phase).toBe('paused')
+    expect(h.events).toEqual(['monitor', 'voice.start'])
+    expect(h.controller.getSnapshot().phase).toBe('monitoring')
+    expect(h.backend.pause).not.toHaveBeenCalled()
+    expect(h.backend.monitor).toHaveBeenCalledWith('blab')
     expect(h.voiceStarts).toHaveLength(1)
     expect(h.dictation.controller.getPhase()).toBe('starting')
 
     h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 2 })
-    expect(h.events).toEqual(['pause', 'voice.start'])
+    expect(h.events).toEqual(['monitor', 'voice.start'])
     expect(h.voiceStarts).toHaveLength(1)
 
     const started = h.voiceStarts[0]!
@@ -435,6 +445,7 @@ describe('wake-triggered and manual dictation', () => {
     started.options.onDone({ text: 'hello there' })
     expect(h.onText).toHaveBeenCalledWith('hello there')
     expect(h.backend.resume).toHaveBeenCalledWith('blab')
+    expect(h.backend.pause).not.toHaveBeenCalled()
     expect(h.controller.getSnapshot().phase).toBe('listening')
     expect(h.dictation.controller.getPhase()).toBe('idle')
   })
@@ -448,6 +459,7 @@ describe('wake-triggered and manual dictation', () => {
     h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 1 })
     expect(h.voiceStarts).toHaveLength(0)
     expect(h.backend.pause).not.toHaveBeenCalled()
+    expect(h.backend.monitor).not.toHaveBeenCalled()
     expect(h.controller.getSnapshot().phase).toBe('listening')
   })
 
@@ -517,5 +529,315 @@ describe('wake-triggered and manual dictation', () => {
     expect(h.backend.check).toHaveBeenCalledWith('other')
     expect(h.backend.start).toHaveBeenCalledWith('other', 'hey_clara', 0.6)
     expect(h.getSettings()).toMatchObject({ backend: 'other', model: 'hey_clara', threshold: 0.6 })
+  })
+})
+
+describe('wake endpointing monitor', () => {
+  async function enabledWake() {
+    const h = setup()
+    h.sync()
+    await h.controller.enable()
+    h.events.length = 0
+    return h
+  }
+
+  it('monitors wake dictation, stops it on silence, and resumes only after finishing', async () => {
+    const h = await enabledWake()
+    h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 1 })
+    const started = h.voiceStarts[0]!
+    expect(h.events).toEqual(['monitor', 'voice.start'])
+    expect(h.controller.getSnapshot().phase).toBe('monitoring')
+    expect(h.backend.pause).not.toHaveBeenCalled()
+    expect(h.backend.resume).not.toHaveBeenCalled()
+
+    started.options.onListening()
+    h.emit({ type: 'monitoring', model: 'hey_clara', silenceMs: 1200 })
+    h.emit({ type: 'speech' })
+    expect(h.controller.getSnapshot().phase).toBe('monitoring')
+    expect(h.backend.resume).not.toHaveBeenCalled()
+
+    h.emit({ type: 'silence', reason: 'silence', durationMs: 1200 })
+    expect(started.stop).toHaveBeenCalledOnce()
+    expect(h.dictation.controller.getPhase()).toBe('finishing')
+    expect(h.controller.getSnapshot().phase).toBe('monitoring')
+    expect(h.backend.resume).not.toHaveBeenCalled()
+
+    // A duplicate terminal event for the same generation is ignored.
+    h.emit({ type: 'silence', reason: 'no-speech', durationMs: 100 })
+    expect(started.stop).toHaveBeenCalledOnce()
+    expect(h.backend.resume).not.toHaveBeenCalled()
+
+    started.options.onDone({ text: 'hello there' })
+    expect(h.onText).toHaveBeenCalledWith('hello there')
+    expect(h.onText).toHaveBeenCalledOnce()
+    expect(h.backend.resume).toHaveBeenCalledWith('blab')
+    expect(h.backend.resume).toHaveBeenCalledOnce()
+    expect(h.controller.getSnapshot().phase).toBe('listening')
+    expect(h.dictation.controller.getPhase()).toBe('idle')
+
+    // Late events after dictation ended cannot stop another session.
+    h.emit({ type: 'silence', reason: 'silence' })
+    expect(h.backend.resume).toHaveBeenCalledOnce()
+    expect(h.controller.getSnapshot().phase).toBe('listening')
+  })
+
+  it.each(['no-speech', 'max'] as const)(
+    'treats %s silence as a terminal event',
+    async (reason) => {
+      const h = await enabledWake()
+      h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 1 })
+      const started = h.voiceStarts[0]!
+      started.options.onListening()
+
+      h.emit({ type: 'silence', reason })
+      expect(started.stop).toHaveBeenCalledOnce()
+      expect(h.dictation.controller.getPhase()).toBe('finishing')
+      expect(h.backend.resume).not.toHaveBeenCalled()
+
+      started.options.onDone({ text: '' })
+      expect(h.backend.resume).toHaveBeenCalledOnce()
+      expect(h.controller.getSnapshot().phase).toBe('listening')
+    }
+  )
+
+  it('ignores repeated wake and stale terminal events for the same generation', async () => {
+    const h = await enabledWake()
+    h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 1 })
+    const started = h.voiceStarts[0]!
+    started.options.onListening()
+    h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 2 })
+    h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 3 })
+    expect(h.voiceStarts).toHaveLength(1)
+    expect(h.backend.monitor).toHaveBeenCalledTimes(1)
+
+    h.emit({ type: 'silence', reason: 'silence' })
+    h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 4 })
+    h.emit({ type: 'silence', reason: 'silence' })
+    expect(started.stop).toHaveBeenCalledOnce()
+    expect(h.voiceStarts).toHaveLength(1)
+    expect(h.backend.monitor).toHaveBeenCalledTimes(1)
+    expect(h.backend.resume).not.toHaveBeenCalled()
+
+    started.options.onDone({ text: 'done' })
+    expect(h.backend.resume).toHaveBeenCalledOnce()
+  })
+
+  it('resumes after a manual stop before silence and ignores the later silence', async () => {
+    const h = await enabledWake()
+    h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 1 })
+    const started = h.voiceStarts[0]!
+    started.options.onListening()
+
+    h.dictation.controller.input({ type: 'toggle' })
+    expect(started.stop).toHaveBeenCalledOnce()
+    expect(h.dictation.controller.getPhase()).toBe('finishing')
+    h.emit({ type: 'silence', reason: 'silence' })
+    expect(started.stop).toHaveBeenCalledOnce()
+    expect(h.backend.resume).not.toHaveBeenCalled()
+
+    started.options.onDone({ text: 'manual stop words' })
+    expect(h.onText).toHaveBeenCalledWith('manual stop words')
+    expect(h.backend.resume).toHaveBeenCalledOnce()
+    expect(h.controller.getSnapshot().phase).toBe('listening')
+  })
+
+  it('resumes once when wake dictation errors', async () => {
+    const h = await enabledWake()
+    h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 1 })
+    const started = h.voiceStarts[0]!
+    started.options.onListening()
+
+    started.options.onDone({ text: '', error: new VoiceError('service') })
+    expect(h.onError).toHaveBeenCalledOnce()
+    expect(h.backend.resume).toHaveBeenCalledOnce()
+    expect(h.controller.getSnapshot().phase).toBe('listening')
+    expect(h.dictation.controller.getPhase()).toBe('idle')
+  })
+
+  it('resumes once when wake dictation cancels on dispose, unmount, or thread change', async () => {
+    const h = await enabledWake()
+    h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 1 })
+    h.voiceStarts[0]!.options.onListening()
+
+    h.dictation.dispose()
+    expect(h.onAbandon).toHaveBeenCalledWith('partial words')
+    expect(h.backend.resume).toHaveBeenCalledOnce()
+    expect(h.controller.getSnapshot().phase).toBe('listening')
+    expect(h.dictation.controller.getPhase()).toBe('idle')
+  })
+
+  it('stops wake dictation and cleans up on monitor failure, then retries without hot loops', async () => {
+    const h = setup()
+    h.backend.monitor.mockRejectedValueOnce({
+      code: 'not-ready',
+      message: 'Blab rejected speech monitoring.',
+    })
+    h.sync()
+    await h.controller.enable()
+    h.events.length = 0
+
+    h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 1 })
+    const started = h.voiceStarts[0]!
+    await settle()
+
+    expect(started.stop).toHaveBeenCalledOnce()
+    expect(h.dictation.controller.getPhase()).toBe('finishing')
+    expect(h.backend.stop).toHaveBeenCalledWith('blab')
+    expect(h.unlisten).toHaveBeenCalledOnce()
+    expect(h.notifyError).toHaveBeenCalledOnce()
+    expect(h.getSettings().enabled).toBe(true)
+    expect(h.controller.getSnapshot()).toMatchObject({
+      phase: 'error',
+      checking: false,
+      retryKind: 'restart',
+      error: { message: 'Blab rejected speech monitoring.' },
+    })
+
+    // Repeated sync must not hot-retry the failed monitor.
+    const starts = h.backend.start.mock.calls.length
+    h.sync()
+    await settle()
+    expect(h.backend.start).toHaveBeenCalledTimes(starts)
+
+    started.options.onDone({ text: 'words before failure' })
+    expect(h.onText).toHaveBeenCalledWith('words before failure')
+    expect(h.backend.resume).not.toHaveBeenCalled()
+    await settle()
+    expect(h.backend.start).toHaveBeenCalledTimes(starts)
+
+    await h.controller.retry()
+    expect(h.backend.start).toHaveBeenCalledTimes(starts + 1)
+    expect(h.controller.getSnapshot().phase).toBe('listening')
+    expect(h.controller.getSnapshot().error).toBeUndefined()
+  })
+
+  it('stops wake dictation when monitor throws synchronously', async () => {
+    const h = setup()
+    h.backend.monitor.mockImplementationOnce(() => {
+      throw { code: 'not-ready', message: 'Blab rejected speech monitoring.' }
+    })
+    h.sync()
+    await h.controller.enable()
+    h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 1 })
+    const started = h.voiceStarts[0]!
+
+    expect(started.stop).toHaveBeenCalledOnce()
+    expect(h.dictation.controller.getPhase()).toBe('finishing')
+    expect(h.controller.getSnapshot()).toMatchObject({
+      phase: 'error',
+      error: { message: 'Blab rejected speech monitoring.' },
+    })
+    started.options.onDone({ text: '' })
+    expect(h.backend.resume).not.toHaveBeenCalled()
+  })
+
+  it('stops wake dictation and cleans up on listener error without resuming', async () => {
+    const h = await enabledWake()
+    h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 1 })
+    const started = h.voiceStarts[0]!
+    started.options.onListening()
+
+    h.emit({ type: 'error', code: 'connection-lost', message: 'The connection to Blab stopped.' })
+    expect(started.stop).toHaveBeenCalledOnce()
+    expect(h.backend.stop).toHaveBeenCalledWith('blab')
+    expect(h.unlisten).toHaveBeenCalledOnce()
+    expect(h.notifyError).toHaveBeenCalledOnce()
+    expect(h.getSettings().enabled).toBe(true)
+    expect(h.controller.getSnapshot()).toMatchObject({
+      phase: 'error',
+      retryKind: 'restart',
+      error: { message: 'The connection to Blab stopped.' },
+    })
+
+    started.options.onDone({ text: 'partial words' })
+    expect(h.onText).toHaveBeenCalledWith('partial words')
+    expect(h.backend.resume).not.toHaveBeenCalled()
+
+    await h.controller.retry()
+    expect(h.controller.getSnapshot().phase).toBe('listening')
+    expect(h.backend.start).toHaveBeenCalledTimes(2)
+  })
+
+  it('ignores stale listener events and stale failures after a new session starts', async () => {
+    const h = await enabledWake()
+    h.controller.disable()
+    await h.controller.enable()
+    expect(h.listeners).toHaveLength(2)
+    h.events.length = 0
+    h.voiceStarts.length = 0
+
+    // Events from the released listener cannot start or stop the new session.
+    h.emitFrom(0, { type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 1 })
+    expect(h.voiceStarts).toHaveLength(0)
+    expect(h.controller.getSnapshot().phase).toBe('listening')
+
+    h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 2 })
+    const started = h.voiceStarts[0]!
+    started.options.onListening()
+    h.emitFrom(0, { type: 'silence', reason: 'silence' })
+    expect(started.stop).not.toHaveBeenCalled()
+    expect(h.controller.getSnapshot().phase).toBe('monitoring')
+
+    h.emit({ type: 'silence', reason: 'silence' })
+    expect(started.stop).toHaveBeenCalledOnce()
+    started.options.onDone({ text: 'new words' })
+    expect(h.onText).toHaveBeenCalledWith('new words')
+    expect(h.backend.resume).toHaveBeenCalledOnce()
+  })
+
+  it('ignores a late monitor rejection from a stopped session', async () => {
+    const h = await enabledWake()
+    let rejectMonitor = (_cause: unknown) => {}
+    h.backend.monitor.mockImplementationOnce(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          rejectMonitor = reject
+        })
+    )
+    h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 1 })
+    const first = h.voiceStarts[0]!
+    first.options.onListening()
+
+    await h.controller.changeModel('hey_jarvis')
+    first.options.onDone({ text: '' })
+    await settle()
+    expect(h.controller.getSnapshot().phase).toBe('listening')
+    expect(h.backend.start).toHaveBeenCalledTimes(2)
+
+    rejectMonitor({ code: 'not-ready', message: 'Stale monitor failure.' })
+    await settle()
+    expect(h.controller.getSnapshot().phase).toBe('listening')
+    expect(h.controller.getSnapshot().error).toBeUndefined()
+    expect(h.notifyError).not.toHaveBeenCalled()
+  })
+
+  it('releases the listener and stops wake dictation on dispose while monitoring', async () => {
+    const h = await enabledWake()
+    h.emit({ type: 'wake', model: 'hey_clara', score: 0.9, timestamp: 1 })
+    const started = h.voiceStarts[0]!
+    started.options.onListening()
+
+    h.controller.dispose()
+    expect(h.backend.stop).toHaveBeenCalledWith('blab')
+    expect(h.unlisten).toHaveBeenCalledOnce()
+    expect(started.stop).toHaveBeenCalledOnce()
+    expect(h.controller.getSnapshot().phase).toBe('off')
+
+    h.emit({ type: 'silence', reason: 'silence' })
+    expect(h.backend.resume).not.toHaveBeenCalled()
+  })
+
+  it('pauses and resumes manual dictation instead of monitoring it', async () => {
+    const h = await enabledWake()
+    h.dictation.controller.input({ type: 'toggle' })
+    expect(h.events).toEqual(['pause', 'voice.start'])
+    expect(h.backend.monitor).not.toHaveBeenCalled()
+    expect(h.controller.getSnapshot().phase).toBe('paused')
+
+    h.voiceStarts[0]!.options.onListening()
+    h.voiceStarts[0]!.finish({ text: 'manual words' })
+    expect(h.onText).toHaveBeenCalledWith('manual words')
+    expect(h.backend.resume).toHaveBeenCalledOnce()
+    expect(h.controller.getSnapshot().phase).toBe('listening')
   })
 })

@@ -73,6 +73,13 @@ describe('desktop wake backend', () => {
       backend: 'blab',
       model: 'hey_clara',
     })
+    await backend.monitor('blab')
+    expect(invoke).toHaveBeenLastCalledWith('wake_monitor', { backend: 'blab' })
+    await backend.monitor('blab', 1200)
+    expect(invoke).toHaveBeenLastCalledWith('wake_monitor', {
+      backend: 'blab',
+      silenceMs: 1200,
+    })
     await backend.pause('blab')
     expect(invoke).toHaveBeenLastCalledWith('wake_pause', { backend: 'blab' })
     await backend.resume('blab')
@@ -144,16 +151,32 @@ describe('desktop wake backend', () => {
     eventHandler?.({ payload: { type: 'paused' } })
     eventHandler?.({ payload: { type: 'resumed' } })
     eventHandler?.({
+      payload: { type: 'monitoring', model: 'hey_clara', silenceMs: 1200 },
+    })
+    eventHandler?.({ payload: { type: 'speech' } })
+    eventHandler?.({
+      payload: { type: 'silence', reason: 'silence', durationMs: 1450 },
+    })
+    eventHandler?.({ payload: { type: 'silence', reason: 'no-speech' } })
+    eventHandler?.({
       payload: { type: 'wake', model: 'hey_clara', score: 0.91, timestamp: 123 },
     })
     eventHandler?.({ payload: { type: 'error', code: 'connection-lost', message: 'Gone.' } })
     eventHandler?.({ payload: { type: 'unknown' } })
     eventHandler?.({ payload: { type: 'wake', model: ' ' } })
+    eventHandler?.({ payload: { type: 'monitoring', model: 'hey_clara' } })
+    eventHandler?.({ payload: { type: 'monitoring', model: 'hey_clara', silenceMs: -1 } })
+    eventHandler?.({ payload: { type: 'silence', reason: 'future' } })
+    eventHandler?.({ payload: { type: 'silence', reason: 'silence', durationMs: 'long' } })
 
     expect(received).toEqual([
       { type: 'listening' },
       { type: 'paused' },
       { type: 'resumed' },
+      { type: 'monitoring', model: 'hey_clara', silenceMs: 1200 },
+      { type: 'speech' },
+      { type: 'silence', reason: 'silence', durationMs: 1450 },
+      { type: 'silence', reason: 'no-speech' },
       { type: 'wake', model: 'hey_clara', score: 0.91, timestamp: 123 },
       { type: 'error', code: 'connection-lost', message: 'Gone.' },
     ])

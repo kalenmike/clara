@@ -84,10 +84,15 @@ export type WakeCapabilities = {
   reason?: string
 }
 
+type WakeSilenceReason = 'silence' | 'no-speech' | 'max'
+
 export type WakeEvent =
   | { type: 'listening' }
   | { type: 'paused' }
   | { type: 'resumed' }
+  | { type: 'monitoring'; model: string; silenceMs: number }
+  | { type: 'speech' }
+  | { type: 'silence'; reason: WakeSilenceReason; durationMs?: number }
   | { type: 'wake'; model: string; score: number; timestamp: number }
   | { type: 'error'; code: string; message: string }
 
@@ -96,6 +101,7 @@ export type WakeBackend = {
   supported: () => boolean
   check: (backend: string) => Promise<WakeCapabilities>
   start: (backend: string, model: string, threshold?: number) => Promise<void>
+  monitor: (backend: string, silenceMs?: number) => Promise<void>
   pause: (backend: string) => Promise<void>
   resume: (backend: string) => Promise<void>
   stop: (backend: string) => Promise<void>

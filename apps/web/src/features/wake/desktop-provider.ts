@@ -130,6 +130,25 @@ export function parseWakeEvent(raw: unknown): WakeEvent | undefined {
       return { type: 'paused' }
     case 'resumed':
       return { type: 'resumed' }
+    case 'monitoring': {
+      const model = typeof record.model === 'string' ? record.model.trim() : ''
+      const silenceMs = finiteNumber(record.silenceMs)
+      if (!model || silenceMs === undefined || silenceMs < 0) return undefined
+      return { type: 'monitoring', model, silenceMs }
+    }
+    case 'speech':
+      return { type: 'speech' }
+    case 'silence': {
+      const reason = record.reason
+      if (reason !== 'silence' && reason !== 'no-speech' && reason !== 'max') return undefined
+      const rawDuration = record.durationMs
+      let durationMs: number | undefined
+      if (rawDuration !== undefined && rawDuration !== null) {
+        durationMs = finiteNumber(rawDuration)
+        if (durationMs === undefined || durationMs < 0) return undefined
+      }
+      return { type: 'silence', reason, ...(durationMs !== undefined ? { durationMs } : {}) }
+    }
     case 'wake': {
       const model = typeof record.model === 'string' ? record.model.trim() : ''
       if (!model) return undefined
@@ -168,6 +187,15 @@ export function desktopWakeBackend(): WakeBackend {
           backend,
           model,
           ...(threshold !== undefined ? { threshold } : {}),
+        },
+        backend
+      ),
+    monitor: (backend, silenceMs) =>
+      call<void>(
+        'wake_monitor',
+        {
+          backend,
+          ...(silenceMs !== undefined ? { silenceMs } : {}),
         },
         backend
       ),
