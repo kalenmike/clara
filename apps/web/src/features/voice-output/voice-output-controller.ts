@@ -9,6 +9,7 @@ import {
   type SpeechSession,
   type SpeechSessionEvent,
 } from './provider'
+import { speechHighlight } from './speech-highlight'
 import {
   readVoiceOutputSettings,
   type VoiceOutputSelection,
@@ -254,6 +255,7 @@ function clearCurrent(utteranceId: string): boolean {
   currentUtteranceId = undefined
   currentSession = undefined
   currentOnError = undefined
+  speechHighlight.clear(utteranceId)
   if (state.active) patchState({ active: undefined })
   return true
 }
@@ -276,7 +278,13 @@ function handleSpeechEvent(utteranceId: string, event: SpeechSessionEvent): void
       return
     }
     case 'segment':
-      // Phase 1 has no word highlighting; the parsed segment is safe to ignore.
+      if (state.active?.kind === 'message') {
+        speechHighlight.segment(utteranceId, {
+          start: event.start,
+          duration: event.duration,
+          words: event.words,
+        })
+      }
       return
     case 'ended':
     case 'cancelled':
@@ -295,6 +303,7 @@ function stopCurrentSpeech(): void {
   currentUtteranceId = undefined
   currentSession = undefined
   currentOnError = undefined
+  speechHighlight.clear(utteranceId)
   if (state.active) patchState({ active: undefined })
   if (session) {
     try {
@@ -348,6 +357,9 @@ export function speakVoiceOutput(text: string, options: SpeakVoiceOutputOptions 
   currentUtteranceId = utteranceId
   currentOnError = options.onError
   patchState({ active })
+  if (kind === 'message' && options.messageId) {
+    speechHighlight.begin({ utteranceId, messageId: options.messageId })
+  }
 
   let session: SpeechSession
   try {
@@ -397,5 +409,6 @@ export function resetVoiceOutputControllerForTests(): void {
   currentUtteranceId = undefined
   currentSession = undefined
   currentOnError = undefined
+  speechHighlight.reset()
   setState({ ...INITIAL_STATE, backends: [] })
 }

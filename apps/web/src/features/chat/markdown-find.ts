@@ -94,19 +94,22 @@ export type MarkdownCodeBlockOptions = MarkdownProjectionOptions & {
   segmentPrefix: string
 }
 
-function isElementNode(node: HastNode): node is ElementNode {
+export function isElementNode(node: HastNode): node is ElementNode {
   return node.type === 'element' && typeof node.tagName === 'string'
 }
 
-function isTextNode(node: HastNode): node is TextNode {
+export function isTextNode(node: HastNode): node is TextNode {
   return node.type === 'text' && typeof node.value === 'string'
 }
 
-function tagOf(node: HastNode): string | undefined {
+export function tagOf(node: HastNode): string | undefined {
   return isElementNode(node) ? node.tagName : undefined
 }
 
-function separatorFor(parentTag: string, childTags: readonly (string | undefined)[]): string {
+export function separatorFor(
+  parentTag: string,
+  childTags: readonly (string | undefined)[]
+): string {
   if (parentTag === 'tr') return '\t'
   if (NEWLINE_CONTAINERS.has(parentTag)) return '\n'
   if (childTags.some((tag) => tag !== undefined && BLOCK_TAGS.has(tag))) return '\n'
@@ -135,7 +138,7 @@ function flattenChildren(parentTag: string, children: readonly HastNode[]): stri
   return parts.map((part) => part.text).join(separator)
 }
 
-function flattenNode(node: HastNode): string {
+export function flattenNode(node: HastNode): string {
   if (isTextNode(node)) {
     // remark-rehype inserts unpositioned newline text nodes between blocks for
     // readable HTML. They are formatting, not rendered conversation text.
@@ -161,7 +164,7 @@ function topLevelElements(root: HastNode): ElementNode[] {
   return (root.children ?? []).filter(isElementNode)
 }
 
-function parseMarkdown(markdown: string, breaks: boolean): HastNode {
+export function parseMarkdown(markdown: string, breaks: boolean): HastNode {
   const processor = unified().use(remarkParse).use(remarkGfm)
   if (breaks) processor.use(remarkBreaks)
   processor.use(remarkRehype)

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { FindHighlightProvider } from '@/components/chat/find-highlight'
 import { Markdown } from '@/components/chat/markdown'
 import type { FindHighlightRange } from '@/features/chat/markdown-find'
+import { buildSpeechPlan } from '@/features/voice-output/speech-plan'
 
 function render(markdown: string) {
   return renderToStaticMarkup(<Markdown>{markdown}</Markdown>)
@@ -155,6 +156,49 @@ describe('Markdown find highlights', () => {
 
     expect(html).toContain('Hello world')
     expect(html).not.toContain('<mark')
+  })
+
+  it('wraps speech tokens across inline formatting and coexists with find marks', () => {
+    const markdown = 'Hello **wor**ld &amp; `code`'
+    const plan = buildSpeechPlan('m1', [{ contentIndex: 0, text: markdown }])
+    const findRanges = new Map<string, readonly FindHighlightRange[]>([
+      ['msg:text:b0', [{ id: 'hit', start: 6, end: 11 }]],
+    ])
+    const html = renderToStaticMarkup(
+      <FindHighlightProvider ranges={findRanges} currentMatchID="hit" reveal={null}>
+        <Markdown segmentPrefix="msg:text" speech={{ plan, contentIndex: 0 }}>
+          {markdown}
+        </Markdown>
+      </FindHighlightProvider>
+    )
+
+    expect(html).toContain(
+      '<span data-speech-token="0" data-speech-start="0" data-speech-end="5">Hello</span>'
+    )
+    const worldSpans = html.match(
+      /<span data-speech-token="6" data-speech-start="6" data-speech-end="11">/g
+    )
+    expect(worldSpans).toHaveLength(2)
+    expect(html).toContain(
+      '<span data-speech-token="12" data-speech-start="12" data-speech-end="13">&amp;</span>'
+    )
+    expect(html).toMatch(
+      /<code[^>]*><span data-speech-token="14" data-speech-start="14" data-speech-end="18">code<\/span><\/code>/
+    )
+    expect(html).toContain('data-find-match="hit"')
+    expect(html).toMatch(/<mark[^>]*data-find-match="hit"[^>]*>.*data-speech-start="6"/)
+  })
+
+  it('does not highlight code blocks replaced by speech placeholders', () => {
+    const markdown = 'Before\n\n```ts\nconst x = 1\n```\n\nAfter'
+    const plan = buildSpeechPlan('m1', [{ contentIndex: 0, text: markdown }])
+    const html = renderToStaticMarkup(
+      <Markdown speech={{ plan, contentIndex: 0 }}>{markdown}</Markdown>
+    )
+
+    expect(html).toContain('const x = 1')
+    expect(html.match(/data-speech-token=/g)).toHaveLength(2)
+    expect(html).not.toMatch(/<code[^>]*>[^<]*<span data-speech-token/)
   })
 
   it('keeps selection metadata on marked blocks', () => {

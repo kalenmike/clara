@@ -3,9 +3,9 @@
 ## Summary
 
 Voice output reads assistant replies aloud in Clara Desktop through a local
-speech service, today Blab. It is off by default, available only in the desktop
-app, and stored on that device; audio plays on the computer running the service
-and never goes to the hub or relay.
+speech service, today Blab, and highlights each word as it is spoken. It is off
+by default, available only in the desktop app, and stored on that device; audio
+plays on the computer running the service and never goes to the hub or relay.
 
 ## User flow
 
@@ -14,122 +14,136 @@ and never goes to the hub or relay.
    configuration.
 2. Open **Settings → Preferences → Voice output**. On a non-desktop client the
    card says voice output is not available on that device.
-3. Choose a **Speech service** (today Blab). Turn on **Use voice output**.
+3. Choose a **Speech service** (today Blab) and turn on **Use voice output**.
    Clara checks the service and fills the card with its voices and speed range;
-   the switch turns on only after the check succeeds.
-4. Choose a **Voice** and move the **Speed** slider. A saved voice or speed the
-   service no longer offers falls back to the default voice or the nearest
-   allowed speed, and the card says so.
-5. Press **Preview voice** (or **Stop** while it plays) to hear
-   "Hi, I'm Clara, your voice assistant is now active."
-6. Optional: turn on **Always speak response** to read new assistant replies as
-   they finish in the thread on screen.
-7. In the thread, hover an assistant reply and press the speaker button in its
-   rail, or use the message menu on a narrow layout, to play or stop it.
+   the switch turns on only after the check succeeds. A saved voice or speed the
+   service no longer offers falls back to the default voice or nearest allowed
+   speed with an inline note.
+4. Choose a **Voice**, move the **Speed** slider, and optionally press
+   **Preview voice** to hear "Hi, I'm Clara, your voice assistant is now
+   active." Turn on **Always speak response** to read new replies as they finish
+   in the thread on screen.
+5. In the thread, hover an assistant reply and press the speaker button in its
+   rail, or use the message menu on a narrow layout, to play or stop it. A
+   folded reply unfolds when it starts speaking. Its words dim while waiting
+   and return to normal one by one as they are spoken.
 
 ## Core business rules
 
-1. Phase 1 is desktop-only. The setting is device-local under
-   `clara.voiceOutput` and is never synced to the hub or other devices. The web
-   client, PWA, and terminal cannot enable voice output.
-2. Enabling requires a successful backend check; a failed check leaves the
-   switch off and shows the error with **Retry**. Changing the speech service
-   stops current speech and turns voice output off until the new service passes
-   a check.
-3. Blab is a separate, Clara-agnostic standalone server. Clara does not install
-   or launch it. The desktop shell reads Blab's own configuration (default
-   `~/.config/blab/config.json`, port `127.0.0.1:8880`) and drives it over its
-   HTTP JSON capabilities endpoint and WebSocket event protocol. The web page
-   names a backend by ID only and never sends a URL, token, path, or command.
-4. Phase 1 audio is played on the server machine's output device (`output:
-"device"`). Desktop and Blab must run on the same computer; audio never
-   travels to the hub or relay. The protocol accepts incremental text and
-   returns word timings for later highlighting (Phase 2), and reserves binary
-   audio frames for future streaming (Phase 3); neither word highlighting nor
-   streaming audio is active in Phase 1.
+1. Voice output is desktop-only. The setting is device-local under
+   `clara.voiceOutput` and never synced; the web client, PWA, and terminal
+   cannot enable it.
+2. Enabling requires a successful backend check; failure leaves the switch off
+   with the error and **Retry**. Changing the speech service stops speech and
+   turns voice output off until the new service passes a check.
+3. Blab is a separate, Clara-agnostic standalone server that Clara neither
+   installs nor launches. The desktop shell reads Blab's own configuration
+   (default `~/.config/blab/config.json`, port `127.0.0.1:8880`) and drives its
+   HTTP JSON capabilities and WebSocket event protocol. The web page names a
+   backend by ID only and never sends a URL, token, path, or command.
+4. Audio plays on the server machine (`output: "device"`); desktop and Blab must
+   run on the same computer, and audio never travels to the hub or relay. Blab's
+   word timings drive read-along highlighting; binary audio frames remain
+   reserved for Phase 3 streaming.
 5. The message rail offers play/stop only on assistant messages with speakable
-   text and only while voice output is enabled and its check passed. One speech
-   plays at a time: starting another, disabling voice output, or leaving the
-   thread stops the current one.
+   text while voice output is enabled and checked. One speech plays at a time:
+   starting another, disabling voice output, or leaving the thread stops it.
 6. **Always speak response** reads only newly finalized assistant replies in the
-   active visible thread. Streaming partial replies, existing history on load,
-   thread switch, or reconnect, non-assistant rows, and background threads never
-   speak. Live completion is observed directly, so a background window or a
-   concurrent history refresh cannot drop a reply that finished on screen.
-   Manual play does not cause a duplicate auto-speech, and replies to edited or
-   regenerated messages are not re-spoken.
+   active visible thread. Streaming partials, existing history on load, switch,
+   or reconnect, non-assistant rows, and background threads never speak. Live
+   completion events are observed directly, so a background window or refresh
+   cannot drop a finished reply. Manual play causes no duplicate auto-speech;
+   edited or regenerated replies are not re-spoken.
+7. Speech sends the rendered Markdown text of the reply, with text parts joined
+   in order, not the raw Markdown source. Code blocks are not read aloud: each
+   becomes a short spoken placeholder — "TypeScript code here.", "C code
+   here.", "Shell script here.", or "Code block here." for an unlabeled fence.
+   Placeholder words have nothing to highlight; inline code stays spoken and
+   highlighted.
+8. A speaking reply unfolds if folded, and its rendered words are marked pending
+   (dimmed). Each word returns to normal at its start time from Blab's segment
+   timings; there is no extra current-word emphasis. Folding a reply mid-speech
+   keeps it speaking and unfolding shows progress. Preview speech never
+   highlights.
+9. Timing anchors when each `segment` event arrives, since Blab emits it just
+   before that segment's audio starts. A new segment resyncs the clock; late
+   timers in a background window catch up from elapsed time and clamp at the
+   segment end. Ending, stopping, cancelling, an error, a thread change, or a
+   backend change clears the highlight. Highlighting is visual and never
+   changes copied, selected, or read-out text; find matches can show alongside.
 
 ## Edge cases
 
-- **Blab missing or not set up** — the check reports that Blab is not set up
-  and suggests starting it once to create its configuration.
-- **Service check fails** — a stopped or unreachable service, a refused token,
-  a not-ready answer, or an unreadable response leaves the switch off and shows
-  the error with **Retry**.
-- **No voices offered** — the voice menu is disabled and says the service offers
-  no voices; speed may still be adjustable.
-- **Saved voice or speed gone** — the card uses the default voice and clamps the
-  speed to the service range, with an inline status note.
-- **Preview before a check fails** — the card runs the check first; if it fails,
-  preview stays silent and shows the error inline.
-- **Preview or reply stopped mid-sentence** — stops the current session and
-  ignores late events from the stopped utterance.
-- **Speech fails while playing** — a toast explains the error for a reply; the
-  preview shows it inline. The setting stays on.
-- **Service connection closes** — Clara reports the interruption and clears the
-  active speech; the reply button returns to play.
-- **Service changed or page reloaded with voice output on** — current speech
-  stops, voice output turns off on a change, and a reload rechecks the saved
-  service; a failed check turns voice output off and shows the error.
-- **Non-desktop client** — the card states voice output is not available on this
-  device.
+- **Blab missing, not set up, or unreachable** — the check explains what is
+  wrong and suggests starting Blab once to create its configuration.
+- **Service check fails** — a stopped service, refused token, not-ready answer,
+  or unreadable response leaves the switch off with the error and **Retry**; a
+  preview runs the check first and stays silent with the error inline.
+- **Voices or saved choice gone** — a missing voice disables the menu with a
+  note; a saved voice or speed the service no longer offers falls back to the
+  default voice or nearest allowed speed with an inline note.
+- **Reply stopped mid-sentence** — stops the session, clears the highlight,
+  and ignores late events from the stopped utterance.
+- **Reply folded when speech starts** — it unfolds first; refolding mid-speech
+  leaves speech running, and unfolding re-applies current progress.
+- **Reply with code blocks** — they become spoken placeholders and never dim
+  or highlight; a code-only reply has no highlighted words.
+- **Words the service drops** — text Blab removes before speaking (such as a
+  bare URL or emoji) stays dimmed until the utterance ends or stops.
+- **Speech fails or the connection closes** — a reply shows a toast; preview
+  shows it inline. Clara clears the active speech and the button returns to
+  play; the setting stays on.
+- **Service changed or page reloaded** — current speech stops; a change turns
+  voice output off, and a reload rechecks the saved service and shows errors.
 
 ## Out of scope
 
-- Word highlighting while speaking (Phase 2)
-- Streaming speech before an assistant reply is finalized
-- A hub-managed voice service, audio streaming to the browser, or web client
-  support (Phase 3)
-- Speech backends other than host adapters, and backends beyond Blab today
-- Syncing voice output settings across devices
-- Choosing an output device
+- Streaming speech before a reply is finalized, and Phase 3 hub-managed voice
+  service, browser audio streaming, or web client support
+- Backends beyond Blab today, syncing settings, choosing an output device, or
+  extra current-word emphasis
 
 ## Technical appendix
 
 <details>
 <summary>Routes, data, and references</summary>
 
-- Setting: `clara.voiceOutput` (`enabled`, `backend` default `blab`,
-  `alwaysSpeak`, per-backend `selected` voice/speed) in
-  `apps/web/src/features/voice-output/voice-output-settings.ts`; defaults off,
-  device-local, never synced
-- Feature module: `apps/web/src/features/voice-output/` — `provider.ts` defines
-  the speech interface; `desktop-provider.ts` bridges Tauri commands and
-  `speech-event`; `voice-output-controller.ts` caches checks, resolves
-  voice/speed fallback, and runs one active utterance; `auto-speak.ts` and
-  `use-auto-speak.ts` decide new-reply speech; `message-speech.ts` gates the
-  message control
-- Settings card: `apps/web/src/components/settings/voice-output-card.tsx`;
-  placed under **Settings → Preferences** after voice input; search entry
-  `voice-output` in `apps/web/src/features/settings/search.ts`
-- Desktop shell: `apps/desktop/src-tauri/src/speech.rs` implements the
-  `SpeechBackend` trait and lists `BACKENDS` (today `Blab`), exposes
-  `speech_backends`, `speech_check`, `speech_start`, `speech_append`,
-  `speech_end`, and `speech_stop`, and emits normalized `speech-event` payloads.
-  It reads Blab's config (`BLAB_CONFIG_DIR`, `XDG_CONFIG_HOME`, or
-  `~/.config/blab/config.json`; `BLAB_URL` and `BLAB_TOKEN` overrides), calls
-  `GET /v1/capabilities`, and opens `WS /v1/speech`
-- Blab (separate standalone project): HTTP JSON on port `8880` and WebSocket
-  events on `/v1/speech`; `start`, `append`, `end`, and `stop` control frames
-  with incremental text, and `started`, `segment` (cleaned text, source offsets,
-  word timings), `ended`, `cancelled`, and `error` events. Binary audio frames
-  are reserved for future streaming and are ignored in Phase 1
-- Message rail: `apps/web/src/components/chat/message-actions.tsx` renders the
-  play/stop action (hover rail on wide layouts, overflow menu below `md`);
-  `message-list.tsx` and `chat-page.tsx` supply visibility, speaking state, and
-  auto-speak wiring
-- Preview phrase: `PREVIEW_PHRASE` in `voice-output-controller.ts` —
-  "Hi, I'm Clara, your voice assistant is now active."
+- Setting `clara.voiceOutput` (`voice-output-settings.ts`): `enabled`, `backend`
+  default `blab`, `alwaysSpeak`, per-backend `selected` voice/speed; off by
+  default, device-local, never synced
+- Feature module `apps/web/src/features/voice-output/`: `provider.ts` speech
+  interface; `desktop-provider.ts` Tauri bridge; `voice-output-controller.ts`
+  checks, fallbacks, one active utterance, and segment forwarding to the
+  highlight driver; `auto-speak.ts` / `use-auto-speak.ts` new-reply speech;
+  `message-speech.ts` message control gate and speech plan
+- Highlighting: `speech-plan.ts` projects each text part through the renderer's
+  remark pipeline, substitutes `codeBlockPlaceholder` phrases for code blocks,
+  joins blocks and parts, and maps speech code-point offsets to rendered block
+  offsets. `markdown-speech.ts` wraps rendered tokens in
+  `<span data-speech-token data-speech-start data-speech-end>`; `markdown.tsx`
+  registers the speaking message root. `speech-highlight.ts` holds elapsed
+  audio time and word timing (one timer per next word boundary, anchored on
+  `segment` arrival, behind a clock function ready for Phase 3 audio
+  positions); `speech-highlight-dom.ts` sets `data-speech-state="pending"` or
+  `"spoken"` without re-rendering Markdown; styling is in `apps/web/src/index.css`.
+  `chat-page.tsx` expands the speaking message via `useCollapsedMessages`;
+  `message-item.tsx` computes its plan while speaking
+- Settings card `components/settings/voice-output-card.tsx` under **Settings →
+  Preferences** after voice input; search entry `voice-output` in
+  `features/settings/search.ts`
+- Desktop shell `apps/desktop/src-tauri/src/speech.rs`: `SpeechBackend` trait
+  and `BACKENDS` (today `Blab`), `speech_*` Tauri commands, normalized
+  `speech-event` payloads; reads Blab's config or `BLAB_URL`/`BLAB_TOKEN`,
+  calls `GET /v1/capabilities`, opens `WS /v1/speech`
+- Blab (separate standalone project): HTTP JSON on port `8880`, WebSocket
+  `/v1/speech` with `start`/`append`/`end`/`stop` and `started`/`segment`
+  (cleaned text, source offsets, word timings)/`ended`/`cancelled`/`error`;
+  binary audio frames reserved and ignored today
+- Message rail `components/chat/message-actions.tsx` renders play/stop (hover
+  rail on wide layouts, overflow menu below `md`); `message-list.tsx` and
+  `chat-page.tsx` supply visibility and auto-speak wiring
+- Preview phrase `PREVIEW_PHRASE`: "Hi, I'm Clara, your voice assistant is now
+  active."
 - Related: [voice input](voice-input.md), [settings](settings.md),
   [chat](chat/index.md), [desktop](desktop.md)
 

@@ -7,6 +7,7 @@ import type {
   SpeechStartOptions,
 } from './provider'
 import { VoiceOutputError } from './provider'
+import { speechHighlight, startedSpeechWords } from './speech-highlight'
 import { DEFAULT_VOICE_OUTPUT_SETTINGS, saveVoiceOutputSettings } from './voice-output-settings'
 
 const mocks = vi.hoisted(() => ({
@@ -307,6 +308,50 @@ describe('speaking', () => {
     expect(getVoiceOutputSnapshot().active).toBeUndefined()
     expect(onError).not.toHaveBeenCalled()
     expect(provider.start).toHaveBeenCalledOnce()
+  })
+
+  it('routes message segment timings to word highlighting and clears on stop', async () => {
+    await ready()
+    speakVoiceOutput('Hello world', { messageId: 'm1' })
+    const current = sessions[0]!
+    expect(speechHighlight.getSnapshot()).toMatchObject({ messageId: 'm1', elapsed: 0 })
+
+    current.options.onEvent({
+      type: 'segment',
+      index: 1,
+      text: 'Hello world',
+      start: 0,
+      duration: 1,
+      sourceStart: 0,
+      sourceEnd: 11,
+      words: [
+        { text: 'Hello', start: 0, end: 0.4, startOffset: 0, endOffset: 5 },
+        { text: 'world', start: 0.5, end: 1, startOffset: 6, endOffset: 11 },
+      ],
+    })
+    const snapshot = speechHighlight.getSnapshot()!
+    expect(snapshot.messageId).toBe('m1')
+    expect(startedSpeechWords(snapshot).map((word) => word.text)).toEqual(['Hello'])
+
+    stopVoiceOutput()
+    expect(speechHighlight.getSnapshot()).toBeNull()
+  })
+
+  it('does not create word highlighting for preview speech', async () => {
+    await ready()
+    speakVoiceOutput(PREVIEW_PHRASE, { kind: 'preview' })
+    const current = sessions[0]!
+    current.options.onEvent({
+      type: 'segment',
+      index: 1,
+      text: 'Hi',
+      start: 0,
+      duration: 0.2,
+      sourceStart: 0,
+      sourceEnd: 2,
+      words: [{ text: 'Hi', start: 0, end: 0.2, startOffset: 0, endOffset: 2 }],
+    })
+    expect(speechHighlight.getSnapshot()).toBeNull()
   })
 
   it('stops the current session when another speech starts and ignores stale events', async () => {

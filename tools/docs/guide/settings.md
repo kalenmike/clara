@@ -125,8 +125,9 @@ all happen here. See [Spaces and threads](spaces-and-threads.md).
   this device. See [Dictate with voice input](composer.md#dictate-with-voice-input).
 - **Voice output** — desktop only and off by default. Choose the speech service
   (today Blab), voice, and speed, preview the voice, and turn on **Always speak
-  response** to read new assistant replies in the open thread. The choice stays
-  on this computer, and audio plays here instead of going to your hub. See
+  response** to read new assistant replies in the open thread. Spoken replies
+  highlight each word as it is read. The choice stays on this computer, and
+  audio plays here instead of going to your hub. See
   [Voice output](voice-output.md).
 
 ## Models

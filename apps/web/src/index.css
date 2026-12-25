@@ -340,6 +340,28 @@ body {
   }
 }
 
+/* Read-along voice output: words wait dimmed and return to normal as spoken. */
+[data-speech-token] {
+  transition: opacity 120ms ease-out;
+}
+
+[data-speech-token][data-speech-state='pending'] {
+  opacity: 0.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-speech-token] {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-speech-token][data-speech-state='pending'] {
+    color: GrayText;
+    opacity: 1;
+  }
+}
+
 /*
  * In-app notifications. The surface and text come from the active palette, and
  * the type is carried by the icon and a thin left edge rather than a hard-coded

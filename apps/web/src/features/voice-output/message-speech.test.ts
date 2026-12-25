@@ -84,8 +84,9 @@ describe('message speech visibility and toggle', () => {
     expect(other?.speaking).toBe(false)
   })
 
-  it('extracts raw markdown text from assistant replies', () => {
-    expect(speechTextForMessage(assistant('**bold** `code`'))).toBe('**bold** `code`')
+  it('extracts rendered speech text from assistant replies', () => {
+    expect(speechTextForMessage(assistant('**bold** `code`'))).toBe('bold code')
+    expect(speechTextForMessage(assistant('```ts\nconst x = 1\n```'))).toBe('TypeScript code here.')
     expect(speechTextForMessage(user('**bold**'))).toBeNull()
   })
 })
