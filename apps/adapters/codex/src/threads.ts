@@ -315,8 +315,19 @@ export class Threads {
     }
     const messages: ClaraThreadMessage[] = []
     let previous = thread.createdAt * 1000 - 1
+    const guardian =
+      thread.threadSource === 'guardian_review' ||
+      (typeof thread.source === 'object' &&
+        typeof thread.source.subAgent === 'object' &&
+        thread.source.subAgent.other === 'guardian')
     for (const turn of turns) {
-      for (const message of turnMessages(turn, this.model(thread), previous + 1, this.provenance)) {
+      for (const message of turnMessages(
+        turn,
+        this.model(thread),
+        previous + 1,
+        this.provenance,
+        guardian
+      )) {
         // Clara merges history and live messages by time. Rollouts may omit timestamps or
         // record several items in the same tick, so preserve their native order on ties.
         message.time.created = Math.max(message.time.created, previous + 1)

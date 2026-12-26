@@ -147,7 +147,8 @@ export function turnMessages(
   turn: CodexTurn,
   model: ClaraModelRef,
   fallback: number,
-  provenance: PromptProvenance
+  provenance: PromptProvenance,
+  guardian = false
 ): ClaraThreadMessage[] {
   const created = turn.startedAt == null ? fallback : turn.startedAt * 1000
   const completed = turn.completedAt == null ? undefined : turn.completedAt * 1000
@@ -174,7 +175,8 @@ export function turnMessages(
       messages.push({
         type: 'user',
         id,
-        origin: recorded?.origin,
+        origin: recorded?.origin ?? (guardian ? { kind: 'automation', label: 'Codex' } : undefined),
+        ...(guardian && !recorded ? { metadata: { codexGuardian: true } } : {}),
         text: item.content
           .flatMap((input) => (input.type === 'text' ? [input.text] : []))
           .join('\n'),
@@ -203,7 +205,8 @@ export function turnMessages(
       assistant = {
         id: replyID(turn.id, followupID),
         type: 'assistant',
-        agent: 'Codex',
+        agent: guardian ? 'Guardian review' : 'Codex',
+        ...(guardian ? { metadata: { codexGuardian: true } } : {}),
         model,
         time: { ...time, completed },
         content: [],

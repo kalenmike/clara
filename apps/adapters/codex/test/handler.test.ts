@@ -71,6 +71,32 @@ async function observe() {
   return events
 }
 
+it('tags Guardian review history and preserves ordinary Codex transcripts', async () => {
+  const guardian = await request('/threads/guardian/messages?order=asc')
+  const { data: review } = await guardian.json()
+  expect(review.map((message: unknown) => claraThreadMessageSchema.parse(message))).toMatchObject([
+    {
+      type: 'user',
+      origin: { kind: 'automation', label: 'Codex' },
+      metadata: { codexGuardian: true },
+      text: 'Review request',
+    },
+    {
+      type: 'assistant',
+      agent: 'Guardian review',
+      metadata: { codexGuardian: true },
+      content: [{ type: 'text', text: expect.stringContaining('Reads a local file.') }],
+    },
+  ])
+
+  const peer = await request('/threads/peer/messages?order=asc')
+  const { data: ordinary } = await peer.json()
+  expect(ordinary[0]).not.toHaveProperty('origin')
+  expect(ordinary[0]).not.toHaveProperty('metadata')
+  expect(ordinary[1]).toMatchObject({ agent: 'Codex' })
+  expect(ordinary[1]).not.toHaveProperty('metadata')
+})
+
 it('streams a native turn, routes approval replies, and drains the queue in order', async () => {
   const events = await observe()
   const created = await request('/threads', 'POST', {

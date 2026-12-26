@@ -8,6 +8,8 @@ export type CodexThread = {
   name: string | null
   model: string | null
   modelProvider: string
+  source?: string | { subAgent?: string | { other?: string } }
+  threadSource?: string | null
   reasoningEffort: string | null
   parentThreadId: string | null
   forkedFromId: string | null
