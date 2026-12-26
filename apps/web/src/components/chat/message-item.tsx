@@ -11,6 +11,7 @@ import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
+import { GuardianDecision, GuardianRequest } from '@/components/chat/codex-guardian'
 import { HighlightedText } from '@/components/chat/highlighted-text'
 import { useFindHighlight, useFindReveal, useSegmentRanges } from '@/components/chat/find-highlight'
 import { InlineMarkdown, Markdown } from '@/components/chat/markdown'
@@ -24,6 +25,7 @@ import { MessageRow } from '@/components/chat/message-row'
 import { SystemRow } from '@/components/chat/system-event-row'
 import { ToolCard } from '@/components/chat/tool-card'
 import { useCodeTokens } from '@/components/code/use-code-tokens'
+import { guardianDecision, guardianRequest, isCodexGuardian } from '@/features/chat/codex-guardian'
 import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
 import {
   assistantPreview,
@@ -257,7 +259,10 @@ function UserMessage({
   const fromUser = origin.kind === 'user'
   const undoWindowOpen = useUndoWindow(message.time.created, Boolean(onUndo))
   const showUndo = Boolean(onUndo) && fromUser && undoWindowOpen
-  const preview = renderPreview(userPreview(message))
+  const request = isCodexGuardian(message) ? guardianRequest(message.text) : undefined
+  const preview = renderPreview(
+    request ? { kind: 'text', ...firstLinePreview(request.summary) } : userPreview(message)
+  )
 
   return (
     <MessageRow
@@ -290,9 +295,13 @@ function UserMessage({
       star={star}
       onToggle={onToggle}
     >
-      <Markdown breaks segmentPrefix={transcriptSegmentIDs.userText(message.id)}>
-        {message.text}
-      </Markdown>
+      {request ? (
+        <GuardianRequest request={request} segmentID={transcriptSegmentIDs.userText(message.id)} />
+      ) : (
+        <Markdown breaks segmentPrefix={transcriptSegmentIDs.userText(message.id)}>
+          {message.text}
+        </Markdown>
+      )}
       {(message.files?.length ?? 0) > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {message.files?.map((file, index) => {
@@ -384,12 +393,14 @@ function AssistantMessage({
     .filter(Boolean)
     .join(' · ')
   const usage = usageSummary ? formatUsageSummary(usageSummary) : ownUsage
+  const guardian = isCodexGuardian(message)
+  const model = modelName?.(message.model) ?? message.model.id
   const preview = renderPreview(assistantPreview(message, verbosity, directory))
 
   return (
     <MessageRow
-      sender={modelName?.(message.model) ?? message.model.id}
-      details={[message.agent, usage]}
+      sender={guardian ? 'Guardian review' : model}
+      details={[guardian ? model : message.agent, usage]}
       timestamp={message.time.created}
       collapsed={collapsed && !assistantHasFailed(message)}
       preview={preview.content}
@@ -445,6 +456,16 @@ function AssistantMessage({
           {message.content.map((part, index) => {
             if (part.type === 'text') {
               if (!part.text.trim()) return null
+              const decision = guardian ? guardianDecision(part.text) : undefined
+              if (decision) {
+                return (
+                  <GuardianDecision
+                    key={`text-${index}`}
+                    decision={decision}
+                    segmentID={transcriptSegmentIDs.assistantText(message.id, index)}
+                  />
+                )
+              }
               return (
                 <Markdown
                   key={`text-${index}`}

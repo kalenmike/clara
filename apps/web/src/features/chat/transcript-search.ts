@@ -3,6 +3,7 @@ import type {
   ClaraThreadMessageAssistantTool,
   ClaraThreadMessageShell,
 } from '@clara/api-contract'
+import { guardianDecision, guardianRequest, isCodexGuardian } from '@/features/chat/codex-guardian'
 import type { FindHighlightRange, FindRangeLookup } from '@/features/chat/markdown-find'
 import { markdownBlockSegmentID, projectMarkdown } from '@/features/chat/markdown-find'
 import { findLiteralMatches } from '@/features/find/literal-search'
@@ -117,6 +118,20 @@ function plainSegment(
   }
 }
 
+function guardianFields(
+  context: RowContext,
+  fields: { value: string }[],
+  prefix: string
+): TranscriptSegment[] {
+  return fields.flatMap(({ value }, index) => {
+    const segment = plainSegment(context, `${prefix}:${index}`, value, {
+      messageID: context.messageID,
+      kind: 'message',
+    })
+    return segment ? [segment] : []
+  })
+}
+
 function assistantErrorHint(type: string): string | null {
   if (type === 'provider.auth') {
     return 'Check this provider’s credentials, or switch to another model.'
@@ -203,10 +218,21 @@ function assistantSegments(
   message.content.forEach((part, contentIndex) => {
     if (part.type === 'text') {
       if (!part.text.trim()) return
+      const base = transcriptSegmentIDs.assistantText(message.id, contentIndex)
+      const decision = isCodexGuardian(message) ? guardianDecision(part.text) : undefined
+      if (decision) {
+        const rationale = plainSegment(context, base, decision.rationale, {
+          messageID: message.id,
+          kind: 'message',
+        })
+        if (rationale) segments.push(rationale)
+        segments.push(...guardianFields(context, decision.fields, `${base}:field`))
+        return
+      }
       segments.push(
         ...markdownSegments(part.text, {
           ...context,
-          base: transcriptSegmentIDs.assistantText(message.id, contentIndex),
+          base,
           reveal: { messageID: message.id, kind: 'message', contentIndex },
         })
       )
@@ -283,10 +309,19 @@ export function buildTranscriptSegments(
     }
 
     if (message.type === 'user') {
+      const base = transcriptSegmentIDs.userText(message.id)
+      if (isCodexGuardian(message)) {
+        const request = guardianRequest(message.text)
+        segments.push(
+          ...guardianFields(context, request.fields, `${base}:field`),
+          ...guardianFields(context, request.context, `${base}:context`)
+        )
+        return
+      }
       segments.push(
         ...markdownSegments(message.text, {
           ...context,
-          base: transcriptSegmentIDs.userText(message.id),
+          base,
           reveal: { messageID: message.id, kind: 'message' },
           breaks: true,
         })

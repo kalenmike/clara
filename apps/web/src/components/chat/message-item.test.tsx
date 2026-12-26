@@ -14,6 +14,7 @@ import { MessageItem } from '@/components/chat/message-item'
 import type { FindHighlightRange } from '@/features/chat/markdown-find'
 import { TOOL_TONE_CLASSES } from '@/features/chat/tool-tone'
 import type { PendingPromptState } from '@/features/chat/pending-prompts'
+import { buildTranscriptSegments } from '@/features/chat/transcript-search'
 import type { Verbosity } from '@/features/chat/verbosity'
 
 function renderMarkup(node: React.ReactNode) {
@@ -132,6 +133,79 @@ describe('user message markdown', () => {
     const html = renderUser('use <div> here')
 
     expect(html).toContain('&lt;div&gt;')
+  })
+})
+
+describe('Codex Guardian reviews', () => {
+  function render(message: ClaraThreadMessage, collapsed = false) {
+    return renderMarkup(
+      <MessageItem message={message} streaming={false} verbosity={BASE} collapsed={collapsed} />
+    )
+  }
+
+  it('shows the rationale and decision fields in expanded and folded rows', () => {
+    const text = JSON.stringify({
+      risk_level: 'medium',
+      user_authorization: 'high',
+      outcome: 'allow',
+      rationale: 'Reads local status.',
+    })
+    const message: ClaraThreadMessageAssistant = {
+      ...assistantMessage(),
+      model: { id: 'test-model', providerID: 'codex' },
+      metadata: { codexGuardian: true },
+      content: [{ type: 'text', text }],
+    }
+    const html = render(message)
+    for (const label of [
+      'Guardian review',
+      'Risk level',
+      'Medium',
+      'User authorization',
+      'High',
+      'Outcome',
+      'Allow',
+      'Reads local status.',
+    ]) {
+      expect(html).toContain(label)
+    }
+    expect(html).not.toContain('risk_level')
+    expect(render(message, true)).toContain('Reads local status.')
+    expect(render({ ...message, metadata: undefined })).toContain('risk_level')
+    expect(
+      render({ ...message, content: [{ type: 'text', text: 'Review still running' }] })
+    ).toContain('Review still running')
+  })
+
+  it('shows the action fields and keeps context available to Find in thread', () => {
+    const message: ClaraThreadMessageUser = {
+      ...userMessage(
+        [
+          '>>> TRANSCRIPT START',
+          'Earlier conversation',
+          '>>> TRANSCRIPT END',
+          '>>> APPROVAL REQUEST START',
+          'Planned action JSON:',
+          '{"tool":"shell","command":"git status","cwd":"/project"}',
+          '>>> APPROVAL REQUEST END',
+        ].join('\n')
+      ),
+      metadata: { codexGuardian: true },
+      origin: { kind: 'automation', label: 'Codex' },
+    }
+    const html = render(message)
+    expect(html).toContain('>Automation<')
+    expect(html).toContain('git status')
+    expect(html).toContain('Review context')
+    expect(html).not.toContain('Earlier conversation')
+    expect(
+      buildTranscriptSegments([{ type: 'message', key: message.id, message }], { verbosity: BASE })
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ text: 'git status' }),
+        expect.objectContaining({ text: 'Earlier conversation' }),
+      ])
+    )
   })
 })
 

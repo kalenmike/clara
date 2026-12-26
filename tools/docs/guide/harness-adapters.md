@@ -473,6 +473,12 @@ the cost or estimate when Codex reports a dollar amount for the signed-in
 account. The Git sidebar follows a linked worktree when Codex runs a command
 there. Focusing a fork on a message copies the completed Codex turns before its turn.
 
+In the browser and desktop app, open a Codex **Guardian review** from the
+Thread’s subagents to read the approval decision. The review shows the
+Guardian’s rationale, risk level, user authorization, and outcome. The
+**Automation** message lists the requested action. Expand **Review context**
+to read the supporting details.
+
 ## Pair more than one harness
 
 Repeat the same flow for every machine or harness you want to reach. Clara keeps

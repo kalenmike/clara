@@ -72,6 +72,35 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
       break
     case 'thread/resume':
     case 'thread/read':
+      if (params.threadId === 'guardian' || params.threadId === 'peer') {
+        const review = params.threadId === 'guardian'
+        const text =
+          '{"risk_level":"low","user_authorization":"high","outcome":"allow","rationale":"Reads a local file."}'
+        reply({
+          thread: {
+            ...thread,
+            id: params.threadId,
+            source: { subAgent: { other: review ? 'guardian' : 'peer' } },
+            turns: [
+              {
+                id: 'review-turn',
+                status: 'completed',
+                startedAt: 10,
+                completedAt: 11,
+                items: [
+                  {
+                    type: 'userMessage',
+                    id: 'request',
+                    content: [{ type: 'text', text: 'Review request' }],
+                  },
+                  { type: 'agentMessage', id: 'decision', text },
+                ],
+              },
+            ],
+          },
+        })
+        break
+      }
       reply({ thread, model: thread.model })
       break
     case 'thread/list':
