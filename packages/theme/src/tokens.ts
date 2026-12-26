@@ -79,10 +79,7 @@ export const MARKDOWN_THEME_TOKEN_NAMES = [
 ] as const
 
 /** Every token a theme may set, core palette tokens first. */
-export const ALL_THEME_TOKEN_NAMES = [
-  ...THEME_TOKEN_NAMES,
-  ...MARKDOWN_THEME_TOKEN_NAMES,
-] as const
+export const ALL_THEME_TOKEN_NAMES = [...THEME_TOKEN_NAMES, ...MARKDOWN_THEME_TOKEN_NAMES] as const
 
 export type ThemeTokenName = (typeof ALL_THEME_TOKEN_NAMES)[number]
 export type ThemeTokenMap = Partial<Record<ThemeTokenName, string>>
