@@ -415,6 +415,8 @@ Install the adapter on the machine where Google Antigravity's `agy` command is
 installed. Sign in there first with `agy login`. The adapter runs your own `agy`,
 so it uses the same account, models, permission rules, skills, and MCP servers,
 and it never reads your Google login.
+The model picker shows the models and thinking levels available to your account
+when you start a new Thread.
 
 ```bash
 clara-adapter-antigravity install --pair <code>
