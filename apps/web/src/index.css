@@ -283,6 +283,28 @@ body {
   margin: 1rem 0;
 }
 
+.theme-preview-markdown.markdown {
+  line-height: 1.4;
+}
+
+.theme-preview-markdown.markdown h4 {
+  font-size: 0.625rem;
+  margin: 0 0 0.15rem;
+}
+
+.theme-preview-markdown.markdown p {
+  margin: 0.15rem 0;
+}
+
+.theme-preview-markdown.markdown blockquote {
+  margin: 0.2rem 0 0;
+  padding-left: 0.4rem;
+}
+
+.theme-preview-markdown.markdown code {
+  font-size: 0.55rem;
+}
+
 /*
  * Reply inspector. The source range is the source of truth; these states only
  * paint the blocks whose offsets fall inside it.

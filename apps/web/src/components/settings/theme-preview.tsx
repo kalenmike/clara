@@ -50,6 +50,17 @@ export function ThemePreview({ theme, mode }: ThemePreviewProps) {
           <div className="mt-2 h-1.5 w-3/4 rounded-full bg-muted" />
           <div className="mt-1 h-1.5 w-1/2 rounded-full bg-muted" />
         </div>
+        <div className="markdown theme-preview-markdown rounded-md border border-border p-2 text-[9px]">
+          <h4>Heading</h4>
+          <p>
+            Text with <strong>bold</strong>, <em>italic</em>, and{' '}
+            <a className="underline">a link</a>.
+          </p>
+          <p>
+            Inline <code className="markdown-inline-code rounded px-0.5 font-mono">code</code>
+          </p>
+          <blockquote>Quoted note</blockquote>
+        </div>
         <div className="flex items-center gap-1.5">
           <span className="rounded-md bg-primary px-2 py-1 text-[9px] font-medium text-primary-foreground">
             Continue
