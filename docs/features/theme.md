@@ -4,12 +4,12 @@
 
 Clara chooses a color theme independently from light, dark, or system mode. It bundles
 the Clara palette, whose violet accent matches the terminal app, and adds themes from
-a JSON file, a pasted document, or the registry gallery. The registry also offers
+a JSON file, a pasted document, or the registry gallery; the registry also offers
 Solarized, Tokyo Night, Gruvbox, Nord, Rose Pine, Catppuccin, and Aurora. Imported
 themes are data, not CSS: only allowlisted color tokens are accepted, so a theme can
-recolor the app but cannot inject a stylesheet. Optional `markdown-*` color tokens
-recolor Markdown headings, emphasis, links, code, quotes, lists, tables, and rules
-without affecting the rest of the interface.
+recolor the app but cannot inject a stylesheet. Optional `markdown-*` tokens recolor
+Markdown headings, emphasis, links, code, quotes, lists, tables, and rules without
+affecting the rest of the interface.
 
 ## User flow
 
@@ -33,76 +33,68 @@ without affecting the rest of the interface.
 ## Core business rules
 
 1. **Mode and palette are independent.** Every palette supplies both variants.
-2. **Clara is the hardcoded base.** `:root` and `.dark` in `tokens.css` define
-   it, so the app has styles before JavaScript runs, before a hub is paired, and
-   in standalone surfaces. Selecting Clara clears every inline token. Its stored
-   id stays `default`; imported and registry palettes apply at runtime, and
-   `data-theme` records the selected id but no longer selects a CSS block.
-3. **An imported theme is never CSS.** The document is versioned JSON with a
-   `name`, a `light` map, and a `dark` map. Keys must be known color tokens.
-   Values are hex colors, CSS color functions, or `var(--token)` pointing at
-   another allowlisted token. Semicolons, braces, quotes, backslashes, `@`, `!`,
-   control characters, `url()`, `attr()`, and every other CSS construct are
-   rejected. Both variants are required and must set `background`, `foreground`,
-   `primary`, and `primary-foreground`; other tokens fall back to Clara.
-   Markdown tokens are optional and use the same value rules. A theme can set a
-   common `markdown-heading` color, per-level `markdown-heading-1` through
-   `markdown-heading-6` overrides, or any other `markdown-*` element color.
-4. **Markdown theming stays inside Markdown.** The web client's Markdown roots
-   carry the `.markdown` scope, including collapsed inline summaries
-   (`markdown-inline`), and Markdown file previews use the same renderer. Embedded
-   Lab uses the same tokens; standalone Lab keeps its own fallbacks. Markdown CSS
-   consumes the tokens only under those scopes, so a theme cannot restyle
-   headings, links, or code elsewhere in the app.
-5. **Limits.** A name is 48 characters, a value 120, a theme 16 KB, one device
-   keeps 20 custom themes, an import file is 64 KB, and the synchronized catalog
-   is 60 KB. Ids are generated once as `custom-` plus eight hex characters and
-   never come from the file, so an upload cannot shadow the bundled palette.
-6. **Local first, sync opt-in.** The selection and custom list are stored in
-   `localStorage`. With Theme sync on, the hub stores both keys plaintext and
-   wins on a pull; the catalog applies before the selection so a theme that
-   arrived with the id can resolve. Applying sets allowlisted custom properties
-   inline on the document root; a mode observer swaps variants when `.dark`
-   changes. Your message lines use the active palette's primary accent color.
-7. **Registry themes are data too.** The gallery reads the verified catalog from
-   the hub, never from a registry source directly. A shadowed theme is shown but
-   cannot be imported. An unsigned theme can be imported, but the card warns that
-   the hub verified the hash chain and not a signature. Importing reuses the
-   custom-theme schema, id allocation, and limits.
-8. **Previews show the Markdown sample.** Import previews and gallery cards
-   render a compact Markdown block so Markdown colors are visible before
-   importing.
+2. **Clara is the hardcoded base.** `:root` and `.dark` in `tokens.css` define it, so
+   the app has styles before JavaScript runs, before a hub is paired, and in standalone
+   surfaces. Selecting Clara clears every inline token. Its stored id stays `default`;
+   imported and registry palettes apply at runtime, and `data-theme` records the
+   selected id but no longer selects a CSS block.
+3. **An imported theme is never CSS.** The document is versioned JSON with a `name`,
+   a `light` map, and a `dark` map. Keys must be known color tokens; values are hex
+   colors, CSS color functions, or `var(--token)` pointing at another allowlisted
+   token. Semicolons, braces, quotes, backslashes, `@`, `!`, control characters,
+   `url()`, `attr()`, and every other CSS construct are rejected. Both variants are
+   required and must set `background`, `foreground`, `primary`, and
+   `primary-foreground`; other tokens fall back to Clara. Optional `markdown-*`
+   tokens use the same value rules, including a common `markdown-heading` color and
+   per-level `markdown-heading-1` through `markdown-heading-6` overrides.
+4. **Markdown theming stays inside Markdown.** The web client's Markdown roots carry
+   the `.markdown` scope, including collapsed inline summaries (`markdown-inline`),
+   and Markdown file previews use the same renderer. Embedded Lab uses the same
+   tokens; standalone Lab keeps its own fallbacks. Markdown CSS consumes them only
+   under those scopes, so a theme cannot restyle headings, links, or code elsewhere.
+5. **Limits.** A name is 48 characters, a value 120, a theme 16 KB, one device keeps 20
+   custom themes, an import file is 64 KB, and the synchronized catalog is 60 KB. Ids
+   are generated once as `custom-` plus eight hex characters and never come from the
+   file, so an upload cannot shadow the bundled palette.
+6. **Local first, sync opt-in.** The selection and custom list live in `localStorage`.
+   With Theme sync on, the hub stores both keys plaintext and wins on a pull; the
+   catalog applies before the selection so a theme that arrived with the id can
+   resolve. Applying sets allowlisted custom properties inline on the document root; a
+   mode observer swaps variants when `.dark` changes. Your message lines use the
+   active palette's primary accent color.
+7. **Registry themes are data too.** The gallery reads the verified catalog from the
+   hub, never from a registry source directly. A shadowed theme is shown but cannot be
+   imported. An unsigned theme can be imported, but the card warns that the hub
+   verified the hash chain and not a signature. Importing reuses the custom-theme
+   schema, id allocation, and limits. Import and gallery previews render a compact
+   Markdown sample so Markdown colors are visible before importing.
 
 ## Edge cases
 
-- **Invalid JSON or unknown token** — the dialog lists the failing paths and
-  nothing is stored.
-- **Registry theme shadowed** — a higher-priority source wins that coordinate;
-  the gallery says so and disables **Import theme**. Raise the source's priority
-  or remove the other source to import it.
-- **Registry theme invalid** — the card shows the failing paths and nothing is
-  stored.
-- **Registry gallery empty or unreachable** — the gallery says no verified theme
-  is available and points at the hub panel's **Store**. Import a file
-  instead when the hub cannot be reached.
-- **CSS injection or unsupported color** — values with declaration syntax,
-  remote resources, unsupported references, or a color the browser rejects are
-  refused before storage.
-- **Oversized file or list** — the import is refused and existing themes are
-  untouched.
-- **Partial theme** — missing core tokens use Clara; unset Markdown tokens
-  keep the surface defaults in both preview and app.
-- **Theme removed on another device** — the next pull replaces the catalog; if
-  the selected id is gone, Clara uses its base palette and repairs the selection
-  on the next push.
-- **Two devices add at once** — the catalog is one value and the hub's copy wins;
-  the losing theme can be imported again.
-- **Unknown stored value or unavailable storage** — Clara uses its base palette;
-  an import reports that the browser could not store the theme.
-- **Two tabs open** — a change in one tab updates the other through the storage
-  event.
-- **Name with control, bidi, or zero-width characters** — rejected so a theme
-  cannot spoof another label.
+- **Invalid JSON or unknown token** — the dialog lists the failing paths and nothing is stored.
+- **Registry theme shadowed** — a higher-priority source wins that coordinate; the
+  gallery says so and disables **Import theme**. Raise the source's priority or remove
+  the other source to import it.
+- **Registry theme invalid** — the card shows the failing paths and nothing is stored.
+- **Registry gallery empty or unreachable** — the gallery says no verified theme is
+  available and points at the hub panel's **Store**. Import a file instead when the hub
+  cannot be reached.
+- **CSS injection or unsupported color** — values with declaration syntax, remote
+  resources, unsupported references, or a color the browser rejects are refused before
+  storage.
+- **Oversized file or list** — the import is refused and existing themes are untouched.
+- **Partial theme** — missing core tokens use Clara; unset Markdown tokens keep the
+  surface defaults in both preview and app.
+- **Theme removed on another device** — the next pull replaces the catalog; if the
+  selected id is gone, Clara uses its base palette and repairs the selection on the
+  next push.
+- **Two devices add at once** — the catalog is one value and the hub's copy wins; the
+  losing theme can be imported again.
+- **Unknown stored value or unavailable storage** — Clara uses its base palette; an
+  import reports that the browser could not store the theme.
+- **Two tabs open** — a change in one tab updates the other through the storage event.
+- **Name with control, bidi, or zero-width characters** — rejected so a theme cannot
+  spoof another label.
 
 ## Out of scope
 
@@ -113,8 +105,8 @@ without affecting the rest of the interface.
 - Per-Space, per-Project, per-thread, or per-agent themes.
 - Theming diff colors or non-notification status colors.
 - A conflict-resolution UI for two devices that edit the list at once.
-- Custom theme selection in the standalone panel or standalone lab; they keep
-  Clara, while embedded surfaces inherit the web client's theme.
+- Custom theme selection in the standalone panel or standalone lab; they keep Clara,
+  while embedded surfaces inherit the web client's theme.
 
 ## Known gaps
 
@@ -128,51 +120,19 @@ without affecting the rest of the interface.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Route: `/settings`; card: `src/components/settings/theme-card.tsx`; import
-  dialog and preview: `custom-theme-dialog.tsx`, `use-theme-import.ts`,
-  `theme-preview.tsx`; gallery: `theme-gallery-dialog.tsx`,
-  `theme-gallery-card.tsx`, and `src/features/theme/theme-gallery.ts`
-- Registry gallery data: the hub serves `GET /v1/themes` and
-  `GET /v1/themes/:registryId/:provider/:product/:version/:file`; the browser
-  reads them through `@clara/api-client`, never from a source URL. See
-  [registry](../architecture/registry.md).
-- Store and selection: `src/features/theme/color-theme.ts`; schema and tokens:
-  `packages/theme/src/schema.ts`, `packages/theme/src/tokens.ts`; catalog:
-  `packages/theme/src/themes.json` and `catalog.ts`
-- Import document: `{ schemaVersion: 1, name, light, dark }`; both maps require
-  `background`, `foreground`, `primary`, and `primary-foreground`. The guide's
-  Settings page has a full example.
-
+- Route: `/settings`; card: `src/components/settings/theme-card.tsx`; import dialog and preview: `custom-theme-dialog.tsx`, `use-theme-import.ts`, `theme-preview.tsx`; gallery: `theme-gallery-dialog.tsx`, `theme-gallery-card.tsx`, and `src/features/theme/theme-gallery.ts`
+- Registry gallery data: the hub serves `GET /v1/themes` and `GET /v1/themes/:registryId/:provider/:product/:version/:file`; the browser reads them through `@clara/api-client`, never from a source URL. See [registry](../architecture/registry.md).
+- Store and selection: `src/features/theme/color-theme.ts`; schema and tokens: `packages/theme/src/schema.ts`, `packages/theme/src/tokens.ts`; catalog: `packages/theme/src/themes.json` and `catalog.ts`
+- Import document: `{ schemaVersion: 1, name, light, dark }`; both maps require `background`, `foreground`, `primary`, and `primary-foreground`. The guide's Settings page has a full example.
 - Stored catalog: `{ "version": 1, "themes": [{ "id": "custom-…", "name", "light", "dark" }] }`
-- Storage keys: `clara.theme` (mode), `clara.colorTheme` (palette id), and
-  `clara.customThemes` (catalog); all three are eligible for settings sync with
-  Theme
-- Root markers: `class="dark"` (mode), `data-theme="<id>"` (palette marker);
-  palette values are inline `--<token>` properties, never a generated stylesheet
-- Tokens: background, foreground, card, popover, primary, secondary, muted,
-  accent, destructive, `status-*`, border, input, ring, `chart-1`–`chart-5`, and
-  `sidebar-*`, each with `-foreground` where the palette uses one
-- Optional Markdown tokens: `markdown-text`, `markdown-heading` and
-  `markdown-heading-1`–`markdown-heading-6`, `markdown-strong`,
-  `markdown-emphasis`, `markdown-strikethrough`, `markdown-link` and
-  `markdown-link-hover`, `markdown-list-marker`, `markdown-quote` and
-  `markdown-quote-border`, `markdown-code` and `markdown-code-background`,
-  `markdown-code-block`, `markdown-code-block-background`,
-  `markdown-code-block-header-background`, `markdown-code-block-border`,
-  `markdown-code-label`, `markdown-table-border`, `markdown-table-header`,
-  `markdown-table-header-background`, and `markdown-rule`
-- Markdown surface styles: `apps/web/src/index.css` under `.markdown` and
-  `.markdown-inline`, `apps/web/src/components/chat/markdown.tsx`, and
-  `packages/lab/src/styles.css` under `.lab-root .markdown`; preview sample in
-  `apps/web/src/components/settings/theme-preview.tsx`
-- Mode provider: `src/providers/theme-provider.tsx` (wraps `next-themes`);
-  panel/lab tokens alias the semantic tokens and inherit the web client them
-- Registry palettes: Solarized Light/Dark, Tokyo Night Day/Night, Gruvbox
-  Light/Dark, Nord Light/Dark, Rosé Pine Dawn/Main, Catppuccin Latte/Mocha, and
-  the Aurora sample
-- Clara is the hardcoded base palette in `tokens.css` and the `default` entry in
-  `themes.json`
-- Related: [sync](sync.md), [settings](settings.md), [shortcuts](shortcuts.md),
-  [registry](../features/registry.md), [capabilities](capabilities.md)
+- Storage keys: `clara.theme` (mode), `clara.colorTheme` (palette id), and `clara.customThemes` (catalog); all three are eligible for settings sync with Theme
+- Root markers: `class="dark"` (mode), `data-theme="<id>"` (palette marker); palette values are inline `--<token>` properties, never a generated stylesheet
+- Tokens: background, foreground, card, popover, primary, secondary, muted, accent, destructive, `status-*`, border, input, ring, `chart-1`–`chart-5`, and `sidebar-*`, each with `-foreground` where the palette uses one
+- Optional Markdown tokens: `markdown-text`, `markdown-heading` and `markdown-heading-1`–`markdown-heading-6`, `markdown-strong`, `markdown-emphasis`, `markdown-strikethrough`, `markdown-link` and `markdown-link-hover`, `markdown-list-marker`, `markdown-quote` and `markdown-quote-border`, `markdown-code` and `markdown-code-background`, `markdown-code-block`, `markdown-code-block-background`, `markdown-code-block-header-background`, `markdown-code-block-border`, `markdown-code-label`, `markdown-table-border`, `markdown-table-header`, `markdown-table-header-background`, and `markdown-rule`
+- Markdown surface styles: `apps/web/src/index.css` under `.markdown` and `.markdown-inline`, `apps/web/src/components/chat/markdown.tsx`, and `packages/lab/src/styles.css` under `.lab-root .markdown`; preview sample in `apps/web/src/components/settings/theme-preview.tsx`
+- Mode provider: `src/providers/theme-provider.tsx` (wraps `next-themes`); panel/lab tokens alias the semantic tokens and inherit the web client them
+- Registry palettes: Solarized Light/Dark, Tokyo Night Day/Night, Gruvbox Light/Dark, Nord Light/Dark, Rosé Pine Dawn/Main, Catppuccin Latte/Mocha, and the Aurora sample
+- Clara is the hardcoded base palette in `tokens.css` and the `default` entry in `themes.json`
+- Related: [sync](sync.md), [settings](settings.md), [shortcuts](shortcuts.md), [registry](../features/registry.md), [capabilities](capabilities.md)
 
 </details>
