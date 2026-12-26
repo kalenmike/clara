@@ -86,6 +86,14 @@ your threads. It is on by default; turn it off for a plain background. The
 choice applies to this device only. See
 [Background animation](chat.md#background-animation).
 
+**Message text size** changes the size of text inside thread messages. Use the
+five-position slider to choose two steps smaller or larger than **Default**,
+which matches Clara's original message size. Prose, headings, lists, tables,
+code, and tool output scale together; sender names, timestamps, action buttons,
+the thread header, and the composer keep their size. Folded summaries use the
+same size as open messages. The setting applies to this device only and saves
+as you move the slider.
+
 Theme, mode, and your custom themes are stored on this device. The selected
 palette's accent color marks the left edge of your messages. Turn on
 **Theme** in **Settings → Sync** to store the list and the selected palette on
