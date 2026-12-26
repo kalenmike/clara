@@ -9,13 +9,13 @@ function useCatalogHarness(harnessID: string | undefined): string | undefined {
   return resolveHarnessID(harnessID, useHarnessScope())
 }
 
-export function useAgents(harnessID?: string) {
+export function useAgents(harnessID?: string, enabled = true) {
   const { client } = useClaraConnection()
   const target = useCatalogHarness(harnessID)
   return useQuery({
     queryKey: queryKeys.agents(target),
     queryFn: () => client!.agent.list({ harnessID: target! }),
-    enabled: Boolean(client && target),
+    enabled: enabled && Boolean(client && target),
     select: (result) => result.data,
   })
 }

@@ -11,6 +11,7 @@ import {
 import type { ClaraModelRef } from '@clara/api-contract'
 import { Catalog } from './catalog.ts'
 import { directory, registerHostRoutes } from './host-routes.ts'
+import type { ModeSelection } from './modes.ts'
 import type { Runtime } from './runtime.ts'
 import { canonical, requireDirectory } from './threads.ts'
 import { turnMessages } from './transcript.ts'
@@ -28,12 +29,13 @@ export const capabilities = {
     interrupt: true,
     compact: true,
     model: true,
+    mode: true,
   },
   messages: true,
   forms: true,
   inbox: true,
   permissions: true,
-  catalog: { models: true, providers: true, skills: true },
+  catalog: { agents: false, models: true, providers: true, skills: true },
   files: { find: true, list: true, read: true, artifacts: true },
   directories: { list: true, create: true },
   vcs: true,
@@ -97,6 +99,14 @@ export function createApp(
   )
   app.post('/threads/:threadID/compact', async (c) =>
     c.json(await runtime.compact(c.req.param('threadID')))
+  )
+  app.get('/threads/:threadID/modes', async (c) => {
+    const id = c.req.param('threadID')
+    await threads.read(id)
+    return c.json(runtime.modes.list(id))
+  })
+  app.post('/threads/:threadID/mode', async (c) =>
+    c.json(await runtime.setMode(c.req.param('threadID'), await jsonBody<ModeSelection>(c)))
   )
   app.post('/threads/:threadID/model', async (c) => {
     const threadID = c.req.param('threadID')

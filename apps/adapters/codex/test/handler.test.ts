@@ -159,3 +159,32 @@ it('preserves the origin and metadata of synthetic prompts in native history', a
     },
   ])
 })
+
+it('sends native Plan and Default modes on distinct turns and preserves the selected model', async () => {
+  const events = await observe()
+  const path = '/threads/test-thread'
+  await request('/threads', 'POST', { location: { directory: process.cwd() }, mode: 'plan' })
+  expect(await (await request(`${path}/modes`)).json()).toMatchObject({
+    current: { kind: 'plan', planAvailable: true },
+    options: [
+      { id: 'plan', label: 'Plan' },
+      { id: 'default', label: 'Act' },
+    ],
+  })
+  expect((await request(`${path}/prompt`, 'POST', { text: 'Plan this change' })).status).toBe(200)
+  await expect.poll(() => runtime.permissions()[0]?.resources).toEqual(['plan'])
+  const approval = runtime.permissions()[0]
+  expect(await (await request(`${path}/mode`, 'POST', { mode: 'act' })).json()).toMatchObject({
+    kind: 'act',
+    planAvailable: true,
+  })
+  const queued = await request(`${path}/prompt`, 'POST', { text: 'Apply the change' })
+  expect(await queued.json()).toMatchObject({ delivery: 'queue' })
+  await request(`${path}/permissions/${approval.id}/reply`, 'POST', { decision: 'reject' })
+  await expect.poll(() => runtime.permissions()[0]?.resources).toEqual(['default'])
+  await request(`${path}/interrupt`, 'POST')
+  await expect
+    .poll(() => events.some(({ type }) => type === 'thread.execution.interrupted'))
+    .toBe(true)
+  expect(await (await request(path)).json()).toMatchObject({ mode: { kind: 'act' } })
+})

@@ -463,7 +463,9 @@ clara-adapter-codex install --pair <code> --codex-path /path/to/codex
 
 Link the Codex folder to a Project, then select its Location when you start
 a Thread in Clara Web, Desktop, or the terminal client. Use the model picker
-to select a Codex model and reasoning effort. You can send, steer, queue,
+to select a Codex model and reasoning effort. Use the composer’s mode control
+to switch between Plan and Act. A follow-up that changes mode waits for the
+current turn to finish. You can send, steer, queue,
 interrupt, rename, archive, and fork Threads, see tool calls and usage, and
 answer command and file approvals. Codex applies the account, model,
 sandbox, and approval settings configured on the adapter machine. Focusing

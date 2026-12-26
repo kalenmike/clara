@@ -65,6 +65,16 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
       })
       break
     case 'turn/start': {
+      const collaboration = params.collaborationMode
+      if (
+        collaboration &&
+        (collaboration.settings.model !== thread.model ||
+          collaboration?.settings.reasoning_effort !== thread.reasoningEffort ||
+          collaboration.settings.developer_instructions !== null)
+      ) {
+        send({ id, error: { code: -32602, message: 'Invalid collaboration settings' } })
+        break
+      }
       const turnId = String(++nextTurn)
       const context = { threadId: thread.id, turnId }
       const item = {
@@ -88,7 +98,7 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
       send({
         id: current.approvalId,
         method: 'item/commandExecution/requestApproval',
-        params: { ...context, itemId: 'command', command: 'printf test' },
+        params: { ...context, itemId: 'command', command: collaboration?.mode ?? 'implicit' },
       })
       break
     }

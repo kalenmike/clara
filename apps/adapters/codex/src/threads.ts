@@ -10,6 +10,7 @@ import { AdapterError, threadWorktree } from '@clara/adapter-runtime'
 import type { AppServer } from './client.ts'
 import type { Events } from './events.ts'
 import type { CodexThread, CodexTurn } from './protocol.ts'
+import { requestedMode, type Modes, type ModeSelection } from './modes.ts'
 import type { PromptProvenance } from './provenance.ts'
 import { modelRef, tokens, turnMessages } from './transcript.ts'
 
@@ -44,6 +45,7 @@ export class Threads {
   readonly rpc: AppServer
   private readonly events: Events
   private readonly version: string
+  private readonly modes: Modes
   private readonly provenance: PromptProvenance
   private readonly running: (threadID: string) => CodexTurn | undefined
 
@@ -52,8 +54,10 @@ export class Threads {
     events: Events,
     version: string,
     running: Threads['running'],
-    provenance: PromptProvenance
+    provenance: PromptProvenance,
+    modes: Modes
   ) {
+    this.modes = modes
     this.provenance = provenance
     this.rpc = rpc
     this.events = events
@@ -65,7 +69,13 @@ export class Threads {
     location?: { directory?: string }
     title?: string
     model?: ClaraModelRef
+    mode?: ModeSelection['mode']
+    modeID?: string
   }) {
+    const mode =
+      input.mode || input.modeID
+        ? requestedMode({ mode: input.mode, optionID: input.modeID })
+        : undefined
     const cwd = requireDirectory(input.location?.directory)
     const { thread, model, reasoningEffort } = await this.rpc.request<{
       thread: CodexThread
@@ -79,6 +89,7 @@ export class Threads {
     thread.model ??= model
     thread.reasoningEffort ??= reasoningEffort
     this.empty.set(thread.id, { thread, archived: false })
+    if (mode) this.modes.set(thread.id, mode)
     if (input.title?.trim()) await this.update(thread.id, { title: input.title })
     return this.created(thread)
   }
@@ -317,6 +328,7 @@ export class Threads {
       ...(subpath && !subpath.startsWith('..') ? { subpath } : {}),
       ...(worktree ? { worktree: { directory: worktree } } : {}),
       model: this.model(thread),
+      mode: this.modes.current(thread.id),
       cost: 0,
       tokens: tokens(),
       time: {
