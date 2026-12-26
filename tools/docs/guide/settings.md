@@ -60,7 +60,10 @@ JSON. Clara checks the document, shows the problems it finds, and previews the
 light and dark result before you add it. Only the known color tokens are
 accepted; stylesheets, selectors, remote resources, and unknown tokens are
 rejected. A theme may set only a few colors; anything it leaves out follows
-Clara. Use the bin button on a custom theme to remove it.
+Clara. Markdown colors are optional too: keys beginning with `markdown-`
+recolor headings, bold and italic text, links, code, quotes, tables, and rules
+in messages, Markdown files, and Clara Lab without changing the rest of the
+app. Use the bin button on a custom theme to remove it.
 
 ```json
 {
@@ -70,13 +73,15 @@ Clara. Use the bin button on a custom theme to remove it.
     "background": "#ffffff",
     "foreground": "#111111",
     "primary": "#0055ff",
-    "primary-foreground": "#ffffff"
+    "primary-foreground": "#ffffff",
+    "markdown-heading": "#0055ff"
   },
   "dark": {
     "background": "#000000",
     "foreground": "#eeeeee",
     "primary": "#33aaff",
-    "primary-foreground": "#000000"
+    "primary-foreground": "#000000",
+    "markdown-heading": "#33aaff"
   }
 }
 ```

@@ -7,7 +7,9 @@ the Clara palette, whose violet accent matches the terminal app, and adds themes
 a JSON file, a pasted document, or the registry gallery. The registry also offers
 Solarized, Tokyo Night, Gruvbox, Nord, Rose Pine, Catppuccin, and Aurora. Imported
 themes are data, not CSS: only allowlisted color tokens are accepted, so a theme can
-recolor the app but cannot inject a stylesheet.
+recolor the app but cannot inject a stylesheet. Optional `markdown-*` color tokens
+recolor Markdown headings, emphasis, links, code, quotes, lists, tables, and rules
+without affecting the rest of the interface.
 
 ## User flow
 
@@ -43,21 +45,33 @@ recolor the app but cannot inject a stylesheet.
    control characters, `url()`, `attr()`, and every other CSS construct are
    rejected. Both variants are required and must set `background`, `foreground`,
    `primary`, and `primary-foreground`; other tokens fall back to Clara.
-4. **Limits.** A name is 48 characters, a value 120, a theme 16 KB, one device
+   Markdown tokens are optional and use the same value rules. A theme can set a
+   common `markdown-heading` color, per-level `markdown-heading-1` through
+   `markdown-heading-6` overrides, or any other `markdown-*` element color.
+4. **Markdown theming stays inside Markdown.** The web client's Markdown roots
+   carry the `.markdown` scope, including collapsed inline summaries
+   (`markdown-inline`), and Markdown file previews use the same renderer. Embedded
+   Lab uses the same tokens; standalone Lab keeps its own fallbacks. Markdown CSS
+   consumes the tokens only under those scopes, so a theme cannot restyle
+   headings, links, or code elsewhere in the app.
+5. **Limits.** A name is 48 characters, a value 120, a theme 16 KB, one device
    keeps 20 custom themes, an import file is 64 KB, and the synchronized catalog
    is 60 KB. Ids are generated once as `custom-` plus eight hex characters and
    never come from the file, so an upload cannot shadow the bundled palette.
-5. **Local first, sync opt-in.** The selection and custom list are stored in
+6. **Local first, sync opt-in.** The selection and custom list are stored in
    `localStorage`. With Theme sync on, the hub stores both keys plaintext and
    wins on a pull; the catalog applies before the selection so a theme that
    arrived with the id can resolve. Applying sets allowlisted custom properties
    inline on the document root; a mode observer swaps variants when `.dark`
    changes. Your message lines use the active palette's primary accent color.
-6. **Registry themes are data too.** The gallery reads the verified catalog from
+7. **Registry themes are data too.** The gallery reads the verified catalog from
    the hub, never from a registry source directly. A shadowed theme is shown but
    cannot be imported. An unsigned theme can be imported, but the card warns that
    the hub verified the hash chain and not a signature. Importing reuses the
    custom-theme schema, id allocation, and limits.
+8. **Previews show the Markdown sample.** Import previews and gallery cards
+   render a compact Markdown block so Markdown colors are visible before
+   importing.
 
 ## Edge cases
 
@@ -76,7 +90,8 @@ recolor the app but cannot inject a stylesheet.
   refused before storage.
 - **Oversized file or list** — the import is refused and existing themes are
   untouched.
-- **Partial theme** — missing tokens use Clara in both preview and app.
+- **Partial theme** — missing core tokens use Clara; unset Markdown tokens
+  keep the surface defaults in both preview and app.
 - **Theme removed on another device** — the next pull replaces the catalog; if
   the selected id is gone, Clara uses its base palette and repairs the selection
   on the next push.
@@ -93,7 +108,8 @@ recolor the app but cannot inject a stylesheet.
 
 - A visual theme editor, export, or sharing from the UI.
 - Importing VS Code, Neovim, or terminal schemes directly.
-- Themeable radius, fonts, font size, or density.
+- Themeable radius, fonts, font size, density, or Markdown typography (heading
+  weights and sizes, fonts, or spacing).
 - Per-Space, per-Project, per-thread, or per-agent themes.
 - Theming diff colors or non-notification status colors.
 - A conflict-resolution UI for two devices that edit the list at once.
@@ -136,6 +152,19 @@ recolor the app but cannot inject a stylesheet.
 - Tokens: background, foreground, card, popover, primary, secondary, muted,
   accent, destructive, `status-*`, border, input, ring, `chart-1`–`chart-5`, and
   `sidebar-*`, each with `-foreground` where the palette uses one
+- Optional Markdown tokens: `markdown-text`, `markdown-heading` and
+  `markdown-heading-1`–`markdown-heading-6`, `markdown-strong`,
+  `markdown-emphasis`, `markdown-strikethrough`, `markdown-link` and
+  `markdown-link-hover`, `markdown-list-marker`, `markdown-quote` and
+  `markdown-quote-border`, `markdown-code` and `markdown-code-background`,
+  `markdown-code-block`, `markdown-code-block-background`,
+  `markdown-code-block-header-background`, `markdown-code-block-border`,
+  `markdown-code-label`, `markdown-table-border`, `markdown-table-header`,
+  `markdown-table-header-background`, and `markdown-rule`
+- Markdown surface styles: `apps/web/src/index.css` under `.markdown` and
+  `.markdown-inline`, `apps/web/src/components/chat/markdown.tsx`, and
+  `packages/lab/src/styles.css` under `.lab-root .markdown`; preview sample in
+  `apps/web/src/components/settings/theme-preview.tsx`
 - Mode provider: `src/providers/theme-provider.tsx` (wraps `next-themes`);
   panel/lab tokens alias the semantic tokens and inherit the web client them
 - Registry palettes: Solarized Light/Dark, Tokyo Night Day/Night, Gruvbox
