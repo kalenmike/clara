@@ -542,7 +542,11 @@ until the first prompt creates native history.
 `thread/list` supplies the native list cursor. `thread/read` supplies history,
 `thread/resume` loads a native Thread for prompting, and `thread/fork` copies
 the full Thread or the completed turns before a selected message. Native
-turn and item events feed Clara's execution and transcript streams. The
+turn and item events feed Clara's execution and transcript streams. Clara maps
+Plan and Act to native App Server collaboration modes `plan` and `default`.
+The adapter saves the selection per thread and sends it with the selected
+model and reasoning effort on each new turn. If a follow-up requests a
+different mode from the active turn, the adapter queues it for a new turn. The
 adapter records Clara-supplied prompt provenance alongside its private state
 and matches it to native history by client message ID. Prompt queues and
 pending approvals live in the adapter process. Approval responses are sent
