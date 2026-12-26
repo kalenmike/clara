@@ -17,6 +17,7 @@ const thread = {
 }
 let nextTurn = 0
 let current
+let deleted = false
 
 function finish(decision) {
   const { turnId, approvalId, value } = current
@@ -75,6 +76,10 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
       break
     case 'thread/resume':
     case 'thread/read':
+      if (params.threadId === thread.id && deleted) {
+        send({ id, error: { code: -32602, message: `Thread not found: ${params.threadId}` } })
+        break
+      }
       if (method === 'thread/resume' && params.threadId === 'legacy-default') {
         thread.id = params.threadId
         thread.reasoningEffort = 'default'
@@ -111,7 +116,15 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
       reply({ thread, model: thread.model })
       break
     case 'thread/list':
-      reply({ data: thread.turns.length ? [thread] : [], nextCursor: null })
+      reply({ data: !deleted && thread.turns.length ? [thread] : [], nextCursor: null })
+      break
+    case 'thread/delete':
+      if (deleted || params.threadId !== thread.id) {
+        send({ id, error: { code: -32602, message: `Thread not found: ${params.threadId}` } })
+        break
+      }
+      deleted = true
+      reply({})
       break
     case 'thread/name/set':
       thread.name = params.name

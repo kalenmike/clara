@@ -351,6 +351,39 @@ it('streams a new reply after steering and keeps that reply ID when history load
   )
 })
 
+it('deletes a Codex thread and treats a missing thread as already deleted', async () => {
+  const events = await observe()
+  await request('/threads', 'POST', { location: { directory: process.cwd() } })
+  expect((await request('/threads/test-thread', 'DELETE')).status).toBe(204)
+  await expect
+    .poll(() =>
+      events.some(({ type, data }) => type === 'thread.deleted' && data.threadID === 'test-thread')
+    )
+    .toBe(true)
+  // The fake reports the already-deleted thread as missing; deletion stays idempotent.
+  expect((await request('/threads/test-thread', 'DELETE')).status).toBe(204)
+  await expect.poll(() => events.filter(({ type }) => type === 'thread.deleted').length).toBe(2)
+  expect(
+    events
+      .filter(({ type }) => type === 'thread.deleted')
+      .every(({ data }) => data.threadID === 'test-thread')
+  ).toBe(true)
+})
+
+it('refuses to delete a running Codex thread', async () => {
+  const path = '/threads/test-thread'
+  await request('/threads', 'POST', { location: { directory: process.cwd() } })
+  expect((await request(`${path}/prompt`, 'POST', { text: 'still running' })).status).toBe(200)
+  await expect.poll(() => runtime.permissions().length).toBe(1)
+  const denied = await request(path, 'DELETE')
+  expect(denied.status).toBe(409)
+  expect(await denied.json()).toMatchObject({ error: { code: 'thread_busy' } })
+  const permission = runtime.permissions()[0]
+  await request(`${path}/permissions/${permission.id}/reply`, 'POST', { decision: 'reject' })
+  await expect.poll(() => runtime.active()).toEqual({})
+  expect((await request(path)).status).toBe(200)
+})
+
 it('lists a guide explicitly linked by Codex and opens it as an artifact', async () => {
   const events = await observe()
   const guide = join(scratch, 'Codex setup guide.md')

@@ -193,6 +193,20 @@ export class Threads {
     }
   }
 
+  async remove(threadID: string): Promise<void> {
+    if (this.running(threadID)) {
+      throw new AdapterError(409, 'thread_busy', 'Interrupt Codex before deleting this thread')
+    }
+    try {
+      await this.rpc.request('thread/delete', { threadId: threadID })
+    } catch (error) {
+      if (!missingThread(error)) throw error
+    }
+    this.empty.delete(threadID)
+    this.models.delete(threadID)
+    this.events.emit('thread.deleted', { threadID })
+  }
+
   async saveTitle(thread: CodexThread) {
     if (thread.name)
       await this.rpc.request('thread/name/set', { threadId: thread.id, name: thread.name })
@@ -464,4 +478,16 @@ export class Threads {
 function pageSize(value = '50'): number {
   const size = Number(value)
   return Number.isSafeInteger(size) ? Math.max(1, Math.min(100, size)) : 50
+}
+
+function missingThread(error: unknown): boolean {
+  if (!(error instanceof AdapterError) || error.code !== 'codex_error') return false
+  const message = error.message.toLowerCase()
+  if (message.includes('method not found')) return false
+  return (
+    message.includes('not found') ||
+    message.includes('does not exist') ||
+    message.includes('no such thread') ||
+    message.includes('unknown thread')
+  )
 }
