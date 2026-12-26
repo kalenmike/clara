@@ -13,11 +13,19 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 | `@clara/adapter-claude`      | Claude Code 2.1.325 | `clara-adapter-claude install --pair <code>`      |
 | `@clara/adapter-pi`          | Pi 1.5.x            | `clara-adapter-pi install --pair <code>`          |
 | `@clara/adapter-antigravity` | Antigravity 1.6.x   | `clara-adapter-antigravity install --pair <code>` |
+| `@clara/adapter-codex`       | Codex CLI 0.180.0+  | `clara-adapter-codex install --pair <code>`       |
+
+For a checkout build of the Codex adapter, run
+`pnpm --filter @clara/adapter-codex build` and
+`pnpm cli adapters install codex --from apps/adapters/codex`. To exercise
+registry-based installation before the first official release, build the
+local archive with `pnpm build:adapters --kind codex` and serve the dev
+registry with `pnpm dev:registry`.
 
 ## User flow
 
 1. In **Devices**, choose **Pair Harness**, pick a harness card, then a **Target** in the filterable Local/Remote list. Local lists **Hub machine** and the hub machine's Docker containers; Remote lists **BYO Network**, hub SSH hosts from the hub machine's `~/.ssh/config`, hub SSH links, and manual SSH. Empty sources are hidden, and the target list comes from the hub, not the panel's client machine.
-2. **Advanced** holds **Connection mode**, the conditional **WebSocket URL**, and **Harness Configuration**. Relay is offered only when the hub has a configured, effective relay; SSH targets default to Relay when usable and otherwise Forward. Direct needs a hub listener and host/port. SSH reverse forward is offered for every SSH target (hub SSH hosts, hub links, manual SSH) with a remote-port field (default 8788). Manual SSH Forward creates or reuses one hub link and port, derives `ws://127.0.0.1:<remotePort>/ws`, and is controlled in **Devices**. Claude Code, Pi, Antigravity, and OpenCode binary paths and the OpenCode URL (default `http://127.0.0.1:4096`) are optional.
+2. **Advanced** holds **Connection mode**, the conditional **WebSocket URL**, and **Harness Configuration**. Relay is offered only when the hub has a configured, effective relay; SSH targets default to Relay when usable and otherwise Forward. Direct needs a hub listener and host/port. SSH reverse forward is offered for every SSH target (hub SSH hosts, hub links, manual SSH) with a remote-port field (default 8788). Manual SSH Forward creates or reuses one hub link and port, derives `ws://127.0.0.1:<remotePort>/ws`, and is controlled in **Devices**. Claude Code, Pi, Antigravity, Codex, and OpenCode binary paths and the OpenCode URL (default `http://127.0.0.1:4096`) are optional.
 3. The hub resolves the manifest from the verified registry and returns a one-time code, command, and `clara://adapter` link in a collapsed **Pairing details**; it never accepts a manifest or command from the panel. For a hub target (Hub machine, a hub Docker container, or SSH), the panel starts a hub-server install job and streams its log; the install button reads **via SSH** for every SSH target, **in Docker** for a hub container, and **on the hub machine** for a local target. The job can be cancelled, times out, and reports the adapter state and log on failure. A browser-only or BYO Network user uses the generated command; Clara Desktop is not required for Hub machine, Docker, or SSH installs.
 4. The script verifies and installs the archive, runs the installer, starts the adapter, and waits for an authenticated hub link.
 5. The installer discovers the harness: OpenCode from flags/env/`service.json` or the installed `opencode` binary, Claude Code from the machine's login, Pi from the installed `pi` binary, and Antigravity from the installed `agy` binary, where a session check catches a signed-out machine before pairing.
@@ -31,7 +39,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 1. The adapter connects out; the hub never dials an adapter port. Relay, Direct (local or Docker), and Forward (SSH reverse forward) are explicit connection modes chosen at pairing, separate from the install location: [panel/network.md](panel/network.md), [ssh-host-links.md](ssh-host-links.md).
 2. Adapter pairing uses the same one-time code, fingerprint, expiry, E2EE handshake, replay guard, and revocation as browser pairing; a relay code carries a ten-minute enrollment grant, then a thirty-day refreshed grant.
 3. Included installers place different pieces, all with `--pair <code>`: OpenCode installs the daemon and its
-   binding; Claude Code, Pi, and Antigravity install only the daemon and a user service. An installed systemd or launchd user service appends stdout and stderr to the adapter's `adapter.log`, the same file read by `clara adapters log <kind>` and `clara-adapter-<kind> service logs`. `--no-service` and `--from <path>` select
+   binding; Claude Code, Pi, Antigravity, and Codex install only the daemon and a user service. An installed systemd or launchd user service appends stdout and stderr to the adapter's `adapter.log`, the same file read by `clara adapters log <kind>` and `clara-adapter-<kind> service logs`. `--no-service` and `--from <path>` select
    those pieces or a checkout build. The daemon publishes an `adapter:<kind>:<pid>` consumer to the device runner instead of owning a
    child; the consumer lists its live harness workspaces while automatic discovery is on, plus explicit `runner start --workspace` entries, minus device-disabled paths,
    so the hub runner and several adapters share one child on that device. The adapter consumer is engine-gated: it releases while the engine is unreachable or it has no desired workspace and registers again when both return, while an explicit `runner stop` remains off until `runner start`. A device-managed runner child reaps itself after a 12s grace period with no live consumers, draining in-flight work for up to 15s and removing its pid record before exit. The
