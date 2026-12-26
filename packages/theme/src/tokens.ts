@@ -1,6 +1,9 @@
 /** The allowlisted theme tokens and the value grammar for each one. */
 
-/** The CSS custom properties a theme may set. Keep in sync with `tokens.css`. */
+/**
+ * The core CSS custom properties every palette defines. Keep in sync with
+ * `tokens.css` and the bundled catalog in `themes.json`.
+ */
 export const THEME_TOKEN_NAMES = [
   'background',
   'foreground',
@@ -39,7 +42,49 @@ export const THEME_TOKEN_NAMES = [
   'sidebar-ring',
 ] as const
 
-export type ThemeTokenName = (typeof THEME_TOKEN_NAMES)[number]
+/**
+ * Optional Markdown colour tokens. They are not part of the bundled palette so
+ * each host's Markdown stylesheet keeps its own fallback (for example the web
+ * app inherits the text colour for links while Lab uses its accent). A theme
+ * overrides only the elements it wants to recolour.
+ */
+export const MARKDOWN_THEME_TOKEN_NAMES = [
+  'markdown-text',
+  'markdown-heading',
+  'markdown-heading-1',
+  'markdown-heading-2',
+  'markdown-heading-3',
+  'markdown-heading-4',
+  'markdown-heading-5',
+  'markdown-heading-6',
+  'markdown-strong',
+  'markdown-emphasis',
+  'markdown-strikethrough',
+  'markdown-link',
+  'markdown-link-hover',
+  'markdown-list-marker',
+  'markdown-quote',
+  'markdown-quote-border',
+  'markdown-code',
+  'markdown-code-background',
+  'markdown-code-block',
+  'markdown-code-block-background',
+  'markdown-code-block-header-background',
+  'markdown-code-block-border',
+  'markdown-code-label',
+  'markdown-table-border',
+  'markdown-table-header',
+  'markdown-table-header-background',
+  'markdown-rule',
+] as const
+
+/** Every token a theme may set, core palette tokens first. */
+export const ALL_THEME_TOKEN_NAMES = [
+  ...THEME_TOKEN_NAMES,
+  ...MARKDOWN_THEME_TOKEN_NAMES,
+] as const
+
+export type ThemeTokenName = (typeof ALL_THEME_TOKEN_NAMES)[number]
 export type ThemeTokenMap = Partial<Record<ThemeTokenName, string>>
 
 export const REQUIRED_THEME_TOKENS = [
@@ -51,7 +96,7 @@ export const REQUIRED_THEME_TOKENS = [
 
 export const MAX_THEME_VALUE_LENGTH = 120
 
-const TOKEN_SET: ReadonlySet<string> = new Set(THEME_TOKEN_NAMES)
+const TOKEN_SET: ReadonlySet<string> = new Set(ALL_THEME_TOKEN_NAMES)
 // eslint-disable-next-line no-control-regex -- control characters are rejected deliberately.
 const FORBIDDEN_VALUE_CHARACTERS = /[\u0000-\u001f\u007f;{}<>"'\\@!]/
 const HEX_COLOR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import {
-  THEME_TOKEN_NAMES,
+  ALL_THEME_TOKEN_NAMES,
   baseThemeTokens,
   type ThemeDefinition,
   type ThemeVariant,
@@ -24,13 +24,13 @@ export function ThemePreview({ theme, mode }: ThemePreviewProps) {
     if (!element) return
 
     const tokens = { ...baseThemeTokens(mode), ...theme[mode] }
-    for (const name of THEME_TOKEN_NAMES) {
+    for (const name of ALL_THEME_TOKEN_NAMES) {
       const value = tokens[name]
       if (value) element.style.setProperty(`--${name}`, value)
     }
 
     return () => {
-      for (const name of THEME_TOKEN_NAMES) element.style.removeProperty(`--${name}`)
+      for (const name of ALL_THEME_TOKEN_NAMES) element.style.removeProperty(`--${name}`)
     }
   }, [theme, mode])
 

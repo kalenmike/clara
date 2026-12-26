@@ -7,15 +7,21 @@
  */
 
 import {
+  ALL_THEME_TOKEN_NAMES,
   REQUIRED_THEME_TOKENS,
-  THEME_TOKEN_NAMES,
   findVarCycle,
   validateTokenValue,
   type ThemeTokenMap,
   type ThemeTokenName,
 } from './tokens.ts'
 
-export { MAX_THEME_VALUE_LENGTH, REQUIRED_THEME_TOKENS, THEME_TOKEN_NAMES } from './tokens.ts'
+export {
+  ALL_THEME_TOKEN_NAMES,
+  MARKDOWN_THEME_TOKEN_NAMES,
+  MAX_THEME_VALUE_LENGTH,
+  REQUIRED_THEME_TOKENS,
+  THEME_TOKEN_NAMES,
+} from './tokens.ts'
 export type { ThemeTokenMap, ThemeTokenName } from './tokens.ts'
 
 export const THEME_SCHEMA_VERSION = 1
@@ -54,7 +60,7 @@ export const MAX_THEME_BYTES = 16 * 1024
 export const MAX_THEME_IMPORT_BYTES = 64 * 1024
 export const MAX_THEME_CATALOG_BYTES = 60 * 1024
 
-const TOKEN_SET: ReadonlySet<string> = new Set(THEME_TOKEN_NAMES)
+const TOKEN_SET: ReadonlySet<string> = new Set(ALL_THEME_TOKEN_NAMES)
 const THEME_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/
 const CUSTOM_THEME_ID_PATTERN = /^custom-[a-z0-9]{8}$/
 // eslint-disable-next-line no-control-regex -- control characters are rejected deliberately.
