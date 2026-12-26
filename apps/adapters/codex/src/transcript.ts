@@ -134,6 +134,15 @@ function tool(
   }
 }
 
+/** The first reply keeps the native turn ID used by existing Clara history. */
+export function replyID(turnID: string, followupID?: string): string {
+  return followupID ? `${turnID}/reply/${followupID}` : turnID
+}
+
+export function userItemID(item: { id: string; clientId?: string | null }): string {
+  return item.clientId ?? item.id
+}
+
 export function turnMessages(
   turn: CodexTurn,
   model: ClaraModelRef,
@@ -144,10 +153,19 @@ export function turnMessages(
   const completed = turn.completedAt == null ? undefined : turn.completedAt * 1000
   const messages: ClaraThreadMessage[] = []
   let assistant: Extract<ClaraThreadMessage, { type: 'assistant' }> | undefined
+  let followupID: string | undefined
   for (const item of turn.items) {
-    const time = { created: item.startedAtMs ?? created }
+    const time = { created: item.startedAtMs ?? item.completedAtMs ?? created }
     if (item.type === 'userMessage') {
-      const id = item.clientId ?? item.id
+      const id = userItemID(item)
+      if (assistant) {
+        assistant.finish = 'tool-calls'
+        assistant.time.completed = Math.max(assistant.time.created, time.created)
+        assistant = undefined
+        followupID = id
+      } else if (followupID) {
+        followupID = id
+      }
       const recorded = provenance.read(id)
       if (recorded?.type === 'synthetic') {
         messages.push({ ...recorded.payload, type: 'synthetic', id, time })
@@ -183,7 +201,7 @@ export function turnMessages(
     if (!content) continue
     if (!assistant) {
       assistant = {
-        id: turn.id,
+        id: replyID(turn.id, followupID),
         type: 'assistant',
         agent: 'Codex',
         model,

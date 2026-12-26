@@ -13,7 +13,7 @@ import type { CodexThread, CodexTurn } from './protocol.ts'
 import { requestedMode, type Modes, type ModeSelection } from './modes.ts'
 import type { Telemetry } from './telemetry.ts'
 import type { PromptProvenance } from './provenance.ts'
-import { modelRef, tokens, turnMessages } from './transcript.ts'
+import { modelRef, replyID, tokens, turnMessages, userItemID } from './transcript.ts'
 
 export function canonical(path: string): string {
   try {
@@ -179,9 +179,12 @@ export class Threads {
       const index = turns.findIndex(
         (turn) =>
           turn.id === before ||
+          before.startsWith(`${turn.id}/reply/`) ||
           turn.items.some(
             (item) =>
-              item.id === before || (item.type === 'userMessage' && item.clientId === before)
+              item.id === before ||
+              (item.type === 'userMessage' &&
+                (item.clientId === before || replyID(turn.id, userItemID(item)) === before))
           )
       )
       if (index < 0)
@@ -296,7 +299,7 @@ export class Threads {
     return [...projects.values()]
   }
 
-  private async transcript(threadID: string): Promise<ClaraThreadMessage[]> {
+  async transcript(threadID: string): Promise<ClaraThreadMessage[]> {
     const thread = await this.read(threadID, true)
     const turns = [...thread.turns]
     const live = this.running(threadID)
@@ -310,9 +313,18 @@ export class Threads {
         turns[index] = { ...live, items: [...items.values()] }
       }
     }
-    return turns.flatMap((turn) =>
-      turnMessages(turn, this.model(thread), thread.updatedAt * 1000, this.provenance)
-    )
+    const messages: ClaraThreadMessage[] = []
+    let previous = thread.createdAt * 1000 - 1
+    for (const turn of turns) {
+      for (const message of turnMessages(turn, this.model(thread), previous + 1, this.provenance)) {
+        // Clara merges history and live messages by time. Rollouts may omit timestamps or
+        // record several items in the same tick, so preserve their native order on ties.
+        message.time.created = Math.max(message.time.created, previous + 1)
+        previous = message.time.created
+        messages.push(message)
+      }
+    }
+    return messages
   }
 
   async context(threadID: string) {
