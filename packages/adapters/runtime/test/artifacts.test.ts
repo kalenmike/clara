@@ -112,6 +112,29 @@ describe('listArtifacts', () => {
     expect(found.data.map((item) => item.path)).toEqual([outside])
   })
 
+  it('includes existing project documents when the assistant explicitly links them', () => {
+    const guide = file('project/tools/docs/Codex setup guide.md', '# Setup', started - 30_000)
+    const other = file('project/tools/docs/Other.md')
+    const messages = [
+      say(
+        `[Codex setup guide](tools/docs/Codex%20setup%20guide.md#login) and [the same guide](<${guide}:12>)`
+      ),
+      use({ file_path: other }),
+    ]
+    const source = { messages, directory: project }
+    const { data } = listArtifacts(source)
+    expect(data.map(({ path }) => path)).toEqual([guide])
+    expect(readArtifact(source, data[0].id)).toMatchObject({ content: '# Setup' })
+  })
+
+  it('does not treat remote links or a project symlink to an external old file as shared documents', () => {
+    const guide = file('project/docs/setup.md', '# Setup', started - 30_000)
+    const outside = file('elsewhere/outside.md', 'outside', started - 30_000)
+    const shortcut = join(project, 'shortcut.md')
+    symlinkSync(outside, shortcut)
+    expect(names(say(`[remote](https://example.test${guide}) [shortcut](${shortcut})`))).toEqual([])
+  })
+
   it('leaves out links into the project, missing files, directories, and harness state', () => {
     const inside = file('project/README.md')
     const link = join(root, 'link.md')

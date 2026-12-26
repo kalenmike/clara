@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -246,5 +246,61 @@ it('reports native context and billing and follows Git into an observed linked w
     dirty: true,
     changedFiles: 1,
     worktreeName: 'review',
+  })
+})
+
+it('streams a new reply after steering and keeps that reply ID when history loads', async () => {
+  const events = await observe()
+  const base = '/threads/test-thread'
+  await request('/threads', 'POST', { location: { directory: process.cwd() } })
+  const first = await request(`${base}/prompt`, 'POST', { text: 'First' })
+  expect(first.status).toBe(200)
+  await expect.poll(() => runtime.permissions().length).toBe(1)
+  const followup = await request(`${base}/prompt`, 'POST', { text: 'Second', delivery: 'steer' })
+  expect(followup.status).toBe(200)
+  const { id: followupID } = await followup.json()
+  await expect.poll(() => events.some(({ type }) => type === 'thread.idle')).toBe(true)
+  const replies = events
+    .filter(({ type }) => type === 'thread.step.started')
+    .map(({ data }) => data.assistantMessageID)
+  expect(replies).toEqual(['1', `1/reply/${followupID}`])
+  expect(
+    events
+      .filter(({ type }) => type === 'thread.text.delta')
+      .map(({ data }) => [data.assistantMessageID, data.delta])
+  ).toEqual([
+    [replies[0], 'Before steering'],
+    [replies[1], 'After steering'],
+  ])
+  const { data } = await (await request(`${base}/messages?order=asc`)).json()
+  expect(data.map((item: unknown) => claraThreadMessageSchema.parse(item))).toMatchObject([
+    { type: 'user', text: 'First' },
+    { id: replies[0], type: 'assistant' },
+    { type: 'user', text: 'Second' },
+    { id: replies[1], type: 'assistant' },
+  ])
+  expect(data.map((item: { time: { created: number } }) => item.time.created)).toEqual(
+    [...data].map((item) => item.time.created).sort((a, b) => a - b)
+  )
+})
+
+it('lists a guide explicitly linked by Codex and opens it as an artifact', async () => {
+  const events = await observe()
+  const guide = join(scratch, 'Codex setup guide.md')
+  writeFileSync(guide, '# Codex setup guide')
+  utimesSync(guide, 1, 1)
+  await request('/threads', 'POST', { location: { directory: scratch } })
+  const thread = '/threads/test-thread'
+  await request(`${thread}/prompt`, 'POST', { text: `fixture guide: ${guide}` })
+  await expect.poll(() => runtime.permissions().length).toBe(1)
+  const permission = runtime.permissions()[0]
+  await request(`${thread}/permissions/${permission.id}/reply`, 'POST', { decision: 'once' })
+  await expect.poll(() => events.some(({ type }) => type === 'thread.idle')).toBe(true)
+  const {
+    data: [artifact],
+  } = await (await request(`${thread}/artifacts`)).json()
+  expect(artifact).toMatchObject({ path: guide, mime: 'text/markdown' })
+  expect(await (await request(`${thread}/artifacts/${artifact.id}`)).json()).toMatchObject({
+    data: { encoding: 'utf8', content: '# Codex setup guide' },
   })
 })

@@ -13,7 +13,6 @@ import { directory, registerHostRoutes } from './host-routes.ts'
 import type { ModeSelection } from './modes.ts'
 import type { Runtime } from './runtime.ts'
 import { canonical, requireDirectory } from './threads.ts'
-import { turnMessages } from './transcript.ts'
 
 export const capabilities = {
   projects: { list: true, update: false, archive: false, unarchive: false, delete: false },
@@ -172,10 +171,8 @@ export function createApp(
   root.route('/', app)
   registerHostRoutes(root)
   registerArtifactRoutes(root, async (threadID) => {
-    const thread = await threads.read(threadID, true)
-    const messages = thread.turns.flatMap((turn) =>
-      turnMessages(turn, threads.model(thread), thread.updatedAt * 1000, runtime.provenance)
-    )
+    const thread = await threads.read(threadID)
+    const messages = await threads.transcript(threadID)
     const worktree = threads.telemetry.worktree(threadID, thread.cwd)
     return { messages, directory: thread.cwd, ...(worktree ? { worktree } : {}) }
   })

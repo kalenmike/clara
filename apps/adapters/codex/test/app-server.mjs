@@ -46,9 +46,12 @@ function finish(decision) {
     ...context,
     tokenUsage: { total: usage, last: usage, modelContextWindow: 4000 },
   })
-  const item = { type: 'agentMessage', id: `reply-${turnId}`, text: decision }
+  const text = prompt.startsWith('fixture guide: ')
+    ? `[Codex setup guide](<${prompt.slice('fixture guide: '.length)}:12>)`
+    : decision
+  const item = { type: 'agentMessage', id: `reply-${turnId}`, text }
   notify('item/started', { ...context, item: { ...item, text: '' } })
-  notify('item/agentMessage/delta', { ...context, itemId: item.id, delta: decision })
+  notify('item/agentMessage/delta', { ...context, itemId: item.id, delta: text })
   notify('item/completed', { ...context, item, completedAtMs: 12000 })
   const turn = { ...value, status: 'completed', items: [...value.items, item], completedAt: 12 }
   thread.turns.push(turn)
@@ -136,6 +139,28 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
         method: 'item/commandExecution/requestApproval',
         params: { ...context, itemId: 'command', command: collaboration?.mode ?? 'implicit' },
       })
+      break
+    }
+    case 'turn/steer': {
+      const { turnId, value } = current
+      const context = { threadId: thread.id, turnId }
+      const now = Date.now()
+      const prior = { type: 'agentMessage', id: 'prior-reply', text: 'Before steering' }
+      value.items.push({ ...prior, startedAtMs: now - 2, completedAtMs: now - 1 })
+      notify('item/started', { ...context, item: { ...prior, text: '' }, startedAtMs: now - 2 })
+      notify('item/agentMessage/delta', { ...context, itemId: prior.id, delta: prior.text })
+      notify('item/completed', { ...context, item: prior, completedAtMs: now - 1 })
+      const followup = {
+        type: 'userMessage',
+        id: 'native-steer',
+        clientId: params.clientUserMessageId,
+        content: params.input,
+      }
+      value.items.push({ ...followup, startedAtMs: now })
+      notify('item/started', { ...context, item: followup, startedAtMs: now })
+      notify('item/completed', { ...context, item: followup, completedAtMs: now })
+      reply({ turnId })
+      finish('After steering')
       break
     }
     case 'turn/interrupt':

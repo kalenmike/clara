@@ -3,13 +3,14 @@ import {
   closeSync,
   constants,
   fstatSync,
+  existsSync,
   openSync,
   readSync,
   realpathSync,
   statSync,
 } from 'node:fs'
 import { homedir } from 'node:os'
-import { basename, extname, isAbsolute, join, normalize } from 'node:path'
+import { basename, extname, isAbsolute, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Hono } from 'hono'
 import {
@@ -57,6 +58,9 @@ const PATH_IN_TEXT = new RegExp(
   'gi'
 )
 
+const MARKDOWN_LINK =
+  /(?<![!\\])\[[^\]\n]+\]\(\s*(?:<([^>\n]+)>|([^\s)]+))(?:\s+["'][^\n]*?["'])?\s*\)/g
+
 export type ArtifactSource = {
   /** The whole transcript, in any order. */
   messages: readonly ClaraThreadMessage[]
@@ -70,7 +74,7 @@ export type ArtifactSource = {
 type FoundArtifact = ClaraArtifact & { real: string }
 
 /**
- * Files outside the project that the thread's agent made or changed.
+ * Explicit project document links and external files named by the thread.
  *
  * The transcript only suggests paths; the disk decides. A path counts when it
  * is a file modified since the thread began, whichever tool named it. That
@@ -85,12 +89,14 @@ function findArtifacts(source: ArtifactSource): FoundArtifact[] {
   if (!Number.isFinite(started)) return []
 
   const roots = projectRoots(source)
-  const ignored = (path: string) =>
-    roots.some((root) => within(root, path)) || source.ignore?.(path) === true
+  const inProject = (path: string) => roots.some((root) => within(root, path))
+  const linked = linkedFiles(source)
   const found = new Map<string, FoundArtifact>()
 
-  for (const path of mentionedPaths(source.messages)) {
-    if (ignored(path)) continue
+  for (const path of new Set([...linked, ...mentionedPaths(source.messages)])) {
+    if (source.ignore?.(path)) continue
+    const published = linked.has(path) && inProject(path)
+    if (inProject(path) && !published) continue
     let real
     let info
     try {
@@ -99,8 +105,10 @@ function findArtifacts(source: ArtifactSource): FoundArtifact[] {
     } catch {
       continue
     }
-    if (found.has(real) || !info.isFile() || ignored(real)) continue
-    if (info.mtimeMs < started - CLOCK_SLACK_MS) continue
+    if (found.has(real) || !info.isFile() || source.ignore?.(real)) continue
+    if (inProject(real) !== published) continue
+    if (published && !isViewable(real)) continue
+    if (!published && info.mtimeMs < started - CLOCK_SLACK_MS) continue
     found.set(real, {
       id: createHash('sha256').update(real).digest('hex').slice(0, 32),
       name: basename(path),
@@ -186,6 +194,55 @@ export function registerArtifactRoutes(
     const raw = c.req.query('raw') === 'true'
     return c.json({ data: readArtifact(source, c.req.param('artifactID'), { raw }) })
   })
+}
+
+/** An explicit assistant link can share an existing document from the project. */
+function linkedFiles(source: ArtifactSource): Set<string> {
+  const paths = new Set<string>()
+  const bases = [source.worktree, source.directory].filter((path) => path !== undefined)
+  for (const message of source.messages) {
+    if (message.type !== 'assistant') continue
+    for (const part of message.content) {
+      if (part.type !== 'text') continue
+      for (const [, angled, inline] of part.text.matchAll(MARKDOWN_LINK)) {
+        const path = documentLink(angled ?? inline)
+        if (!path) continue
+        if (isAbsolute(path)) {
+          paths.add(normalize(path))
+          continue
+        }
+        const candidate = bases
+          .map((base) => resolve(base, path))
+          .find((target, index) => within(bases[index], target) && existsSync(target))
+        if (candidate) paths.add(candidate)
+      }
+    }
+  }
+  return paths
+}
+
+function documentLink(destination: string): string | undefined {
+  try {
+    const clean = destination.split(/[?#]/, 1)[0]
+    const path = (
+      clean.startsWith('file:')
+        ? fileURLToPath(clean)
+        : decodeURIComponent(clean.replace(/^sandbox:(?=\/)/, ''))
+    ).replace(/:\d+(?::\d+)?$/, '')
+    if (!path || path.length > MAX_PATH_LENGTH || path.includes('\0') || !isViewable(path)) {
+      return undefined
+    }
+    if (!isAbsolute(path) && (/^[a-z][a-z0-9+.-]*:/i.test(path) || path.startsWith('//'))) {
+      return undefined
+    }
+    return clean.startsWith('//') ? undefined : path
+  } catch {
+    return undefined
+  }
+}
+
+function isViewable(path: string): boolean {
+  return Object.hasOwn(VIEWABLE, extname(path).slice(1).toLowerCase())
 }
 
 /** Every path the agent's side of the transcript names, without judging the tool. */
