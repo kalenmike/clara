@@ -49,7 +49,7 @@ export function SpaceOverviewCard({
           >
             <ArrowLeftIcon className="size-3.5" /> All Spaces
           </Link>
-          <div className="flex min-w-0 items-start gap-3">
+          <div className="flex min-w-0 items-start gap-3 pt-4">
             <SpaceIconEditor space={space} />
             <div className="min-w-0">
               <CardTitle className="text-sm">{label}</CardTitle>
