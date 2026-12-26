@@ -43,7 +43,9 @@ The header shows the thread title and thread controls. When the right panel is
 open beside the thread on a wide screen, a divider continues its edge up through
 the header so the title stays with the thread column while the panel's
 **Info**, **Files**, and **Notes** tabs sit in the header row beside the panel
-toggle.
+toggle. On a narrower screen the panel opens as a full-width sheet with a close
+button; if you shrink the window while the docked panel is open, Clara hides it
+instead of leaving the sheet over the thread.
 When Case management is on and the thread is linked to a Case, a small Case icon
 beside the title opens that Case.
 On a phone the thread header drops the Clara logo and
