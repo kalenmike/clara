@@ -24,6 +24,17 @@ function finish(decision) {
   const context = { threadId: thread.id, turnId }
   notify('serverRequest/resolved', { threadId: thread.id, requestId: approvalId })
   const prompt = value.items[0]?.content?.find(({ type }) => type === 'text')?.text ?? ''
+  if (prompt.startsWith('fixture fail: ')) {
+    const turn = {
+      ...value,
+      status: 'failed',
+      error: { message: prompt.slice('fixture fail: '.length) || 'Codex turn failed' },
+      completedAt: 12,
+    }
+    thread.turns.push(turn)
+    notify('turn/completed', { ...context, turn })
+    return
+  }
   if (prompt.startsWith('fixture cwd: ')) {
     const command = {
       id: `command-${turnId}`,
