@@ -105,7 +105,7 @@ appear as removable chips.
 
 ## Dictate with voice input
 
-Voice input is off until you turn it on in **Settings → Preferences → Voice
+Voice input is off until you turn it on in **Settings → Voice → Voice
 input**. A microphone button then appears just left of Send:
 
 - **Hold** it while you talk, then let go.

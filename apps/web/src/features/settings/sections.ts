@@ -4,6 +4,7 @@ import {
   CpuIcon,
   FolderSimpleIcon,
   KeyboardIcon,
+  MicrophoneIcon,
   PaletteIcon,
   SlidersHorizontalIcon,
   WrenchIcon,
@@ -14,6 +15,7 @@ export type SettingsTab =
   | 'appearance'
   | 'spaces'
   | 'preferences'
+  | 'voice'
   | 'models'
   | 'notifications'
   | 'sync'
@@ -26,6 +28,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { value: 'appearance', label: 'Appearance', icon: PaletteIcon },
   { value: 'spaces', label: 'Spaces', icon: FolderSimpleIcon },
   { value: 'preferences', label: 'Preferences', icon: SlidersHorizontalIcon },
+  { value: 'voice', label: 'Voice', icon: MicrophoneIcon },
   { value: 'models', label: 'Models', icon: CpuIcon },
   { value: 'notifications', label: 'Notifications', icon: BellIcon },
   { value: 'sync', label: 'Sync', icon: CloudIcon },

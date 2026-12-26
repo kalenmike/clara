@@ -44,7 +44,7 @@ The hub still finds a running Blab through its configuration.
 
 ## Turn on voice output
 
-1. Open **Settings → Preferences → Voice output**. The card shows the speech
+1. Open **Settings → Voice → Voice output**. The card shows the speech
    service the hub provides.
 2. Choose **Playback**:
    - **This device** streams speech audio from the hub to the browser or app you

@@ -1,6 +1,6 @@
 ---
 title: Settings
-description: Appearance, preferences, notifications, sync, shortcuts, and advanced controls.
+description: Appearance, preferences, voice, notifications, sync, shortcuts, and advanced controls.
 sidebar_position: 8
 ---
 
@@ -8,8 +8,8 @@ sidebar_position: 8
 
 Open **Settings** from the icon links at the bottom of the Space sidebar.
 Settings opens full-window, so the Space sidebar is not shown; the header's
-close button returns to chat. The page has eight sections: Appearance, Spaces,
-Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On larger
+close button returns to chat. The page has nine sections: Appearance, Spaces,
+Preferences, Voice, Models, Notifications, Sync, Shortcuts, and Advanced. On larger
 screens they form a left sidebar beside the settings; on a phone they become a
 section menu.
 
@@ -118,6 +118,12 @@ all happen here. See [Spaces and threads](spaces-and-threads.md).
 - **Snooze time** — how long a snoozed thread stays away before it returns to
   your Inbox. It applies to all your devices.
 - **Cost display** — **Actual** or **Estimated**. Estimates are marked with `~`.
+
+## Voice
+
+Voice input, voice output, and wake word each stay on this device and are never
+synced.
+
 - **Voice input** — off by default. Clara checks your microphone and speech
   recognition when you turn it on and tells you if it is not available. The card
   says where the audio goes. In the desktop app, choose the dictation app to use. Where it is possible,
