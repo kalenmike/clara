@@ -82,7 +82,8 @@ registry with `pnpm dev:registry`.
   the web points to the harness machine or **Clients → Pair Client**.
 - **Adapter offline** — the panel replaces traffic columns with **Offline**, `/v1` returns
   `harness_offline`, and the adapter retries with backoff. Turning **Warn when offline** off reads
-  **Expected offline**; protocol warnings stay active.
+  **Expected offline**; protocol warnings stay active. The open Space raises a **Harness unavailable**
+  toast with **Open panel** → **Devices** naming the offline device, single adapter, or count, once per diagnosis.
 - **Harness access off** — cards show **Off**; the hub stops proxying until enabled.
 - **A registry source is unreachable** — the panel cannot read the
   manifest or issue a code and names the error. Check the source in **Store**, or

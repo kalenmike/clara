@@ -663,11 +663,14 @@ and offers only **Delete**, which removes it and its metadata permanently.
   A hub restart marks it offline for that moment only; a running adapter retries
   and registers again by itself. If it stays offline, start the adapter service
   and use the refresh icon under **Last seen** to run a health check. Clara shows
-  a short harness banner with **Fix**, which opens the panel; the **Panel** icon
-  also carries a warning dot for the current Space. Threads on your other
-  harnesses keep working. An adapter you start only when needed can turn off
-  **Warn when offline** and then reads **Expected offline** without raising those
-  warnings.
+  a short **Harness unavailable** error toast. It names the offline device when
+  every adapter on that machine is offline, or names the affected adapter when
+  its machine is still online; use **Open panel** to manage adapters in **Devices**.
+  The toast dismisses normally and stays quiet for the same problem in that
+  session. The **Panel** icon also carries a warning dot for the current Space.
+  Threads on your other harnesses keep working. An adapter you start only when
+  needed can turn off **Warn when offline** and then reads **Expected offline**
+  without raising those warnings.
 - **The adapter is online but the harness is unreachable** — the adapter link to
   the hub is healthy, but the harness itself is not answering. **Harness Adapters**
   replaces the traffic columns with **Error**, **Logs** explains
