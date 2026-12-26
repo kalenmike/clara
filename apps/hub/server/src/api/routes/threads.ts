@@ -793,15 +793,21 @@ export function registerThreadRoutes(
         await deleteThreadHistory(deps, target)
         return c.body(null, 204)
       }
-      await forwardScopedResult(
-        deps,
-        target.harnessID,
-        {
-          method: 'DELETE',
-          path: `/threads/${encodeURIComponent(target.harnessThreadID)}`,
-        },
-        c.req.raw.signal
-      )
+      try {
+        await forwardScopedResult(
+          deps,
+          target.harnessID,
+          {
+            method: 'DELETE',
+            path: `/threads/${encodeURIComponent(target.harnessThreadID)}`,
+          },
+          c.req.raw.signal
+        )
+      } catch (cause) {
+        // A missing adapter thread is already deleted; Clara still cleans up
+        // its own notes, stars, and saved history.
+        if (!(cause instanceof ApiRequestError && cause.status === 404)) throw cause
+      }
       await deleteThreadHistory(deps, target)
       return c.body(null, 204)
     }
