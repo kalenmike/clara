@@ -3,7 +3,7 @@ import type {
   ClaraThreadMessageAssistant,
   ClaraThreadMessageAssistantTool,
 } from '@clara/api-contract'
-import { resolveDisplayCost, type DisplayCost } from '@/features/cost/estimate'
+import { hasTokenUsage, resolveDisplayCost, type DisplayCost } from '@/features/cost/estimate'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { isQuestionTool, questionEvent } from '@/features/chat/questions'
 import { assistantHasContent, getVisibleMessages } from '@/features/chat/message-visibility'
@@ -38,7 +38,7 @@ export type TimelineOptions = {
   pendingMessageIDs?: ReadonlySet<string>
   /** An approval or question is open, so the agent waits on the person. */
   awaitingInput?: boolean
-  /** Resolve estimated cost from model prices. Omit to use reported cost. */
+  /** Estimate a zero reported cost from model prices. Omit to leave it unestimated. */
   estimateCost?: (step: ClaraThreadMessageAssistant) => number | undefined
   /** Names notices the harness wrote, such as Claude Code. */
   harnessName?: string
@@ -73,9 +73,19 @@ export function buildTimeline(
     return steps
   }
 
-  const displayCostFor = (message: ClaraThreadMessageAssistant): DisplayCost | undefined => {
-    if (!options.estimateCost) return undefined
-    return resolveDisplayCost(message.cost, options.estimateCost(message), 'estimated')
+  const displayCostFor = (message: ClaraThreadMessageAssistant): DisplayCost => {
+    const reported = message.cost
+    const usage = hasTokenUsage(message.tokens)
+    const estimate =
+      options.estimateCost && usage && !((reported ?? 0) > 0)
+        ? options.estimateCost(message)
+        : undefined
+    return resolveDisplayCost({
+      reported,
+      estimate,
+      estimateMissing: Boolean(options.estimateCost),
+      hasUsage: usage,
+    })
   }
 
   const pushThinking = (usageSummary: UsageSummary) => {

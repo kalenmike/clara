@@ -267,7 +267,7 @@ function ChatPageContent() {
     (model: ClaraModelRef) => modelDisplayName(modelsQuery.data, model),
     [modelsQuery.data]
   )
-  const { source: costSource } = useCostDisplay()
+  const { estimateMissing: costEstimateMissing } = useCostDisplay()
   const estimateMessageCost = useCallback(
     (step: ClaraThreadMessageAssistant) => estimateStepCost(step, modelsQuery.data),
     [modelsQuery.data]
@@ -280,14 +280,14 @@ function ChatPageContent() {
         streaming: busy,
         awaitingInput,
         pendingMessageIDs,
-        estimateCost: costSource === 'estimated' ? estimateMessageCost : undefined,
+        estimateCost: costEstimateMissing ? estimateMessageCost : undefined,
         harnessName,
       }),
     [
       allMessages,
       awaitingInput,
       busy,
-      costSource,
+      costEstimateMissing,
       estimateMessageCost,
       harnessName,
       pendingMessageIDs,
@@ -401,13 +401,21 @@ function ChatPageContent() {
             buildTimeline(allMessages, {
               verbosity: STARRED_VERBOSITY,
               streaming: busy,
-              estimateCost: costSource === 'estimated' ? estimateMessageCost : undefined,
+              estimateCost: costEstimateMissing ? estimateMessageCost : undefined,
               harnessName,
             }),
             starredIDs
           )
         : null,
-    [allMessages, busy, costSource, estimateMessageCost, harnessName, starredIDs, starredOnly]
+    [
+      allMessages,
+      busy,
+      costEstimateMissing,
+      estimateMessageCost,
+      harnessName,
+      starredIDs,
+      starredOnly,
+    ]
   )
   const shownMessages = useMemo(
     () => (starredTimeline ? messagesOf(starredTimeline) : timelineMessages),

@@ -404,8 +404,8 @@ describe('buildTimeline', () => {
     })
   })
 
-  it('estimates the live cost from model prices', () => {
-    const hidden = priced(assistant([toolPart('tool-1')], 3), 100, 10, 0.01)
+  it('estimates the live cost when the reported cost is zero', () => {
+    const hidden = priced(assistant([toolPart('tool-1')], 3), 100, 10, 0)
     const live = buildTimeline([user('Go'), hidden], {
       verbosity: BASE,
       streaming: true,
@@ -413,6 +413,17 @@ describe('buildTimeline', () => {
     }).at(-1)
 
     expect(live).toMatchObject({ usageSummary: { cost: 0.5, costEstimated: true } })
+  })
+
+  it('hides the live cost when a zero cost cannot be estimated', () => {
+    const hidden = priced(assistant([toolPart('tool-1')], 3), 100, 10, 0)
+    const live = buildTimeline([user('Go'), hidden], {
+      verbosity: BASE,
+      streaming: true,
+      estimateCost: () => undefined,
+    }).at(-1)
+
+    expect(live).toMatchObject({ usageSummary: { cost: undefined, costEstimated: false } })
   })
 
   it('keeps the typing dots below a prompt the agent has not received', () => {
@@ -575,7 +586,22 @@ describe('buildTimeline', () => {
     })
   })
 
-  it('uses an estimator for a visible message cost', () => {
+  it('estimates a visible message when its reported cost is zero', () => {
+    const reply = priced(assistant([{ type: 'text', text: 'Done' }], 9), 100, 10, 0)
+
+    const items = buildTimeline([user('Go'), reply], {
+      verbosity: BASE,
+      streaming: false,
+      estimateCost: () => 0.02,
+    })
+
+    expect(items[1]).toMatchObject({
+      type: 'message',
+      displayCost: { status: 'estimated', value: 0.02 },
+    })
+  })
+
+  it('keeps the reported message cost over an estimate', () => {
     const reply = priced(assistant([{ type: 'text', text: 'Done' }], 9), 100, 10, 0.01)
 
     const items = buildTimeline([user('Go'), reply], {
@@ -586,12 +612,12 @@ describe('buildTimeline', () => {
 
     expect(items[1]).toMatchObject({
       type: 'message',
-      displayCost: { value: 0.02, estimated: true },
+      displayCost: { status: 'actual', value: 0.01 },
     })
   })
 
-  it('falls back to the reported message cost when the estimator has no price', () => {
-    const reply = priced(assistant([{ type: 'text', text: 'Done' }], 9), 100, 10, 0.01)
+  it('marks a zero message cost unavailable when it cannot be estimated', () => {
+    const reply = priced(assistant([{ type: 'text', text: 'Done' }], 9), 100, 10, 0)
 
     const items = buildTimeline([user('Go'), reply], {
       verbosity: BASE,
@@ -601,7 +627,7 @@ describe('buildTimeline', () => {
 
     expect(items[1]).toMatchObject({
       type: 'message',
-      displayCost: { value: 0.01, estimated: false },
+      displayCost: { status: 'unavailable' },
     })
   })
 

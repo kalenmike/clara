@@ -104,7 +104,7 @@ describe('summarizeSteps', () => {
     expect(formatUsageSummary(summary)).toContain('~$0.020')
   })
 
-  it('falls back to the reported step cost when the estimator has no price', () => {
+  it('keeps a reported step cost even when the estimator has no price', () => {
     const summary = summarizeSteps(
       [
         step(
@@ -117,7 +117,50 @@ describe('summarizeSteps', () => {
     )
 
     expect(summary.cost).toBe(0.01)
-    expect(summary.costEstimated).toBe(true)
+    expect(summary.costEstimated).toBe(false)
+  })
+
+  it('hides the summary cost when a zero-cost step cannot be estimated', () => {
+    const summary = summarizeSteps(
+      [
+        step(
+          [{ type: 'text', text: 'Done' }],
+          { input: 100, output: 10, reasoning: 0, cache: { read: 0, write: 0 } },
+          0
+        ),
+      ],
+      { estimateCost: () => undefined }
+    )
+
+    expect(summary.cost).toBeUndefined()
+    expect(formatUsageSummary(summary)).not.toContain('Unavailable')
+    expect(formatUsageSummary(summary)).not.toContain('$')
+  })
+
+  it('estimates a zero reported step cost and keeps the estimate zero visible', () => {
+    const free = summarizeSteps(
+      [
+        step(
+          [{ type: 'text', text: 'Done' }],
+          { input: 100, output: 10, reasoning: 0, cache: { read: 0, write: 0 } },
+          0
+        ),
+      ],
+      { estimateCost: () => 0 }
+    )
+    const paid = summarizeSteps(
+      [
+        step(
+          [{ type: 'text', text: 'Done' }],
+          { input: 100, output: 10, reasoning: 0, cache: { read: 0, write: 0 } },
+          0
+        ),
+      ],
+      { estimateCost: () => 0.02 }
+    )
+
+    expect(formatUsageSummary(free)).toContain('~$0.00')
+    expect(formatUsageSummary(paid)).toContain('~$0.020')
   })
 
   it('handles a step with no tokens or usage yet', () => {

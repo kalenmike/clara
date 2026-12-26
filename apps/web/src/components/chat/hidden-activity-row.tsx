@@ -6,7 +6,10 @@ import { formatUsageSummary, type UsageSummary } from '@/features/chat/usage-sum
  * the reply appears. The reasoning character count is left out.
  */
 export function HiddenActivityRow({ usageSummary }: { usageSummary: UsageSummary }) {
-  const hasUsage = usageSummary.hasTokens || usageSummary.cost > 0 || usageSummary.tools > 0
+  const hasUsage =
+    usageSummary.hasTokens ||
+    (usageSummary.cost !== undefined && (usageSummary.cost > 0 || usageSummary.costEstimated)) ||
+    usageSummary.tools > 0
 
   return (
     // Matches a message row's padding plus its reserved border, so text lines up.

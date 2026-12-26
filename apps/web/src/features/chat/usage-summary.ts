@@ -1,5 +1,5 @@
 import type { ClaraThreadMessageAssistant } from '@clara/api-contract'
-import { tokensContextTokens } from '@/features/cost/estimate'
+import { hasTokenUsage, resolveDisplayCost, tokensContextTokens } from '@/features/cost/estimate'
 import { formatCost, formatCount, formatTokens } from '@/lib/format'
 
 /**
@@ -14,8 +14,9 @@ export type UsageSummary = {
   /** The part of `input` served from the prompt cache. */
   cacheRead: number
   output: number
-  cost: number
-  /** Whether the cost came from model prices rather than the server. */
+  /** Undefined when a step used tokens but no cost could be found or estimated. */
+  cost: number | undefined
+  /** Whether any part of the cost came from an estimate rather than the harness. */
   costEstimated: boolean
   tools: number
   turns: number
@@ -36,6 +37,8 @@ export function summarizeSteps(
   let cacheRead = 0
   let output = 0
   let cost = 0
+  let costEstimated = false
+  let costUnavailable = false
   let tools = 0
   let hasTokens = false
 
@@ -50,8 +53,25 @@ export function summarizeSteps(
       cacheRead += step.tokens.cache.read
       output += step.tokens.output
     }
-    const stepCost = options.estimateCost ? (options.estimateCost(step) ?? step.cost) : step.cost
-    if (stepCost) cost += stepCost
+
+    const stepHasUsage = hasTokenUsage(step.tokens) || (step.cost ?? 0) > 0
+    if (options.estimateCost) {
+      if (!stepHasUsage) continue
+      const resolved = resolveDisplayCost({
+        reported: step.cost,
+        estimate: !((step.cost ?? 0) > 0) ? options.estimateCost(step) : undefined,
+        estimateMissing: true,
+        hasUsage: true,
+      })
+      if (resolved.status === 'unavailable') {
+        costUnavailable = true
+      } else {
+        cost += resolved.value
+        if (resolved.status === 'estimated') costEstimated = true
+      }
+    } else if ((step.cost ?? 0) > 0) {
+      cost += step.cost ?? 0
+    }
   }
 
   return {
@@ -59,8 +79,8 @@ export function summarizeSteps(
     input,
     cacheRead,
     output,
-    cost,
-    costEstimated: Boolean(options.estimateCost),
+    cost: costUnavailable ? undefined : cost,
+    costEstimated: costUnavailable ? false : costEstimated,
     tools,
     turns: steps.length,
     hasTokens,
@@ -89,7 +109,7 @@ export function formatUsageSummary(summary: UsageSummary): string {
   if (summary.hasTokens || summary.input > 0 || summary.output > 0) {
     parts.push(formatTokenUsage(summary))
   }
-  if (summary.cost > 0) {
+  if (summary.cost !== undefined && (summary.cost > 0 || summary.costEstimated)) {
     parts.push(formatCost(summary.cost, { estimated: summary.costEstimated }))
   }
   if (summary.chars > 0) parts.push(`${formatCount(summary.chars)} chars`)
