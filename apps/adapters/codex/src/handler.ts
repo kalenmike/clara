@@ -28,6 +28,7 @@ export const capabilities = {
     context: true,
     model: true,
     mode: true,
+    delete: true,
   },
   messages: true,
   forms: true,
@@ -74,6 +75,10 @@ export function createApp(
   app.get('/threads/:threadID', async (c) => c.json(await threads.get(c.req.param('threadID'))))
   app.patch('/threads/:threadID', async (c) => {
     await threads.update(c.req.param('threadID'), await jsonBody(c))
+    return c.body(null, 204)
+  })
+  app.delete('/threads/:threadID', async (c) => {
+    await threads.remove(c.req.param('threadID'))
     return c.body(null, 204)
   })
   app.post('/threads/:threadID/view', (c) => c.body(null, 204))

@@ -220,6 +220,18 @@ export function turnMessages(
     assistant.error = codexError(turn.error?.message ?? 'Codex turn failed')
   } else if (assistant && turn.status === 'completed') {
     assistant.finish = 'stop'
+  } else if (!assistant && turn.status === 'failed') {
+    messages.push({
+      id: replyID(turn.id, followupID),
+      type: 'assistant',
+      agent: guardian ? 'Guardian review' : 'Codex',
+      ...(guardian ? { metadata: { codexGuardian: true } } : {}),
+      model,
+      time: { created, ...(completed === undefined ? {} : { completed }) },
+      content: [],
+      finish: 'error',
+      error: codexError(turn.error?.message ?? 'Codex turn failed'),
+    })
   }
   return messages
 }

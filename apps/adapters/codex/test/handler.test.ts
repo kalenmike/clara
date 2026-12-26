@@ -6,7 +6,10 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { claraEventSchema, claraThreadMessageSchema, type ClaraEvent } from '@clara/api-contract'
 import { capabilities, createApp } from '../src/handler.ts'
+import type { CodexTurn } from '../src/protocol.ts'
+import { PromptProvenance } from '../src/provenance.ts'
 import { Runtime } from '../src/runtime.ts'
+import { turnMessages } from '../src/transcript.ts'
 
 let runtime: Runtime
 let scratch: string
@@ -349,6 +352,112 @@ it('streams a new reply after steering and keeps that reply ID when history load
   expect(data.map((item: { time: { created: number } }) => item.time.created)).toEqual(
     [...data].map((item) => item.time.created).sort((a, b) => a - b)
   )
+})
+
+it('deletes a Codex thread and treats a missing thread as already deleted', async () => {
+  const events = await observe()
+  await request('/threads', 'POST', { location: { directory: process.cwd() } })
+  expect((await request('/threads/test-thread', 'DELETE')).status).toBe(204)
+  await expect
+    .poll(() =>
+      events.some(({ type, data }) => type === 'thread.deleted' && data.threadID === 'test-thread')
+    )
+    .toBe(true)
+  // The fake reports the already-deleted thread as missing; deletion stays idempotent.
+  expect((await request('/threads/test-thread', 'DELETE')).status).toBe(204)
+  await expect.poll(() => events.filter(({ type }) => type === 'thread.deleted').length).toBe(2)
+  expect(
+    events
+      .filter(({ type }) => type === 'thread.deleted')
+      .every(({ data }) => data.threadID === 'test-thread')
+  ).toBe(true)
+})
+
+it('refuses to delete a running Codex thread', async () => {
+  const path = '/threads/test-thread'
+  await request('/threads', 'POST', { location: { directory: process.cwd() } })
+  expect((await request(`${path}/prompt`, 'POST', { text: 'still running' })).status).toBe(200)
+  await expect.poll(() => runtime.permissions().length).toBe(1)
+  const denied = await request(path, 'DELETE')
+  expect(denied.status).toBe(409)
+  expect(await denied.json()).toMatchObject({ error: { code: 'thread_busy' } })
+  const permission = runtime.permissions()[0]
+  await request(`${path}/permissions/${permission.id}/reply`, 'POST', { decision: 'reject' })
+  await expect.poll(() => runtime.active()).toEqual({})
+  expect((await request(path)).status).toBe(200)
+})
+
+it('keeps a failed Codex turn visible when it has no output items', async () => {
+  const events = await observe()
+  const path = '/threads/test-thread'
+  await request('/threads', 'POST', { location: { directory: process.cwd() } })
+  expect(
+    (await request(`${path}/prompt`, 'POST', { text: 'fixture fail: provider unavailable' })).status
+  ).toBe(200)
+  await expect.poll(() => runtime.permissions().length).toBe(1)
+  const permission = runtime.permissions()[0]
+  await request(`${path}/permissions/${permission.id}/reply`, 'POST', { decision: 'reject' })
+  await expect.poll(() => events.some(({ type }) => type === 'thread.idle')).toBe(true)
+  expect(runtime.active()).toEqual({})
+  const { data } = await (await request(`${path}/messages?order=asc`)).json()
+  const messages = data.map((message: unknown) => claraThreadMessageSchema.parse(message))
+  expect(messages).toMatchObject([
+    { type: 'user', text: 'fixture fail: provider unavailable' },
+    {
+      id: '1',
+      type: 'assistant',
+      agent: 'Codex',
+      model: { id: 'test-model', providerID: 'codex' },
+      time: { completed: 12000 },
+      content: [],
+      finish: 'error',
+      error: { type: 'codex_error', message: 'provider unavailable' },
+    },
+  ])
+  const created = data.map((message: { time: { created: number } }) => message.time.created)
+  expect(created).toEqual([...created].sort((a, b) => a - b))
+  const latest = await (await request(`${path}/messages`)).json()
+  expect(latest.data[0]).toMatchObject({
+    id: '1',
+    type: 'assistant',
+    finish: 'error',
+    error: { type: 'codex_error', message: 'provider unavailable' },
+  })
+})
+
+it('marks an existing assistant message on a failed turn without adding a duplicate', () => {
+  const turn: CodexTurn = {
+    id: 'turn-1',
+    status: 'failed',
+    startedAt: 10,
+    completedAt: 12,
+    error: { message: 'provider unavailable' },
+    items: [
+      {
+        type: 'userMessage',
+        id: 'user-1',
+        content: [{ type: 'text', text: 'Hello', text_elements: [] }],
+      },
+      { type: 'agentMessage', id: 'reply-1', text: 'Partial reply' },
+    ],
+  }
+  const messages = turnMessages(
+    turn,
+    { id: 'test-model', providerID: 'codex' },
+    0,
+    new PromptProvenance()
+  )
+  expect(messages).toMatchObject([
+    { id: 'user-1', type: 'user', text: 'Hello' },
+    {
+      id: 'turn-1',
+      type: 'assistant',
+      content: [{ type: 'text', text: 'Partial reply' }],
+      finish: 'error',
+      error: { type: 'codex_error', message: 'provider unavailable' },
+    },
+  ])
+  expect(messages.filter(({ type }) => type === 'assistant')).toHaveLength(1)
 })
 
 it('lists a guide explicitly linked by Codex and opens it as an artifact', async () => {
