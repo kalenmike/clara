@@ -2,6 +2,7 @@ import readline from 'node:readline'
 
 const send = (message) => process.stdout.write(`${JSON.stringify(message)}\n`)
 const notify = (method, params) => send({ method, params })
+const reasoningEfforts = ['low', 'medium', 'high']
 const thread = {
   id: 'test-thread',
   cwd: process.cwd(),
@@ -68,10 +69,16 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
       break
     case 'thread/start':
       thread.cwd = params.cwd
+      thread.model = params.model ?? thread.model
+      thread.reasoningEffort = params.config?.model_reasoning_effort ?? thread.reasoningEffort
       reply({ thread, model: thread.model })
       break
     case 'thread/resume':
     case 'thread/read':
+      if (method === 'thread/resume' && params.threadId === 'legacy-default') {
+        thread.id = params.threadId
+        thread.reasoningEffort = 'default'
+      }
       if (params.threadId === 'guardian' || params.threadId === 'peer') {
         const review = params.threadId === 'guardian'
         const text =
@@ -126,7 +133,10 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
             displayName: 'Test Model',
             hidden: false,
             inputModalities: ['text'],
-            supportedReasoningEfforts: [{ reasoningEffort: 'medium' }],
+            ...(thread.model === 'fallback-model' ? {} : { defaultReasoningEffort: 'low' }),
+            supportedReasoningEfforts: reasoningEfforts.map((reasoningEffort) => ({
+              reasoningEffort,
+            })),
           },
         ],
         nextCursor: null,
@@ -134,15 +144,18 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
       break
     case 'turn/start': {
       const collaboration = params.collaborationMode
+      const effort = params.effort ?? thread.reasoningEffort
       if (
-        collaboration &&
-        (collaboration.settings.model !== thread.model ||
-          collaboration?.settings.reasoning_effort !== thread.reasoningEffort ||
-          collaboration.settings.developer_instructions !== null)
+        !reasoningEfforts.includes(effort) ||
+        (collaboration &&
+          (collaboration.settings.model !== thread.model ||
+            collaboration.settings.reasoning_effort !== effort ||
+            collaboration.settings.developer_instructions !== null))
       ) {
         send({ id, error: { code: -32602, message: 'Invalid collaboration settings' } })
         break
       }
+      thread.reasoningEffort = effort
       const turnId = String(++nextTurn)
       const context = { threadId: thread.id, turnId }
       const item = {

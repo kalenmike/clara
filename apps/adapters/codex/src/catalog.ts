@@ -31,33 +31,51 @@ export class Catalog {
 
   async models(directory: string): Promise<ClaraModelListOutput> {
     const data: ClaraModelListOutput['data'] = []
+    for await (const model of this.nativeModels(false)) {
+      if (model.hidden) continue
+      data.push({
+        id: model.model,
+        modelID: model.model,
+        providerID: PROVIDER,
+        name: model.displayName,
+        capabilities: { tools: true, input: model.inputModalities, output: ['text'] },
+        variants: model.supportedReasoningEfforts
+          .filter(({ reasoningEffort }) => reasoningEffort && reasoningEffort !== 'default')
+          .map(({ reasoningEffort }) => ({
+            id: reasoningEffort,
+          })),
+        time: { released: 0 },
+        cost: [],
+        status: 'active',
+        enabled: true,
+        limit: { context: 0, output: 0 },
+      })
+    }
+    return { location: { directory }, data }
+  }
+
+  async defaultEffort(modelID: string): Promise<string | undefined> {
+    for await (const model of this.nativeModels(true)) {
+      if (model.model !== modelID) continue
+      const supported = model.supportedReasoningEfforts
+        .map(({ reasoningEffort }) => reasoningEffort)
+        .filter((effort) => effort && effort !== 'default')
+      const preferred = model.defaultReasoningEffort
+      if (preferred && supported.includes(preferred)) return preferred
+      return supported.includes('medium') ? 'medium' : supported[0]
+    }
+  }
+
+  private async *nativeModels(includeHidden: boolean): AsyncGenerator<CodexModel> {
     let cursor: string | null = null
     do {
       const page: { data: CodexModel[]; nextCursor: string | null } = await this.rpc.request(
         'model/list',
-        { cursor, includeHidden: false }
+        { cursor, includeHidden }
       )
-      for (const model of page.data) {
-        if (model.hidden) continue
-        data.push({
-          id: model.model,
-          modelID: model.model,
-          providerID: PROVIDER,
-          name: model.displayName,
-          capabilities: { tools: true, input: model.inputModalities, output: ['text'] },
-          variants: model.supportedReasoningEfforts.map(({ reasoningEffort }) => ({
-            id: reasoningEffort,
-          })),
-          time: { released: 0 },
-          cost: [],
-          status: 'active',
-          enabled: true,
-          limit: { context: 0, output: 0 },
-        })
-      }
+      yield* page.data
       cursor = page.nextCursor
     } while (cursor)
-    return { location: { directory }, data }
   }
 
   providers(directory: string): ClaraProviderListOutput {
