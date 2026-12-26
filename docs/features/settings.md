@@ -2,8 +2,8 @@
 
 ## Summary
 
-Settings groups every Clara preference into eight sections: Appearance, Spaces,
-Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On screens
+Settings groups every Clara preference into nine sections: Appearance, Spaces,
+Preferences, Voice, Models, Notifications, Sync, Shortcuts, and Advanced. On screens
 wider than a phone they form a left sidebar beside the cards; on a phone the
 same list becomes a section menu. A search field above the sections finds any
 setting by name. A device-local simplify switch keeps the
@@ -18,8 +18,8 @@ common controls in view and hides the detail rows that most people leave alone.
    **Use animated background** switch.
    **Browse themes** opens the registry gallery; **Import theme** adds a file.
 3. Use the sections to reach **Spaces** for the All Spaces list and a selected
-   Space's detail, **Preferences** for the
-   default mode, snooze time, cost display, [voice input](voice-input.md), and [voice output](voice-output.md),
+   Space's detail, **Preferences** for the default mode, snooze time, and cost display,
+   **Voice** for [voice input](voice-input.md), [voice output](voice-output.md), and [wake word](wake-word.md),
    **Models** for provider and model visibility, **Notifications** for alerts and
    sounds, **Sync** for per-category settings sync, **Shortcuts** for the
    keyboard reference, and **Advanced** for the server connection and app build.
@@ -66,7 +66,7 @@ common controls in view and hides the detail rows that most people leave alone.
    controls whether every cost surface shows the reported amount or an estimate
    from model prices. The composer header's **Verbosity** choice is stored under
    `clara.verbosity`, defaults to both extra levels off, and is part of the same
-   Preferences sync category. **Voice input** (`clara.voiceInput`) and voice output (`clara.voiceOutput`) are device-local and never sync; voice output is available in every connected web or desktop client and stores its playback choice (`stream` or `device`) per device.
+   Preferences sync category. The **Voice** section holds the device-local **Voice input** (`clara.voiceInput`), **Voice output** (`clara.voiceOutput`), and **Wake word** settings, which never sync; voice output is available in every connected web or desktop client and stores its playback choice (`stream` or `device`) per device.
 9. The **Spaces** section carries the All Spaces list and its empty and
    archived filters. Opening a Space shows its detail in place with a back
    arrow to the list; `/spaces` redirects here, and `/s/:spaceId` opens the
@@ -125,7 +125,7 @@ common controls in view and hides the detail rows that most people leave alone.
 - Simplify: `clara.simplifySettings` (`on`/`off`; missing means on) in
   `src/features/settings/simplify-settings.ts` and `use-simplify-settings.ts`
 - Snooze time card: `src/components/settings/snooze-card.tsx`; `GET/PATCH /v1/snooze`
-- Cost display card: `src/components/settings/cost-card.tsx`; voice output card: `src/components/settings/voice-output-card.tsx`
+- Cost display card: `src/components/settings/cost-card.tsx`; voice cards: `voice-input-card.tsx`, `voice-output-card.tsx`, `wake-word-card.tsx`
 - Cost display storage: `clara.costDisplay` (`actual` or `estimated`; missing
   means `actual`), module in `src/features/cost/cost-display.ts`
 - Cost estimation: `src/features/cost/estimate.ts`
@@ -145,6 +145,6 @@ common controls in view and hides the detail rows that most people leave alone.
   in `src/features/background/matrix-rain-preference.ts`; the switch is in `theme-card.tsx`
 - Theme card and gallery: `theme-card.tsx`, `theme-gallery-dialog.tsx`, `theme-gallery-card.tsx`, `src/features/theme/theme-gallery.ts`
 - Related: [theme](theme.md), [registry](registry.md), [models](models.md), [notifications](notifications.md),
-  [sync](sync.md), [shortcuts](shortcuts.md), [connection](connection.md), [install](install.md), [capabilities](capabilities.md), [voice input](voice-input.md), [voice output](voice-output.md)
+  [sync](sync.md), [shortcuts](shortcuts.md), [connection](connection.md), [install](install.md), [capabilities](capabilities.md), [voice input](voice-input.md), [voice output](voice-output.md), [wake word](wake-word.md)
 
 </details>

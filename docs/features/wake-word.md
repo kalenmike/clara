@@ -13,9 +13,9 @@ never sent automatically.
 
 1. Start Blab on the same computer with the wake extra and at least one openWakeWord-compatible
    model in `<config_dir>/models/`.
-2. Enable and check **Voice input** in **Settings → Preferences**. Wake word cannot turn on until
+2. Enable and check **Voice input** in **Settings → Voice**. Wake word cannot turn on until
    voice input is ready.
-3. Open **Settings → Preferences → Wake word**. On a non-desktop client the card says wake word is
+3. Open **Settings → Voice → Wake word**. On a non-desktop client the card says wake word is
    not available on that device.
 4. Choose the wake service (today Blab), then turn on **Use wake word**. Clara checks that Blab is
    reachable, wake detection is available, the required model is present, and voice input is ready.
@@ -131,7 +131,7 @@ never sent automatically.
   finish, and a draft equal to the new spoken words with no files, editing, or waiting form; slash
   commands never auto-send. The composer passes that draft to its existing `sendNow` path with
   normal guards and leaves the draft on a blocker or failure.
-- Settings card `components/settings/wake-word-card.tsx` under **Settings → Preferences** after
+- Settings card `components/settings/wake-word-card.tsx` under **Settings → Voice** after
   voice output; search entry `wake-word` in `features/settings/search.ts`.
 - Desktop shell `apps/desktop/src-tauri/src/wake.rs`: `wake_check`, `wake_start`, `wake_monitor`,
   `wake_pause`, `wake_resume`, `wake_stop`, and normalized `wake-event` payloads (monitoring state

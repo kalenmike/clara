@@ -203,7 +203,7 @@ On Linux, the composer's microphone button can use Hex,
 a dictation app that turns speech into text on your computer.
 
 1. Open Hex and finish its setup.
-2. In Clara, open **Settings → Preferences → Voice input**, choose **Hex**, and
+2. In Clara, open **Settings → Voice → Voice input**, choose **Hex**, and
    turn on **Use voice input**.
 3. In the composer, hold the microphone button while you talk, or tap it to start
    and again to finish.
@@ -216,7 +216,7 @@ leave the thread while dictating, that recording is discarded.
 
 Voice output is available in Clara Desktop only. Install and start the separate
 Blab speech server on the same computer, then turn it on in
-**Settings → Preferences → Voice output**. Blab plays audio on this computer,
+**Settings → Voice → Voice output**. Blab plays audio on this computer,
 and the audio never goes to your hub. See [Voice output](voice-output.md).
 
 ## What is different

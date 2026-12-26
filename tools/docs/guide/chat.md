@@ -202,7 +202,7 @@ narrow layout. Press it to hear the reply; press the stop button to stop. Starti
 another reply stops the current one. Edited or regenerated replies are not
 spoken automatically.
 
-Turn on **Always speak response** in **Settings → Preferences → Voice output** to
+Turn on **Always speak response** in **Settings → Voice → Voice output** to
 read new assistant replies in the open thread as they finish. Older replies,
 replies still being written, and replies in other threads do not play. See
 [Voice output](voice-output.md).
