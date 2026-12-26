@@ -28,8 +28,9 @@ never reaches the browser.
 5. Compare the fingerprint Clara shows with the one in the panel's
    paired-devices table before trusting the enrollment.
 6. On success Clara opens the last Space, or the first the hub returns. With
-   no paired adapter, or every adapter offline, the app stays connected and
-   shows a retryable harness banner instead of failing the connect screen.
+   no paired adapter, or every adapter offline, the app stays connected instead
+   of failing the connect screen; an affected open Space surfaces its offline
+   adapters through an error toast, and the hub panel owns the repair actions.
 7. **Settings → Reconnect** re-proves the current transport without forgetting
    the device. **Settings → Disconnect** forgets it in this browser and returns
    to the connect screen.
@@ -94,8 +95,14 @@ paths, transport choices, and adapter failure modes.
   database that a newer one upgraded. The connect screen says so above the pair
   form. Pairing again fails too, because it writes to the same database; run a
   build with the newer engine. The stored pairing is left untouched.
-- **Harness not configured or offline** — the app shows a compact **Harness unavailable**
-  banner with **Fix** when the open Space has a linked location on it; fix it in the hub panel.
+- **Harness offline** — when the open Space has a linked location on an
+  offline adapter that still warns, the app shows one standard **Harness unavailable**
+  error toast. It names the device when every paired adapter on it is offline, names the
+  adapter when it is the only offline one on an online device, or counts several offline
+  adapters on that device; an older hub without a device ID falls back to the adapter
+  label. **Open panel** opens **Devices** in the hub panel. The toast uses the normal
+  dismissal and does not repeat the same diagnosis in that app session; the sidebar
+  warning dot remains.
 - **Camera unavailable** — a denied, missing, or busy camera is named with retry
   and paste; `http://` hides scanning, and a non-Clara QR never connects.
 - **Throttled by the relay or hub** — a `4008` or `4009` relay close is

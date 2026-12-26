@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTheme } from 'next-themes'
@@ -94,6 +94,7 @@ import { discardEmptyDraft } from '@/features/threads/empty-draft'
 import { planMessageFork } from '@/features/threads/fork'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
+import { sidePanelOpenForLayout } from '@/features/threads/side-panel-open'
 import { useDeleteThreadNavigation } from '@/features/threads/delete-navigation'
 import { useForkThread } from '@/features/threads/use-fork-thread'
 import { useForwardMessage } from '@/features/threads/use-forward-message'
@@ -459,6 +460,9 @@ function ChatPageContent() {
   /** A project file or an artifact covers the transcript. */
   const fileOpen = openFilePath !== undefined || openArtifactID !== undefined
   const isDesktop = useMediaQuery('(min-width: 1280px)')
+  useLayoutEffect(() => {
+    setInfoOpen((open) => sidePanelOpenForLayout(open, isDesktop))
+  }, [isDesktop])
   useReportDockedSidePanel(thread != null && infoOpen && isDesktop)
 
   useEffect(() => {
