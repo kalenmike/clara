@@ -185,7 +185,7 @@ function SettingsScreen() {
       // halfway down the previous view.
       key={location.pathname}
       title="Settings"
-      description={`Spaces, appearance, preferences, models, notifications,${showSync ? ' sync,' : ''}${isTouchDevice ? '' : ' shortcuts,'} and advanced options.`}
+      description={`Spaces, appearance, preferences, voice, models, notifications,${showSync ? ' sync,' : ''}${isTouchDevice ? '' : ' shortcuts,'} and advanced options.`}
       actions={spacesActive ? undefined : <SettingsFilter />}
       contentClassName="max-w-6xl"
     >
@@ -279,6 +279,9 @@ function SettingsScreen() {
           <ModeCard />
           <SnoozeCard />
           <CostCard />
+        </TabsContent>
+
+        <TabsContent value="voice" className={SECTION_CLASS}>
           <VoiceInputCard />
           <VoiceOutputCard />
           <WakeWordCard />

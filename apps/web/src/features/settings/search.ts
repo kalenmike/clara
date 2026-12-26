@@ -107,7 +107,7 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
     },
     {
       id: 'voice-input',
-      section: 'preferences',
+      section: 'voice',
       title: 'Voice input',
       description: 'Dictate messages with a microphone button in the composer.',
       keywords: 'speech text dictation push to talk mic hex',
@@ -115,7 +115,7 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
     },
     {
       id: 'voice-output',
-      section: 'preferences',
+      section: 'voice',
       title: 'Voice output',
       description: 'Read assistant replies aloud with the speech service on your hub.',
       keywords: 'tts text to speech speak audio blab always speak hub playback stream device',
@@ -123,7 +123,7 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
     },
     {
       id: 'wake-word',
-      section: 'preferences',
+      section: 'voice',
       title: 'Wake word',
       description: 'Start voice input by saying a wake word, optionally sending after silence.',
       keywords:
