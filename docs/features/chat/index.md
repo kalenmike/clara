@@ -83,8 +83,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    always stay visible; their **Agent's thinking** block follows **Activity**. Failed turns stay visible.
    An expanded tool call uses a view for its tool: highlighted code for commands, a numbered file for reads, a diff for edits and
    writes, a checklist for todos, and labeled text for searches, web calls, and delegations. Anything unrecognized shows input JSON.
-6. Token and cost details sit in the muted line under the content, following the
-   **Cost display** setting. **In** is the whole prompt, with its cached share.
+6. Token and cost details sit in the muted line under the content. A positive reported cost is always shown; the **Cost display** switch estimates a zero cost. If no estimate is possible, conversation footers hide the cost instead of showing Unavailable. **In** is the whole prompt, with its cached share.
    While **Activity** is off, the next visible reply absorbs hidden steps and shows one
    combined footer. Three typing dots end the feed whenever the agent works without writing,
    from the start of a run, but not while text streams or an approval or question is open.

@@ -11,7 +11,12 @@ const catalog = vi.hoisted(() => ({
   models: [] as ClaraModel[],
 }))
 
-const cost = vi.hoisted(() => ({ value: 0 as number | undefined, estimated: false }))
+const cost = vi.hoisted(() => ({
+  current: { status: 'actual', value: 0 } as
+    | { status: 'actual'; value: number }
+    | { status: 'estimated'; value: number }
+    | { status: 'unavailable' },
+}))
 
 const context = vi.hoisted(() => ({
   data: [] as ClaraThreadMessage[],
@@ -40,7 +45,7 @@ vi.mock('@/features/chat/use-thread-context', () => ({
 }))
 
 vi.mock('@/features/cost/use-thread-cost', () => ({
-  useThreadCost: () => cost,
+  useThreadCost: () => cost.current,
 }))
 
 const THREAD = {
@@ -122,8 +127,7 @@ describe('ThreadInfoPanel', () => {
   beforeEach(() => {
     catalog.models = [model()]
     context.data = []
-    cost.value = 0
-    cost.estimated = false
+    cost.current = { status: 'actual', value: 0 }
   })
 
   afterEach(() => {
@@ -132,7 +136,7 @@ describe('ThreadInfoPanel', () => {
 
   it('displays reported context without catalog limits and distinguishes an unavailable charge', () => {
     catalog.models = []
-    cost.value = undefined
+    cost.current = { status: 'unavailable' }
     const thread = {
       ...THREAD,
       costReported: false,
@@ -255,7 +259,7 @@ describe('ThreadInfoPanel', () => {
   })
 
   it('notes an estimated cost in the tip', () => {
-    cost.estimated = true
+    cost.current = { status: 'estimated', value: 1.2 }
 
     expect(text(render())).toContain('Estimated from model prices ]')
   })

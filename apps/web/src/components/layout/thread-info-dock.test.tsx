@@ -13,7 +13,7 @@ vi.mock('@/features/chat/use-context-usage', () => ({
 }))
 
 vi.mock('@/features/cost/use-thread-cost', () => ({
-  useThreadCost: () => ({ value: 1.24, estimated: false }),
+  useThreadCost: () => ({ status: 'actual', value: 1.24 }),
 }))
 
 const THREAD = {

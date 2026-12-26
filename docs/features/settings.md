@@ -61,12 +61,8 @@ common controls in view and hides the detail rows that most people leave alone.
    stored locally and syncs with the Models category; see [models](models.md).
 7. Every remaining control behaves the same as before. Simplification is a view
    filter, not a second settings model.
-8. The **Cost display** choice is stored locally under `clara.costDisplay`,
-   defaults to **Actual**, and is part of the Preferences sync category. It
-   controls whether every cost surface shows the reported amount or an estimate
-   from model prices. The composer header's **Verbosity** choice is stored under
-   `clara.verbosity`, defaults to both extra levels off, and is part of the same
-   Preferences sync category. The **Voice** section holds the device-local **Voice input** (`clara.voiceInput`), **Voice output** (`clara.voiceOutput`), and **Wake word** settings, which never sync; voice output is available in every connected web or desktop client and stores its playback choice (`stream` or `device`) per device.
+8. The **Cost display** switch is stored locally under `clara.costDisplay`, defaults to off, and is part of the Preferences sync category. A reported cost above zero always wins; when the reported cost is zero, the switch enables a harness or model-price estimate.
+   The right sidebar's Thread info shows **Unavailable** when neither a cost nor an estimate exists, while conversation telemetry hides cost. The composer header's **Verbosity** choice is stored under `clara.verbosity`, defaults to both extra levels off, and is part of the same Preferences sync category. The **Voice** section holds the device-local **Voice input** (`clara.voiceInput`), **Voice output** (`clara.voiceOutput`), and **Wake word** settings, which never sync; voice output is available in every connected web or desktop client and stores its playback choice (`stream` or `device`) per device.
 9. The **Spaces** section carries the All Spaces list and its empty and
    archived filters. Opening a Space shows its detail in place with a back
    arrow to the list; `/spaces` redirects here, and `/s/:spaceId` opens the
@@ -101,7 +97,8 @@ common controls in view and hides the detail rows that most people leave alone.
 - **Older stored values** — a missing or unknown simplify value counts as on;
   no migration is needed.
 - **Cost display value unknown** — an absent or invalid `clara.costDisplay`
-  value counts as **Actual**; a synced value applies like any other preference.
+  value keeps estimating off; a synced value applies like any other preference.
+  Older `estimated` values turn the switch on and `actual` values turn it off.
 - **Hub without snooze settings** — an older hub leaves the Snooze time control disabled with a note that the hub may need an update.
 - **Old links** — a saved `/spaces` link lands on the Spaces section. A saved `/s/:spaceId` link opens that Space's start view.
 
@@ -126,8 +123,8 @@ common controls in view and hides the detail rows that most people leave alone.
   `src/features/settings/simplify-settings.ts` and `use-simplify-settings.ts`
 - Snooze time card: `src/components/settings/snooze-card.tsx`; `GET/PATCH /v1/snooze`
 - Cost display card: `src/components/settings/cost-card.tsx`; voice cards: `voice-input-card.tsx`, `voice-output-card.tsx`, `wake-word-card.tsx`
-- Cost display storage: `clara.costDisplay` (`actual` or `estimated`; missing
-  means `actual`), module in `src/features/cost/cost-display.ts`
+- Cost display storage: `clara.costDisplay` (`actual` means off, `estimated`
+  means on, missing means `actual`), module in `src/features/cost/cost-display.ts`
 - Cost estimation: `src/features/cost/estimate.ts`
 - Sections and icons: `src/features/settings/sections.ts`
 - Search: `src/features/settings/search.ts` holds the index; add an entry, with

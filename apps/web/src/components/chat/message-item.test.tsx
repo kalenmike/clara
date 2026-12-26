@@ -873,3 +873,42 @@ describe('message find highlights', () => {
     expect(html.match(/<mark/g)).toHaveLength(2)
   })
 })
+
+describe('message cost telemetry', () => {
+  const message: ClaraThreadMessageAssistant = {
+    ...assistantMessage(),
+    content: [{ type: 'text', text: 'Visible reply' }],
+    cost: 0,
+    tokens: { input: 100, output: 10, reasoning: 0, cache: { read: 0, write: 0 } },
+  }
+
+  it('hides an unavailable cost', () => {
+    const html = renderMarkup(
+      <MessageItem
+        message={message}
+        streaming={false}
+        verbosity={BASE}
+        collapsed={false}
+        displayCost={{ status: 'unavailable' }}
+      />
+    )
+
+    expect(html).toContain('Visible reply')
+    expect(html).not.toContain('Unavailable')
+    expect(html).not.toContain('$')
+  })
+
+  it('shows an estimated zero cost', () => {
+    const html = renderMarkup(
+      <MessageItem
+        message={message}
+        streaming={false}
+        verbosity={BASE}
+        collapsed={false}
+        displayCost={{ status: 'estimated', value: 0 }}
+      />
+    )
+
+    expect(html).toContain('~$0.00')
+  })
+})

@@ -14,6 +14,14 @@ export function isCostDisplaySource(value: unknown): value is CostDisplaySource 
   return typeof value === 'string' && (SOURCES as readonly string[]).includes(value)
 }
 
+export function estimateMissingFromSource(source: CostDisplaySource): boolean {
+  return source === 'estimated'
+}
+
+export function sourceFromEstimateMissing(estimateMissing: boolean): CostDisplaySource {
+  return estimateMissing ? 'estimated' : 'actual'
+}
+
 export function readCostDisplay(): CostDisplaySource {
   if (cached !== null) return cached
 

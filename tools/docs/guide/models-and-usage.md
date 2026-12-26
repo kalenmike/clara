@@ -1,6 +1,6 @@
 ---
 title: Models and usage
-description: Choose visible models, read usage, and switch cost display modes.
+description: Choose visible models, read usage, and estimate missing costs.
 sidebar_position: 7
 ---
 
@@ -107,15 +107,20 @@ list. Tool Calls lists commands and tool calls; select one to open it in the
 conversation. A call the agent moved to the background stays **running** until
 it ends, when the harness reports background work; Claude Code does.
 
-## Actual or estimated cost
+## Reported and estimated cost
 
-**Settings → Preferences → Cost display** has two modes:
+**Settings → Preferences → Cost display** has one switch: **Estimate missing
+costs**.
 
-- **Actual** shows the amount reported by the server.
-- **Estimated** derives the cost from model prices and marks it with `~`.
+Clara always shows a reported cost above zero. When the reported cost is zero,
+turning the switch on first uses an estimate from the harness and then derives
+one from the model's prices. Estimates are marked with `~` and use the same
+price entries as the Models tab, including context tiers.
 
-The estimate uses the same price entries as the Models tab, including context
-tiers.
+When estimating is on but Clara has no price or model information for usage,
+the right sidebar's **Thread info** shows **Unavailable**. Conversation footers
+hide the cost instead. An explicit zero price is a valid `~$0.00` estimate; a
+model with no price entries is not.
 
 ## Related
 

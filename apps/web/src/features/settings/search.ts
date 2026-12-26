@@ -101,8 +101,8 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       id: 'cost-display',
       section: 'preferences',
       title: 'Cost display',
-      description: 'Show the reported cost or an estimate from model prices.',
-      keywords: 'actual estimated money tokens usage',
+      description: 'Estimate a zero reported cost from model prices when possible.',
+      keywords: 'actual estimated missing zero unavailable money tokens usage',
       anchor: 'setting-cost-display',
     },
     {
