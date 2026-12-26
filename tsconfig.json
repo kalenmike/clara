@@ -132,6 +132,9 @@
     },
     {
       "path": "./apps/adapters/antigravity"
+    },
+    {
+      "path": "./apps/adapters/codex"
     }
   ]
 }

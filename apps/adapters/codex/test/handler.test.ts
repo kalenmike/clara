@@ -1,0 +1,161 @@
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterEach, beforeEach, expect, it } from 'vitest'
+import { claraEventSchema, claraThreadMessageSchema, type ClaraEvent } from '@clara/api-contract'
+import { capabilities, createApp } from '../src/handler.ts'
+import { Runtime } from '../src/runtime.ts'
+
+let runtime: Runtime
+let scratch: string
+let app: ReturnType<typeof createApp>
+let abort: AbortController
+
+beforeEach(() => {
+  scratch = mkdtempSync(join(tmpdir(), 'clara-codex-test-'))
+  const binary = join(scratch, 'codex')
+  const fake = fileURLToPath(new URL('./app-server.mjs', import.meta.url))
+  writeFileSync(binary, `#!${process.execPath}\nimport(${JSON.stringify(fake)})\n`)
+  chmodSync(binary, 0o700)
+  runtime = new Runtime(binary, '0.1.0')
+  const probe = async () => ({ ok: true, latencyMs: 0, code: 'ready', version: '0.180.0' })
+  app = createApp(
+    runtime,
+    {
+      protocol: 1,
+      adapter: { name: 'codex', version: '0.1.0' },
+      harness: { kind: 'codex' },
+      capabilities,
+    },
+    probe
+  )
+  abort = new AbortController()
+})
+
+afterEach(() => {
+  abort.abort()
+  runtime.close()
+  rmSync(scratch, { recursive: true, force: true })
+})
+
+function request(path: string, method = 'GET', body?: object) {
+  return app.request(`/harness/v1${path}`, {
+    method,
+    headers: body ? { 'content-type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  })
+}
+
+async function observe() {
+  const response = await app.request('/harness/v1/events', { signal: abort.signal })
+  expect(response.status).toBe(200)
+  const events: ClaraEvent[] = []
+  const reader = response.body!.getReader()
+  void (async () => {
+    const decoder = new TextDecoder()
+    let buffer = ''
+    for (;;) {
+      const chunk = await reader.read()
+      if (chunk.done) return
+      buffer += decoder.decode(chunk.value, { stream: true })
+      const frames = buffer.split('\n\n')
+      buffer = frames.pop() ?? ''
+      for (const frame of frames) {
+        if (frame.startsWith('data: '))
+          events.push(claraEventSchema.parse(JSON.parse(frame.slice(6))))
+      }
+    }
+  })()
+  return events
+}
+
+it('streams a native turn, routes approval replies, and drains the queue in order', async () => {
+  const events = await observe()
+  const created = await request('/threads', 'POST', {
+    location: { directory: process.cwd() },
+    title: 'Codex test',
+  })
+  expect(created.status).toBe(200)
+  expect(await created.json()).toMatchObject({ id: 'test-thread', title: 'Codex test' })
+  const path = '/threads/test-thread'
+  const first = await request(`${path}/prompt`, 'POST', { text: 'first' })
+  expect(first.status).toBe(200)
+  const firstID = (await first.json()).id
+  await expect.poll(() => runtime.permissions().length).toBe(1)
+  const second = await request(`${path}/prompt`, 'POST', { text: 'second', delivery: 'queue' })
+  expect(second.status).toBe(200)
+  const secondID = (await second.json()).id
+  expect(await (await request(`${path}/inbox`)).json()).toMatchObject([{ id: secondID }])
+  const firstApproval = runtime.permissions()[0]
+  expect(
+    await request('/threads/another/permissions/' + firstApproval.id + '/reply', 'POST', {
+      decision: 'once',
+    })
+  ).toHaveProperty('status', 404)
+  expect(
+    await request(`${path}/permissions/${firstApproval.id}/reply`, 'POST', { decision: 'once' })
+  ).toHaveProperty('status', 204)
+  await expect.poll(() => runtime.permissions().length).toBe(1)
+  const secondApproval = runtime.permissions()[0]
+  expect(secondApproval.id).not.toBe(firstApproval.id)
+  expect(
+    await request(`${path}/permissions/${secondApproval.id}/reply`, 'POST', { decision: 'reject' })
+  ).toHaveProperty('status', 204)
+  await expect.poll(() => events.filter(({ type }) => type === 'thread.idle').length).toBe(2)
+  expect(
+    events.filter(({ type }) => type === 'thread.text.delta').map(({ data }) => data.delta)
+  ).toEqual(['accept', 'decline'])
+  const page = await (await request(`${path}/messages?order=asc`)).json()
+  expect(
+    page.data.map((message: unknown) => claraThreadMessageSchema.parse(message))
+  ).toMatchObject([
+    { id: firstID, type: 'user', text: 'first' },
+    { type: 'assistant', content: [{ type: 'text', text: 'accept' }] },
+    { id: secondID, type: 'user', text: 'second' },
+    { type: 'assistant', content: [{ type: 'text', text: 'decline' }] },
+  ])
+})
+
+it('clears approvals and marks the thread idle after an interrupt', async () => {
+  const events = await observe()
+  const path = '/threads/test-thread'
+  await request('/threads', 'POST', { location: { directory: process.cwd() } })
+  await request(`${path}/prompt`, 'POST', { text: 'first' })
+  await expect.poll(() => runtime.permissions().length).toBe(1)
+  expect(await (await request(`${path}/interrupt`, 'POST')).json()).toEqual({ interrupted: true })
+  await expect
+    .poll(() => events.some(({ type }) => type === 'thread.execution.interrupted'))
+    .toBe(true)
+  expect(runtime.permissions()).toEqual([])
+  expect(runtime.active()).toEqual({})
+})
+
+it('preserves the origin and metadata of synthetic prompts in native history', async () => {
+  const events = await observe()
+  await request('/threads', 'POST', { location: { directory: process.cwd() } })
+  const path = '/threads/test-thread'
+  const result = await request(`${path}/synthetic`, 'POST', {
+    text: 'Summarize the case',
+    description: 'Case summary',
+    origin: { kind: 'automation', label: 'Case manager' },
+    metadata: { caseID: 'example' },
+  })
+  expect(result.status).toBe(200)
+  const { id } = await result.json()
+  await expect.poll(() => runtime.permissions().length).toBe(1)
+  const permission = runtime.permissions()[0]
+  await request(`${path}/permissions/${permission.id}/reply`, 'POST', { decision: 'reject' })
+  await expect.poll(() => events.some(({ type }) => type === 'thread.idle')).toBe(true)
+  const page = await (await request(`${path}/messages?type=synthetic`)).json()
+  expect(page.data).toMatchObject([
+    {
+      id,
+      type: 'synthetic',
+      text: 'Summarize the case',
+      description: 'Case summary',
+      origin: { kind: 'automation', label: 'Case manager' },
+      metadata: { caseID: 'example' },
+    },
+  ])
+})

@@ -1,0 +1,107 @@
+import readline from 'node:readline'
+
+const send = (message) => process.stdout.write(`${JSON.stringify(message)}\n`)
+const notify = (method, params) => send({ method, params })
+const thread = {
+  id: 'test-thread',
+  cwd: process.cwd(),
+  preview: '',
+  name: null,
+  model: 'test-model',
+  modelProvider: 'openai',
+  reasoningEffort: 'medium',
+  createdAt: 10,
+  updatedAt: 12,
+  turns: [],
+}
+let nextTurn = 0
+let current
+
+function finish(decision) {
+  const { turnId, approvalId, value } = current
+  const context = { threadId: thread.id, turnId }
+  notify('serverRequest/resolved', { threadId: thread.id, requestId: approvalId })
+  const item = { type: 'agentMessage', id: `reply-${turnId}`, text: decision }
+  notify('item/started', { ...context, item: { ...item, text: '' } })
+  notify('item/agentMessage/delta', { ...context, itemId: item.id, delta: decision })
+  notify('item/completed', { ...context, item, completedAtMs: 12000 })
+  const turn = { ...value, status: 'completed', items: [...value.items, item], completedAt: 12 }
+  thread.turns.push(turn)
+  notify('turn/completed', { ...context, turn })
+}
+
+for await (const line of readline.createInterface({ input: process.stdin })) {
+  const { id, method, params, result } = JSON.parse(line)
+  if (id === undefined) continue
+  const reply = (result) => send({ id, result })
+  switch (method) {
+    case 'initialize':
+      reply({})
+      break
+    case 'thread/start':
+    case 'thread/resume':
+    case 'thread/read':
+      reply({ thread, model: thread.model })
+      break
+    case 'thread/list':
+      reply({ data: thread.turns.length ? [thread] : [], nextCursor: null })
+      break
+    case 'thread/name/set':
+      thread.name = params.name
+      reply({})
+      break
+    case 'model/list':
+      reply({
+        data: [
+          {
+            model: thread.model,
+            displayName: 'Test Model',
+            hidden: false,
+            inputModalities: ['text'],
+            supportedReasoningEfforts: [{ reasoningEffort: 'medium' }],
+          },
+        ],
+        nextCursor: null,
+      })
+      break
+    case 'turn/start': {
+      const turnId = String(++nextTurn)
+      const context = { threadId: thread.id, turnId }
+      const item = {
+        type: 'userMessage',
+        id: `native-${turnId}`,
+        clientId: params.clientUserMessageId,
+        content: params.input,
+      }
+      const turn = {
+        id: turnId,
+        status: 'inProgress',
+        items: [item],
+        startedAt: 11,
+        completedAt: null,
+        error: null,
+      }
+      current = { turnId, approvalId: `approval-${turnId}`, value: turn }
+      notify('turn/started', { ...context, turn: { ...turn, items: [] } })
+      notify('item/completed', { ...context, item, completedAtMs: 11000 })
+      reply({ turn })
+      send({
+        id: current.approvalId,
+        method: 'item/commandExecution/requestApproval',
+        params: { ...context, itemId: 'command', command: 'printf test' },
+      })
+      break
+    }
+    case 'turn/interrupt':
+      reply({})
+      notify('serverRequest/resolved', { threadId: thread.id, requestId: current.approvalId })
+      notify('turn/completed', {
+        threadId: thread.id,
+        turn: { ...current.value, status: 'interrupted' },
+      })
+      break
+    default:
+      if (id === current?.approvalId && result) finish(result.decision)
+      else send({ id, error: { code: -32601, message: 'Method not found' } })
+  }
+}
