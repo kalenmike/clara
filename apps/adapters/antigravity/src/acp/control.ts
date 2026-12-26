@@ -15,8 +15,8 @@ const IDLE_MS = 5 * 60_000
  * directory so that a mistake here cannot expose the user's files.
  */
 export class AcpControl {
+  readonly directory: string
   private readonly binary: string
-  private readonly directory: string
   private client?: AcpClient
   private tail: Promise<unknown> = Promise.resolve()
   private idle?: NodeJS.Timeout

@@ -85,6 +85,44 @@ describe('Antigravity adapter HTTP surface', () => {
     expect(Object.keys(JSON.parse(sessions) as object)).toHaveLength(1)
   })
 
+  it('lists the catalog without a directory using the isolated control directory', async () => {
+    const { request, root } = setup()
+    const models = await request('/models')
+    expect(models.status).toBe(200)
+    expect(models.body).toMatchObject({
+      location: { directory: '' },
+      data: [
+        { id: 'gemini-helium', variants: [{ id: 'low' }, { id: 'high' }] },
+        { id: 'gemini-4-hydrogen', variants: [{ id: 'low' }, { id: 'high' }] },
+      ],
+    })
+    const providers = await request('/providers')
+    expect(providers.status).toBe(200)
+    expect(providers.body).toMatchObject({
+      location: { directory: '' },
+      data: [{ id: 'antigravity', name: 'Antigravity', activation: 'enabled' }],
+    })
+    const commands = await request('/commands')
+    expect(commands.status).toBe(200)
+    expect(commands.body).toMatchObject({
+      location: { directory: '' },
+      data: expect.arrayContaining([{ name: 'compact', description: expect.any(String) }]),
+    })
+    const skills = await request('/skills')
+    expect(skills.status).toBe(200)
+    expect(skills.body).toMatchObject({ location: { directory: '' }, data: expect.any(Array) })
+
+    expect((await request('/threads')).body).toMatchObject({ data: [] })
+    const sessions = JSON.parse(readFileSync(join(root, 'sessions.json'), 'utf8')) as Record<
+      string,
+      { cwd: string; workspaces: string[] }
+    >
+    const entries = Object.values(sessions)
+    expect(entries).toHaveLength(1)
+    expect(entries[0]?.cwd).toBe(join(root, 'control'))
+    expect(entries[0]?.workspaces).toEqual([join(root, 'control'), join(root, 'control')])
+  })
+
   it('changes the mode and offers the rest as options', async () => {
     const { request, project } = setup()
     const created = await request('/threads', 'POST', { location: { directory: project } })

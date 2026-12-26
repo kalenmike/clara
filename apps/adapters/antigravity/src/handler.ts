@@ -205,18 +205,10 @@ export function createAdapterApp(context: AdapterContext): Hono {
   )
 
   app.get('/harness/v1/agents', (c) => c.json(context.catalog.agents(directory(c))))
-  app.get('/harness/v1/models', async (c) =>
-    c.json(await context.catalog.models(requiredDirectory(c)))
-  )
-  app.get('/harness/v1/providers', async (c) =>
-    c.json(context.catalog.providers(requiredDirectory(c)))
-  )
-  app.get('/harness/v1/commands', async (c) =>
-    c.json(await context.catalog.commands(requiredDirectory(c)))
-  )
-  app.get('/harness/v1/skills', async (c) =>
-    c.json(await context.catalog.skills(requiredDirectory(c)))
-  )
+  app.get('/harness/v1/models', async (c) => c.json(await context.catalog.models(directory(c))))
+  app.get('/harness/v1/providers', async (c) => c.json(context.catalog.providers(directory(c))))
+  app.get('/harness/v1/commands', async (c) => c.json(await context.catalog.commands(directory(c))))
+  app.get('/harness/v1/skills', async (c) => c.json(await context.catalog.skills(directory(c))))
   app.get('/harness/v1/usage', async (c) => c.json({ data: await context.catalog.planUsage() }))
   app.get('/harness/v1/references', (c) => c.json(context.catalog.references(directory(c))))
 

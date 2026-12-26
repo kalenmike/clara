@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import type {
   ClaraAgentListOutput,
   ClaraCommandListOutput,
@@ -46,7 +46,7 @@ export class CatalogService {
   }
 
   async models(directory: string): Promise<ClaraModelListOutput> {
-    const { state } = await this.load(directory)
+    const { state } = await this.load(this.resolve(directory))
     return { location: { directory }, data: toModels(state) }
   }
 
@@ -60,8 +60,9 @@ export class CatalogService {
   }
 
   async commands(directory: string): Promise<ClaraCommandListOutput> {
-    const { commands } = await this.load(directory)
-    const skills = new Set(findSkills(directory, commands).map((skill) => skill.id))
+    const target = this.resolve(directory)
+    const { commands } = await this.load(target)
+    const skills = new Set(findSkills(target, commands).map((skill) => skill.id))
     return {
       location: { directory },
       data: commands
@@ -71,8 +72,9 @@ export class CatalogService {
   }
 
   async skills(directory: string): Promise<ClaraSkillListOutput> {
-    const { commands } = await this.load(directory)
-    return { location: { directory }, data: findSkills(directory, commands) }
+    const target = this.resolve(directory)
+    const { commands } = await this.load(target)
+    return { location: { directory }, data: findSkills(target, commands) }
   }
 
   /** Plan limits. An account or sign-in without readable limits reports null. */
@@ -84,6 +86,17 @@ export class CatalogService {
       this.usage = { at: Date.now(), value }
     }
     return this.usage.value
+  }
+
+  /**
+   * When a request omits `directory`, use the adapter's empty control directory
+   * rather than `process.cwd()`, because `agy acp` permanently keeps its process
+   * directory as a workspace on any created session.
+   */
+  private resolve(directory: string): string {
+    if (directory) return directory
+    mkdirSync(this.control.directory, { recursive: true, mode: 0o700 })
+    return this.control.directory
   }
 
   private load(directory: string): Promise<Catalog> {
