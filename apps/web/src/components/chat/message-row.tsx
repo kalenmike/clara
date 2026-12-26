@@ -94,7 +94,10 @@ export function MessageRow({
           {collapsible ? (
             <CollapsibleContent>
               <div
-                className={cn('pb-3 text-sm leading-relaxed', pending && 'clara-pending-content')}
+                className={cn(
+                  'thread-message-content pb-3 text-sm leading-relaxed',
+                  pending && 'clara-pending-content'
+                )}
               >
                 {children}
               </div>
@@ -126,7 +129,7 @@ export function MessageRow({
             >
               <div className="min-w-0 flex-1">
                 {collapsed && preview ? (
-                  <>
+                  <div className="thread-message-content">
                     <p
                       className={cn(
                         'truncate pb-1.5 text-sm text-foreground/80',
@@ -137,7 +140,7 @@ export function MessageRow({
                       {previewMore ? <span aria-hidden="true">…</span> : null}
                     </p>
                     {previewAfter}
-                  </>
+                  </div>
                 ) : null}
                 <div
                   className={cn(

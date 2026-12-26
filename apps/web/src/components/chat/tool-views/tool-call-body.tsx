@@ -57,7 +57,7 @@ export function ToolCallBody({
       )}
 
       {tool.state.status === 'error' && (
-        <div className="max-h-72 overflow-auto rounded-md border border-destructive/30 bg-destructive/5 p-2 text-[11px] break-words whitespace-pre-wrap text-destructive">
+        <div className="thread-message-small max-h-72 overflow-auto rounded-md border border-destructive/30 bg-destructive/5 p-2 break-words whitespace-pre-wrap text-destructive">
           <FindText text={tool.state.error.message} segmentID={errorSegmentID} />
         </div>
       )}
@@ -168,7 +168,7 @@ function Output({
       href={output.uri}
       target="_blank"
       rel="noreferrer"
-      className="block truncate rounded-md border px-2 py-1 text-[11px] underline"
+      className="thread-message-small block truncate rounded-md border px-2 py-1 underline"
     >
       <FindText text={output.text} segmentID={segmentID} />
     </a>
@@ -179,7 +179,7 @@ function TextBlock({ className, children }: { className?: string; children: Reac
   return (
     <pre
       className={cn(
-        'max-h-72 overflow-auto rounded-md bg-muted/50 p-2 font-mono text-[11px] leading-relaxed break-words whitespace-pre-wrap',
+        'thread-message-small max-h-72 overflow-auto rounded-md bg-muted/50 p-2 font-mono leading-relaxed break-words whitespace-pre-wrap',
         className
       )}
     >
