@@ -859,6 +859,7 @@
 }
 
 .lab-root .markdown {
+  color: var(--markdown-text, var(--lab-text));
   line-height: 1.65;
   overflow-wrap: anywhere;
 }
@@ -887,18 +888,45 @@
 }
 
 .lab-root .markdown h1 {
+  color: var(--markdown-heading-1, var(--markdown-heading, inherit));
   font-size: 1.25rem;
 }
 
 .lab-root .markdown h2 {
+  color: var(--markdown-heading-2, var(--markdown-heading, inherit));
   font-size: 1.1rem;
 }
 
-.lab-root .markdown h3,
-.lab-root .markdown h4,
-.lab-root .markdown h5,
-.lab-root .markdown h6 {
+.lab-root .markdown h3 {
+  color: var(--markdown-heading-3, var(--markdown-heading, inherit));
   font-size: 1rem;
+}
+
+.lab-root .markdown h4 {
+  color: var(--markdown-heading-4, var(--markdown-heading, inherit));
+  font-size: 1rem;
+}
+
+.lab-root .markdown h5 {
+  color: var(--markdown-heading-5, var(--markdown-heading, inherit));
+  font-size: 1rem;
+}
+
+.lab-root .markdown h6 {
+  color: var(--markdown-heading-6, var(--markdown-heading, inherit));
+  font-size: 1rem;
+}
+
+.lab-root .markdown strong {
+  color: var(--markdown-strong, inherit);
+}
+
+.lab-root .markdown em {
+  color: var(--markdown-emphasis, inherit);
+}
+
+.lab-root .markdown del {
+  color: var(--markdown-strikethrough, inherit);
 }
 
 .lab-root .markdown ul,
@@ -919,9 +947,13 @@
   margin: 2px 0;
 }
 
+.lab-root .markdown li::marker {
+  color: var(--markdown-list-marker, currentColor);
+}
+
 .lab-root .markdown blockquote {
-  border-left: 2px solid var(--lab-border);
-  color: var(--lab-muted);
+  border-left: 2px solid var(--markdown-quote-border, var(--lab-border));
+  color: var(--markdown-quote, var(--lab-muted));
   margin: 8px 0;
   padding-left: 10px;
 }
@@ -935,33 +967,39 @@
 
 .lab-root .markdown th,
 .lab-root .markdown td {
-  border: 1px solid var(--lab-border);
+  border: 1px solid var(--markdown-table-border, var(--lab-border));
   padding: 4px 6px;
   text-align: left;
 }
 
 .lab-root .markdown th {
-  background: var(--lab-surface-2);
+  background: var(--markdown-table-header-background, var(--lab-surface-2));
+  color: var(--markdown-table-header, inherit);
   font-weight: 600;
 }
 
 .lab-root .markdown hr {
-  border-color: var(--lab-border);
+  border-color: var(--markdown-rule, var(--lab-border));
   margin: 12px 0;
 }
 
 .lab-root .markdown a {
-  color: var(--lab-accent);
+  color: var(--markdown-link, var(--lab-accent));
+}
+
+.lab-root .markdown a:hover {
+  color: var(--markdown-link-hover, var(--markdown-link, var(--lab-accent)));
 }
 
 .lab-root .markdown code {
+  color: var(--markdown-code, inherit);
   font-family: var(--lab-mono);
   font-size: 0.75rem;
 }
 
 .lab-root .markdown p code,
 .lab-root .markdown li code {
-  background: var(--lab-surface-2);
+  background: var(--markdown-code-background, var(--lab-surface-2));
   border: 1px solid var(--lab-border);
   border-radius: 3px;
   padding: 0 3px;
@@ -970,8 +1008,8 @@
 .lab-root .markdown pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  background: var(--lab-surface-2);
-  border: 1px solid var(--lab-border);
+  background: var(--markdown-code-block-background, var(--lab-surface-2));
+  border: 1px solid var(--markdown-code-block-border, var(--lab-border));
   border-radius: 4px;
   padding: 8px;
   max-height: 420px;
@@ -981,6 +1019,7 @@
 .lab-root .markdown pre code {
   background: transparent;
   border: 0;
+  color: var(--markdown-code-block, inherit);
   padding: 0;
 }
 

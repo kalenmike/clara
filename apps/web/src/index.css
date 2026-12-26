@@ -116,8 +116,13 @@ body {
 }
 
 .markdown {
+  color: var(--markdown-text, inherit);
   line-height: 1.65;
   overflow-wrap: anywhere;
+}
+
+.markdown-inline {
+  line-height: inherit;
 }
 
 .markdown > :first-child {
@@ -142,16 +147,51 @@ body {
 }
 
 .markdown h1 {
+  color: var(--markdown-heading-1, var(--markdown-heading, inherit));
   font-size: 1.25rem;
 }
 
 .markdown h2 {
+  color: var(--markdown-heading-2, var(--markdown-heading, inherit));
   font-size: 1.1rem;
 }
 
-.markdown h3,
-.markdown h4 {
+.markdown h3 {
+  color: var(--markdown-heading-3, var(--markdown-heading, inherit));
   font-size: 1rem;
+}
+
+.markdown h4 {
+  color: var(--markdown-heading-4, var(--markdown-heading, inherit));
+  font-size: 1rem;
+}
+
+.markdown h5 {
+  color: var(--markdown-heading-5, var(--markdown-heading, inherit));
+}
+
+.markdown h6 {
+  color: var(--markdown-heading-6, var(--markdown-heading, inherit));
+}
+
+.markdown strong {
+  color: var(--markdown-strong, inherit);
+}
+
+.markdown em {
+  color: var(--markdown-emphasis, inherit);
+}
+
+.markdown del {
+  color: var(--markdown-strikethrough, inherit);
+}
+
+.markdown a {
+  color: var(--markdown-link, currentColor);
+}
+
+.markdown a:hover {
+  color: var(--markdown-link-hover, var(--markdown-link, currentColor));
 }
 
 .markdown ul,
@@ -172,11 +212,44 @@ body {
   margin: 0.15rem 0;
 }
 
+.markdown li::marker {
+  color: var(--markdown-list-marker, currentColor);
+}
+
 .markdown blockquote {
-  border-left: 2px solid var(--border);
-  color: var(--muted-foreground);
+  border-left: 2px solid var(--markdown-quote-border, var(--border));
+  color: var(--markdown-quote, var(--muted-foreground));
   margin: 0.6rem 0;
   padding-left: 0.75rem;
+}
+
+.markdown .markdown-inline-code {
+  background-color: var(--markdown-code-background, var(--muted));
+  color: var(--markdown-code, inherit);
+}
+
+.markdown .markdown-code-block {
+  background-color: var(
+    --markdown-code-block-background,
+    color-mix(in oklab, var(--muted) 40%, transparent)
+  );
+  border-color: var(--markdown-code-block-border, var(--border));
+}
+
+.markdown .markdown-code-block-header {
+  background-color: var(
+    --markdown-code-block-header-background,
+    color-mix(in oklab, var(--muted) 60%, transparent)
+  );
+  border-color: var(--markdown-code-block-border, var(--border));
+}
+
+.markdown .markdown-code-label {
+  color: var(--markdown-code-label, var(--muted-foreground));
+}
+
+.markdown pre code {
+  color: var(--markdown-code-block, inherit);
 }
 
 .markdown .markdown-table {
@@ -194,18 +267,19 @@ body {
 
 .markdown th,
 .markdown td {
-  border: 1px solid var(--border);
+  border: 1px solid var(--markdown-table-border, var(--border));
   padding: 0.3rem 0.5rem;
   text-align: left;
 }
 
 .markdown th {
-  background: var(--muted);
+  background: var(--markdown-table-header-background, var(--muted));
+  color: var(--markdown-table-header, inherit);
   font-weight: 600;
 }
 
 .markdown hr {
-  border-color: var(--border);
+  border-color: var(--markdown-rule, var(--border));
   margin: 1rem 0;
 }
 

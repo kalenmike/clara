@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { FindHighlightProvider } from '@/components/chat/find-highlight'
-import { Markdown } from '@/components/chat/markdown'
+import { InlineMarkdown, Markdown } from '@/components/chat/markdown'
 import type { FindHighlightRange } from '@/features/chat/markdown-find'
 import { buildSpeechPlan } from '@/features/voice-output/speech-plan'
 
@@ -33,6 +33,28 @@ describe('Markdown code blocks', () => {
     const html = render('use `pnpm test` here')
     expect(html).not.toContain('<pre')
     expect(html).toContain('pnpm test')
+    expect(html).toContain('markdown-inline-code')
+  })
+
+  it('marks the code block chrome for theming', () => {
+    const html = render('```ts\nconst x = 1\n```')
+    expect(html).toContain('markdown-code-block')
+    expect(html).toContain('markdown-code-block-header')
+    expect(html).toContain('markdown-code-label')
+    expect(html).not.toContain('bg-muted/40')
+  })
+})
+
+describe('Markdown scope', () => {
+  it('wraps block and inline Markdown in the shared scope', () => {
+    expect(render('Hello')).toMatch(/^<div class="markdown text-sm">/)
+
+    const inline = renderToStaticMarkup(
+      <InlineMarkdown>{'Use **bold** and `code`'}</InlineMarkdown>
+    )
+    expect(inline).toMatch(/^<span class="markdown markdown-inline">/)
+    expect(inline).toContain('<strong>bold</strong>')
+    expect(inline).toContain('markdown-inline-code')
   })
 })
 
