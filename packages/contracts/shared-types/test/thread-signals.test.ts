@@ -54,14 +54,17 @@ describe('resolveThreadMailbox', () => {
 
   it('keeps a running thread in the outbox until it stops', () => {
     expect(resolveThreadMailbox(base, { running: true, awaitingInput: false })).toBe('outbox')
+    expect(
+      resolveThreadMailbox({ ...base, last: 'user' }, { running: true, awaitingInput: false })
+    ).toBe('outbox')
     expect(resolveThreadMailbox(undefined, { running: true, awaitingInput: false })).toBe('outbox')
   })
 
-  it('uses the latest author once the run is finished', () => {
+  it('keeps an idle thread in the inbox and an empty thread in draft', () => {
     expect(resolveThreadMailbox(base, { running: false, awaitingInput: false })).toBe('inbox')
     expect(
       resolveThreadMailbox({ ...base, last: 'user' }, { running: false, awaitingInput: false })
-    ).toBe('outbox')
+    ).toBe('inbox')
     expect(
       resolveThreadMailbox({ ...base, last: 'none' }, { running: false, awaitingInput: false })
     ).toBe('draft')

@@ -122,7 +122,7 @@ describe('groupThreads', () => {
         thread('outbox', { updated: 3 }),
       ],
       signals,
-      notRunning,
+      { outbox: { type: 'running' } },
       noAwaiting
     )
 
@@ -134,6 +134,17 @@ describe('groupThreads', () => {
       'outbox',
       'snoozed',
     ])
+  })
+
+  it('keeps an idle thread whose newest message is from the user in Inbox', () => {
+    const rows = groupThreads(
+      [thread('human')],
+      new Map<string, ThreadMailboxSignals>([['human', { ...assistant, last: 'user' }]]),
+      notRunning,
+      noAwaiting
+    )
+
+    expect(rows[0]?.group).toBe('inbox')
   })
 
   it('drops archived threads entirely', () => {

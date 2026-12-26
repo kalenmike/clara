@@ -438,12 +438,12 @@ describe('activity threads', () => {
     ])
     expect(body.data.map((item) => `${item.thread.harnessThreadID}:${item.mailbox}`)).toEqual([
       's8:inbox',
-      's11:outbox',
+      's11:inbox',
       's12:inbox',
       's1:outbox',
       's2:inbox',
       's3:inbox',
-      's10:outbox',
+      's10:inbox',
     ])
     expect(body.data[0]?.thread.id).toBe(fake.publicID('harness-b', 's8'))
     expect(body.data[0]?.thread.harnessThreadID).toBe('s8')
@@ -656,7 +656,7 @@ describe('activity threads', () => {
       { harnessID: 'harness-c', ok: false, code: 'offline', online: false },
     ])
     const s8 = body.data.find((item) => item.thread.harnessThreadID === 's8')
-    expect(s8?.mailbox).toBe('outbox')
+    expect(s8?.mailbox).toBe('inbox')
     expect(s8?.thread.signals).toEqual({
       last: 'user',
       awaitingInput: false,
