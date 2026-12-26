@@ -7,15 +7,17 @@ import { useArchivedSpaces, useHarnesses, useSpaces } from '@/features/spaces/us
 import { readLastSpace } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
 import { spaceHarnessBanners } from './harness-banner-state.ts'
+import { useHarnessOfflineToast } from './harness-offline-toast.ts'
 import { WarningIcon } from '@phosphor-icons/react'
 
 const FIX_PATH = '/hub#notifications'
 
 /**
  * The hub tunnel can be healthy while a harness adapter for the open Space is
- * missing, offline, or too old for the current contract. Keep the app usable
- * and surface a short, Space-scoped prompt into the hub panel, which owns the
- * adapter details and repair actions.
+ * unreachable or too old for the current contract. Those keep a compact fixed
+ * prompt; offline adapters raise a session-scoped error toast instead so a
+ * Space with another working adapter stays clear. The hub panel owns every
+ * adapter detail and repair action.
  */
 export function HarnessBanner() {
   const { status } = useClaraConnection()
@@ -31,13 +33,15 @@ export function HarnessBanner() {
     () => resolveActiveSpace(resolutionSpaces, spaceId, readLastSpace()),
     [resolutionSpaces, spaceId]
   )
+  const ready = status === 'connected' && spacesQuery.isSuccess && harnessesQuery.isSuccess
+  const banners = useMemo(
+    () =>
+      ready ? spaceHarnessBanners(harnessesQuery.data ?? [], spaceLocations(space ?? null)) : {},
+    [harnessesQuery.data, ready, space]
+  )
+  useHarnessOfflineToast(space?.id, banners.offline)
 
-  if (status !== 'connected' || !spacesQuery.isSuccess || !harnessesQuery.isSuccess) {
-    return null
-  }
-
-  const banners = spaceHarnessBanners(harnessesQuery.data ?? [], spaceLocations(space ?? null))
-  if (!banners.offline && !banners.unreachableCount && !banners.outdatedCount) return null
+  if (!ready || (!banners.unreachableCount && !banners.outdatedCount)) return null
 
   return (
     <>
@@ -49,12 +53,6 @@ export function HarnessBanner() {
               ? 'An adapter is connected, but its harness is not answering.'
               : `${banners.unreachableCount} adapters are connected, but their harnesses are not answering.`
           }
-        />
-      ) : null}
-      {banners.offline ? (
-        <HarnessNotice
-          title="Harness unavailable."
-          description="Some projects in this space cannot connect."
         />
       ) : null}
       {banners.outdatedCount ? (
