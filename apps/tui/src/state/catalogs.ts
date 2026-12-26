@@ -27,7 +27,8 @@ export function modelName(catalog: Catalog, model: ClaraModelRef | undefined): s
       candidate.id === model.id ||
       (candidate.modelID === model.id && candidate.providerID === model.providerID)
   )
-  return found?.name ?? model.id
+  const name = found?.name ?? model.id
+  return model.variant ? `${name} · ${model.variant}` : name
 }
 
 export function primaryAgents(catalog: Catalog) {

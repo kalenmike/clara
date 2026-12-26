@@ -19,6 +19,12 @@ export const HARNESS_KINDS = [
     shortLabel: 'Antigravity',
     installUrl: 'https://antigravity.google',
   },
+  {
+    kind: 'codex',
+    label: 'Codex',
+    shortLabel: 'Codex',
+    installUrl: 'https://developers.openai.com/codex/cli',
+  },
 ] as const
 
 export type HarnessKind = (typeof HARNESS_KINDS)[number]['kind']

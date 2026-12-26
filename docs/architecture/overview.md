@@ -97,7 +97,8 @@ inside `apps/adapters/opencode` and `tools/lab`, and pins
 `@anthropic-ai/claude-agent-sdk` (0.3.325, bundling Claude Code 2.1.325)
 inside `apps/adapters/claude`. The Pi adapter has no versioned SDK dependency:
 it runs the installed `pi` binary over JSONL RPC, so it follows the user's Pi
-release. The Antigravity adapter does the same with `agy acp`, tested on 1.6.x. The OpenCode adapter also starts the machine's installed `opencode`
+release. The Antigravity adapter does the same with `agy acp`, tested on 1.6.x. Codex uses the installed Codex CLI 0.180.0 or later via
+`codex app-server` over stdio. The OpenCode adapter also starts the machine's installed `opencode`
 command as a private local fallback server when no configured server answers;
 it attempts any version and logs an experimental warning outside the tested
 2.1.x line. The hub has no harness SDK. The

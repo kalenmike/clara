@@ -1119,8 +1119,9 @@ class TuiStore {
         if (item.value) void this.selectLocation(item.value)
         break
       case 'models': {
-        const [providerID, id] = (item.value ?? '').split('\u0000')
-        if (providerID && id) void this.switchModel({ providerID, id })
+        const [providerID, id, variant] = (item.value ?? '').split('\u0000')
+        if (providerID && id)
+          void this.switchModel({ providerID, id, ...(variant ? { variant } : {}) })
         break
       }
       case 'agents':
@@ -1393,14 +1394,23 @@ function buildPicker(kind: PickerKind, state: StoreState): PickerState {
       const items: PickerItem[] = []
       for (const group of modelsByProvider(state.catalog)) {
         for (const model of group.models) {
-          items.push({
-            id: `model:${model.providerID}:${model.id}`,
-            value: `${model.providerID}\u0000${model.id}`,
-            label: model.name || model.modelID,
-            description: `${group.provider} · ${Math.round(model.limit.context / 1000)}k context`,
-            group: group.provider,
-            badge: model.status,
-          })
+          const label = model.name || model.modelID
+          const description =
+            model.limit.context > 0
+              ? `${group.provider} · ${Math.round(model.limit.context / 1000)}k context`
+              : group.provider
+          const id = `model:${model.providerID}:${model.id}`
+          const value = `${model.providerID}\u0000${model.id}`
+          items.push({ id, value, label, description, group: group.provider, badge: model.status })
+          for (const variant of model.variants) {
+            items.push({
+              id: `${id}:${variant.id}`,
+              value: `${value}\u0000${variant.id}`,
+              label: `${label} · ${variant.id}`,
+              description,
+              group: group.provider,
+            })
+          }
         }
       }
       return {

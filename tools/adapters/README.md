@@ -15,6 +15,7 @@ Adapters do not share a bundle or a tag any more:
 | `claude`      | `adapter-claude-v<version>`      | `apps/adapters/claude/package.json`      |
 | `pi`          | `adapter-pi-v<version>`          | `apps/adapters/pi/package.json`          |
 | `antigravity` | `adapter-antigravity-v<version>` | `apps/adapters/antigravity/package.json` |
+| `codex`       | `adapter-codex-v<version>`       | `apps/adapters/codex/package.json`       |
 
 One GitHub release holds only that kind's archives. The legacy `adapters-v<version>`
 bundle is historical: the registry can still read it, but this tooling no
@@ -34,7 +35,7 @@ workflow** once per kind. It builds every OS on its own runner:
 
 Inputs:
 
-- `kind` — required choice: `opencode`, `claude`, `pi`, or `antigravity`.
+- `kind` — required choice: `opencode`, `claude`, `pi`, `antigravity`, or `codex`.
 - `version` — optional exact version without a leading `v`. When empty, the
   workflow uses `<apps/adapters/<kind>/package.json version>-dev+<short commit>`;
   when set it must be valid semver.

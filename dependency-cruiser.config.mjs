@@ -33,6 +33,7 @@ const WORKSPACE_PACKAGE_PATHS = {
   '@clara/adapter-opencode': 'apps/adapters/opencode',
   '@clara/adapter-pi': 'apps/adapters/pi',
   '@clara/adapter-antigravity': 'apps/adapters/antigravity',
+  '@clara/adapter-codex': 'apps/adapters/codex',
 }
 
 function escapeRegExp(value) {

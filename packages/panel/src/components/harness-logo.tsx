@@ -1,4 +1,4 @@
-import { CpuIcon } from '@phosphor-icons/react'
+import { CpuIcon, TerminalWindowIcon } from '@phosphor-icons/react'
 
 const OPENCODE_LIGHT = new URL('../assets/opencode-light.svg', import.meta.url).href
 const OPENCODE_DARK = new URL('../assets/opencode-dark.svg', import.meta.url).href
@@ -24,6 +24,10 @@ export function HarnessLogo({
   className?: string
 }) {
   const classes = `${ICON_CLASS} ${className}`
+
+  if (kind === 'codex') {
+    return <TerminalWindowIcon aria-hidden="true" className={classes} />
+  }
 
   if (kind === 'opencode') {
     return (

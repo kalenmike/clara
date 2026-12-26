@@ -1,8 +1,8 @@
-import { CpuIcon } from '@phosphor-icons/react'
+import { CpuIcon, TerminalWindowIcon } from '@phosphor-icons/react'
 import { isHarnessKind, type HarnessKind } from '@clara/shared-types'
 import { cn } from '@clara/ui/lib/utils'
 
-const HARNESS_ICON_PATHS: Record<Exclude<HarnessKind, 'opencode'>, string> = {
+const HARNESS_ICON_PATHS: Record<Exclude<HarnessKind, 'opencode' | 'codex'>, string> = {
   claude: '/assets/claude-code.svg',
   pi: '/assets/pi.svg',
   antigravity: '/assets/antigravity.svg',
@@ -17,6 +17,10 @@ const ICON_CLASS = 'size-3.5 shrink-0 object-contain'
 export function HarnessIcon({ kind, className }: { kind: string | undefined; className?: string }) {
   if (!isHarnessKind(kind)) {
     return <CpuIcon aria-hidden="true" className={cn('size-3.5', className)} />
+  }
+
+  if (kind === 'codex') {
+    return <TerminalWindowIcon aria-hidden="true" className={cn(ICON_CLASS, className)} />
   }
 
   if (kind === 'opencode') {

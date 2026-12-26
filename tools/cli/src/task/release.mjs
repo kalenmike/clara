@@ -1209,12 +1209,12 @@ const releaseCommand = {
       name: 'adapters',
       summary: 'Bump and dispatch adapter releases; CI builds every platform',
       usage:
-        '[major|minor|patch | --version <semver>] [--kinds all|opencode,claude,pi,antigravity] [--yes] [--shared=<all|selected>] [--dry-run] [--no-wait] [--registry] [--force] [--ref <ref>] [--repo <owner/repo>]',
+        '[major|minor|patch | --version <semver>] [--kinds all|opencode,claude,pi,antigravity,codex] [--yes] [--shared=<all|selected>] [--dry-run] [--no-wait] [--registry] [--force] [--ref <ref>] [--repo <owner/repo>]',
       options: [
         { flags: '--version <semver>', description: 'Release one exact adapter version' },
         {
           flags: '--kinds <list>',
-          description: 'all or opencode,claude,pi,antigravity (default all)',
+          description: 'all or opencode,claude,pi,antigravity,codex (default all)',
         },
         { flags: '--yes', description: 'Release all three adapters when shared code changed' },
         {
@@ -1251,7 +1251,7 @@ const releaseCommand = {
         'pnpm task release all patch --registry',
       ],
       notes: [
-        'Bumps cli, desktop, tui, opencode, claude, pi, and antigravity from their own package versions.',
+        'Bumps cli, desktop, tui, opencode, claude, pi, antigravity, and codex from their own package versions.',
         'Creates one commit and one tag per target, then pushes main before the tags.',
       ],
       run: releaseAll,

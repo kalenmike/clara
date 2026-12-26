@@ -19,6 +19,7 @@ Claude Code, Pi, and Antigravity adapters; the hub and web client are harness-ne
 | Claude Code | `clara-adapter-claude install --pair <code>`      |
 | Pi          | `clara-adapter-pi install --pair <code>`          |
 | Antigravity | `clara-adapter-antigravity install --pair <code>` |
+| Codex       | `clara-adapter-codex install --pair <code>`       |
 
 Inside the Clara repository you can use
 `clara adapters install opencode --pair <code>`,
@@ -446,6 +447,27 @@ prompt. If **Harness Adapters** shows **Offline**, start the adapter with:
 clara adapters start antigravity
 clara adapters log antigravity
 ```
+
+### Codex
+
+Install Codex CLI 0.180.0 or later on the adapter machine and sign in there
+with `codex login`. In the hub panel or Clara Desktop, open **Devices → Pair
+Harness**, select **Codex**, and choose the machine running Codex. Use the
+Codex executable field under **Advanced** if it lives outside the machine's
+PATH. For a manual install, use the command the panel issues or pass the
+pairing code to the standalone adapter.
+
+```bash
+clara-adapter-codex install --pair <code> --codex-path /path/to/codex
+```
+
+Link the Codex folder to a Project, then select its Location when you start
+a Thread in Clara Web, Desktop, or the terminal client. Use the model picker
+to select a Codex model and reasoning effort. You can send, steer, queue,
+interrupt, rename, archive, and fork Threads, see tool calls and usage, and
+answer command and file approvals. Codex applies the account, model,
+sandbox, and approval settings configured on the adapter machine. Focusing
+a fork on a message copies the completed Codex turns before its turn.
 
 ## Pair more than one harness
 

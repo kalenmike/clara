@@ -202,15 +202,15 @@ no direct SQLite fallback.
 ### Adapter pairing
 
 `POST /v1/harness/pairings` creates a one-time adapter pairing and returns the
-full offer. The body accepts `kind` (`opencode|claude|pi|antigravity`), optional `method`
+full offer. The body accepts `kind` (`opencode|claude|pi|antigravity|codex`), optional `method`
 (`local|ssh|docker`), `transport` (`local|relay|docker|forward`), `wsUrl`,
 `opencodeUrl`, `harnessPath`, `registryId`, and `forward` with the SSH target
 fields (`alias`, `hostname`, `user`, `port`, `remotePort`). `method` describes
 where the installer runs, `transport` overrides the relay/local/Docker choice
 derived from it, and `wsUrl` sets a direct address for local or Docker
 transport. `harnessPath` optionally overrides the binary path for Claude Code
-(`--claude-path`), Pi (`--pi-path`), OpenCode (`--opencode-path`), or Antigravity
-(`--agy-path`). The
+(`--claude-path`), Pi (`--pi-path`), OpenCode (`--opencode-path`), Antigravity
+(`--agy-path`), or Codex (`--codex-path`). The
 response has `pairing` (including `transport`, optional `installMethod`, `code`,
 `wsUrl`, `room`, `fingerprint`, `expiry`, and `createdAt`), optional `manifest`,
 `command`, `deepLink` (`clara://adapter?code=…&kind=…`), and resolved registry

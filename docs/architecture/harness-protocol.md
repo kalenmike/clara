@@ -530,6 +530,27 @@ the adapter:
 - Any `agy` command can replace the installed binary. Every child runs with
   `AGY_CLI_DISABLE_AUTO_UPDATE=1`.
 
+### Codex
+
+The adapter starts the installed `codex app-server` as a private child and
+uses newline-delimited JSON-RPC over stdio. Codex CLI 0.180.0 is the minimum
+supported version. The adapter uses the CLI's existing account and config.
+Each native thread ID is the adapter's thread ID. Its working directory
+identifies the harness project. Empty Threads remain in App Server memory
+until the first prompt creates native history.
+
+`thread/list` supplies the native list cursor. `thread/read` supplies history,
+`thread/resume` loads a native Thread for prompting, and `thread/fork` copies
+the full Thread or the completed turns before a selected message. Native
+turn and item events feed Clara's execution and transcript streams. The
+adapter records Clara-supplied prompt provenance alongside its private state
+and matches it to native history by client message ID. Prompt queues and
+pending approvals live in the adapter process. Approval responses are sent
+to the associated App Server request ID. Unhandled server requests receive
+a JSON-RPC error. Native sandbox and approval policy come from Codex config.
+
+[Codex App Server protocol](https://learn.chatgpt.com/docs/app-server)
+
 ## Related
 
 - [Harness adapters](../features/harness-adapters.md)

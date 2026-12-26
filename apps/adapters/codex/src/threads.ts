@@ -1,0 +1,346 @@
+import { realpathSync, statSync } from 'node:fs'
+import { basename, isAbsolute, relative, sep } from 'node:path'
+import type {
+  ClaraHarnessProject,
+  ClaraModelRef,
+  ClaraThread,
+  ClaraThreadMessage,
+} from '@clara/api-contract'
+import { AdapterError, threadWorktree } from '@clara/adapter-runtime'
+import type { AppServer } from './client.ts'
+import type { Events } from './events.ts'
+import type { CodexThread, CodexTurn } from './protocol.ts'
+import type { PromptProvenance } from './provenance.ts'
+import { modelRef, tokens, turnMessages } from './transcript.ts'
+
+export function canonical(path: string): string {
+  try {
+    return realpathSync(path)
+  } catch {
+    return path
+  }
+}
+
+export function requireDirectory(directory: string | undefined): string {
+  if (!directory || !isAbsolute(directory)) {
+    throw new AdapterError(400, 'invalid_request', 'An absolute directory is required')
+  }
+  const path = canonical(directory)
+  if (!statSync(path, { throwIfNoEntry: false })?.isDirectory()) {
+    throw new AdapterError(
+      404,
+      'LocationNotFoundError',
+      'The directory does not exist on the Codex machine'
+    )
+  }
+  return path
+}
+
+export class Threads {
+  // App Server materializes a rollout when the first prompt arrives.
+  private readonly empty = new Map<string, { thread: CodexThread; archived: boolean }>()
+  private readonly models = new Map<string, ClaraModelRef>()
+
+  readonly rpc: AppServer
+  private readonly events: Events
+  private readonly version: string
+  private readonly provenance: PromptProvenance
+  private readonly running: (threadID: string) => CodexTurn | undefined
+
+  constructor(
+    rpc: AppServer,
+    events: Events,
+    version: string,
+    running: Threads['running'],
+    provenance: PromptProvenance
+  ) {
+    this.provenance = provenance
+    this.rpc = rpc
+    this.events = events
+    this.version = version
+    this.running = running
+  }
+
+  async create(input: {
+    location?: { directory?: string }
+    title?: string
+    model?: ClaraModelRef
+  }) {
+    const cwd = requireDirectory(input.location?.directory)
+    const { thread, model, reasoningEffort } = await this.rpc.request<{
+      thread: CodexThread
+      model: string
+      reasoningEffort: string | null
+    }>('thread/start', {
+      cwd,
+      model: input.model?.id,
+      ...(input.model?.variant ? { config: { model_reasoning_effort: input.model.variant } } : {}),
+    })
+    thread.model ??= model
+    thread.reasoningEffort ??= reasoningEffort
+    this.empty.set(thread.id, { thread, archived: false })
+    if (input.title?.trim()) await this.update(thread.id, { title: input.title })
+    return this.created(thread)
+  }
+
+  async read(threadID: string, includeTurns = false): Promise<CodexThread> {
+    const empty = this.empty.get(threadID)
+    if (empty) return empty.thread
+    const { thread } = await this.rpc.request<{ thread: CodexThread }>('thread/read', {
+      threadId: threadID,
+      includeTurns,
+    })
+    return thread
+  }
+
+  model(thread: CodexThread): ClaraModelRef {
+    return this.models.get(thread.id) ?? modelRef(thread.model ?? 'unknown', thread.reasoningEffort)
+  }
+
+  select(threadID: string, model: ClaraModelRef): void {
+    this.models.set(threadID, model)
+    this.events.emit('thread.model.selected', { threadID, model })
+  }
+
+  async resume(threadID: string): Promise<CodexThread> {
+    const empty = this.empty.get(threadID)
+    if (empty) return empty.thread
+    const { thread, model, reasoningEffort } = await this.rpc.request<{
+      thread: CodexThread
+      model: string
+      reasoningEffort: string | null
+    }>('thread/resume', { threadId: threadID, excludeTurns: true })
+    thread.model ??= model
+    thread.reasoningEffort ??= reasoningEffort
+    return thread
+  }
+
+  delivered(threadID: string): void {
+    this.empty.delete(threadID)
+    this.models.delete(threadID)
+  }
+
+  reset(): void {
+    this.empty.clear()
+  }
+
+  async update(threadID: string, input: { title?: string; archived?: boolean }) {
+    const empty = this.empty.get(threadID)
+    const title = input.title?.trim()
+    if (title) {
+      if (empty) empty.thread.name = title
+      else await this.rpc.request('thread/name/set', { threadId: threadID, name: title })
+      this.events.emit('thread.renamed', { threadID, title })
+    }
+    if (typeof input.archived === 'boolean') {
+      if (this.running(threadID))
+        throw new AdapterError(409, 'thread_busy', 'Interrupt Codex before changing archive state')
+      if (empty) empty.archived = input.archived
+      else
+        await this.rpc.request(input.archived ? 'thread/archive' : 'thread/unarchive', {
+          threadId: threadID,
+        })
+      this.events.emit(input.archived ? 'thread.archived' : 'thread.unarchived', { threadID })
+    }
+  }
+
+  async saveTitle(thread: CodexThread) {
+    if (thread.name)
+      await this.rpc.request('thread/name/set', { threadId: thread.id, name: thread.name })
+  }
+
+  async fork(threadID: string, before?: string) {
+    let lastTurnId: string | undefined
+    if (before) {
+      const { turns } = await this.read(threadID, true)
+      const index = turns.findIndex(
+        (turn) =>
+          turn.id === before ||
+          turn.items.some(
+            (item) =>
+              item.id === before || (item.type === 'userMessage' && item.clientId === before)
+          )
+      )
+      if (index < 0)
+        throw new AdapterError(
+          404,
+          'MessageNotFoundError',
+          'The message does not belong to this Codex thread'
+        )
+      if (index === 0)
+        throw new AdapterError(
+          400,
+          'unsupported',
+          'Forking before the first Codex turn requires a new thread'
+        )
+      lastTurnId = turns[index - 1]?.id
+    }
+    const { thread } = await this.rpc.request<{ thread: CodexThread }>('thread/fork', {
+      threadId: threadID,
+      lastTurnId,
+      excludeTurns: true,
+    })
+    return this.created(thread)
+  }
+
+  async list(query: Record<string, string>) {
+    const directory = query.project ?? query.directory
+    const order = query.order === 'asc' ? 'asc' : 'desc'
+    const archived = query.archived === 'true'
+    const limit = pageSize(query.limit)
+    const searchTerm = query.search?.trim()
+    const parentID = query.parentID
+    let cursor: string | null | undefined = query.cursor
+    const data: ClaraThread[] = []
+    if (!cursor) {
+      for (const entry of this.empty.values()) {
+        if (entry.archived !== archived || parentID) continue
+        if (directory && canonical(entry.thread.cwd) !== canonical(directory)) continue
+        if (searchTerm && !entry.thread.name?.toLowerCase().includes(searchTerm.toLowerCase()))
+          continue
+        data.push(this.dto(entry.thread, archived))
+      }
+    }
+    do {
+      const page: { data: CodexThread[]; nextCursor: string | null } = await this.rpc.request(
+        'thread/list',
+        {
+          cwd: directory ? canonical(directory) : undefined,
+          archived,
+          cursor,
+          searchTerm,
+          sortKey: 'updated_at',
+          sortDirection: order,
+          limit: Math.max(1, limit - data.length),
+          ...(parentID
+            ? {
+                sourceKinds: [
+                  'subAgent',
+                  'subAgentThreadSpawn',
+                  'subAgentReview',
+                  'subAgentCompact',
+                  'subAgentOther',
+                ],
+              }
+            : {}),
+        }
+      )
+      data.push(
+        ...page.data
+          .filter(
+            (thread) =>
+              !this.empty.has(thread.id) && (!parentID || thread.parentThreadId === parentID)
+          )
+          .map((thread) => this.dto(thread, archived))
+      )
+      cursor = page.nextCursor
+    } while (cursor && data.length < limit)
+    data.sort((a, b) =>
+      order === 'asc' ? a.time.updated - b.time.updated : b.time.updated - a.time.updated
+    )
+    return { data, cursor: { previous: null, next: cursor ?? null } }
+  }
+
+  async projects(archived: boolean): Promise<ClaraHarnessProject[]> {
+    const projects = new Map<string, ClaraHarnessProject>()
+    let cursor: string | undefined
+    do {
+      const page = await this.list({
+        limit: '100',
+        archived: String(archived),
+        ...(cursor ? { cursor } : {}),
+      })
+      for (const thread of page.data) {
+        const directory = thread.location.directory
+        const project = projects.get(directory)
+        const { created, updated } = thread.time
+        if (project) {
+          project.time.created = Math.min(project.time.created, created)
+          project.time.updated = Math.max(project.time.updated, updated)
+          project.time.active = project.time.updated
+        } else {
+          projects.set(directory, {
+            id: directory,
+            canonical: directory,
+            name: basename(directory),
+            time: { created, updated, active: updated },
+            sandboxes: [],
+          })
+        }
+      }
+      cursor = page.cursor.next ?? undefined
+    } while (cursor)
+    return [...projects.values()]
+  }
+
+  async messages(threadID: string, query: Record<string, string>) {
+    const thread = await this.read(threadID, true)
+    const turns = [...thread.turns]
+    const live = this.running(threadID)
+    if (live) {
+      const index = turns.findIndex(({ id }) => id === live.id)
+      if (index < 0) turns.push(live)
+      else {
+        const saved = turns[index]
+        const items = new Map(saved.items.map((item) => [item.id, item]))
+        for (const item of live.items) items.set(item.id, item)
+        turns[index] = { ...live, items: [...items.values()] }
+      }
+    }
+    let data: ClaraThreadMessage[] = turns.flatMap((turn) =>
+      turnMessages(turn, this.model(thread), thread.updatedAt * 1000, this.provenance)
+    )
+    if (query.type) data = data.filter((message) => message.type === query.type)
+    if (query.order !== 'asc') data.reverse()
+    const index = query.cursor ? data.findIndex((message) => message.id === query.cursor) + 1 : 0
+    const page = data.slice(index, index + pageSize(query.limit))
+    return {
+      data: page,
+      cursor: {
+        previous: null,
+        next: index + page.length < data.length ? (page.at(-1)?.id ?? null) : null,
+      },
+    }
+  }
+
+  dto(thread: CodexThread, archived = this.empty.get(thread.id)?.archived ?? false): ClaraThread {
+    const directory = canonical(thread.cwd)
+    const worktree = threadWorktree(directory, thread.id)
+    const parentID = thread.parentThreadId ?? thread.forkedFromId
+    const subpath = relative(directory, thread.cwd).split(sep).join('/')
+    return {
+      id: thread.id,
+      harnessProjectID: directory,
+      ...(parentID ? { parentID } : {}),
+      title: thread.name || thread.preview || undefined,
+      location: { directory },
+      ...(subpath && !subpath.startsWith('..') ? { subpath } : {}),
+      ...(worktree ? { worktree: { directory: worktree } } : {}),
+      model: this.model(thread),
+      cost: 0,
+      tokens: tokens(),
+      time: {
+        created: thread.createdAt * 1000,
+        updated: thread.updatedAt * 1000,
+        ...(archived ? { archived: thread.updatedAt * 1000 } : {}),
+      },
+      todoTool: false,
+    }
+  }
+
+  private created(thread: CodexThread) {
+    const dto = this.dto(thread)
+    this.events.emit('thread.created', {
+      ...dto,
+      threadID: dto.id,
+      slug: dto.id,
+      version: this.version,
+    })
+    return dto
+  }
+}
+
+function pageSize(value = '50'): number {
+  const size = Number(value)
+  return Number.isSafeInteger(size) ? Math.max(1, Math.min(100, size)) : 50
+}

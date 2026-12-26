@@ -30,7 +30,7 @@ import type {
   CoreRelease,
 } from './types.ts'
 
-const ADAPTER_KINDS: AdapterKind[] = ['opencode', 'claude', 'pi', 'antigravity']
+const ADAPTER_KINDS: AdapterKind[] = ['opencode', 'claude', 'pi', 'antigravity', 'codex']
 const DEV_SECTIONS: ProviderRegistrySection[] = ['interfaces', 'adapters', 'themes']
 const STATE_FILE = 'dev-store.json'
 

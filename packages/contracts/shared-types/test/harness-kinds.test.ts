@@ -8,6 +8,7 @@ describe('harness kinds', () => {
       'claude',
       'pi',
       'antigravity',
+      'codex',
     ])
   })
 

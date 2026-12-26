@@ -25,7 +25,7 @@ A **provider** owns packages. The only provider today is `clara` (display name
 - `core` — the `clara` command and its installer projection.
 - `interfaces` — desktop shells and terminal clients; currently `desktop` and
   `tui`.
-- `adapters` — harness adapters; currently `opencode`, `claude`, and `pi`.
+- `adapters` — harness adapters; currently `opencode`, `claude`, `pi`, `antigravity`, and `codex`.
 - `plugins` — plugin packages. They resolve and report, but activation is not
   available yet.
 - `themes` — theme packages that add palettes to Clara Settings.

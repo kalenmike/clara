@@ -16,7 +16,7 @@ export type Release = {
   assets: ReleaseAsset[]
 }
 
-export type AdapterKind = 'opencode' | 'claude' | 'pi' | 'antigravity'
+export type AdapterKind = 'opencode' | 'claude' | 'pi' | 'antigravity' | 'codex'
 
 export type ArtifactMap = Record<string, RegistryArtifact>
 

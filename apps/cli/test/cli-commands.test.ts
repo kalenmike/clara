@@ -256,7 +256,7 @@ describe('adapters namespace lifecycle', () => {
       )
       expect(await runAdapters(['stop'])).toBe(0)
       expect(mocks.stopAdapters).toHaveBeenLastCalledWith(
-        expect.objectContaining({ kinds: ['opencode', 'claude', 'pi', 'antigravity'] })
+        expect.objectContaining({ kinds: ['opencode', 'claude', 'pi', 'antigravity', 'codex'] })
       )
       expect(await runAdapters(['restart'])).toBe(0)
       expect(mocks.restartAdapters).toHaveBeenLastCalledWith(
