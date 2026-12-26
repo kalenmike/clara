@@ -70,7 +70,7 @@ export function SpaceAvatar({
         aria-hidden
         draggable={false}
         className={cn(
-          'shrink-0 object-cover ring-foreground/10',
+          'shrink-0 object-cover ring-foreground/0',
           dimensions.box,
           dimensions.ring,
           className
