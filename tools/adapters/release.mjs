@@ -2,7 +2,7 @@
 // Dispatch per-kind adapter release workflows for the latest commit on a branch.
 //
 //   pnpm task release adapters [--ref main]
-//     [--kind opencode|claude|pi|antigravity | --kinds all|opencode,claude,pi,antigravity]
+//     [--kind opencode|claude|pi|antigravity|codex | --kinds all|opencode,claude,pi,antigravity,codex]
 //     [--version <version>] [--repo <owner/repo>]
 //     [--dry-run] [--no-wait] [--force] [--registry]
 //
@@ -26,13 +26,13 @@ const repoRoot = resolve(here, '../..')
 const args = parseArgs(process.argv.slice(2))
 const workflow = 'adapter-releases.yml'
 const registryWorkflow = 'registry-releases.yml'
-const ADAPTER_KINDS = ['opencode', 'claude', 'pi', 'antigravity']
+const ADAPTER_KINDS = ['opencode', 'claude', 'pi', 'antigravity', 'codex']
 
 if (args.help) {
   console.log(`Dispatch Clara adapter releases.
 
   pnpm task release adapters [--ref main]
-    [--kind opencode|claude|pi|antigravity | --kinds all|opencode,claude,pi,antigravity]
+    [--kind opencode|claude|pi|antigravity|codex | --kinds all|opencode,claude,pi,antigravity,codex]
     [--version <version>] [--repo <owner/repo>]
     [--dry-run] [--no-wait] [--force] [--registry]
 
@@ -41,6 +41,7 @@ Each selected kind publishes one GitHub release under its own tag:
   adapter-claude-v<version>
   adapter-pi-v<version>
   adapter-antigravity-v<version>
+  adapter-codex-v<version>
 
 Without --version each kind uses
   <apps/adapters/<kind>/package.json version>-dev+<short commit>
@@ -64,7 +65,7 @@ const repo = readString(args.repo, detectRepo())
 const sha = resolveCommit(ref)
 
 if (wantedVersion && selectedKinds.length !== 1) {
-  fail('--version requires exactly one kind; pass --kind opencode|claude|pi.')
+  fail('--version requires exactly one kind; pass --kind <kind>.')
 }
 
 const plans = selectedKinds.map((kind) => {

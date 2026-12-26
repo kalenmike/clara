@@ -125,18 +125,19 @@ async function discoverReleaseHistory(args: Args, options: GitHubOptions): Promi
     })
   }
 
-  const [opencode, claude, pi, antigravity, legacyAdapters] = await Promise.all([
+  const [opencode, claude, pi, antigravity, codex, legacyAdapters] = await Promise.all([
     channelReleases(options, undefined, adapterTagPrefix('opencode')),
     channelReleases(options, undefined, adapterTagPrefix('claude')),
     channelReleases(options, undefined, adapterTagPrefix('pi')),
     channelReleases(options, undefined, adapterTagPrefix('antigravity')),
+    channelReleases(options, undefined, adapterTagPrefix('codex')),
     channelReleases(options, undefined, ADAPTER_TAG_PREFIX),
   ])
   return assembleReleaseHistory({
     core,
     desktop,
     tui,
-    adapters: { opencode, claude, pi, antigravity },
+    adapters: { opencode, claude, pi, antigravity, codex },
     legacyAdapters,
   })
 }

@@ -20,6 +20,7 @@ const HARNESS_COMMANDS: Record<
     // Any `agy` command can replace the installed binary; looking must not.
     env: { AGY_CLI_DISABLE_AUTO_UPDATE: '1' },
   },
+  codex: { command: 'codex', homeDirs: [] },
 }
 
 const COMMON_HOME_DIRS = [['.local', 'bin'], ['bin']]

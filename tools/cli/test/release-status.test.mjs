@@ -417,6 +417,7 @@ it('offline status reports every artifact from local tags', () => {
     'claude',
     'pi',
     'antigravity',
+    'codex',
   ])
   expect(report.registry.state).toBe('skipped')
   expect(
@@ -425,5 +426,5 @@ it('offline status reports every artifact from local tags', () => {
       report.summary.notReleased +
       report.summary.checkoutBehind +
       report.summary.unknown
-  ).toBe(7)
+  ).toBe(8)
 })

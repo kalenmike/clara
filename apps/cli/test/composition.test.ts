@@ -104,6 +104,7 @@ describe('composition store', () => {
       claude: true,
       pi: false,
       antigravity: false,
+      codex: false,
     })
     expect(composition.runners.hub).toBe(true)
   })

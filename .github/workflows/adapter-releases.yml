@@ -21,6 +21,7 @@ on:
           - claude
           - pi
           - antigravity
+          - codex
       version:
         description: 'Exact version without a leading v (empty: apps/adapters/<kind>/package.json + -dev+<short sha>)'
         required: false
@@ -78,7 +79,7 @@ jobs:
           set -eu
           kind="$INPUT_KIND"
           case "$kind" in
-            opencode|claude|pi|antigravity) ;;
+            opencode|claude|pi|antigravity|codex) ;;
             *) echo "Invalid adapter kind: $kind" >&2; exit 1 ;;
           esac
 

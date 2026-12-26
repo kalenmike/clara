@@ -10,7 +10,7 @@ import type {
   BuildRegistryResult,
 } from './types.ts'
 
-const ADAPTER_KINDS: AdapterKind[] = ['opencode', 'claude', 'pi', 'antigravity']
+const ADAPTER_KINDS: AdapterKind[] = ['opencode', 'claude', 'pi', 'antigravity', 'codex']
 
 export type LocalBuildOptions = {
   adaptersDir: string

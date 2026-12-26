@@ -17,6 +17,7 @@ case "$KIND" in
   claude) LABEL='Claude Code' ;;
   pi) LABEL='Pi' ;;
   antigravity) LABEL='Antigravity' ;;
+  codex) LABEL='Codex' ;;
   *) LABEL="$KIND" ;;
 esac
 

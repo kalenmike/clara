@@ -24,7 +24,7 @@ import type {
   TuiRelease,
 } from './types.ts'
 
-const ADAPTER_KINDS: AdapterKind[] = ['opencode', 'claude', 'pi', 'antigravity']
+const ADAPTER_KINDS: AdapterKind[] = ['opencode', 'claude', 'pi', 'antigravity', 'codex']
 
 /** Raw release lists for every channel, as returned by GitHub discovery. */
 export type ReleaseHistorySources = {

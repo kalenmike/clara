@@ -33,6 +33,7 @@ describe.skipIf(process.platform === 'win32')('detectHarnesses', () => {
       { kind: 'claude', installed: true, version: '2.1.325' },
       { kind: 'pi', installed: false },
       { kind: 'antigravity', installed: false },
+      { kind: 'codex', installed: false },
     ])
   })
 

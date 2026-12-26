@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Build the Bun-compiled harness adapter archives.
 //
-//   node tools/adapters/build.mjs [--kind opencode|claude|pi|all]
+//   node tools/adapters/build.mjs [--kind opencode|claude|pi|antigravity|codex|all]
 //     [--version 0.1.0]
 //     [--targets linux-x64,darwin-arm64,...|all] [--all-targets]
 //     [--build dist/adapters] [--skip-build] [--no-adapter-build]
@@ -45,7 +45,7 @@ const SUPPORTED_TARGETS = [
 ]
 const args = parseArgs(process.argv.slice(2))
 const versionOverride = args.version === undefined ? undefined : readString(args.version)
-const ADAPTER_KINDS = ['opencode', 'claude', 'pi', 'antigravity']
+const ADAPTER_KINDS = ['opencode', 'claude', 'pi', 'antigravity', 'codex']
 const kinds = parseKinds(args.kind)
 const targets = parseTargets(args)
 const buildRoot = resolve(repoRoot, readString(args.build, 'dist/adapters'))
@@ -55,7 +55,7 @@ const bun = process.env.BUN_BIN?.trim() || 'bun'
 if (args.help) {
   console.log(`Build Clara adapter archives.
 
-  node tools/adapters/build.mjs [--kind opencode|claude|pi|all]
+  node tools/adapters/build.mjs [--kind opencode|claude|pi|antigravity|codex|all]
     [--version <version>] [--targets <target,...>|all] [--all-targets]
     [--build dist/adapters] [--skip-build] [--no-adapter-build]
     [--print-targets]

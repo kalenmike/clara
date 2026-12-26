@@ -10,13 +10,14 @@ import { join, resolve } from 'node:path'
 import { normalizeVersion, releaseTag } from './release-version.mjs'
 
 export const CLIENT_CHANNELS = ['cli', 'desktop', 'tui']
-export const ADAPTER_KINDS = ['opencode', 'claude', 'pi', 'antigravity']
+export const ADAPTER_KINDS = ['opencode', 'claude', 'pi', 'antigravity', 'codex']
 
 const ADAPTER_LABELS = {
   opencode: 'OpenCode',
   claude: 'Claude',
   pi: 'Pi',
   antigravity: 'Antigravity',
+  codex: 'Codex',
 }
 
 const TARGETS = {

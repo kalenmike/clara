@@ -24,12 +24,13 @@ import { writeSite } from './site.ts'
 
 const PROVIDER = 'clara'
 const PROVIDER_NAME = 'Clara'
-const ADAPTER_ORDER: AdapterKind[] = ['opencode', 'claude', 'pi', 'antigravity']
+const ADAPTER_ORDER: AdapterKind[] = ['opencode', 'claude', 'pi', 'antigravity', 'codex']
 const ADAPTER_NAMES: Record<AdapterKind, string> = {
   opencode: 'OpenCode adapter',
   claude: 'Claude Code adapter',
   pi: 'Pi adapter',
   antigravity: 'Antigravity adapter',
+  codex: 'Codex adapter',
 }
 
 /**
@@ -229,6 +230,8 @@ function normalizeSections(
 
 function validateAdapterHistories(histories: AdapterReleaseHistory): void {
   for (const kind of ADAPTER_ORDER) {
+    // The official registry must still build before the first Codex release.
+    if (kind === 'codex' && !histories.codex?.length) continue
     if (!histories[kind]?.length) {
       throw new Error(`A full registry needs at least one ${kind} adapter release.`)
     }

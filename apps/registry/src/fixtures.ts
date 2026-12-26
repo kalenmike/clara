@@ -38,7 +38,7 @@ export type FixtureHistoryOptions = {
   publishedAt?: string
 }
 
-const ADAPTER_KINDS: AdapterKind[] = ['opencode', 'claude', 'pi', 'antigravity']
+const ADAPTER_KINDS: AdapterKind[] = ['opencode', 'claude', 'pi', 'antigravity', 'codex']
 
 /**
  * Deterministic release metadata for offline builds and tests. Digests are

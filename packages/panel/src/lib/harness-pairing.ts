@@ -229,6 +229,7 @@ export function harnessBinaryConfig(
   kind: string
 ): { label: string; placeholder: string } | undefined {
   if (kind === 'pi') return { label: 'Pi', placeholder: 'pi' }
+  if (kind === 'codex') return { label: 'Codex', placeholder: 'codex' }
   if (kind === 'antigravity') return { label: 'Antigravity', placeholder: 'agy' }
   if (kind === 'claude') return { label: 'Claude Code', placeholder: 'claude' }
   if (kind === 'opencode') return { label: 'OpenCode', placeholder: 'opencode' }

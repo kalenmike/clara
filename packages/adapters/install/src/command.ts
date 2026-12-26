@@ -1,3 +1,4 @@
+import { HARNESS_KINDS, harnessKindLabel } from '@clara/shared-types'
 import type { PanelInstallHostInput, PanelInstallManifest } from '@clara/shared-types'
 import { InstallRequestError } from './errors.ts'
 import type { AdapterInstallMethod, InstallPlan, InstallPlanInput } from './types.ts'
@@ -9,7 +10,7 @@ const CONTAINER = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/
 const KIND = /^[a-z0-9][a-z0-9_-]{0,31}$/
 
 /** Adapters the client can install from a registry manifest. */
-export const INSTALL_KINDS = ['opencode', 'claude', 'pi', 'antigravity'] as const
+export const INSTALL_KINDS = HARNESS_KINDS.map(({ kind }) => kind)
 
 export type SshInstallTarget = {
   destination: string
@@ -43,11 +44,7 @@ export function validateKind(kind: unknown): string {
 }
 
 export function installLabel(kind: string): string {
-  if (kind === 'opencode') return 'OpenCode'
-  if (kind === 'claude') return 'Claude Code'
-  if (kind === 'pi') return 'Pi'
-  if (kind === 'antigravity') return 'Antigravity'
-  return kind
+  return harnessKindLabel(kind)
 }
 
 export function validateOpencodeUrl(value: unknown): string | undefined {
@@ -92,9 +89,10 @@ export function validateOpencodeUrl(value: unknown): string | undefined {
 /** The installer flag that carries a harness binary path, when it has one. */
 export function harnessPathFlag(
   kind: string
-): '--claude-path' | '--pi-path' | '--opencode-path' | '--agy-path' | undefined {
+): '--claude-path' | '--pi-path' | '--opencode-path' | '--agy-path' | '--codex-path' | undefined {
   if (kind === 'pi') return '--pi-path'
   if (kind === 'antigravity') return '--agy-path'
+  if (kind === 'codex') return '--codex-path'
   if (kind === 'claude') return '--claude-path'
   if (kind === 'opencode') return '--opencode-path'
   return undefined
