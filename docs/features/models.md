@@ -47,10 +47,8 @@ prices, and variants so people can decide what to keep.
 4. Only models the server reports as enabled are listed and can be made visible.
    A server-disabled model never returns to the composer just because its local
    switch is on.
-5. A model is **Free** when every cost tier has zero input, output, cache read,
-   and cache write prices. An empty cost list is also free. Any positive price
-   makes the model **Paid**. The **Cost display** setting uses these same price
-   entries, including context tiers, when it estimates usage.
+5. A model is **Free** when every cost tier has zero input, output, cache read, and cache write prices. An empty cost list is also free. Any positive price makes the model **Paid**. The **Cost display** setting uses these same price entries, including context tiers, when it estimates a zero reported cost.
+   An explicit zero tier estimates as `~$0.00`; an empty price list has no prices to estimate with and becomes **Unavailable** in Thread info when usage exists.
 6. Hidden models disappear from the composer picker and the Variant section on
    that harness; new or forwarded threads do not inherit a hidden model.
 7. A thread with no model, or one already stored on a hidden model, opens

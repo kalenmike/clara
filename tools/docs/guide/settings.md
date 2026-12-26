@@ -117,7 +117,7 @@ all happen here. See [Spaces and threads](spaces-and-threads.md).
   Act when the harness has no Plan mode.
 - **Snooze time** — how long a snoozed thread stays away before it returns to
   your Inbox. It applies to all your devices.
-- **Cost display** — **Actual** or **Estimated**. Estimates are marked with `~`.
+- **Cost display** — **Estimate missing costs**. Positive reported costs are always shown; a zero cost is estimated when the switch is on, and estimates are marked with `~`.
 - **Voice input** — off by default. Clara checks your microphone and speech
   recognition when you turn it on and tells you if it is not available. The card
   says where the audio goes. In the desktop app, choose the dictation app to use. Where it is possible,

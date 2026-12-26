@@ -470,7 +470,7 @@ Each reply's footer shows its tokens and cost, including any hidden steps before
 it. While the agent works on hidden steps, the same figures appear live below the
 three dots. Whole-thread totals and context detail stay in the thread
 panel. See
-[Models and usage](models-and-usage.md) for the cost display modes.
+[Models and usage](models-and-usage.md) for reported and estimated costs.
 
 ## Related
 
