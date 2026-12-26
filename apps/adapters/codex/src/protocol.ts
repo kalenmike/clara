@@ -79,6 +79,7 @@ export type CodexModel = {
 }
 
 export type CodexTokens = {
+  totalTokens?: number
   inputTokens: number
   cachedInputTokens: number
   cacheWriteInputTokens?: number

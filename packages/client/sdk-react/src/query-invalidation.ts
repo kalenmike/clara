@@ -60,6 +60,7 @@ export function invalidateForEvent(
         void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
         if (event.type === 'thread.forked') {
           invalidateSoon(`messages:${threadID}`, queryKeys.messages(threadID))
+          invalidateSoon(`context:${threadID}`, ['context', threadID])
         }
       }
       invalidateSoon('activity', queryKeys.activityThreads)
@@ -111,6 +112,7 @@ export function invalidateForEvent(
       if (threadID) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
         invalidateSoon(`messages:${threadID}`, queryKeys.messages(threadID))
+        invalidateSoon(`context:${threadID}`, ['context', threadID])
         invalidateSoon(`artifacts:${threadID}`, queryKeys.artifacts(threadID))
         invalidateSoon(`inbox:${threadID}`, queryKeys.threadInbox(threadID))
         invalidateSoon(`mailbox:${threadID}`, queryKeys.threadMailbox(threadID))

@@ -39,10 +39,10 @@ export class AppServer {
     this.onExit = onExit
   }
 
-  async request<T>(method: string, params: object = {}): Promise<T> {
+  async request<T>(method: string, params: object = {}, timeoutMs?: number): Promise<T> {
     this.ready ??= this.start()
     await this.ready
-    return this.call(method, params) as Promise<T>
+    return this.call(method, params, timeoutMs) as Promise<T>
   }
 
   respond(id: RequestID, result: object): void {
@@ -95,7 +95,7 @@ export class AppServer {
     }
   }
 
-  private call(method: string, params: object): Promise<unknown> {
+  private call(method: string, params: object, timeoutMs = 25_000): Promise<unknown> {
     if (!this.child) {
       throw new AdapterError(503, 'codex_offline', 'Codex App Server is offline')
     }
@@ -104,7 +104,7 @@ export class AppServer {
       const timeout = setTimeout(() => {
         this.pending.delete(id)
         reject(new AdapterError(504, 'codex_timeout', `Codex timed out on ${method}`))
-      }, 25_000)
+      }, timeoutMs)
       this.pending.set(id, { resolve, reject, timeout })
       this.send({ id, method, params })
     })

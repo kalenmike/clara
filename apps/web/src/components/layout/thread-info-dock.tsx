@@ -85,7 +85,9 @@ function CollapsedSummary({
   const { percent } = useContextUsage(thread, snapshot)
   const cost = useThreadCost(thread, snapshot)
   const parts = [
-    formatCost(cost.value, { estimated: cost.estimated }),
+    thread?.costReported === false && cost.value === undefined
+      ? undefined
+      : formatCost(cost.value, { estimated: cost.estimated }),
     percent === undefined ? undefined : `${percent}%`,
   ]
   return (

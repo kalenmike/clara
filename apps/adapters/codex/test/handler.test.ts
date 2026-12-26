@@ -1,4 +1,5 @@
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -187,4 +188,63 @@ it('sends native Plan and Default modes on distinct turns and preserves the sele
     .poll(() => events.some(({ type }) => type === 'thread.execution.interrupted'))
     .toBe(true)
   expect(await (await request(path)).json()).toMatchObject({ mode: { kind: 'act' } })
+})
+
+it('reports native context and billing and follows Git into an observed linked worktree', async () => {
+  const repo = join(scratch, 'repo')
+  const worktree = join(scratch, 'review')
+  mkdirSync(repo)
+  const git = (args: string[]) => execFileSync('git', args, { cwd: repo, stdio: 'ignore' })
+  git(['init', '--initial-branch=main'])
+  git([
+    '-c',
+    'user.name=Test',
+    '-c',
+    'user.email=test@example.com',
+    'commit',
+    '--allow-empty',
+    '-m',
+    'initial',
+  ])
+  git(['worktree', 'add', '-b', 'review', worktree])
+  writeFileSync(join(worktree, 'work.txt'), 'Pending change')
+  const events = await observe()
+  await request('/threads', 'POST', { location: { directory: repo } })
+  const path = '/threads/test-thread'
+  const result = await request(`${path}/prompt`, 'POST', { text: `fixture cwd: ${worktree}` })
+  expect(result.status).toBe(200)
+  await expect.poll(() => runtime.permissions().length).toBe(1)
+  const permission = runtime.permissions()[0]
+  await request(`${path}/permissions/${permission.id}/reply`, 'POST', { decision: 'once' })
+  await expect.poll(() => events.some(({ type }) => type === 'thread.idle')).toBe(true)
+  expect(events.find(({ type }) => type === 'thread.usage.updated')?.data).toMatchObject({
+    contextUsage: { used: 100, limit: 4000 },
+  })
+  expect(events.find(({ type }) => type === 'thread.worktree.changed')?.data).toMatchObject({
+    worktree: { directory: worktree },
+  })
+  const thread = await (await request(path)).json()
+  expect(thread).toMatchObject({
+    location: { directory: repo },
+    worktree: { directory: worktree },
+    contextUsage: { used: 100, limit: 4000 },
+    tokens: { input: 60, output: 17, reasoning: 3, cache: { read: 20, write: 0 } },
+    costReported: true,
+    cost: 0.0125,
+    estimatedCost: 0.015,
+  })
+  const context = await (await request(`${path}/context`)).json()
+  expect(context).toMatchObject([
+    { type: 'user', text: '' },
+    { type: 'assistant', content: [{ type: 'tool', name: 'bash' }] },
+  ])
+  const vcs = await (
+    await request('/vcs/summary?directory=' + encodeURIComponent(thread.worktree.directory))
+  ).json()
+  expect(vcs.data).toMatchObject({
+    branch: { current: 'review' },
+    dirty: true,
+    changedFiles: 1,
+    worktreeName: 'review',
+  })
 })

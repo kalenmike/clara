@@ -4,7 +4,6 @@ import {
   AdapterError,
   jsonBody,
   registerArtifactRoutes,
-  threadWorktree,
   type AdapterInfo,
   type AdapterProbe,
 } from '@clara/adapter-runtime'
@@ -28,6 +27,7 @@ export const capabilities = {
     synthetic: true,
     interrupt: true,
     compact: true,
+    context: true,
     model: true,
     mode: true,
   },
@@ -73,9 +73,7 @@ export function createApp(
   app.get('/threads', async (c) => c.json(await threads.list(c.req.query())))
   app.post('/threads', async (c) => c.json(await threads.create(await jsonBody(c))))
   app.get('/threads/active', (c) => c.json(runtime.active()))
-  app.get('/threads/:threadID', async (c) =>
-    c.json(threads.dto(await threads.read(c.req.param('threadID'))))
-  )
+  app.get('/threads/:threadID', async (c) => c.json(await threads.get(c.req.param('threadID'))))
   app.patch('/threads/:threadID', async (c) => {
     await threads.update(c.req.param('threadID'), await jsonBody(c))
     return c.body(null, 204)
@@ -85,6 +83,9 @@ export function createApp(
     const { before } = await jsonBody<{ before?: string }>(c)
     return c.json(await threads.fork(c.req.param('threadID'), before))
   })
+  app.get('/threads/:threadID/context', async (c) =>
+    c.json(await threads.context(c.req.param('threadID')))
+  )
   app.get('/threads/:threadID/messages', async (c) =>
     c.json(await threads.messages(c.req.param('threadID'), c.req.query()))
   )
@@ -175,7 +176,7 @@ export function createApp(
     const messages = thread.turns.flatMap((turn) =>
       turnMessages(turn, threads.model(thread), thread.updatedAt * 1000, runtime.provenance)
     )
-    const worktree = threadWorktree(thread.cwd, threadID)
+    const worktree = threads.telemetry.worktree(threadID, thread.cwd)
     return { messages, directory: thread.cwd, ...(worktree ? { worktree } : {}) }
   })
   root.onError((cause, c) => {

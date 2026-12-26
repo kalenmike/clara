@@ -36,7 +36,8 @@ const definition: AdapterDefinition<Harness> = {
       config.codex.binary,
       version,
       join(paths.dataDir, 'prompts'),
-      join(paths.dataDir, 'modes')
+      join(paths.dataDir, 'modes'),
+      join(paths.dataDir, 'telemetry')
     )
     return createApp(runtime, info, () => probe(config))
   },

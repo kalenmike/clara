@@ -216,6 +216,13 @@ export const claraThreadMailboxSignalsSchema = passthroughObject({
   planReply: z.boolean(),
 }).meta({ id: 'ClaraThreadMailboxSignals' })
 
+export const claraThreadContextUsageSchema = passthroughObject({
+  used: z.number(),
+  limit: z.number().optional(),
+}).meta({ id: 'ClaraThreadContextUsage' })
+
+export type ClaraThreadContextUsage = z.infer<typeof claraThreadContextUsageSchema>
+
 export const claraThreadSchema = passthroughObject({
   /** The hub-owned public thread ID. */
   id: z.string(),
@@ -253,6 +260,12 @@ export const claraThreadSchema = passthroughObject({
   mode: claraThreadModeSchema.optional(),
   model: claraModelRefSchema.optional(),
   cost: z.number(),
+  /** False when the harness reports token counts without a monetary charge. */
+  costReported: z.boolean().optional(),
+  /** A monetary estimate calculated by the harness. */
+  estimatedCost: z.number().optional(),
+  /** Context occupied by the latest model request and the active context window. */
+  contextUsage: claraThreadContextUsageSchema.optional(),
   tokens: claraTokenUsageSchema,
   outcome: z.enum(['succeeded', 'failed', 'interrupted']).optional(),
   time: passthroughObject({

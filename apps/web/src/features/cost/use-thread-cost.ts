@@ -36,15 +36,31 @@ export function useThreadCost(
   const { source } = useCostDisplay()
   const modelsQuery = useModels(costHarnessID(thread, harnessID))
 
-  const actual = snapshot.cost || thread?.cost
+  const actual =
+    thread?.costReported === undefined
+      ? snapshot.cost || thread?.cost
+      : thread.costReported
+        ? thread.cost
+        : undefined
   const tokens = snapshot.tokens ?? thread?.tokens
   const model = thread?.model ?? latestAssistantModel(snapshot.messages)
+  const unpriced =
+    thread?.costReported === false &&
+    !modelsQuery.data?.some(
+      (entry) =>
+        entry.providerID === model?.providerID && entry.id === model?.id && entry.cost.length > 0
+    )
   const estimated =
-    source === 'estimated'
+    thread?.estimatedCost ??
+    (source === 'estimated' && !unpriced
       ? estimateThreadCost(tokens, model, modelsQuery.data, {
           tierContextTokens: latestContextTokens(snapshot.messages) ?? 0,
         })
-      : undefined
+      : undefined)
 
-  return resolveDisplayCost(actual, estimated, source)
+  return resolveDisplayCost(
+    actual,
+    estimated,
+    actual === undefined && thread?.estimatedCost !== undefined ? 'estimated' : source
+  )
 }

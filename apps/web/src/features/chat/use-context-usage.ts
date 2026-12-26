@@ -16,12 +16,16 @@ export type ContextUsage = {
 /** How much of the model's context window the latest request filled. */
 export function useContextUsage(
   thread: ClaraThread | undefined,
-  snapshot: Pick<ChatSnapshot, 'messages' | 'tokens'>
+  snapshot: Pick<ChatSnapshot, 'messages' | 'tokens' | 'contextUsage'>
 ): ContextUsage {
   const modelsQuery = useModels(thread?.harnessID)
   const model = resolveCatalogModel(modelsQuery.data, thread?.model)
-  const used = latestContextTokens(snapshot.messages) ?? (snapshot.tokens ?? thread?.tokens)?.input
-  const limit = model?.limit.context
+  const context = snapshot.contextUsage ?? thread?.contextUsage
+  const used =
+    context?.used ??
+    latestContextTokens(snapshot.messages) ??
+    (snapshot.tokens ?? thread?.tokens)?.input
+  const limit = context?.limit ?? model?.limit.context
   return {
     used,
     limit,

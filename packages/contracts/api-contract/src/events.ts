@@ -10,6 +10,7 @@ import { claraLocationRefSchema } from './server.ts'
 import {
   claraSpaceSchema,
   claraThreadForkBoundarySchema,
+  claraThreadContextUsageSchema,
   claraThreadInboxDeliverySchema,
   claraThreadInboxInfoSchema,
   claraThreadInboxItemSchema,
@@ -502,6 +503,7 @@ export const claraEventSchema = z
         ...threadIDShape,
         cost: z.number(),
         tokens: claraTokenUsageSchema,
+        contextUsage: claraThreadContextUsageSchema.optional(),
       })
     ),
     event(

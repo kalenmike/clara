@@ -21,6 +21,31 @@ function finish(decision) {
   const { turnId, approvalId, value } = current
   const context = { threadId: thread.id, turnId }
   notify('serverRequest/resolved', { threadId: thread.id, requestId: approvalId })
+  const prompt = value.items[0]?.content?.find(({ type }) => type === 'text')?.text ?? ''
+  if (prompt.startsWith('fixture cwd: ')) {
+    const command = {
+      id: `command-${turnId}`,
+      type: 'commandExecution',
+      status: 'completed',
+      command: 'git status',
+      cwd: prompt.slice('fixture cwd: '.length),
+      aggregatedOutput: '',
+      exitCode: 0,
+    }
+    notify('item/completed', { ...context, item: command, completedAtMs: 11500 })
+    value.items.push(command)
+  }
+  const usage = {
+    totalTokens: 100,
+    inputTokens: 80,
+    cachedInputTokens: 20,
+    outputTokens: 20,
+    reasoningOutputTokens: 3,
+  }
+  notify('thread/tokenUsage/updated', {
+    ...context,
+    tokenUsage: { total: usage, last: usage, modelContextWindow: 4000 },
+  })
   const item = { type: 'agentMessage', id: `reply-${turnId}`, text: decision }
   notify('item/started', { ...context, item: { ...item, text: '' } })
   notify('item/agentMessage/delta', { ...context, itemId: item.id, delta: decision })
@@ -39,6 +64,9 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
       reply({})
       break
     case 'thread/start':
+      thread.cwd = params.cwd
+      reply({ thread, model: thread.model })
+      break
     case 'thread/resume':
     case 'thread/read':
       reply({ thread, model: thread.model })
@@ -49,6 +77,14 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
     case 'thread/name/set':
       thread.name = params.name
       reply({})
+      break
+    case 'account/usage/read':
+      reply({
+        threadUsage: {
+          nativeUsageUsdMicros: 12500,
+          estimatedUsageUsdMicros: 15000,
+        },
+      })
       break
     case 'model/list':
       reply({
