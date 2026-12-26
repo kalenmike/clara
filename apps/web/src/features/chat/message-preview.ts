@@ -3,6 +3,7 @@ import type {
   ClaraThreadMessageAssistantTool,
   ClaraThreadMessageUser,
 } from '@clara/api-contract'
+import { guardianDecision, isCodexGuardian } from '@/features/chat/codex-guardian'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { normalizePath } from '@/lib/path'
 
@@ -102,12 +103,14 @@ export function assistantPreview(
   let textOmitted = false
   let reasoning = ''
   let reasoningOmitted = false
+  const guardian = isCodexGuardian(message)
   const tools: ClaraThreadMessageAssistantTool[] = []
   const verbs = new Map<string, number>()
   const countVerb = (verb: string) => verbs.set(verb, (verbs.get(verb) ?? 0) + 1)
   for (const part of message.content) {
     if (part.type === 'text') {
-      const line = firstProseLine(part.text)
+      const decision = guardian ? guardianDecision(part.text) : undefined
+      const line = firstProseLine(decision?.rationale ?? part.text)
       if (line.text) {
         if (text) textOmitted = true
         else {
