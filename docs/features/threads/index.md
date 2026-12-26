@@ -27,7 +27,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    the filter. It changes threads and counts, and holds **Group by project**.
 4. Choosing a Space loads five sections: Inbox always expands; Drafts, Outbox,
    Snoozed, and Archived collapse, with empty Drafts, Snoozed, and Archived
-   hidden. Inbox holds work that needs the person; Outbox work an agent owes; grouping shows a collapsible heading per Project that holds threads.
+   hidden. Inbox holds work that needs the person; Outbox active agent work; grouping shows a collapsible heading per Project that holds threads.
 5. The search box filters by title and temporarily opens every collapsible
    section. The plus button always opens the composer, in the Project
    last used or the Space default; each Inbox project heading has its own **+** button.
@@ -36,9 +36,9 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 ## Core business rules
 
 1. **Inbox** holds threads that need the person: a pending approval or question,
-   or an idle thread whose latest conversational message is from the agent.
-   **Outbox** holds threads where the agent still owes a reply, including every
-   running thread. Inbox and Outbox read each thread's inline hub summary (last
+   a failed turn, or an idle thread whose run has stopped. **Outbox** holds
+   threads with an active agent run, including every running thread while a
+   reply is still streaming. Inbox and Outbox read each thread's inline hub summary (last
    speaker, awaiting input, last error, plan reply) and live run state. A thread
    without a summary stays in Inbox until opened or observed; the sidebar never
    loads messages or forms to group it. Internal `idle`, `system`, and model-switch

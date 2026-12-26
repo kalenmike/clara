@@ -23,8 +23,8 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 2. An unsent, unsaved draft can change Project or Device, harness, and model in the composer without losing its content; sending or saving the first message fixes the Project and harness.
 3. The new empty thread appears in Drafts with its composer focused, ready for
    a first prompt.
-4. Sending the first prompt moves the thread to Outbox as soon as the harness
-   accepts it.
+4. Sending the first prompt moves the thread to Outbox while the harness runs
+   it.
 5. **Done** in the composer's send menu archives the thread without renaming it
    and returns to the Space's start view. An empty draft offers **Delete empty
    draft** instead.
@@ -83,6 +83,9 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 - **Switching project or harness on an unsent draft** — the replacement thread keeps the
   typed text and attachments, and the old empty draft is removed.
 - **Thread creation fails** — the button returns to normal without navigating.
+- **Turn fails without output** — the adapter records an assistant error
+  message, the thread moves to Inbox with its error mark, and the failed prompt
+  stays in history.
 - **Thread folder is missing** — a send or other location-bound action moves the
   thread to the Project's default or canonical Location on the same harness and
   retries once; if that move fails, the error offers **Move location…**, which

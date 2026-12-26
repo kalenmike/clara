@@ -163,7 +163,7 @@ Threads are grouped into five sections:
 
 - **Inbox** — needs you; always expanded.
 - **Drafts** — empty threads or saved first prompts.
-- **Outbox** — the agent is working or still owes a reply.
+- **Outbox** — the agent is working on a reply.
 - **Snoozed** — postponed until the snooze time ends.
 - **Archived** — finished.
 
