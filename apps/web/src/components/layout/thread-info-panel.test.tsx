@@ -11,7 +11,7 @@ const catalog = vi.hoisted(() => ({
   models: [] as ClaraModel[],
 }))
 
-const cost = vi.hoisted(() => ({ value: 0, estimated: false }))
+const cost = vi.hoisted(() => ({ value: 0 as number | undefined, estimated: false }))
 
 const context = vi.hoisted(() => ({
   data: [] as ClaraThreadMessage[],
@@ -122,11 +122,31 @@ describe('ThreadInfoPanel', () => {
   beforeEach(() => {
     catalog.models = [model()]
     context.data = []
+    cost.value = 0
     cost.estimated = false
   })
 
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it('displays reported context without catalog limits and distinguishes an unavailable charge', () => {
+    catalog.models = []
+    cost.value = undefined
+    const thread = {
+      ...THREAD,
+      costReported: false,
+      contextUsage: { used: 40_000, limit: 200_000 },
+    }
+    const visible = text(render(SNAPSHOT, undefined, thread))
+    expect(visible).toContain('40K / 200K')
+    expect(visible).toContain('20%')
+    expect(visible).toContain('Cost Unavailable')
+    expect(visible).toContain('62.3K tokens')
+    const live = text(
+      render({ ...SNAPSHOT, contextUsage: { used: 80_000, limit: 200_000 } }, undefined, thread)
+    )
+    expect(live).toContain('40%')
   })
 
   it('orders the model, harness, Context, Cost, Activity, and Details', () => {

@@ -186,10 +186,23 @@ function CostSection({
       <InfoSection
         label="Cost details"
         facts={tokenFacts(tokens)}
-        note={cost.estimated ? 'Estimated from model prices' : undefined}
+        note={
+          cost.estimated
+            ? thread?.estimatedCost !== undefined
+              ? 'Estimated by the harness'
+              : 'Estimated from model prices'
+            : undefined
+        }
         className="space-y-1"
       >
-        <InfoHeading label="Cost" value={formatCost(cost.value, { estimated: cost.estimated })} />
+        <InfoHeading
+          label="Cost"
+          value={
+            thread?.costReported === false && cost.value === undefined
+              ? 'Unavailable'
+              : formatCost(cost.value, { estimated: cost.estimated })
+          }
+        />
         {summary && <p className="truncate text-muted-foreground tabular-nums">{summary}</p>}
       </InfoSection>
     </div>

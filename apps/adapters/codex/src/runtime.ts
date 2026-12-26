@@ -19,6 +19,7 @@ import { Events } from './events.ts'
 import type { CodexInput, CodexItem, CodexThread, CodexTokens, CodexTurn } from './protocol.ts'
 import { Modes, requestedMode, type CodexMode, type ModeSelection } from './modes.ts'
 import { PromptProvenance } from './provenance.ts'
+import { Telemetry } from './telemetry.ts'
 import { Threads } from './threads.ts'
 import { codexError, part, tokens } from './transcript.ts'
 
@@ -83,7 +84,13 @@ export class Runtime {
     })
   })
 
-  constructor(binary: string, version: string, provenanceDir?: string, modeDir?: string) {
+  constructor(
+    binary: string,
+    version: string,
+    provenanceDir?: string,
+    modeDir?: string,
+    telemetryDir?: string
+  ) {
     this.modes = new Modes(modeDir)
     this.provenance = new PromptProvenance(provenanceDir)
     this.rpc = new AppServer(
@@ -98,7 +105,8 @@ export class Runtime {
       version,
       (id) => this.running.get(id)?.value,
       this.provenance,
-      this.modes
+      this.modes,
+      new Telemetry(telemetryDir)
     )
   }
 
@@ -433,6 +441,25 @@ export class Runtime {
       const { threadName } = message.params as { threadName?: string }
       if (threadName) this.events.emit('thread.renamed', { threadID: threadId, title: threadName })
     }
+    if (message.method === 'thread/tokenUsage/updated') {
+      const { tokenUsage, turnId } = message.params as {
+        tokenUsage: { last: CodexTokens; total: CodexTokens; modelContextWindow: number | null }
+        turnId: string
+      }
+      if (turn && (!turn.value.id || turn.value.id === turnId))
+        turn.tokens = tokens(tokenUsage.last)
+      this.events.emit('thread.usage.updated', {
+        threadID: threadId,
+        cost: this.threads.telemetry.read(threadId).cost ?? 0,
+        ...this.threads.telemetry.usage(
+          threadId,
+          tokenUsage.total,
+          tokenUsage.last,
+          tokenUsage.modelContextWindow
+        ),
+      })
+      return
+    }
     if (!turn) return
     const { turnId } = message.params as { turnId?: string }
     if (turnId && turn.value.id && turnId !== turn.value.id) return
@@ -459,18 +486,6 @@ export class Runtime {
       case 'item/reasoning/summaryTextDelta':
         this.delta(turn, message.params as DeltaEvent, 'reasoning')
         break
-      case 'thread/tokenUsage/updated': {
-        const { tokenUsage } = message.params as {
-          tokenUsage: { last: CodexTokens; total: CodexTokens }
-        }
-        turn.tokens = tokens(tokenUsage.last)
-        this.events.emit('thread.usage.updated', {
-          threadID: threadId,
-          cost: 0,
-          tokens: tokens(tokenUsage.total),
-        })
-        break
-      }
       case 'serverRequest/resolved':
         this.clearRequests(threadId, (message.params as { requestId: RequestID }).requestId)
         break
@@ -517,6 +532,19 @@ export class Runtime {
 
   private item(turn: Turn, event: ItemEvent, complete: boolean) {
     const { item, turnId } = event
+    if (item.type === 'commandExecution') {
+      const observed = this.threads.telemetry.observeDirectory(
+        turn.thread.id,
+        turn.thread.cwd,
+        item.cwd
+      )
+      if (observed !== undefined) {
+        this.events.emit('thread.worktree.changed', {
+          threadID: turn.thread.id,
+          worktree: observed ? { directory: observed } : null,
+        })
+      }
+    }
     const time = complete ? event.completedAtMs : event.startedAtMs
     const index = turn.value.items.findIndex(({ id }) => id === item.id)
     const previous = turn.value.items[index]

@@ -553,6 +553,14 @@ pending approvals live in the adapter process. Approval responses are sent
 to the associated App Server request ID. Unhandled server requests receive
 a JSON-RPC error. Native sandbox and approval policy come from Codex config.
 
+App Server token-usage events supply cumulative tokens and the active context
+window. The adapter keeps the latest usage in its private data directory so
+it can still report it after restart. When the thread is idle, the adapter
+reads monetary usage through `account/usage/read` and distinguishes billed
+amounts, estimates, and accounts without thread billing. For Git, an explicit
+Clara worktree link takes precedence. Otherwise the adapter uses a linked
+worktree from the same repository when Codex runs a command there.
+
 [Codex App Server protocol](https://learn.chatgpt.com/docs/app-server)
 
 ## Related

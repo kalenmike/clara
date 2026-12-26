@@ -8,6 +8,7 @@ import type {
   ClaraThreadMessageUser,
   ClaraThreadStatus,
   ClaraTokenUsage,
+  ClaraThreadContextUsage,
   ClaraJsonValue,
   ClaraToolContent,
   ClaraEvent,
@@ -32,6 +33,7 @@ export type ChatSnapshot = {
   status: ClaraThreadStatus
   cost: number
   tokens?: ClaraTokenUsage
+  contextUsage?: ClaraThreadContextUsage
   revision: number
   /** Bumped only when an older page is merged, so the list can anchor itself. */
   historyRevision: number
@@ -185,6 +187,7 @@ export class ChatStore {
       status: previous?.status ?? { type: 'idle' },
       cost: previous?.cost ?? 0,
       tokens: previous?.tokens,
+      contextUsage: previous?.contextUsage,
       revision: (previous?.revision ?? 0) + 1,
       historyRevision: previous?.historyRevision ?? 0,
       hasOlder: nextCursor !== null,
@@ -500,6 +503,7 @@ export class ChatStore {
           ...snapshot,
           cost: event.data.cost,
           tokens: event.data.tokens,
+          contextUsage: event.data.contextUsage,
         }))
         return
 

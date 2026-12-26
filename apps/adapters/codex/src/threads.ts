@@ -6,11 +6,12 @@ import type {
   ClaraThread,
   ClaraThreadMessage,
 } from '@clara/api-contract'
-import { AdapterError, threadWorktree } from '@clara/adapter-runtime'
+import { AdapterError } from '@clara/adapter-runtime'
 import type { AppServer } from './client.ts'
 import type { Events } from './events.ts'
 import type { CodexThread, CodexTurn } from './protocol.ts'
 import { requestedMode, type Modes, type ModeSelection } from './modes.ts'
+import type { Telemetry } from './telemetry.ts'
 import type { PromptProvenance } from './provenance.ts'
 import { modelRef, tokens, turnMessages } from './transcript.ts'
 
@@ -45,6 +46,7 @@ export class Threads {
   readonly rpc: AppServer
   private readonly events: Events
   private readonly version: string
+  readonly telemetry: Telemetry
   private readonly modes: Modes
   private readonly provenance: PromptProvenance
   private readonly running: (threadID: string) => CodexTurn | undefined
@@ -55,9 +57,11 @@ export class Threads {
     version: string,
     running: Threads['running'],
     provenance: PromptProvenance,
-    modes: Modes
+    modes: Modes,
+    telemetry: Telemetry
   ) {
     this.modes = modes
+    this.telemetry = telemetry
     this.provenance = provenance
     this.rpc = rpc
     this.events = events
@@ -92,6 +96,14 @@ export class Threads {
     if (mode) this.modes.set(thread.id, mode)
     if (input.title?.trim()) await this.update(thread.id, { title: input.title })
     return this.created(thread)
+  }
+
+  async get(threadID: string): Promise<ClaraThread> {
+    const thread = await this.read(threadID)
+    if (!this.empty.has(threadID) && !this.running(threadID)) {
+      await this.telemetry.refreshBilling(this.rpc, threadID)
+    }
+    return this.dto(thread)
   }
 
   async read(threadID: string, includeTurns = false): Promise<CodexThread> {
@@ -284,7 +296,7 @@ export class Threads {
     return [...projects.values()]
   }
 
-  async messages(threadID: string, query: Record<string, string>) {
+  private async transcript(threadID: string): Promise<ClaraThreadMessage[]> {
     const thread = await this.read(threadID, true)
     const turns = [...thread.turns]
     const live = this.running(threadID)
@@ -298,9 +310,53 @@ export class Threads {
         turns[index] = { ...live, items: [...items.values()] }
       }
     }
-    let data: ClaraThreadMessage[] = turns.flatMap((turn) =>
+    return turns.flatMap((turn) =>
       turnMessages(turn, this.model(thread), thread.updatedAt * 1000, this.provenance)
     )
+  }
+
+  async context(threadID: string) {
+    return (await this.transcript(threadID)).flatMap((message): ClaraThreadMessage[] => {
+      if (message.type === 'user') {
+        return [
+          {
+            id: message.id,
+            type: message.type,
+            time: message.time,
+            origin: message.origin,
+            text: '',
+          },
+        ]
+      }
+      if (message.type !== 'assistant') return []
+      const content = message.content.flatMap((part) =>
+        part.type === 'tool'
+          ? [
+              {
+                id: part.id,
+                name: part.name,
+                type: part.type,
+                time: part.time,
+                state: { status: 'running' as const, input: {}, metadata: {} },
+              },
+            ]
+          : []
+      )
+      return [
+        {
+          id: message.id,
+          type: message.type,
+          time: message.time,
+          agent: message.agent,
+          model: message.model,
+          content,
+        },
+      ]
+    })
+  }
+
+  async messages(threadID: string, query: Record<string, string>) {
+    let data = await this.transcript(threadID)
     if (query.type) data = data.filter((message) => message.type === query.type)
     if (query.order !== 'asc') data.reverse()
     const index = query.cursor ? data.findIndex((message) => message.id === query.cursor) + 1 : 0
@@ -316,7 +372,8 @@ export class Threads {
 
   dto(thread: CodexThread, archived = this.empty.get(thread.id)?.archived ?? false): ClaraThread {
     const directory = canonical(thread.cwd)
-    const worktree = threadWorktree(directory, thread.id)
+    const worktree = this.telemetry.worktree(thread.id, directory)
+    const usage = this.telemetry.read(thread.id)
     const parentID = thread.parentThreadId ?? thread.forkedFromId
     const subpath = relative(directory, thread.cwd).split(sep).join('/')
     return {
@@ -329,8 +386,11 @@ export class Threads {
       ...(worktree ? { worktree: { directory: worktree } } : {}),
       model: this.model(thread),
       mode: this.modes.current(thread.id),
-      cost: 0,
-      tokens: tokens(),
+      cost: usage.cost ?? 0,
+      costReported: usage.cost !== undefined,
+      estimatedCost: usage.estimatedCost,
+      tokens: usage.tokens ?? tokens(),
+      contextUsage: usage.contextUsage,
       time: {
         created: thread.createdAt * 1000,
         updated: thread.updatedAt * 1000,

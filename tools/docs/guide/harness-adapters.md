@@ -468,8 +468,10 @@ to switch between Plan and Act. A follow-up that changes mode waits for the
 current turn to finish. You can send, steer, queue,
 interrupt, rename, archive, and fork Threads, see tool calls and usage, and
 answer command and file approvals. Codex applies the account, model,
-sandbox, and approval settings configured on the adapter machine. Focusing
-a fork on a message copies the completed Codex turns before its turn.
+sandbox, and approval settings configured on the adapter machine. The Info sidebar shows the latest context window, thread token totals, and
+the cost or estimate when Codex reports a dollar amount for the signed-in
+account. The Git sidebar follows a linked worktree when Codex runs a command
+there. Focusing a fork on a message copies the completed Codex turns before its turn.
 
 ## Pair more than one harness
 
