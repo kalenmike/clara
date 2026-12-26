@@ -195,7 +195,8 @@ device, runners }`, where `engine` is `{ url, reachable, error, route? }` and
   `/files/read` take a flat `directory` and a directory-relative `path`, return
   relative entries, and cap one directory at 500 entries and one read at
   512 KiB. `/threads/:threadID/artifacts` (capability `files.artifacts`) lists
-  files outside the project that the thread's agent made or changed, and
+  explicit assistant links to project documents or media and named files that
+  changed outside the project.
   `/threads/:threadID/artifacts/:artifactID?raw=` reads one that is on that list.
   The runtime implements both; an adapter supplies the whole transcript, the
   thread's directories, and an optional filter for the harness's own state files.
@@ -542,7 +543,10 @@ until the first prompt creates native history.
 `thread/list` supplies the native list cursor. `thread/read` supplies history,
 `thread/resume` loads a native Thread for prompting, and `thread/fork` copies
 the full Thread or the completed turns before a selected message. Native
-turn and item events feed Clara's execution and transcript streams. Clara maps
+turn and item events feed Clara's execution and transcript streams. Each
+Codex turn starts a separate assistant message in Clara. A user prompt
+steered into an active turn opens a new reply segment inside that turn.
+Live events and history use the same segment IDs. Clara maps
 Plan and Act to native App Server collaboration modes `plan` and `default`.
 The adapter saves the selection per thread and sends it with the selected
 model and reasoning effort on each new turn. If a follow-up requests a

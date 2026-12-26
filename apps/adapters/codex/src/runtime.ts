@@ -21,7 +21,7 @@ import { Modes, requestedMode, type CodexMode, type ModeSelection } from './mode
 import { PromptProvenance } from './provenance.ts'
 import { Telemetry } from './telemetry.ts'
 import { Threads } from './threads.ts'
-import { codexError, part, tokens } from './transcript.ts'
+import { codexError, part, replyID, tokens, userItemID } from './transcript.ts'
 
 type Delivery = 'queue' | 'steer'
 type Prompt = {
@@ -40,12 +40,14 @@ type Turn = {
   thread: CodexThread
   value: CodexTurn
   model: ClaraModelRef
-  ordinals: Map<string, number>
-  step: boolean
+  reply?: Reply
+  followupID?: string
+  itemReplies: Map<string, Reply>
   tokens: ClaraTokenUsage
   compacting: boolean
   mode: CodexMode
 }
+type Reply = { id: string; ordinals: Map<string, number> }
 type ItemEvent = {
   threadId: string
   turnId: string
@@ -412,8 +414,7 @@ export class Runtime {
         items: [],
       },
       model: this.threads.model(thread),
-      ordinals: new Map(),
-      step: false,
+      itemReplies: new Map(),
       tokens: tokens(),
       compacting,
       mode,
@@ -492,39 +493,43 @@ export class Runtime {
     }
   }
 
-  private step(turn: Turn, turnID: string) {
+  private step(turn: Turn, turnID: string, itemID: string, started: number) {
     turn.value.id ||= turnID
-    const base = { threadID: turn.thread.id, assistantMessageID: turnID }
-    if (!turn.step) {
-      turn.step = true
+    const known = turn.itemReplies.get(itemID)
+    if (known) return known
+    if (!turn.reply) {
+      turn.reply = { id: replyID(turnID, turn.followupID), ordinals: new Map() }
       this.events.emit('thread.step.started', {
-        ...base,
+        threadID: turn.thread.id,
+        assistantMessageID: turn.reply.id,
         model: turn.model,
         agent: 'Codex',
-        started: Date.now(),
+        started,
       })
     }
-    return base
+    turn.itemReplies.set(itemID, turn.reply)
+    return turn.reply
   }
 
-  private ordinal(turn: Turn, id: string, kind: 'text' | 'reasoning') {
-    const existing = turn.ordinals.get(id)
+  private ordinal(turn: Turn, reply: Reply, id: string, kind: 'text' | 'reasoning') {
+    const existing = reply.ordinals.get(id)
     if (existing !== undefined) return existing
-    const ordinal = turn.ordinals.size
-    turn.ordinals.set(id, ordinal)
+    const ordinal = reply.ordinals.size
+    reply.ordinals.set(id, ordinal)
     this.events.emit(kind === 'text' ? 'thread.text.started' : 'thread.reasoning.started', {
       threadID: turn.thread.id,
-      assistantMessageID: turn.value.id,
+      assistantMessageID: reply.id,
       ordinal,
     })
     return ordinal
   }
 
   private delta(turn: Turn, event: DeltaEvent, kind: 'text' | 'reasoning') {
-    const base = this.step(turn, event.turnId)
-    const ordinal = this.ordinal(turn, event.itemId, kind)
+    const reply = this.step(turn, event.turnId, event.itemId, Date.now())
+    const ordinal = this.ordinal(turn, reply, event.itemId, kind)
     this.events.emit(kind === 'text' ? 'thread.text.delta' : 'thread.reasoning.delta', {
-      ...base,
+      threadID: turn.thread.id,
+      assistantMessageID: reply.id,
       ordinal,
       delta: event.delta,
     })
@@ -550,11 +555,27 @@ export class Runtime {
     const previous = turn.value.items[index]
     const current = {
       ...item,
-      startedAtMs: previous?.startedAtMs ?? event.startedAtMs,
+      startedAtMs: previous?.startedAtMs ?? item.startedAtMs ?? event.startedAtMs ?? time,
       ...(complete ? { completedAtMs: time ?? Date.now() } : {}),
     }
     if (index < 0) turn.value.items.push(current)
     else turn.value.items[index] = current
+    if (item.type === 'userMessage') {
+      if (!previous && turn.reply) {
+        this.events.emit('thread.step.ended', {
+          threadID: turn.thread.id,
+          assistantMessageID: turn.reply.id,
+          finish: 'tool-calls',
+          cost: 0,
+          tokens: turn.tokens,
+        })
+        turn.reply = undefined
+        turn.followupID = userItemID(item)
+      } else if (!previous && turn.followupID) {
+        turn.followupID = userItemID(item)
+      }
+      return
+    }
     if (item.type === 'contextCompaction' && complete && !turn.compacting) {
       this.events.emit('thread.compaction.ended', {
         threadID: turn.thread.id,
@@ -565,9 +586,10 @@ export class Runtime {
     }
     const content = part(current, time ?? Date.now(), complete)
     if (!content) return
-    const base = this.step(turn, turnId)
+    const reply = this.step(turn, turnId, item.id, current.startedAtMs ?? Date.now())
+    const base = { threadID: turn.thread.id, assistantMessageID: reply.id }
     if (content.type !== 'tool') {
-      const ordinal = this.ordinal(turn, item.id, content.type)
+      const ordinal = this.ordinal(turn, reply, item.id, content.type)
       if (complete) {
         this.events.emit(content.type === 'text' ? 'thread.text.ended' : 'thread.reasoning.ended', {
           ...base,
@@ -579,8 +601,8 @@ export class Runtime {
     }
     const { id, name, state, executed = true } = content
     const input = state.status === 'streaming' ? {} : state.input
-    if (!turn.ordinals.has(id)) {
-      turn.ordinals.set(id, turn.ordinals.size)
+    if (!reply.ordinals.has(id)) {
+      reply.ordinals.set(id, reply.ordinals.size)
       this.events.emit('thread.tool.input.started', { ...base, id, name })
       this.events.emit('thread.tool.input.ended', { ...base, id, text: JSON.stringify(input) })
       this.events.emit('thread.tool.called', { ...base, id, name, input, executed })
@@ -626,7 +648,14 @@ export class Runtime {
         action,
         message: params.reason,
         resources: [params.command ?? params.grantRoot ?? action],
-        source: { type: 'tool', messageID: params.turnId, id: params.itemId },
+        source: {
+          type: 'tool',
+          messageID:
+            turn.itemReplies.get(params.itemId)?.id ??
+            turn.reply?.id ??
+            replyID(params.turnId, turn.followupID),
+          id: params.itemId,
+        },
         metadata: {},
       }
       this.approvals.set(request.id, { rpcID: id, request })
@@ -709,8 +738,8 @@ export class Runtime {
         })
       else this.events.emit('thread.compaction.failed', { threadID, reason: 'manual', error })
     }
-    if (turn.step) {
-      const base = { threadID, assistantMessageID: turn.value.id, tokens: turn.tokens, cost: 0 }
+    if (turn.reply) {
+      const base = { threadID, assistantMessageID: turn.reply.id, tokens: turn.tokens, cost: 0 }
       if (status === 'failed') this.events.emit('thread.step.failed', { ...base, error })
       else
         this.events.emit('thread.step.ended', {

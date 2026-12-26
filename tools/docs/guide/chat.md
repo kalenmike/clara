@@ -380,18 +380,18 @@ saved first, Clara keeps your text and shows a preview of the other version:
 choose **Use the other version** to take it, or **Keep mine** to replace it. Notes are plain text
 only, remain on archived threads, and a forked thread starts with an empty note.
 
-### Open what the agent made elsewhere
+### Open files shared by the agent
 
 Agents often save plans, reports, and screenshots outside your project. The
-**Artifacts** section at the top of the **Notes** tab lists those files for the
-current thread, newest first.
+**Artifacts** section at the top of the **Notes** tab lists those files and
+project documents or media the agent links in its replies, newest first.
 
 - Select a document or image to open it in Clara. Other files, such as PDFs,
   download.
 - Open a file's **⋯** menu to copy its contents, image, or path, or to download
   it. Files over 5 MB offer only the path.
 
-Clara finds a file when the agent mentions its full path. It does not keep a
+For files outside the project, Clara uses the full path mentioned by the agent. It does not keep a
 copy, so a file that is deleted, such as one in a temporary folder, leaves the
 list. Files a sub-agent made are in the sub-agent's own thread. If you do not see
 the section, update the harness adapter.
