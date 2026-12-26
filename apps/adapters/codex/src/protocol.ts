@@ -77,6 +77,7 @@ export type CodexModel = {
   displayName: string
   hidden: boolean
   inputModalities: string[]
+  defaultReasoningEffort?: string | null
   supportedReasoningEfforts: { reasoningEffort: string }[]
 }
 

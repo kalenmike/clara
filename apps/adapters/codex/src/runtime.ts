@@ -70,6 +70,7 @@ type Form = { rpcID: RequestID; form: ClaraForm }
 
 export class Runtime {
   readonly rpc: AppServer
+  readonly catalog: Catalog
   readonly threads: Threads
   readonly events = new Events()
   readonly modes: Modes
@@ -101,8 +102,10 @@ export class Runtime {
       (message) => this.receive(message),
       () => this.disconnected()
     )
+    this.catalog = new Catalog(this.rpc)
     this.threads = new Threads(
       this.rpc,
+      this.catalog,
       this.events,
       version,
       (id) => this.running.get(id)?.value,
@@ -164,8 +167,8 @@ export class Runtime {
       },
     }
     const skills = prompt.skills?.length
-      ? (await new Catalog(this.rpc).skills((await this.threads.read(threadID)).cwd)).data.filter(
-          ({ id }) => prompt.skills?.some((skill) => skill.id === id)
+      ? (await this.catalog.skills((await this.threads.read(threadID)).cwd)).data.filter(({ id }) =>
+          prompt.skills?.some((skill) => skill.id === id)
         )
       : []
     if (skills.length !== (prompt.skills?.length ?? 0)) {
@@ -352,7 +355,8 @@ export class Runtime {
       })
     } else {
       const thread = await this.threads.resume(threadID)
-      if (mode === 'plan' && this.threads.model(thread).id === 'unknown') {
+      const model = await this.threads.turnModel(thread)
+      if (mode === 'plan' && model.id === 'unknown') {
         throw new AdapterError(
           503,
           'model_unavailable',
@@ -361,7 +365,7 @@ export class Runtime {
       }
       // A queued prompt carries the selection it had when submitted.
       const applyMode = mode !== undefined || this.modes.get(threadID) !== undefined
-      const turn = this.begin(thread, false, mode ?? 'default')
+      const turn = this.begin(thread, false, mode ?? 'default', model)
       try {
         const result = await this.rpc.request<{ turn: CodexTurn }>('turn/start', {
           threadId: threadID,
@@ -401,7 +405,8 @@ export class Runtime {
   private begin(
     thread: CodexThread,
     compacting: boolean,
-    mode = this.modes.get(thread.id) ?? 'default'
+    mode = this.modes.get(thread.id) ?? 'default',
+    model = this.threads.model(thread)
   ): Turn {
     const turn: Turn = {
       thread,
@@ -413,7 +418,7 @@ export class Runtime {
         error: null,
         items: [],
       },
-      model: this.threads.model(thread),
+      model,
       itemReplies: new Map(),
       tokens: tokens(),
       compacting,

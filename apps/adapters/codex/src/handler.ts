@@ -8,7 +8,6 @@ import {
   type AdapterProbe,
 } from '@clara/adapter-runtime'
 import type { ClaraModelRef } from '@clara/api-contract'
-import { Catalog } from './catalog.ts'
 import { directory, registerHostRoutes } from './host-routes.ts'
 import type { ModeSelection } from './modes.ts'
 import type { Runtime } from './runtime.ts'
@@ -52,7 +51,7 @@ export function createApp(
   probe: () => Promise<AdapterProbe>
 ): Hono {
   const { threads, events } = runtime
-  const catalog = new Catalog(runtime.rpc)
+  const { catalog } = runtime
   const app = new Hono().basePath('/harness/v1')
   app.get('/info', (c) => c.json(info))
   app.get('/health', async (c) => c.json(await probe()))
@@ -117,7 +116,9 @@ export function createApp(
     const available = (await catalog.models(thread.cwd)).data.find(({ id }) => id === model.id)
     if (
       !available ||
-      (model.variant && !available.variants.some(({ id }) => id === model.variant))
+      (model.variant &&
+        model.variant !== 'default' &&
+        !available.variants.some(({ id }) => id === model.variant))
     ) {
       throw new AdapterError(
         400,

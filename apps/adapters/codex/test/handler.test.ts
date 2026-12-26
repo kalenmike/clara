@@ -216,6 +216,47 @@ it('sends native Plan and Default modes on distinct turns and preserves the sele
   expect(await (await request(path)).json()).toMatchObject({ mode: { kind: 'act' } })
 })
 
+it.each([
+  ['test-model', 'default', 'low'],
+  ['fallback-model', undefined, 'medium'],
+  ['test-model', 'medium', 'medium'],
+])('starts %s with variant %s resolved to %s', async (id, variant, effort) => {
+  const path = '/threads/test-thread'
+  const created = await request('/threads', 'POST', {
+    location: { directory: process.cwd() },
+    model: { id, providerID: 'codex', variant },
+    mode: 'plan',
+  })
+  expect(created.status).toBe(200)
+  expect(await created.json()).toMatchObject({ model: { id, variant: effort } })
+  expect((await request(`${path}/prompt`, 'POST', { text: 'Plan this change' })).status).toBe(200)
+})
+
+it('resolves Default after an explicit selection', async () => {
+  const path = '/threads/test-thread'
+  await request('/threads', 'POST', {
+    location: { directory: process.cwd() },
+    model: { id: 'test-model', providerID: 'codex', variant: 'high' },
+  })
+  expect(
+    (
+      await request(`${path}/model`, 'POST', {
+        model: { id: 'test-model', providerID: 'codex', variant: 'default' },
+      })
+    ).status
+  ).toBe(204)
+  expect((await request(`${path}/prompt`, 'POST', { text: 'Use the default' })).status).toBe(200)
+  expect(await (await request(path)).json()).toMatchObject({ model: { variant: 'low' } })
+})
+
+it('repairs an invalid native default on resume', async () => {
+  const resumed = '/threads/legacy-default'
+  expect((await request(`${resumed}/prompt`, 'POST', { text: 'Resume this thread' })).status).toBe(
+    200
+  )
+  expect(await (await request(resumed)).json()).toMatchObject({ model: { variant: 'low' } })
+})
+
 it('reports native context and billing and follows Git into an observed linked worktree', async () => {
   const repo = join(scratch, 'repo')
   const worktree = join(scratch, 'review')

@@ -8,6 +8,7 @@ import type {
 } from '@clara/api-contract'
 import { AdapterError } from '@clara/adapter-runtime'
 import type { AppServer } from './client.ts'
+import type { Catalog } from './catalog.ts'
 import type { Events } from './events.ts'
 import type { CodexThread, CodexTurn } from './protocol.ts'
 import { requestedMode, type Modes, type ModeSelection } from './modes.ts'
@@ -44,6 +45,7 @@ export class Threads {
   private readonly models = new Map<string, ClaraModelRef>()
 
   readonly rpc: AppServer
+  private readonly catalog: Catalog
   private readonly events: Events
   private readonly version: string
   readonly telemetry: Telemetry
@@ -53,6 +55,7 @@ export class Threads {
 
   constructor(
     rpc: AppServer,
+    catalog: Catalog,
     events: Events,
     version: string,
     running: Threads['running'],
@@ -64,6 +67,7 @@ export class Threads {
     this.telemetry = telemetry
     this.provenance = provenance
     this.rpc = rpc
+    this.catalog = catalog
     this.events = events
     this.version = version
     this.running = running
@@ -81,6 +85,8 @@ export class Threads {
         ? requestedMode({ mode: input.mode, optionID: input.modeID })
         : undefined
     const cwd = requireDirectory(input.location?.directory)
+    const selected = input.model
+    const effort = selected && (await this.resolveEffort(selected))
     const { thread, model, reasoningEffort } = await this.rpc.request<{
       thread: CodexThread
       model: string
@@ -88,7 +94,7 @@ export class Threads {
     }>('thread/start', {
       cwd,
       model: input.model?.id,
-      ...(input.model?.variant ? { config: { model_reasoning_effort: input.model.variant } } : {}),
+      ...(effort ? { config: { model_reasoning_effort: effort } } : {}),
     })
     thread.model ??= model
     thread.reasoningEffort ??= reasoningEffort
@@ -118,6 +124,26 @@ export class Threads {
 
   model(thread: CodexThread): ClaraModelRef {
     return this.models.get(thread.id) ?? modelRef(thread.model ?? 'unknown', thread.reasoningEffort)
+  }
+
+  async turnModel(thread: CodexThread): Promise<ClaraModelRef> {
+    const model = this.model(thread)
+    if (model.id === 'unknown') return modelRef(model.id)
+    const effort = await this.resolveEffort(model)
+    if (!effort && (model.variant === 'default' || thread.reasoningEffort === 'default')) {
+      throw new AdapterError(
+        409,
+        'model_unavailable',
+        'Codex did not report a usable reasoning effort for this model'
+      )
+    }
+    return modelRef(model.id, effort)
+  }
+
+  private async resolveEffort(model: ClaraModelRef): Promise<string | undefined> {
+    return model.variant && model.variant !== 'default'
+      ? model.variant
+      : this.catalog.defaultEffort(model.id)
   }
 
   select(threadID: string, model: ClaraModelRef): void {
