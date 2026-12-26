@@ -32,7 +32,12 @@ const definition: AdapterDefinition<Harness> = {
   capabilities,
   probe,
   createApp: ({ config, info }) => {
-    runtime = new Runtime(config.codex.binary, version, join(paths.dataDir, 'prompts'))
+    runtime = new Runtime(
+      config.codex.binary,
+      version,
+      join(paths.dataDir, 'prompts'),
+      join(paths.dataDir, 'modes')
+    )
     return createApp(runtime, info, () => probe(config))
   },
   dispose: () => runtime?.close(),

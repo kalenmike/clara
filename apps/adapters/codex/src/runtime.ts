@@ -17,6 +17,7 @@ import { AppServer } from './client.ts'
 import { Catalog } from './catalog.ts'
 import { Events } from './events.ts'
 import type { CodexInput, CodexItem, CodexThread, CodexTokens, CodexTurn } from './protocol.ts'
+import { Modes, requestedMode, type CodexMode, type ModeSelection } from './modes.ts'
 import { PromptProvenance } from './provenance.ts'
 import { Threads } from './threads.ts'
 import { codexError, part, tokens } from './transcript.ts'
@@ -29,7 +30,11 @@ type Prompt = {
   delivery?: Delivery
   origin?: ClaraThreadInboxUserPayload['origin']
 }
-type Submission = { item: ClaraThreadInboxUser | ClaraThreadInboxSynthetic; input: CodexInput[] }
+type Submission = {
+  item: ClaraThreadInboxUser | ClaraThreadInboxSynthetic
+  input: CodexInput[]
+  mode?: CodexMode
+}
 type Turn = {
   thread: CodexThread
   value: CodexTurn
@@ -38,6 +43,7 @@ type Turn = {
   step: boolean
   tokens: ClaraTokenUsage
   compacting: boolean
+  mode: CodexMode
 }
 type ItemEvent = {
   threadId: string
@@ -63,6 +69,7 @@ export class Runtime {
   readonly rpc: AppServer
   readonly threads: Threads
   readonly events = new Events()
+  readonly modes: Modes
   readonly provenance: PromptProvenance
   private readonly running = new Map<string, Turn>()
   private readonly queues = new Map<string, Submission[]>()
@@ -76,7 +83,8 @@ export class Runtime {
     })
   })
 
-  constructor(binary: string, version: string, provenanceDir?: string) {
+  constructor(binary: string, version: string, provenanceDir?: string, modeDir?: string) {
+    this.modes = new Modes(modeDir)
     this.provenance = new PromptProvenance(provenanceDir)
     this.rpc = new AppServer(
       binary,
@@ -89,7 +97,8 @@ export class Runtime {
       this.events,
       version,
       (id) => this.running.get(id)?.value,
-      this.provenance
+      this.provenance,
+      this.modes
     )
   }
 
@@ -190,14 +199,31 @@ export class Runtime {
     }
     await this.serialize(threadID, async () => {
       const active = this.running.get(threadID)
-      if (active && (item.delivery === 'queue' || active.compacting)) {
+      submission.mode = this.modes.get(threadID)
+      if (
+        active &&
+        (item.delivery === 'queue' ||
+          active.compacting ||
+          active.mode !== (submission.mode ?? 'default'))
+      ) {
         const queue = this.queues.get(threadID) ?? []
+        if (item.delivery === 'steer') item.delivery = 'queue'
         queue.push(submission)
         this.queues.set(threadID, queue)
         this.events.emit('thread.inbox.enqueued', { threadID, inboxID: item.id, item })
       } else {
         await this.deliver(threadID, submission, active)
       }
+    })
+  }
+
+  async setMode(threadID: string, selection: ModeSelection) {
+    return this.serialize(threadID, async () => {
+      const selected = requestedMode(selection)
+      await this.threads.read(threadID)
+      const mode = this.modes.set(threadID, selected)
+      this.events.emit('thread.mode.selected', { threadID, mode })
+      return mode
     })
   }
 
@@ -297,7 +323,7 @@ export class Runtime {
 
   private async deliver(
     threadID: string,
-    { item, input }: Submission,
+    { item, input, mode }: Submission,
     active?: Turn
   ): Promise<void> {
     // Record origin before handing the prompt to Codex so a disconnect cannot
@@ -316,13 +342,34 @@ export class Runtime {
       })
     } else {
       const thread = await this.threads.resume(threadID)
-      const turn = this.begin(thread, false)
+      if (mode === 'plan' && this.threads.model(thread).id === 'unknown') {
+        throw new AdapterError(
+          503,
+          'model_unavailable',
+          'Codex did not report a model for Plan mode'
+        )
+      }
+      // A queued prompt carries the selection it had when submitted.
+      const applyMode = mode !== undefined || this.modes.get(threadID) !== undefined
+      const turn = this.begin(thread, false, mode ?? 'default')
       try {
         const result = await this.rpc.request<{ turn: CodexTurn }>('turn/start', {
           threadId: threadID,
           clientTurnId: item.id,
           clientUserMessageId: item.id,
           input,
+          ...(applyMode && turn.model.id !== 'unknown'
+            ? {
+                collaborationMode: {
+                  mode: turn.mode,
+                  settings: {
+                    model: turn.model.id,
+                    reasoning_effort: turn.model.variant ?? null,
+                    developer_instructions: null,
+                  },
+                },
+              }
+            : {}),
           ...(turn.model.id !== 'unknown' ? { model: turn.model.id } : {}),
           ...(turn.model.variant ? { effort: turn.model.variant } : {}),
         })
@@ -341,7 +388,11 @@ export class Runtime {
     }
   }
 
-  private begin(thread: CodexThread, compacting: boolean): Turn {
+  private begin(
+    thread: CodexThread,
+    compacting: boolean,
+    mode = this.modes.get(thread.id) ?? 'default'
+  ): Turn {
     const turn: Turn = {
       thread,
       value: {
@@ -357,6 +408,7 @@ export class Runtime {
       step: false,
       tokens: tokens(),
       compacting,
+      mode,
     }
     this.running.set(thread.id, turn)
     this.events.emit('thread.execution.started', { threadID: thread.id })

@@ -8,7 +8,7 @@ import { agentPickerStatus, type AgentPickerStatus } from '@/features/agents/age
 import { primaryAgents, subagents } from '@/features/agents/default-agent'
 import { COMMON_MODES } from '@/features/agents/pending-mode'
 import { useThreadModes } from '@/features/chat/use-chat'
-import { harnessLacks } from '@/features/harness/capabilities'
+import { harnessLacks, harnessSupports } from '@/features/harness/capabilities'
 import { latestThreadForHarness } from '@/features/projects/project-locations'
 import { useThreads } from '@/features/threads/use-threads'
 
@@ -23,10 +23,12 @@ export function useHarnessModes(
   /** The connection behind `harnessID`; undefined while it is not known. */
   harness: Pick<ClaraHarnessConnection, 'capabilities'> | undefined
 ) {
-  // A harness without agents has no modes either, so an empty list is not a failure.
-  const supported = !harnessLacks(harness, 'catalog.agents')
+  const agentsSupported = !harnessLacks(harness, 'catalog.agents')
+  const modesSupported =
+    harnessSupports(harness, 'threads.mode') ||
+    (agentsSupported && !harnessLacks(harness, 'threads.mode'))
   const away = Boolean(thread?.harnessID && harnessID !== thread.harnessID)
-  const threadsQuery = useThreads(thread?.spaceID ?? null, '', away && supported)
+  const threadsQuery = useThreads(thread?.spaceID ?? null, '', away && modesSupported)
   const threads = threadsQuery.data?.data ?? []
   const source = !away
     ? thread
@@ -34,21 +36,24 @@ export function useHarnessModes(
         threads.filter((item) => item.projectID === thread?.projectID),
         harnessID
       ) ?? latestThreadForHarness(threads, harnessID))
-  const agentsQuery = useAgents(harnessID)
-  const modesQuery = useThreadModes(source?.id ?? '', supported)
+  const agentsQuery = useAgents(harnessID, agentsSupported)
+  const modesQuery = useThreadModes(source?.id ?? '', modesSupported)
 
   const searching = away && threadsQuery.isPending
-  const waiting = supported && (searching || (source !== undefined && modesQuery.isPending))
+  const waiting = modesSupported && (searching || (source !== undefined && modesQuery.isPending))
   const reported: readonly ClaraThreadModeOption[] = modesQuery.data?.options ?? []
-  const modes = supported && away && !waiting && reported.length === 0 ? COMMON_MODES : reported
-  const primary = supported && modes.length === 0 ? primaryAgents(agentsQuery.data) : []
+  const modes =
+    modesSupported && away && !waiting && reported.length === 0 ? COMMON_MODES : reported
+  const primary = agentsSupported && modes.length === 0 ? primaryAgents(agentsQuery.data) : []
 
   const status: AgentPickerStatus =
-    !supported || modes.length > 0
+    modes.length > 0
       ? 'ready'
       : waiting && primary.length === 0
         ? 'loading'
-        : agentPickerStatus(agentsQuery)
+        : agentsSupported
+          ? agentPickerStatus(agentsQuery)
+          : 'ready'
   const refreshing = agentsQuery.isFetching || modesQuery.isFetching
 
   return {
@@ -61,8 +66,8 @@ export function useHarnessModes(
     refreshing,
     refresh: () => {
       if (refreshing) return
-      void agentsQuery.refetch()
-      if (source) void modesQuery.refetch()
+      if (agentsSupported) void agentsQuery.refetch()
+      if (source && modesSupported) void modesQuery.refetch()
     },
   }
 }

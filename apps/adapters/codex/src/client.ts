@@ -85,6 +85,7 @@ export class AppServer {
     try {
       await this.call('initialize', {
         clientInfo: { name: 'clara', title: 'Clara', version: this.version },
+        capabilities: { experimentalApi: true },
       })
       this.send({ method: 'initialized' })
     } catch (error) {
