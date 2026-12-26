@@ -30,7 +30,7 @@ export function ToolFileView({
   return (
     <div className="space-y-1">
       {/* Lines do not wrap, so the numbers beside them stay aligned. */}
-      <div className="flex max-h-72 overflow-auto rounded-md bg-muted/50 font-mono text-[11px] leading-relaxed">
+      <div className="thread-message-small flex max-h-72 overflow-auto rounded-md bg-muted/50 font-mono leading-relaxed">
         <pre
           aria-hidden
           className="sticky left-0 h-fit shrink-0 bg-muted px-2 py-2 text-right text-muted-foreground/60 select-none"

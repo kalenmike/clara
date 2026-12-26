@@ -14,6 +14,7 @@ import { useMatrixRain } from '@/features/background/use-matrix-rain'
 import { useColorTheme, useColorThemes } from '@/features/theme/use-color-theme'
 import type { ColorThemeOption } from '@/features/theme/color-theme'
 import { CustomThemeDialog } from './custom-theme-dialog'
+import { MessageTextSizeControl } from './message-text-size-control'
 import { ThemeGalleryDialog } from './theme-gallery-dialog'
 import { ThemeModePicker } from './theme-mode-picker'
 import { ThemeOptionGrid } from './theme-option-grid'
@@ -35,7 +36,8 @@ export function ThemeCard() {
           <PaletteIcon className="size-4" /> Appearance
         </CardTitle>
         <CardDescription>
-          Choose a color theme, light or dark mode, and whether the background is animated.
+          Choose a color theme, light or dark mode, whether the background is animated, and how
+          large message text appears.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -88,6 +90,10 @@ export function ThemeCard() {
             aria-label="Use animated background"
           />
         </div>
+
+        <Separator />
+
+        <MessageTextSizeControl />
       </CardContent>
 
       <CustomThemeDialog open={importOpen} onOpenChange={setImportOpen} />

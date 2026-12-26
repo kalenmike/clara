@@ -19,6 +19,19 @@ describe('MessageRow', () => {
 
     expect(html).toContain(`>${label}</time>`)
     expect(html).toContain(`dateTime="${new Date(timestamp).toISOString()}"`)
+    if (collapsed) expect(html).toContain('thread-message-content"><p class="truncate pb-1.5')
+  })
+
+  it('scales the expanded body without wrapping the sender line', () => {
+    const html = renderToStaticMarkup(
+      <TooltipProvider>
+        <MessageRow sender="You" timestamp={1} collapsed={false} preview="hello">
+          hello
+        </MessageRow>
+      </TooltipProvider>
+    )
+
+    expect(html).toContain('thread-message-content pb-3 text-sm leading-relaxed')
   })
 })
 

@@ -68,6 +68,14 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       anchor: 'setting-animated-background',
     },
     {
+      id: 'message-text-size',
+      section: 'appearance',
+      title: 'Message text size',
+      description: 'Make text in thread messages smaller or larger.',
+      keywords: 'font text reading accessibility size larger smaller zoom',
+      anchor: 'setting-message-text-size',
+    },
+    {
       id: 'spaces',
       section: 'spaces',
       title: 'All spaces',

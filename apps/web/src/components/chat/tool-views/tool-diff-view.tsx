@@ -73,7 +73,7 @@ export function ToolDiffView({
       <div
         className={cn(
           'overflow-auto font-mono leading-relaxed',
-          fill ? 'min-h-0 flex-1 text-xs' : 'max-h-72 rounded-md bg-muted/50 text-[11px]'
+          fill ? 'min-h-0 flex-1 text-xs' : 'thread-message-small max-h-72 rounded-md bg-muted/50'
         )}
         {...(fill ? { tabIndex: 0, role: 'region', 'aria-label': `Changes in ${filename}` } : {})}
       >

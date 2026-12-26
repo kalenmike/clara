@@ -705,7 +705,7 @@ describe('assistant verbosity', () => {
 
     expect(html).toContain('Visible reply')
     expect(html).not.toContain('Private thinking')
-    expect(html).not.toContain('read')
+    expect(html).not.toContain('data-tool-call="tool-1"')
   })
 
   it('adds reasoning and tool cards at Activity', () => {
@@ -715,7 +715,7 @@ describe('assistant verbosity', () => {
 
     expect(html).toContain('Visible reply')
     expect(html).toContain('Thinking')
-    expect(html).toContain('read')
+    expect(html).toContain('data-tool-call="tool-1"')
   })
 })
 

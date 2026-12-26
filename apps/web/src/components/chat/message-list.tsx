@@ -18,6 +18,7 @@ import {
 } from '@/features/chat/history-fill'
 import { stepMessageIndex, type MessageStepDirection } from '@/features/chat/message-navigation'
 import { useMessageNavSlot } from '@/features/chat/composer-header-slot'
+import { useMessageTextSize } from '@/features/chat/use-message-text-size'
 import { hasScrollOverflow } from '@/features/chat/scroll-overflow'
 import { isScrolledToBottom } from '@/features/chat/scroll-position'
 import { canForwardMessage } from '@/features/threads/forward'
@@ -144,6 +145,7 @@ export function MessageList({
   const parentRef = useRef<HTMLDivElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const navSlot = useMessageNavSlot()
+  const { size: messageTextSize } = useMessageTextSize()
   const [showJump, setShowJump] = useState(false)
   const [showUp, setShowUp] = useState(false)
   const [selectingID, setSelectingID] = useState<string | null>(null)
@@ -666,7 +668,11 @@ export function MessageList({
   }
 
   return (
-    <div ref={rootRef} className="relative flex min-h-0 flex-1 flex-col">
+    <div
+      ref={rootRef}
+      data-message-text-size={messageTextSize}
+      className="relative flex min-h-0 flex-1 flex-col"
+    >
       {showLoadOlder && (
         <Button
           type="button"
