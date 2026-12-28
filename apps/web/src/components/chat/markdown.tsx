@@ -85,9 +85,12 @@ function CodeBlock({
   }
 
   return (
-    <div {...data} className="group relative my-3 overflow-hidden rounded-lg border bg-muted/40">
-      <div className="flex items-center justify-between border-b bg-muted/60 px-3 py-1.5 max-md:py-0">
-        <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+    <div
+      {...data}
+      className="markdown-code-block group relative my-3 overflow-hidden rounded-lg border"
+    >
+      <div className="markdown-code-block-header flex items-center justify-between border-b px-3 py-1.5 max-md:py-0">
+        <span className="markdown-code-label font-mono text-[10px] uppercase tracking-wider">
           {language || 'text'}
         </span>
         <Button
@@ -149,16 +152,13 @@ const components: Components = {
       return <code className={codeClassName}>{codeChildren}</code>
     }
     return (
-      <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]">{codeChildren}</code>
+      <code className="markdown-inline-code rounded px-1 py-0.5 font-mono text-[0.85em]">
+        {codeChildren}
+      </code>
     )
   },
   a: ({ href, children }) => (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="underline underline-offset-2 hover:text-foreground"
-    >
+    <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-2">
       {children}
     </a>
   ),
@@ -260,13 +260,15 @@ const INLINE_ELEMENTS = ['strong', 'em', 'del', 'code']
  */
 export function InlineMarkdown({ children }: { children: string }) {
   return (
-    <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
-      allowedElements={INLINE_ELEMENTS}
-      unwrapDisallowed
-      components={components}
-    >
-      {children}
-    </ReactMarkdown>
+    <span className="markdown markdown-inline">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        allowedElements={INLINE_ELEMENTS}
+        unwrapDisallowed
+        components={components}
+      >
+        {children}
+      </ReactMarkdown>
+    </span>
   )
 }

@@ -397,8 +397,10 @@ describe('message row layout', () => {
         />
       )
 
+      expect(html).toContain('<span class="markdown markdown-inline">')
       expect(html).toContain('<strong>Fixed</strong> the <code')
-      expect(html).toContain('>parser</code>, see docs</p>')
+      expect(html).toContain('markdown-inline-code')
+      expect(html).toContain('>parser</code>, see docs</span></p>')
       expect(html).not.toMatch(/<h2|<a |##|\*\*/)
     }
   )

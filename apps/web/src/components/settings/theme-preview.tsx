@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import {
-  THEME_TOKEN_NAMES,
+  ALL_THEME_TOKEN_NAMES,
   baseThemeTokens,
   type ThemeDefinition,
   type ThemeVariant,
@@ -24,13 +24,13 @@ export function ThemePreview({ theme, mode }: ThemePreviewProps) {
     if (!element) return
 
     const tokens = { ...baseThemeTokens(mode), ...theme[mode] }
-    for (const name of THEME_TOKEN_NAMES) {
+    for (const name of ALL_THEME_TOKEN_NAMES) {
       const value = tokens[name]
       if (value) element.style.setProperty(`--${name}`, value)
     }
 
     return () => {
-      for (const name of THEME_TOKEN_NAMES) element.style.removeProperty(`--${name}`)
+      for (const name of ALL_THEME_TOKEN_NAMES) element.style.removeProperty(`--${name}`)
     }
   }, [theme, mode])
 
@@ -49,6 +49,17 @@ export function ThemePreview({ theme, mode }: ThemePreviewProps) {
           <div className="mt-1 text-[9px] text-muted-foreground">Working on the plan</div>
           <div className="mt-2 h-1.5 w-3/4 rounded-full bg-muted" />
           <div className="mt-1 h-1.5 w-1/2 rounded-full bg-muted" />
+        </div>
+        <div className="markdown theme-preview-markdown rounded-md border border-border p-2 text-[9px]">
+          <h4>Heading</h4>
+          <p>
+            Text with <strong>bold</strong>, <em>italic</em>, and{' '}
+            <a className="underline">a link</a>.
+          </p>
+          <p>
+            Inline <code className="markdown-inline-code rounded px-0.5 font-mono">code</code>
+          </p>
+          <blockquote>Quoted note</blockquote>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="rounded-md bg-primary px-2 py-1 text-[9px] font-medium text-primary-foreground">

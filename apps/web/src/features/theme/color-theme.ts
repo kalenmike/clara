@@ -1,9 +1,9 @@
 import {
+  ALL_THEME_TOKEN_NAMES,
   BUILT_IN_THEMES,
   DEFAULT_THEME_ID,
   MAX_CUSTOM_THEMES,
   MAX_THEME_CATALOG_BYTES,
-  THEME_TOKEN_NAMES,
   builtInTheme,
   createCustomTheme,
   isCustomThemeId,
@@ -91,7 +91,7 @@ export function applyColorTheme(themeId: string): void {
   if (theme.id === DEFAULT_THEME_ID) return
 
   const tokens = theme[currentMode]
-  for (const name of THEME_TOKEN_NAMES) {
+  for (const name of ALL_THEME_TOKEN_NAMES) {
     const value = tokens[name]
     if (!value) continue
     root.style.setProperty(`--${name}`, value)

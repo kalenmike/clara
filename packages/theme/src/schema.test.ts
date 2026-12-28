@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { BUILT_IN_THEMES, baseThemeTokens } from './catalog.ts'
 import {
+  ALL_THEME_TOKEN_NAMES,
   DEFAULT_THEME_ID,
+  MARKDOWN_THEME_TOKEN_NAMES,
   MAX_CUSTOM_THEMES,
   MAX_THEME_CATALOG_BYTES,
   MAX_THEME_NAME_LENGTH,
@@ -126,6 +128,60 @@ describe('parseThemeFile', () => {
       })
     )
     expect(cycle.ok).toBe(false)
+  })
+
+  it('accepts optional Markdown tokens alongside the core palette', () => {
+    const result = parseThemeFile(
+      themeFile({
+        light: {
+          ...REQUIRED,
+          'markdown-heading': 'var(--primary)',
+          'markdown-heading-1': 'var(--markdown-heading)',
+          'markdown-strong': '#ff0000',
+          'markdown-emphasis': 'oklch(0.6 0.2 300)',
+          'markdown-link': 'var(--primary)',
+          'markdown-code-background': 'var(--muted)',
+          'markdown-table-border': 'var(--border)',
+        },
+      })
+    )
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.value.light['markdown-heading-1']).toBe('var(--markdown-heading)')
+    expect(result.value.light['markdown-strong']).toBe('#ff0000')
+  })
+
+  it('keeps existing themes valid when Markdown tokens are omitted', () => {
+    expect(parseThemeFile(themeFile()).ok).toBe(true)
+  })
+
+  it('rejects Markdown token injection and cycles through Markdown tokens', () => {
+    for (const value of ['red; body { display: none }', 'url(x)', 'var(--markdown-missing)']) {
+      expect(
+        parseThemeFile(themeFile({ light: { ...REQUIRED, 'markdown-heading': value } })).ok,
+        value
+      ).toBe(false)
+    }
+
+    expect(
+      parseThemeFile(
+        themeFile({
+          light: {
+            ...REQUIRED,
+            'markdown-heading': 'var(--markdown-heading-1)',
+            'markdown-heading-1': 'var(--markdown-heading)',
+          },
+        })
+      ).ok
+    ).toBe(false)
+  })
+
+  it('keeps token names unique across the core and Markdown sets', () => {
+    expect(new Set(ALL_THEME_TOKEN_NAMES).size).toBe(ALL_THEME_TOKEN_NAMES.length)
+    expect(ALL_THEME_TOKEN_NAMES).toHaveLength(
+      THEME_TOKEN_NAMES.length + MARKDOWN_THEME_TOKEN_NAMES.length
+    )
   })
 })
 
