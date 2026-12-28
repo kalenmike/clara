@@ -52,7 +52,8 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    `[DONE]`, never moves a thread; archiving also archives non-fork descendants.
 3. Search filters loaded active and archived threads by title on each keystroke, then asks the server after a 200 ms pause, cancelling older requests, and adds what it finds. The list never returns to placeholders; the search icon spins until the server answers.
    It opens every collapsible section without overwriting saved collapse state, while Inbox stays expanded.
-   Counts stay visible, except an empty Inbox hides its count.
+   Counts stay visible, except an empty Inbox hides its count and shows a muted
+   dotted tray outline; an empty Outbox shows nothing below its zero count.
 4. The start-view card lists up to three top-level active threads from the
    Space, newest update first, excluding archived and snoozed rows and including
    drafts. Each row links to its thread. Below the list it shows the Space's
