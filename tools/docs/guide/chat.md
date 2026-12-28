@@ -391,7 +391,11 @@ project documents or media the agent links in its replies, newest first.
 - Select a document or image to open it in Clara. Other files, such as PDFs,
   download.
 - Open a file's **⋯** menu to copy its contents, image, or path, or to download
-  it. Files over 5 MB offer only the path.
+  it. Downloads save on the device running Clara, even when the file is on a
+  remote harness. An image or document already shown in Clara saves directly
+  from what it received; another file asks where to save it, or offers a final
+  **Save** click when the browser cannot open a save dialog. Files over 5 MB
+  offer only the path.
 
 For files outside the project, Clara uses the full path mentioned by the agent. It does not keep a
 copy, so a file that is deleted, such as one in a temporary folder, leaves the

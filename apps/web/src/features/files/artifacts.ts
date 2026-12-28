@@ -1,4 +1,4 @@
-import type { ClaraArtifact } from '@clara/api-contract'
+import type { ClaraArtifact, ClaraArtifactContent } from '@clara/api-contract'
 import { normalizePath } from '@/lib/path'
 
 /** Image types every supported browser shows. SVG previews as text instead. */
@@ -25,4 +25,14 @@ export function artifactFolder(path: string): string {
 
 export function decodeBase64(content: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(content), (character) => character.charCodeAt(0))
+}
+
+/** The bytes of an artifact only when the read already holds the whole file. */
+export function completeArtifactBytes(
+  content: ClaraArtifactContent
+): Uint8Array<ArrayBuffer> | undefined {
+  if (content.truncated) return undefined
+  return content.encoding === 'base64'
+    ? decodeBase64(content.content)
+    : new TextEncoder().encode(content.content)
 }

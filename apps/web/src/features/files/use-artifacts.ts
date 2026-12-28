@@ -1,10 +1,11 @@
 import { useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import type { ClaraArtifact, ClaraThread } from '@clara/api-contract'
+import type { ClaraArtifact, ClaraArtifactContent, ClaraThread } from '@clara/api-contract'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
-import { artifactKind, decodeBase64 } from '@/features/files/artifacts'
+import { saveArtifact } from '@/features/files/artifact-save'
+import { artifactKind, completeArtifactBytes, decodeBase64 } from '@/features/files/artifacts'
 import { harnessSupports } from '@/features/harness/capabilities'
 import { useHarnesses } from '@/features/spaces/use-spaces'
 import { errorMessage } from '@/lib/errors'
@@ -81,16 +82,20 @@ export function useArtifactActions(threadID: string) {
   )
 
   const download = useCallback(
-    async (artifact: ClaraArtifact) => {
+    async (artifact: ClaraArtifact, content?: ClaraArtifactContent) => {
       try {
-        // A neutral type, so a page an agent wrote can never open in Clara's origin.
-        const blob = new Blob([await load(artifact)], { type: 'application/octet-stream' })
-        const url = URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = artifact.name
-        link.click()
-        window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+        const result = await saveArtifact({
+          name: artifact.name,
+          held: content ? completeArtifactBytes(content) : undefined,
+          load: () => load(artifact),
+        })
+        if (result.status === 'ready') {
+          toast('Download ready', {
+            description: `${artifact.name} is ready to save on this device.`,
+            action: { label: 'Save', onClick: result.save },
+            duration: 30_000,
+          })
+        }
       } catch (cause) {
         toast.error('Could not download this file.', { description: errorMessage(cause) })
       }

@@ -1,3 +1,4 @@
+mod artifacts;
 mod blab;
 mod dictation;
 mod notification;
@@ -152,12 +153,16 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_deep_link::init())
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             local_hostname,
             hub_runtime,
             adapter_take_link,
             focus_main_window,
             notification::show_desktop_notification,
+            artifacts::artifact_save_pick,
+            artifacts::artifact_save_write,
+            artifacts::artifact_save_cancel,
             onboarding::commands::onboarding_status,
             onboarding::commands::onboarding_start,
             onboarding::commands::onboarding_claim,
@@ -181,6 +186,7 @@ pub fn run() {
             });
             app.manage(Dictation::default());
             app.manage(Wake::default());
+            app.manage(artifacts::ArtifactSaves::default());
 
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {
