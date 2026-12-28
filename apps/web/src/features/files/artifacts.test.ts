@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { artifactFolder, artifactKind, decodeBase64 } from './artifacts'
+import { artifactFolder, artifactKind, completeArtifactBytes, decodeBase64 } from './artifacts'
 
 describe('artifacts', () => {
   it('sorts types by what Clara can do with them', () => {
@@ -20,5 +20,34 @@ describe('artifacts', () => {
 
   it('decodes bytes above ASCII', () => {
     expect([...decodeBase64('iVAA/w==')]).toEqual([0x89, 0x50, 0, 0xff])
+  })
+
+  it('uses a complete read as the download bytes', () => {
+    const base = { id: 'a1', name: 'a', path: '/tmp/a', mime: 'image/png', size: 3, modified: 1 }
+    expect([
+      ...(completeArtifactBytes({
+        ...base,
+        encoding: 'base64',
+        content: 'AQID',
+        truncated: false,
+      }) ?? []),
+    ]).toEqual([1, 2, 3])
+    expect([
+      ...(completeArtifactBytes({
+        ...base,
+        mime: 'text/plain',
+        encoding: 'utf8',
+        content: 'hé',
+        truncated: false,
+      }) ?? []),
+    ]).toEqual([0x68, 0xc3, 0xa9])
+    expect(
+      completeArtifactBytes({
+        ...base,
+        encoding: 'base64',
+        content: '',
+        truncated: true,
+      })
+    ).toBeUndefined()
   })
 })
