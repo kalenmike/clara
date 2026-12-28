@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "name": "Catppuccin",
   "light": {
     "status-success": "#358622",
@@ -86,7 +86,7 @@
     "accent": "#45475a",
     "accent-foreground": "#cdd6f4",
     "destructive": "#f38ba8",
-    "border": "#313244",
+    "border": "#45475a",
     "input": "#45475a",
     "ring": "#cba6f7",
     "chart-1": "#cba6f7",
