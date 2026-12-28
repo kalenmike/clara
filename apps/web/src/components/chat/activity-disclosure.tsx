@@ -29,7 +29,7 @@ export function ActivityDisclosure({
         <button
           type="button"
           className={cn(
-            'flex items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-[11px] text-muted-foreground transition-colors hover:text-foreground',
+            'thread-message-small flex items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-muted-foreground transition-colors hover:text-foreground',
             className
           )}
           {...trigger}
@@ -41,7 +41,7 @@ export function ActivityDisclosure({
         </button>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className="ml-5 border-l pl-3 text-[11px] leading-relaxed text-muted-foreground">
+        <div className="thread-message-small ml-5 border-l pl-3 leading-relaxed text-muted-foreground">
           {children}
         </div>
       </CollapsibleContent>

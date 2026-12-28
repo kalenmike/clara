@@ -60,7 +60,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    moves the view; the down arrow lights when output lands below the fold, and
    sending a prompt scrolls to the newest output. The arrows step by message and
    skip system rows, first revealing a message start scrolled off the top edge.
-3. Each message sits above one muted line: sender, details, and relative time (full date on hover). The hover bar sits at a fixed offset in the row's bottom-right corner, folded or expanded, and ends with the fold caret. A full-width line separates rows of different sender types; a short centered line separates rows of the same type (person, assistant, peer agent, automation, shell, or system).
+3. Each message sits above one muted line: sender, details, and relative time (full date on hover). The hover bar sits at a fixed offset in the row's bottom-right corner, folded or expanded, and ends with the fold caret. A full-width line separates rows of different sender types; a short centered line separates rows of the same type (person, assistant, peer agent, automation, shell, or system). **Message text size** in Settings → Appearance scales message content — prose, headings, lists, tables, code, and tool output — and folded previews; it is device-local, centered on the original sizes, and leaves sender lines, times, action rails, headers, and the composer unchanged.
    **You** means the person sent it. Other user-role input reads **Agent**, **Automation**, or **Harness** from the message `origin`
    (or `metadata.synthetic === true`), with no accent border, Edit, or Undo. A finished background task is one line with a status icon and summary, opening to its command, output file, note, and result.
    Assistant lines name the model, agent, and token usage; there are no avatars.
@@ -83,8 +83,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    always stay visible; their **Agent's thinking** block follows **Activity**. Failed turns stay visible.
    An expanded tool call uses a view for its tool: highlighted code for commands, a numbered file for reads, a diff for edits and
    writes, a checklist for todos, and labeled text for searches, web calls, and delegations. Anything unrecognized shows input JSON.
-6. Token and cost details sit in the muted line under the content, following the
-   **Cost display** setting. **In** is the whole prompt, with its cached share.
+6. Token and cost details sit in the muted line under the content. A positive reported cost is always shown; the **Cost display** switch estimates a zero cost. If no estimate is possible, conversation footers hide the cost instead of showing Unavailable. **In** is the whole prompt, with its cached share.
    While **Activity** is off, the next visible reply absorbs hidden steps and shows one
    combined footer. Three typing dots end the feed whenever the agent works without writing,
    from the start of a run, but not while text streams or an approval or question is open.

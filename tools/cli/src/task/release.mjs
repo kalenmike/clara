@@ -95,8 +95,9 @@ const CHANNEL_NOTES = {
 
 const ADAPTER_NOTES = [
   'Bumps each selected `apps/adapters/<kind>/package.json`, commits once, creates one `adapter-<kind>-v<version>` tag per kind, then dispatches `adapter-releases.yml` per kind.',
+  'Pass one adapter name (opencode, claude, pi, antigravity, or codex) before the bump to release only that adapter.',
   'Without a bump or `--version`, the command passes through to `tools/adapters/release.mjs` for a dev dispatch.',
-  'Shared adapter code changes can expand a subset to all three adapters; pass `--yes` or `--shared=all`, or `--shared=selected` to keep the subset.',
+  'Shared adapter code changes can expand a subset selected with `--kind` or `--kinds`; pass `--yes` or `--shared=all`, or `--shared=selected` to keep the subset. A named adapter keeps only that adapter unless `--yes` or `--shared=all` is passed.',
   'The registry is opt-in: pass `--registry` to dispatch `registry-releases.yml` after every adapter succeeds.',
 ]
 
@@ -172,16 +173,36 @@ function parseAdaptersArgs(args) {
   }
 
   const { values, positionals } = parsed
-  const hasBump = positionals.length > 0
+  let adapter
+  let level
+  if (positionals.length > 0) {
+    const [first, second, ...rest] = positionals
+    if (ADAPTER_KINDS.includes(first)) {
+      adapter = first
+      if (second !== undefined && !isBumpLevel(second)) {
+        fail(`adapters: invalid bump level "${second}"; use major, minor, or patch.`, 2)
+      }
+      level = second
+      if (rest.length > 0) {
+        fail('adapters: pass one adapter name and one bump level.', 2)
+      }
+    } else if (isBumpLevel(first)) {
+      if (second !== undefined) {
+        fail('adapters: pass the adapter name before the bump level.', 2)
+      }
+      level = first
+    } else {
+      fail(
+        `adapters: invalid argument "${first}"; pass an adapter kind (${ADAPTER_KINDS.join(', ')}) or a bump level (major, minor, or patch).`,
+        2
+      )
+    }
+  }
+
+  const hasBump = level !== undefined
   const hasExact = values.version !== undefined
   if (hasBump && hasExact) {
     fail('adapters: pass either a bump level or --version, not both.', 2)
-  }
-  if (positionals.length > 1) {
-    fail('adapters: pass one bump level (major, minor, or patch).', 2)
-  }
-  if (hasBump && !isBumpLevel(positionals[0])) {
-    fail(`adapters: invalid bump level "${positionals[0]}"; use major, minor, or patch.`, 2)
   }
   if (values.shared !== undefined && values.shared !== 'all' && values.shared !== 'selected') {
     fail('adapters: --shared must be all or selected.', 2)
@@ -195,24 +216,44 @@ function parseAdaptersArgs(args) {
     fail('adapters: --yes and --shared require a bump or --version.', 2)
   }
 
-  let kinds
   if (values.kind !== undefined && values.kinds !== undefined) {
     fail('adapters: pass either --kind or --kinds, not both.', 2)
   }
-  if (values.kind !== undefined) {
+  if (adapter !== undefined && (values.kind !== undefined || values.kinds !== undefined)) {
+    fail('adapters: pass the adapter name either positionally or with --kind/--kinds, not both.', 2)
+  }
+
+  let kinds
+  let kindArgs
+  if (adapter !== undefined) {
+    kinds = [adapter]
+    kindArgs = ['--kind', adapter]
+  } else if (values.kind !== undefined) {
     kinds = parseAdapterKinds(values.kind, '--kind')
+    kindArgs = ['--kind', values.kind]
   } else if (values.kinds !== undefined) {
     kinds = parseAdapterKinds(values.kinds, '--kinds')
+    kindArgs = ['--kinds', values.kinds]
   } else {
     kinds = [...ADAPTER_KINDS]
+    kindArgs = []
   }
+
+  const passthroughArgs = [...kindArgs]
+  if (values.ref !== undefined) passthroughArgs.push('--ref', values.ref)
+  if (values.repo !== undefined) passthroughArgs.push('--repo', values.repo)
+  if (values['dry-run']) passthroughArgs.push('--dry-run')
+  if (values['no-wait']) passthroughArgs.push('--no-wait')
+  if (values.force) passthroughArgs.push('--force')
+  if (values.registry) passthroughArgs.push('--registry')
 
   return {
     mode,
-    args,
-    level: hasBump ? positionals[0] : undefined,
+    passthroughArgs,
+    level,
     exact: hasExact ? values.version : undefined,
     kinds,
+    singleAdapter: adapter !== undefined,
     yes: values.yes,
     shared: values.shared,
     dryRun: values['dry-run'],
@@ -421,13 +462,13 @@ async function releaseChannel(id, args) {
   return 0
 }
 
-async function releaseAdapterCommand(args, options) {
+async function releaseAdapterCommand(options) {
   if (options.mode === 'passthrough') {
     if (options.dryRun) {
-      printAdapterPassthrough(options.args)
+      printAdapterPassthrough(options.passthroughArgs)
       return 0
     }
-    return releaseAdapters(options.args)
+    return releaseAdapters(options.passthroughArgs)
   }
 
   if (options.ref !== undefined && options.ref !== 'main') {
@@ -437,7 +478,8 @@ async function releaseAdapterCommand(args, options) {
     fail('adapters: --version requires exactly one kind; pass --kinds <kind>.', 2)
   }
 
-  const gate = await applySharedGate(options.kinds, options)
+  const shared = options.shared ?? (options.singleAdapter ? 'selected' : undefined)
+  const gate = await applySharedGate(options.kinds, { ...options, shared })
   const kinds = gate.kinds
   if (options.exact && kinds.length !== 1) {
     fail(
@@ -1209,14 +1251,14 @@ const releaseCommand = {
       name: 'adapters',
       summary: 'Bump and dispatch adapter releases; CI builds every platform',
       usage:
-        '[major|minor|patch | --version <semver>] [--kinds all|opencode,claude,pi,antigravity,codex] [--yes] [--shared=<all|selected>] [--dry-run] [--no-wait] [--registry] [--force] [--ref <ref>] [--repo <owner/repo>]',
+        '[<adapter>] [major|minor|patch | --version <semver>] [--yes] [--shared=<all|selected>] [--dry-run] [--no-wait] [--registry] [--force] [--ref <ref>] [--repo <owner/repo>]',
       options: [
         { flags: '--version <semver>', description: 'Release one exact adapter version' },
         {
           flags: '--kinds <list>',
           description: 'all or opencode,claude,pi,antigravity,codex (default all)',
         },
-        { flags: '--yes', description: 'Release all three adapters when shared code changed' },
+        { flags: '--yes', description: 'Release all adapters when shared code changed' },
         {
           flags: '--shared <all|selected>',
           description: 'Choose whether shared changes expand the adapter selection',
@@ -1230,11 +1272,12 @@ const releaseCommand = {
       ],
       examples: [
         'pnpm task release adapters patch',
+        'pnpm task release adapters claude patch',
+        'pnpm task release adapters claude --version 1.2.0 --dry-run',
         'pnpm task release adapters --kinds claude --shared=selected',
-        'pnpm task release adapters patch --dry-run',
       ],
       notes: ADAPTER_NOTES,
-      run: (args) => releaseAdapterCommand(args, parseAdaptersArgs(args)),
+      run: (args) => releaseAdapterCommand(parseAdaptersArgs(args)),
     },
     {
       name: 'all',

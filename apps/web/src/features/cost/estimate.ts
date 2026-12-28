@@ -11,9 +11,20 @@ export type ModelRefLike = { id: string; providerID: string }
 
 export type CostDisplaySource = 'actual' | 'estimated'
 
-export type DisplayCost = {
-  value: number | undefined
-  estimated: boolean
+export type DisplayCost =
+  | { status: 'actual'; value: number }
+  | { status: 'estimated'; value: number }
+  | { status: 'unavailable' }
+
+export type ResolveDisplayCostInput = {
+  /** The cost the harness reported, or undefined when it did not report one. */
+  reported: number | undefined
+  /** A harness or catalog estimate, used only when the reported cost is not positive. */
+  estimate?: number
+  /** Whether to estimate when the reported cost is zero or missing. */
+  estimateMissing: boolean
+  /** Whether the item used tokens, so a missing estimate should be unavailable. */
+  hasUsage?: boolean
 }
 
 const PER_MILLION_TOKENS = 1_000_000
@@ -65,11 +76,10 @@ export function estimateUsageCost(
   options: { tierContextTokens?: number } = {}
 ): number | undefined {
   if (!tokens || !model) return undefined
-  if (model.cost.length === 0) return 0
 
   const contextTokens = options.tierContextTokens ?? tokensContextTokens(tokens) ?? 0
   const cost = selectCostTier(model.cost, contextTokens)
-  if (!cost) return 0
+  if (!cost) return undefined
 
   const value =
     tokens.input * cost.input +
@@ -123,17 +133,34 @@ export function latestAssistantModel(
   return undefined
 }
 
+/** Whether any token count was reported. */
+export function hasTokenUsage(tokens: ClaraTokenUsage | undefined): boolean {
+  if (!tokens) return false
+  return (
+    tokens.input + tokens.output + tokens.reasoning + tokens.cache.read + tokens.cache.write > 0
+  )
+}
+
 /**
- * Choose the value to display. Estimated mode falls back to the reported cost
- * when the catalog has no price for the model, so a number is never hidden.
+ * A positive reported cost always wins. When it is zero or absent, the estimate
+ * is used if estimating is enabled. An item with usage that has neither a
+ * reported cost nor an estimate is unavailable; an item with no usage keeps a
+ * zero reported cost so a fresh thread does not look broken.
  */
-export function resolveDisplayCost(
-  actual: number | undefined,
-  estimated: number | undefined,
-  source: CostDisplaySource
-): DisplayCost {
-  if (source === 'estimated' && estimated !== undefined) {
-    return { value: estimated, estimated: true }
+export function resolveDisplayCost(input: ResolveDisplayCostInput): DisplayCost {
+  const { reported, estimate, estimateMissing, hasUsage = false } = input
+
+  if (reported !== undefined && reported > 0) {
+    return { status: 'actual', value: reported }
   }
-  return { value: actual, estimated: false }
+
+  if (estimateMissing) {
+    if (estimate !== undefined && Number.isFinite(estimate)) {
+      return { status: 'estimated', value: Math.max(0, estimate) }
+    }
+    if (hasUsage || reported === undefined) return { status: 'unavailable' }
+  }
+
+  if (reported === undefined) return { status: 'unavailable' }
+  return { status: 'actual', value: Math.max(0, reported) }
 }

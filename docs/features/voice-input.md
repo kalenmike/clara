@@ -12,7 +12,7 @@ on Linux.
 
 ## User flow
 
-1. Open **Settings → Preferences → Voice input**. The card says where the audio
+1. Open **Settings → Voice → Voice input**. The card says where the audio
    goes before anything is turned on.
    In the desktop app, choose the dictation app.
 2. Turn on **Use voice input**. A browser asks for the microphone and runs a short

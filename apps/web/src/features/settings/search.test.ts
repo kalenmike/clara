@@ -44,6 +44,18 @@ describe('settings search', () => {
     expect(find('cafe')).toEqual(['space:space-1'])
   })
 
+  it('groups voice and wake word settings under Voice', () => {
+    const index = buildSettingsIndex(context)
+    const groups = searchSettings('voice', SETTINGS_SECTIONS, index)
+    expect(groups).toHaveLength(1)
+    expect(groups[0]?.section).toMatchObject({ value: 'voice', label: 'Voice' })
+    expect(groups[0]?.entries.map((entry) => entry.id)).toEqual([
+      'voice-input',
+      'voice-output',
+      'wake-word',
+    ])
+  })
+
   it('leaves out sections and settings this device does not show', () => {
     const touch = { isTouchDevice: true, desktopAlerts: false }
     expect(find('desktop notifications', touch)).toEqual([])

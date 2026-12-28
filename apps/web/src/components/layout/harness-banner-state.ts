@@ -1,7 +1,9 @@
 import type { ClaraHarnessConnection, ClaraProjectLocation } from '@clara/api-contract'
+import { harnessHostSummary } from '@clara/shared-types'
 
 export type HarnessBannerHarness = Pick<
   ClaraHarnessConnection,
+  | 'hostID'
   | 'harnessID'
   | 'label'
   | 'kind'
@@ -16,16 +18,207 @@ export type HarnessBannerHarness = Pick<
 
 export type HarnessBannerLocation = Pick<
   ClaraProjectLocation,
-  'harnessID' | 'harnessLabel' | 'harnessHost' | 'online' | 'linked'
+  'hostID' | 'harnessID' | 'harnessLabel' | 'harnessHost' | 'online' | 'linked'
 >
+
+export type HarnessOfflineIssue = {
+  /** Changes with the diagnosis so the toast updates only when the problem does. */
+  key: string
+  /** Short description of what is offline, without the panel instruction. */
+  detail: string
+}
 
 export type HarnessBanners = {
   /** Set when a harness bound to the Space is offline and still warns. */
-  offline?: true
+  offline?: HarnessOfflineIssue
   /** Number of bound adapters that are connected but cannot reach their harness. */
   unreachableCount?: number
   /** Number of adapters bound to the Space that are behind the protocol. */
   outdatedCount?: number
+}
+
+type OfflineAdapter = {
+  harnessID: string
+  label: string
+}
+
+type OfflineGroup = {
+  key: string
+  name?: string
+  adapters: OfflineAdapter[]
+  wholeDevice: boolean
+}
+
+function trimmed(value: string | undefined): string | undefined {
+  const result = value?.trim()
+  return result || undefined
+}
+
+function adapterName(label: string): string {
+  const value = label.trim()
+  return /adapter$/i.test(value) ? value : `${value} adapter`
+}
+
+function hostName(
+  harness: HarnessBannerHarness | undefined,
+  location?: HarnessBannerLocation
+): string | undefined {
+  return (
+    trimmed(harness?.host?.hostname) ??
+    harnessHostSummary(harness?.host) ??
+    harnessHostSummary(location?.harnessHost)
+  )
+}
+
+function deviceName(hostID: string, harnesses: readonly HarnessBannerHarness[]): string {
+  for (const harness of harnesses) {
+    const hostname = trimmed(harness.host?.hostname)
+    if (hostname) return hostname
+  }
+  for (const harness of harnesses) {
+    const summary = harnessHostSummary(harness.host)
+    if (summary) return summary
+  }
+  return hostID
+}
+
+function partialGroupSentence(group: OfflineGroup, suffix: string): string {
+  if (group.adapters.length === 1) {
+    return `${adapterName(group.adapters[0].label)} is offline${suffix}.`
+  }
+  return `${group.adapters.length} adapters are offline${suffix}.`
+}
+
+type AffectedOfflineAdapter = OfflineAdapter & { hostID?: string; hostName?: string }
+
+function groupHarnessesByHost(
+  harnesses: readonly HarnessBannerHarness[]
+): Map<string, HarnessBannerHarness[]> {
+  const grouped = new Map<string, HarnessBannerHarness[]>()
+  for (const harness of harnesses) {
+    const hostID = trimmed(harness.hostID)
+    if (!hostID) continue
+    const list = grouped.get(hostID) ?? []
+    list.push(harness)
+    grouped.set(hostID, list)
+  }
+  return grouped
+}
+
+function collectAffectedAdapters(
+  linkedLocations: readonly HarnessBannerLocation[],
+  byHarnessID: ReadonlyMap<string, HarnessBannerHarness>
+): Map<string, AffectedOfflineAdapter> {
+  const affected = new Map<string, AffectedOfflineAdapter>()
+  for (const location of linkedLocations) {
+    if (location.online) continue
+    const harness = byHarnessID.get(location.harnessID)
+    if (harness?.notifyWhenOffline === false) continue
+    if (affected.has(location.harnessID)) continue
+    affected.set(location.harnessID, {
+      harnessID: location.harnessID,
+      label: trimmed(harness?.label) ?? trimmed(location.harnessLabel) ?? location.harnessID,
+      hostID: trimmed(harness?.hostID) ?? trimmed(location.hostID),
+      hostName: hostName(harness, location),
+    })
+  }
+  return affected
+}
+
+function groupOfflineAdapters(
+  harnessesByHost: ReadonlyMap<string, readonly HarnessBannerHarness[]>,
+  affected: ReadonlyMap<string, AffectedOfflineAdapter>
+): OfflineGroup[] {
+  const groups = new Map<string, OfflineGroup>()
+  for (const adapter of affected.values()) {
+    const hostID = adapter.hostID
+    const pairedOnHost = hostID ? harnessesByHost.get(hostID) : undefined
+    const groupKey = hostID ? `device:${hostID}` : `adapter:${adapter.harnessID}`
+    const group = groups.get(groupKey) ?? {
+      key: groupKey,
+      name: hostID
+        ? pairedOnHost
+          ? deviceName(hostID, pairedOnHost)
+          : (adapter.hostName ?? hostID)
+        : adapter.hostName,
+      adapters: [],
+      wholeDevice: Boolean(hostID && pairedOnHost && !pairedOnHost.some((h) => h.online)),
+    }
+    group.adapters.push({ harnessID: adapter.harnessID, label: adapter.label })
+    groups.set(groupKey, group)
+  }
+  return [...groups.values()].sort((left, right) => left.key.localeCompare(right.key))
+}
+
+function partialSuffix(group: OfflineGroup): string {
+  if (!group.name) return ''
+  if (group.adapters.length === 1 && group.name.trim() === group.adapters[0].label.trim()) {
+    return ''
+  }
+  return ` on ${group.name}`
+}
+
+function wholeDevicesClause(groups: readonly OfflineGroup[]): string | undefined {
+  if (groups.length === 1) return `${groups[0].name ?? 'A device'} is offline.`
+  if (groups.length === 2) {
+    return `${groups[0].name ?? 'A device'} and ${groups[1].name ?? 'a device'} are offline.`
+  }
+  if (groups.length > 2) return `${groups.length} devices are offline.`
+  return undefined
+}
+
+function partialDevicesClause(groups: readonly OfflineGroup[]): string | undefined {
+  if (groups.length === 1 || groups.length === 2) {
+    return groups.map((group) => partialGroupSentence(group, partialSuffix(group))).join(' ')
+  }
+  if (groups.length > 2) {
+    const adapters = groups.reduce((count, group) => count + group.adapters.length, 0)
+    return `${adapters} adapters are offline on ${groups.length} devices.`
+  }
+  return undefined
+}
+
+function offlineDetail(groups: readonly OfflineGroup[]): string {
+  return [
+    wholeDevicesClause(groups.filter((group) => group.wholeDevice)),
+    partialDevicesClause(groups.filter((group) => !group.wholeDevice)),
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+function offlineKey(groups: readonly OfflineGroup[], detail: string): string {
+  const diagnosis = groups
+    .map(
+      (group) =>
+        `${group.key}:${
+          group.wholeDevice
+            ? 'offline'
+            : group.adapters
+                .map((adapter) => adapter.harnessID)
+                .sort()
+                .join(',')
+        }`
+    )
+    .join('|')
+  return `${diagnosis}|${detail}`
+}
+
+/**
+ * Describe the Space's offline adapters without guessing. Only a device with
+ * at least one paired adapter known to the hub can be called wholly offline;
+ * an older hub without a device ID gets the adapter name instead.
+ */
+function offlineIssue(
+  harnesses: readonly HarnessBannerHarness[],
+  linkedLocations: readonly HarnessBannerLocation[],
+  byHarnessID: ReadonlyMap<string, HarnessBannerHarness>
+): HarnessOfflineIssue | undefined {
+  const affected = collectAffectedAdapters(linkedLocations, byHarnessID)
+  if (affected.size === 0) return undefined
+  const groups = groupOfflineAdapters(groupHarnessesByHost(harnesses), affected)
+  const detail = offlineDetail(groups)
+  return { key: offlineKey(groups, detail), detail }
 }
 
 /**
@@ -60,13 +253,10 @@ export function spaceHarnessBanners(
       )
       .map((harness) => harness.harnessID)
   )
-  const offline = linkedLocations.some((location) => {
-    if (location.online) return false
-    return byHarnessID.get(location.harnessID)?.notifyWhenOffline !== false
-  })
+  const offline = offlineIssue(harnesses, linkedLocations, byHarnessID)
 
   return {
-    ...(offline ? { offline: true as const } : {}),
+    ...(offline ? { offline } : {}),
     ...(unreachableIDs.size > 0 ? { unreachableCount: unreachableIDs.size } : {}),
     ...(outdatedCount > 0 ? { outdatedCount } : {}),
   }

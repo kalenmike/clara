@@ -384,12 +384,15 @@ function AssistantMessage({
     if (selecting && (collapsed || actions?.disabled)) exitSelection?.()
   }, [actions?.disabled, collapsed, exitSelection, selecting])
 
-  const costValue = displayCost ? displayCost.value : message.cost
-  const costEstimated = displayCost?.estimated ?? false
-  const ownUsage = [
-    message.tokens ? formatTokenUsage(summarizeSteps([message])) : null,
-    costValue ? formatCost(costValue, { estimated: costEstimated }) : null,
-  ]
+  const costText =
+    displayCost?.status === 'unavailable'
+      ? null
+      : displayCost?.status === 'estimated'
+        ? formatCost(displayCost.value, { estimated: true })
+        : (message.cost ?? 0) > 0
+          ? formatCost(message.cost)
+          : null
+  const ownUsage = [message.tokens ? formatTokenUsage(summarizeSteps([message])) : null, costText]
     .filter(Boolean)
     .join(' · ')
   const usage = usageSummary ? formatUsageSummary(usageSummary) : ownUsage

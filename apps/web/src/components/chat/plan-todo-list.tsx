@@ -37,7 +37,7 @@ function PlanTodoRow({ todo, children }: { todo: PlanTodo; children: ReactNode }
       <Icon className={cn('mt-0.5 size-3.5 shrink-0', colorFor(todo.status))} />
       <span
         className={cn(
-          'min-w-0 break-words text-[11px] leading-snug',
+          'thread-message-small min-w-0 break-words leading-snug',
           todo.status === 'completed' && 'text-muted-foreground',
           todo.status === 'cancelled' && 'text-muted-foreground/60 line-through',
           todo.status === 'in_progress' && 'font-semibold'

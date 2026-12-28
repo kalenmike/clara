@@ -1,6 +1,6 @@
 ---
 title: Settings
-description: Appearance, preferences, notifications, sync, shortcuts, and advanced controls.
+description: Appearance, preferences, voice, notifications, sync, shortcuts, and advanced controls.
 sidebar_position: 8
 ---
 
@@ -8,8 +8,8 @@ sidebar_position: 8
 
 Open **Settings** from the icon links at the bottom of the Space sidebar.
 Settings opens full-window, so the Space sidebar is not shown; the header's
-close button returns to chat. The page has eight sections: Appearance, Spaces,
-Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On larger
+close button returns to chat. The page has nine sections: Appearance, Spaces,
+Preferences, Voice, Models, Notifications, Sync, Shortcuts, and Advanced. On larger
 screens they form a left sidebar beside the settings; on a phone they become a
 section menu.
 
@@ -91,6 +91,14 @@ your threads. It is on by default; turn it off for a plain background. The
 choice applies to this device only. See
 [Background animation](chat.md#background-animation).
 
+**Message text size** changes the size of text inside thread messages. Use the
+five-position slider to choose two steps smaller or larger than **Default**,
+which matches Clara's original message size. Prose, headings, lists, tables,
+code, and tool output scale together; sender names, timestamps, action buttons,
+the thread header, and the composer keep their size. Folded summaries use the
+same size as open messages. The setting applies to this device only and saves
+as you move the slider.
+
 Theme, mode, and your custom themes are stored on this device. The selected
 palette's accent color marks the left edge of your messages. Turn on
 **Theme** in **Settings → Sync** to store the list and the selected palette on
@@ -122,7 +130,13 @@ all happen here. See [Spaces and threads](spaces-and-threads.md).
   Act when the harness has no Plan mode.
 - **Snooze time** — how long a snoozed thread stays away before it returns to
   your Inbox. It applies to all your devices.
-- **Cost display** — **Actual** or **Estimated**. Estimates are marked with `~`.
+- **Cost display** — **Estimate missing costs**. Positive reported costs are always shown; a zero cost is estimated when the switch is on, and estimates are marked with `~`.
+
+## Voice
+
+Voice input, voice output, and wake word each stay on this device and are never
+synced.
+
 - **Voice input** — off by default. Clara checks your microphone and speech
   recognition when you turn it on and tells you if it is not available. The card
   says where the audio goes. In the desktop app, choose the dictation app to use. Where it is possible,

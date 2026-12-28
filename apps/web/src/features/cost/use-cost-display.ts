@@ -1,17 +1,18 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import {
+  estimateMissingFromSource,
   readCostDisplay,
   saveCostDisplay,
+  sourceFromEstimateMissing,
   subscribeCostDisplay,
-  type CostDisplaySource,
 } from '@/features/cost/cost-display'
 
 export function useCostDisplay() {
   const source = useSyncExternalStore(subscribeCostDisplay, readCostDisplay, readCostDisplay)
 
-  const setSource = useCallback((next: CostDisplaySource) => {
-    saveCostDisplay(next)
+  const setEstimateMissing = useCallback((next: boolean) => {
+    saveCostDisplay(sourceFromEstimateMissing(next))
   }, [])
 
-  return { source, setSource }
+  return { estimateMissing: estimateMissingFromSource(source), setEstimateMissing }
 }

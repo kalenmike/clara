@@ -68,6 +68,14 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       anchor: 'setting-animated-background',
     },
     {
+      id: 'message-text-size',
+      section: 'appearance',
+      title: 'Message text size',
+      description: 'Make text in thread messages smaller or larger.',
+      keywords: 'font text reading accessibility size larger smaller zoom',
+      anchor: 'setting-message-text-size',
+    },
+    {
       id: 'spaces',
       section: 'spaces',
       title: 'All spaces',
@@ -101,13 +109,13 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       id: 'cost-display',
       section: 'preferences',
       title: 'Cost display',
-      description: 'Show the reported cost or an estimate from model prices.',
-      keywords: 'actual estimated money tokens usage',
+      description: 'Estimate a zero reported cost from model prices when possible.',
+      keywords: 'actual estimated missing zero unavailable money tokens usage',
       anchor: 'setting-cost-display',
     },
     {
       id: 'voice-input',
-      section: 'preferences',
+      section: 'voice',
       title: 'Voice input',
       description: 'Dictate messages with a microphone button in the composer.',
       keywords: 'speech text dictation push to talk mic hex',
@@ -115,7 +123,7 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
     },
     {
       id: 'voice-output',
-      section: 'preferences',
+      section: 'voice',
       title: 'Voice output',
       description: 'Read assistant replies aloud with the speech service on your hub.',
       keywords: 'tts text to speech speak audio blab always speak hub playback stream device',
@@ -123,7 +131,7 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
     },
     {
       id: 'wake-word',
-      section: 'preferences',
+      section: 'voice',
       title: 'Wake word',
       description: 'Start voice input by saying a wake word, optionally sending after silence.',
       keywords:

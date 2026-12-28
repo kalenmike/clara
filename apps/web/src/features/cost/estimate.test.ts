@@ -122,8 +122,16 @@ describe('estimateUsageCost', () => {
     expect(estimateUsageCost(usage, { cost: TIERED }, { tierContextTokens: 0 })).toBeCloseTo(0.25)
   })
 
-  it('treats an empty cost list as free', () => {
-    expect(estimateUsageCost(tokens({ input: 1_000 }), { cost: [] })).toBe(0)
+  it('does not estimate without a price list', () => {
+    expect(estimateUsageCost(tokens({ input: 1_000 }), { cost: [] })).toBeUndefined()
+  })
+
+  it('estimates an explicit zero price as free', () => {
+    expect(
+      estimateUsageCost(tokens({ input: 1_000 }), {
+        cost: [{ input: 0, output: 0, cache: { read: 0, write: 0 } }],
+      })
+    ).toBe(0)
   })
 
   it('returns no estimate without tokens or a model', () => {
@@ -217,18 +225,49 @@ describe('latestAssistantModel', () => {
 })
 
 describe('resolveDisplayCost', () => {
-  it('shows the estimate when it is available', () => {
-    expect(resolveDisplayCost(1, 2, 'estimated')).toEqual({ value: 2, estimated: true })
+  it('always keeps a positive reported cost over an estimate', () => {
+    expect(
+      resolveDisplayCost({ reported: 1, estimate: 2, estimateMissing: true, hasUsage: true })
+    ).toEqual({ status: 'actual', value: 1 })
   })
 
-  it('keeps the actual cost in actual mode', () => {
-    expect(resolveDisplayCost(1, 2, 'actual')).toEqual({ value: 1, estimated: false })
+  it('estimates a zero reported cost when estimating is enabled', () => {
+    expect(
+      resolveDisplayCost({ reported: 0, estimate: 2, estimateMissing: true, hasUsage: true })
+    ).toEqual({ status: 'estimated', value: 2 })
   })
 
-  it('falls back to the actual cost when pricing is unknown', () => {
-    expect(resolveDisplayCost(1, undefined, 'estimated')).toEqual({
-      value: 1,
-      estimated: false,
-    })
+  it('reports unavailable when usage cannot be estimated', () => {
+    expect(
+      resolveDisplayCost({
+        reported: 0,
+        estimate: undefined,
+        estimateMissing: true,
+        hasUsage: true,
+      })
+    ).toEqual({ status: 'unavailable' })
+  })
+
+  it('keeps a zero reported cost when there is no usage yet', () => {
+    expect(
+      resolveDisplayCost({
+        reported: 0,
+        estimate: undefined,
+        estimateMissing: true,
+        hasUsage: false,
+      })
+    ).toEqual({ status: 'actual', value: 0 })
+  })
+
+  it('leaves a zero reported cost unestimated when the setting is off', () => {
+    expect(
+      resolveDisplayCost({ reported: 0, estimate: 2, estimateMissing: false, hasUsage: true })
+    ).toEqual({ status: 'actual', value: 0 })
+  })
+
+  it('reports unavailable when the harness did not report a cost', () => {
+    expect(
+      resolveDisplayCost({ reported: undefined, estimate: undefined, estimateMissing: false })
+    ).toEqual({ status: 'unavailable' })
   })
 })

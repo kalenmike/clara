@@ -33,9 +33,9 @@ available.
 
 ## Turn on wake word
 
-1. First enable **Voice input** in **Settings → Preferences** and let its check
+1. First enable **Voice input** in **Settings → Voice** and let its check
    pass. Wake word cannot turn on until voice input is ready.
-2. Open **Settings → Preferences → Wake word**. In a browser, PWA, or terminal,
+2. Open **Settings → Voice → Wake word**. In a browser, PWA, or terminal,
    the card says wake word is not available on that device.
 3. Choose the **Wake service** (today, Blab).
 4. Turn on **Use wake word**. Clara checks that Blab is reachable, wake

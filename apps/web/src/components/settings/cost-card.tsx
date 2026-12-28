@@ -5,25 +5,12 @@ import {
   CardHeader,
   CardTitle,
 } from '@clara/ui/components/card'
+import { Switch } from '@clara/ui/components/switch'
 import { useCostDisplay } from '@/features/cost/use-cost-display'
-import { cn } from '@clara/ui/lib/utils'
-import { CheckIcon, CoinsIcon } from '@phosphor-icons/react'
-
-const SOURCES = [
-  {
-    value: 'actual',
-    label: 'Actual',
-    description: 'The cost the harness reports for the thread.',
-  },
-  {
-    value: 'estimated',
-    label: 'Estimated',
-    description: 'Tokens multiplied by the model catalog prices.',
-  },
-] as const
+import { CoinsIcon } from '@phosphor-icons/react'
 
 export function CostCard() {
-  const { source, setSource } = useCostDisplay()
+  const { estimateMissing, setEstimateMissing } = useCostDisplay()
 
   return (
     <Card id="setting-cost-display">
@@ -32,43 +19,30 @@ export function CostCard() {
           <CoinsIcon className="size-4" /> Cost display
         </CardTitle>
         <CardDescription>
-          Choose whether Clara shows the harness-reported cost or an estimate calculated from model
-          prices.
+          Clara always shows a reported cost above zero. When the reported cost is zero, it can
+          estimate the cost from model prices instead.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid gap-2 sm:grid-cols-2">
-          {SOURCES.map((option) => {
-            const selected = source === option.value
-            return (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setSource(option.value)}
-                aria-pressed={selected}
-                className={cn(
-                  'flex items-start gap-3 rounded-lg border p-3 text-left transition-colors',
-                  selected
-                    ? 'border-foreground/40 bg-accent'
-                    : 'border-border bg-background hover:bg-muted'
-                )}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-medium">{option.label}</span>
-                  <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                    {option.description}
-                  </span>
-                </span>
-                {selected && <CheckIcon className="mt-0.5 size-3.5 shrink-0" />}
-              </button>
-            )
-          })}
+        <div id="setting-cost-estimate" className="flex items-center justify-between gap-4">
+          <div>
+            <div className="text-sm">Estimate missing costs</div>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Use a harness estimate or the model catalog when the reported cost is zero.
+            </p>
+          </div>
+          <Switch
+            checked={estimateMissing}
+            onCheckedChange={setEstimateMissing}
+            aria-label="Estimate missing costs"
+          />
         </div>
 
         <p className="text-[11px] text-muted-foreground">
-          Estimated values are marked with <span className="font-mono">~</span>. They use the model
-          catalog on this server and are not your remaining Go allowance. A thread that switched
-          models is estimated with its current model.
+          Estimates are marked with <span className="font-mono">~</span>. They use the model catalog
+          on this server and are not your remaining Go allowance. A thread that switched models is
+          estimated with its current model. If Clara cannot estimate a cost, Thread info shows
+          Unavailable.
         </p>
       </CardContent>
     </Card>

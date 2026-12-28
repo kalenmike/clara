@@ -115,6 +115,55 @@ body {
   }
 }
 
+/*
+ * Reading size for thread messages. The slider sets the scale on the message
+ * list; only content marked as message text consumes it, so sender lines,
+ * timestamps, rails, headers, and the composer keep their own sizes.
+ */
+[data-message-text-size='extra-small'] {
+  --thread-text-scale: 0.857142857;
+}
+
+[data-message-text-size='small'] {
+  --thread-text-scale: 0.928571429;
+}
+
+[data-message-text-size='default'] {
+  --thread-text-scale: 1;
+}
+
+[data-message-text-size='large'] {
+  --thread-text-scale: 1.142857143;
+}
+
+[data-message-text-size='extra-large'] {
+  --thread-text-scale: 1.285714286;
+}
+
+/*
+ * Tailwind's text sizes resolve from these custom properties, so overriding
+ * them here scales every run of prose, code, table, and tool text together.
+ * Line heights scale with their font sizes and keep each utility's ratio.
+ */
+.thread-message-content {
+  --thread-content-scale: var(--thread-text-scale, 1);
+  --text-xs: calc(0.75rem * var(--thread-content-scale));
+  --text-xs--line-height: calc(1rem * var(--thread-content-scale));
+  --text-sm: calc(0.875rem * var(--thread-content-scale));
+  --text-sm--line-height: calc(1.25rem * var(--thread-content-scale));
+  --text-base: calc(1rem * var(--thread-content-scale));
+  --text-base--line-height: calc(1.5rem * var(--thread-content-scale));
+  --text-lg: calc(1.125rem * var(--thread-content-scale));
+  --text-lg--line-height: calc(1.75rem * var(--thread-content-scale));
+  --text-xl: calc(1.25rem * var(--thread-content-scale));
+  --text-xl--line-height: calc(1.75rem * var(--thread-content-scale));
+}
+
+/* Tool output and activity text use an 11px baseline instead of a text utility. */
+.thread-message-small {
+  font-size: calc(0.6875rem * var(--thread-content-scale, 1));
+}
+
 .markdown {
   color: var(--markdown-text, inherit);
   line-height: 1.65;
@@ -148,22 +197,22 @@ body {
 
 .markdown h1 {
   color: var(--markdown-heading-1, var(--markdown-heading, inherit));
-  font-size: 1.25rem;
+  font-size: calc(1.25rem * var(--thread-content-scale, 1));
 }
 
 .markdown h2 {
   color: var(--markdown-heading-2, var(--markdown-heading, inherit));
-  font-size: 1.1rem;
+  font-size: calc(1.1rem * var(--thread-content-scale, 1));
 }
 
 .markdown h3 {
   color: var(--markdown-heading-3, var(--markdown-heading, inherit));
-  font-size: 1rem;
+  font-size: calc(1rem * var(--thread-content-scale, 1));
 }
 
 .markdown h4 {
   color: var(--markdown-heading-4, var(--markdown-heading, inherit));
-  font-size: 1rem;
+  font-size: calc(1rem * var(--thread-content-scale, 1));
 }
 
 .markdown h5 {
@@ -262,7 +311,7 @@ body {
   border-collapse: collapse;
   width: max-content;
   min-width: 100%;
-  font-size: 0.8rem;
+  font-size: calc(0.8rem * var(--thread-content-scale, 1));
 }
 
 .markdown th,
