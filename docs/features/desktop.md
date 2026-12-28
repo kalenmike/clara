@@ -55,9 +55,11 @@ adapter install sidecar. Adapter installs run through hub-server.
    one arrives, and a link received before the webview is ready is stored.
 8. The app is a client, not a hub host. It never hosts the hub service, a panel listener, or a relay; first-run setup only asks the installed `clara` command to start the hub. `/hub` uses the same E2EE connection as chat: every panel view calls hub `/v1` APIs directly through `@clara/api-client`, sending the stored panel login token as `x-clara-panel-session`; there is no panel tunnel or `/panel/api/v1/*` dependency. It holds a panel login token but neither the served panel's HttpOnly cookie nor harness credentials. The bundled panel hides its title bar under the app header, hides **Go offline** through its host capabilities and shows **Sign out** in its place, and hides the controls that would cut its own connection while keeping the rest; see [panel/index.md](panel/index.md).
 9. The lab is a route, not a sidecar. `/lab` renders `@clara/lab`, calls `/v1/lab`, and uses hub-owned `/v1/lab/service` for status and start/restart decisions; the app runs no lab process and holds no engine token. See [orchestration/lab.md](orchestration/lab.md).
-10. Notifications are native. The shell registers `tauri-plugin-notification`;
-    Web Audio keeps the per-state sounds, and a click focuses the window and
-    opens the thread. Web Push is not part of the app. [Voice input](voice-input.md) uses a dictation app; [voice output](voice-output.md) uses the same hub-backed speech service as the web client, with streamed Web Audio playback on this device or host-device playback through the hub, and the shell exposes no speech commands of its own. [Wake word](wake-word.md) uses the local Blab server through fixed host commands, captures audio only locally while listening, supports opt-in wake-started speech monitoring/silence endpointing while keeping manual dictation on pause/resume, reports monitoring state until resume, and releases wake listening and any page-owned recording on page load/navigation, window close, or app exit.
+10. Notifications are native. The shell's `show_desktop_notification` command
+    uses `notify-rust` to attach the Clara icon, map Error and Needs Input to a
+    persistent critical notification, and emit a click event that focuses the
+    window and opens the thread. Web Audio keeps the per-state sounds; Web Push
+    is not part of the app. [Voice input](voice-input.md) uses a dictation app; [voice output](voice-output.md) uses the same hub-backed speech service as the web client, with streamed Web Audio playback on this device or host-device playback through the hub, and the shell exposes no speech commands of its own. [Wake word](wake-word.md) uses the local Blab server through fixed host commands, captures audio only locally while listening, supports opt-in wake-started speech monitoring/silence endpointing while keeping manual dictation on pause/resume, reports monitoring state until resume, and releases wake listening and any page-owned recording on page load/navigation, window close, or app exit.
 
 ## Edge cases
 
@@ -107,8 +109,7 @@ adapter install sidecar. Adapter installs run through hub-server.
 ## Known gaps
 
 - The in-app update surface is a status text until the native updater replaces it; `clara interfaces desktop upgrade` updates the installed build from the CLI.
-- Desktop notifications use the platform service: Windows reports a click only
-  while the toast is visible, and macOS may use the deprecated notification path.
+- Desktop notifications use the platform service: Windows reports a click only while the toast is visible; macOS may use the deprecated path. Linux/Windows honor critical persistence; macOS follows app and System Settings behavior.
 
 ## Technical appendix
 
@@ -128,14 +129,12 @@ adapter install sidecar. Adapter installs run through hub-server.
   over budget, lab markers only in the desktop artifact.
 - The window is created in Rust so navigation can be intercepted; CSP, window
   size, frontend path, and bundle identifier live in `tauri.conf.json`. The
-  shell also registers `tauri-plugin-notification` with `notification:default`
-  and a `focus_main_window` command; the identifier is `com.kalenmichael.clara`,
-  and changing it resets the webview's stored pairing.
-- The shell exposes `hub_runtime` through `withGlobalTauri`; the notification plugin
-  exposes `window.__TAURI__.notification`, and `apps/web/src/lib/desktop-runtime.ts`
-  asks for the live local `wsUrl` on boot and reconnect. It also invokes
-  `local_hostname` via `desktopHostname()`, cached per app session with failures
-  uncached, for Running's local match; browsers never read hostnames.
+  shell registers `show_desktop_notification` (`notification.rs`) and
+  `focus_main_window`; the identifier is `com.kalenmichael.clara`, and changing
+  it resets the webview's stored pairing. Notifications embed
+  `icons/128x128.png` in the app cache for a `file://` URI and emit
+  `notification-action` on click.
+- The shell exposes `hub_runtime` through `withGlobalTauri`, and `apps/web/src/lib/desktop-runtime.ts` asks for the live local `wsUrl` on boot and reconnect. `local_hostname` feeds `desktopHostname()`, cached per app session with failures uncached, for Running's local match; browsers never read hostnames.
 - `/hub` renders `@clara/panel`; every view calls hub `/v1/*` directly over E2EE via
   `@clara/api-client` with the stored panel token as `x-clara-panel-session`, and
   neither adds a listener or a panel tunnel. `/lab`

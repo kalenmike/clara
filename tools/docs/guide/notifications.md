@@ -40,7 +40,13 @@ also restores the volume to 70%.
 Desktop notifications are offered on devices with a mouse or trackpad. In a
 browser, turn the switch on and allow the browser permission. Clara Desktop uses
 the operating system's notifications and does not ask. **Send test** confirms
-that the operating system actually shows the alert.
+that the operating system actually shows the alert, and plays the ready-for-review
+sound when Inbox sounds and that state are on.
+
+Alerts for **Error** and **Needs Input** ask the operating system to stay visible
+until you dismiss or click them. **Ready for Review** and **Thread Complete**
+alerts dismiss normally. Your notification settings, Focus mode, or Do Not
+Disturb can still override how long they stay.
 
 Without permission, sounds and the sidebar still work.
 
@@ -82,7 +88,8 @@ stay reachable.
 - Check the browser permission for the Clara site, or the operating system's
   notification settings for Clara Desktop.
 - On iPhone, confirm Clara was added to the Home Screen and opened from there.
-- Send a test notification from Settings.
+- Send a test notification from Settings; turn Inbox sounds on if you expect the
+  test to play its sound.
 - If push is on but the phone stays quiet, check whether a desktop Clara window
   is holding mobile pushes.
 - Clear cached app data and subscribe again if the push subscription was
