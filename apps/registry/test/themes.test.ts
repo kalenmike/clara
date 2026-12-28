@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -23,6 +23,25 @@ describe('theme loading', () => {
     const aurora = themes.find((theme) => theme.id === 'aurora')!
     expect(aurora.version).toBe('1.0.0')
     expect(aurora.name).toBe('Aurora')
+  })
+
+  it('gives Catppuccin a distinct colour for each Markdown heading', () => {
+    const theme = JSON.parse(readFileSync(join(THEMES_DIR, 'catppuccin.json'), 'utf8')) as {
+      version: string
+      light: Record<string, string>
+      dark: Record<string, string>
+    }
+
+    expect(theme.version).toBe('1.1.0')
+    for (const variant of ['light', 'dark'] as const) {
+      const headings = Array.from(
+        { length: 6 },
+        (_, index) => theme[variant][`markdown-heading-${index + 1}`]
+      )
+      expect(headings.every(Boolean)).toBe(true)
+      expect(new Set(headings).size).toBe(6)
+      expect(theme[variant]['markdown-heading']).toBe(headings[0])
+    }
   })
 
   it('returns no themes for a missing directory', () => {
