@@ -43,19 +43,26 @@ scroll fill.
 2. Scrolling within 240 pixels of the top starts a pass. Each page keeps the
    first visible row anchored so prepended content does not move the reading
    position.
-3. A page made only of hidden steps adds no row and leaves the viewport in place.
+3. **Newest-edge following.** A thread opens at its newest output and follows
+   the end as rows are appended, streaming content grows, or the viewport
+   resizes. Scrolling away, loading older history, or jumping to a message, find
+   result, tool call, or saved reading position stops following, and later
+   content changes leave the viewport where it is. Returning to the bottom or
+   choosing an action that goes to the newest output resumes following; a
+   programmatic jump that lands at the bottom does not.
+4. A page made only of hidden steps adds no row and leaves the viewport in place.
    The same pass therefore fetches the next page immediately instead of waiting
    for a scroll event that may never arrive.
-4. A pass stops when a visible row arrives, the cursor is exhausted, or ten
+5. A pass stops when a visible row arrives, the cursor is exhausted, or ten
    consecutive pages have loaded. The limit hands control to the fallback row.
-5. The fallback row appears only when history loading cannot proceed on its own:
+6. The fallback row appears only when history loading cannot proceed on its own:
    the loaded rows fit the viewport, a pass reached its page limit, or a request
    failed. It never appears during healthy scroll pagination.
-6. An all-hidden page still mounts the feed and offers the fallback row instead
+7. An all-hidden page still mounts the feed and offers the fallback row instead
    of looking like an empty thread. The whole history stays reachable.
-7. A failed older-page request shows the usual toast and leaves the fallback row
+8. A failed older-page request shows the usual toast and leaves the fallback row
    available for a retry.
-8. **Find in thread** is local only: there is no server-side search or index, and
+9. **Find in thread** is local only: there is no server-side search or index, and
    the query never leaves the browser. Matching is case-insensitive, literal, and
    non-overlapping over conversation message bodies for the current verbosity:
    user and assistant Markdown text and code, reasoning and tool content and
@@ -65,7 +72,7 @@ scroll fill.
    badges are excluded. Matching uses message data plus the rendered Markdown
    projection: Markdown syntax is not searched, and formatting boundaries do not
    split a match. Collapsed content is searched and expands when navigated to.
-9. While a non-empty query is active, older history is fetched through the
+10. While a non-empty query is active, older history is fetched through the
    existing cursor API into a find-owned buffer. This does not move the viewport,
    prepend to `chatStore`, or advance the live cursor or scroll fill. Results
    update incrementally; while older pages are pending, status reads **N found…**
@@ -73,7 +80,7 @@ scroll fill.
    count. Closing cancels fetches, Retry restarts the walk after a failure, and a
    stale history generation discards the walk and restarts from the current
    cursor.
-10. A selected result outside the live window promotes only the pages through it
+11. A selected result outside the live window promotes only the pages through it
     into `chatStore`, then scrolls to it. Highlights are React-rendered marks:
     every match is soft and the current match is stronger with underline and
     outline treatment, never color alone. Clipped code blocks scroll to the match
@@ -81,12 +88,12 @@ scroll fill.
     update matches without stealing the current match unless it disappears.
     Closing clears highlights and keeps the query for reopening on the same
     thread; a thread change clears it, and opening a file viewer closes find.
-11. **Stars** are hub-owned per thread and shared across devices, never automatic, and empty on fork.
+12. **Stars** are hub-owned per thread and shared across devices, never automatic, and empty on fork.
     Every row can be starred except the typing dots and a prompt the harness has not accepted yet.
     A question answer has its own star, apart from the reply that asked.
-12. The **starred view** needs no query and ignores the detail level: rows render with Activity and
+13. The **starred view** needs no query and ignores the detail level: rows render with Activity and
     Debug on, and the saved levels do not change. Older pages load until every star is reachable.
-13. The view ends when it is turned off, find closes, the thread changes, a file opens, a prompt is
+14. The view ends when it is turned off, find closes, the thread changes, a file opens, a prompt is
     sent, a tool call is revealed, or the last star goes. The transcript then shows the selected
     match in context, or the earlier reading position when there is none at this detail level.
 
