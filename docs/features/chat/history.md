@@ -42,7 +42,7 @@ scroll fill.
    pages use the server cursor and merge by message ID in `chatStore`.
 2. Scrolling within 240 pixels of the top starts a pass. Each page keeps the
    first visible row anchored so prepended content does not move the reading
-   position.
+   position. Loading older history stops following the newest edge.
 3. A page made only of hidden steps adds no row and leaves the viewport in place.
    The same pass therefore fetches the next page immediately instead of waiting
    for a scroll event that may never arrive.
