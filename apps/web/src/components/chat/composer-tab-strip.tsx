@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { Button } from '@clara/ui/components/button'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@clara/ui/components/select'
+import { Separator } from '@clara/ui/components/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { useComposerTabStatus } from '@/features/chat/use-composer-tab-status'
 import type { ComposerMode } from '@/features/chat/composer-thread'
@@ -82,7 +83,10 @@ export function ComposerTabStrip({
         />
       )}
 
-      <div className="flex shrink-0 items-center gap-0.5 border-l px-1.5 py-1">
+      <div className="flex h-4 shrink-0 self-center max-md:h-5">
+        <Separator orientation="vertical" className="h-full" />
+      </div>
+      <div className="flex shrink-0 items-center gap-0.5 px-1.5 py-1">
         {!fullscreen && (
           <>
             <MessageNavSlot />
