@@ -173,8 +173,9 @@ at the bottom of the sidebar, below a spacer that shrinks as sections open.
 Inbox and Outbox always show; Drafts, Snoozed, and Archived appear only while
 they hold threads. Expanding a section gives it its full height without
 squeezing the others; when the list is taller than the window, one scrollbar
-moves through all five. When Inbox is empty, it says **Nothing to review** and
-hides its count.
+moves through all five. When Inbox is empty, it hides its count and shows a
+muted dotted tray outline instead of rows. An empty Outbox keeps its **0** count
+and shows nothing below its heading.
 
 The sidebar keeps each thread's mailbox section current from live agent activity
 and from the newest messages loaded when you open the thread. A thread with no
