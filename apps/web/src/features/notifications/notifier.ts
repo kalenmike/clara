@@ -1,5 +1,8 @@
+import { isPersistentAttention } from '@clara/shared-types'
 import { ATTENTION_LABELS, type AttentionKind } from './attention'
 import { nativeNotificationsAvailable, showNativeNotification } from './native'
+import { readNotificationSettings } from './settings'
+import { playAttentionSound } from './sounds'
 import { getServiceWorkerRegistration } from '@clara/sdk/browser'
 
 export type NotificationPermissionState = NotificationPermission | 'unsupported'
@@ -29,13 +32,21 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
 export async function showTestDesktopNotification(): Promise<boolean> {
   if (readNotificationPermission() !== 'granted') return false
 
+  // A test mirrors a live Ready for Review alert, including its sound when
+  // Inbox sounds and that state's switch are enabled.
+  const settings = readNotificationSettings()
+  if (settings.sounds && settings.soundKinds.plan) {
+    playAttentionSound('plan', settings.volume, true)
+  }
+
   const title = 'Clara · Test'
   const body = 'Desktop notifications are working. Inbox alerts will look like this.'
   if (nativeNotificationsAvailable()) {
     return showNativeNotification({
       title,
       body,
-      extra: { threadID: 'test', kind: 'review' },
+      kind: 'plan',
+      extra: { threadID: 'test', kind: 'plan' },
     })
   }
 
@@ -44,11 +55,12 @@ export async function showTestDesktopNotification(): Promise<boolean> {
     tag: 'clara:test',
     icon: '/favicon.png',
     badge: '/favicon.png',
+    requireInteraction: false,
     silent: true,
     data: {
       url: `${window.location.pathname}${window.location.search}`,
       threadID: 'test',
-      kind: 'review',
+      kind: 'plan',
     },
   }
 
@@ -84,11 +96,13 @@ export async function showDesktopNotification(input: {
   if (readNotificationPermission() !== 'granted') return
 
   const title = `Clara · ${ATTENTION_LABELS[input.kind]}`
+  const requireInteraction = isPersistentAttention(input.kind)
   if (nativeNotificationsAvailable()) {
     if (
-      showNativeNotification({
+      await showNativeNotification({
         title,
         body: input.body,
+        kind: input.kind,
         extra: {
           url: input.url,
           threadID: input.threadID,
@@ -108,6 +122,7 @@ export async function showDesktopNotification(input: {
         tag: `clara:${input.threadID}`,
         icon: '/favicon.png',
         badge: '/favicon.png',
+        requireInteraction,
         silent: true,
         data: { url: input.url, threadID: input.threadID, kind: input.kind },
       })
@@ -122,6 +137,7 @@ export async function showDesktopNotification(input: {
       body: input.body,
       tag: `clara:${input.threadID}`,
       icon: '/favicon.png',
+      requireInteraction,
       silent: true,
     })
 

@@ -10,6 +10,14 @@ export const ATTENTION_LABELS: Record<AttentionKind, string> = {
   review: 'Thread Complete',
 }
 
+/**
+ * Errors and waiting-for-input states ask the person to act, so alerts request
+ * a persistent notification. Finished replies remain normal notifications.
+ */
+export function isPersistentAttention(kind: AttentionKind): boolean {
+  return kind === 'error' || kind === 'question'
+}
+
 export type ThreadMailboxSignals = {
   last: 'user' | 'assistant' | 'none'
   awaitingInput: boolean

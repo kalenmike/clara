@@ -1,5 +1,6 @@
 mod blab;
 mod dictation;
+mod notification;
 mod onboarding;
 mod process;
 mod wake;
@@ -151,12 +152,12 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_deep_link::init())
-        .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
             local_hostname,
             hub_runtime,
             adapter_take_link,
             focus_main_window,
+            notification::show_desktop_notification,
             onboarding::commands::onboarding_status,
             onboarding::commands::onboarding_start,
             onboarding::commands::onboarding_claim,
