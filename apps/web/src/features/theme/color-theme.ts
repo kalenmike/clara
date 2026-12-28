@@ -18,6 +18,7 @@ import {
 } from '@clara/theme'
 import { notifySettingChanged } from '@/lib/setting-events'
 import { THEME_KEY } from '@/lib/storage'
+import { upgradeStoredTheme, upgradeThemeDefinition } from './theme-upgrades'
 
 export const COLOR_THEME_KEY = 'clara.colorTheme'
 export const CUSTOM_THEMES_KEY = 'clara.customThemes'
@@ -145,7 +146,7 @@ export function importCustomTheme(input: unknown): CustomThemeImportResult {
   }
 
   const theme = createCustomTheme(
-    parsed.value,
+    upgradeThemeDefinition(parsed.value),
     themes.map((item) => item.id)
   )
   const next = [...themes, theme]
@@ -235,7 +236,12 @@ function loadCustomThemes(): StoredTheme[] {
 
   try {
     const parsed = parseCustomThemeCatalog(JSON.parse(raw))
-    cachedThemes = parsed.ok ? parsed.value.themes : []
+    const themes = parsed.ok ? parsed.value.themes : []
+    const upgraded = themes.map(upgradeStoredTheme)
+    if (upgraded.some((theme, index) => theme !== themes[index])) {
+      writeRaw(CUSTOM_THEMES_KEY, serializeThemeCatalog(upgraded))
+    }
+    cachedThemes = upgraded
   } catch {
     cachedThemes = []
   }
@@ -243,8 +249,9 @@ function loadCustomThemes(): StoredTheme[] {
 }
 
 function persistCustomThemes(themes: StoredTheme[]): boolean {
-  if (themeCatalogBytes(themes) > MAX_THEME_CATALOG_BYTES) return false
-  if (!writeRaw(CUSTOM_THEMES_KEY, serializeThemeCatalog(themes))) return false
+  const upgraded = themes.map(upgradeStoredTheme)
+  if (themeCatalogBytes(upgraded) > MAX_THEME_CATALOG_BYTES) return false
+  if (!writeRaw(CUSTOM_THEMES_KEY, serializeThemeCatalog(upgraded))) return false
 
   invalidateCatalog()
   applyColorTheme(readColorTheme())

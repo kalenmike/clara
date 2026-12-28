@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import catppuccinRaw from '../../../../registry/themes/clara/catppuccin.json?raw'
 
 type FakeRoot = {
   properties: Map<string, string>
@@ -38,6 +39,19 @@ const THEME_FILE = {
     primary: '#ff0000',
     'primary-foreground': '#000000',
   },
+}
+
+function oldCatppuccinFile() {
+  const file = JSON.parse(catppuccinRaw) as {
+    schemaVersion: number
+    name: string
+    light: Record<string, string>
+    dark: Record<string, string>
+  }
+  return {
+    ...file,
+    dark: { ...file.dark, border: '#313244' },
+  }
 }
 
 function createRoot(): FakeRoot {
@@ -139,6 +153,51 @@ describe('color theme store', () => {
     expect(theme.readColorTheme()).toBe('default')
     expect(store.get('clara.colorTheme')).toBe('default')
     expect(root.properties.size).toBe(0)
+  })
+
+  it('repairs a stored Catppuccin 1.1.0 border on load', async () => {
+    const old = oldCatppuccinFile()
+    store.set('clara.theme', 'dark')
+    store.set(
+      'clara.customThemes',
+      JSON.stringify({
+        version: 1,
+        themes: [{ id: 'custom-deadbeef', name: old.name, light: old.light, dark: old.dark }],
+      })
+    )
+    const theme = await loadThemeModule()
+
+    theme.saveColorTheme('custom-deadbeef')
+
+    expect(root.properties.get('--border')).toBe('#45475a')
+    const stored = JSON.parse(store.get('clara.customThemes')!) as {
+      themes: Array<{ dark: Record<string, string> }>
+    }
+    expect(stored.themes[0]?.dark.border).toBe('#45475a')
+  })
+
+  it('repairs an old Catppuccin file on import', async () => {
+    const theme = await loadThemeModule()
+    const result = theme.importCustomTheme(oldCatppuccinFile())
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.theme.dark.border).toBe('#45475a')
+  })
+
+  it('leaves a modified theme with the same name alone', async () => {
+    const theme = await loadThemeModule()
+    const result = theme.importCustomTheme({
+      ...oldCatppuccinFile(),
+      dark: {
+        ...oldCatppuccinFile().dark,
+        primary: '#ffffff',
+      },
+    })
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.theme.dark.border).toBe('#313244')
   })
 
   it('rejects invalid imports without changing the catalog', async () => {

@@ -76,6 +76,15 @@ describe('ComposerTabStrip', () => {
     expect(html).not.toContain('Collapse the composer')
   })
 
+  it('centres a short divider between the tabs and controls', () => {
+    const html = render()
+    const divider = html.match(/<div class="([^"]*)"><div[^>]*data-slot="separator"[^>]*>/)?.[1]
+
+    expect(html).not.toContain('border-l')
+    expect(divider).toContain('h-4')
+    expect(divider).toContain('self-center')
+  })
+
   it('keeps the collapse control on the mobile layout', () => {
     state.desktop = false
 
