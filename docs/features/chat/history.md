@@ -73,13 +73,13 @@ scroll fill.
    projection: Markdown syntax is not searched, and formatting boundaries do not
    split a match. Collapsed content is searched and expands when navigated to.
 10. While a non-empty query is active, older history is fetched through the
-   existing cursor API into a find-owned buffer. This does not move the viewport,
-   prepend to `chatStore`, or advance the live cursor or scroll fill. Results
-   update incrementally; while older pages are pending, status reads **N found…**
-   when matches exist or **Searching earlier messages…** when none do, not a final
-   count. Closing cancels fetches, Retry restarts the walk after a failure, and a
-   stale history generation discards the walk and restarts from the current
-   cursor.
+    existing cursor API into a find-owned buffer. This does not move the viewport,
+    prepend to `chatStore`, or advance the live cursor or scroll fill. Results
+    update incrementally; while older pages are pending, status reads **N found…**
+    when matches exist or **Searching earlier messages…** when none do, not a final
+    count. Closing cancels fetches, Retry restarts the walk after a failure, and a
+    stale history generation discards the walk and restarts from the current
+    cursor.
 11. A selected result outside the live window promotes only the pages through it
     into `chatStore`, then scrolls to it. Highlights are React-rendered marks:
     every match is soft and the current match is stronger with underline and

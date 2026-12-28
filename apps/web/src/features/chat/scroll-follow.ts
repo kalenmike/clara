@@ -58,11 +58,7 @@ export function endProgrammaticScroll(state: ScrollFollowState): ScrollFollowSta
  * following.
  */
 export function observeScroll(state: ScrollFollowState, metrics: ScrollMetrics): ScrollObservation {
-  const atBottom = isScrolledToBottom(
-    metrics.scrollHeight,
-    metrics.scrollTop,
-    metrics.clientHeight
-  )
+  const atBottom = isScrolledToBottom(metrics.scrollHeight, metrics.scrollTop, metrics.clientHeight)
   const previous = state.last
   const layoutChanged =
     previous !== null &&
