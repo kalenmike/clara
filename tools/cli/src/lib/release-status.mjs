@@ -405,7 +405,7 @@ export function evaluateArtifact({ id, localVersion, latest, tagCommit, changes 
 /** Suggest the narrowest release command for one artifact. */
 function releaseCommand(id) {
   return ADAPTER_KINDS.includes(id)
-    ? `pnpm task release adapters patch --kinds ${id}`
+    ? `pnpm task release adapters ${id} patch`
     : `pnpm task release ${id} patch`
 }
 
