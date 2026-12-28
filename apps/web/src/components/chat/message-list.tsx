@@ -21,6 +21,14 @@ import { useMessageNavSlot } from '@/features/chat/composer-header-slot'
 import { useMessageTextSize } from '@/features/chat/use-message-text-size'
 import { hasScrollOverflow } from '@/features/chat/scroll-overflow'
 import { isScrolledToBottom } from '@/features/chat/scroll-position'
+import {
+  beginProgrammaticScroll,
+  endProgrammaticScroll,
+  observeScroll,
+  openScrollFollow,
+  pinScrollFollow,
+  unpinScrollFollow,
+} from '@/features/chat/scroll-follow'
 import { canForwardMessage } from '@/features/threads/forward'
 import { starID } from '@/features/chat/starred-timeline'
 import { messageSpeechFor } from '@/features/voice-output/message-speech'
@@ -33,9 +41,6 @@ import { ArrowDownIcon, ArrowUpIcon, CaretUpIcon } from '@phosphor-icons/react'
 
 /** A second press inside this window turns a step into an edge jump. */
 const STEP_TAP_WINDOW = 250
-
-/** Keeps the virtualizer pinned while a thread's opening rows measure. */
-const OPEN_SETTLE_THRESHOLD = 80
 
 /**
  * Distances from the end are never negative, so a negative threshold disables
@@ -149,12 +154,12 @@ export function MessageList({
   const [showJump, setShowJump] = useState(false)
   const [showUp, setShowUp] = useState(false)
   const [selectingID, setSelectingID] = useState<string | null>(null)
-  // Keep the newest edge pinned only until the opening position has painted.
-  const [endAnchored, setEndAnchored] = useState(true)
+  const follow = useRef(openScrollFollow())
+  const programmaticFrame = useRef<number | null>(null)
+  const touchStartY = useRef<number | null>(null)
   const anchorKey = useRef<string | null>(null)
   const anchorOffset = useRef(0)
   const openedThread = useRef<string | null>(null)
-  const settleFrame = useRef<number | null>(null)
   const mounted = useRef(true)
   const handledScrollRequest = useRef(scrollToEndRequest)
   const stepTimer = useRef<number | null>(null)
@@ -202,6 +207,10 @@ export function MessageList({
     mounted.current = true
     return () => {
       mounted.current = false
+      if (programmaticFrame.current !== null) {
+        cancelAnimationFrame(programmaticFrame.current)
+        programmaticFrame.current = null
+      }
     }
   }, [])
 
@@ -211,11 +220,10 @@ export function MessageList({
     estimateSize: () => 180,
     overscan: 6,
     getItemKey: (index) => items[index]?.key ?? index,
-    // Treat the newest output as the stable edge while a thread settles into
-    // place. After that the negative threshold keeps edge anchoring on content
-    // changes but stops row measurement from dragging the viewport to the end.
+    // Content anchoring stays inside the virtualizer; the follow state below
+    // decides when the newest edge itself should track appended output.
     anchorTo: 'end',
-    scrollEndThreshold: endAnchored ? OPEN_SETTLE_THRESHOLD : NEVER_AT_END,
+    scrollEndThreshold: NEVER_AT_END,
   })
 
   const cancelRestore = () => {
@@ -223,21 +231,53 @@ export function MessageList({
     restoreFrame.current = null
   }
 
-  /** Stop pinning the newest edge; the opening position has been painted. */
-  const releaseEndAnchor = () => {
-    // Every deliberate scroll starts here, and it outranks a pending restore.
-    cancelRestore()
-    if (settleFrame.current !== null) {
-      cancelAnimationFrame(settleFrame.current)
-      settleFrame.current = null
+  const endProgrammaticMove = () => {
+    if (programmaticFrame.current !== null) {
+      cancelAnimationFrame(programmaticFrame.current)
+      programmaticFrame.current = null
     }
-    setEndAnchored(false)
+    follow.current = endProgrammaticScroll(follow.current)
   }
+
+  /** Mark a requested scroll so landing at the end is not reader intent. */
+  const beginProgrammaticMove = () => {
+    if (programmaticFrame.current !== null) cancelAnimationFrame(programmaticFrame.current)
+    follow.current = beginProgrammaticScroll(follow.current)
+    programmaticFrame.current = requestAnimationFrame(() => {
+      programmaticFrame.current = requestAnimationFrame(() => {
+        programmaticFrame.current = null
+        if (mounted.current) follow.current = endProgrammaticScroll(follow.current)
+      })
+    })
+  }
+
+  /** Move the viewport deliberately without arming a bottom pin. */
+  const navigateAway = () => {
+    cancelRestore()
+    endProgrammaticMove()
+    follow.current = unpinScrollFollow(follow.current)
+    beginProgrammaticMove()
+  }
+
+  /** Return to the newest output and keep following it. */
+  const followEnd = () => {
+    endProgrammaticMove()
+    follow.current = pinScrollFollow(follow.current)
+  }
+
+  /** Keep a pinned view at the end after content or viewport changes. */
+  const maintainFollow = useCallback(() => {
+    if (!follow.current.following) return
+    const element = parentRef.current
+    if (!element) return
+    if (isScrolledToBottom(element.scrollHeight, element.scrollTop, element.clientHeight)) return
+    virtualizer.scrollToEnd()
+  }, [virtualizer])
 
   /** Move to the newest output. */
   const scrollToEnd = () => {
     if (items.length === 0) return
-    releaseEndAnchor()
+    followEnd()
     virtualizer.scrollToEnd()
     setShowJump(false)
     const element = parentRef.current
@@ -246,7 +286,7 @@ export function MessageList({
 
   /** Move to the oldest loaded row; the top edge keeps loading older pages. */
   const scrollToTop = () => {
-    releaseEndAnchor()
+    navigateAway()
     setShowJump(true)
     setShowUp(false)
     virtualizer.scrollToOffset(0)
@@ -262,7 +302,7 @@ export function MessageList({
 
   const scrollToItemStart = (index: number) => {
     if (index < 0 || index >= items.length) return
-    releaseEndAnchor()
+    navigateAway()
     setShowJump(true)
     setShowUp(index > 0)
     virtualizer.scrollToIndex(index, { align: 'start' })
@@ -345,6 +385,7 @@ export function MessageList({
   const startFill = useCallback(() => {
     const state = fill.current
     if (!hasOlder || loadingOlder || state.active || state.inFlight) return
+    follow.current = unpinScrollFollow(follow.current)
     state.active = true
     state.pages = 0
     setFillStalled(false)
@@ -397,14 +438,21 @@ export function MessageList({
     // Compare content against the whole list area, not the shrunken scroller.
     // Otherwise the fallback row's own height can flip the measurement back and
     // forth with the row it controls.
-    const measure = () => setOverflows(hasScrollOverflow(element.scrollHeight, root.clientHeight))
+    const measure = () => {
+      setOverflows(hasScrollOverflow(element.scrollHeight, root.clientHeight))
+      maintainFollow()
+    }
     measure()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(measure)
     observer.observe(element)
     if (contentRef.current) observer.observe(contentRef.current)
     return () => observer.disconnect()
-  }, [historyRevision, items.length, hasOlder])
+  }, [historyRevision, items.length, hasOlder, maintainFollow])
+
+  useLayoutEffect(() => {
+    maintainFollow()
+  })
 
   const showLoadOlder = shouldOfferLoadOlder({ hasOlder, stalled: fillStalled, overflows })
 
@@ -414,37 +462,44 @@ export function MessageList({
     anchorKey.current = null
     const index = items.findIndex((item) => item.key === anchor)
     if (index === -1) return
+    follow.current = unpinScrollFollow(follow.current)
+    beginProgrammaticMove()
     const target = virtualizer.getOffsetForIndex(index, 'start')
     if (target) virtualizer.scrollToOffset(target[0] + anchorOffset.current)
     else virtualizer.scrollToIndex(index, { align: 'start' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [historyRevision])
 
+  /** A thread starts with no carry-over intent from the previous one. */
+  useLayoutEffect(() => {
+    if (restoreFrame.current !== null) {
+      cancelAnimationFrame(restoreFrame.current)
+      restoreFrame.current = null
+    }
+    if (programmaticFrame.current !== null) {
+      cancelAnimationFrame(programmaticFrame.current)
+      programmaticFrame.current = null
+    }
+    follow.current = openScrollFollow()
+  }, [threadID])
+
   /**
    * A newly opened thread shows its newest output. Position once per thread,
-   * before the first paint and without animation, then release the edge so
-   * later measurement and streaming never move the view.
+   * before the first paint and without animation. Later content stays in view
+   * only while the reader is still following the end.
    */
   useLayoutEffect(() => {
     if (items.length === 0) return
     if (openedThread.current === threadID) return
 
     openedThread.current = threadID
-    setEndAnchored(true)
+    followEnd()
     // The virtualizer resolves this target against fresh measurements in this
     // same commit, so the end of the thread is on screen when React paints.
     virtualizer.scrollToEnd()
     setShowJump(false)
     const element = parentRef.current
     setShowUp(element ? element.scrollHeight > element.clientHeight + 1 : false)
-
-    if (settleFrame.current !== null) cancelAnimationFrame(settleFrame.current)
-    settleFrame.current = requestAnimationFrame(() => {
-      settleFrame.current = requestAnimationFrame(() => {
-        settleFrame.current = null
-        if (mounted.current) setEndAnchored(false)
-      })
-    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [threadID, items.length])
 
@@ -458,13 +513,16 @@ export function MessageList({
     handledFindMatch.current = null
     fill.current.active = false
     anchorKey.current = null
-    releaseEndAnchor()
+    cancelRestore()
+    endProgrammaticMove()
     if (filtered) {
       filteredMatch.current = null
+      followEnd()
       if (items.length > 0) virtualizer.scrollToEnd()
       return
     }
 
+    navigateAway()
     // The reveal effect below scrolls to a match that is still active.
     if (findTarget) return
     const match = items.findIndex(
@@ -493,7 +551,10 @@ export function MessageList({
         const top = row.getBoundingClientRect().top - scroller.getBoundingClientRect().top
         const drift = top + position.offset
         stable = Math.abs(drift) < 1 ? stable + 1 : 0
-        if (stable === 0) virtualizer.scrollToOffset(scroller.scrollTop + drift)
+        if (stable === 0) {
+          beginProgrammaticMove()
+          virtualizer.scrollToOffset(scroller.scrollTop + drift)
+        }
       }
       restoreFrame.current =
         stable >= REVEAL_STABLE_FRAMES || frames >= REVEAL_MAX_FRAMES
@@ -570,7 +631,7 @@ export function MessageList({
     if (index === -1) return
 
     onRevealMessage?.(findTarget.messageID)
-    releaseEndAnchor()
+    navigateAway()
     setShowJump(true)
     setShowUp(index > 0)
     virtualizer.scrollToIndex(index, { align: 'center' })
@@ -580,6 +641,7 @@ export function MessageList({
       const row = parentRef.current?.querySelector(`[data-index="${index}"]`)
       const mark = row?.querySelector('[data-find-match][data-find-current="true"]')
       if (mark instanceof HTMLElement) {
+        beginProgrammaticMove()
         mark.scrollIntoView({ block: 'center', inline: 'nearest' })
         handledFindMatch.current = findTarget.matchID
         revealFrame.current = null
@@ -616,7 +678,7 @@ export function MessageList({
     }
 
     onRevealMessage?.(toolCallTarget.messageID)
-    releaseEndAnchor()
+    navigateAway()
     virtualizer.scrollToIndex(index, { align: 'start' })
 
     const { toolID } = toolCallTarget
@@ -635,7 +697,10 @@ export function MessageList({
         previousTop = box.top
         // Go through the virtualizer so its own pending scroll is replaced.
         const offset = box.top + box.height / 2 - (view.top + view.height / 2)
-        if (Math.abs(offset) >= 1) virtualizer.scrollToOffset(scroller.scrollTop + offset)
+        if (Math.abs(offset) >= 1) {
+          beginProgrammaticMove()
+          virtualizer.scrollToOffset(scroller.scrollTop + offset)
+        }
       }
       if (stable >= REVEAL_STABLE_FRAMES || frames >= REVEAL_MAX_FRAMES) {
         onToolCallRevealed?.()
@@ -658,6 +723,17 @@ export function MessageList({
   const onScroll = () => {
     const element = parentRef.current
     if (!element) return
+    const observation = observeScroll(follow.current, {
+      scrollTop: element.scrollTop,
+      scrollHeight: element.scrollHeight,
+      clientHeight: element.clientHeight,
+    })
+    follow.current = observation.state
+    if (observation.maintain) {
+      maintainFollow()
+      syncScrollState()
+      return
+    }
     if (element.scrollTop < LOAD_OLDER_THRESHOLD) {
       startFill()
     } else if (fill.current.active && !fill.current.inFlight) {
@@ -704,13 +780,31 @@ export function MessageList({
       <div
         ref={parentRef}
         onScroll={onScroll}
-        onWheel={() => {
-          releaseEndAnchor()
+        onWheel={(event) => {
+          cancelRestore()
+          endProgrammaticMove()
           clearStepTimer()
+          if (event.deltaY < 0) {
+            follow.current = unpinScrollFollow(follow.current)
+          }
         }}
-        onTouchMove={() => {
-          releaseEndAnchor()
+        onTouchStart={(event) => {
+          touchStartY.current = event.touches[0]?.clientY ?? null
+        }}
+        onTouchMove={(event) => {
+          cancelRestore()
+          endProgrammaticMove()
           clearStepTimer()
+          const y = event.touches[0]?.clientY
+          if (touchStartY.current !== null && y !== undefined && y - touchStartY.current > 4) {
+            follow.current = unpinScrollFollow(follow.current)
+          }
+        }}
+        onTouchEnd={() => {
+          touchStartY.current = null
+        }}
+        onTouchCancel={() => {
+          touchStartY.current = null
         }}
         // The mirrored gutter keeps the scrollbar from pushing the rows off the
         // center line they share with the header.
