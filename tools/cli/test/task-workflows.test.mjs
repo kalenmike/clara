@@ -204,6 +204,7 @@ it('release adapters help documents the bump, shared gate, and all kinds', () =>
   expect(result.stdout).toMatch(/--shared <all\|selected>/)
   expect(result.stdout).toMatch(/--registry/)
   expect(result.stdout).toMatch(/pnpm task release adapters patch/)
+  expect(result.stdout).toMatch(/pnpm task release adapters claude patch/)
   expect(result.stdout).toMatch(/adapter-<kind>-v<version>/)
 })
 
@@ -468,6 +469,50 @@ it('release adapters dry-run without a bump prints the passthrough invocation', 
   expect(result.status, result.stderr).toBe(0)
   expect(result.stdout).toMatch(/node tools\/adapters\/release\.mjs --kinds claude --dry-run/)
   expect(result.stdout).toMatch(/No workflow was dispatched/)
+})
+
+it('release adapters accepts a positional adapter before the bump', () => {
+  const result = run(['release', 'adapters', 'claude', 'patch', '--dry-run'])
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/Kinds:\s+claude/)
+  expect(result.stdout).toMatch(/adapter-claude-v/)
+  expect(result.stdout).not.toMatch(/adapter-opencode-v/)
+})
+
+it('release adapters accepts a positional adapter with an exact version', () => {
+  const result = run(['release', 'adapters', 'claude', '--version', '1.0.0', '--dry-run'])
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/Kinds:\s+claude/)
+  expect(result.stdout).toMatch(/adapter-claude-v1\.0\.0/)
+})
+
+it('release adapters translates a positional adapter for dev passthrough', () => {
+  const result = run(['release', 'adapters', 'claude', '--dry-run'])
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/node tools\/adapters\/release\.mjs --kind claude --dry-run/)
+  expect(result.stdout).not.toMatch(/release\.mjs claude/)
+})
+
+it('release adapters rejects ambiguous positional arguments', () => {
+  const reversed = run(['release', 'adapters', 'patch', 'claude', '--dry-run'])
+  expect(reversed.status).toBe(2)
+  expect(reversed.stderr).toMatch(/adapter name before the bump/)
+
+  const duplicate = run([
+    'release',
+    'adapters',
+    'claude',
+    'patch',
+    '--kinds',
+    'claude',
+    '--dry-run',
+  ])
+  expect(duplicate.status).toBe(2)
+  expect(duplicate.stderr).toMatch(/either positionally or with --kind\/--kinds/)
+
+  const unknown = run(['release', 'adapters', 'nope', 'patch', '--dry-run'])
+  expect(unknown.status).toBe(2)
+  expect(unknown.stderr).toMatch(/invalid argument "nope"/)
 })
 
 it('release registry dry-run prints the workflow dispatch', () => {
