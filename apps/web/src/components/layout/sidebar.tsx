@@ -18,6 +18,7 @@ import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { ConnectionHealth } from '@/components/layout/connection-health'
 import { spaceHarnessBanners } from '@/components/layout/harness-banner-state'
 import { ProjectFilterPopover } from '@/components/layout/project-filter-popover'
+import { SidebarSectionEmptyState } from '@/components/layout/sidebar-empty-state'
 import { SidebarProjectGroup } from '@/components/layout/sidebar-project-group'
 import { AddSpaceDialog } from '@/components/spaces/add-space-dialog'
 import { ActiveSpacesSection } from '@/components/spaces/active-spaces-section'
@@ -947,9 +948,7 @@ export function SidebarContent({
   }
 
   const renderEmptySection = (section: SidebarSectionView) => (
-    <div className="px-2 py-1 text-sm text-muted-foreground md:text-[11px]">
-      {section.id === 'inbox' ? 'Nothing to review' : `No threads`}
-    </div>
+    <SidebarSectionEmptyState section={section.id} />
   )
 
   const renderFlatThreadRows = (section: SidebarSectionView) => {
