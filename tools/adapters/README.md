@@ -73,10 +73,10 @@ pnpm task deploy registry
 From a clean `main`, bump and release the adapters:
 
 ```bash
-pnpm task release adapters patch                         # all three, each from its own version
-pnpm task release adapters minor --kinds claude          # one kind
+pnpm task release adapters patch                         # all five, each from its own version
+pnpm task release adapters claude minor                  # one adapter
+pnpm task release adapters claude --version 0.2.0
 pnpm task release adapters patch --kinds claude --shared=selected
-pnpm task release adapters --kinds claude --version 0.2.0
 pnpm task release all patch                              # every channel in one commit
 ```
 
@@ -85,12 +85,18 @@ The task bumps `apps/adapters/<kind>/package.json`, commits, creates
 the per-kind workflow. `--registry` also rebuilds the registry after the
 releases publish; it is opt-in.
 
+Name one adapter before the bump to release only that adapter.
+`--kind`/`--kinds` still select adapters explicitly.
+
 If shared adapter code changed since the kind's last release and only a subset
-is selected, the task warns and asks whether to release all three. Use `--yes`
-to expand to all three, or `--shared=selected` to keep the subset in a script.
+is selected, the task warns and asks whether to release all adapters. Use
+`--yes` to expand, or `--shared=selected` to keep the subset in a script. A
+named adapter keeps only that adapter unless `--yes` or `--shared=all` is
+passed.
 
 Without a bump or `--version`, the command keeps the development passthrough:
-it dispatches the current `<package version>-dev+<sha>` for the selected kinds.
+it dispatches the current `<package version>-dev+<sha>` for the selected kinds,
+for example `pnpm task release adapters claude`.
 
 ## Dispatch the workflow directly
 

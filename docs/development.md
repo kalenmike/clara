@@ -533,7 +533,8 @@ so the dashboard stays short.
 pnpm task deploy web|relay|registry
 pnpm task release status
 pnpm task release test [channels...] [--serve]
-pnpm task release adapters|desktop|tui|cli <major|minor|patch>
+pnpm task release adapters [<adapter>] [major|minor|patch]
+pnpm task release desktop|tui|cli <major|minor|patch>
 pnpm task release all <major|minor|patch>
 pnpm task release registry
 pnpm task desktop docker|package|reinstall|install|uninstall|icons
