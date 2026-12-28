@@ -12,11 +12,11 @@ import {
 type TauriWindow = {
   __TAURI__?: {
     core?: { invoke?: (command: string, args?: Record<string, unknown>) => Promise<unknown> }
-    notification?: {
-      sendNotification?: (options: Record<string, unknown>) => void
-      onAction?: (
-        callback: (event: unknown) => void
-      ) => Promise<{ unregister: () => Promise<void> }>
+    event?: {
+      listen?: (
+        event: string,
+        handler: (event: { payload: unknown }) => void
+      ) => Promise<{ unlisten: () => Promise<void> } | (() => Promise<void>)>
     }
   }
 }
@@ -38,81 +38,81 @@ afterEach(() => {
 })
 
 describe('native notifications', () => {
-  it('is available only with the desktop notification API', () => {
+  it('is available only with the desktop notification bridge', () => {
     expect(nativeNotificationsAvailable()).toBe(false)
 
-    installWindow({ __TAURI__: { notification: {} } })
+    installWindow({ __TAURI__: { core: {} } })
     expect(nativeNotificationsAvailable()).toBe(false)
 
-    installWindow({ __TAURI__: { notification: { sendNotification: vi.fn() } } })
+    installWindow({ __TAURI__: { core: { invoke: vi.fn() } } })
     expect(nativeNotificationsAvailable()).toBe(true)
   })
 
-  it('sends a title, body, and click payload to the plugin', () => {
-    const sendNotification = vi.fn()
-    installWindow({ __TAURI__: { notification: { sendNotification } } })
+  it('sends a title, body, kind, and click payload to the shell', async () => {
+    const invoke = vi.fn().mockResolvedValue(undefined)
+    installWindow({ __TAURI__: { core: { invoke } } })
 
-    expect(
+    await expect(
       showNativeNotification({
         title: 'Clara · Ready for Review',
         body: 'Agent finished.',
+        kind: 'review',
         extra: { url: '/s/project/t/thread', threadID: 'thread' },
       })
-    ).toBe(true)
-    expect(sendNotification).toHaveBeenCalledWith({
-      title: 'Clara · Ready for Review',
-      body: 'Agent finished.',
-      extra: { url: '/s/project/t/thread', threadID: 'thread' },
-    })
-  })
-
-  it('omits empty body and extra fields', () => {
-    const sendNotification = vi.fn()
-    installWindow({ __TAURI__: { notification: { sendNotification } } })
-
-    expect(showNativeNotification({ title: 'Clara' })).toBe(true)
-    expect(sendNotification).toHaveBeenCalledWith({ title: 'Clara' })
-  })
-
-  it('reports a failed native send instead of throwing', () => {
-    installWindow({
-      __TAURI__: {
-        notification: {
-          sendNotification: () => {
-            throw new Error('notification service unavailable')
-          },
-        },
+    ).resolves.toBe(true)
+    expect(invoke).toHaveBeenCalledWith('show_desktop_notification', {
+      request: {
+        title: 'Clara · Ready for Review',
+        body: 'Agent finished.',
+        kind: 'review',
+        extra: { url: '/s/project/t/thread', threadID: 'thread' },
       },
     })
-
-    expect(showNativeNotification({ title: 'Clara' })).toBe(false)
   })
 
-  it('reports only taps and forwards the notification payload', async () => {
-    let callback: ((event: unknown) => void) | undefined
-    const unregister = vi.fn().mockResolvedValue(undefined)
-    const onAction = vi.fn((handler: (event: unknown) => void) => {
-      callback = handler
-      return Promise.resolve({ unregister })
+  it('omits empty body, kind, and extra fields', async () => {
+    const invoke = vi.fn().mockResolvedValue(undefined)
+    installWindow({ __TAURI__: { core: { invoke } } })
+
+    await expect(showNativeNotification({ title: 'Clara' })).resolves.toBe(true)
+    expect(invoke).toHaveBeenCalledWith('show_desktop_notification', {
+      request: { title: 'Clara' },
     })
-    installWindow({ __TAURI__: { notification: { sendNotification: vi.fn(), onAction } } })
+  })
+
+  it('reports a failed native send instead of throwing', async () => {
+    const invoke = vi.fn().mockRejectedValue(new Error('notification service unavailable'))
+    installWindow({ __TAURI__: { core: { invoke } } })
+
+    await expect(showNativeNotification({ title: 'Clara' })).resolves.toBe(false)
+  })
+
+  it('forwards click payloads from the notification event', async () => {
+    let callback: ((event: { payload: unknown }) => void) | undefined
+    const unlisten = vi.fn().mockResolvedValue(undefined)
+    const listen = vi.fn((_event: string, handler: (event: { payload: unknown }) => void) => {
+      callback = handler
+      return Promise.resolve(unlisten)
+    })
+    installWindow({ __TAURI__: { core: { invoke: vi.fn() }, event: { listen } } })
 
     const handler = vi.fn()
     const stop = subscribeNativeNotificationActions(handler)
-    await vi.waitFor(() => expect(onAction).toHaveBeenCalled())
+    await vi.waitFor(() =>
+      expect(listen).toHaveBeenCalledWith('notification-action', expect.any(Function))
+    )
     await Promise.resolve()
 
     callback?.({
-      actionId: 'tap',
-      notification: { extra: { url: '/s/project/t/one', threadID: 'one' } },
+      payload: { url: '/s/project/t/one', threadID: 'one', kind: 'question' },
     })
     expect(handler).toHaveBeenCalledWith({ url: '/s/project/t/one', threadID: 'one' })
 
-    callback?.({ actionId: 'dismiss', notification: { extra: { url: '/ignored' } } })
+    callback?.({ payload: { kind: 'question' } })
     expect(handler).toHaveBeenCalledTimes(1)
 
     stop()
-    expect(unregister).toHaveBeenCalledTimes(1)
+    expect(unlisten).toHaveBeenCalledTimes(1)
   })
 
   it('focuses the main window through the shell command', async () => {

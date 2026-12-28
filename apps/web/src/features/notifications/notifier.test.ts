@@ -2,51 +2,84 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/runtime', () => ({ isDesktop: true }))
 
+const playAttentionSound = vi.hoisted(() => vi.fn())
+
+vi.mock('./sounds', () => ({ playAttentionSound }))
+
 import {
   readNotificationPermission,
   requestNotificationPermission,
   showDesktopNotification,
   showTestDesktopNotification,
 } from './notifier'
+import { DEFAULT_NOTIFICATION_SETTINGS, saveNotificationSettings } from './settings'
 
 const originalWindow = (globalThis as { window?: unknown }).window
+const storage = new Map<string, string>()
 
-function installDesktopWindow(sendNotification: (options: Record<string, unknown>) => void): void {
+function installDesktopWindow(
+  invoke: (command: string, args?: Record<string, unknown>) => Promise<unknown>
+): void {
   ;(globalThis as { window?: unknown }).window = {
-    __TAURI__: { notification: { sendNotification } },
+    __TAURI__: { core: { invoke } },
+    localStorage: {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+    },
   }
 }
 
 beforeEach(() => {
-  installDesktopWindow(() => {})
+  storage.clear()
+  playAttentionSound.mockClear()
+  installDesktopWindow(async () => undefined)
+  saveNotificationSettings(DEFAULT_NOTIFICATION_SETTINGS)
 })
 
 afterEach(() => {
   ;(globalThis as { window?: unknown }).window = originalWindow
   vi.restoreAllMocks()
+  vi.clearAllMocks()
 })
 
 describe('desktop notification permission', () => {
-  it('is granted by the native notification plugin', async () => {
+  it('is granted by the desktop notification bridge', async () => {
     expect(readNotificationPermission()).toBe('granted')
     await expect(requestNotificationPermission()).resolves.toBe('granted')
   })
 
-  it('sends a test notification through the native API', async () => {
-    const sendNotification = vi.fn()
-    installDesktopWindow(sendNotification)
+  it('sends a test notification through the native API and plays its sound', async () => {
+    const invoke = vi.fn().mockResolvedValue(undefined)
+    installDesktopWindow(invoke)
 
     await expect(showTestDesktopNotification()).resolves.toBe(true)
-    expect(sendNotification).toHaveBeenCalledWith({
-      title: 'Clara · Test',
-      body: 'Desktop notifications are working. Inbox alerts will look like this.',
-      extra: { threadID: 'test', kind: 'review' },
+    expect(invoke).toHaveBeenCalledWith('show_desktop_notification', {
+      request: {
+        title: 'Clara · Test',
+        body: 'Desktop notifications are working. Inbox alerts will look like this.',
+        kind: 'plan',
+        extra: { threadID: 'test', kind: 'plan' },
+      },
     })
+    expect(playAttentionSound).toHaveBeenCalledWith(
+      'plan',
+      DEFAULT_NOTIFICATION_SETTINGS.volume,
+      true
+    )
   })
 
-  it('sends inbox alerts with the thread URL for click routing', async () => {
-    const sendNotification = vi.fn()
-    installDesktopWindow(sendNotification)
+  it('keeps the test sound silent when inbox sounds are muted', async () => {
+    saveNotificationSettings({ ...DEFAULT_NOTIFICATION_SETTINGS, sounds: false })
+    const invoke = vi.fn().mockResolvedValue(undefined)
+    installDesktopWindow(invoke)
+
+    await expect(showTestDesktopNotification()).resolves.toBe(true)
+    expect(playAttentionSound).not.toHaveBeenCalled()
+  })
+
+  it('sends inbox alerts with the thread URL and kind for routing and severity', async () => {
+    const invoke = vi.fn().mockResolvedValue(undefined)
+    installDesktopWindow(invoke)
 
     await showDesktopNotification({
       kind: 'question',
@@ -56,13 +89,16 @@ describe('desktop notification permission', () => {
       onOpen: vi.fn(),
     })
 
-    expect(sendNotification).toHaveBeenCalledWith({
-      title: 'Clara · Needs Input',
-      body: 'Agent is waiting on you in “Fix login”.',
-      extra: {
-        url: '/s/project/t/thread-1',
-        threadID: 'thread-1',
+    expect(invoke).toHaveBeenCalledWith('show_desktop_notification', {
+      request: {
+        title: 'Clara · Needs Input',
+        body: 'Agent is waiting on you in “Fix login”.',
         kind: 'question',
+        extra: {
+          url: '/s/project/t/thread-1',
+          threadID: 'thread-1',
+          kind: 'question',
+        },
       },
     })
   })

@@ -11,8 +11,8 @@ closes, and orchestration delivers run results into the origin thread.
 
 1. Open **Settings → Notifications** on a desktop and turn on **Desktop
    notifications**; a browser asks for permission, while Clara Desktop grants it.
-2. Use **Send test** to confirm that a system notification reaches the
-   operating system.
+2. Use **Send test** to confirm a system notification reaches the operating
+   system; it also plays the ready-for-review sound when Inbox sounds are on.
 3. Keep **Inbox notification sounds** on, set the shared volume, and mute any
    Inbox state. **UI sounds** controls the Done and Build chimes.
 4. On a browser or installed PWA connected through the hub, turn on **Push
@@ -22,8 +22,8 @@ closes, and orchestration delivers run results into the origin thread.
 5. On iPhone and iPad, add Clara to the Home Screen and open it from that icon
    before turning push on.
 6. A run ends, a question arrives, a plan finishes, or a run fails: Clara plays
-   the matching sound and, when no visible window is focused on that thread,
-   raises an alert.
+   the matching sound and raises an alert unless a visible window focuses that
+   thread. Error and Needs Input alerts stay visible; finished replies dismiss.
 7. With every browser window hidden or closed, the hub sends the push. Tapping a
    push or a Clara Desktop notification focuses Clara and opens the thread.
 8. Orchestration delivers alerts and finished results into the origin thread,
@@ -57,15 +57,23 @@ closes, and orchestration delivers run results into the origin thread.
    alerts for automation threads while the hub feature is on, because the
    origin conversation is the actionable one; other clients keep worker alerts.
    See [orchestration](orchestration/index.md).
+6. **Error and Needs Input request persistence.** `isPersistentAttention` marks
+   Error and Needs Input as persistent; Plan and Thread Complete dismiss
+   normally. Browser alerts and push set `requireInteraction`; Clara Desktop
+   uses critical urgency with no timeout, subject to OS settings. Send test
+   mirrors a Ready for Review alert and its sound.
 
 ## Edge cases
 
 - **Desktop notifications unavailable** — a denied or reset browser permission,
   an unsupported browser, or an OS block keeps alerts off. Clara Desktop uses
   the notification center; sounds and the sidebar still work.
-- **Send test refused** — a refusal from the browser, notification plugin, or OS
-  shows an error toast and leaves the switch on. Clicking the test notification
+- **Send test refused** — a refusal from the browser, desktop shell, or OS shows
+  an error toast and leaves the switch on. Clicking the test notification
   focuses Clara without changing the screen.
+- **Persistence is a hint** — browsers and mobile platforms can ignore
+  `requireInteraction`; Linux/Windows honor critical urgency, macOS follows
+  app and System Settings behavior.
 - **Touch-first device** — the desktop row is hidden while push and the sound
   controls remain. Hiding a row never clears its stored preference, so a device
   that enabled desktop alerts earlier keeps the row until it is switched off.
@@ -112,37 +120,28 @@ closes, and orchestration delivers run results into the origin thread.
 - The per-state sounds and volume do not apply once the app is closed; that push
   uses the operating system's sound and settings.
 - Clara Desktop uses the platform notification service: Windows reports a click
-  only while the toast is on screen, and macOS may use the deprecated path.
+  only while the toast is on screen; macOS may use the deprecated path, has no
+  guaranteed custom timeout, and notification daemons may ignore persistence.
 
 ## Technical appendix
 
 <details>
 <summary>Events, storage, and references</summary>
 
-- Events: `permission.asked`, `form.created`, `thread.execution.failed`,
-  `.interrupted`, `.succeeded`, and `thread.idle`, debounced 750 ms
-- State precedence: `packages/contracts/shared-types/src/thread-signals.ts`,
-  shared by the web and the hub
-- Desktop notification: the web uses service-worker `showNotification` with
-  `silent: true`; Clara Desktop uses `tauri-plugin-notification`, carries
-  `{ url, threadID, kind }` in `extra`, and focuses the window from `onAction`
-- Sounds: Web Audio motifs in `src/features/notifications/sounds.ts`; settings in
-  `clara.notifications` (`desktop`, `push`, `sounds`, `uiSounds`, `volume`,
-  `soundKinds`, `deskIdleMs`)
-- Presence: the relay heartbeat carries a sealed `presence` payload
-  (`deviceClass`, `visible`, `idleMs`, `holdPhone`) every 15 s;
-  `Agent.deskHoldActive()` applies a 60 s freshness window
+- Events: `permission.asked`, `form.created`, `thread.execution.failed`, `.interrupted`, `.succeeded`, and `thread.idle`, debounced 750 ms
+- State precedence: `packages/contracts/shared-types/src/thread-signals.ts`, shared by the web and the hub
+- Desktop notification: the web uses service-worker `showNotification` with `silent: true` and `requireInteraction` for persistent kinds; Clara Desktop invokes `show_desktop_notification` (`apps/desktop/src-tauri/src/notification.rs`), which uses `notify-rust`, posts the cached Clara icon, maps Error/Needs Input to critical urgency with no timeout, and emits `notification-action` on click
+- Push service worker: `push-sw.js` sets `requireInteraction` for `error` and `question` kinds
+- Sounds: Web Audio motifs in `src/features/notifications/sounds.ts`; settings in `clara.notifications` (`desktop`, `push`, `sounds`, `uiSounds`, `volume`, `soundKinds`, `deskIdleMs`); Send test plays Ready for Review when enabled
+- Presence: the relay heartbeat carries a sealed `presence` payload (`deviceClass`, `visible`, `idleMs`, `holdPhone`) every 15 s; `Agent.deskHoldActive()` applies a 60 s freshness window
 - Device class: `navigator.userAgentData.mobile`, then the user agent and touch
   Macs; sent as `push.subscribe.deviceClass` and stored with the subscription
 - Routing: `PushService.notify(payload, { skipMobile })`; desktop always sends.
   The hold window is `DESK_IDLE_OPTIONS_MS` (1, 5, 15, or 30 minutes; default 5)
-- Push monitor: `apps/hub/server/src/push/` keeps one `/events` stream per online
-  harness and reuses the debounce, cooldown, and device-keyed routing
+- Push monitor: `apps/hub/server/src/push/` keeps one `/events` stream per online harness and reuses the debounce, cooldown, and device-keyed routing
 - Storage: `${CLARA_CONFIG_DIR:-~/.config/clara}/subscriptions.json` (mode `0600`) beside `vapid.json`; `POST /v1/push/storage/reload|reset` and `clara network push retry|reset` reload or reset subscriptions
 - VAPID: panel contact or `CLARA_VAPID_SUBJECT` over `https://clara.local`; `CLARA_VAPID_PUBLIC_KEY`/`CLARA_VAPID_PRIVATE_KEY` override the pair; `PATCH /v1/config` (`vapidSubject`, `pairingBaseUrl`, `null` resets) sets contact and Web URL
-- Orchestration: `packages/adapters/binding/src/delivery.ts` and
-  `delivery-cycle.ts`; workers are filtered by `isClaraWorkerTitle`
-- Related: [settings](settings.md), [sync](sync.md), [connection](connection.md),
-  [panel controls](panel/controls.md), [orchestration](orchestration/index.md)
+- Orchestration: `packages/adapters/binding/src/delivery.ts` and `delivery-cycle.ts`; workers are filtered by `isClaraWorkerTitle`
+- Related: [settings](settings.md), [sync](sync.md), [connection](connection.md), [panel controls](panel/controls.md), [orchestration](orchestration/index.md)
 
 </details>

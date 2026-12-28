@@ -1,37 +1,23 @@
 import { isDesktop } from '@/lib/runtime'
+import type { AttentionKind } from './attention'
 
-/**
- * The slice of `tauri-plugin-notification` exposed by `withGlobalTauri`. The
- * plugin also overrides `window.Notification`, but the global API carries the
- * extra payload and the click listener the desktop notification flow needs.
- */
+type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>
+type Unlisten = () => void | Promise<void>
+type Listen = (
+  event: string,
+  handler: (event: { payload: unknown }) => void
+) => Promise<Unlisten> | Unlisten
+
+type TauriGlobal = {
+  core?: { invoke?: Invoke }
+  event?: { listen?: Listen }
+}
+
 type NativeNotificationOptions = {
   title: string
   body?: string
+  kind?: AttentionKind
   extra?: Record<string, unknown>
-}
-
-type NativeNotificationAction = {
-  actionId: string
-  notification: { extra?: Record<string, unknown> } | null
-}
-
-type NativeNotificationListener = {
-  unregister: () => Promise<void>
-}
-
-type NativeNotificationApi = {
-  sendNotification?: (options: NativeNotificationOptions) => void
-  onAction?: (
-    callback: (event: NativeNotificationAction) => void
-  ) => Promise<NativeNotificationListener>
-}
-
-type TauriGlobal = {
-  core?: {
-    invoke?: <T>(command: string, args?: Record<string, unknown>) => Promise<T>
-  }
-  notification?: NativeNotificationApi
 }
 
 type DesktopNotificationAction = {
@@ -39,74 +25,76 @@ type DesktopNotificationAction = {
   threadID?: string
 }
 
+const NOTIFICATION_ACTION_EVENT = 'notification-action'
+
 function tauri(): TauriGlobal | undefined {
   if (typeof window === 'undefined') return undefined
   return (window as unknown as { __TAURI__?: TauriGlobal }).__TAURI__
 }
 
-function notificationApi(): NativeNotificationApi | undefined {
-  return tauri()?.notification
-}
-
-/** True when this bundle runs in the desktop shell with the plugin available. */
+/** True when this bundle runs in the desktop shell with its notification bridge. */
 export function nativeNotificationsAvailable(): boolean {
-  return isDesktop && typeof notificationApi()?.sendNotification === 'function'
+  return isDesktop && typeof tauri()?.core?.invoke === 'function'
 }
 
 /**
  * Show a native banner without a native sound. Clara keeps its distinct Web
- * Audio motifs in the page, so the OS notification stays silent.
+ * Audio motifs in the page, so the OS notification stays silent. The shell
+ * chooses the icon and urgency from the notification kind.
  */
-export function showNativeNotification(input: NativeNotificationOptions): boolean {
-  const api = notificationApi()
-  if (!api?.sendNotification) return false
+export async function showNativeNotification(input: NativeNotificationOptions): Promise<boolean> {
+  const invoke = tauri()?.core?.invoke
+  if (!invoke) return false
+
+  const request: Record<string, unknown> = { title: input.title }
+  if (input.body) request.body = input.body
+  if (input.kind) request.kind = input.kind
+  if (input.extra) request.extra = input.extra
 
   try {
-    api.sendNotification({
-      title: input.title,
-      ...(input.body ? { body: input.body } : {}),
-      ...(input.extra ? { extra: input.extra } : {}),
-    })
+    await invoke('show_desktop_notification', { request })
     return true
   } catch {
     return false
   }
 }
 
-/**
- * Listen for a click on a native notification. The listener must exist before
- * the notification is shown, because the plugin only reports actions for
- * notifications posted while it has a listener.
- */
+function actionFromPayload(payload: unknown): DesktopNotificationAction | undefined {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return undefined
+  const extra = payload as Record<string, unknown>
+  const url = typeof extra.url === 'string' && extra.url.length > 0 ? extra.url : undefined
+  const threadID =
+    typeof extra.threadID === 'string' && extra.threadID.length > 0 ? extra.threadID : undefined
+  if (!url && !threadID) return undefined
+  return {
+    ...(url ? { url } : {}),
+    ...(threadID ? { threadID } : {}),
+  }
+}
+
+/** Listen for a click on a native notification. */
 export function subscribeNativeNotificationActions(
   handler: (action: DesktopNotificationAction) => void
 ): () => void {
-  const api = notificationApi()
-  if (!api?.onAction) return () => {}
+  const listen = tauri()?.event?.listen
+  if (!listen) return () => {}
 
   let disposed = false
   let stop: (() => void) | undefined
 
-  void api
-    .onAction((event) => {
-      if (event.actionId !== 'tap') return
-      const extra = event.notification?.extra
-      const url = typeof extra?.url === 'string' && extra.url.length > 0 ? extra.url : undefined
-      const threadID =
-        typeof extra?.threadID === 'string' && extra.threadID.length > 0
-          ? extra.threadID
-          : undefined
-      handler({
-        ...(url ? { url } : {}),
-        ...(threadID ? { threadID } : {}),
+  void Promise.resolve()
+    .then(() =>
+      listen(NOTIFICATION_ACTION_EVENT, (event) => {
+        const action = actionFromPayload(event.payload)
+        if (action) handler(action)
       })
-    })
-    .then((listener) => {
-      const unregister = () => {
-        void listener.unregister().catch(() => {})
+    )
+    .then((unlisten) => {
+      const stopListening = () => {
+        void Promise.resolve(unlisten()).catch(() => {})
       }
-      if (disposed) unregister()
-      else stop = unregister
+      if (disposed) stopListening()
+      else stop = stopListening
     })
     .catch(() => {})
 

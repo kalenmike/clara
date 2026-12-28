@@ -3,6 +3,7 @@ import {
   ATTENTION_LABELS,
   assistantHasFailed,
   isFinishedPlanReply,
+  isPersistentAttention,
   resolveAttentionKind,
   resolveThreadMailbox,
   type ThreadMailboxSignals,
@@ -18,6 +19,15 @@ const base: ThreadMailboxSignals = {
 describe('attention labels', () => {
   it('names a finished reply "Thread Complete"', () => {
     expect(ATTENTION_LABELS.review).toBe('Thread Complete')
+  })
+})
+
+describe('persistent attention', () => {
+  it('keeps errors and waiting-for-input alerts persistent', () => {
+    expect(isPersistentAttention('error')).toBe(true)
+    expect(isPersistentAttention('question')).toBe(true)
+    expect(isPersistentAttention('plan')).toBe(false)
+    expect(isPersistentAttention('review')).toBe(false)
   })
 })
 

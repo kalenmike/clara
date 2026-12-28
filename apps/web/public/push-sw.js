@@ -46,6 +46,7 @@ async function handlePush(event) {
     clients.some((client) => client.visibilityState === 'visible' && !isConnectUrl(client.url))
   if (handledByVisiblePage) return
 
+  const kind = typeof payload.kind === 'string' ? payload.kind : undefined
   await self.registration.showNotification(title, {
     body,
     icon: '/favicon.png',
@@ -54,8 +55,9 @@ async function handlePush(event) {
     data: {
       url,
       threadID: typeof payload.threadID === 'string' ? payload.threadID : undefined,
-      kind: typeof payload.kind === 'string' ? payload.kind : undefined,
+      kind,
     },
+    requireInteraction: kind === 'error' || kind === 'question',
     silent: false,
   })
 }
