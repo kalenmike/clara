@@ -32,7 +32,7 @@ export function DevUiApp() {
   }
 
   return (
-    <div data-clara-ui-kit className="flex h-full min-h-0 flex-col bg-background text-foreground">
+    <div data-clara-ui-kit className="flex h-dvh min-h-0 flex-col bg-background text-foreground">
       <KitHeader
         total={ALL_ENTRIES.length}
         visible={visibleEntries.length}
