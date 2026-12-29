@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, useState } from 'react'
 import {
   Collapsible,
   CollapsibleContent,
@@ -13,7 +13,9 @@ import {
   type MessageSpeech,
   type MessageStar,
 } from '@/components/chat/message-actions'
+import { canOpenMessageActions } from '@/components/chat/message-tap'
 import type { PendingPromptState } from '@/features/chat/pending-prompts'
+import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
 import { formatCompactAge, formatFullDateTime, formatRelativeTime } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import { CaretRightIcon } from '@phosphor-icons/react'
@@ -71,6 +73,15 @@ export function MessageRow({
 }) {
   const awaitingAgent = pending === 'waiting' || pending === 'queued'
   const hasRail = Boolean(actions || star || speech)
+  const touch = useIsTouchDevice()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const tapOpensMenu = touch && hasRail && !actions?.selecting
+  const openMenuFromTap = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!tapOpensMenu || event.defaultPrevented) return
+    if (!(event.target instanceof Element)) return
+    if (!canOpenMessageActions(event.target, window.getSelection())) return
+    setMenuOpen(true)
+  }
 
   return (
     <Collapsible
@@ -98,6 +109,7 @@ export function MessageRow({
                   'thread-message-content pb-3 text-sm leading-relaxed',
                   pending && 'clara-pending-content'
                 )}
+                onClick={tapOpensMenu ? openMenuFromTap : undefined}
               >
                 {children}
               </div>
@@ -129,7 +141,15 @@ export function MessageRow({
             >
               <div className="min-w-0 flex-1">
                 {collapsed && preview ? (
-                  <div className="thread-message-content">
+                  <div
+                    className={cn(
+                      'thread-message-content',
+                      // On touch, the preview opens the actions menu instead of
+                      // falling through to the fold trigger behind it.
+                      tapOpensMenu && 'pointer-events-auto'
+                    )}
+                    onClick={tapOpensMenu ? openMenuFromTap : undefined}
+                  >
                     <p
                       className={cn(
                         'truncate pb-1.5 text-sm text-foreground/80',
@@ -216,7 +236,13 @@ export function MessageRow({
           collapsed={collapsed}
           onToggle={collapsible ? onToggle : undefined}
         />
-        <MessageActionMenu actions={actions} star={star} speech={speech} />
+        <MessageActionMenu
+          actions={actions}
+          star={star}
+          speech={speech}
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+        />
       </article>
     </Collapsible>
   )

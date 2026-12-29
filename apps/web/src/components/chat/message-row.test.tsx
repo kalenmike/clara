@@ -1,7 +1,17 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@clara/ui/components/tooltip'
 import { MessageRow } from '@/components/chat/message-row'
+
+const state = vi.hoisted(() => ({ touch: false }))
+
+vi.mock('@/hooks/use-is-touch-device', () => ({
+  useIsTouchDevice: () => state.touch,
+}))
+
+beforeEach(() => {
+  state.touch = false
+})
 
 describe('MessageRow', () => {
   it.each([
@@ -115,6 +125,26 @@ describe('MessageRow rail', () => {
   it('keeps the speech control out of rows without speech', () => {
     expect(renderRow({ actions })).not.toContain('Speak message')
     expect(renderRow({ actions })).not.toContain('Stop speaking')
+  })
+
+  it('keeps the actions menu available on touch at every width', () => {
+    state.touch = true
+    const html = renderRow({ actions, onToggle: () => {} })
+    const menu = html.match(/<div class="([^"]*)"><button[^>]*aria-label="Message actions"/)?.[1]
+
+    expect(menu).toContain('right-2 bottom-0')
+    expect(menu).not.toContain('md:hidden')
+    expect(html).not.toContain('title="Fork from this message"')
+    expect(html).toContain('thread-message-content pointer-events-auto')
+  })
+
+  it('uses the hover rail and narrow overflow menu with a fine pointer', () => {
+    const html = renderRow({ actions, onToggle: () => {} })
+    const menu = html.match(/<div class="([^"]*)"><button[^>]*aria-label="Message actions"/)?.[1]
+
+    expect(menu).toContain('md:hidden')
+    expect(html).toContain('title="Fork from this message"')
+    expect(html).not.toContain('thread-message-content pointer-events-auto')
   })
 })
 
