@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Button } from '@clara/ui/components/button'
 import {
   Card,
@@ -7,7 +8,7 @@ import {
   CardTitle,
 } from '@clara/ui/components/card'
 import { Separator } from '@clara/ui/components/separator'
-import { clearCachedAppData } from '@/features/pwa/update-store'
+import { clearCachedAppDataWithFeedback } from '@/features/updates/clear-cached-app-data'
 import { applyAppUpdate, useAppUpdate } from '@/features/updates/app-update'
 import { claraBuildLabel, claraBuildTitle, claraVersionLabel } from '@/lib/build-info'
 import { isStandalone } from '@/lib/runtime'
@@ -20,8 +21,15 @@ import { SpinnerIcon, ArrowsClockwiseIcon, TrashIcon } from '@phosphor-icons/rea
  */
 export function AppCard({ simplified }: { simplified: boolean }) {
   const { status, channel } = useAppUpdate()
+  const [clearing, setClearing] = useState(false)
   const applying = status === 'applying'
   const installed = channel === 'installer'
+
+  const clearCachedData = () => {
+    if (clearing) return
+    setClearing(true)
+    void clearCachedAppDataWithFeedback()
+  }
 
   return (
     <Card id="setting-app">
@@ -93,9 +101,19 @@ export function AppCard({ simplified }: { simplified: boolean }) {
               id="setting-clear-cache"
               variant="outline"
               size="sm"
-              onClick={() => void clearCachedAppData()}
+              onClick={clearCachedData}
+              disabled={clearing}
+              aria-busy={clearing}
             >
-              <TrashIcon className="size-4" /> Clear cached app data
+              {clearing ? (
+                <>
+                  <SpinnerIcon className="size-4 animate-spin" /> Clearing…
+                </>
+              ) : (
+                <>
+                  <TrashIcon className="size-4" /> Clear cached app data
+                </>
+              )}
             </Button>
           </>
         )}

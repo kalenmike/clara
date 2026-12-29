@@ -52,7 +52,8 @@ function isApplying() {
   return snapshot.status === 'applying'
 }
 
-function reloadPage() {
+/** Reload once; repeated requests before the page unloads are ignored. */
+export function reloadPage() {
   if (reloading) return
   reloading = true
   window.location.reload()
@@ -339,9 +340,12 @@ export function startServiceWorker(): void {
 
 /**
  * Last-resort recovery that does not require deleting the home-screen icon:
- * drop the registration and every cache, then start over from the network.
+ * drop the registration and every cache so the next load starts from the
+ * network. Returns false when a step failed; the caller still reloads because a
+ * partial reset can recover the app. Callers own the reload so settings can
+ * confirm the result before the page goes away.
  */
-export async function clearCachedAppData(): Promise<void> {
+export async function clearCachedAppData(): Promise<boolean> {
   try {
     const registration = await navigator.serviceWorker.getRegistration()
     await registration?.unregister()
@@ -349,10 +353,11 @@ export async function clearCachedAppData(): Promise<void> {
       const keys = await caches.keys()
       await Promise.all(keys.map((key) => caches.delete(key)))
     }
+    return true
   } catch (error) {
     console.warn('Clara could not clear its cached data.', error)
+    return false
   }
-  reloadPage()
 }
 
 function subscribe(listener: () => void) {

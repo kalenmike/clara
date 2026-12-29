@@ -208,7 +208,8 @@ version with its build commit and update state, and recovery actions:
 - **Disconnect** forgets the device in this browser.
 - **Update and reload** installs a ready app update.
 - **Clear cached app data** resets the service worker and caches. Pairing,
-  settings, and drafts are untouched.
+  settings, and drafts are untouched. A toast reports progress and the result,
+  then Clara reloads after a short pause.
 
 Hover the Clara mark in the app header to see the same surface, version, and
 build time without opening Settings.

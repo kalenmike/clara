@@ -20,8 +20,9 @@ the other build target; see [desktop.md](desktop.md).
    page, and only then reloads onto the new build.
 5. **Later** keeps the current build for this launch. Closing every Clara
    window installs the update for the next launch.
-6. Settings → Advanced shows the surface label, running version, and build,
-   reports whether an update is ready, and offers **Clear cached app data**.
+6. Settings → Advanced shows the surface label, running version, build,
+   update state, and **Clear cached app data**, which toasts progress and result
+   before reloading.
 7. Before pairing, and on every boot splash, a footer shows the surface label,
    app version, the wire protocol version, and a reload control. On the web the
    control unregisters the worker, drops every cache, and reloads; on desktop it
@@ -69,10 +70,9 @@ interfaces, and adapters; `clara upgrade` installs newer releases (core first, t
 4. A waiting worker is offered only when it reports a different, newer build. A
    rebuild of the same commit, a worker built before the page, a same-build copy,
    and a build applied on this page in the last five minutes are ignored.
-5. The page never reloads on a timer. It reloads after the waiting worker takes
-   control; otherwise the banner stays for another attempt. The footer reload
-   control and **Clear cached app data** are the only unasked resets, and only
-   they clear the worker and caches before reloading.
+5. An update never reloads on a timer; it reloads after the waiting worker takes
+   control, or the banner stays up. Only the footer reload control and **Clear
+   cached app data** reset the worker and caches, and the settings action toasts first.
 
 ## Edge cases
 
@@ -95,8 +95,8 @@ interfaces, and adapters; `clara upgrade` installs newer releases (core first, t
   discards the install or fails it quietly, and the next check retries.
 - **Wedged app**: Settings → Advanced or the footer reload control clears the worker
   and every cache, then reloads from the network; pairing, settings, and drafts
-  are untouched. Push may need subscribing again, and the notifications card
-  offers it.
+  are untouched. The settings action toasts progress and the result before
+  reloading. Push may need subscribing again, and the notifications card offers it.
 - **Large shared cookie jar**: browsers share cookies across every port on the
   same host, so a `127.0.0.1` jar can grow past the header buffer; open
   `http://localhost:8080` for a separate jar. A browser tab does everything
