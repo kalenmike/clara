@@ -319,6 +319,62 @@ it('reports native context and billing and follows Git into an observed linked w
   })
 })
 
+it('keeps a linked worktree through main-checkout commands and clears it when removed', async () => {
+  const repo = join(scratch, 'repo')
+  const one = join(scratch, 'one')
+  const two = join(scratch, 'two')
+  mkdirSync(repo)
+  const git = (args: string[]) => execFileSync('git', args, { cwd: repo, stdio: 'ignore' })
+  git(['init', '--initial-branch=main'])
+  git([
+    '-c',
+    'user.name=Test',
+    '-c',
+    'user.email=test@example.com',
+    'commit',
+    '--allow-empty',
+    '-m',
+    'initial',
+  ])
+  git(['worktree', 'add', '-b', 'one', one])
+  git(['worktree', 'add', '-b', 'two', two])
+  const events = await observe()
+  await request('/threads', 'POST', { location: { directory: repo } })
+  const path = '/threads/test-thread'
+  let idle = 0
+  const prompt = async (text: string) => {
+    const result = await request(`${path}/prompt`, 'POST', { text })
+    expect(result.status).toBe(200)
+    await expect.poll(() => runtime.permissions().length).toBe(1)
+    const permission = runtime.permissions()[0]
+    await request(`${path}/permissions/${permission.id}/reply`, 'POST', { decision: 'once' })
+    idle += 1
+    await expect.poll(() => events.filter(({ type }) => type === 'thread.idle').length).toBe(idle)
+  }
+  const changes = () =>
+    events.filter(({ type }) => type === 'thread.worktree.changed').map(({ data }) => data.worktree)
+
+  await prompt(`fixture cwd: ${one}`)
+  expect(changes()).toEqual([{ directory: one }])
+  expect(await (await request(path)).json()).toMatchObject({ worktree: { directory: one } })
+
+  await prompt(`fixture cwd: ${repo}`)
+  expect(changes()).toEqual([{ directory: one }])
+  expect(await (await request(path)).json()).toMatchObject({ worktree: { directory: one } })
+
+  await prompt(`fixture cwd: ${two}`)
+  expect(changes()).toEqual([{ directory: one }, { directory: two }])
+  expect(await (await request(path)).json()).toMatchObject({ worktree: { directory: two } })
+
+  await prompt(`fixture cwd: ${repo}`)
+  expect(changes()).toEqual([{ directory: one }, { directory: two }])
+
+  git(['worktree', 'remove', '--force', two])
+  await prompt(`fixture cwd: ${repo}`)
+  expect(changes()).toEqual([{ directory: one }, { directory: two }, null])
+  expect(await (await request(path)).json()).not.toHaveProperty('worktree')
+})
+
 it('streams a new reply after steering and keeps that reply ID when history loads', async () => {
   const events = await observe()
   const base = '/threads/test-thread'

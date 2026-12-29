@@ -543,17 +543,8 @@ export class Runtime {
   private item(turn: Turn, event: ItemEvent, complete: boolean) {
     const { item, turnId } = event
     if (item.type === 'commandExecution') {
-      const observed = this.threads.telemetry.observeDirectory(
-        turn.thread.id,
-        turn.thread.cwd,
-        item.cwd
-      )
-      if (observed !== undefined) {
-        this.events.emit('thread.worktree.changed', {
-          threadID: turn.thread.id,
-          worktree: observed ? { directory: observed } : null,
-        })
-      }
+      this.threads.telemetry.observeDirectory(turn.thread.id, turn.thread.cwd, item.cwd)
+      this.worktrees.check(turn.thread.id, turn.thread.cwd)
     }
     const time = complete ? event.completedAtMs : event.startedAtMs
     const index = turn.value.items.findIndex(({ id }) => id === item.id)
@@ -756,9 +747,9 @@ export class Runtime {
     else if (status === 'interrupted')
       this.events.emit('thread.execution.interrupted', { threadID, reason: 'user' })
     else this.events.emit('thread.execution.succeeded', { threadID })
+    this.worktrees.check(threadID, turn.thread.cwd)
     this.events.emit('thread.status', { threadID, status: { type: 'idle' } })
     this.events.emit('thread.idle', { threadID })
-    this.worktrees.check(threadID, turn.thread.cwd)
     this.drain(threadID)
   }
 
