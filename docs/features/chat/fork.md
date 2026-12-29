@@ -16,8 +16,8 @@ it to the thread's open composer. The source thread keeps running throughout.
    the source running.
 2. To branch earlier, hover a user or assistant message and choose **Fork from
    here** from its action rail. The new thread contains that message and
-   everything above it. On a phone, the same two actions live in the message's
-   overflow menu.
+   everything above it. On a touch screen, tap the message to open the same
+   actions menu, or use its overflow button.
 3. To start a new conversation from one message, choose **Forward to new thread**.
    Clara creates an empty draft in the chosen active Project in the same Space,
    switches to it, and selects its composer tab with the message text and
