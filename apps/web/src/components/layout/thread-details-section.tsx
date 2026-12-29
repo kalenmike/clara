@@ -46,17 +46,7 @@ export function ThreadDetailsSection({
         <CopyRow label="Thread ID" value={thread.id} />
         <CopyRow label="Harness ID" value={thread.harnessID} />
         <CopyRow label="Parent ID" value={thread.parentID} />
-        <div role="group" aria-label="Location">
-          <CopyRow label="Directory" value={thread.location.directory} />
-          {/* The line ties the action to the directory it changes. */}
-          <div className="ml-1 border-l pl-3">
-            <ActionRow
-              label="Move location…"
-              icon={<FolderOpenIcon className="size-3.5" aria-hidden />}
-              onClick={() => requestMoveThread(thread)}
-            />
-          </div>
-        </div>
+        <DirectoryRow value={thread.location.directory} onClick={() => requestMoveThread(thread)} />
         {onOpenRecords && (
           <ActionRow
             label="Retained records…"
@@ -78,6 +68,31 @@ export function ThreadDetailsSection({
         </div>
       </CollapsibleContent>
     </Collapsible>
+  )
+}
+
+/** Opens the Move location dialog; the current directory shows in the tooltip. */
+function DirectoryRow({ value, onClick }: { value: string | undefined; onClick: () => void }) {
+  const button = (
+    <button
+      type="button"
+      aria-label="Move location: Directory"
+      onClick={onClick}
+      className={ROW_CLASS}
+    >
+      Directory
+      <FolderOpenIcon className="size-3.5" aria-hidden />
+    </button>
+  )
+  if (!value?.trim()) return button
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <TooltipContent side="left" sideOffset={6} className="font-mono text-[11px] break-all">
+        {value}
+      </TooltipContent>
+    </Tooltip>
   )
 }
 
