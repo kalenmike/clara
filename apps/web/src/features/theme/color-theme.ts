@@ -76,16 +76,17 @@ export function readColorThemes(): ColorThemeOption[] {
   return cachedOptions
 }
 
-export function applyColorTheme(themeId: string): void {
-  if (typeof document === 'undefined') return
+export function applyColorTheme(themeOrId: string | StoredTheme, mode?: ThemeVariant): void {
+  const theme =
+    typeof themeOrId === 'string'
+      ? (themeById(themeOrId) ?? builtInTheme(DEFAULT_THEME_ID))
+      : themeOrId
+  if (!theme || typeof document === 'undefined') return
 
   const root = document.documentElement
-  const theme = themeById(themeId) ?? builtInTheme(DEFAULT_THEME_ID)
-  if (!theme) return
-
   clearAppliedTokens(root)
   root.dataset.theme = theme.id
-  currentMode = resolveMode()
+  currentMode = mode ?? resolveMode()
 
   // Clara stays in the stylesheet so the base palette works before this
   // module runs and follows `.dark` without JavaScript.
