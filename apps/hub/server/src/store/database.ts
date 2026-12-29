@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 43
+export const SCHEMA_VERSION = 44
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1806,6 +1806,24 @@ const MIGRATIONS: Migration[] = [
         PRIMARY KEY (harness_kind, provider_id, model_id)
       );
     `)
+  },
+  /**
+   * When each thread last became a new Inbox item. Newer thread activity
+   * advances it, and a snooze return or archive reopen sets it to the return
+   * time. Existing rows stay null and fall back to the thread's updated time.
+   */
+  (db) => {
+    const addColumn = (table: string, name: string, definition: string) => {
+      const exists = db
+        .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?")
+        .get(table)
+      if (!exists) return
+      const columns = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>
+      if (columns.some((column) => column.name === name)) return
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${definition}`)
+    }
+    addColumn('clara_threads', 'inbox_at', 'INTEGER')
+    addColumn('history_threads', 'inbox_at', 'INTEGER')
   },
 ]
 
