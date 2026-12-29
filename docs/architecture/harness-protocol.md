@@ -254,8 +254,8 @@ The link is a file, not adapter state:
   process, so every command the agent runs inherits it.
 - The script that creates a worktree writes that ID to `clara-thread` in the
   worktree's private Git directory (`git rev-parse --absolute-git-dir`).
-  `pnpm task session start` and `attach` do this, and another repository's
-  script can do the same.
+  `rig session start` and `attach` do this, and another repository's script
+  can do the same.
 - The Claude Code adapter writes the same file when Claude uses `EnterWorktree`
   and removes it on `ExitWorktree`.
 - After each tool result and at the end of a turn, the adapter looks for its
