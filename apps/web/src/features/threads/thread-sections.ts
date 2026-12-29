@@ -28,7 +28,7 @@ export function mergeThreadLists(
 }
 
 /** The timestamp that orders a thread within Archived. */
-export function archivedThreadTime(thread: Pick<ClaraThread, 'time'>): number {
+function archivedThreadTime(thread: Pick<ClaraThread, 'time'>): number {
   return thread.time.archived ?? thread.time.updated
 }
 
