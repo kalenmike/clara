@@ -17,6 +17,7 @@ import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { ConnectionHealth } from '@/components/layout/connection-health'
 import { spaceHarnessBanners } from '@/components/layout/harness-banner-state'
 import { ProjectFilterPopover } from '@/components/layout/project-filter-popover'
+import { SidebarArchivedTodayDivider } from '@/components/layout/sidebar-archived-today-divider'
 import { SidebarSectionEmptyState } from '@/components/layout/sidebar-empty-state'
 import { SidebarProjectGroup } from '@/components/layout/sidebar-project-group'
 import { AddSpaceDialog } from '@/components/spaces/add-space-dialog'
@@ -77,7 +78,11 @@ import {
   groupThreadsByProject,
   type ThreadProjectGroup,
 } from '@/features/threads/thread-project-groups'
-import { groupThreadsByMailbox, mergeThreadLists } from '@/features/threads/thread-sections'
+import {
+  groupThreadsByMailbox,
+  mergeThreadLists,
+  splitArchivedThreadsByDay,
+} from '@/features/threads/thread-sections'
 import type { ThreadBatchAction } from '@/features/threads/thread-menu'
 import { resolveThreadStatus } from '@/features/threads/thread-status'
 import {
@@ -102,6 +107,7 @@ import { useActiveThreads, useArchivedThreads, useThreads } from '@/features/thr
 import { useNewThread } from '@/features/threads/use-new-thread'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
+import { useLocalDayStart } from '@/hooks/use-local-day-start'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { errorMessage } from '@/lib/errors'
 import { labEngineReachable } from '@/lib/desktop-lab'
@@ -208,6 +214,7 @@ export function SidebarContent({
 }) {
   const navigate = useNavigate()
   const navigateAfterDelete = useDeleteThreadNavigation()
+  const todayStart = useLocalDayStart()
   const location = useLocation()
   const { pathname } = location
   const returnState: ReturnRouteState = {
@@ -985,8 +992,23 @@ export function SidebarContent({
     <SidebarSectionEmptyState section={section.id} />
   )
 
+  const renderArchivedThreadRows = (
+    threads: readonly ClaraThread[],
+    section: SidebarSectionView
+  ) => {
+    const { today, older } = splitArchivedThreadsByDay(threads, todayStart)
+    return (
+      <>
+        {today.map((thread) => renderThreadRow(thread, section))}
+        {today.length > 0 && older.length > 0 && <SidebarArchivedTodayDivider />}
+        {older.map((thread) => renderThreadRow(thread, section))}
+      </>
+    )
+  }
+
   const renderFlatThreadRows = (section: SidebarSectionView) => {
     if (section.threads.length === 0) return renderEmptySection(section)
+    if (section.id === 'archived') return renderArchivedThreadRows(section.threads, section)
     return section.threads.map((thread) => renderThreadRow(thread, section))
   }
 
@@ -1010,7 +1032,9 @@ export function SidebarContent({
               if (group.project) startNew(group.project)
             }}
           >
-            {group.threads.map((thread) => renderThreadRow(thread, section))}
+            {section.id === 'archived'
+              ? renderArchivedThreadRows(group.threads, section)
+              : group.threads.map((thread) => renderThreadRow(thread, section))}
           </SidebarProjectGroup>
         </div>
       )
