@@ -58,6 +58,15 @@ describe('Markdown scope', () => {
   })
 })
 
+describe('Markdown links', () => {
+  it('renders external links as new-tab anchors', () => {
+    const html = render('[guide](https://example.com/docs)')
+    expect(html).toContain('href="https://example.com/docs"')
+    expect(html).toContain('target="_blank"')
+    expect(html).toContain('rel="noreferrer"')
+  })
+})
+
 describe('Markdown tables', () => {
   it('wraps a table in a scroll container and keeps selection metadata', () => {
     const html = render('| a | b |\n| - | - |\n| 1 | 2 |')
