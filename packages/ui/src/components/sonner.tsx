@@ -181,6 +181,11 @@ const Toaster = ({
           } as CSSProperties
         }
         toastOptions={{
+          /*
+           * The shared stylesheet owns the toast skin so every surface and the
+           * dev UI kit render the same notification. Hosts only choose the
+           * toaster's position and offset.
+           */
           ...toastOptions,
           classNames: {
             ...toastOptions?.classNames,

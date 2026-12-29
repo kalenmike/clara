@@ -69,6 +69,12 @@ function render({
 }
 
 describe('SidebarThreadRow', () => {
+  it('renders the thread title in the caption variant', () => {
+    const html = render({ thread: { ...THREAD, title: 'Small title' } })
+
+    expect(html).toMatch(/data-variant="caption"[^>]*>Small title</)
+  })
+
   it('shows the project label and relative time in order', () => {
     const html = render({ projectLabel: 'doggyfood' })
 

@@ -553,7 +553,8 @@ body {
  * The app header owns the top edge on every surface. Toasts start underneath
  * it instead of behind the logo and destinations: one 48px row on desktop and
  * phones. The header itself absorbs the status-bar inset, and `1rem` keeps the
- * toaster's own gap below that.
+ * toaster's own gap below that. The shared Sonner component owns the toast
+ * appearance.
  */
 [data-sonner-toaster].toaster[data-y-position='top'] {
   top: calc(3rem + var(--safe-top) + 1rem);

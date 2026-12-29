@@ -136,7 +136,7 @@ export function SidebarThreadRow({
         <span className="flex items-center gap-1.5">
           <Text
             as="span"
-            variant="body"
+            variant="caption"
             weight="medium"
             className={cn(
               'min-w-0 flex-1 truncate',
