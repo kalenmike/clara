@@ -242,28 +242,33 @@ device, runners }`, where `engine` is `{ url, reachable, error, route? }` and
 
 ## Thread worktrees
 
-OpenCode moves its session into a worktree and reports a new
-`location.directory`. Claude Code, Pi, and Antigravity stay in the directory they started in,
-which their resume, transcripts, and permissions depend on, so their adapters
-report a separate optional `worktree: { directory }` on the thread. Only Git
-views use it.
+A thread can work in a linked Git worktree separate from its current
+`location.directory`, and its adapter reports the optional
+`worktree: { directory }` on the thread. Git views and Files prefer that
+worktree while it exists, regardless of the thread's current location, and
+fall back to the thread directory when it is removed. OpenCode and Codex can
+return to main while the worktree is still open; Claude Code, Pi, and
+Antigravity stay in the directory they started in.
 
 The link is a file, not adapter state:
 
-- Each adapter sets `CLARA_THREAD_ID` to its own thread ID in the harness
-  process, so every command the agent runs inherits it.
-- The script that creates a worktree writes that ID to `clara-thread` in the
-  worktree's private Git directory (`git rev-parse --absolute-git-dir`).
+- The script that creates a worktree writes the thread ID to `clara-thread` in
+  the worktree's private Git directory (`git rev-parse --absolute-git-dir`).
   `rig session start` and `attach` do this, and another repository's script
   can do the same.
+- Claude Code, Pi, and Antigravity set `CLARA_THREAD_ID` in the harness
+  process, so every command the agent runs inherits it. OpenCode serves every
+  thread from one process but exposes its session ID as
+  `OPENCODE_SESSION_ID`; rig uses it when `CLARA_THREAD_ID` is unset.
 - The Claude Code adapter writes the same file when Claude uses `EnterWorktree`
-  and removes it on `ExitWorktree`.
-- After each tool result and at the end of a turn, the adapter looks for its
-  thread ID among the repository's worktrees. The newest link wins. A change
-  publishes `thread.worktree.changed`, with `worktree: null` when none remains.
+  and removes it on `ExitWorktree`. Codex writes the file when it observes a
+  command inside a real linked worktree, and keeps that link when later
+  commands run from main.
+- After tool activity and at turn boundaries, the adapter looks for its thread
+  ID among the repository's worktrees. The newest link wins. A change publishes
+  `thread.worktree.changed`, with `worktree: null` when none remains.
 
 `git worktree remove` deletes the file, so closing a worktree needs no cleanup.
-OpenCode serves every thread from one process and sets no variable.
 
 ## Capability mapping
 

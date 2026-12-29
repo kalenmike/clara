@@ -477,7 +477,9 @@ Clara records an agent error message and keeps the Thread in Inbox. Codex applie
 sandbox, and approval settings configured on the adapter machine. The Info sidebar shows the latest context window, thread token totals, and
 the cost or estimate when Codex reports a dollar amount for the signed-in
 account. The Git sidebar follows a linked worktree when Codex runs a command
-there. Focusing a fork on a message copies the completed Codex turns before its turn.
+there and keeps following it after later commands run from main, until the
+worktree is removed. Focusing a fork on a message copies the completed Codex turns
+before its turn.
 
 In the browser and desktop app, open a Codex **Guardian review** from the
 Thread’s subagents to read the approval decision. The review shows the
