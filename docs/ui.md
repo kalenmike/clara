@@ -37,11 +37,17 @@ route chunk.
 
 ## Primitives
 
-`src/components` holds the shadcn set: alert, avatar, badge, button, card,
-checkbox, collapsible, command, dialog, dropdown menu, input, input group,
-label, popover, scroll area, select, separator, sheet, skeleton, slider, sonner,
-switch, tabs, textarea, and tooltip. The style is the `radix-nova` preset and the
-components use the web client's sizes.
+`src/components` holds the shadcn set plus the shared controls that do not come
+from the CLI: alert, avatar, badge, button, card, checkbox, collapsible, command,
+dialog, dropdown menu, file input, input, input group, label, native dialog,
+popover, radio group, scroll area, select, separator, sheet, skeleton, slider,
+sonner, switch, tabs, textarea, and tooltip. The style is the `radix-nova` preset
+and the components use the web client's sizes.
+
+`file-input` is the shared file picker wrapper; hidden `<input type="file">`
+elements do not belong in a surface. `native-dialog` is the shared top-layer
+`<dialog>` wrapper for flows that must sit above portalled selects; prefer the
+ordinary `Dialog` everywhere else.
 
 Tooltips paint the `--popover` surface (`bg-popover text-popover-foreground`)
 with the same ring and shadow as popovers and dropdowns, so they follow the
@@ -87,7 +93,8 @@ stroke.
 | `KeyValue`           | Label to value row used by detail lists                                                                  |
 | `InfoTip`            | Supporting facts for a block, opened by mouse hover, tap, or keyboard; wrap only non-interactive content |
 | `CopyButton`         | Clipboard action with Copied and Failed states                                                           |
-| `SectionCard`        | Card with title, description, icon, control, notice, and disclosure                                      |
+| `ConfirmDialog`      | Destructive or pending confirmation dialog with Cancel/Confirm actions                                   |
+| `SectionCard`        | Card with title, inline action, description, icon, control, notice, and disclosure                       |
 | `HostResourceDevice` | Host header, connection type, CPU/memory/disk bars, offline/error states, and child rows                 |
 
 `SectionCard` is built on `Card`, so panel cards, lab sections, and web cards
@@ -154,10 +161,30 @@ When a second surface needs the same composition, put it in `src/patterns`
 rather than copying markup into the panel or lab. Surface-specific layout,
 trees, tables, segmented controls, and shell frames stay in their own package.
 
+## Demos and the dev UI root
+
+Every module in `src/components` and `src/patterns` has a colocated
+`<name>.demo.tsx` with a default-exported, prop-less React component that shows
+its primary states. The coverage test in
+`apps/web/src/dev/ui-kit/coverage.test.ts` fails when a module has no demo or a
+demo is orphaned, so adding a component includes adding its demo.
+
+Run `pnpm dev:web` and open `/__ui` for the standalone dev-only UI root. It
+auto-discovers the component and pattern modules, renders each demo inside an
+error boundary, lists exports, and supports search plus light/dark toggle. It
+has no hub or auth providers. The Vite dev server serves it from `ui.html`; the
+production build never reads `ui.html` and `check-bundle.mjs` rejects the
+`data-clara-ui-kit` marker if it ever leaks into an artifact.
+
 ## Rules
 
 - Import from `@clara/ui/components/*`, `@clara/ui/patterns/*`, or
   `@clara/ui/lib/*`; do not reach into another surface's source tree.
+- Web, hub panel, panel, and lab compose controls from the UI kit only. ESLint
+  bans direct imports of `sonner`, `cmdk`, `radix-ui`, `@radix-ui/*`, and
+  `class-variance-authority`, as well as raw JSX `button`, `input`, `select`,
+  `textarea`, and `dialog` elements in surface code. If no shared control fits,
+  add it to `packages/ui` first, with a demo, then import it.
 - Use the shared semantic tokens (`--background`, `--card`, `--border`,
   `--status-*`) instead of hardcoded palette colors.
 - Paint hover with `state-hover` and selected, focused, or open controls with
@@ -168,3 +195,5 @@ trees, tables, segmented controls, and shell frames stay in their own package.
   surrounding layout, not from a second set of primitives.
 - Do not add a wrapper component that only renames a shared component. Extend
   the shared API instead.
+- Do not add global element selectors such as `.surface button` or
+  `.surface textarea`; style shared controls through their props and classes.
