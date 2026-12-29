@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import type { OnboardingOptions } from '@clara/sdk-onboarding'
 import { useOnboarding } from '@clara/sdk-onboarding/react'
 import { useClara } from '@clara/sdk-react'

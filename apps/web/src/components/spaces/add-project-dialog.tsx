@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import type { ClaraSpace } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -201,10 +201,12 @@ export function AddProjectDialog({
                 <p className="text-xs font-medium">Folders already used on this device</p>
                 <div className="max-h-44 min-w-0 space-y-1 overflow-x-hidden overflow-y-auto rounded-lg border p-1">
                   {available.map((candidate) => (
-                    <button
+                    <Button
                       key={candidate.canonical}
                       type="button"
-                      className="flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:state-hover"
+                      variant="ghost"
+                      size="sm"
+                      className="flex h-auto w-full min-w-0 items-start justify-start gap-2 rounded-md px-2 py-1.5 text-left font-normal transition-colors hover:state-hover"
                       onClick={() => setDirectory(candidate.canonical)}
                     >
                       <HardDrivesIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
@@ -216,7 +218,7 @@ export function AddProjectDialog({
                           {candidate.canonical}
                         </span>
                       </span>
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>

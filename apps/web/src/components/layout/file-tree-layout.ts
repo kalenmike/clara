@@ -5,7 +5,7 @@ export const ROW_PADDING = 4
 const ARROW_WIDTH = 18
 
 export const ROW =
-  'flex w-full items-center gap-1.5 rounded-md py-1 pr-1.5 text-left text-[11px] outline-none transition-colors hover:bg-sidebar-accent/60 focus-visible:ring-1 focus-visible:ring-ring max-md:py-2 max-md:text-sm'
+  'flex h-auto w-full items-center justify-start gap-1.5 rounded-md py-1 pr-1.5 text-left text-[11px] font-normal outline-none transition-colors hover:bg-sidebar-accent/60 hover:bg-none! aria-expanded:bg-none! focus-visible:ring-1 focus-visible:ring-ring max-md:py-2 max-md:text-sm'
 export const SELECTED = 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
 
 /** Lines a file or a note up with folder icons at the same depth. */

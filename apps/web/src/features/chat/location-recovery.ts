@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type { ClaraSpace, ClaraThread } from '@clara/api-contract'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 
 import { describeConnectionError, type ClaraClient } from '@clara/sdk'
 import { queryKeys } from '@clara/sdk'

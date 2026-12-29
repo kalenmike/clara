@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import type { ClaraArtifact, ClaraArtifactContent, ClaraThread } from '@clara/api-contract'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'

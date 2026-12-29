@@ -252,15 +252,17 @@ function DirectoryContents({
       <ul className="space-y-0.5" aria-label="Folders">
         {data.data.map((entry) => (
           <li key={entry.path}>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => onNavigate(entry.path)}
               title={entry.path}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:state-hover"
+              className="flex h-auto w-full items-center justify-start gap-2 rounded-md px-2 py-1.5 text-left text-xs font-normal transition-colors hover:state-hover"
             >
               <FolderIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
               <span className="truncate">{entry.name}</span>
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

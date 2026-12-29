@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react'
+import { Button } from '@clara/ui/components/button'
 import {
   Collapsible,
   CollapsibleContent,
@@ -122,11 +123,13 @@ export function MessageRow({
           <div className="relative">
             {collapsible ? (
               <CollapsibleTrigger asChild>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   aria-label={collapsed ? `Expand ${sender} message` : `Collapse ${sender} message`}
                   className={cn(
-                    'absolute -inset-x-2 -inset-y-1 rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                    'absolute -inset-x-2 -inset-y-1 h-auto w-auto rounded-lg p-0 transition-colors hover:bg-none! aria-expanded:bg-none! focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                     collapsed && 'group-hover/row:state-hover'
                   )}
                 />

@@ -150,9 +150,11 @@ function GapRow({
       ? 'Show hidden lines'
       : `Show ${formatCount(gap.count)} hidden ${gap.count === 1 ? 'line' : 'lines'}`
   return (
-    <button
+    <Button
       type="button"
-      className="flex w-full bg-muted/40 text-left text-muted-foreground outline-none select-none hover:state-hover hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset max-md:min-h-11 max-md:items-center"
+      variant="ghost"
+      size="xs"
+      className="flex h-auto w-full items-center justify-start rounded-none bg-muted/40 text-left font-normal text-muted-foreground outline-none select-none hover:state-hover hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset max-md:min-h-11 max-md:items-center"
       onClick={(event) => {
         // The row goes away, so keep the keyboard in the diff.
         event.currentTarget.closest<HTMLElement>('[role=region]')?.focus({ preventScroll: true })
@@ -165,7 +167,7 @@ function GapRow({
         </span>
         <span className="pl-5">{label}</span>
       </span>
-    </button>
+    </Button>
   )
 }
 

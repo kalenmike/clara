@@ -139,14 +139,16 @@ function ArtifactRow({
         selected ? 'state-selected' : 'hover:state-hover'
       )}
     >
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         onClick={() =>
           kind === 'download' && !tooLarge ? void download(artifact) : onOpen(artifact.id)
         }
         aria-current={selected || undefined}
         title={`${artifact.path}\n${formatDateTime(artifact.modified)}`}
-        className="flex min-w-0 flex-1 items-center gap-2 px-1.5 py-1 text-left text-[11px] max-md:min-h-11 max-md:text-sm"
+        className="flex h-auto min-w-0 flex-1 items-center justify-start gap-2 rounded-md px-1.5 py-1 text-left text-[11px] font-normal hover:bg-none! max-md:min-h-11 max-md:text-sm"
       >
         <Icon className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">
@@ -158,7 +160,7 @@ function ArtifactRow({
         <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
           {formatCompactAge(artifact.modified)}
         </span>
-      </button>
+      </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" className={ACTION}>

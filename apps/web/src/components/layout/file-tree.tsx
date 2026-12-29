@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import type { ClaraFileEntry } from '@clara/api-contract'
+import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { cn } from '@clara/ui/lib/utils'
@@ -137,9 +138,15 @@ function DirectoryChildren({
         <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
         <div className="min-w-0">
           <p>Could not read this directory.</p>
-          <button className="underline" onClick={() => void query.refetch()}>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto p-0 text-[11px] underline"
+            onClick={() => void query.refetch()}
+          >
             Retry
-          </button>
+          </Button>
         </div>
       </div>
     )
@@ -207,8 +214,10 @@ function TreeEntryRow({
     const changed = statuses.folders.get(entry.path)
     return (
       <li>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={() => setExpanded((value) => !value)}
           className={ROW}
           style={{ paddingLeft: ROW_PADDING + depth * INDENT }}
@@ -236,7 +245,7 @@ function TreeEntryRow({
               <span className="sr-only">Contains changes</span>
             </span>
           )}
-        </button>
+        </Button>
         {expanded && (
           <DirectoryChildren
             directory={directory}
@@ -255,8 +264,10 @@ function TreeEntryRow({
   const status = statuses.files.get(entry.path)
   return (
     <li>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         onClick={() => onOpen(entry.path)}
         className={cn(ROW, selected === entry.path && SELECTED)}
         style={iconStyle(depth)}
@@ -266,7 +277,7 @@ function TreeEntryRow({
         <FileIcon className="size-3.5 shrink-0 text-muted-foreground" />
         <span className={cn('truncate', status && FILE_STATUS_COLOR[status])}>{entry.name}</span>
         {status && <StatusLetter status={status} />}
-      </button>
+      </Button>
     </li>
   )
 }
@@ -308,9 +319,15 @@ function SearchResults({
     return (
       <div className="space-y-1 py-1 text-[11px] text-muted-foreground">
         <p>Could not search this location.</p>
-        <button className="underline" onClick={onRetry}>
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          className="h-auto p-0 text-[11px] underline"
+          onClick={onRetry}
+        >
           Retry
-        </button>
+        </Button>
       </div>
     )
   }
@@ -339,8 +356,10 @@ function SearchResults({
         const parent = slash >= 0 ? path.slice(0, slash) : ''
         return (
           <li key={path}>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => onOpen(path)}
               className={cn(ROW, 'pl-1.5', selected === path && SELECTED)}
               aria-current={selected === path || undefined}
@@ -358,7 +377,7 @@ function SearchResults({
                 )}
               </span>
               {status && <StatusLetter status={status} />}
-            </button>
+            </Button>
           </li>
         )
       })}

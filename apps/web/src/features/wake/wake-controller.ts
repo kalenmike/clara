@@ -1,4 +1,4 @@
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import {
   getActiveDictationController,
   subscribeDictationPhase,

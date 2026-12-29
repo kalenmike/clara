@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import type { HarnessOfflineIssue } from './harness-banner-state.ts'
 
 export const HARNESS_OFFLINE_TOAST_ID = 'harness-offline'

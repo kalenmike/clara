@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { RequestCard } from '@/components/chat/request-card'
 import { Button } from '@clara/ui/components/button'
 import { isLocationRecoveryError } from '@/features/chat/location-recovery'

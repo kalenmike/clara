@@ -1,5 +1,6 @@
 import type { SettingsSearchEntry, SettingsSearchGroup } from '@/features/settings/search'
 import type { SettingsTab } from '@/features/settings/sections'
+import { Button } from '@clara/ui/components/button'
 import { CaretRightIcon } from '@phosphor-icons/react'
 
 export function SettingsSearchResults({
@@ -26,21 +27,25 @@ export function SettingsSearchResults({
       </p>
       {groups.map(({ section, entries }) => (
         <section key={section.value} aria-label={section.label} className="space-y-2">
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => onOpenSection(section.value)}
-            className="flex items-center gap-2 rounded-md px-1 text-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex h-auto items-center justify-start gap-2 rounded-md px-1 text-sm font-medium outline-none hover:bg-none! hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <section.icon className="size-4 text-muted-foreground" />
             {section.label}
-          </button>
+          </Button>
           <ul className="divide-y overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
             {entries.map((entry) => (
               <li key={entry.id}>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => onOpenEntry(entry)}
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left outline-none hover:state-hover focus-visible:state-hover"
+                  className="flex h-auto w-full items-center justify-start gap-3 rounded-none px-4 py-3 text-left font-normal outline-none hover:state-hover focus-visible:state-hover"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{entry.title}</span>
@@ -56,7 +61,7 @@ export function SettingsSearchResults({
                     )}
                   </span>
                   <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" />
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

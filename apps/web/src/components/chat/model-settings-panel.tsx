@@ -74,11 +74,13 @@ function ChoiceRow({
   onSelect: () => void
 }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="sm"
       aria-pressed={selected}
       onClick={onSelect}
-      className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left outline-none hover:state-hover focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:state-selected max-md:min-h-11"
+      className="flex h-auto w-full items-center justify-start gap-2.5 rounded-lg px-2 py-1.5 text-left font-normal outline-none hover:state-hover focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:state-selected max-md:min-h-11"
     >
       <span className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-background">
         {icon}
@@ -92,7 +94,7 @@ function ChoiceRow({
         )}
       </span>
       {selected && <CheckIcon aria-hidden="true" className="size-3.5 shrink-0" />}
-    </button>
+    </Button>
   )
 }
 
@@ -191,16 +193,18 @@ export function ModelSettingsPanel({
             {variants.map((variant) => {
               const selected = variant.id === selectedVariant
               return (
-                <button
+                <Button
                   key={variant.id}
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   aria-pressed={selected}
                   onClick={() => onSelectVariant(variant.id)}
-                  className="flex h-8 min-w-0 items-center gap-2 rounded-lg border px-2.5 text-xs font-medium outline-none hover:state-hover focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary/10 max-md:h-11"
+                  className="flex h-8 min-w-0 items-center justify-start gap-2 rounded-lg border border-border px-2.5 text-xs font-medium outline-none hover:state-hover focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary/10 max-md:h-11"
                 >
                   <VariantIcon id={variant.id} selected={selected} />
                   <span className="truncate capitalize">{variant.id}</span>
-                </button>
+                </Button>
               )
             })}
           </div>

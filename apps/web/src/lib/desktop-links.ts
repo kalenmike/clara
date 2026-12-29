@@ -1,4 +1,4 @@
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { isDesktop } from './runtime'
 
 type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>

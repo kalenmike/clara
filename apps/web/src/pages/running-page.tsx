@@ -176,9 +176,15 @@ function RunningScreen() {
           {runningQuery.isError && (
             <div className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground">
               {runningRefreshErrorText(view)}{' '}
-              <button className="underline" onClick={() => void runningQuery.refetch()}>
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-xs underline"
+                onClick={() => void runningQuery.refetch()}
+              >
                 Retry
-              </button>
+              </Button>
             </div>
           )}
 

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { isLocationRecoveryError } from '@/features/chat/location-recovery'
 import { claraEventMetadata } from '@/features/chat/system-events'
 import {

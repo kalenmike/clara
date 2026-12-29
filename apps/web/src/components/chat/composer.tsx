@@ -16,10 +16,12 @@ import type {
   ClaraThreadRevert,
   ClaraModelRef,
 } from '@clara/api-contract'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { Checkbox } from '@clara/ui/components/checkbox'
+import { FileInput } from '@clara/ui/components/file-input'
+import { Textarea } from '@clara/ui/components/textarea'
 import {
   Dialog,
   DialogContent,
@@ -1254,19 +1256,21 @@ export function Composer({
                 >
                   <FileTextIcon className="size-3 shrink-0" />
                   <span className="min-w-0 truncate">{file.name ?? 'file'}</span>
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
-                    className="relative ml-1 shrink-0 rounded-full hover:bg-background/50 max-md:size-7 max-md:after:absolute max-md:after:-inset-2 max-md:after:content-['']"
+                    className="relative ml-1 size-3 shrink-0 rounded-full p-0 hover:bg-none! hover:bg-background/50 max-md:size-7 max-md:after:absolute max-md:after:-inset-2 max-md:after:content-['']"
                   >
                     <XIcon className="size-3 max-md:size-4" />
-                  </button>
+                  </Button>
                 </Badge>
               ))}
             </div>
           )}
 
-          <textarea
+          <Textarea
             ref={textareaRef}
             value={text}
             onChange={(event) => editText(event.target.value)}
@@ -1283,13 +1287,13 @@ export function Composer({
                 ? 'Write your first message…  / commands   @ files'
                 : 'Write your reply…  / commands   @ files'
             }
-            className="min-h-24 w-full shrink-0 grow basis-auto resize-none overflow-y-hidden bg-transparent px-3 py-3 text-base outline-none placeholder:text-muted-foreground md:min-h-[5.25rem] md:text-sm"
+            className="block [field-sizing:fixed] min-h-24 w-full shrink-0 grow basis-auto resize-none overflow-y-hidden rounded-none border-0 bg-transparent px-3 py-3 text-base outline-none placeholder:text-muted-foreground transition-none focus-visible:border-transparent focus-visible:ring-0 md:min-h-[5.25rem] md:text-sm dark:bg-transparent"
           />
         </div>
       </div>
 
       <div className="flex h-[var(--bottom-bar-height)] shrink-0 items-center gap-0.5 border-t px-2 md:gap-1">
-        <input
+        <FileInput
           ref={fileInputRef}
           type="file"
           multiple

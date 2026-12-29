@@ -15,7 +15,7 @@ vi.mock('@/features/pwa/update-store', () => ({
   reloadPage: mocks.reloadPage,
 }))
 
-vi.mock('sonner', () => ({ toast: mocks.toast }))
+vi.mock('@clara/ui/components/sonner', () => ({ toast: mocks.toast }))
 
 import {
   CLEAR_CACHE_RELOAD_DELAY_MS,

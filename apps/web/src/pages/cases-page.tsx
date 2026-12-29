@@ -126,9 +126,15 @@ function CasesScreen() {
           {casesQuery.isError && (
             <div className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground">
               Could not refresh Cases. Showing the last result.{' '}
-              <button className="underline" onClick={() => void casesQuery.refetch()}>
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-xs underline"
+                onClick={() => void casesQuery.refetch()}
+              >
                 Retry
-              </button>
+              </Button>
             </div>
           )}
 

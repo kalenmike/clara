@@ -2,6 +2,7 @@ import type { KeyboardEvent, MouseEvent, ReactElement, Ref } from 'react'
 import { Link } from 'react-router'
 import { ArchiveIcon } from '@phosphor-icons/react'
 import type { ClaraThread } from '@clara/api-contract'
+import { Button } from '@clara/ui/components/button'
 import { PopoverTrigger } from '@clara/ui/components/popover'
 import { SidebarThreadArchiveButton } from '@/components/layout/sidebar-thread-archive-button'
 import type { SidebarThreadHarness } from '@/components/layout/sidebar-thread-card'
@@ -176,8 +177,10 @@ export function SidebarThreadRow({
       {link}
       {supportsHover && <SidebarThreadArchiveButton archive={archive} />}
       <PopoverTrigger asChild>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           aria-label="Thread details"
           className={cn(
             'absolute top-2 right-1 z-20 inline-flex size-5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:top-1 md:right-0.5',
@@ -191,7 +194,7 @@ export function SidebarThreadRow({
             size="sm"
             subagentsRunning={subagentsRunning}
           />
-        </button>
+        </Button>
       </PopoverTrigger>
     </div>
   )

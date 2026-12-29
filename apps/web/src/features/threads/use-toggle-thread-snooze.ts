@@ -1,5 +1,5 @@
 import type { ClaraThread } from '@clara/api-contract'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
 import { useSnoozeThread } from '@/features/threads/use-threads'
 

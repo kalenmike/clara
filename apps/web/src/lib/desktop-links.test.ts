@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 
 vi.mock('@/lib/runtime', () => ({ isDesktop: true }))
-vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
+vi.mock('@clara/ui/components/sonner', () => ({ toast: { error: vi.fn() } }))
 
 import { externalURLForAnchor, installDesktopExternalLinks } from './desktop-links'
 

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { ClaraThread } from '@clara/api-contract'
+import { Button } from '@clara/ui/components/button'
 import {
   Collapsible,
   CollapsibleContent,
@@ -71,13 +72,15 @@ export function SubagentDock({
             {failed ? (
               <div className="px-1.5 py-2 text-[11px] text-muted-foreground">
                 Could not load sub-agents.{' '}
-                <button
+                <Button
                   type="button"
-                  className="underline"
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0 text-[11px] underline"
                   onClick={() => void childrenQuery.refetch()}
                 >
                   Retry
-                </button>
+                </Button>
               </div>
             ) : (
               ordered.map((child) => (

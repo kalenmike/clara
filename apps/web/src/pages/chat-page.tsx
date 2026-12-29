@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTheme } from 'next-themes'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import type {
   ClaraHistoryThread,
   ClaraModelRef,

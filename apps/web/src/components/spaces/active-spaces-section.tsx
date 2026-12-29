@@ -227,8 +227,10 @@ function ActiveSpaceRow({
         dropTarget && 'ring-1 ring-inset ring-ring'
       )}
     >
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         onClick={(event) => {
           if (dragMoved.current) {
             dragMoved.current = false
@@ -240,7 +242,7 @@ function ActiveSpaceRow({
         onKeyDown={onDragKeyDown}
         aria-current={active ? 'page' : undefined}
         aria-keyshortcuts={`Alt+${slot} Alt+ArrowUp Alt+ArrowDown`}
-        className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex h-auto min-w-0 flex-1 items-center justify-start gap-2 rounded-md px-2 py-1.5 text-left outline-none hover:bg-none! focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span
           className="-m-1 flex shrink-0 cursor-grab touch-none rounded p-1 active:cursor-grabbing"
@@ -278,7 +280,7 @@ function ActiveSpaceRow({
             subagentsRunning={attention.subagentsRunning}
           />
         )}
-      </button>
+      </Button>
     </div>
   )
 }

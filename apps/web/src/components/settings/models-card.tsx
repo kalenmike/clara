@@ -310,13 +310,15 @@ export function ModelsCard() {
               {allHidden && (
                 <p className="rounded-lg border border-dashed px-3 py-3 text-center text-xs text-muted-foreground">
                   Every model from {harness.label} is hidden.{' '}
-                  <button
+                  <Button
                     type="button"
-                    className="underline underline-offset-2"
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0 underline underline-offset-2"
                     onClick={() => enableAll(harness.harnessID)}
                   >
                     Show them again
-                  </button>
+                  </Button>
                 </p>
               )}
 

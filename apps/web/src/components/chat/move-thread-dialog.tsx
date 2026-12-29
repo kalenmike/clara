@@ -207,9 +207,11 @@ export function MoveThreadDialog({
                   const active = candidate.id === selected?.id
                   const disabled = !candidate.selectable || pending
                   return (
-                    <button
+                    <Button
                       key={candidate.id}
                       type="button"
+                      variant="ghost"
+                      size="sm"
                       role="radio"
                       aria-checked={active}
                       disabled={disabled}
@@ -217,8 +219,10 @@ export function MoveThreadDialog({
                         if (candidate.selectable) setSelectedID(candidate.id)
                       }}
                       className={cn(
-                        'flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors disabled:opacity-60 max-md:min-h-11',
-                        active ? 'state-selected text-foreground' : 'enabled:hover:state-hover'
+                        'flex h-auto w-full items-center justify-start gap-3 rounded-md px-2 py-2 text-left font-normal transition-colors disabled:opacity-60 max-md:min-h-11',
+                        active
+                          ? 'state-selected text-foreground hover:bg-none!'
+                          : 'enabled:hover:state-hover'
                       )}
                     >
                       <span className="min-w-0 flex-1">
@@ -233,7 +237,7 @@ export function MoveThreadDialog({
                         </span>
                       </span>
                       {active && <CheckIcon className="size-4 shrink-0" aria-hidden />}
-                    </button>
+                    </Button>
                   )
                 })}
               </div>

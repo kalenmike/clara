@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ClaraThread, ClaraThreadActiveOutput } from '@clara/api-contract'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import {
   collectThreadDescendants,
   THREAD_CHILD_PAGE_SIZE,

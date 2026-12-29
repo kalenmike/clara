@@ -157,13 +157,15 @@ export function FindBar({
           {busy && <CircleNotchIcon className="size-3 shrink-0 animate-spin" />}
           <span className="min-w-0 truncate">{statusText}</span>
           {onRetry && (
-            <button
+            <Button
               type="button"
+              variant="link"
+              size="sm"
               onClick={onRetry}
-              className="shrink-0 font-medium text-foreground underline underline-offset-2 hover:text-primary"
+              className="h-auto shrink-0 p-0 text-[11px] font-medium text-foreground underline underline-offset-2 hover:text-primary"
             >
               Retry
-            </button>
+            </Button>
           )}
         </div>
       ) : null}

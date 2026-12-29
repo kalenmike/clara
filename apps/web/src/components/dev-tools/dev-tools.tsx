@@ -132,8 +132,10 @@ export function DevTools() {
       }}
     >
       <PopoverTrigger asChild>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           data-clara-dev-tools
           title="Clara developer tools (drag to move)"
           style={offset ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}
@@ -147,7 +149,7 @@ export function DevTools() {
             dragged.current = false
           }}
           className={cn(
-            'fixed z-50 flex touch-none select-none max-w-60 items-center gap-1.5 rounded-full border bg-popover px-2.5 py-1 font-mono text-[11px] text-popover-foreground opacity-80 shadow-md transition-opacity hover:opacity-100 focus-visible:opacity-100',
+            'fixed z-50 flex h-auto touch-none select-none max-w-60 items-center gap-1.5 rounded-full border border-border bg-popover px-2.5 py-1 font-mono text-[11px] text-popover-foreground opacity-80 shadow-md transition-opacity hover:bg-none! hover:opacity-100 aria-expanded:bg-none! focus-visible:opacity-100',
             info?.primary && 'border-amber-500 text-amber-600 dark:text-amber-400',
             POSITIONS[position].className,
             offset && 'cursor-grabbing opacity-100'
@@ -155,7 +157,7 @@ export function DevTools() {
         >
           <GitBranchIcon className="size-3.5 shrink-0" />
           <span className="truncate">{label}</span>
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent collisionPadding={8} className="w-80 max-w-[calc(100vw-1rem)]">
         <p className="font-medium">Developer tools</p>

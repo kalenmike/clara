@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { describeConnectionError, queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { pathBasename } from '@/lib/path'
 
 export type MoveThreadInput = {

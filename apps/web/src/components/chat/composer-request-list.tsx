@@ -1,4 +1,5 @@
 import type { ClaraForm } from '@clara/api-contract'
+import { Button } from '@clara/ui/components/button'
 import { FormFields } from '@/components/chat/form-fields'
 import {
   type ComposerRequestAnswers,
@@ -56,13 +57,15 @@ export function ComposerRequestList({
                 selected && cn('ring-1', ATTENTION_TONE.question.ring)
               )}
             >
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 aria-expanded={selected}
                 onClick={() =>
                   onSelectionChange(selected ? 'none' : { kind: 'form', formID: form.id })
                 }
-                className="flex w-full items-center gap-2 px-2.5 py-2 text-left transition-colors hover:state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11"
+                className="flex h-auto w-full items-center justify-start gap-2 rounded-none px-2.5 py-2 text-left font-normal transition-colors hover:state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-none! max-md:min-h-11"
               >
                 <QuestionIcon
                   className={cn('size-4 shrink-0', ATTENTION_TONE.question.text)}
@@ -81,7 +84,7 @@ export function ComposerRequestList({
                     selected && 'rotate-180'
                   )}
                 />
-              </button>
+              </Button>
               {selected && (
                 <div className="border-t px-2.5 py-2.5">
                   <FormFields

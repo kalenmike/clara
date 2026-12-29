@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { ArrowsClockwiseIcon } from '@phosphor-icons/react'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import type {
   ClaraCaseDetail,
   ClaraCaseThread,
@@ -91,9 +91,15 @@ function CaseDetailScreen() {
           {query.isError && (
             <div className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground">
               Could not refresh this Case. Showing the last result.{' '}
-              <button className="underline" onClick={() => void query.refetch()}>
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-xs underline"
+                onClick={() => void query.refetch()}
+              >
                 Retry
-              </button>
+              </Button>
             </div>
           )}
           <CaseDetailView

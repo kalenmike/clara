@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import type { ClaraThread } from '@clara/api-contract'
+import { Button } from '@clara/ui/components/button'
 import {
   Collapsible,
   CollapsibleContent,
@@ -21,7 +22,7 @@ import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { formatDateTime, formatRelativeTime } from '@/lib/format'
 
 const ROW_CLASS =
-  '-mx-1.5 flex w-[calc(100%+0.75rem)] items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-muted-foreground outline-none transition-colors hover:state-hover hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11'
+  '-mx-1.5 flex h-auto w-[calc(100%+0.75rem)] items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left font-normal text-muted-foreground outline-none transition-colors hover:state-hover hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11'
 
 /** Identifiers to copy, thread dates, and rare actions, folded away until needed. */
 export function ThreadDetailsSection({
@@ -74,15 +75,17 @@ export function ThreadDetailsSection({
 /** Opens the Move location dialog; the current directory shows in the tooltip. */
 function DirectoryRow({ value, onClick }: { value: string | undefined; onClick: () => void }) {
   const button = (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="sm"
       aria-label="Move location: Directory"
       onClick={onClick}
       className={ROW_CLASS}
     >
       Directory
       <FolderOpenIcon className="size-3.5" aria-hidden />
-    </button>
+    </Button>
   )
   if (!value?.trim()) return button
 
@@ -106,10 +109,10 @@ function ActionRow({
   onClick: () => void
 }) {
   return (
-    <button type="button" onClick={onClick} className={ROW_CLASS}>
+    <Button type="button" variant="ghost" size="sm" onClick={onClick} className={ROW_CLASS}>
       {label}
       {icon}
-    </button>
+    </Button>
   )
 }
 
@@ -137,8 +140,10 @@ function CopyRow({ label, value }: { label: string; value: string | undefined })
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={() => void copy()}
           aria-label={`Copy ${label}`}
           className={ROW_CLASS}
@@ -152,7 +157,7 @@ function CopyRow({ label, value }: { label: string; value: string | undefined })
               <CopyIcon className="size-3.5" aria-hidden />
             )}
           </span>
-        </button>
+        </Button>
       </TooltipTrigger>
       <TooltipContent side="left" sideOffset={6} className="font-mono text-[11px] break-all">
         {value}

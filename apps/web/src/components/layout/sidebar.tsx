@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useClaraConnection } from '@clara/sdk-react'
 import type { ClaraThread } from '@clara/api-contract'
 import { harnessHostSummary } from '@clara/shared-types'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { Button } from '@clara/ui/components/button'
 import {
   Collapsible,
@@ -1229,15 +1229,18 @@ export function SidebarContent({
           {!listPending && threadsError && !threadsAvailable && (
             <div className="p-3 text-sm text-muted-foreground md:text-xs">
               Could not load threads.{' '}
-              <button
-                className="underline"
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-sm underline md:text-xs"
                 onClick={() => {
                   void threadsQuery.refetch()
                   void archivedQuery.refetch()
                 }}
               >
                 Retry
-              </button>
+              </Button>
               {threadsErrorDetail && (
                 <span className="mt-1 block break-words text-[10px] text-muted-foreground/70">
                   {threadsErrorDetail}
@@ -1249,15 +1252,18 @@ export function SidebarContent({
           {!listPending && threadsError && threadsAvailable && (
             <div className="px-3 pb-2 text-[10px] text-muted-foreground md:text-[11px]">
               Could not refresh threads.{' '}
-              <button
-                className="underline"
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-[10px] underline md:text-[11px]"
                 onClick={() => {
                   void threadsQuery.refetch()
                   void archivedQuery.refetch()
                 }}
               >
                 Retry
-              </button>
+              </Button>
               {threadsErrorDetail && (
                 <span className="mt-0.5 block break-words text-muted-foreground/70">
                   {threadsErrorDetail}
@@ -1275,9 +1281,15 @@ export function SidebarContent({
               ) : projectFilter !== null ? (
                 <>
                   No threads in the selected projects.{' '}
-                  <button className="underline" onClick={() => setProjectFilter(null)}>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0 text-sm underline md:text-xs"
+                    onClick={() => setProjectFilter(null)}
+                  >
                     Show all projects
-                  </button>
+                  </Button>
                 </>
               ) : (
                 `No threads yet. Start a new one.`

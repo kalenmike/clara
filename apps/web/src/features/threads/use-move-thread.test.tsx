@@ -13,7 +13,7 @@ vi.mock('@clara/sdk-react', () => ({
   useClaraConnection: () => ({ client: mocks.client }),
 }))
 
-vi.mock('sonner', () => ({
+vi.mock('@clara/ui/components/sonner', () => ({
   toast: mocks.toast,
 }))
 

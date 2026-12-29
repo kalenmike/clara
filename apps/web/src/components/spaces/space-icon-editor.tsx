@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import type { ClaraSpace } from '@clara/api-contract'
 import { SpaceAvatar } from '@/components/spaces/space-avatar'
 import { Button } from '@clara/ui/components/button'
+import { FileInput } from '@clara/ui/components/file-input'
 import {
   Dialog,
   DialogClose,
@@ -177,7 +178,7 @@ export function SpaceIconDialog({
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <input
+              <FileInput
                 ref={fileInput}
                 type="file"
                 accept="image/*"
@@ -248,23 +249,31 @@ export function SpaceIconDialog({
                 {SPACE_AVATAR_COLORS.map((swatch) => {
                   const selected = activeColor === swatch
                   return (
-                    <button
+                    <Button
                       key={swatch}
                       type="button"
+                      variant="ghost"
+                      size="icon-sm"
                       aria-label={`Use ${swatch} for the Space avatar`}
                       aria-pressed={selected}
                       disabled={busy !== null}
                       onClick={() => chooseColor(swatch)}
                       className={cn(
-                        'flex size-8 items-center justify-center rounded-full outline-none transition-shadow',
+                        'flex size-8 items-center justify-center rounded-full p-0 outline-none transition-shadow hover:bg-none!',
                         'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                         'disabled:pointer-events-none disabled:opacity-50 max-md:size-11',
-                        COLOR_SWATCHES[swatch],
                         selected && 'ring-2 ring-foreground ring-offset-2 ring-offset-background'
                       )}
                     >
-                      {selected && <CheckIcon className="size-4 text-white" />}
-                    </button>
+                      <span
+                        className={cn(
+                          'flex size-full items-center justify-center rounded-full',
+                          COLOR_SWATCHES[swatch]
+                        )}
+                      >
+                        {selected && <CheckIcon className="size-4 text-white" />}
+                      </span>
+                    </Button>
                   )
                 })}
               </div>

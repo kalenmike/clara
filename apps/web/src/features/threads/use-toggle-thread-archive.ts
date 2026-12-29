@@ -1,5 +1,5 @@
 import type { ClaraThread } from '@clara/api-contract'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { usePendingArchives } from '@/features/threads/pending-archive'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { useArchiveThreads } from '@/features/threads/use-archive-threads'

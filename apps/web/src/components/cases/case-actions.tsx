@@ -6,7 +6,7 @@ import {
   PencilIcon,
   TrashIcon,
 } from '@phosphor-icons/react'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import type { ClaraCaseDetail } from '@clara/api-contract'
 import { CaseConfirmDialog } from '@/components/cases/case-confirm-dialog'
 import { Button } from '@clara/ui/components/button'

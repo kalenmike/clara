@@ -1,3 +1,4 @@
+import { Button } from '@clara/ui/components/button'
 import { cn } from '@clara/ui/lib/utils'
 import { useClaraConnection, useClaraEvents } from '@clara/sdk-react'
 
@@ -17,8 +18,10 @@ export function ConnectionHealth({ className }: { className?: string }) {
   const label = pending ? 'Reconnecting' : 'Retry'
 
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="sm"
       onClick={() => void reconnect()}
       disabled={reconnecting}
       title={pending ? 'Reconnecting to the harness' : 'Reconnect to the harness'}
@@ -41,6 +44,6 @@ export function ConnectionHealth({ className }: { className?: string }) {
       />
       <span className="hidden sm:inline">{label}</span>
       <span className="sr-only sm:hidden">{label}</span>
-    </button>
+    </Button>
   )
 }

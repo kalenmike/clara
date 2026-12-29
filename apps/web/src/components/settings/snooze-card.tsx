@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@clara/ui/components/select'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { snoozeDurationLabel } from '@/features/threads/thread-snooze'
 import { useSnoozeSettings, useUpdateSnoozeSettings } from '@/features/threads/use-snooze-settings'
 

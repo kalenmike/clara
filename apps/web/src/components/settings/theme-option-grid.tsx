@@ -1,3 +1,4 @@
+import { Button } from '@clara/ui/components/button'
 import { cn } from '@clara/ui/lib/utils'
 import type { ColorThemeOption } from '@/features/theme/color-theme'
 import { CheckIcon, TrashIcon } from '@phosphor-icons/react'
@@ -24,11 +25,13 @@ export function ThemeOptionGrid({ themes, selected, onSelect, onRemove }: ThemeO
                 : 'border-border bg-background hover:state-hover'
             )}
           >
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => onSelect(option.value)}
               aria-pressed={active}
-              className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-2 text-left"
+              className="flex h-auto min-w-0 flex-1 items-center justify-start gap-3 rounded-lg p-2 text-left hover:bg-none!"
             >
               <span className="flex shrink-0 gap-1" aria-hidden>
                 {[option.preview.light, option.preview.dark].map(([background, primary], index) => (
@@ -46,17 +49,19 @@ export function ThemeOptionGrid({ themes, selected, onSelect, onRemove }: ThemeO
               </span>
               <span className="min-w-0 flex-1 truncate text-xs font-medium">{option.label}</span>
               {active && <CheckIcon className="size-3.5 shrink-0" />}
-            </button>
+            </Button>
             {option.custom && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-sm"
                 onClick={() => onRemove(option)}
                 aria-label={`Remove ${option.label}`}
                 title={`Remove ${option.label}`}
-                className="flex w-8 items-center justify-center rounded-r-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                className="flex h-auto w-8 items-center justify-center rounded-l-none rounded-r-lg text-muted-foreground hover:bg-none! hover:bg-destructive/10 hover:text-destructive"
               >
                 <TrashIcon className="size-3.5" />
-              </button>
+              </Button>
             )}
           </div>
         )

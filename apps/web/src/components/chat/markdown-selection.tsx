@@ -14,7 +14,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { Button } from '@clara/ui/components/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import {
@@ -418,8 +418,10 @@ export function MarkdownSelectionProvider({
                   ) : path.length > 0 ? (
                     path.map((node, index) => (
                       <span key={node.start} className="flex shrink-0 items-center gap-1">
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="xs"
                           onClick={() => {
                             updateSelection({
                               part: selection.part,
@@ -429,15 +431,15 @@ export function MarkdownSelectionProvider({
                             resetExpandHistory()
                           }}
                           className={cn(
-                            'max-w-40 truncate rounded px-1.5 py-0.5 text-muted-foreground transition-colors',
+                            'h-auto max-w-40 truncate rounded px-1.5 py-0.5 font-normal text-muted-foreground transition-colors',
                             sameRange(node, selection)
-                              ? 'state-selected text-foreground'
+                              ? 'state-selected text-foreground hover:bg-none!'
                               : 'hover:state-hover hover:text-foreground'
                           )}
                           title={`Select ${node.label}`}
                         >
                           {node.label}
-                        </button>
+                        </Button>
                         {index < path.length - 1 ? (
                           <span className="text-muted-foreground/50">›</span>
                         ) : null}
