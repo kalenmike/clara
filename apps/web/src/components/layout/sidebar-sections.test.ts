@@ -3,19 +3,30 @@ import {
   isPinnedSidebarSection,
   isSidebarSectionAlwaysExpanded,
   sidebarSectionCountLabel,
+  sidebarSectionLabel,
   splitSidebarSections,
   visibleSidebarSections,
 } from './sidebar-sections'
 
 const sections = [
-  { id: 'inbox' as const, label: 'Inbox', threads: [] as string[] },
+  { id: 'inbox' as const, label: 'Attention', threads: [] as string[] },
   { id: 'drafts' as const, label: 'Drafts', threads: [] as string[] },
-  { id: 'outbox' as const, label: 'Outbox', threads: [] as string[] },
+  { id: 'outbox' as const, label: 'Working', threads: [] as string[] },
   { id: 'snoozed' as const, label: 'Snoozed', threads: [] as string[] },
   { id: 'archived' as const, label: 'Archived', threads: [] as string[] },
 ]
 
 const ids = (list: readonly { id: string }[]) => list.map((section) => section.id)
+
+describe('sidebarSectionLabel', () => {
+  it('shows Attention and Working for the Inbox and Outbox sections', () => {
+    expect(sidebarSectionLabel('inbox')).toBe('Attention')
+    expect(sidebarSectionLabel('outbox')).toBe('Working')
+    expect(sidebarSectionLabel('drafts')).toBe('Drafts')
+    expect(sidebarSectionLabel('snoozed')).toBe('Snoozed')
+    expect(sidebarSectionLabel('archived')).toBe('Archived')
+  })
+})
 
 describe('splitSidebarSections', () => {
   it('keeps Inbox and Drafts in the scrolling list', () => {

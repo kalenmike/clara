@@ -1,5 +1,19 @@
 import type { SidebarSection } from '@/lib/storage'
 
+/** Labels shown in the sidebar; section ids keep the mailbox names. */
+const SIDEBAR_SECTION_LABELS: Record<SidebarSection, string> = {
+  inbox: 'Attention',
+  drafts: 'Drafts',
+  outbox: 'Working',
+  snoozed: 'Snoozed',
+  archived: 'Archived',
+  spaces: 'Spaces',
+}
+
+export function sidebarSectionLabel(section: SidebarSection): string {
+  return SIDEBAR_SECTION_LABELS[section]
+}
+
 /** Threads that are done, parked, or draft-only group below the scrolling list. */
 const SIDEBAR_PINNED_SECTIONS: readonly SidebarSection[] = ['outbox', 'snoozed', 'archived']
 
