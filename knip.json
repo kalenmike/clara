@@ -11,7 +11,7 @@
       "ignoreBinaries": ["xauth"]
     },
     "apps/web": {
-      "entry": ["index.html"],
+      "entry": ["index.html", "ui.html", "src/dev/ui-kit/main.tsx"],
       "project": ["src/**/*.{ts,tsx,css}"]
     },
     "apps/desktop": {

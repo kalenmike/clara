@@ -55,8 +55,9 @@ const ONBOARDING_MARKERS = [
   'data-clara-desktop-onboarding',
   'The hub on this computer sent an unexpected answer.',
 ]
-// The developer tools exist only under the Vite dev server.
+// The developer tools and UI kit root exist only under the Vite dev server.
 const DEV_TOOLS_MARKERS = ['data-clara-dev-tools', '/__clara/dev-info']
+const DEV_UI_MARKERS = ['data-clara-ui-kit']
 const CLOUDFLARE_SENTINEL = 'data-clara-cloudflare-deployment'
 const CLOUDFLARE_API_HOST = 'api.cloudflare.com'
 const cloudflareEnabled = featureEnabled(process.env.ENABLE_CLOUDFLARE_DEPLOYMENT)
@@ -95,6 +96,9 @@ for (const { file, source, bytes } of chunks) {
 
   if (DEV_TOOLS_MARKERS.some((marker) => source.includes(marker))) {
     violations.push(`${file} contains the dev-only tools panel`)
+  }
+  if (DEV_UI_MARKERS.some((marker) => source.includes(marker))) {
+    violations.push(`${file} contains the dev-only UI kit root`)
   }
 
   const panel = PANEL_MARKERS.some((marker) => source.includes(marker))
