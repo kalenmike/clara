@@ -9,8 +9,10 @@ import {
   isCustomThemeId,
   parseCustomThemeCatalog,
   parseThemeFile,
+  resolveThemeRadius,
   serializeThemeCatalog,
   themeCatalogBytes,
+  themeRadiusPreset,
   type StoredTheme,
   type ThemeParseError,
   type ThemeTokenName,
@@ -87,6 +89,11 @@ export function applyColorTheme(themeOrId: string | StoredTheme, mode?: ThemeVar
   clearAppliedTokens(root)
   root.dataset.theme = theme.id
   currentMode = mode ?? resolveMode()
+  if (theme.radius) {
+    const preset = themeRadiusPreset(theme.radius)
+    root.dataset.radius = preset ?? 'custom'
+    if (!preset) root.style.setProperty('--radius-base', resolveThemeRadius(theme.radius))
+  }
 
   // Clara stays in the stylesheet so the base palette works before this
   // module runs and follows `.dark` without JavaScript.
@@ -272,6 +279,8 @@ function previewOf(theme: StoredTheme): ColorThemePreview {
 function clearAppliedTokens(root: HTMLElement): void {
   for (const name of appliedTokens) root.style.removeProperty(`--${name}`)
   appliedTokens = []
+  root.style.removeProperty('--radius-base')
+  delete root.dataset.radius
 }
 
 function resolveMode(): ThemeVariant {

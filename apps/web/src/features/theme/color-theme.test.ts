@@ -210,6 +210,32 @@ describe('color theme store', () => {
     expect(result.ok).toBe(false)
     expect(store.has('clara.customThemes')).toBe(false)
   })
+
+  it('applies a custom theme radius and clears it on Clara', async () => {
+    const theme = await loadThemeModule()
+    const result = theme.importCustomTheme({ ...THEME_FILE, radius: '6px' })
+    if (!result.ok) throw new Error('theme import failed')
+
+    theme.saveColorTheme(result.theme.id)
+
+    expect(root.dataset.radius).toBe('custom')
+    expect(root.properties.get('--radius-base')).toBe('6px')
+
+    theme.saveColorTheme('default')
+    expect(root.dataset.radius).toBe('harness')
+    expect(root.properties.has('--radius-base')).toBe(false)
+  })
+
+  it('applies a named theme radius preset through the root attribute', async () => {
+    const theme = await loadThemeModule()
+    const result = theme.importCustomTheme({ ...THEME_FILE, radius: 'soft' })
+    if (!result.ok) throw new Error('theme import failed')
+
+    theme.saveColorTheme(result.theme.id)
+
+    expect(root.dataset.radius).toBe('soft')
+    expect(root.properties.has('--radius-base')).toBe(false)
+  })
 })
 
 describe('theme sync value', () => {
