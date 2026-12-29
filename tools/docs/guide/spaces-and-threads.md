@@ -280,6 +280,9 @@ the run.
   that are already snoozed.
 - **Reopen** appears in the send menu on an archived or snoozed thread and
   clears that state without sending a new message.
+- A thread returning from Snoozed or Archived appears at the top of your Inbox
+  as a new arrival, while the age under its name continues to show when it last
+  received a message.
 - Replying, starting work, saving a draft, or answering a question clears a
   snooze or archive automatically.
 
