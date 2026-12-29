@@ -300,7 +300,7 @@ adjustment. Start work is hidden while a question is waiting.
 
 ## Fork and forward
 
-**Fork** at the bottom of the right panel forks the whole thread. Each user or assistant message
+**Fork** at the bottom of the right panel forks the whole thread; an empty draft has no Fork button. Each user or assistant message
 shows its fork and forward actions and the fold arrow in a bar at its
 bottom-right corner while you hover it. The bar is in the same place whether the
 message is collapsed or expanded. On a phone or tablet, tap the message to open
