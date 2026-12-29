@@ -1,0 +1,51 @@
+import type { StoredTheme } from '@clara/theme'
+import { Badge } from '@clara/ui/components/badge'
+import { Notice } from '@clara/ui/patterns/notice'
+import type { KitCategory } from './categories'
+import { ColorsView } from './colors-view'
+import type { KitViewId } from './views'
+import { KitCard } from './kit-card'
+import { TypographyView } from './typography-view'
+
+export function KitContent({
+  activeView,
+  visibleGroups,
+  query,
+  activeTheme,
+  dark,
+}: {
+  activeView: KitViewId | null
+  visibleGroups: readonly KitCategory[]
+  query: string
+  activeTheme: StoredTheme | undefined
+  dark: boolean
+}) {
+  if (activeView === 'typography') return <TypographyView />
+  if (activeView === 'colors') {
+    return activeTheme ? <ColorsView theme={activeTheme} dark={dark} /> : null
+  }
+
+  if (visibleGroups.length === 0) {
+    return <Notice tone="info">No components match “{query.trim()}”.</Notice>
+  }
+
+  return (
+    <>
+      {visibleGroups.map((group) => (
+        <section key={group.id} aria-labelledby={`kit-group-${group.id}`}>
+          <div className="mb-3 flex items-center gap-2">
+            <h2 id={`kit-group-${group.id}`} className="text-lg font-semibold">
+              {group.label}
+            </h2>
+            <Badge variant="outline">{group.entries.length}</Badge>
+          </div>
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            {group.entries.map((entry) => (
+              <KitCard key={entry.id} entry={entry} />
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
+  )
+}

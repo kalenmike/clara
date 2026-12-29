@@ -177,7 +177,10 @@ left table of contents groups modules into the curated categories in
 category or individual module; search searches everything. The header theme
 dropdown previews the bundled Clara palette plus every palette in
 `apps/registry/themes/clara/`, loaded from those files at dev time rather than
-copied, and follows the light/dark mode toggle. It has no hub or auth providers. It loads its own `ui-kit.css` (theme, utilities, and a full-viewport
+copied, and follows the light/dark mode toggle. The sidebar Views section opens
+a Typography specimen (H1-H6, paragraphs, fonts, weights, and the UI size scale)
+and a Colors view listing every theme color token with a live swatch and value;
+both follow the selected theme and mode. It has no hub or auth providers. It loads its own `ui-kit.css` (theme, utilities, and a full-viewport
 shell) instead of the web client's `index.css`, so app-shell layout changes do
 not affect it. The Vite dev server serves it from `ui.html`; the production
 build never reads `ui.html` and `check-bundle.mjs` rejects the

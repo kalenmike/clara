@@ -2,6 +2,7 @@ import { Button } from '@clara/ui/components/button'
 import { cn } from '@clara/ui/lib/utils'
 import type { KitCategory } from './categories'
 import type { KitFilter } from './filter'
+import { KIT_VIEWS } from './views'
 
 const SELECTED_CLASS = 'state-selected text-foreground'
 
@@ -90,6 +91,27 @@ export function KitToc({
           <span>All</span>
           <span className="text-[10px] text-muted-foreground tabular-nums">{total}</span>
         </Button>
+        <div className="space-y-1 border-t border-border pt-3">
+          <p className="px-2 pb-1 text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+            Views
+          </p>
+          {KIT_VIEWS.map((view) => {
+            const selected = filter.kind === 'view' && filter.id === view.id
+            return (
+              <Button
+                key={view.id}
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-pressed={selected}
+                onClick={() => onFilter({ kind: 'view', id: view.id })}
+                className={cn('h-7 w-full justify-start px-2 text-xs', selected && SELECTED_CLASS)}
+              >
+                <span className="truncate">{view.label}</span>
+              </Button>
+            )
+          })}
+        </div>
         {categories.map((category) => (
           <TocGroup key={category.id} category={category} filter={filter} onFilter={onFilter} />
         ))}
