@@ -49,9 +49,11 @@ the panel toggle. The **Cases** tab stacks collapsible **Notes**, **Cases**,
 **Artifacts**, and **Links** sections in that order. **Cases** lists every Case containing the
 thread, with its description, counts, archived state, and a link to open the
 Case, below **Add to case** to link it to another Case or create one.
-On a narrower screen the panel opens as a full-width sheet with a close
-button; if you shrink the window while the docked panel is open, Clara hides it
-instead of leaving the sheet over the thread.
+The panel always belongs to the thread on screen: switching threads replaces its
+contents, resets its scroll position, and loads that thread’s Notes instead of
+keeping the previous thread’s panel. On a narrower screen the panel opens as a
+full-width sheet with a close button; if you shrink the window while the docked
+panel is open, Clara hides it instead of leaving the sheet over the thread.
 On a phone the thread header drops the Clara logo and
 stream-health dot; the health dot moves into the navigation drawer beside its
 logo, while the thread controls stay at the right of the header. Right after the title sits a small spinning circle
@@ -373,7 +375,8 @@ press **Changes only** again to see every file.
 **Notes**, the first section on the **Cases** tab, is a plain-text scratch pad
 for the current thread. Type in the editor
 and Clara saves after a short pause; moving focus away or switching tabs or
-threads saves any pending edit right away. The editor starts at five lines and
+threads saves any pending edit right away, and the next thread gets a fresh
+panel with its own note instead of adding to the previous one. The editor starts at five lines and
 grows with the note until it reaches the height of the side panel, then scrolls
 inside itself. The section header shows when it is saving, how long ago it saved,
 or that a save failed with **Retry**, and it folds the note away. Clearing the

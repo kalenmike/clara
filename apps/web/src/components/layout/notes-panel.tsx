@@ -29,7 +29,7 @@ export function NotesPanel({
   onAddToMessage,
   viewportRef,
 }: {
-  threadID: string | undefined
+  threadID: string
   /** Puts text at the end of the thread's unsent message. */
   onAddToMessage: (text: string) => void
   /** The scrolling Cases pane that bounds how tall the open editor may grow. */
@@ -42,7 +42,7 @@ export function NotesPanel({
   const editorRef = useRef<HTMLTextAreaElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
   const hintID = useId()
-  const loaded = Boolean(threadID && notes.query.data)
+  const loaded = Boolean(notes.query.data)
   const empty = notes.body === ''
 
   useNotesEditorSize({
@@ -105,12 +105,7 @@ export function NotesPanel({
           )}
         </div>
         <CollapsibleContent className="flex min-h-0 flex-col">
-          {!threadID ? (
-            <NotesMessage
-              title="No thread yet"
-              description="Notes are available once this thread exists."
-            />
-          ) : !loaded && notes.query.isError ? (
+          {!loaded && notes.query.isError ? (
             <NotesMessage
               title="Couldn't load notes"
               description="The hub did not return this thread's note."
