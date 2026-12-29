@@ -162,8 +162,8 @@ trees, tables, segmented controls, and shell frames stay in their own package.
   `--status-*`) instead of hardcoded palette colors.
 - Paint hover with `state-hover` and selected, focused, or open controls with
   `state-selected`, not `bg-muted`, `bg-accent`, or `bg-sidebar-accent`; those
-  palette tokens can equal the surface behind the control. Both utilities include
-  the 2px inset foreground outline that carries the state's 3:1 contrast.
+  palette tokens can equal the surface behind the control. Both utilities paint a
+  foreground-derived background fill only.
 - Keep the web sizes in every surface. Panel and lab density comes from the
   surrounding layout, not from a second set of primitives.
 - Do not add a wrapper component that only renames a shared component. Extend
