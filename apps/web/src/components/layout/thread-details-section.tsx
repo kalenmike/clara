@@ -44,7 +44,7 @@ export function ThreadDetailsSection({
       </CollapsibleTrigger>
       <CollapsibleContent className="pt-1.5">
         <CopyRow label="Thread ID" value={thread.id} />
-        <CopyRow label="Harness ID" value={thread.harnessID} />
+        <CopyRow label="Harness thread ID" value={thread.harnessThreadID} />
         <CopyRow label="Parent ID" value={thread.parentID} />
         <DirectoryRow value={thread.location.directory} onClick={() => requestMoveThread(thread)} />
         {onOpenRecords && (
