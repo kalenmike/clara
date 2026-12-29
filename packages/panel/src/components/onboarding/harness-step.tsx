@@ -4,6 +4,7 @@ import { useHarnessPairing } from '../../lib/use-harness-pairing.ts'
 import { HarnessPairContent, HarnessPairFooter } from '../harness-pair-views.tsx'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { Heading, List, ListItem, Text } from '@clara/ui/components/typography'
 
 export function HarnessStep({
   snapshot,
@@ -28,11 +29,13 @@ export function HarnessStep({
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-sm font-semibold">Connect a harness</h3>
-        <p className="text-muted-foreground mt-1 text-xs">
+        <Heading level={3} className="text-sm leading-normal">
+          Connect a harness
+        </Heading>
+        <Text size="xs" tone="muted" className="mt-1">
           A harness is the coding agent that does the work, such as Claude Code. Clara installs a
           small adapter next to it so the two can talk.
-        </p>
+        </Text>
       </div>
 
       {!feature.desired ? (
@@ -44,30 +47,38 @@ export function HarnessStep({
       {activeHarnesses.length > 0 ? (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-xs font-semibold">Paired harnesses</p>
+            <Text size="xs" weight="semibold">
+              Paired harnesses
+            </Text>
             <StatusBadge tone={online > 0 ? 'success' : 'warning'}>
               {online} of {activeHarnesses.length} online
             </StatusBadge>
           </div>
-          <ul className="mt-2 space-y-1">
+          <List plain className="mt-2 space-y-1">
             {activeHarnesses.map((harness) => (
-              <li key={harness.id} className="flex flex-wrap items-center gap-2 text-[11px]">
-                <span className="font-medium">{harness.label}</span>
+              <ListItem key={harness.id} className="flex flex-wrap items-center gap-2">
+                <Text as="span" size="tiny" weight="medium">
+                  {harness.label}
+                </Text>
                 {harnessHostSummary(harness.host) ? (
-                  <span className="text-muted-foreground">{harnessHostSummary(harness.host)}</span>
+                  <Text as="span" size="tiny" tone="muted">
+                    {harnessHostSummary(harness.host)}
+                  </Text>
                 ) : null}
-                <span className="text-muted-foreground">{harness.kind}</span>
+                <Text as="span" size="tiny" tone="muted">
+                  {harness.kind}
+                </Text>
                 <StatusBadge tone={harness.online ? 'success' : 'warning'}>
                   {harness.online ? 'Online' : 'Paired · Offline'}
                 </StatusBadge>
-              </li>
+              </ListItem>
             ))}
-          </ul>
+          </List>
           {online === 0 ? (
-            <p className="mt-2 text-[11px] text-amber-800 dark:text-amber-300">
+            <Text size="tiny" className="mt-2 text-amber-800 dark:text-amber-300">
               The adapter is paired but not online. Start the adapter service on the harness
               machine. You can continue and fix it later.
-            </p>
+            </Text>
           ) : null}
         </div>
       ) : null}

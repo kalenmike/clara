@@ -27,6 +27,15 @@ import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { SectionCard } from '@clara/ui/patterns/section-card'
+import {
+  DescriptionDetails,
+  DescriptionList,
+  DescriptionTerm,
+  List,
+  ListItem,
+  Text,
+  TextLink,
+} from '@clara/ui/components/typography'
 
 const LOG_TAIL = 200
 
@@ -87,7 +96,7 @@ export function ServicesCard({ active, onChanged }: { active: boolean; onChanged
             {services.loading ? 'Reading service status…' : 'Service status is not loaded yet.'}
           </EmptyState>
         ) : (
-          <ul className="divide-y divide-border" aria-label="Hub services">
+          <List plain className="divide-y divide-border" aria-label="Hub services">
             {rows.map((service) => (
               <ServiceRow
                 key={service.name}
@@ -102,7 +111,7 @@ export function ServicesCard({ active, onChanged }: { active: boolean; onChanged
                 }
               />
             ))}
-          </ul>
+          </List>
         )}
       </div>
     </SectionCard>
@@ -132,13 +141,13 @@ function ServiceRow({
     (service.expectedProtocol !== undefined && service.protocol !== service.expectedProtocol)
 
   return (
-    <li className="py-3 first:pt-0 last:pb-0">
+    <ListItem className="py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-semibold text-foreground">
+            <Text as="span" size="xs" weight="semibold">
               {serviceLabel(service.name)}
-            </span>
+            </Text>
             <StatusBadge tone={serviceStateTone(service.state)}>
               {serviceStateLabel(service.state)}
             </StatusBadge>
@@ -153,46 +162,68 @@ function ServiceRow({
             ) : null}
           </div>
 
-          <dl className="mt-1.5 grid gap-x-4 gap-y-1 text-[10px] text-muted-foreground sm:grid-cols-2">
+          <DescriptionList className="mt-1.5 grid gap-x-4 gap-y-1 text-[10px] leading-4 text-muted-foreground sm:grid-cols-2">
             <div className="min-w-0">
-              <dt className="inline font-medium uppercase tracking-wide">Endpoint </dt>
-              <dd className="inline break-all font-mono text-foreground">{redact(service.url)}</dd>
+              <DescriptionTerm className="inline font-medium uppercase tracking-wide">
+                Endpoint{' '}
+              </DescriptionTerm>
+              <DescriptionDetails className="inline break-all font-mono text-foreground">
+                {redact(service.url)}
+              </DescriptionDetails>
             </div>
             <div>
-              <dt className="inline font-medium uppercase tracking-wide">Version </dt>
-              <dd className="inline font-mono text-foreground">{serviceVersionLabel(service)}</dd>
+              <DescriptionTerm className="inline font-medium uppercase tracking-wide">
+                Version{' '}
+              </DescriptionTerm>
+              <DescriptionDetails className="inline font-mono text-foreground">
+                {serviceVersionLabel(service)}
+              </DescriptionDetails>
             </div>
             <div>
-              <dt className="inline font-medium uppercase tracking-wide">Protocol </dt>
-              <dd className="inline font-mono text-foreground">{serviceProtocolLabel(service)}</dd>
+              <DescriptionTerm className="inline font-medium uppercase tracking-wide">
+                Protocol{' '}
+              </DescriptionTerm>
+              <DescriptionDetails className="inline font-mono text-foreground">
+                {serviceProtocolLabel(service)}
+              </DescriptionDetails>
             </div>
             <div>
-              <dt className="inline font-medium uppercase tracking-wide">Process </dt>
-              <dd className="inline font-mono text-foreground">
+              <DescriptionTerm className="inline font-medium uppercase tracking-wide">
+                Process{' '}
+              </DescriptionTerm>
+              <DescriptionDetails className="inline font-mono text-foreground">
                 {service.pid !== null ? `pid ${service.pid}` : 'pid —'}
                 {` · uptime ${formatDuration(service.uptimeMs)}`}
                 {service.restarts > 0 ? ` · ${service.restarts} restarts` : ''}
-              </dd>
+              </DescriptionDetails>
             </div>
             {service.bindHost ? (
               <div>
-                <dt className="inline font-medium uppercase tracking-wide">Bind </dt>
-                <dd className="inline font-mono text-foreground">
+                <DescriptionTerm className="inline font-medium uppercase tracking-wide">
+                  Bind{' '}
+                </DescriptionTerm>
+                <DescriptionDetails className="inline font-mono text-foreground">
                   {service.bindHost}
                   {service.wildcardBind ? ' · all interfaces' : ''}
-                </dd>
+                </DescriptionDetails>
               </div>
             ) : null}
-          </dl>
+          </DescriptionList>
         </div>
 
         <div className="flex flex-wrap items-center gap-1">
           {openUrl ? (
             <Button asChild type="button" variant="outline" size="xs">
-              <a href={openUrl} target="_blank" rel="noreferrer">
+              <TextLink
+                href={openUrl}
+                target="_blank"
+                rel="noreferrer"
+                variant="quiet"
+                className="hover:no-underline"
+              >
                 <ArrowSquareOutIcon className="size-3" aria-hidden="true" />
                 Open
-              </a>
+              </TextLink>
             </Button>
           ) : null}
           {service.name !== 'hub' ? (
@@ -241,9 +272,9 @@ function ServiceRow({
               </Button>
             </>
           ) : (
-            <span className="font-mono text-[10px] text-muted-foreground">
+            <Text as="span" size="micro" font="mono" tone="muted">
               clara start|stop|restart
-            </span>
+            </Text>
           )}
           <Button
             type="button"
@@ -262,7 +293,7 @@ function ServiceRow({
           <ServiceLogs name={service.name} />
         </div>
       ) : null}
-    </li>
+    </ListItem>
   )
 }
 
@@ -307,9 +338,9 @@ function ServiceLogs({ name }: { name: ServiceName }) {
   return (
     <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-[10px] text-muted-foreground">
+        <Text as="span" size="micro" font="mono" tone="muted">
           {data ? data.path : 'Service log'}
-        </span>
+        </Text>
         <Button
           type="button"
           variant="outline"
@@ -329,9 +360,9 @@ function ServiceLogs({ name }: { name: ServiceName }) {
       {error ? (
         <Notice tone="danger">{redact(error)}</Notice>
       ) : loading && !data ? (
-        <p role="status" className="text-[11px] text-muted-foreground">
+        <Text role="status" size="tiny" tone="muted">
           Loading logs…
-        </p>
+        </Text>
       ) : lines.length === 0 ? (
         <EmptyState>No log lines for this service yet.</EmptyState>
       ) : (
@@ -339,16 +370,20 @@ function ServiceLogs({ name }: { name: ServiceName }) {
           {data?.truncated ? (
             <Notice tone="info">Older log lines were omitted by the hub.</Notice>
           ) : null}
-          <ol
-            className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-border bg-card p-2 font-mono text-[10px] leading-relaxed"
+          <List
+            ordered
+            plain
+            className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-border bg-card p-2"
             aria-label={`${serviceLabel(name)} logs`}
           >
             {lines.map((line, index) => (
-              <li key={`${index}:${line}`} className="break-words whitespace-pre-wrap">
-                {redact(line)}
-              </li>
+              <ListItem key={`${index}:${line}`} className="break-words whitespace-pre-wrap">
+                <Text as="span" size="micro" font="mono" className="leading-relaxed">
+                  {redact(line)}
+                </Text>
+              </ListItem>
             ))}
-          </ol>
+          </List>
         </>
       )}
     </div>

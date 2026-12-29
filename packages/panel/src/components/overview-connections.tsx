@@ -7,6 +7,16 @@ import { usePeek } from '../lib/peek-context.tsx'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { CardLink } from './panel-widgets.tsx'
+import { Heading, Text } from '@clara/ui/components/typography'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@clara/ui/components/table'
 
 const PREVIEW_ROWS = 5
 
@@ -39,15 +49,15 @@ export function ActiveClientsCard({
         <CardHeader className="flex items-start justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id="overview-clients-title" className="text-sm font-semibold">
+              <Heading level={2} id="overview-clients-title" className="text-sm leading-normal">
                 Active clients
-              </h2>
+              </Heading>
               <StatusBadge tone={active > 0 ? 'info' : 'neutral'}>{active} active</StatusBadge>
               {pairing > 0 ? <StatusBadge tone="warning">{pairing} pairing</StatusBadge> : null}
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <Text size="tiny" tone="muted">
               Live end-to-end encrypted browser sessions
-            </p>
+            </Text>
           </div>
           <Button type="button" size="sm" variant="outline" onClick={onPair}>
             Pair a client
@@ -57,25 +67,25 @@ export function ActiveClientsCard({
           {visible.length === 0 ? (
             <EmptyState>No clients are connected right now.</EmptyState>
           ) : (
-            <div className="-mx-1 overflow-x-auto">
-              <table className="w-full min-w-[420px] border-collapse text-left text-xs">
-                <thead>
-                  <tr className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                    <th scope="col" className="px-1 py-2 font-medium">
+            <TableContainer className="-mx-1 overflow-x-auto">
+              <Table className="min-w-[420px] border-collapse text-left text-xs">
+                <TableHeader>
+                  <TableRow className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                    <TableHead scope="col" className="px-1 py-2">
                       Transport
-                    </th>
-                    <th scope="col" className="px-1 py-2 font-medium">
+                    </TableHead>
+                    <TableHead scope="col" className="px-1 py-2">
                       Paired device
-                    </th>
-                    <th scope="col" className="px-1 py-2 font-medium">
+                    </TableHead>
+                    <TableHead scope="col" className="px-1 py-2">
                       Connected
-                    </th>
-                    <th scope="col" className="px-1 py-2 font-medium">
+                    </TableHead>
+                    <TableHead scope="col" className="px-1 py-2">
                       Last seen
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {visible.map((client) => {
                     const device = client.deviceId ? deviceById.get(client.deviceId) : undefined
                     const label =
@@ -83,11 +93,11 @@ export function ActiveClientsCard({
                       client.deviceLabel ??
                       (client.deviceId ? 'Unknown device' : 'Unpaired client')
                     return (
-                      <tr
+                      <TableRow
                         key={`${client.transport}:${client.sid}`}
                         className="border-t border-border"
                       >
-                        <td className="px-1 py-2">
+                        <TableCell className="px-1 py-2">
                           <StatusBadge
                             tone={
                               client.transport === 'local'
@@ -99,41 +109,40 @@ export function ActiveClientsCard({
                           >
                             {client.transport}
                           </StatusBadge>
-                        </td>
-                        <td className="px-1 py-2">
+                        </TableCell>
+                        <TableCell className="px-1 py-2">
                           {client.kind === 'enroll' ? (
                             <StatusBadge tone="warning">Pairing</StatusBadge>
                           ) : (
                             <>
-                              <div className="font-medium">{label}</div>
-                              <div className="font-mono text-[10px] text-muted-foreground">
+                              <Text as="div" size="inherit" weight="medium">
+                                {label}
+                              </Text>
+                              <Text as="div" size="micro" font="mono" tone="muted">
                                 {client.deviceId
                                   ? masked
                                     ? PEEK_MASK
                                     : shortId(client.deviceId)
                                   : '—'}
-                              </div>
+                              </Text>
                             </>
                           )}
-                        </td>
-                        <td
-                          className="px-1 py-2 text-foreground"
+                        </TableCell>
+                        <TableCell
+                          className="px-1 py-2"
                           title={formatTimestamp(client.connectedAt)}
                         >
                           {formatRelative(client.connectedAt, now)}
-                        </td>
-                        <td
-                          className="px-1 py-2 text-foreground"
-                          title={formatTimestamp(client.lastSeenAt)}
-                        >
+                        </TableCell>
+                        <TableCell className="px-1 py-2" title={formatTimestamp(client.lastSeenAt)}>
                           {formatRelative(client.lastSeenAt, now)}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     )
                   })}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </Table>
+            </TableContainer>
           )}
         </CardContent>
         <CardLink onClick={onOpen}>View all</CardLink>
@@ -165,16 +174,16 @@ export function ActiveAdaptersCard({
         <CardHeader className="flex items-start justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id="overview-adapters-title" className="text-sm font-semibold">
+              <Heading level={2} id="overview-adapters-title" className="text-sm leading-normal">
                 Active adapters
-              </h2>
+              </Heading>
               <StatusBadge tone={clients.length > 0 ? 'info' : 'neutral'}>
                 {clients.length} connected
               </StatusBadge>
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <Text size="tiny" tone="muted">
               Live end-to-end encrypted adapter sessions
-            </p>
+            </Text>
           </div>
           <Button type="button" size="sm" variant="outline" onClick={onPair}>
             Pair a harness
@@ -184,35 +193,35 @@ export function ActiveAdaptersCard({
           {visible.length === 0 ? (
             <EmptyState>No harness adapter is connected right now.</EmptyState>
           ) : (
-            <div className="-mx-1 overflow-x-auto">
-              <table className="w-full min-w-[420px] border-collapse text-left text-xs">
-                <thead>
-                  <tr className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                    <th scope="col" className="px-1 py-2 font-medium">
+            <TableContainer className="-mx-1 overflow-x-auto">
+              <Table className="min-w-[420px] border-collapse text-left text-xs">
+                <TableHeader>
+                  <TableRow className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                    <TableHead scope="col" className="px-1 py-2">
                       Transport
-                    </th>
-                    <th scope="col" className="px-1 py-2 font-medium">
+                    </TableHead>
+                    <TableHead scope="col" className="px-1 py-2">
                       Harness
-                    </th>
-                    <th scope="col" className="px-1 py-2 font-medium">
+                    </TableHead>
+                    <TableHead scope="col" className="px-1 py-2">
                       Connected
-                    </th>
-                    <th scope="col" className="px-1 py-2 font-medium">
+                    </TableHead>
+                    <TableHead scope="col" className="px-1 py-2">
                       Last seen
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {visible.map((client) => {
                     const harness = client.harnessId ? harnessById.get(client.harnessId) : undefined
                     const identity = harness?.label ?? 'Unknown harness'
                     const identityId = harness?.harnessId ?? client.harnessId ?? client.adapterId
                     return (
-                      <tr
+                      <TableRow
                         key={`${client.transport}:${client.sid}`}
                         className="border-t border-border"
                       >
-                        <td className="px-1 py-2">
+                        <TableCell className="px-1 py-2">
                           <StatusBadge
                             tone={
                               client.transport === 'local'
@@ -224,31 +233,30 @@ export function ActiveAdaptersCard({
                           >
                             {client.transport}
                           </StatusBadge>
-                        </td>
-                        <td className="px-1 py-2">
-                          <div className="font-medium">{identity}</div>
-                          <div className="font-mono text-[10px] text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="px-1 py-2">
+                          <Text as="div" size="inherit" weight="medium">
+                            {identity}
+                          </Text>
+                          <Text as="div" size="micro" font="mono" tone="muted">
                             {identityId ? (masked ? PEEK_MASK : shortId(identityId)) : '—'}
-                          </div>
-                        </td>
-                        <td
-                          className="px-1 py-2 text-foreground"
+                          </Text>
+                        </TableCell>
+                        <TableCell
+                          className="px-1 py-2"
                           title={formatTimestamp(client.connectedAt)}
                         >
                           {formatRelative(client.connectedAt, now)}
-                        </td>
-                        <td
-                          className="px-1 py-2 text-foreground"
-                          title={formatTimestamp(client.lastSeenAt)}
-                        >
+                        </TableCell>
+                        <TableCell className="px-1 py-2" title={formatTimestamp(client.lastSeenAt)}>
                           {formatRelative(client.lastSeenAt, now)}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     )
                   })}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </Table>
+            </TableContainer>
           )}
         </CardContent>
         <CardLink onClick={onOpen}>View all</CardLink>

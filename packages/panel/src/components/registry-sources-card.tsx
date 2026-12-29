@@ -33,6 +33,7 @@ import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { SectionCard } from '@clara/ui/patterns/section-card'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 
 export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
   const { redact } = usePeek()
@@ -135,11 +136,11 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
       <div className="space-y-1">
         {error ? <Notice tone="danger">{redact(error)}</Notice> : null}
         {sources?.error ? <Notice tone="warning">{redact(sources.error)}</Notice> : null}
-        <p className="text-muted-foreground text-[11px]">
+        <Text size="tiny" tone="muted">
           The hub fetches and verifies each source, then serves the selected adapter and theme
           files. The browser never contacts a registry directly. Higher priority wins when two
           sources publish the same package; only a trusted source may shadow the clara provider.
-        </p>
+        </Text>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button type="button" variant="outline" size="xs" onClick={() => setCreateOpen(true)}>
@@ -160,13 +161,13 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
             />
             {loading ? 'Checking…' : 'Check all'}
           </Button>
-          <span role="status" aria-live="polite" className="text-muted-foreground text-[10px]">
+          <Text as="span" role="status" aria-live="polite" size="micro" tone="muted">
             {loading
               ? 'Reading every registry source.'
               : sources
                 ? `Checked ${formatTimestamp(sources.checkedAt)}.`
                 : undefined}
-          </span>
+          </Text>
         </div>
 
         {list.length === 0 && !loading ? (
@@ -178,14 +179,11 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
             {list.map((source) => {
               const official = isOfficialRegistrySource(source.id)
               return (
-                <div
-                  key={source.id}
-                  className="rounded-md border border-border px-2.5 py-2 text-[11px]"
-                >
+                <div key={source.id} className="rounded-md border border-border px-2.5 py-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-mono text-xs font-semibold text-foreground">
+                    <Text as="span" size="xs" font="mono" weight="semibold">
                       {source.id}
-                    </span>
+                    </Text>
                     <StatusBadge tone={registrySourceStatusTone(source.status)}>
                       {registrySourceStatusLabel(source.status)}
                     </StatusBadge>
@@ -204,14 +202,21 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
                       {source.signed ? 'signed' : 'unsigned'}
                     </StatusBadge>
                     {source.verified ? <StatusBadge tone="success">verified</StatusBadge> : null}
-                    <span className="text-muted-foreground">priority {source.priority}</span>
+                    <Text as="span" size="tiny" tone="muted">
+                      priority {source.priority}
+                    </Text>
                   </div>
 
-                  <div className="mt-1 break-all font-mono text-[10px] text-muted-foreground">
+                  <Text as="div" size="micro" font="mono" tone="muted" className="mt-1 break-all">
                     {redact(source.url)}
-                  </div>
+                  </Text>
 
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+                  <Text
+                    as="div"
+                    size="micro"
+                    tone="muted"
+                    className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"
+                  >
                     <span>{countsLabel(source)}</span>
                     {source.checkedAt ? (
                       <span>checked {formatTimestamp(source.checkedAt)}</span>
@@ -221,14 +226,18 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
                       <span className="text-amber-700 dark:text-amber-300">stale</span>
                     ) : null}
                     {source.publicKeyConfigured ? <span>signing key configured</span> : null}
-                  </div>
+                  </Text>
 
                   {source.errors.length > 0 ? (
-                    <ul className="mt-1 space-y-0.5 text-[10px] text-red-700 dark:text-red-300">
+                    <List plain className="mt-1 space-y-0.5">
                       {source.errors.map((message) => (
-                        <li key={message}>{redact(message)}</li>
+                        <ListItem key={message}>
+                          <Text as="span" size="micro" className="text-red-700 dark:text-red-300">
+                            {redact(message)}
+                          </Text>
+                        </ListItem>
                       ))}
-                    </ul>
+                    </List>
                   ) : null}
 
                   <div className="mt-2 flex flex-wrap items-center gap-1">
@@ -288,11 +297,11 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
           </div>
         )}
 
-        <p className="text-muted-foreground pt-1 text-[10px]">
+        <Text size="micro" tone="muted" className="pt-1">
           The official hosted source cannot be removed or disabled, but its priority can change. A
           local `dev` source from `pnpm dev:registry` usually has priority 1000 so it wins while you
           test.
-        </p>
+        </Text>
       </div>
 
       <RegistrySourceDialog

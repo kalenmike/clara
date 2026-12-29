@@ -13,6 +13,7 @@ import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { Toggle, type ToggleState } from './panel-widgets.tsx'
 import { SectionCard } from '@clara/ui/patterns/section-card'
+import { InlineCode, Text } from '@clara/ui/components/typography'
 
 const STATE_LABELS: Record<PanelOrchestrationState, string> = {
   local: 'Running locally',
@@ -94,17 +95,17 @@ export function OrchestrationCard({
       }
     >
       <div className="space-y-1">
-        <p className="text-xs text-muted-foreground">
+        <Text size="xs" tone="muted">
           When on, the hub service keeps a local orchestration service running at{' '}
-          <code className="break-all rounded bg-muted px-1 py-0.5">{orchestration.url}</code>.
-          Worker sessions are grouped separately in Clara and their pushes stay quiet.
-        </p>
+          <InlineCode className="break-all">{orchestration.url}</InlineCode>. Worker sessions are
+          grouped separately in Clara and their pushes stay quiet.
+        </Text>
 
-        <p className="pt-2 text-[11px] text-muted-foreground">
+        <Text size="tiny" tone="muted" className="pt-2">
           {managedElsewhere
             ? 'This instance was not started from the panel. Stop it with the command that started it.'
             : `State: ${STATE_LABELS[orchestration.state]}. Turning it off stops only a local instance started from this data directory.`}
-        </p>
+        </Text>
 
         {orchestration.effective && routing ? (
           <RoutingSettingsCard

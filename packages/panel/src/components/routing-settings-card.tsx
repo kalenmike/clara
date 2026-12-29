@@ -33,6 +33,8 @@ import { usePeek } from '../lib/peek-context.tsx'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { SectionCard } from '@clara/ui/patterns/section-card'
+import { Label } from '@clara/ui/components/label'
+import { Heading, List, ListItem, Text } from '@clara/ui/components/typography'
 
 /**
  * Engine routing defaults for this workspace. The controls edit the workspace
@@ -230,23 +232,26 @@ export function RoutingSettingsCard({
   ) : null
   const body = (
     <>
-      <p className="text-xs text-muted-foreground">
+      <Text size="xs" tone="muted">
         Routing resolves from the most specific layer: step config, step default, pipeline,
         agent/router, package, Space or Project, workspace, then the harness default. These controls
         manage the workspace layer; scoped overrides stay read-only here.
-      </p>
+      </Text>
       {current.workspace ? (
-        <p className="truncate text-[11px] text-muted-foreground" title={current.workspace}>
-          Workspace: <span className="font-mono">{current.workspace}</span>
-        </p>
+        <Text size="tiny" tone="muted" className="truncate" title={current.workspace}>
+          Workspace:{' '}
+          <Text as="span" size="inherit" font="mono">
+            {current.workspace}
+          </Text>
+        </Text>
       ) : null}
 
       <div className="space-y-2 pt-2">
         <Field label="Adapter" error={fieldError('adapter')}>
           {adapters.length === 0 ? (
-            <p className="text-[11px] text-muted-foreground">
+            <Text size="tiny" tone="muted">
               No paired adapters yet. Pair an adapter before setting a workspace default.
-            </p>
+            </Text>
           ) : (
             <Select value={form.adapter} onValueChange={chooseAdapter}>
               <SelectTrigger className="w-full" aria-invalid={Boolean(fieldError('adapter'))}>
@@ -262,9 +267,9 @@ export function RoutingSettingsCard({
               </SelectContent>
             </Select>
           )}
-          <p className="text-[10px] text-muted-foreground">
+          <Text size="micro" tone="muted">
             Only an online adapter of this kind can list providers and models.
-          </p>
+          </Text>
         </Field>
 
         <div className="grid gap-2 sm:grid-cols-2">
@@ -325,18 +330,18 @@ export function RoutingSettingsCard({
         </div>
 
         {catalogLoading ? (
-          <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <Text size="tiny" tone="muted" className="flex items-center gap-1.5">
             <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
             Loading the adapter catalog…
-          </p>
+          </Text>
         ) : null}
         {catalogError ? <Notice tone="warning">{redact(catalogError)}</Notice> : null}
         {catalog?.warning ? <Notice tone="warning">{redact(catalog.warning)}</Notice> : null}
         {catalog && !catalogLoading && !catalog.warning && providers.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground">
+          <Text size="tiny" tone="muted">
             This adapter reported no providers. Check its harness configuration or choose another
             adapter.
-          </p>
+          </Text>
         ) : null}
       </div>
 
@@ -344,9 +349,9 @@ export function RoutingSettingsCard({
       {error ? <Notice tone="danger">{redact(error)}</Notice> : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <p className="text-[11px] text-muted-foreground">
+        <Text size="tiny" tone="muted">
           {changed ? 'Unsaved changes.' : 'Saved.'}
-        </p>
+        </Text>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -373,29 +378,33 @@ export function RoutingSettingsCard({
 
       <div className="border-t pt-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-medium text-foreground">Scoped overrides</p>
-          <span className="text-[10px] text-muted-foreground">{scoped.length}</span>
+          <Text size="tiny" weight="medium">
+            Scoped overrides
+          </Text>
+          <Text as="span" size="micro" tone="muted">
+            {scoped.length}
+          </Text>
         </div>
         {scoped.length === 0 ? (
-          <p className="pt-1 text-[11px] text-muted-foreground">
+          <Text size="tiny" tone="muted" className="pt-1">
             No package, pipeline, step, Space, or Project overrides. Set those with the CLI or Lab.
-          </p>
+          </Text>
         ) : (
-          <ul className="space-y-1 pt-2">
+          <List plain className="space-y-1 pt-2">
             {scoped.map((scope) => {
               const key = `${scope.scopeType}:${scope.scopeId}`
               return (
-                <li
+                <ListItem
                   key={key}
                   className="flex items-center justify-between gap-2 rounded-md border px-2 py-1.5"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-[11px] font-medium text-foreground">
+                    <Text size="tiny" weight="medium" className="truncate">
                       {routingScopeLabel(scope)}
-                    </p>
-                    <p className="truncate text-[10px] text-muted-foreground">
+                    </Text>
+                    <Text size="micro" tone="muted" className="truncate">
                       {routingSelectionLabel(scope)}
-                    </p>
+                    </Text>
                   </div>
                   <Button
                     type="button"
@@ -411,10 +420,10 @@ export function RoutingSettingsCard({
                       <TrashIcon className="size-3.5" aria-hidden="true" />
                     )}
                   </Button>
-                </li>
+                </ListItem>
               )
             })}
-          </ul>
+          </List>
         )}
       </div>
     </>
@@ -431,8 +440,12 @@ export function RoutingSettingsCard({
           <div className="flex min-w-0 items-start gap-2">
             <PlugsConnectedIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <div className="min-w-0">
-              <h3 className="text-sm leading-snug font-medium text-foreground">Engine routing</h3>
-              <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+              <Heading level={3} className="text-sm leading-snug font-medium">
+                Engine routing
+              </Heading>
+              <Text size="xs" tone="muted" className="mt-0.5">
+                {description}
+              </Text>
             </div>
           </div>
           {badge}
@@ -495,12 +508,14 @@ function adapterOptions(harnesses: PanelHarness[], selected: string): AdapterOpt
 
 function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
   return (
-    <label className="grid gap-1 text-[11px] font-medium text-foreground">
+    <Label className="grid gap-1 text-[11px] leading-4">
       {label}
       {children}
       {error ? (
-        <span className="text-[10px] font-normal text-red-700 dark:text-red-300">{error}</span>
+        <Text as="span" size="micro" weight="normal" className="text-red-700 dark:text-red-300">
+          {error}
+        </Text>
       ) : null}
-    </label>
+    </Label>
   )
 }

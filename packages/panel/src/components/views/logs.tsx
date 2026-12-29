@@ -12,6 +12,7 @@ import { usePeek } from '../../lib/peek-context.tsx'
 import { EventsCard } from '../events-list.tsx'
 import { View } from '../shell/view.tsx'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 
 /**
  * The panel's single place for problems and history. Every notification opens
@@ -56,17 +57,19 @@ export function LogsView({
               className="size-5 text-emerald-600 dark:text-emerald-400"
               aria-hidden="true"
             />
-            <p className="text-sm font-medium">No notifications</p>
-            <p className="text-xs text-muted-foreground">
+            <Text size="sm" weight="medium">
+              No notifications
+            </Text>
+            <Text size="xs" tone="muted">
               The hub and its connections are healthy.
-            </p>
+            </Text>
           </Card>
         ) : (
-          <ul className="panel-notification-list" aria-label="Current notifications">
+          <List plain className="panel-notification-list" aria-label="Current notifications">
             {notifications.map((item) => {
               const Icon = item.tone === 'error' ? WarningCircleIcon : WarningIcon
               return (
-                <li key={item.id}>
+                <ListItem key={item.id}>
                   <Button
                     type="button"
                     variant="ghost"
@@ -93,10 +96,10 @@ export function LogsView({
                       <CaretRightIcon className="size-3.5" aria-hidden="true" />
                     </span>
                   </Button>
-                </li>
+                </ListItem>
               )
             })}
-          </ul>
+          </List>
         )}
         <EventsCard events={events} now={now} />
       </div>

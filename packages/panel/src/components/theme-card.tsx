@@ -2,6 +2,7 @@ import { CheckIcon, MonitorIcon, MoonIcon, PaletteIcon, SunIcon } from '@phospho
 import { Button } from '@clara/ui/components/button'
 import { usePanelTheme } from '../lib/theme-context.ts'
 import { SectionCard } from '@clara/ui/patterns/section-card'
+import { Text } from '@clara/ui/components/typography'
 
 const MODES = [
   { value: 'light', label: 'Light', hint: 'Always light', icon: SunIcon },
@@ -38,8 +39,12 @@ export function ThemeCard() {
               >
                 <option.icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-medium text-foreground">{option.label}</span>
-                  <span className="block text-[10px] text-muted-foreground/70">{option.hint}</span>
+                  <Text as="span" size="xs" weight="medium" className="block">
+                    {option.label}
+                  </Text>
+                  <Text as="span" size="micro" className="block text-muted-foreground/70">
+                    {option.hint}
+                  </Text>
                 </span>
                 {selected ? (
                   <CheckIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
@@ -48,9 +53,9 @@ export function ThemeCard() {
             )
           })}
         </div>
-        <p className="pt-2 text-[11px] text-muted-foreground">
+        <Text size="tiny" tone="muted" className="pt-2">
           System follows your operating system setting. The choice is stored in this browser.
-        </p>
+        </Text>
       </div>
     </SectionCard>
   )

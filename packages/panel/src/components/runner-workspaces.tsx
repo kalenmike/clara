@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { CircleNotchIcon, StopIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
+import { Label } from '@clara/ui/components/label'
+import { InlineCode, List, ListItem, Text } from '@clara/ui/components/typography'
 import type { HarnessDevice } from '../lib/harness-devices.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { resumeWorkspaceCommand, type RunnerDetails } from '../lib/runner-details.ts'
@@ -32,12 +34,16 @@ export function RunnerWorkspaces({
   return (
     <Section title="Workspaces">
       {desired.length === 0 && disabled.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No workspaces are desired or disabled.</p>
+        <Text size="xs" tone="muted">
+          No workspaces are desired or disabled.
+        </Text>
       ) : (
-        <ul className="divide-y divide-border" aria-label="Runner workspaces">
+        <List plain className="divide-y divide-border" aria-label="Runner workspaces">
           {desired.map((path) => (
-            <li key={path} className="flex items-center justify-between gap-2 py-1.5">
-              <span className="min-w-0 font-mono text-xs break-all">{redact(path)}</span>
+            <ListItem key={path} className="flex items-center justify-between gap-2 py-1.5">
+              <Text as="span" size="xs" font="mono" className="min-w-0 break-all">
+                {redact(path)}
+              </Text>
               <Button
                 type="button"
                 variant="outline"
@@ -54,20 +60,23 @@ export function RunnerWorkspaces({
                 )}
                 Stop workspace
               </Button>
-            </li>
+            </ListItem>
           ))}
           {disabled.map((path) => (
-            <li key={path} className="flex items-center justify-between gap-2 py-1.5">
-              <span className="min-w-0 text-xs text-muted-foreground">
-                <span className="block font-mono break-all">{redact(path)}</span>
-                <span className="block text-[11px] break-all">
-                  Resume with <code>{redact(resumeWorkspaceCommand(device, path))}</code>
-                </span>
-              </span>
+            <ListItem key={path} className="flex items-center justify-between gap-2 py-1.5">
+              <Text as="span" size="xs" tone="muted" className="min-w-0">
+                <Text as="span" size="inherit" font="mono" className="block break-all">
+                  {redact(path)}
+                </Text>
+                <Text as="span" size="tiny" className="block break-all">
+                  Resume with{' '}
+                  <InlineCode>{redact(resumeWorkspaceCommand(device, path))}</InlineCode>
+                </Text>
+              </Text>
               <StatusBadge tone="neutral">Disabled</StatusBadge>
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
       <form
         className="mt-2 flex items-end gap-2"
@@ -79,7 +88,7 @@ export function RunnerWorkspaces({
           setDraft('')
         }}
       >
-        <label className="min-w-0 flex-1 text-xs text-muted-foreground">
+        <Label className="block min-w-0 flex-1 text-xs leading-normal font-normal text-muted-foreground">
           Stop another workspace by path
           <Input
             value={draft}
@@ -87,7 +96,7 @@ export function RunnerWorkspaces({
             placeholder="/path/to/workspace"
             className="mt-1 h-7 text-xs"
           />
-        </label>
+        </Label>
         <Button type="submit" variant="outline" size="xs" disabled={draft.trim() === '' || busy}>
           Stop workspace
         </Button>

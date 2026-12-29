@@ -18,6 +18,7 @@ import { usePeek } from '../lib/peek-context.tsx'
 import { AdapterLifecycleButton, type AdapterForward } from './adapter-lifecycle-button.tsx'
 import { HarnessLogo } from './harness-logo.tsx'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { ListItem, Text } from '@clara/ui/components/typography'
 
 const TRANSFER_MISSING =
   'Traffic counters are unavailable while traffic monitoring is off or the adapter is offline.'
@@ -91,8 +92,8 @@ export function AdapterMiniCard({
     row.bytesIn !== undefined && row.bytesOut !== undefined ? row.bytesIn + row.bytesOut : undefined
 
   return (
-    <li
-      className={`flex w-full shrink-0 flex-col sm:w-[17rem] gap-2 rounded-md border border-border bg-muted/20 p-2.5 text-xs ${
+    <ListItem
+      className={`flex w-full shrink-0 flex-col sm:w-[17rem] gap-2 rounded-md border border-border bg-muted/20 p-2.5 ${
         forgotten ? 'text-muted-foreground' : ''
       }`}
       aria-label={`${name} adapter`}
@@ -100,9 +101,9 @@ export function AdapterMiniCard({
       <div className="flex items-start gap-2">
         <HarnessLogo kind={harness.kind} className="mt-0.5 size-5 shrink-0" />
         <div className="min-w-0 flex-1">
-          <span className="block truncate font-medium" title={title}>
+          <Text as="span" size="xs" weight="medium" className="block truncate" title={title}>
             {title}
-          </span>
+          </Text>
           <div
             className="mt-0.5 flex min-w-0 items-center gap-1.5"
             title={`${transport} · ${adapterVersion}`}
@@ -118,9 +119,9 @@ export function AdapterMiniCard({
             >
               {transport}
             </StatusBadge>
-            <span className="truncate font-mono text-[10px] text-muted-foreground">
+            <Text as="span" size="micro" font="mono" tone="muted" className="truncate">
               {adapterVersion}
-            </span>
+            </Text>
           </div>
         </div>
         <Button
@@ -140,10 +141,10 @@ export function AdapterMiniCard({
         <div className="flex flex-wrap items-center gap-1.5">
           {harness.outdated ? <StatusBadge tone="warning">Outdated</StatusBadge> : null}
           {updating ? (
-            <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+            <Text as="span" size="micro" tone="muted" className="inline-flex items-center gap-1">
               <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
               Updating…
-            </span>
+            </Text>
           ) : updateAvailable && latest ? (
             <Button
               type="button"
@@ -157,9 +158,14 @@ export function AdapterMiniCard({
               Update to v{latest}
             </Button>
           ) : (
-            <span className="truncate font-mono text-[10px] text-amber-700 dark:text-amber-300">
+            <Text
+              as="span"
+              size="micro"
+              font="mono"
+              className="truncate text-amber-700 dark:text-amber-300"
+            >
               {`clara adapters upgrade ${harness.kind}`}
-            </span>
+            </Text>
           )}
         </div>
       ) : null}
@@ -184,7 +190,7 @@ export function AdapterMiniCard({
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+      <Text as="div" size="tiny" tone="muted" className="flex items-center justify-between gap-2">
         <span
           className="truncate"
           title={row.lastSeenAt ? formatTimestamp(row.lastSeenAt) : undefined}
@@ -217,12 +223,12 @@ export function AdapterMiniCard({
             )}
           </Button>
         ) : null}
-      </div>
+      </Text>
 
       {forward?.adapter.error ? (
-        <p className="text-[10px] text-red-700 dark:text-red-300">
+        <Text size="micro" className="text-red-700 dark:text-red-300">
           {redact(forward.adapter.error)}
-        </p>
+        </Text>
       ) : null}
 
       {!forgotten ? (
@@ -239,7 +245,7 @@ export function AdapterMiniCard({
           onLocalStop={() => onLocalStop(harness)}
         />
       ) : null}
-    </li>
+    </ListItem>
   )
 }
 
@@ -262,9 +268,16 @@ function TransferBar({
 
   return (
     <div className="flex items-center gap-2" title={available ? undefined : TRANSFER_MISSING}>
-      <span className="w-6 shrink-0 font-mono text-[9px] uppercase tracking-wide text-muted-foreground">
+      <Text
+        as="span"
+        size="micro"
+        font="mono"
+        tone="muted"
+        overline
+        className="w-6 shrink-0 text-[9px] tracking-wide"
+      >
         {label}
-      </span>
+      </Text>
       <div
         className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-muted"
         role="progressbar"
@@ -276,7 +289,9 @@ function TransferBar({
       >
         <div className={`h-full rounded-full ${tone}`} style={{ width: `${percent}%` }} />
       </div>
-      <span className="w-14 shrink-0 text-right font-mono text-[10px] tabular-nums">{text}</span>
+      <Text as="span" size="micro" font="mono" className="w-14 shrink-0 text-right tabular-nums">
+        {text}
+      </Text>
     </div>
   )
 }

@@ -9,6 +9,7 @@ import type { CloudflareRelaySlotProps } from './types.ts'
 import { CopyButton } from '@clara/ui/patterns/copy-button'
 import { KeyValue } from '@clara/ui/patterns/key-value'
 import { Notice } from '@clara/ui/patterns/notice'
+import { Text } from '@clara/ui/components/typography'
 
 export default function CloudflareRelaySlot({ relay, now, onChanged }: CloudflareRelaySlotProps) {
   const cloudflare = relay.cloudflare
@@ -61,15 +62,18 @@ export default function CloudflareRelaySlot({ relay, now, onChanged }: Cloudflar
             <KeyValue label="Custom domain" mono>
               <span className="inline-flex flex-wrap items-center justify-end gap-2">
                 <span>{cloudflare.customDomain.hostname}</span>
-                <span
+                <Text
+                  as="span"
+                  size="micro"
+                  weight="medium"
                   className={
                     cloudflare.customDomain.ready
-                      ? 'rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                      : 'rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                      ? 'rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      : 'rounded bg-amber-100 px-1.5 py-0.5 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
                   }
                 >
                   {cloudflare.customDomain.ready ? 'Ready' : 'Certificate pending'}
-                </span>
+                </Text>
               </span>
             </KeyValue>
           ) : null}
@@ -91,18 +95,27 @@ export default function CloudflareRelaySlot({ relay, now, onChanged }: Cloudflar
           <KeyValue label="API token">{cloudflare.tokenStored ? 'Saved' : 'Not saved'}</KeyValue>
         </>
       ) : (
-        <p className="text-[11px] text-muted-foreground">
+        <Text size="tiny" tone="muted">
           Deploy the relay Worker and its Durable Object to your own Cloudflare account. Clara
           stores the relay hub token on this hub; Cloudflare only forwards encrypted frames.
-        </p>
+        </Text>
       )}
 
       {cloudflare.envManaged ? (
         <Notice tone="warning">
           Relay settings come from the environment. Remove{' '}
-          <span className="font-mono">CLARA_RELAY_URL</span>,{' '}
-          <span className="font-mono">CLARA_RELAY_ROOM</span>, and{' '}
-          <span className="font-mono">CLARA_AGENT_TOKEN</span> before deploying from the panel.
+          <Text as="span" size="inherit" font="mono">
+            CLARA_RELAY_URL
+          </Text>
+          ,{' '}
+          <Text as="span" size="inherit" font="mono">
+            CLARA_RELAY_ROOM
+          </Text>
+          , and{' '}
+          <Text as="span" size="inherit" font="mono">
+            CLARA_AGENT_TOKEN
+          </Text>{' '}
+          before deploying from the panel.
         </Notice>
       ) : null}
       {cloudflare.managed && !cloudflare.connected && relay.configured ? (

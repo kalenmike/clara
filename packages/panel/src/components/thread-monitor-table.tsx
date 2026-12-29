@@ -8,6 +8,16 @@ import { CopyButton } from '@clara/ui/patterns/copy-button'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { KeyValue } from '@clara/ui/patterns/key-value'
 import { StatusBadge, type StatusTone } from '@clara/ui/patterns/status-badge'
+import { InlineCode, Text } from '@clara/ui/components/typography'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@clara/ui/components/table'
 
 const STATE: Record<PanelThreadState, { label: string; tone: StatusTone }> = {
   running: { label: 'Running', tone: 'info' },
@@ -30,32 +40,32 @@ export function ThreadMonitorTable({
   if (threads.length === 0) return <EmptyState>{empty}</EmptyState>
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[960px] border-collapse text-left text-xs">
-        <thead>
-          <tr className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            <th scope="col" className="px-2 py-2 font-medium">
+    <TableContainer className="overflow-x-auto">
+      <Table className="min-w-[960px] border-collapse text-left text-xs">
+        <TableHeader>
+          <TableRow className="text-[10px] uppercase tracking-wide text-muted-foreground">
+            <TableHead scope="col" className="px-2 py-2">
               State
-            </th>
-            <th scope="col" className="px-2 py-2 font-medium">
+            </TableHead>
+            <TableHead scope="col" className="px-2 py-2">
               Thread
-            </th>
-            <th scope="col" className="px-2 py-2 font-medium">
+            </TableHead>
+            <TableHead scope="col" className="px-2 py-2">
               Harness
-            </th>
-            <th scope="col" className="px-2 py-2 font-medium">
+            </TableHead>
+            <TableHead scope="col" className="px-2 py-2">
               Agent
-            </th>
-            <th scope="col" className="px-2 py-2 font-medium">
+            </TableHead>
+            <TableHead scope="col" className="px-2 py-2">
               Directory
-            </th>
-            <th scope="col" className="px-2 py-2 font-medium">
+            </TableHead>
+            <TableHead scope="col" className="px-2 py-2">
               Updated
-            </th>
-            <th scope="col" className="w-8 px-2 py-2" />
-          </tr>
-        </thead>
-        <tbody>
+            </TableHead>
+            <TableHead scope="col" className="w-8 px-2 py-2" />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {threads.map((thread) => {
             const key = `${thread.harnessID}:${thread.id}`
             const open = expanded === key
@@ -70,9 +80,9 @@ export function ThreadMonitorTable({
               />
             )
           })}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </TableContainer>
   )
 }
 
@@ -92,52 +102,58 @@ function ThreadRow({
   const state = STATE[thread.state]
   return (
     <>
-      <tr
+      <TableRow
         className={`cursor-pointer border-t border-border transition ${
           open ? 'state-selected' : 'hover:state-hover'
         }`}
         onClick={onToggle}
       >
-        <td className="px-2 py-2">
+        <TableCell className="px-2 py-2">
           <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
-        </td>
-        <td className="max-w-[320px] px-2 py-2">
-          <div className="truncate font-medium text-foreground">
+        </TableCell>
+        <TableCell className="max-w-[320px] px-2 py-2">
+          <Text as="div" size="inherit" weight="medium" className="truncate">
             {thread.title?.trim() || '(untitled thread)'}
-          </div>
+          </Text>
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-            <code className="font-mono text-[10px] text-muted-foreground">
+            <InlineCode className="text-[10px] text-muted-foreground">
               {masked ? PEEK_MASK : shortId(thread.id)}
-            </code>
+            </InlineCode>
             {thread.archived ? <StatusBadge tone="neutral">archived</StatusBadge> : null}
             {thread.snoozed ? <StatusBadge tone="warning">snoozed</StatusBadge> : null}
             {thread.automation ? <StatusBadge tone="info">automation</StatusBadge> : null}
           </div>
-        </td>
-        <td className="px-2 py-2">
-          <div className="font-medium">{thread.harnessLabel}</div>
-          <div className="font-mono text-[10px] text-muted-foreground">{thread.harnessKind}</div>
-        </td>
-        <td className="px-2 py-2">{thread.agent ?? '—'}</td>
-        <td
-          className="max-w-[260px] truncate px-2 py-2 font-mono text-[11px] text-foreground"
+        </TableCell>
+        <TableCell className="px-2 py-2">
+          <Text as="div" size="inherit" weight="medium">
+            {thread.harnessLabel}
+          </Text>
+          <Text as="div" size="micro" font="mono" tone="muted">
+            {thread.harnessKind}
+          </Text>
+        </TableCell>
+        <TableCell className="px-2 py-2">{thread.agent ?? '—'}</TableCell>
+        <TableCell
+          className="max-w-[260px] truncate px-2 py-2"
           title={masked ? undefined : thread.directory}
         >
-          {masked ? PEEK_MASK : thread.directory}
-        </td>
-        <td className="px-2 py-2 text-foreground" title={formatTimestamp(thread.updatedAt)}>
+          <Text as="span" size="tiny" font="mono" className="text-foreground">
+            {masked ? PEEK_MASK : thread.directory}
+          </Text>
+        </TableCell>
+        <TableCell className="px-2 py-2" title={formatTimestamp(thread.updatedAt)}>
           {formatRelative(thread.updatedAt, now)}
-        </td>
-        <td className="px-2 py-2 text-right">
+        </TableCell>
+        <TableCell className="px-2 py-2 text-right">
           <CaretDownIcon
             className={`mx-auto size-3.5 text-muted-foreground transition ${open ? 'rotate-180' : ''}`}
             aria-hidden="true"
           />
-        </td>
-      </tr>
+        </TableCell>
+      </TableRow>
       {open ? (
-        <tr className="border-t border-border bg-muted">
-          <td colSpan={7} className="px-3 py-3">
+        <TableRow className="border-t border-border bg-muted">
+          <TableCell colSpan={7} className="px-3 py-3">
             <div className="grid gap-x-8 gap-y-1 md:grid-cols-2">
               <div>
                 <KeyValue label="Thread ID" mono>
@@ -170,8 +186,8 @@ function ThreadRow({
                 <KeyValue label="Updated">{formatTimestamp(thread.updatedAt)}</KeyValue>
               </div>
             </div>
-          </td>
-        </tr>
+          </TableCell>
+        </TableRow>
       ) : null}
     </>
   )

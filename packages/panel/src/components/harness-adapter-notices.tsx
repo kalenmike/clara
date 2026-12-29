@@ -2,6 +2,7 @@ import type { PanelHarness } from '@clara/shared-types'
 import type { HarnessAdaptersState } from '../lib/use-harness-adapters.ts'
 import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
 import { Notice } from '@clara/ui/patterns/notice'
+import { Text } from '@clara/ui/components/typography'
 
 /** Errors and update progress for paired adapters; test results are toasts. */
 export function HarnessAdapterNotices({ adapters }: { adapters: HarnessAdaptersState }) {
@@ -19,9 +20,9 @@ export function HarnessAdapterNotices({ adapters }: { adapters: HarnessAdaptersS
         <Notice tone="danger">
           {adapters.redact(adapters.updateFailure.message)}
           {adapters.repair ? (
-            <div className="mt-1 break-all font-mono text-[10px] text-foreground">
+            <Text as="div" size="micro" font="mono" className="mt-1 break-all">
               {adapters.repair}
-            </div>
+            </Text>
           ) : null}
         </Notice>
       ) : null}

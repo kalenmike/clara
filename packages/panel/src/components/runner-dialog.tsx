@@ -27,6 +27,7 @@ import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { KeyValue } from '@clara/ui/patterns/key-value'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 
 const ENGINE_ROUTES: Record<NonNullable<ClaraRunnerEngine['route']>, string> = {
   override: 'set by environment',
@@ -78,7 +79,7 @@ export function RunnerDialog({
                 Runs scripts for {device.hub ? 'the hub and ' : ''}every adapter on this device.
               </DialogDescription>
             </div>
-            <div className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+            <Text as="div" size="xs" tone="muted" className="flex shrink-0 items-center gap-1">
               {loadedAt !== undefined ? <Updated at={loadedAt} now={now} /> : null}
               <RefreshButton
                 label="Refresh the runner details"
@@ -86,7 +87,7 @@ export function RunnerDialog({
                 disabled={!report.available}
                 onClick={onRefresh}
               />
-            </div>
+            </Text>
           </div>
         </DialogHeader>
         <div className="-mr-2 min-h-0 overflow-y-auto pr-2">
@@ -146,9 +147,9 @@ export function RunnerDetailsBody({
       ) : !report.available ? (
         <EmptyState>No adapter on this device is online, so its runner cannot be read.</EmptyState>
       ) : loading ? (
-        <p role="status" className="text-xs text-muted-foreground">
+        <Text role="status" size="xs" tone="muted">
           Reading the runner…
-        </p>
+        </Text>
       ) : status && unsupported ? (
         <BasicStatus status={status} now={now} />
       ) : null}
@@ -201,9 +202,13 @@ function RunnerSummary({ details, now }: { details: RunnerDetails; now: number }
       <KeyValue label="Engine URL">
         <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
           <StatusBadge tone={engineState.tone}>{engineState.label}</StatusBadge>
-          <span className="font-mono text-xs break-all">{redact(engine.url)}</span>
+          <Text as="span" size="xs" font="mono" className="break-all">
+            {redact(engine.url)}
+          </Text>
           {engine.route ? (
-            <span className="text-xs text-muted-foreground">{ENGINE_ROUTES[engine.route]}</span>
+            <Text as="span" size="xs" tone="muted">
+              {ENGINE_ROUTES[engine.route]}
+            </Text>
           ) : null}
         </span>
       </KeyValue>
@@ -219,7 +224,9 @@ function RunnerSummary({ details, now }: { details: RunnerDetails; now: number }
               <StatusBadge tone={hub.enabled ? 'success' : 'neutral'}>
                 {hub.enabled ? 'Enabled' : 'Disabled'}
               </StatusBadge>
-              <span className="font-mono text-xs break-all">{redact(hub.base)}</span>
+              <Text as="span" size="xs" font="mono" className="break-all">
+                {redact(hub.base)}
+              </Text>
             </span>
           </KeyValue>
           <KeyValue label="Hub wanted" mono>
@@ -251,28 +258,30 @@ function RunnerConsumers({ consumers, now }: { consumers: ClaraRunnerConsumer[];
   return (
     <Section title="Consumers">
       {consumers.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No live consumers are registered.</p>
+        <Text size="xs" tone="muted">
+          No live consumers are registered.
+        </Text>
       ) : (
-        <ul className="divide-y divide-border" aria-label="Runner consumers">
+        <List plain className="divide-y divide-border" aria-label="Runner consumers">
           {consumers.map((consumer) => (
-            <li key={consumer.id} className="py-1.5 text-xs">
+            <ListItem key={consumer.id} className="py-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <StatusBadge tone={consumer.kind === 'hub' ? 'info' : 'neutral'}>
                   {consumer.kind}
                   {consumer.name ? ` · ${consumer.name}` : ''}
                 </StatusBadge>
-                <span className="text-muted-foreground">
+                <Text as="span" size="xs" tone="muted">
                   pid {consumer.pid} · updated {formatEpoch(consumer.updatedAt, now)}
-                </span>
+                </Text>
               </div>
               {consumer.workspaces.length > 0 ? (
-                <div className="mt-0.5 font-mono text-[11px] break-all text-muted-foreground">
+                <Text as="div" size="tiny" font="mono" tone="muted" className="mt-0.5 break-all">
                   {redact(runnerWorkspacePaths(consumer.workspaces).join(', '))}
-                </div>
+                </Text>
               ) : null}
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
     </Section>
   )
@@ -283,14 +292,16 @@ function RunnerRegistrations({ runners }: { runners: ClaraRunnerSnapshot[] }) {
   if (runners.length === 0) return null
   return (
     <Section title="Engine registrations">
-      <ul className="divide-y divide-border" aria-label="Runner registrations">
+      <List plain className="divide-y divide-border" aria-label="Runner registrations">
         {runners.map((runner) => (
-          <li key={runner.id} className="flex flex-wrap items-center gap-1.5 py-1.5 text-xs">
+          <ListItem key={runner.id} className="flex flex-wrap items-center gap-1.5 py-1.5">
             <StatusBadge tone={runner.live ? 'success' : 'warning'}>
               {runner.live ? 'live' : 'stale'}
             </StatusBadge>
-            <span className="font-mono break-all">{redact(runner.workspace)}</span>
-            <span className="text-muted-foreground">
+            <Text as="span" size="xs" font="mono" className="break-all">
+              {redact(runner.workspace)}
+            </Text>
+            <Text as="span" size="xs" tone="muted">
               {[
                 runner.platform,
                 runner.version ? `v${runner.version}` : '',
@@ -299,10 +310,10 @@ function RunnerRegistrations({ runners }: { runners: ClaraRunnerSnapshot[] }) {
               ]
                 .filter(Boolean)
                 .join(' · ')}
-            </span>
-          </li>
+            </Text>
+          </ListItem>
         ))}
-      </ul>
+      </List>
     </Section>
   )
 }

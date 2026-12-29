@@ -4,6 +4,7 @@ import type { SetupPreferences, SetupState } from '../lib/onboarding.ts'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { SectionCard } from '@clara/ui/patterns/section-card'
+import { Strong, Text } from '@clara/ui/components/typography'
 
 export function SetupCard({
   setup,
@@ -40,10 +41,10 @@ export function SetupCard({
       <div className="space-y-1">
         {setup.requiredDone ? (
           <>
-            <p className="text-xs text-foreground">
-              Connection path: <strong className="font-medium">{pathLabel}</strong>. Reconfigure
+            <Text size="xs">
+              Connection path: <Strong className="font-medium">{pathLabel}</Strong>. Reconfigure
               only when you want to change the path or repair a pairing.
-            </p>
+            </Text>
             <div className="flex flex-wrap gap-2 pt-1">
               <Button type="button" variant="outline" onClick={onOpenReconfigure}>
                 Reconfigure connections
@@ -53,9 +54,9 @@ export function SetupCard({
               </Button>
             </div>
             {preferences.guideSeenAt ? null : (
-              <p className="text-muted-foreground text-[10px]">
+              <Text size="micro" tone="muted">
                 The guide has not been viewed yet. Replay it above at any time.
-              </p>
+              </Text>
             )}
             <Notice>
               Changing the connection path or relay room can require adapters and devices to pair
@@ -64,17 +65,17 @@ export function SetupCard({
           </>
         ) : (
           <>
-            <p className="text-xs text-foreground">
+            <Text size="xs">
               Setup is incomplete. The hub works, but a harness or client still needs to be paired.
-            </p>
+            </Text>
             <div className="flex flex-wrap gap-2 pt-1">
               <Button type="button" onClick={onOpenSetup}>
                 Finish setup
               </Button>
             </div>
-            <p className="text-muted-foreground text-[10px]">
+            <Text size="micro" tone="muted">
               {setup.progress.done} of {setup.progress.total} required steps complete.
-            </p>
+            </Text>
           </>
         )}
       </div>

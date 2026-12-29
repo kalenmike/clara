@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Heading, Text } from '@clara/ui/components/typography'
 
 /** Shared workbench view header. Mirrors the Clara Lab view-head pattern. */
 export function View({
@@ -28,13 +29,17 @@ export function View({
           <div className="panel-view-kicker">{kicker}</div>
           {meta ? (
             <div className="panel-view-title-row">
-              <h1 id={headingId}>{title}</h1>
+              <Heading level={1} id={headingId}>
+                {title}
+              </Heading>
               {meta}
             </div>
           ) : (
-            <h1 id={headingId}>{title}</h1>
+            <Heading level={1} id={headingId}>
+              {title}
+            </Heading>
           )}
-          <p>{description}</p>
+          <Text>{description}</Text>
         </div>
         {actions ? <div className="panel-view-actions">{actions}</div> : null}
       </header>

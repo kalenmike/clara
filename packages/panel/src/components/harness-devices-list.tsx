@@ -18,6 +18,7 @@ import { HostForward } from './host-forward.tsx'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 
 /**
  * Every machine or container running a paired adapter, each in its own
@@ -66,7 +67,8 @@ export function HarnessDevicesList({
   const deleteHarness = harnesses.find((item) => item.id === deleteId)
 
   const renderCards = (cardRows: HarnessAdapterRow[], trailing?: ReactNode, local = false) => (
-    <ul
+    <List
+      plain
       className="mt-3 flex flex-wrap gap-2"
       aria-label={cardRows.length > 0 ? 'Adapters' : 'Runner'}
     >
@@ -92,7 +94,7 @@ export function HarnessDevicesList({
         />
       ))}
       {trailing}
-    </ul>
+    </List>
   )
 
   return (
@@ -109,7 +111,7 @@ export function HarnessDevicesList({
         </DeviceCard>
       ) : null}
       {devices.length > 0 || forgotten.length > 0 ? (
-        <ul className="grid grid-cols-1 gap-3" aria-label="Devices">
+        <List plain className="grid grid-cols-1 gap-3" aria-label="Devices">
           {devices.map((device) => (
             <DeviceRow
               key={device.key}
@@ -134,14 +136,16 @@ export function HarnessDevicesList({
             </DeviceRow>
           ))}
           {forgotten.length > 0 ? (
-            <li>
+            <ListItem>
               <DeviceCard>
-                <div className="text-sm font-medium text-muted-foreground">Forgotten</div>
+                <Text as="div" size="sm" weight="medium" tone="muted">
+                  Forgotten
+                </Text>
                 {renderCards(forgotten)}
               </DeviceCard>
-            </li>
+            </ListItem>
           ) : null}
-        </ul>
+        </List>
       ) : null}
 
       <HarnessAdapterDialog
@@ -188,7 +192,7 @@ function DeviceRow({
   children: ReactNode
 }) {
   return (
-    <li>
+    <ListItem>
       <DeviceCard>
         <HostResourceDevice
           hostname={device.hostname}
@@ -214,7 +218,7 @@ function DeviceRow({
           {children}
         </HostResourceDevice>
       </DeviceCard>
-    </li>
+    </ListItem>
   )
 }
 

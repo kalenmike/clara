@@ -6,6 +6,7 @@ import { usePeek } from '../lib/peek-context.tsx'
 import { storageHealth, type HealthTone } from '../lib/health.ts'
 import { StatusBadge, type StatusTone } from '@clara/ui/patterns/status-badge'
 import { SectionCard } from '@clara/ui/patterns/section-card'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 
 const SUMMARY_TONE: Record<HealthTone, StatusTone> = {
   ok: 'success',
@@ -30,55 +31,69 @@ export function StorageCard({ storage, now }: { storage: PanelStorageEntry[]; no
       }
     >
       <div className="space-y-1">
-        <ul className="divide-y divide-border">
+        <List plain className="divide-y divide-border">
           {storage.map((entry) => (
-            <li key={entry.key} className="py-3 first:pt-0 last:pb-0">
+            <ListItem key={entry.key} className="py-3 first:pt-0 last:pb-0">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-medium">{entry.label}</span>
+                    <Text as="span" size="sm" weight="medium">
+                      {entry.label}
+                    </Text>
                     <StatusBadge tone={toneFor(entry.status)}>
                       {healthLabel(entry.status)}
                     </StatusBadge>
-                    <span
-                      className={`text-[11px] ${entry.readable === false ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'}`}
+                    <Text
+                      as="span"
+                      size="tiny"
+                      className={
+                        entry.readable === false
+                          ? 'text-amber-700 dark:text-amber-300'
+                          : 'text-muted-foreground'
+                      }
                     >
                       {entry.readable === false ? 'not readable' : 'readable'} ·{' '}
                       {entry.writable ? 'writable' : 'read-only'}
-                    </span>
+                    </Text>
                   </div>
-                  <p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">
+                  <Text size="tiny" font="mono" tone="muted" className="mt-1 break-all">
                     {masked ? PEEK_MASK : entry.path}
-                  </p>
+                  </Text>
                   {entry.detail ? (
-                    <p className={`mt-1 text-xs ${detailClass(entry.status)}`}>
+                    <Text size="xs" className={`mt-1 ${detailClass(entry.status)}`}>
                       {redact(entry.detail)}
-                    </p>
+                    </Text>
                   ) : null}
                   {entry.sync ? (
-                    <p className="mt-1 text-[11px] text-muted-foreground">
+                    <Text size="tiny" tone="muted" className="mt-1">
                       {entry.sync.namespaces} namespace(s) · {entry.sync.liveEntries} synced
                       value(s) · {entry.sync.tombstones} tombstone(s) ·{' '}
                       {formatBytes(entry.sync.bytes)} of sync data
-                    </p>
+                    </Text>
                   ) : null}
                 </div>
-                <div className="shrink-0 text-right text-[11px] text-muted-foreground">
+                <Text as="div" size="tiny" tone="muted" className="shrink-0 text-right">
                   {entry.schemaVersion !== undefined ? (
-                    <div className="font-mono">schema v{entry.schemaVersion}</div>
+                    <Text as="div" size="inherit" font="mono">
+                      schema v{entry.schemaVersion}
+                    </Text>
                   ) : null}
-                  {entry.mode ? <div className="font-mono">mode {entry.mode}</div> : null}
+                  {entry.mode ? (
+                    <Text as="div" size="inherit" font="mono">
+                      mode {entry.mode}
+                    </Text>
+                  ) : null}
                   {entry.bytes !== undefined ? <div>{formatBytes(entry.bytes)}</div> : null}
                   {entry.modifiedAt ? (
                     <div title={formatTimestamp(entry.modifiedAt)}>
                       {formatRelative(entry.modifiedAt, now)}
                     </div>
                   ) : null}
-                </div>
+                </Text>
               </div>
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       </div>
     </SectionCard>
   )

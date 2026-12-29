@@ -21,6 +21,7 @@ import { useDeviceRunner } from '../lib/use-device-runner.ts'
 import { useRunnerDetails } from '../lib/use-runner-details.ts'
 import { RunnerDialog } from './runner-dialog.tsx'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { ListItem, Text } from '@clara/ui/components/typography'
 
 /**
  * The script runner on one device, sized like an adapter mini card so it sits
@@ -143,8 +144,8 @@ export function DeviceRunnerCardView({
   const kind = device.harnesses[0]?.kind ?? '<kind>'
 
   return (
-    <li
-      className="flex w-full shrink-0 flex-col gap-2 rounded-md border border-border bg-muted/20 p-2.5 text-xs sm:w-[17rem]"
+    <ListItem
+      className="flex w-full shrink-0 flex-col gap-2 rounded-md border border-border bg-muted/20 p-2.5 sm:w-[17rem]"
       aria-label={`Runner on ${device.hostname}`}
     >
       <div className="flex items-start gap-2">
@@ -153,13 +154,15 @@ export function DeviceRunnerCardView({
           aria-hidden="true"
         />
         <div className="min-w-0 flex-1">
-          <span className="block truncate font-medium">Runner</span>
+          <Text as="span" size="xs" weight="medium" className="block truncate">
+            Runner
+          </Text>
           <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
             <StatusBadge tone={view.tone}>{view.label}</StatusBadge>
-            <span className="truncate font-mono text-[10px] text-muted-foreground">
+            <Text as="span" size="micro" font="mono" tone="muted" className="truncate">
               {status?.pid !== undefined ? `pid ${status.pid}` : 'device runner'}
               {owner ? ` · ${owner}` : ''}
-            </span>
+            </Text>
           </div>
         </div>
         <Button
@@ -175,8 +178,11 @@ export function DeviceRunnerCardView({
         </Button>
       </div>
 
-      <div
-        className="flex h-[2.125rem] items-center rounded bg-muted/40 px-2 text-[11px] text-muted-foreground"
+      <Text
+        as="div"
+        size="tiny"
+        tone="muted"
+        className="flex h-[2.125rem] items-center rounded bg-muted/40 px-2"
         title={workspaces.length > 0 ? redact(workspaces.join('\n')) : view.hint}
       >
         <span className="line-clamp-2">
@@ -188,9 +194,9 @@ export function DeviceRunnerCardView({
               }`
             : (view.hint ?? 'No workspaces')}
         </span>
-      </div>
+      </Text>
 
-      <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+      <Text as="div" size="tiny" tone="muted" className="flex items-center justify-between gap-2">
         <span className="truncate" title={started ? formatTimestamp(started) : undefined}>
           {started ? `Started · ${formatRelative(started, now)}` : 'Not running'}
         </span>
@@ -212,9 +218,13 @@ export function DeviceRunnerCardView({
             )}
           </Button>
         ) : null}
-      </div>
+      </Text>
 
-      {error ? <p className="text-[10px] text-red-700 dark:text-red-300">{redact(error)}</p> : null}
+      {error ? (
+        <Text size="micro" className="text-red-700 dark:text-red-300">
+          {redact(error)}
+        </Text>
+      ) : null}
 
       <RunnerButton
         hostname={device.hostname}
@@ -225,7 +235,7 @@ export function DeviceRunnerCardView({
         pending={pending}
         onAction={onAction}
       />
-    </li>
+    </ListItem>
   )
 }
 

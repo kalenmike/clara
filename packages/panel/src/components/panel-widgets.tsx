@@ -2,12 +2,17 @@ import type { ReactNode } from 'react'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { Switch } from '@clara/ui/components/switch'
+import { Text } from '@clara/ui/components/typography'
 import { toggleTrackClasses, type ToggleState } from '../lib/toggle-accent.ts'
 
 export type { ToggleState }
 
 export function Muted({ children }: { children: ReactNode }) {
-  return <span className="text-muted-foreground">{children}</span>
+  return (
+    <Text as="span" tone="muted">
+      {children}
+    </Text>
+  )
 }
 
 export function SourceTag({ source }: { source: string }) {

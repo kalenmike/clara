@@ -9,6 +9,7 @@ import {
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import type { HarnessTargetChoice } from '../lib/harness-pairing.ts'
+import { Text } from '@clara/ui/components/typography'
 
 type TargetGroup = HarnessTargetChoice['group']
 
@@ -132,13 +133,13 @@ export function HarnessTargetPicker({
                           ) : null}
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-[11px] font-medium">
+                          <Text as="span" size="tiny" weight="medium" className="block truncate">
                             {option.label}
-                          </span>
+                          </Text>
                           {option.description ? (
-                            <span className="block truncate text-[10px] text-muted-foreground">
+                            <Text as="span" size="micro" tone="muted" className="block truncate">
                               {option.description}
-                            </span>
+                            </Text>
                           ) : null}
                         </span>
                       </Button>
@@ -150,9 +151,9 @@ export function HarnessTargetPicker({
           )
         })}
         {options.filter(matches).length === 0 ? (
-          <p className="px-2 py-6 text-center text-[11px] text-muted-foreground">
+          <Text size="tiny" tone="muted" className="px-2 py-6 text-center">
             No targets match “{query.trim()}”.
-          </p>
+          </Text>
         ) : null}
       </div>
     </div>

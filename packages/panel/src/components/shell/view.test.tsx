@@ -15,9 +15,10 @@ describe('View', () => {
         body
       </View>
     )
-    expect(html).toContain(
-      '<div class="panel-view-title-row"><h1 id="devices-title">Devices</h1><span>2 online</span></div>'
-    )
+    expect(html).toContain('panel-view-title-row')
+    expect(html).toContain('id="devices-title"')
+    expect(html).toContain('>Devices</h1>')
+    expect(html).toContain('<span>2 online</span>')
   })
 
   it('renders a bare title without meta', () => {
@@ -27,6 +28,7 @@ describe('View', () => {
       </View>
     )
     expect(html).not.toContain('panel-view-title-row')
-    expect(html).toContain('<h1 id="devices-title">Devices</h1>')
+    expect(html).toContain('id="devices-title"')
+    expect(html).toContain('>Devices</h1>')
   })
 })

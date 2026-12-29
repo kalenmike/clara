@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { CheckIcon, CaretLeftIcon, CaretRightIcon, XIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { NativeDialog } from '@clara/ui/components/native-dialog'
+import { Heading, Text } from '@clara/ui/components/typography'
 import type { PanelSnapshot } from '@clara/shared-types'
 import type { SetupPath, SetupState } from '../../lib/onboarding.ts'
 import type { SetupModalMode } from '../../lib/use-onboarding.ts'
@@ -96,13 +97,15 @@ export function SetupModal({
       <div className="panel-setup-card">
         <header className="panel-setup-head">
           <div className="min-w-0">
-            <div className="text-muted-foreground text-[10px] font-semibold tracking-[0.08em] uppercase">
+            <Text as="div" size="micro" tone="muted" weight="semibold" overline>
               Clara hub
-            </div>
-            <h2 id="panel-setup-title" className="mt-0.5 text-base font-semibold">
+            </Text>
+            <Heading level={2} id="panel-setup-title" className="mt-0.5 text-base leading-snug">
               {title}
-            </h2>
-            <p className="text-muted-foreground mt-1 text-xs">{description}</p>
+            </Heading>
+            <Text size="xs" tone="muted" className="mt-1">
+              {description}
+            </Text>
           </div>
           <Button
             type="button"
@@ -119,10 +122,10 @@ export function SetupModal({
         {isGuide ? null : (
           <div className="panel-setup-progress">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <span className="flex items-center gap-1.5 text-[11px] font-medium">
+              <Text as="span" size="tiny" weight="medium" className="flex items-center gap-1.5">
                 <CheckIcon className="size-3.5 text-emerald-500" aria-hidden="true" />
                 Owner account
-              </span>
+              </Text>
               {STEP_LABELS.map((item, index) => {
                 const done =
                   item.id === 'connection'
@@ -133,14 +136,19 @@ export function SetupModal({
                         ? setup.clientReady
                         : setup.requiredDone
                 return (
-                  <span
+                  <Text
+                    as="span"
                     key={item.id}
-                    className={`flex items-center gap-1.5 text-[11px] ${
-                      item.id === step ? 'font-semibold text-foreground' : 'text-muted-foreground'
+                    size="tiny"
+                    weight={item.id === step ? 'semibold' : 'normal'}
+                    className={`flex items-center gap-1.5 ${
+                      item.id === step ? 'text-foreground' : 'text-muted-foreground'
                     }`}
                   >
-                    <span
-                      className={`grid size-4 place-items-center rounded-full border text-[10px] ${
+                    <Text
+                      as="span"
+                      size="micro"
+                      className={`grid size-4 place-items-center rounded-full border ${
                         done
                           ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300'
                           : 'border-border text-muted-foreground/70'
@@ -148,15 +156,15 @@ export function SetupModal({
                       aria-hidden="true"
                     >
                       {done ? <CheckIcon className="size-2.5" /> : index + 1}
-                    </span>
+                    </Text>
                     {item.label}
-                  </span>
+                  </Text>
                 )
               })}
             </div>
-            <span className="text-muted-foreground text-[10px]">
+            <Text as="span" size="micro" tone="muted">
               {setup.progress.done} of {setup.progress.total} required steps
-            </span>
+            </Text>
           </div>
         )}
 

@@ -7,6 +7,7 @@ import { useClientPairing } from '../../lib/use-client-pairing.ts'
 import { PairClientContent, PairClientFooter } from '../pair-client-views.tsx'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { Heading, List, ListItem, Text, TextLink } from '@clara/ui/components/typography'
 
 const LOCAL_ONLY: PairingTransport[] = ['local']
 const RELAY_AND_LOCAL: PairingTransport[] = ['relay', 'local']
@@ -37,11 +38,13 @@ export function ClientStep({
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-sm font-semibold">Pair a client</h3>
-        <p className="text-muted-foreground mt-1 text-xs">
+        <Heading level={3} className="text-sm leading-normal">
+          Pair a client
+        </Heading>
+        <Text size="xs" tone="muted" className="mt-1">
           Create a one-time link or QR code, then open it on the phone, tablet, or browser you want
           to use. The code enrolls one device.
-        </p>
+        </Text>
       </div>
 
       <PairedClients devices={devices} webUrl={webUrl} />
@@ -66,12 +69,12 @@ export function ClientStep({
 function PairedClients({ devices, webUrl }: { devices: PanelSnapshot['devices']; webUrl: string }) {
   if (devices.length === 0) {
     return (
-      <div className="flex items-start gap-2 rounded-lg border border-border bg-muted p-3 text-[11px] text-foreground">
+      <div className="flex items-start gap-2 rounded-lg border border-border bg-muted p-3">
         <QrCodeIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <span>
+        <Text as="span" size="tiny">
           No client is paired yet. Create a code below, or dismiss this setup and use Clients → Pair
           Client later.
-        </span>
+        </Text>
       </div>
     )
   }
@@ -79,25 +82,39 @@ function PairedClients({ devices, webUrl }: { devices: PanelSnapshot['devices'];
   return (
     <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-xs font-semibold">Paired clients</p>
+        <Text size="xs" weight="semibold">
+          Paired clients
+        </Text>
         <StatusBadge tone="success">
           {devices.length} {devices.length === 1 ? 'device' : 'devices'}
         </StatusBadge>
       </div>
-      <ul className="mt-2 space-y-1">
+      <List plain className="mt-2 space-y-1">
         {devices.map((device) => (
-          <li key={device.id} className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="font-medium">{device.alias ?? device.label}</span>
-            <span className="text-muted-foreground font-mono">{device.id.slice(0, 8)}</span>
-            <span className="text-muted-foreground">{device.transport ?? 'not connected'}</span>
-          </li>
+          <ListItem key={device.id} className="flex flex-wrap items-center gap-2">
+            <Text as="span" size="tiny" weight="medium">
+              {device.alias ?? device.label}
+            </Text>
+            <Text as="span" size="tiny" font="mono" tone="muted">
+              {device.id.slice(0, 8)}
+            </Text>
+            <Text as="span" size="tiny" tone="muted">
+              {device.transport ?? 'not connected'}
+            </Text>
+          </ListItem>
         ))}
-      </ul>
+      </List>
       <Button asChild variant="outline" className="mt-2">
-        <a href={webUrl} target="_blank" rel="noreferrer">
+        <TextLink
+          href={webUrl}
+          target="_blank"
+          rel="noreferrer"
+          variant="quiet"
+          className="hover:no-underline"
+        >
           <ArrowSquareOutIcon className="size-3.5" aria-hidden="true" />
           Open Clara
-        </a>
+        </TextLink>
       </Button>
     </div>
   )

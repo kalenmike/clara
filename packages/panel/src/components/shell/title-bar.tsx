@@ -1,5 +1,6 @@
 import { SignOutIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
+import { Strong } from '@clara/ui/components/typography'
 
 export function TitleBar({ onLogout }: { onLogout: () => void }) {
   return (
@@ -8,7 +9,7 @@ export function TitleBar({ onLogout }: { onLogout: () => void }) {
         <span className="panel-titlebar-mark" aria-hidden="true">
           C
         </span>
-        <strong>Clara hub panel</strong>
+        <Strong>Clara hub panel</Strong>
         <span className="panel-titlebar-tag">hub</span>
       </div>
 

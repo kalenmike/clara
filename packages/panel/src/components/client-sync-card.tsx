@@ -14,6 +14,8 @@ import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { Toggle, type ToggleState } from './panel-widgets.tsx'
 import { SectionCard } from '@clara/ui/patterns/section-card'
+import { Label } from '@clara/ui/components/label'
+import { Text } from '@clara/ui/components/typography'
 
 /**
  * Settings sync is global to the hub: one gate hides the web Sync tab on every
@@ -80,19 +82,19 @@ export function ClientSyncCard({
       }
     >
       <div className="space-y-1">
-        <p className="text-xs text-muted-foreground">
+        <Text size="xs" tone="muted">
           Paired clients check for settings changes at this cadence. A local edit still pushes
           immediately, and clients pull only when the server revision changes.
-        </p>
+        </Text>
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border px-2.5 py-2">
           <div className="min-w-0">
-            <label htmlFor="client-sync-interval" className="text-sm font-medium text-foreground">
+            <Label htmlFor="client-sync-interval" className="leading-normal">
               Check interval
-            </label>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            </Label>
+            <Text size="xs" tone="muted" className="mt-0.5">
               Applies to every connected client and every new pairing.
-            </p>
+            </Text>
           </div>
           <Select
             value={String(sync.intervalMs)}
@@ -114,11 +116,11 @@ export function ClientSyncCard({
           </Select>
         </div>
 
-        <p className="pt-2 text-[11px] text-muted-foreground">
+        <Text size="tiny" tone="muted" className="pt-2">
           Turning sync off hides the Sync tab on every client and rejects sync requests. Stored
           per-client choices and the server namespace are kept, so turning it back on resumes where
           it stopped.
-        </p>
+        </Text>
       </div>
     </SectionCard>
   )

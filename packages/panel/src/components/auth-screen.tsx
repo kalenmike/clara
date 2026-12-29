@@ -4,6 +4,8 @@ import { Button } from '@clara/ui/components/button'
 import { Card } from '@clara/ui/components/card'
 import { Checkbox } from '@clara/ui/components/checkbox'
 import { Input } from '@clara/ui/components/input'
+import { Label } from '@clara/ui/components/label'
+import { Heading, Text } from '@clara/ui/components/typography'
 import {
   authFormMode,
   canResetWithToken,
@@ -96,14 +98,18 @@ export function AuthScreen({ login }: { login: LoginController }) {
               <ShieldCheckIcon className="size-5" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-lg font-semibold tracking-tight">{heading}</h1>
-              <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+              <Heading level={1} className="text-lg">
+                {heading}
+              </Heading>
+              <Text size="xs" tone="muted" className="mt-1">
+                {description}
+              </Text>
             </div>
           </div>
 
           <form className="space-y-3" onSubmit={(event) => void submit(event)}>
             {needsTokenField ? (
-              <label className="block text-xs font-medium text-foreground">
+              <Label className="block text-xs leading-normal font-medium">
                 {reset ? 'Reset token' : 'Setup token'}
                 <Input
                   type="password"
@@ -114,11 +120,11 @@ export function AuthScreen({ login }: { login: LoginController }) {
                   className="mt-1 font-mono"
                   required
                 />
-              </label>
+              </Label>
             ) : null}
 
             {showsUsernameField(mode) ? (
-              <label className="block text-xs font-medium text-foreground">
+              <Label className="block text-xs leading-normal font-medium">
                 Username
                 <Input
                   type="text"
@@ -129,10 +135,10 @@ export function AuthScreen({ login }: { login: LoginController }) {
                   className="mt-1"
                   required
                 />
-              </label>
+              </Label>
             ) : null}
 
-            <label className="block text-xs font-medium text-foreground">
+            <Label className="block text-xs leading-normal font-medium">
               {credential ? 'New password' : 'Password'}
               <Input
                 type="password"
@@ -144,10 +150,10 @@ export function AuthScreen({ login }: { login: LoginController }) {
                 minLength={credential ? 12 : undefined}
                 required
               />
-            </label>
+            </Label>
 
             {credential ? (
-              <label className="block text-xs font-medium text-foreground">
+              <Label className="block text-xs leading-normal font-medium">
                 Confirm password
                 <Input
                   type="password"
@@ -159,10 +165,10 @@ export function AuthScreen({ login }: { login: LoginController }) {
                   minLength={12}
                   required
                 />
-              </label>
+              </Label>
             ) : null}
 
-            <label className="block text-xs font-medium text-foreground">
+            <Label className="block text-xs leading-normal font-medium">
               <span className="flex items-start gap-2">
                 <Checkbox
                   name="remember"
@@ -172,19 +178,28 @@ export function AuthScreen({ login }: { login: LoginController }) {
                 />
                 <span>
                   Keep me signed in on this device
-                  <span className="mt-0.5 block font-normal text-muted-foreground">
+                  <Text
+                    as="span"
+                    size="inherit"
+                    weight="normal"
+                    tone="muted"
+                    className="mt-0.5 block"
+                  >
                     Stops asking for your password until you sign out.
-                  </span>
+                  </Text>
                 </span>
               </span>
-            </label>
+            </Label>
 
             {needsTokenField ? (
               <Notice tone="warning">
                 {reset ? (
                   <>
                     The reset token is written by the host command{' '}
-                    <span className="font-mono">clara-server admin reset</span>.
+                    <Text as="span" size="inherit" font="mono">
+                      clara-server admin reset
+                    </Text>
+                    .
                   </>
                 ) : (
                   <>

@@ -12,6 +12,16 @@ import { usePeek } from '../lib/peek-context.tsx'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { SectionCard } from '@clara/ui/patterns/section-card'
+import { Text } from '@clara/ui/components/typography'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@clara/ui/components/table'
 
 export function ClientsTable({
   clients,
@@ -52,59 +62,62 @@ export function ClientsTable({
         {clients.length === 0 ? (
           <EmptyState>No paired clients are connected right now.</EmptyState>
         ) : (
-          <div className="-mx-1 overflow-x-auto">
-            <table className="w-full min-w-[1120px] border-collapse text-left text-xs">
-              <thead>
-                <tr className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                  <th scope="col" className="px-1 py-2 font-medium">
+          <TableContainer className="-mx-1 overflow-x-auto">
+            <Table className="min-w-[1120px] border-collapse text-left text-xs">
+              <TableHeader>
+                <TableRow className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <TableHead scope="col" className="px-1 py-2">
                     Transport
-                  </th>
-                  <th scope="col" className="px-1 py-2 font-medium">
+                  </TableHead>
+                  <TableHead scope="col" className="px-1 py-2">
                     Connection
-                  </th>
-                  <th scope="col" className="px-1 py-2 font-medium">
+                  </TableHead>
+                  <TableHead scope="col" className="px-1 py-2">
                     Paired device
-                  </th>
-                  <th scope="col" className="px-1 py-2 font-medium">
+                  </TableHead>
+                  <TableHead scope="col" className="px-1 py-2">
                     Fingerprint
-                  </th>
-                  <th scope="col" className="px-1 py-2 font-medium">
+                  </TableHead>
+                  <TableHead scope="col" className="px-1 py-2">
                     Device class
-                  </th>
-                  <th scope="col" className="px-1 py-2 font-medium">
+                  </TableHead>
+                  <TableHead scope="col" className="px-1 py-2">
                     Connected
-                  </th>
-                  <th scope="col" className="px-1 py-2 font-medium">
+                  </TableHead>
+                  <TableHead scope="col" className="px-1 py-2">
                     Last seen
-                  </th>
-                  <th scope="col" className="px-1 py-2 font-medium">
+                  </TableHead>
+                  <TableHead scope="col" className="px-1 py-2">
                     Idle
-                  </th>
-                  <th scope="col" className="px-1 py-2 text-right font-medium">
+                  </TableHead>
+                  <TableHead scope="col" className="px-1 py-2 text-right">
                     In flight
-                  </th>
+                  </TableHead>
                   {withTraffic ? (
                     <>
-                      <th scope="col" className="px-1 py-2 text-right font-medium">
+                      <TableHead scope="col" className="px-1 py-2 text-right">
                         Requests
-                      </th>
-                      <th scope="col" className="px-1 py-2 text-right font-medium">
+                      </TableHead>
+                      <TableHead scope="col" className="px-1 py-2 text-right">
                         In
-                      </th>
-                      <th scope="col" className="px-1 py-2 text-right font-medium">
+                      </TableHead>
+                      <TableHead scope="col" className="px-1 py-2 text-right">
                         Out
-                      </th>
+                      </TableHead>
                     </>
                   ) : null}
-                  <th scope="col" className="px-1 py-2 font-medium">
+                  <TableHead scope="col" className="px-1 py-2">
                     Desk hold
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {clients.map((client) => (
-                  <tr key={`${client.transport}:${client.sid}`} className="border-t border-border">
-                    <td className="px-1 py-2">
+                  <TableRow
+                    key={`${client.transport}:${client.sid}`}
+                    className="border-t border-border"
+                  >
+                    <TableCell className="px-1 py-2">
                       <StatusBadge
                         tone={
                           client.transport === 'local'
@@ -116,11 +129,13 @@ export function ClientsTable({
                       >
                         {client.transport}
                       </StatusBadge>
-                    </td>
-                    <td className="px-1 py-2 font-mono" title={masked ? undefined : client.sid}>
-                      {masked ? PEEK_MASK : shortId(client.sid)}
-                    </td>
-                    <td
+                    </TableCell>
+                    <TableCell className="px-1 py-2" title={masked ? undefined : client.sid}>
+                      <Text as="span" size="inherit" font="mono">
+                        {masked ? PEEK_MASK : shortId(client.sid)}
+                      </Text>
+                    </TableCell>
+                    <TableCell
                       className="px-1 py-2"
                       title={
                         client.kind === 'enroll'
@@ -134,73 +149,71 @@ export function ClientsTable({
                         <StatusBadge tone="warning">Pairing</StatusBadge>
                       ) : (
                         <>
-                          <div className="font-medium">
+                          <Text as="div" size="inherit" weight="medium">
                             {deviceFor(client)?.alias ??
                               client.deviceLabel ??
                               (client.deviceId ? 'Unknown device' : 'Unpaired client')}
-                          </div>
-                          <div className="font-mono text-[10px] text-muted-foreground">
+                          </Text>
+                          <Text as="div" size="micro" font="mono" tone="muted">
                             {client.deviceId
                               ? masked
                                 ? PEEK_MASK
                                 : shortId(client.deviceId)
                               : '—'}
-                          </div>
+                          </Text>
                         </>
                       )}
-                    </td>
-                    <td
-                      className="px-1 py-2 font-mono"
+                    </TableCell>
+                    <TableCell
+                      className="px-1 py-2"
                       title={masked ? undefined : deviceFor(client)?.fingerprint}
                     >
-                      {fingerprintFor(client)}
-                    </td>
-                    <td className="px-1 py-2 capitalize">
+                      <Text as="span" size="inherit" font="mono">
+                        {fingerprintFor(client)}
+                      </Text>
+                    </TableCell>
+                    <TableCell className="px-1 py-2 capitalize">
                       {client.kind === 'enroll' ? '—' : (client.deviceClass ?? 'Unknown')}
-                    </td>
-                    <td
-                      className="px-1 py-2 text-foreground"
-                      title={formatTimestamp(client.connectedAt)}
-                    >
+                    </TableCell>
+                    <TableCell className="px-1 py-2" title={formatTimestamp(client.connectedAt)}>
                       {formatRelative(client.connectedAt, now)}
-                    </td>
-                    <td
-                      className="px-1 py-2 text-foreground"
-                      title={formatTimestamp(client.lastSeenAt)}
-                    >
+                    </TableCell>
+                    <TableCell className="px-1 py-2" title={formatTimestamp(client.lastSeenAt)}>
                       {formatRelative(client.lastSeenAt, now)}
-                    </td>
-                    <td className="px-1 py-2 text-foreground">{formatDuration(client.idleMs)}</td>
-                    <td className="px-1 py-2 text-right tabular-nums">{client.requests}</td>
+                    </TableCell>
+                    <TableCell className="px-1 py-2">{formatDuration(client.idleMs)}</TableCell>
+                    <TableCell className="px-1 py-2 text-right tabular-nums">
+                      {client.requests}
+                    </TableCell>
                     {withTraffic ? (
                       <>
-                        <td className="px-1 py-2 text-right tabular-nums">
+                        <TableCell className="px-1 py-2 text-right tabular-nums">
                           {client.requestsTotal ?? '—'}
-                        </td>
-                        <td className="px-1 py-2 text-right tabular-nums">
+                        </TableCell>
+                        <TableCell className="px-1 py-2 text-right tabular-nums">
                           {client.bytesIn === undefined ? '—' : formatBytes(client.bytesIn)}
-                        </td>
-                        <td className="px-1 py-2 text-right tabular-nums">
+                        </TableCell>
+                        <TableCell className="px-1 py-2 text-right tabular-nums">
                           {client.bytesOut === undefined ? '—' : formatBytes(client.bytesOut)}
-                        </td>
+                        </TableCell>
                       </>
                     ) : null}
-                    <td className="px-1 py-2">
+                    <TableCell className="px-1 py-2">
                       {client.holdPhone ? <StatusBadge tone="warning">Held</StatusBadge> : '—'}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableContainer>
         )}
-        <p className="pt-2 text-xs text-muted-foreground">
+        <Text size="xs" tone="muted" className="pt-2">
           Each connection gets a random ID. A pairing connection closes once enrollment completes;
           it carries no device until then. For paired devices, compare the short device id or
           fingerprint with Paired devices when labels match; the fingerprint identifies the key
           without revealing it. Harness adapter connections are listed under Harness. Traffic
           counters are omitted while monitoring is off.
-        </p>
+        </Text>
       </div>
     </SectionCard>
   )
