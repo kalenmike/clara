@@ -25,7 +25,7 @@ const TRIGGER_STYLES: Record<SidebarSectionVariant, string> = {
   panel:
     'group/section-trigger flex min-w-0 flex-1 items-center gap-1.5 rounded-sm px-3 py-2 text-left text-caption font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
   sidebar:
-    'group/section-trigger flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2.5 py-2.5 text-left text-caption font-medium uppercase tracking-wider text-muted-foreground outline-none transition-colors hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 md:px-2 md:py-1.5 md:text-micro',
+    'group/section-trigger flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2.5 py-2.5 text-left text-micro font-medium uppercase tracking-wider text-muted-foreground outline-none transition-colors hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 md:px-2 md:py-1.5',
   group:
     'group/section-trigger flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-2 pl-2.5 pr-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:py-1.5 md:pl-2',
   nested:

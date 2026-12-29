@@ -1063,7 +1063,7 @@ export function SidebarContent({
         <div key={section.id} className="pb-2">
           <Text
             as="div"
-            variant="caption"
+            variant="micro"
             weight="medium"
             tone="muted"
             overline
