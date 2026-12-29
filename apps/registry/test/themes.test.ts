@@ -5,6 +5,53 @@ import { describe, expect, it } from 'vitest'
 import { loadThemes } from '../src/themes.ts'
 import { THEMES_DIR } from './helpers.ts'
 
+/** Matches the hover and selected foreground mixes in packages/theme/src/tokens.css. */
+const STATE_MIXES = { hover: 0.1, selected: 0.14 } as const
+const INTERACTION_SURFACES = [
+  'background',
+  'card',
+  'popover',
+  'sidebar',
+  'secondary',
+  'muted',
+  'accent',
+] as const
+
+function parseHex(color: string): [number, number, number] {
+  return [1, 3, 5].map((index) => Number.parseInt(color.slice(index, index + 2), 16) / 255) as [
+    number,
+    number,
+    number,
+  ]
+}
+
+function linear(value: number): number {
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+}
+
+function luminance(rgb: [number, number, number]): number {
+  return 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2])
+}
+
+function contrastRatio(left: [number, number, number], right: [number, number, number]): number {
+  const leftLuminance = luminance(left)
+  const rightLuminance = luminance(right)
+  return (
+    (Math.max(leftLuminance, rightLuminance) + 0.05) /
+    (Math.min(leftLuminance, rightLuminance) + 0.05)
+  )
+}
+
+function mixOver(
+  foreground: [number, number, number],
+  background: [number, number, number],
+  amount: number
+): [number, number, number] {
+  return foreground.map(
+    (channel, index) => channel * amount + background[index] * (1 - amount)
+  ) as [number, number, number]
+}
+
 describe('theme loading', () => {
   it('loads and validates the official themes', () => {
     const themes = loadThemes(THEMES_DIR)
@@ -53,6 +100,31 @@ describe('theme loading', () => {
       }
       for (const variant of ['light', 'dark'] as const) {
         expect(theme[variant].border, `${file} ${variant}`).not.toBe(theme[variant].popover)
+      }
+    }
+  })
+
+  it('keeps the interaction indicator at 3:1 against every official theme surface', () => {
+    for (const file of readdirSync(THEMES_DIR).filter((name) => name.endsWith('.json'))) {
+      const theme = JSON.parse(readFileSync(join(THEMES_DIR, file), 'utf8')) as {
+        light: Record<string, string>
+        dark: Record<string, string>
+      }
+      for (const variant of ['light', 'dark'] as const) {
+        const indicator = parseHex(theme[variant].foreground)
+        for (const surface of INTERACTION_SURFACES) {
+          const background = parseHex(theme[variant][surface])
+          expect(
+            contrastRatio(indicator, background),
+            `${file} ${variant} ${surface} indicator`
+          ).toBeGreaterThanOrEqual(3)
+          for (const [state, amount] of Object.entries(STATE_MIXES)) {
+            expect(
+              contrastRatio(indicator, mixOver(indicator, background, amount)),
+              `${file} ${variant} ${surface} ${state} indicator against fill`
+            ).toBeGreaterThanOrEqual(3)
+          }
+        }
       }
     }
   })

@@ -36,7 +36,7 @@ export function GitCommitRow({ commit }: { commit: GitCommit }) {
         <CollapsibleTrigger asChild>
           <button
             type="button"
-            className="flex w-full items-baseline gap-1.5 rounded-md py-1 text-left outline-none transition-colors hover:bg-sidebar-accent/60 focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
+            className="flex w-full items-baseline gap-1.5 rounded-md py-1 text-left outline-none transition-colors hover:state-hover focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
           >
             <CaretRightIcon
               className={cn(

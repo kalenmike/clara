@@ -125,7 +125,7 @@ export function ActiveSpacesSection({
     <div className="shrink-0 px-2.5 pb-1 md:px-2">
       <Collapsible open={open} onOpenChange={onOpenChange}>
         <div className="flex items-center gap-0.5">
-          <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
+          <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:state-hover hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
             <CaretRightIcon
               className={cn(
                 'size-3.5 shrink-0 transition-transform md:size-3',
@@ -221,8 +221,8 @@ function ActiveSpaceRow({
       className={cn(
         'group flex select-none items-center gap-0.5 rounded-md transition-colors',
         active
-          ? 'bg-sidebar-accent text-foreground'
-          : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground',
+          ? 'state-selected text-foreground'
+          : 'text-muted-foreground hover:state-hover hover:text-foreground',
         dragging && 'opacity-50',
         dropTarget && 'ring-1 ring-inset ring-ring'
       )}

@@ -28,7 +28,7 @@ export function RecentThreadsCard({ space }: { space: ClaraSpace }) {
             <li key={thread.id}>
               <Link
                 to={`/s/${space.id}/t/${thread.id}`}
-                className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors hover:state-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <ThreadStatusIcon
                   status={status}

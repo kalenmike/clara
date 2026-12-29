@@ -37,7 +37,7 @@ export function SidebarProjectGroup({
   return (
     <Collapsible open={open} onOpenChange={onOpenChange}>
       <div
-        className="flex items-center rounded-md bg-sidebar-accent/80 pr-2.5 shadow-xs ring-1 ring-sidebar-border/70 ring-inset transition-colors hover:bg-sidebar-accent md:pr-2"
+        className="flex items-center rounded-md bg-sidebar-accent/80 pr-2.5 shadow-xs ring-1 ring-sidebar-border/70 ring-inset transition-colors hover:state-hover md:pr-2"
         data-slot="sidebar-project-group"
       >
         <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-2 pl-2.5 pr-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:py-1.5 md:pl-2">
