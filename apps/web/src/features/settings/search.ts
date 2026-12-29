@@ -106,6 +106,14 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       anchor: 'setting-snooze-time',
     },
     {
+      id: 'inbox-dimming',
+      section: 'preferences',
+      title: 'Inbox dimming',
+      description: 'Fade older Inbox threads in the sidebar without snoozing or archiving them.',
+      keywords: 'decay fade old stale sidebar opacity inbox dim',
+      anchor: 'setting-inbox-dimming',
+    },
+    {
       id: 'cost-display',
       section: 'preferences',
       title: 'Cost display',
