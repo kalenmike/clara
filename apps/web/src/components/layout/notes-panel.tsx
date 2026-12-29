@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type RefObject } from 'react'
 import { CaretRightIcon, ChatTextIcon, NotepadIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -16,6 +16,7 @@ import {
   NotesMessage,
   NotesStatus,
 } from '@/components/layout/notes-panel-parts'
+import { useNotesEditorSize } from '@/features/notes/use-notes-editor-size'
 import { useThreadNotes } from '@/features/notes/use-thread-notes'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 
@@ -26,19 +27,31 @@ import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 export function NotesPanel({
   threadID,
   onAddToMessage,
+  viewportRef,
 }: {
   threadID: string | undefined
   /** Puts text at the end of the thread's unsent message. */
   onAddToMessage: (text: string) => void
+  /** The scrolling Cases pane that bounds how tall the open editor may grow. */
+  viewportRef?: RefObject<HTMLElement | null>
 }) {
   const notes = useThreadNotes(threadID)
   const [open, setOpen] = usePersistentAccordion('notes')
   const [hasSelection, setHasSelection] = useState(false)
+  const sectionRef = useRef<HTMLElement>(null)
   const editorRef = useRef<HTMLTextAreaElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
   const hintID = useId()
   const loaded = Boolean(threadID && notes.query.data)
   const empty = notes.body === ''
+
+  useNotesEditorSize({
+    enabled: open && loaded,
+    value: notes.body,
+    editorRef,
+    sectionRef,
+    viewportRef,
+  })
 
   const addToMessage = () => {
     const editor = editorRef.current
@@ -52,14 +65,11 @@ export function NotesPanel({
 
   return (
     <section
+      ref={sectionRef}
       aria-label="Notes"
-      className={cn('flex shrink-0 flex-col border-t', open && 'min-h-0 grow')}
+      className="flex min-h-0 shrink-0 flex-col border-t"
     >
-      <Collapsible
-        open={open}
-        onOpenChange={setOpen}
-        className={cn('flex flex-col', open && 'grow')}
-      >
+      <Collapsible open={open} onOpenChange={setOpen} className="flex min-h-0 flex-col">
         <div className="flex shrink-0 items-center transition-colors hover:state-hover">
           <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 px-3 py-2 text-xs font-medium">
             <CaretRightIcon
@@ -94,7 +104,7 @@ export function NotesPanel({
             </div>
           )}
         </div>
-        <CollapsibleContent className={cn('flex flex-col', open && 'grow')}>
+        <CollapsibleContent className="flex min-h-0 flex-col">
           {!threadID ? (
             <NotesMessage
               title="No thread yet"
@@ -128,6 +138,7 @@ export function NotesPanel({
               )}
               <Textarea
                 ref={editorRef}
+                rows={5}
                 aria-label="Thread notes"
                 aria-describedby={empty ? hintID : undefined}
                 placeholder="Add a note…"
@@ -142,7 +153,7 @@ export function NotesPanel({
                   // Tabbing to the header actions keeps the selection in play.
                   if (!actionsRef.current?.contains(event.relatedTarget)) setHasSelection(false)
                 }}
-                className="min-h-40 grow resize-none [scrollbar-width:thin] rounded-none border-0 bg-transparent px-3 pt-1 pb-3 text-base leading-relaxed shadow-none [field-sizing:fixed] placeholder:italic focus-visible:ring-0 md:text-xs md:leading-relaxed dark:bg-transparent"
+                className="min-h-0 shrink resize-none overflow-y-auto [scrollbar-width:thin] rounded-none border-0 bg-transparent px-3 pt-1 pb-3 text-base leading-relaxed shadow-none [field-sizing:fixed] placeholder:italic focus-visible:ring-0 md:text-xs md:leading-relaxed dark:bg-transparent"
               />
               {empty && (
                 <p id={hintID} className="shrink-0 px-3 pb-3 text-[11px] text-muted-foreground">

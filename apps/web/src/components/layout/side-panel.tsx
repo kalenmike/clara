@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { useAppHeaderSlot } from '@/components/layout/app-header-slot'
@@ -90,6 +90,7 @@ export function SidePanel({
   const headerSlot = useAppHeaderSlot()
   if (!panel) throw new Error('SidePanel must be used inside SidePanelWidthProvider')
   const { width, dragging, handleProps } = panel
+  const casesViewportRef = useRef<HTMLDivElement>(null)
   // A docked panel shares the app header's row with its toggle; a sheet covers
   // the header, so it keeps the tabs beside its own close button.
   const tabsNode = resizable ? (headerSlot?.panelTabsNode ?? null) : null
@@ -194,15 +195,17 @@ export function SidePanel({
           </div>
         </TabsContent>
         <TabsContent
+          ref={casesViewportRef}
           value="cases"
           className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none [scrollbar-width:thin]"
         >
-          {/* Notes, Cases, and Artifacts stack here; the open note takes the spare height. */}
-          <div className="flex shrink-0 grow flex-col [&>section:first-child]:border-t-0">
+          {/* Notes, Cases, and Artifacts stack here; an open note grows with its text up to this pane's height. */}
+          <div className="flex shrink-0 flex-col [&>section:first-child]:border-t-0">
             <NotesPanel
               key={thread?.id ?? 'none'}
               threadID={thread?.id}
               onAddToMessage={onAddToMessage}
+              viewportRef={casesViewportRef}
             />
             {tab === 'cases' && (
               <Suspense

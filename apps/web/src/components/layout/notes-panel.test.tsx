@@ -73,8 +73,12 @@ describe('NotesPanel', () => {
   it('renders the plain-text editor with the saved status', () => {
     const html = render()
     expect(html).toContain('aria-label="Thread notes"')
+    expect(html).toContain('rows="5"')
     expect(html).toContain('text-base')
     expect(html).toContain('md:text-xs')
+    expect(html).not.toContain('min-h-40')
+    expect(html).toContain('shrink')
+    expect(html).toContain('overflow-y-auto')
     expect(html).toContain('my note')
     expect(html).toContain('Saved')
   })
