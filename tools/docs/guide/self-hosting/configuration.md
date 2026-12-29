@@ -88,9 +88,13 @@ relay or its room can require adapters and devices to pair again.
    offline**. When an adapter on that host was paired over Forward, the host
    also shows the shared reverse forward with one **Start forward** / **Stop
    forward** button, and the adapter card's **Start** button opens the forward
-   for you when it is off. Adapters that are not on a forward are started and
-   stopped on their own machine with `clara adapters start` or `clara adapters
-stop`.
+   for you when it is off. On the hub machine, an adapter card's
+   **Start**/**Stop** button starts or stops that adapter through the hub, using
+   the same lifecycle as `clara adapters <kind> start` and `clara adapters
+<kind> stop`; the `clara` command must be installed on the hub machine. An
+   adapter on another machine without a forward is started and stopped on its
+   own machine with `clara adapters start` or `clara adapters stop`, and its
+   card's button stays disabled with that command as a hint.
 
 Every paired adapter is independent. Re-pairing keeps the adapter identity and
 Clara thread metadata.

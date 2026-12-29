@@ -67,6 +67,7 @@ thread's owner, the Location that holds the directory, an explicit
 | Host          | `GET /v1/services`, `POST /v1/services/:name/start/stop/restart`                                 |
 |               | `GET /v1/services/:name/logs?tail=`, `GET /v1/interfaces`                                        |
 |               | `POST /v1/interfaces/:kind/:action` (desktop, tui install/upgrade/uninstall)                     |
+|               | `POST /v1/adapters/:kind/:action` (start/stop on the hub host)                                   |
 |               | `GET /v1/runners?workspace=`, `GET /v1/runners/logs?tail=`                                       |
 |               | `POST /v1/runners/:action` (start/stop/restart, optional `{ workspace }`)                        |
 | Voice         | `GET /v1/voice/capabilities`, `POST /v1/voice/speech`, `POST /v1/voice/speech/:utteranceId/stop` |
@@ -297,7 +298,7 @@ returns bounded log entries (`limit` 1–500; an invalid source, limit, or
 error on failure. The panel **Devices** view calls these routes; see
 [ssh host links](../features/ssh-host-links.md).
 
-### Host services, interfaces, and runners
+### Host services, interfaces, runners, and adapters
 
 Host-local controls are hub routes backed by an allowlisted `clara` CLI
 execution service: the hub spawns the CLI with fixed argument vectors and no
@@ -321,6 +322,16 @@ the child with `SIGTERM` then `SIGKILL`.
   `target`, `binDir`, and `optional`, upgrade accepts `registryId`/`baseUrl` and
   `binDir` and rejects `version`/`target`/`optional`, and uninstall accepts only
   `purge`. The response is `{ kind, action, interfaces }`.
+- `POST /v1/adapters/:kind/:action` runs `start` or `stop` for one adapter on
+  the hub host through the same host-action service, invoking
+  `clara adapters <kind> start|stop` with the hub's config and data directories
+  and returning `{ ok: true }`. It backs the **Devices** Start/Stop button for
+  adapters on the hub machine;
+  adapters on an SSH reverse forward keep
+  `POST /v1/ssh-links/:id/adapters/:harnessId/start|stop`, and remote adapters
+  without a forward have no hub route. The hub process neither starts adapters
+  itself nor gains remote control without a forward; a hub host without the
+  `clara` command returns `503 host_command_unavailable`.
 - `GET /v1/runners?workspace=` returns the hub runner report (`engine`, `hub`,
   `managers`, `device`, `runners`); `POST /v1/runners/:action` starts, stops,
   or restarts the hub consumer with optional `{ workspace }` (strict body);
@@ -340,8 +351,9 @@ back to local CLI behavior only when the hub is definitively down; hub-required
 mutations report a clear hub-down error with no SQLite or state fallback. A
 hub wired without the host-action service returns `503 host_actions_unavailable`;
 a standalone `clara-server` resolves `CLARA_CLI_COMMAND` or `clara` on PATH.
-The panel's Network **Services** card, **Devices** runner modal, and
-**Interfaces** view call these routes; the panel never spawns processes.
+The panel's Network **Services** card, **Devices** runner modal and hub-machine
+adapter cards, and **Interfaces** view call these routes; the panel never
+spawns processes.
 
 Registry source management and the read-only package catalog are hub routes
 under `/v1/registry-sources` and `/v1/registry/catalog`; the panel's **Store**
