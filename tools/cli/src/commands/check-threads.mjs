@@ -121,10 +121,10 @@ const ALLOWLIST = [
     reason: 'MCP transport session identifiers',
   },
   {
-    id: 'worktree-task-command',
-    line: /pnpm task session\b/,
+    id: 'worktree-rig-command',
+    line: /rig session\b/,
     rules: ['bareSession'],
-    reason: 'the developer worktree command name',
+    reason: 'the rig developer worktree command name',
   },
 ]
 

@@ -14,7 +14,7 @@ it('top-level help lists task groups', () => {
   const result = run(['--help'])
   expect(result.status).toBe(0)
   expect(result.stdout).toMatch(/^Usage:\n {2}pnpm task <command> \[options\]$/m)
-  expect(result.stdout).toMatch(/Workflows:\n {2}session\s+Manage task worktrees/)
+  expect(result.stdout).not.toMatch(/ {2}session\s+Manage task worktrees/)
   expect(result.stdout).toMatch(
     / {2}checkout\s+Checkout-only maintenance the installed clara command cannot do\./
   )
@@ -85,14 +85,6 @@ it('checkout lab check rejects an unknown option', () => {
   const result = run(['checkout', 'lab', 'check', '--bogus'])
   expect(result.status).toBe(2)
   expect(result.stderr).toMatch(/Unknown option for checkout lab check: --bogus/)
-})
-
-it('session help still lists start, list, and close', () => {
-  const result = run(['session', '--help'])
-  expect(result.status).toBe(0)
-  expect(result.stdout).toMatch(/start\s+Create a worktree and branch/)
-  expect(result.stdout).toMatch(/list\s+List task worktrees/)
-  expect(result.stdout).toMatch(/close\s+Check, merge, and remove/)
 })
 
 it('an unknown command reports the parent help', () => {
