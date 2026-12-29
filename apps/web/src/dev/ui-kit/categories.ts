@@ -64,6 +64,8 @@ const CATEGORY_BY_MODULE: Record<string, CategoryId> = {
   badge: 'display',
   'host-resources': 'display',
   'icon-provider': 'display',
+  table: 'display',
+  typography: 'display',
 }
 
 export function categoryOf(moduleId: string): CategoryId {
