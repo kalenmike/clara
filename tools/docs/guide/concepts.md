@@ -38,13 +38,17 @@ and agents independently.
 
 The sidebar groups threads by what they need from you.
 
-| Section      | What is in it                                                                                                          |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| **Inbox**    | Threads that need a person: a pending approval or question, a failed run, a finished plan, or an idle reply to review. |
-| **Outbox**   | Threads with an active run where the agent is working on a reply.                                                      |
-| **Drafts**   | Empty threads and first prompts saved without starting a run.                                                          |
-| **Snoozed**  | Threads you postponed.                                                                                                 |
-| **Archived** | Threads you finished or archived on the server.                                                                        |
+| Section       | What is in it                                                                                                          |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Attention** | Threads that need a person: a pending approval or question, a failed run, a finished plan, or an idle reply to review. |
+| **Working**   | Threads with an active run where the agent is working on a reply.                                                      |
+| **Drafts**    | Empty threads and first prompts saved without starting a run.                                                          |
+| **Snoozed**   | Threads you postponed.                                                                                                 |
+| **Archived**  | Threads you finished or archived on the server.                                                                        |
+
+The sidebar shows the first two as **Attention** and **Working**. Activity
+threads, notifications, and other parts of Clara call the same sections Inbox
+and Outbox.
 
 A violet pulsing mark means a run is blocked on an approval or question, and a
 green pulsing mark means it is running. Red marks a failed run, blue a finished

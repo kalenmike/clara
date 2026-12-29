@@ -66,8 +66,8 @@ the Space you are viewing. Press `Alt+1` through `Alt+5` to open the Space in
 that slot; the numbers follow this saved order, and they even work while the
 composer has focus. The Space you are viewing always stays in the list. At five, the picker disables the other Spaces; opening a Space outside the
 kept list adds it and drops the first one. To keep the same list and order on
-your other devices, turn on **Settings → Sync → Spaces** on each one. **Spaces** sits above the thread
-groups, with a divider and then the search row between them. Every active Space
+your other devices, turn on **Settings → Sync → Spaces** on each one. **Spaces** sits above the **Threads** heading and
+its search, filter, and new-thread controls, with a divider between them. Every active Space
 stays visible, including one that does not have any threads yet; the filter
 beside **New space** in Settings → Spaces reveals archived Spaces. Choosing a
 Space opens its start view, where you can start a new thread or pick up recent
@@ -161,25 +161,28 @@ None of these touch the files in the directory.
 
 Threads are grouped into five sections:
 
-- **Inbox** — needs you; always expanded.
+- **Attention** (Inbox) — needs you; always expanded.
 - **Drafts** — empty threads or saved first prompts.
-- **Outbox** — the agent is working on a reply.
+- **Working** (Outbox) — the agent is working on a reply.
 - **Snoozed** — postponed until the snooze time ends.
 - **Archived** — finished.
 
-Inbox and Drafts come first. Inbox is always expanded, so it never hides what
-needs you; the other sections open and close. Outbox, Snoozed, and Archived sit
-at the bottom of the sidebar, below a spacer that shrinks as sections open.
-Inbox and Outbox always show; Drafts, Snoozed, and Archived appear only while
-they hold threads. Expanding a section gives it its full height without
-squeezing the others; when the list is taller than the window, one scrollbar
-moves through all five. When Inbox is empty, it hides its count and shows a
-muted dotted tray outline instead of rows. An empty Outbox keeps its **0** count
-and shows nothing below its heading.
+Elsewhere in Clara, Activity and notifications use Inbox and Outbox for these
+same sections.
+
+Attention and Drafts come first. Attention is always expanded, so it never hides
+what needs you; the other sections open and close. Working, Snoozed, and
+Archived sit at the bottom of the sidebar, below a spacer that shrinks as
+sections open. Attention and Working always show; Drafts, Snoozed, and Archived
+appear only while they hold threads. Expanding a section gives it its full
+height without squeezing the others; when the list is taller than the window,
+one scrollbar moves through all five. When Attention is empty, it hides its
+count and shows a muted dotted tray outline instead of rows. An empty Working
+keeps its **0** count and shows nothing below its heading.
 
 The sidebar keeps each thread's mailbox section current from live agent activity
 and from the newest messages loaded when you open the thread. A thread with no
-saved mailbox summary yet stays in Inbox until you open it or new activity
+saved mailbox summary yet stays in Attention until you open it or new activity
 arrives; Clara does not load its messages just to sort the sidebar.
 
 The filter beside the sidebar search also has a **Group by project** switch.
@@ -188,11 +191,12 @@ order, named with the Project's custom name, label, or folder name;
 threads whose project is not known gather under **Other**. A project heading
 only appears while it holds threads, and its thread count sits beside the name.
 Click a heading to collapse or expand its threads; Clara remembers the switch
-and each collapsed heading on this device. Each Inbox heading has a **+** button
-that starts a new thread in that Project when its machine is online.
+and each collapsed heading on this device. Each Attention heading has a **+**
+button that starts a new thread in that Project when its machine is online.
 
 Each row ends its title line with one status mark that says why it needs you, or
-why it is quiet; [Concepts](concepts.md) explains the colors. An Inbox row keeps
+why it is quiet; [Concepts](concepts.md) explains the colors. An Attention row
+keeps
 its hue and pulses while its delegated sub-agents are still running.
 
 Below the title, a row shows when it last changed in a short form, such as `5m`,
