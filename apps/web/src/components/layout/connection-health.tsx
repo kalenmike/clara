@@ -28,7 +28,7 @@ export function ConnectionHealth({ className }: { className?: string }) {
         'md:h-7 md:min-w-0 md:px-1.5',
         pending
           ? 'text-muted-foreground'
-          : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+          : 'text-muted-foreground hover:state-hover hover:text-foreground',
         className
       )}
     >

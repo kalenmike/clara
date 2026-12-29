@@ -38,7 +38,7 @@ export function ModelProviderRow({
         <CollapsibleTrigger asChild>
           <button
             type="button"
-            className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1 text-left hover:bg-muted/60"
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1 text-left hover:state-hover"
             aria-label={`${open ? 'Collapse' : 'Expand'} ${providerName}`}
           >
             <CaretRightIcon

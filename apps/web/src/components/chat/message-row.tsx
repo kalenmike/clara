@@ -127,7 +127,7 @@ export function MessageRow({
                   aria-label={collapsed ? `Expand ${sender} message` : `Collapse ${sender} message`}
                   className={cn(
                     'absolute -inset-x-2 -inset-y-1 rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                    collapsed && 'group-hover/row:bg-accent/40'
+                    collapsed && 'group-hover/row:state-hover'
                   )}
                 />
               </CollapsibleTrigger>

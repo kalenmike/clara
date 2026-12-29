@@ -302,7 +302,7 @@ export function Preview({
               {diagnostics.length ? (
                 <button
                   type="button"
-                  className="rounded-full border px-2 py-0.5 text-[10px] text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="rounded-full border px-2 py-0.5 text-[10px] text-muted-foreground hover:state-hover hover:text-foreground"
                   onClick={() => setDiagnosticsOpen((value) => !value)}
                   aria-expanded={diagnosticsOpen}
                 >

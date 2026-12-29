@@ -256,7 +256,7 @@ function DirectoryContents({
               type="button"
               onClick={() => onNavigate(entry.path)}
               title={entry.path}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-muted"
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:state-hover"
             >
               <FolderIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
               <span className="truncate">{entry.name}</span>

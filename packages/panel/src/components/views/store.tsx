@@ -140,7 +140,7 @@ export function StoreView({
                     className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] transition ${
                       selected
                         ? 'border-primary bg-primary/10 text-foreground'
-                        : 'border-border bg-card text-muted-foreground hover:border-ring hover:bg-accent'
+                        : 'border-border bg-card text-muted-foreground hover:border-ring hover:state-hover'
                     }`}
                   >
                     <span>{option.label}</span>

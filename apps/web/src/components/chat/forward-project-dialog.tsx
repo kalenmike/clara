@@ -81,7 +81,7 @@ export function ForwardProjectDialog({
                 onClick={() => setSelectedID(project.id)}
                 className={cn(
                   'flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors disabled:opacity-60',
-                  active ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/60'
+                  active ? 'state-selected text-foreground' : 'hover:state-hover'
                 )}
               >
                 <span className="min-w-0 flex-1">

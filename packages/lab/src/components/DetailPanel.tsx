@@ -81,7 +81,7 @@ export function DetailPanel({
       <header className="flex shrink-0 items-center gap-2 px-3 py-2">
         <button
           type="button"
-          className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground hover:state-hover hover:text-foreground"
           onClick={onToggle}
           aria-label={collapsed ? 'Expand detail panel' : 'Collapse detail panel'}
           title={collapsed ? 'Expand details' : 'Collapse details'}

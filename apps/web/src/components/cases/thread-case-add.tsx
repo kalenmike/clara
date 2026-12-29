@@ -161,7 +161,7 @@ function AddToCaseDialog({
                   <li key={item.id}>
                     <button
                       type="button"
-                      className="flex w-full flex-col gap-0.5 px-3 py-2.5 text-left text-xs transition-colors hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="flex w-full flex-col gap-0.5 px-3 py-2.5 text-left text-xs transition-colors hover:state-hover disabled:cursor-not-allowed disabled:opacity-60"
                       disabled={alreadyIn || pending}
                       onClick={() => linkCase(item)}
                     >

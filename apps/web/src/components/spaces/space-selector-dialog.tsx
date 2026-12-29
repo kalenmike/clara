@@ -107,7 +107,7 @@ export function SpaceSelectorDialog({
                   htmlFor={optionID}
                   className={cn(
                     'flex items-center gap-3 rounded-md px-2 py-2',
-                    disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-accent'
+                    disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:state-hover'
                   )}
                 >
                   <Checkbox

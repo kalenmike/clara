@@ -64,3 +64,16 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 }
+
+/*
+ * Interaction layers paint over a component's own surface colour, so a solid
+ * button and a transparent menu row both keep their base while gaining a
+ * highlight that is readable on every palette.
+ */
+@utility state-hover {
+  background-image: linear-gradient(var(--state-hover), var(--state-hover));
+}
+
+@utility state-selected {
+  background-image: linear-gradient(var(--state-selected), var(--state-selected));
+}

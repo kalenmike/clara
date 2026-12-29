@@ -100,7 +100,7 @@ export function MoveProjectDialog({
           {shown.map((space) => (
             <label
               key={space.id}
-              className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-accent max-md:min-h-11"
+              className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:state-hover max-md:min-h-11"
             >
               <input
                 type="radio"
