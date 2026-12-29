@@ -14,6 +14,21 @@ export default function SonnerDemo() {
         <Button variant="outline" onClick={() => toast.error('Connection failed')}>
           Error toast
         </Button>
+        <Button variant="outline" onClick={() => toast('Backup finished', { duration: 8000 })}>
+          Long toast
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() =>
+            toast.promise(new Promise((resolve) => setTimeout(resolve, 2000)), {
+              loading: 'Saving changes…',
+              success: 'Changes saved',
+              error: 'Could not save changes',
+            })
+          }
+        >
+          Promise toast
+        </Button>
       </div>
       <Toaster position="bottom-right" />
     </>

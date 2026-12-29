@@ -550,14 +550,6 @@ body {
 }
 
 /*
- * In-app notifications. The surface and text come from the active palette, and
- * the type is carried by the icon and a thin left edge rather than a hard-coded
- * status hue. Non-error toasts use the palette accent; error uses the palette's
- * destructive role. The whole toast is the dismiss target on every device, so
- * it shows a pointer.
- */
-
-/*
  * The app header owns the top edge on every surface. Toasts start underneath
  * it instead of behind the logo and destinations: one 48px row on desktop and
  * phones. The header itself absorbs the status-bar inset, and `1rem` keeps the
@@ -565,26 +557,6 @@ body {
  */
 [data-sonner-toaster].toaster[data-y-position='top'] {
   top: calc(3rem + var(--safe-top) + 1rem);
-}
-
-[data-sonner-toast].cn-toast[data-styled='true'] {
-  --clara-toast-accent: var(--primary);
-  cursor: pointer;
-  box-shadow:
-    inset 2px 0 0 var(--clara-toast-accent),
-    0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-[data-sonner-toast].cn-toast[data-styled='true'][data-type='error'] {
-  --clara-toast-accent: var(--destructive);
-}
-
-[data-sonner-toast].cn-toast[data-styled='true'] [data-icon] {
-  color: var(--clara-toast-accent);
-}
-
-[data-sonner-toast].cn-toast[data-styled='true'] [data-description] {
-  color: var(--muted-foreground);
 }
 
 @keyframes clara-typing-dot {
