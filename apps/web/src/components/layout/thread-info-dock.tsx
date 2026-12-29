@@ -1,20 +1,15 @@
 import { useCallback, useRef } from 'react'
 import type { ClaraThread } from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
 import { Text } from '@clara/ui/components/typography'
+import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
 import { ThreadInfoPanel, type ThreadHarnessInfo } from '@/components/layout/thread-info-panel'
 import { useContextUsage } from '@/features/chat/use-context-usage'
 import { useThreadCost } from '@/features/cost/use-thread-cost'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { useSectionOpenRequest } from '@/hooks/use-section-open-request'
 import { formatCost } from '@/lib/format'
-import { cn } from '@clara/ui/lib/utils'
-import { CaretRightIcon, ChartBarIcon } from '@phosphor-icons/react'
+import { ChartBarIcon } from '@phosphor-icons/react'
 
 /**
  * Collapsible Thread info dock at the top of Info. A shortcut request expands
@@ -50,28 +45,22 @@ export function ThreadInfoDock({
   })
 
   return (
-    <section ref={sectionRef} aria-label="Thread info" className="shrink-0 border-t">
-      <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger className="flex w-full items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors hover:state-hover">
-          <CaretRightIcon
-            className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
-          />
-          <ChartBarIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span>Thread info</span>
-          {!open && <CollapsedSummary thread={thread} snapshot={snapshot} />}
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <div className="px-3 pt-1 pb-3">
-            <ThreadInfoPanel
-              thread={thread}
-              snapshot={snapshot}
-              harness={harness}
-              onOpenRecords={onOpenRecords}
-            />
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
-    </section>
+    <SidebarSection
+      ref={sectionRef}
+      aria-label="Thread info"
+      title="Thread info"
+      icon={<ChartBarIcon />}
+      open={open}
+      onOpenChange={setOpen}
+      meta={!open ? <CollapsedSummary thread={thread} snapshot={snapshot} /> : undefined}
+    >
+      <ThreadInfoPanel
+        thread={thread}
+        snapshot={snapshot}
+        harness={harness}
+        onOpenRecords={onOpenRecords}
+      />
+    </SidebarSection>
   )
 }
 
@@ -97,7 +86,7 @@ function CollapsedSummary({
       size="tiny"
       weight="normal"
       tone="muted"
-      className="ml-auto truncate tabular-nums"
+      className="truncate tabular-nums"
       title="Cost and context used"
     >
       {parts.filter(Boolean).join(' · ')}

@@ -129,11 +129,11 @@ describe('ThreadGitSection', () => {
 
   it('counts uncommitted files and commits beside their lists', () => {
     vcs.data = summary({ changedFiles: 3, ahead: 0 })
-    expect(render()).toMatch(/>Changes<\/span><span[^>]*>3</)
+    expect(render()).toMatch(/>Changes<\/span><span[^>]*><span[^>]*>3</)
 
     vcs.data = summary({ changedFiles: 3, ahead: 2 })
     const html = render()
-    expect(html).toMatch(/>Commits<\/span><span[^>]*>2</)
+    expect(html).toMatch(/>Commits<\/span><span[^>]*><span[^>]*>2</)
     expect(html).not.toMatch(/>Changes<\/span><span/)
     expect(changes.enabled).toBe(false)
   })
@@ -142,7 +142,7 @@ describe('ThreadGitSection', () => {
     vcs.data = summary({ changedFiles: 3, ahead: 2 })
     changes.data = Array.from({ length: 8 })
 
-    expect(render({ gitChanges: true })).toMatch(/>Changes<\/span><span[^>]*>8</)
+    expect(render({ gitChanges: true })).toMatch(/>Changes<\/span><span[^>]*><span[^>]*>8</)
   })
 
   it('shows the branch state instead of Refresh in a closed header', () => {

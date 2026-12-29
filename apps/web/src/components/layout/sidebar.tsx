@@ -5,14 +5,10 @@ import type { ClaraThread } from '@clara/api-contract'
 import { harnessHostSummary } from '@clara/shared-types'
 import { toast } from '@clara/ui/components/sonner'
 import { Button } from '@clara/ui/components/button'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { Text } from '@clara/ui/components/typography'
+import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { ConnectionHealth } from '@/components/layout/connection-health'
@@ -133,7 +129,7 @@ import {
   type SidebarSection,
 } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
-import { CaretRightIcon, TrayIcon, SpinnerIcon, XIcon, PlusIcon } from '@phosphor-icons/react'
+import { TrayIcon, SpinnerIcon, XIcon, PlusIcon } from '@phosphor-icons/react'
 
 type SidebarSectionView = {
   id: SidebarSection
@@ -1085,49 +1081,40 @@ export function SidebarContent({
 
     const open = searching || openSections[section.id]
     return (
-      <div key={section.id} className="pb-2">
-        <Collapsible
-          open={open}
-          onOpenChange={(next) => {
-            if (!searching) setSectionOpen(section.id, next)
-          }}
-        >
-          <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:state-hover hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
-            <CaretRightIcon
-              className={cn(
-                'size-3.5 shrink-0 transition-transform md:size-3',
-                open && 'rotate-90'
+      <SidebarSection
+        key={section.id}
+        as="div"
+        variant="sidebar"
+        className="pb-2"
+        title={heading}
+        titleClassName="tabular-nums"
+        open={open}
+        onOpenChange={(next) => {
+          if (!searching) setSectionOpen(section.id, next)
+        }}
+      >
+        {renderSectionBody(section)}
+        {section.id === 'archived' && archivedHasMore && (
+          <div className="px-2 pb-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-full justify-center text-xs text-muted-foreground"
+              onClick={() => void archivedQuery.fetchNextPage()}
+              disabled={archivedQuery.isFetchingNextPage}
+            >
+              {archivedQuery.isFetchingNextPage ? (
+                <>
+                  <SpinnerIcon className="size-3.5 animate-spin" />
+                  Loading…
+                </>
+              ) : (
+                'Load more'
               )}
-            />
-            <Text as="span" size="inherit" weight="medium" className="tabular-nums">
-              {heading}
-            </Text>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            {renderSectionBody(section)}
-            {section.id === 'archived' && archivedHasMore && (
-              <div className="px-2 pb-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 w-full justify-center text-xs text-muted-foreground"
-                  onClick={() => void archivedQuery.fetchNextPage()}
-                  disabled={archivedQuery.isFetchingNextPage}
-                >
-                  {archivedQuery.isFetchingNextPage ? (
-                    <>
-                      <SpinnerIcon className="size-3.5 animate-spin" />
-                      Loading…
-                    </>
-                  ) : (
-                    'Load more'
-                  )}
-                </Button>
-              </div>
-            )}
-          </CollapsibleContent>
-        </Collapsible>
-      </div>
+            </Button>
+          </div>
+        )}
+      </SidebarSection>
     )
   }
 

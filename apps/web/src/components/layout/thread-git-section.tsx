@@ -1,11 +1,7 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
 import { Button } from '@clara/ui/components/button'
 import { Text } from '@clara/ui/components/typography'
+import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
 import { queryKeys } from '@clara/sdk'
 import { useQueryClient } from '@tanstack/react-query'
 import { GitChangesPanel, GitCommitsPanel } from '@/components/layout/git-panel'
@@ -16,13 +12,7 @@ import { changesBaseRef, useGitChanges, useVcsSummary } from '@/features/git/use
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { useSectionOpenRequest } from '@/hooks/use-section-open-request'
 import { formatCount } from '@/lib/format'
-import { cn } from '@clara/ui/lib/utils'
-import {
-  ArrowsClockwiseIcon,
-  CaretRightIcon,
-  GitBranchIcon,
-  SpinnerIcon,
-} from '@phosphor-icons/react'
+import { ArrowsClockwiseIcon, GitBranchIcon, SpinnerIcon } from '@phosphor-icons/react'
 
 /**
  * One collapsible Git dock for the thread directory; its closed header shows
@@ -95,66 +85,64 @@ export function ThreadGitSection({
   }
 
   return (
-    <section ref={sectionRef} aria-label="Git" className="shrink-0 border-t">
-      <Collapsible open={open} onOpenChange={setOpen}>
-        <div className="flex items-center transition-colors hover:state-hover">
-          <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 px-3 py-2 text-xs font-medium">
-            <CaretRightIcon
-              className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
-            />
-            <GitBranchIcon className="size-3.5 shrink-0 text-muted-foreground" />
-            <span>Git</span>
-            {!open && summary && (
-              <BranchStateLabel summary={summary} size="tiny" weight="normal" className="ml-auto" />
+    <SidebarSection
+      ref={sectionRef}
+      aria-label="Git"
+      title="Git"
+      icon={<GitBranchIcon />}
+      open={open}
+      onOpenChange={setOpen}
+      meta={
+        !open && summary ? (
+          <BranchStateLabel summary={summary} size="tiny" weight="normal" />
+        ) : undefined
+      }
+      actions={
+        open ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-6 shrink-0 text-muted-foreground max-md:size-11"
+            onClick={refresh}
+            disabled={refreshing}
+            title="Refresh git"
+          >
+            {refreshing ? (
+              <SpinnerIcon className="size-3.5 animate-spin max-md:size-5" />
+            ) : (
+              <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
             )}
-          </CollapsibleTrigger>
-          {open && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="mr-1.5 size-6 shrink-0 text-muted-foreground max-md:size-11"
-              onClick={refresh}
-              disabled={refreshing}
-              title="Refresh git"
+            <span className="sr-only">Refresh git</span>
+          </Button>
+        ) : undefined
+      }
+    >
+      <Text as="div" size="tiny" className="space-y-2.5">
+        <ThreadVcsSection directory={directory} harnessID={harnessID} />
+        {showChanges && (
+          <div className="border-t border-border/60 pt-1.5">
+            <GitList
+              label="Changes"
+              count={changedCount}
+              open={changesOpen}
+              onOpenChange={setChangesOpen}
             >
-              {refreshing ? (
-                <SpinnerIcon className="size-3.5 animate-spin max-md:size-5" />
-              ) : (
-                <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
-              )}
-              <span className="sr-only">Refresh git</span>
-            </Button>
-          )}
-        </div>
-        <CollapsibleContent>
-          <Text as="div" size="tiny" className="space-y-2.5 px-3 pt-1 pb-3">
-            <ThreadVcsSection directory={directory} harnessID={harnessID} />
-            {showChanges && (
-              <div className="border-t border-border/60 pt-1.5">
-                <GitList
-                  label="Changes"
-                  count={changedCount}
-                  open={changesOpen}
-                  onOpenChange={setChangesOpen}
-                >
-                  <GitChangesPanel directory={directory} harnessID={harnessID} />
-                </GitList>
-                {showCommits && (
-                  <GitList
-                    label="Commits"
-                    count={summary?.ahead ?? undefined}
-                    open={commitsOpen}
-                    onOpenChange={setCommitsOpen}
-                  >
-                    <GitCommitsPanel directory={directory} harnessID={harnessID} />
-                  </GitList>
-                )}
-              </div>
+              <GitChangesPanel directory={directory} harnessID={harnessID} />
+            </GitList>
+            {showCommits && (
+              <GitList
+                label="Commits"
+                count={summary?.ahead ?? undefined}
+                open={commitsOpen}
+                onOpenChange={setCommitsOpen}
+              >
+                <GitCommitsPanel directory={directory} harnessID={harnessID} />
+              </GitList>
             )}
-          </Text>
-        </CollapsibleContent>
-      </Collapsible>
-    </section>
+          </div>
+        )}
+      </Text>
+    </SidebarSection>
   )
 }
 
@@ -173,28 +161,24 @@ function GitList({
   children: ReactNode
 }) {
   return (
-    <Collapsible open={open} onOpenChange={onOpenChange}>
-      <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded-sm py-1 font-medium outline-none focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11">
-        <CaretRightIcon
-          className={cn(
-            'size-3 shrink-0 text-muted-foreground transition-transform',
-            open && 'rotate-90'
-          )}
-        />
-        <span>{label}</span>
-        {count !== undefined && (
+    <SidebarSection
+      variant="nested"
+      title={label}
+      open={open}
+      onOpenChange={onOpenChange}
+      meta={
+        count !== undefined ? (
           <Text as="span" size="inherit" weight="normal" tone="muted" className="tabular-nums">
             {formatCount(count)}
           </Text>
-        )}
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        {open && (
-          <div className="max-h-40 overflow-y-auto pt-1 pr-1 pb-1 pl-4.5 [scrollbar-width:thin]">
-            {children}
-          </div>
-        )}
-      </CollapsibleContent>
-    </Collapsible>
+        ) : undefined
+      }
+    >
+      {open && (
+        <div className="max-h-40 overflow-y-auto pt-1 pr-1 pb-1 pl-4.5 [scrollbar-width:thin]">
+          {children}
+        </div>
+      )}
+    </SidebarSection>
   )
 }

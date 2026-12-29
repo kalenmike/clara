@@ -2,25 +2,14 @@ import { useDeferredValue, useMemo } from 'react'
 import type { ClaraThreadMessage } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
-import { cn } from '@clara/ui/lib/utils'
 import { List, ListItem, Text, TextLink } from '@clara/ui/components/typography'
-import {
-  CaretRightIcon,
-  CopyIcon,
-  DotsThreeIcon,
-  GlobeSimpleIcon,
-  LinkSimpleIcon,
-} from '@phosphor-icons/react'
+import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
+import { CopyIcon, DotsThreeIcon, GlobeSimpleIcon, LinkSimpleIcon } from '@phosphor-icons/react'
 import { toast } from '@clara/ui/components/sonner'
 import { collectThreadLinks, type ThreadLink } from '@/features/chat/thread-links'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
@@ -38,38 +27,35 @@ export function LinksPanel({ messages }: { messages: ClaraThreadMessage[] }) {
   )
 
   return (
-    <section aria-label="Links" className="shrink-0 border-t">
-      <Collapsible open={open} onOpenChange={setOpen}>
-        <div className="flex items-center transition-colors hover:state-hover">
-          <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 px-3 py-2 text-xs font-medium">
-            <CaretRightIcon
-              className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
-            />
-            <GlobeSimpleIcon className="size-3.5 shrink-0 text-muted-foreground" />
-            <span>Links</span>
-            {links.length > 0 && (
-              <Text as="span" size="tiny" tone="muted" className="ml-auto tabular-nums">
-                {links.length}
-                {truncated && '+'}
-              </Text>
-            )}
-          </CollapsibleTrigger>
-        </div>
-        <CollapsibleContent className="px-1.5 pt-1 pb-3">
-          {links.length > 0 ? (
-            <List plain>
-              {links.map((link) => (
-                <LinkRow key={link.url} link={link} />
-              ))}
-            </List>
-          ) : (
-            <Text size="tiny" tone="muted" className="px-1.5">
-              No links yet. External links shared or opened in this thread show here.
-            </Text>
-          )}
-        </CollapsibleContent>
-      </Collapsible>
-    </section>
+    <SidebarSection
+      aria-label="Links"
+      title="Links"
+      icon={<GlobeSimpleIcon />}
+      open={open}
+      onOpenChange={setOpen}
+      meta={
+        links.length > 0 ? (
+          <Text as="span" size="tiny" tone="muted" className="tabular-nums">
+            {links.length}
+            {truncated && '+'}
+          </Text>
+        ) : undefined
+      }
+      contentPadding="none"
+      contentClassName="px-1.5 pt-1 pb-3"
+    >
+      {links.length > 0 ? (
+        <List plain>
+          {links.map((link) => (
+            <LinkRow key={link.url} link={link} />
+          ))}
+        </List>
+      ) : (
+        <Text size="tiny" tone="muted" className="px-1.5">
+          No links yet. External links shared or opened in this thread show here.
+        </Text>
+      )}
+    </SidebarSection>
   )
 }
 
