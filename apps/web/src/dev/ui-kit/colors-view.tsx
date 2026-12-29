@@ -1,6 +1,7 @@
 import { BUILT_IN_THEMES, type StoredTheme, type ThemeTokenName } from '@clara/theme'
 import { Badge } from '@clara/ui/components/badge'
 import { Card } from '@clara/ui/components/card'
+import { Heading, Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { COLOR_TOKEN_GROUPS, MARKDOWN_COLOR_TOKENS } from './color-tokens'
 
@@ -30,10 +31,12 @@ function ColorSwatch({ name, value }: { name: ThemeTokenName; value?: string }) 
         style={value ? { backgroundColor: `var(--${name})` } : undefined}
       />
       <div className="min-w-0">
-        <code className="block truncate font-mono text-[11px]">--{name}</code>
-        <code className="mt-0.5 block truncate font-mono text-[10px] text-muted-foreground">
+        <Text as="span" size="tiny" font="mono" className="block truncate">
+          --{name}
+        </Text>
+        <Text as="span" size="micro" font="mono" tone="muted" className="mt-0.5 block truncate">
           {value ?? 'not set'}
-        </code>
+        </Text>
       </div>
     </div>
   )
@@ -46,17 +49,17 @@ export function ColorsView({ theme, dark }: { theme: StoredTheme; dark: boolean 
   return (
     <div id="colors" className="space-y-8">
       <div>
-        <h2 className="text-2xl font-semibold tracking-tight">Colors</h2>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+        <Heading level={1}>Colors</Heading>
+        <Text as="p" tone="muted" className="mt-1 max-w-2xl">
           Every theme color token in the {theme.name} palette ({variant} mode), with a live swatch
           for each CSS variable. Switch themes or mode from the header to preview another palette.
-        </p>
+        </Text>
       </div>
 
       {COLOR_TOKEN_GROUPS.map((group) => (
         <section key={group.id} className="space-y-3">
           <div className="flex items-center gap-2">
-            <h3 className="text-base font-semibold">{group.label}</h3>
+            <Heading level={4}>{group.label}</Heading>
             <Badge variant="outline">{group.tokens.length}</Badge>
           </div>
           <Card className="grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -68,13 +71,15 @@ export function ColorsView({ theme, dark }: { theme: StoredTheme; dark: boolean 
       ))}
 
       <details className="rounded-lg border border-border bg-card p-4">
-        <summary className="cursor-pointer text-sm font-medium">
-          Markdown override tokens ({MARKDOWN_COLOR_TOKENS.length})
+        <summary className="cursor-pointer">
+          <Text as="span" size="sm" weight="medium">
+            Markdown override tokens ({MARKDOWN_COLOR_TOKENS.length})
+          </Text>
         </summary>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <Text as="p" size="xs" tone="muted" className="mt-1">
           Optional per-theme prose tokens. Unset values fall back to the surrounding text and
           borders.
-        </p>
+        </Text>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {MARKDOWN_COLOR_TOKENS.map((name) => (
             <ColorSwatch key={name} name={name} value={tokenValue(theme, name, variant)} />
@@ -82,9 +87,9 @@ export function ColorsView({ theme, dark }: { theme: StoredTheme; dark: boolean 
         </div>
       </details>
 
-      <p className="font-mono text-[10px] text-muted-foreground">
+      <Text as="p" size="micro" font="mono" tone="muted">
         {total} core color tokens · declared by the active theme
-      </p>
+      </Text>
     </div>
   )
 }

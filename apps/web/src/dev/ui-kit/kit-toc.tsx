@@ -1,4 +1,5 @@
 import { Button } from '@clara/ui/components/button'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import type { KitCategory } from './categories'
 import type { KitFilter } from './filter'
@@ -26,20 +27,22 @@ function TocGroup({
         aria-pressed={categorySelected}
         onClick={() => onFilter({ kind: 'category', id: category.id })}
         className={cn(
-          'h-7 w-full justify-between px-2 text-xs font-medium',
+          'h-7 w-full justify-between px-2',
           categorySelected ? SELECTED_CLASS : 'text-muted-foreground'
         )}
       >
-        <span className="truncate">{category.label}</span>
-        <span className="text-[10px] text-muted-foreground tabular-nums">
+        <Text as="span" size="xs" weight="medium" className="truncate">
+          {category.label}
+        </Text>
+        <Text as="span" size="micro" tone="muted" weight="medium" className="tabular-nums">
           {category.entries.length}
-        </span>
+        </Text>
       </Button>
-      <ul className="space-y-0.5 pl-3">
+      <List plain className="space-y-0.5 pl-3">
         {category.entries.map((entry) => {
           const itemSelected = filter.kind === 'item' && filter.id === entry.id
           return (
-            <li key={entry.id}>
+            <ListItem key={entry.id}>
               <Button
                 type="button"
                 variant="ghost"
@@ -47,16 +50,18 @@ function TocGroup({
                 aria-pressed={itemSelected}
                 onClick={() => onFilter({ kind: 'item', id: entry.id })}
                 className={cn(
-                  'h-7 w-full justify-start px-2 text-xs font-normal',
+                  'h-7 w-full justify-start px-2',
                   itemSelected ? SELECTED_CLASS : 'text-muted-foreground'
                 )}
               >
-                <span className="truncate">{entry.name}</span>
+                <Text as="span" size="xs" className="truncate">
+                  {entry.name}
+                </Text>
               </Button>
-            </li>
+            </ListItem>
           )
         })}
-      </ul>
+      </List>
     </div>
   )
 }
@@ -83,18 +88,19 @@ export function KitToc({
           size="sm"
           aria-pressed={filter.kind === 'all'}
           onClick={() => onFilter({ kind: 'all' })}
-          className={cn(
-            'h-7 w-full justify-between px-2 text-xs',
-            filter.kind === 'all' && SELECTED_CLASS
-          )}
+          className={cn('h-7 w-full justify-between px-2', filter.kind === 'all' && SELECTED_CLASS)}
         >
-          <span>All</span>
-          <span className="text-[10px] text-muted-foreground tabular-nums">{total}</span>
+          <Text as="span" size="xs" weight="medium">
+            All
+          </Text>
+          <Text as="span" size="micro" tone="muted" weight="medium" className="tabular-nums">
+            {total}
+          </Text>
         </Button>
         <div className="space-y-1 border-t border-border pt-3">
-          <p className="px-2 pb-1 text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+          <Text as="p" size="micro" tone="muted" weight="semibold" overline className="px-2 pb-1">
             Views
-          </p>
+          </Text>
           {KIT_VIEWS.map((view) => {
             const selected = filter.kind === 'view' && filter.id === view.id
             return (
@@ -105,9 +111,11 @@ export function KitToc({
                 size="sm"
                 aria-pressed={selected}
                 onClick={() => onFilter({ kind: 'view', id: view.id })}
-                className={cn('h-7 w-full justify-start px-2 text-xs', selected && SELECTED_CLASS)}
+                className={cn('h-7 w-full justify-start px-2', selected && SELECTED_CLASS)}
               >
-                <span className="truncate">{view.label}</span>
+                <Text as="span" size="xs" weight="medium" className="truncate">
+                  {view.label}
+                </Text>
               </Button>
             )
           })}

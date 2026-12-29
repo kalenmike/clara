@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { HighlightedText, type HighlightRange } from './highlighted-text'
 
+const MARK_ATTRS = 'data-slot="typography-mark" class="rounded-sm bg-muted px-0.5 text-foreground"'
+
 describe('HighlightedText', () => {
   it('renders plain escaped text when there are no ranges', () => {
     const html = renderToStaticMarkup(<HighlightedText text={'<b>raw</b> & safe'} ranges={[]} />)
@@ -20,9 +22,9 @@ describe('HighlightedText', () => {
     )
 
     expect(html).toBe(
-      '<mark data-find-match="m1" data-find-segment="msg:text:b0" data-find-current="true">Alpha</mark>' +
+      `<mark ${MARK_ATTRS} data-find-match="m1" data-find-segment="msg:text:b0" data-find-current="true">Alpha</mark>` +
         ' beta ' +
-        '<mark data-find-match="m2" data-find-segment="msg:text:b0" data-find-current="false">gamma</mark>' +
+        `<mark ${MARK_ATTRS} data-find-match="m2" data-find-segment="msg:text:b0" data-find-current="false">gamma</mark>` +
         ' delta'
     )
   })
@@ -39,8 +41,8 @@ describe('HighlightedText', () => {
     )
 
     expect(html).toBe(
-      '<mark data-find-match="a" data-find-current="false">abc</mark>' +
-        '<mark data-find-match="b" data-find-current="false">def</mark>'
+      `<mark ${MARK_ATTRS} data-find-match="a" data-find-current="false">abc</mark>` +
+        `<mark ${MARK_ATTRS} data-find-match="b" data-find-current="false">def</mark>`
     )
   })
 
@@ -55,9 +57,9 @@ describe('HighlightedText', () => {
     const html = renderToStaticMarkup(<HighlightedText text="a < b & c" ranges={ranges} />)
 
     expect(html).toBe(
-      '<mark data-find-match="early" data-find-current="false">a </mark>' +
+      `<mark ${MARK_ATTRS} data-find-match="early" data-find-current="false">a </mark>` +
         '&lt; ' +
-        '<mark data-find-match="late" data-find-current="true">b &amp; c</mark>'
+        `<mark ${MARK_ATTRS} data-find-match="late" data-find-current="true">b &amp; c</mark>`
     )
     expect(html).not.toContain('data-find-segment')
     expect(ranges).toEqual(snapshot)

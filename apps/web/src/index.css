@@ -174,6 +174,14 @@ body {
   font-size: calc(0.6875rem * var(--thread-content-scale, 1));
 }
 
+/*
+ * Markdown rendering composes the shared typography and table primitives.
+ * These rules keep markdown-only behavior: theme token overrides, thread text
+ * scaling, block spacing, and markdown-specific line heights and table layout.
+ * Semantic element selectors remain because the shared components still render
+ * h1-h6, p, lists, blockquote, links, pre/code, tables, and separators, and
+ * markdown theme variables attach to those roles.
+ */
 .markdown {
   color: var(--markdown-text, inherit);
   line-height: 1.65;
@@ -192,15 +200,19 @@ body {
   margin-bottom: 0;
 }
 
+/* Shared Text adds no block margin, so markdown keeps its paragraph rhythm. */
 .markdown p {
   margin: 0.5rem 0;
 }
 
+/*
+ * Shared Heading owns the heading face and weight. Markdown keeps its own
+ * margin, tighter line height, scaled sizes, and per-level theme colors.
+ */
 .markdown h1,
 .markdown h2,
 .markdown h3,
 .markdown h4 {
-  font-weight: 600;
   line-height: 1.3;
   margin: 0.9rem 0 0.4rem;
 }
@@ -233,6 +245,7 @@ body {
   color: var(--markdown-heading-6, var(--markdown-heading, inherit));
 }
 
+/* Shared Strong/Em/Del own weight and style; these selectors apply tokens. */
 .markdown strong {
   color: var(--markdown-strong, inherit);
 }
@@ -245,6 +258,7 @@ body {
   color: var(--markdown-strikethrough, inherit);
 }
 
+/* Shared TextLink owns underline and focus; markdown tokens override color. */
 .markdown a {
   color: var(--markdown-link, currentColor);
 }
@@ -253,18 +267,13 @@ body {
   color: var(--markdown-link-hover, var(--markdown-link, currentColor));
 }
 
+/*
+ * Shared List supplies markers, indent, and spacing. Markdown restores its
+ * inherited line height, tighter item rhythm, and marker token.
+ */
 .markdown ul,
 .markdown ol {
-  margin: 0.5rem 0;
-  padding-left: 1.25rem;
-}
-
-.markdown ul {
-  list-style: disc;
-}
-
-.markdown ol {
-  list-style: decimal;
+  line-height: inherit;
 }
 
 .markdown li {
@@ -275,13 +284,22 @@ body {
   color: var(--markdown-list-marker, currentColor);
 }
 
+/*
+ * Shared Blockquote supplies the left border, indent, and muted italic face;
+ * markdown applies its quote tokens, inherited leading, and block margin.
+ */
 .markdown blockquote {
-  border-left: 2px solid var(--markdown-quote-border, var(--border));
+  border-left-color: var(--markdown-quote-border, var(--border));
   color: var(--markdown-quote, var(--muted-foreground));
+  line-height: inherit;
   margin: 0.6rem 0;
-  padding-left: 0.75rem;
 }
 
+/*
+ * Shared InlineCode and CodeBlock own the code chrome. Markdown maps its theme
+ * tokens onto the inline-code class, the block wrapper, and the CodeBlock
+ * data-slot parts rendered by the shared component.
+ */
 .markdown .markdown-inline-code {
   background-color: var(--markdown-code-background, var(--muted));
   color: var(--markdown-code, inherit);
@@ -295,7 +313,7 @@ body {
   border-color: var(--markdown-code-block-border, var(--border));
 }
 
-.markdown .markdown-code-block-header {
+.markdown .markdown-code-block [data-slot='code-block-header'] {
   background-color: var(
     --markdown-code-block-header-background,
     color-mix(in oklab, var(--muted) 60%, transparent)
@@ -303,18 +321,22 @@ body {
   border-color: var(--markdown-code-block-border, var(--border));
 }
 
-.markdown .markdown-code-label {
+.markdown .markdown-code-block [data-slot='code-block-header'] [data-slot='typography-text'] {
   color: var(--markdown-code-label, var(--muted-foreground));
 }
 
+/* Shared CodeBlock still renders a semantic pre/code pair for the block token. */
 .markdown pre code {
   color: var(--markdown-code-block, inherit);
 }
 
+/*
+ * Shared TableContainer/Table and cells provide the scroll container and
+ * semantic table. Markdown overrides block margin, scaled type, borders, and
+ * table theme tokens.
+ */
 .markdown .markdown-table {
   margin: 0.6rem 0;
-  max-width: 100%;
-  overflow-x: auto;
 }
 
 .markdown .markdown-table table {
@@ -322,6 +344,7 @@ body {
   width: max-content;
   min-width: 100%;
   font-size: calc(0.8rem * var(--thread-content-scale, 1));
+  line-height: inherit;
 }
 
 .markdown th,
@@ -337,12 +360,21 @@ body {
   font-weight: 600;
 }
 
-.markdown hr {
-  border-color: var(--markdown-rule, var(--border));
+/*
+ * Markdown rules render through shared Separator; keep the rule token and
+ * spacing on its semantic wrapper.
+ */
+.markdown [data-slot='separator'] {
+  background-color: var(--markdown-rule, var(--border));
   margin: 1rem 0;
 }
 
+/*
+ * Theme preview samples a tiny markdown card. Its selectors still target the
+ * semantic elements rendered by the shared typography components.
+ */
 .theme-preview-markdown.markdown {
+  font-size: 0.5625rem;
   line-height: 1.4;
 }
 
@@ -356,6 +388,7 @@ body {
 }
 
 .theme-preview-markdown.markdown blockquote {
+  font-size: inherit;
   margin: 0.2rem 0 0;
   padding-left: 0.4rem;
 }
@@ -466,11 +499,14 @@ body {
 }
 
 /* Find-in-thread marks. The current match also carries an underline so color
- * is never the only way to tell it apart from the other matches. */
+ * is never the only way to tell it apart from the other matches. Shared Mark
+ * supplies the element, but find ranges suppress its inline padding so a match
+ * never shifts surrounding text. */
 [data-find-match] {
   color: inherit;
   background-color: color-mix(in oklab, var(--status-warning) 22%, transparent);
   border-radius: 0.125rem;
+  padding: 0;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }

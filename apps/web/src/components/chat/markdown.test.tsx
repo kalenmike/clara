@@ -18,6 +18,23 @@ function render(markdown: string) {
   return renderToStaticMarkup(<Markdown>{markdown}</Markdown>)
 }
 
+const MARK_ATTRS = 'data-slot="typography-mark" class="rounded-sm bg-muted px-0.5 text-foreground"'
+
+function findMark({
+  id,
+  segmentID,
+  current = false,
+  text,
+}: {
+  id: string
+  segmentID?: string
+  current?: boolean
+  text: string
+}) {
+  const segment = segmentID ? ` data-find-segment="${segmentID}"` : ''
+  return `<mark ${MARK_ATTRS} data-find-match="${id}"${segment} data-find-current="${current ? 'true' : 'false'}">${text}</mark>`
+}
+
 describe('Markdown code blocks', () => {
   it('renders an untagged fence as a pre block with preserved newlines', () => {
     const html = render('```\n+---+\n| a |\n+---+\n```')
@@ -48,9 +65,9 @@ describe('Markdown code blocks', () => {
   it('marks the code block chrome for theming', () => {
     const html = render('```ts\nconst x = 1\n```')
     expect(html).toContain('markdown-code-block')
-    expect(html).toContain('markdown-code-block-header')
-    expect(html).toContain('markdown-code-label')
-    expect(html).not.toContain('bg-muted/40')
+    expect(html).toContain('data-slot="code-block"')
+    expect(html).toContain('data-slot="code-block-header"')
+    expect(html).toContain('>ts<')
   })
 })
 
@@ -62,7 +79,9 @@ describe('Markdown scope', () => {
       <InlineMarkdown>{'Use **bold** and `code`'}</InlineMarkdown>
     )
     expect(inline).toMatch(/^<span class="markdown markdown-inline">/)
-    expect(inline).toContain('<strong>bold</strong>')
+    expect(inline).toContain(
+      '<strong data-slot="typography-strong" class="font-semibold">bold</strong>'
+    )
     expect(inline).toContain('markdown-inline-code')
   })
 })
@@ -81,8 +100,9 @@ describe('Markdown links', () => {
 describe('Markdown tables', () => {
   it('wraps a table in a scroll container and keeps selection metadata', () => {
     const html = render('| a | b |\n| - | - |\n| 1 | 2 |')
-    expect(html).toMatch(/<div class="markdown-table"[^>]*><table/)
-    expect(html).toContain('data-md-tag="table"')
+    expect(html).toMatch(
+      /<div data-slot="table-container" class="[^"]*markdown-table"[^>]*data-md-tag="table"[^>]*><table/
+    )
   })
 })
 
@@ -144,11 +164,11 @@ describe('Markdown find highlights', () => {
       currentMatchID: 'bold',
     })
 
+    expect(html).toContain(findMark({ id: 'code', segmentID: 'msg:text:b0', text: 'pnpm test' }))
     expect(html).toContain(
-      '<mark data-find-match="code" data-find-segment="msg:text:b0" data-find-current="false">pnpm test</mark>'
-    )
-    expect(html).toContain(
-      '<strong><mark data-find-match="bold" data-find-segment="msg:text:b0" data-find-current="true">bold link</mark></strong>'
+      '<strong data-slot="typography-strong" class="font-semibold">' +
+        findMark({ id: 'bold', segmentID: 'msg:text:b0', current: true, text: 'bold link' }) +
+        '</strong>'
     )
     expect(html).toContain('data-md-start="0"')
     expect(html.match(/data-md-tag="p"/g)).toHaveLength(1)
@@ -170,7 +190,9 @@ describe('Markdown find highlights', () => {
     expect(html).toContain('Copy code')
     expect(html).toContain('data-md-tag="pre"')
     expect(html).toContain(
-      '<code>const <mark data-find-match="code-hit" data-find-segment="msg:text:b0" data-find-current="true">target</mark> = 1</code>'
+      '<code data-slot="code-block-code" class="font-mono">const ' +
+        findMark({ id: 'code-hit', segmentID: 'msg:text:b0', current: true, text: 'target' }) +
+        ' = 1</code>'
     )
     expect(html.match(/data-find-segment=/g)).toHaveLength(1)
     expect(html).not.toContain('data-find-segment="msg:text:b0" data-find-segment')
@@ -183,7 +205,9 @@ describe('Markdown find highlights', () => {
 
     expect(prefixed).toBe(plain)
     expect(prefixed).not.toContain('data-find-')
-    expect(prefixed).toContain('<strong>world</strong>')
+    expect(prefixed).toContain(
+      '<strong data-slot="typography-strong" class="font-semibold">world</strong>'
+    )
   })
 
   it('does not highlight markdown without a segment prefix', () => {
@@ -250,9 +274,7 @@ describe('Markdown find highlights', () => {
     ])
     const html = renderWithFind(text, { segmentPrefix: 'msg:text', ranges })
 
-    expect(html).toContain(
-      '<mark data-find-match="hit" data-find-segment="msg:text:b1" data-find-current="false">target</mark>'
-    )
+    expect(html).toContain(findMark({ id: 'hit', segmentID: 'msg:text:b1', text: 'target' }))
     expect(html.match(/data-md-tag="p"/g)).toHaveLength(2)
     expect(html.match(/data-md-start=/g)).toHaveLength(2)
     expect(html).not.toContain('data-find-segment="msg:text:b1" data-find-segment')

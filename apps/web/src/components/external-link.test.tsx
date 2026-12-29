@@ -23,7 +23,8 @@ describe('ExternalLink', () => {
     expect(html).toContain(`href="${href}"`)
     expect(html).toContain('target="_blank"')
     expect(html).toContain('rel="noreferrer"')
-    expect(html).toContain('class="underline"')
+    expect(html).toContain('data-slot="typography-link"')
+    expect(html).toContain('underline')
     expect(html).toContain('data-slot="tooltip-content"')
     expect(html).toContain(`>${href}<`)
   })
@@ -31,7 +32,9 @@ describe('ExternalLink', () => {
   it('renders a plain anchor without a tooltip when href is missing', () => {
     const html = renderToStaticMarkup(<ExternalLink className="underline">Label</ExternalLink>)
 
-    expect(html).toContain('<a class="underline">Label</a>')
+    expect(html).toContain('data-slot="typography-link"')
+    expect(html).toContain('underline')
+    expect(html).toContain('>Label</a>')
     expect(html).not.toContain('tooltip-content')
   })
 })
