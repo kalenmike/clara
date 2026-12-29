@@ -733,6 +733,39 @@ describe('hub-owned normal thread list with retained history', () => {
     ).toBe(false)
   })
 
+  it('keeps inbox time through saved history metadata and restored listing rows', async () => {
+    const fixture = createFixture({ history: true })
+    const saved = addSpaceThread(fixture, {
+      id: 'ses_inbox_history',
+      thread: { title: 'Inbox history' },
+      messages: [user('u1', 1, 'hello')],
+    })
+    fixture.service.start()
+    await fixture.service.flush()
+
+    fixture.metadata.setArchived(HARNESS, 'ses_inbox_history', true)
+    fixture.metadata.setArchived(HARNESS, 'ses_inbox_history', false)
+    const inboxAt = fixture.metadata.thread(HARNESS, 'ses_inbox_history').inboxAt
+    expect(inboxAt).toEqual(expect.any(Number))
+    expect(inboxAt).toBeGreaterThan(200)
+    fixture.service.recordThreadDisplay(saved.publicID)
+
+    expect(fixture.service.getCapturedThread(saved.publicID)?.inboxAt).toBe(inboxAt)
+    expect(new HistoryMetadataStore(fixture.db).get(saved.publicID)?.inboxAt).toBe(inboxAt)
+
+    fixture.db.prepare('DELETE FROM harness_identities WHERE harness_id = ?').run(HARNESS)
+    fixture.fake.present = false
+    const detail = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(saved.publicID)}`)
+    )
+    expect(detail.status).toBe(200)
+    expect(await detail.json()).toMatchObject({
+      id: saved.publicID,
+      saved: true,
+      time: { created: 100, updated: 200, inboxed: inboxAt },
+    })
+  })
+
   it('opens a live thread from the adapter page and refreshes its stored signals', async () => {
     const fixture = createFixture({ history: true })
     const live = addSpaceThread(fixture, {

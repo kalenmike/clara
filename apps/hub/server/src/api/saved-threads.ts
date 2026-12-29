@@ -78,6 +78,7 @@ function savedThreadFromListing(listing: HistoryThreadListing): ClaraThread {
     time: {
       created: listing.createdAt,
       updated: listing.updatedAt,
+      inboxed: listing.inboxAt ?? listing.updatedAt,
       ...(listing.archivedAt !== undefined ? { archived: listing.archivedAt } : {}),
       ...(listing.viewedAt !== undefined ? { viewed: listing.viewedAt } : {}),
       ...(listing.unreadAt !== undefined ? { unread: listing.unreadAt } : {}),

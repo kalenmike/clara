@@ -49,7 +49,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    harness's no-reply mode. A thread without a summary stays in Inbox until opened.
    **Snoozed** holds `metadata.snoozed` threads until their snooze time ends, and **Archived** holds threads with
    a server `archived` timestamp; archived wins. Title text, including legacy
-   `[DONE]`, never moves a thread; archiving also archives non-fork descendants.
+   `[DONE]`, never moves a thread; archiving also archives non-fork descendants. Inbox orders by `time.inboxed`, when the thread last became a new Inbox item: newer thread activity advances it, and a snooze return or archive reopen sets it to the return time. The age under the title still shows the last message time (`time.updated`).
 3. Search filters loaded active and archived threads by title on each keystroke, then asks the server after a 200 ms pause, cancelling older requests, and adds what it finds. The list never returns to placeholders; the search icon spins until the server answers.
    It opens every collapsible section without overwriting saved collapse state, while Inbox stays expanded.
    Counts stay visible, except an empty Inbox hides its count and shows a muted

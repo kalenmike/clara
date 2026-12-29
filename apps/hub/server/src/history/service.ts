@@ -171,6 +171,7 @@ export type HistoryThreadListing = {
   gap?: string
   archivedAt?: number
   snoozedAt?: number
+  inboxAt?: number
   viewedAt?: number
   unreadAt?: number
   metadata?: Record<string, unknown>
@@ -661,6 +662,7 @@ export class HistoryService {
     const lastCaptureAt = metadata?.lastCaptureAt ?? manifest?.updatedAt
     const archivedAt = liveInfo?.archivedAt ?? metadata?.archivedAt
     const snoozedAt = liveInfo?.snoozedAt ?? metadata?.snoozedAt
+    const inboxAt = liveInfo?.inboxAt ?? metadata?.inboxAt
     const viewedAt = liveInfo?.viewedAt ?? metadata?.viewedAt
     const unreadAt = liveInfo?.unreadAt ?? metadata?.unreadAt
     const threadMetadata = liveInfo?.metadata ?? metadata?.metadata
@@ -684,6 +686,7 @@ export class HistoryService {
       ...(state.gap ? { gap: state.gap } : {}),
       ...(archivedAt !== undefined ? { archivedAt } : {}),
       ...(snoozedAt !== undefined ? { snoozedAt } : {}),
+      ...(inboxAt !== undefined ? { inboxAt } : {}),
       ...(viewedAt !== undefined ? { viewedAt } : {}),
       ...(unreadAt !== undefined ? { unreadAt } : {}),
       ...(hasMetadata && threadMetadata ? { metadata: threadMetadata } : {}),
@@ -1763,6 +1766,7 @@ function displaySnapshotFromInfo(info: StoredThreadInfo): {
   threadUpdatedAt?: number
   archivedAt?: number
   snoozedAt?: number
+  inboxAt?: number
   viewedAt?: number
   unreadAt?: number
   metadata?: Record<string, unknown>
@@ -1779,6 +1783,7 @@ function displaySnapshotFromInfo(info: StoredThreadInfo): {
     ...(info.updatedAt !== undefined ? { threadUpdatedAt: info.updatedAt } : {}),
     ...(info.archivedAt !== undefined ? { archivedAt: info.archivedAt } : {}),
     ...(info.snoozedAt !== undefined ? { snoozedAt: info.snoozedAt } : {}),
+    ...(info.inboxAt !== undefined ? { inboxAt: info.inboxAt } : {}),
     ...(info.viewedAt !== undefined ? { viewedAt: info.viewedAt } : {}),
     ...(info.unreadAt !== undefined ? { unreadAt: info.unreadAt } : {}),
     metadata: info.metadata,

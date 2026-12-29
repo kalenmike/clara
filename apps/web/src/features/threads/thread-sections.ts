@@ -70,7 +70,9 @@ export function groupThreadsByMailbox(
   }
 
   const byUpdated = (a: ClaraThread, b: ClaraThread) => b.time.updated - a.time.updated
-  inbox.sort(byUpdated)
+  const byInboxed = (a: ClaraThread, b: ClaraThread) =>
+    (b.time.inboxed ?? b.time.updated) - (a.time.inboxed ?? a.time.updated)
+  inbox.sort(byInboxed)
   outbox.sort(byUpdated)
   drafts.sort(byUpdated)
   snoozed.sort(byUpdated)

@@ -7,12 +7,18 @@ function thread(
   id: string,
   updated: number,
   metadata?: ClaraThread['metadata'],
-  archived?: number
+  archived?: number,
+  inboxed?: number
 ): ClaraThread {
   return {
     id,
     metadata,
-    time: { created: updated, updated, ...(archived ? { archived } : {}) },
+    time: {
+      created: updated,
+      updated,
+      ...(archived ? { archived } : {}),
+      ...(inboxed !== undefined ? { inboxed } : {}),
+    },
   } as ClaraThread
 }
 
@@ -51,6 +57,47 @@ describe('groupThreadsByMailbox', () => {
     expect(groups.inbox.map((item) => item.id)).toEqual(['newer', 'older'])
     expect(groups.archived.map((item) => item.id)).toEqual(['archived'])
     expect(groups.snoozed).toHaveLength(0)
+  })
+
+  it('orders Inbox by when a thread last entered it, not its last message', () => {
+    const returned = thread('returned', 1, undefined, undefined, 5)
+    const recentMessage = thread('recent-message', 4)
+    const archived = thread('archived', 3, {}, 300, 6)
+
+    const groups = groupThreadsByMailbox(
+      [recentMessage, returned, archived],
+      signals,
+      running,
+      awaitingInput
+    )
+
+    expect(groups.inbox.map((item) => item.id)).toEqual(['returned', 'recent-message'])
+    expect(groups.archived.map((item) => item.id)).toEqual(['archived'])
+  })
+
+  it('keeps Outbox order on last message time when inboxed differs', () => {
+    const olderMessage = thread('older-message', 2, undefined, undefined, 5)
+    const newerMessage = thread('newer-message', 4)
+    const outboxSignals: ReadonlyMap<string, ThreadMailboxSignals> = new Map([
+      [
+        'older-message',
+        { last: 'assistant', awaitingInput: false, lastError: false, planReply: false },
+      ],
+      [
+        'newer-message',
+        { last: 'assistant', awaitingInput: false, lastError: false, planReply: false },
+      ],
+    ])
+
+    const groups = groupThreadsByMailbox(
+      [olderMessage, newerMessage],
+      outboxSignals,
+      { 'older-message': { type: 'running' }, 'newer-message': { type: 'running' } },
+      new Set()
+    )
+
+    expect(groups.inbox).toHaveLength(0)
+    expect(groups.outbox.map((item) => item.id)).toEqual(['newer-message', 'older-message'])
   })
 
   it('keeps archived and snoozed threads from the full merge', () => {

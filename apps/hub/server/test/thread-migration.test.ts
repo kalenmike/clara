@@ -384,6 +384,7 @@ describe('thread and login database migration', () => {
         'thread_created_at',
         'thread_updated_at',
         'signals_json',
+        'inbox_at',
       ]) {
         expect(threadColumns.has(column)).toBe(true)
       }
@@ -402,6 +403,7 @@ describe('thread and login database migration', () => {
         'snoozed_at',
         'viewed_at',
         'unread_at',
+        'inbox_at',
         'thread_metadata_json',
       ]) {
         expect(historyColumns.has(column)).toBe(true)

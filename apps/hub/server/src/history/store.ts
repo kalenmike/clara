@@ -36,6 +36,7 @@ export type HistoryThreadMetadata = {
   threadUpdatedAt?: number
   archivedAt?: number
   snoozedAt?: number
+  inboxAt?: number
   viewedAt?: number
   unreadAt?: number
   metadata?: Record<string, unknown>
@@ -58,6 +59,7 @@ export type HistoryDisplaySnapshot = {
   threadUpdatedAt?: number
   archivedAt?: number
   snoozedAt?: number
+  inboxAt?: number
   viewedAt?: number
   unreadAt?: number
   metadata?: Record<string, unknown>
@@ -117,6 +119,7 @@ type HistoryThreadRow = {
   thread_updated_at: number | null
   archived_at: number | null
   snoozed_at: number | null
+  inbox_at: number | null
   viewed_at: number | null
   unread_at: number | null
   thread_metadata_json: string
@@ -130,7 +133,7 @@ const COLUMNS = `
   last_error, gap, snapshot_digest, revision, message_count, deleting,
   created_at, updated_at, space_id, project_id, location_id, location_directory,
   harness_project_id, adapter_title, title_override, thread_created_at,
-  thread_updated_at, archived_at, snoozed_at, viewed_at, unread_at,
+  thread_updated_at, archived_at, snoozed_at, inbox_at, viewed_at, unread_at,
   thread_metadata_json, fallback_title, latest_message_preview, latest_message_author
 `
 
@@ -175,6 +178,7 @@ function fromRow(row: HistoryThreadRow): HistoryThreadMetadata {
     ...(row.thread_updated_at !== null ? { threadUpdatedAt: row.thread_updated_at } : {}),
     ...(row.archived_at !== null ? { archivedAt: row.archived_at } : {}),
     ...(row.snoozed_at !== null ? { snoozedAt: row.snoozed_at } : {}),
+    ...(row.inbox_at !== null ? { inboxAt: row.inbox_at } : {}),
     ...(row.viewed_at !== null ? { viewedAt: row.viewed_at } : {}),
     ...(row.unread_at !== null ? { unreadAt: row.unread_at } : {}),
     metadata: parseMetadata(row.thread_metadata_json),
@@ -244,6 +248,7 @@ export class HistoryMetadataStore {
            thread_updated_at = ?,
            archived_at = ?,
            snoozed_at = ?,
+           inbox_at = ?,
            viewed_at = ?,
            unread_at = ?,
            thread_metadata_json = ?
@@ -261,6 +266,7 @@ export class HistoryMetadataStore {
         snapshot.threadUpdatedAt ?? null,
         snapshot.archivedAt ?? null,
         snapshot.snoozedAt ?? null,
+        snapshot.inboxAt ?? null,
         snapshot.viewedAt ?? null,
         snapshot.unreadAt ?? null,
         JSON.stringify(snapshot.metadata ?? {}),
