@@ -4,6 +4,7 @@ import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { useAppHeaderSlot } from '@/components/layout/app-header-slot'
 import { ArtifactsPanel } from '@/components/layout/artifacts-panel'
 import { FilesPanel } from '@/components/layout/files-panel'
+import { LinksPanel } from '@/components/layout/links-panel'
 import { NotesPanel } from '@/components/layout/notes-panel'
 import type { ThreadHarnessInfo } from '@/components/layout/thread-info-panel'
 import { PlanUsageDock } from '@/components/layout/plan-usage-dock'
@@ -197,7 +198,7 @@ export function SidePanel({
           value="cases"
           className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none [scrollbar-width:thin]"
         >
-          {/* Notes, Cases, and Artifacts stack here; the open note takes the spare height. */}
+          {/* Notes, Cases, Artifacts, and Links stack here; the open note takes the spare height. */}
           <div className="flex shrink-0 grow flex-col [&>section:first-child]:border-t-0">
             <NotesPanel
               key={thread?.id ?? 'none'}
@@ -216,6 +217,7 @@ export function SidePanel({
               </Suspense>
             )}
             <ArtifactsPanel thread={thread} selectedID={selectedArtifact} onOpen={onOpenArtifact} />
+            {thread && <LinksPanel key={thread.id} messages={messages} />}
           </div>
         </TabsContent>
         <TabsContent

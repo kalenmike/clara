@@ -382,6 +382,7 @@ describe('side panel tab storage', () => {
       gitChanges: false,
       gitCommits: false,
       artifacts: true,
+      links: true,
       cases: true,
       files: true,
       notes: true,
