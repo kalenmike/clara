@@ -77,27 +77,30 @@ native modal.
 elements. Surfaces do not style raw headings, paragraphs, labels, links, lists,
 quotes, or code directly.
 
-| Export                                                     | Use                                                                                                                            |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `Heading`                                                  | Semantic `h1`–`h6` via `level`; uses `--font-heading` and the shared heading scale                                             |
-| `Text`                                                     | Paragraph or inline copy via `as="p" \| "span" \| "div"` with `size`, `tone`, `weight`, `font`, `italic`, and `overline` props |
-| `TextLink`                                                 | Link styling with `asChild` for router links and `inline`/`quiet` variants                                                     |
-| `Strong`, `Em`, `Mark`, `Del`, `InlineCode`, `Kbd`         | Semantic inline text elements                                                                                                  |
-| `List`, `ListItem`                                         | Ordered or unordered lists; `plain` removes markers for navigation and layout lists                                            |
-| `Blockquote`, `CodeBlock`                                  | Quoted and preformatted content; `CodeBlock` accepts a label and header actions                                                |
-| `DescriptionList`, `DescriptionTerm`, `DescriptionDetails` | Semantic `dl`/`dt`/`dd` structures                                                                                             |
+| Export                                                     | Use                                                                                                                               |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `Heading`                                                  | Semantic `h1`–`h6` via `level`; maps levels to the shared scale and accepts a `variant` override                                  |
+| `Text`                                                     | Paragraph or inline copy via `as="p" \| "span" \| "div"` with `variant`, `tone`, `weight`, `font`, `italic`, and `overline` props |
+| `TextLink`                                                 | Link styling with `asChild` for router links and `inline`/`quiet` variants                                                        |
+| `Strong`, `Em`, `Mark`, `Del`, `InlineCode`, `Kbd`         | Semantic inline text elements                                                                                                     |
+| `List`, `ListItem`                                         | Ordered or unordered lists; `plain` removes markers for navigation and layout lists                                               |
+| `Blockquote`, `CodeBlock`                                  | Quoted and preformatted content; `CodeBlock` accepts a label and header actions                                                   |
+| `DescriptionList`, `DescriptionTerm`, `DescriptionDetails` | Semantic `dl`/`dt`/`dd` structures                                                                                                |
 
 Use the existing `Label` control for form labels, `Separator` for horizontal
 rules, and the `table.tsx` primitives (`Table`, `TableContainer`, `TableHeader`,
 `TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`) for tabular
 data. Layout wrappers (`div`, `section`, `main`, `header`, etc.) stay local.
 
-The `size` tokens match the UI scale: `nano` (9px), `micro` (10px), `tiny`
-(11px), `xs` (12px), `compact` (13px), `sm` (14px), `base` (16px), `lg` (18px),
-`xl` (20px), and `2xl` (24px); `inherit` leaves the surrounding size alone. Font families map
-to `--font-sans`, `--font-heading`, `--font-display`, and `--font-mono`. Tones
-map to the semantic foreground tokens: `default`, `muted`, `destructive`,
-`primary`, and `inherit`.
+The semantic `variant` tokens are `micro` (10px), `caption` (12px), `body`
+(14px), `reading` (16px), `heading` (18px), `title` (20px), and `display` (24px);
+`inherit` leaves the surrounding size alone. Heading levels map to
+`display`, `title`, `heading`, `reading`, `body`, and `caption` for H1–H6. Font
+families map to `--font-sans`, `--font-heading`, `--font-display`, and
+`--font-mono`. Tones map to the semantic foreground tokens: `default`, `muted`,
+`destructive`, `primary`, and `inherit`. Controls expose semantic size props
+(for example `Label variant`, `Badge size`, and `Table size`) instead of
+surface-level font-size classes.
 
 Markdown renderers map their ReactMarkdown component hooks to these primitives
 and keep only behavior-specific CSS: thread text scaling, theme variable
@@ -246,6 +249,13 @@ build never reads `ui.html` and `check-bundle.mjs` rejects the
   `@clara/ui/components/separator` for rules, and
   `@clara/ui/components/table` for tables. Do not add surface-local wrappers
   that only rename a kit component; extend the kit API instead.
+- Never write direct font-size utilities in surface code, including the
+  semantic `text-micro` through `text-display` classes, legacy Tailwind size
+  classes, arbitrary sizes such as `text-[10px]`, or responsive variants of
+  those classes. Use the shared typography variants and control size props.
+  Color utilities such as `text-muted-foreground` remain allowed. Tailwind
+  exposes only the semantic `--text-micro` through `--text-display` tokens from
+  the shared theme.
 - Use the shared semantic tokens (`--background`, `--card`, `--border`,
   `--status-*`) instead of hardcoded palette colors.
 - Paint hover with `state-hover` and selected, focused, or open controls with
