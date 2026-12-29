@@ -27,6 +27,33 @@ export function mergeThreadLists(
   return [...byID.values()]
 }
 
+/** The timestamp that orders a thread within Archived. */
+export function archivedThreadTime(thread: Pick<ClaraThread, 'time'>): number {
+  return thread.time.archived ?? thread.time.updated
+}
+
+export type ArchivedThreadDaySplit = {
+  today: ClaraThread[]
+  older: ClaraThread[]
+}
+
+/**
+ * Split archived threads into rows archived since the local day start and
+ * earlier rows, keeping the caller's order on both sides.
+ */
+export function splitArchivedThreadsByDay(
+  threads: readonly ClaraThread[],
+  dayStart: number
+): ArchivedThreadDaySplit {
+  const today: ClaraThread[] = []
+  const older: ClaraThread[] = []
+  for (const thread of threads) {
+    if (archivedThreadTime(thread) >= dayStart) today.push(thread)
+    else older.push(thread)
+  }
+  return { today, older }
+}
+
 /** Flatten cursor pages, keeping the first copy of a thread that repeats. */
 export function mergeThreadPages(pages: readonly (readonly ClaraThread[])[]): ClaraThread[] {
   const byID = new Map<string, ClaraThread>()
@@ -76,7 +103,7 @@ export function groupThreadsByMailbox(
   outbox.sort(byUpdated)
   drafts.sort(byUpdated)
   snoozed.sort(byUpdated)
-  archived.sort((a, b) => (b.time.archived ?? b.time.updated) - (a.time.archived ?? a.time.updated))
+  archived.sort((a, b) => archivedThreadTime(b) - archivedThreadTime(a))
 
   return { inbox, outbox, drafts, snoozed, archived }
 }

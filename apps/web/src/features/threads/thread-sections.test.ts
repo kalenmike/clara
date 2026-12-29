@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraThread } from '@clara/api-contract'
 import type { ThreadMailboxSignals } from '@clara/shared-types'
-import { groupThreadsByMailbox, mergeThreadLists, mergeThreadPages } from './thread-sections'
+import {
+  groupThreadsByMailbox,
+  mergeThreadLists,
+  mergeThreadPages,
+  splitArchivedThreadsByDay,
+} from './thread-sections'
 
 function thread(
   id: string,
@@ -57,6 +62,20 @@ describe('groupThreadsByMailbox', () => {
     expect(groups.inbox.map((item) => item.id)).toEqual(['newer', 'older'])
     expect(groups.archived.map((item) => item.id)).toEqual(['archived'])
     expect(groups.snoozed).toHaveLength(0)
+  })
+
+  it('orders Archived by archive time, not last message time', () => {
+    const oldMessageArchivedToday = thread('new-archive', 1, {}, 500)
+    const newMessageArchivedYesterday = thread('old-archive', 900, {}, 300)
+
+    const groups = groupThreadsByMailbox(
+      [newMessageArchivedYesterday, oldMessageArchivedToday],
+      signals,
+      running,
+      awaitingInput
+    )
+
+    expect(groups.archived.map((item) => item.id)).toEqual(['new-archive', 'old-archive'])
   })
 
   it('orders Inbox by when a thread last entered it, not its last message', () => {
@@ -158,6 +177,39 @@ describe('groupThreadsByMailbox', () => {
 
     expect(groups.outbox.map((item) => item.id)).toEqual(['working'])
     expect(groups.inbox).toHaveLength(0)
+  })
+})
+
+describe('splitArchivedThreadsByDay', () => {
+  const dayStart = new Date(2026, 11, 29).getTime()
+
+  it('splits rows archived at or after local midnight from older rows', () => {
+    const atMidnight = thread('at-midnight', 1, {}, dayStart)
+    const beforeMidnight = thread('before-midnight', 1, {}, dayStart - 1)
+    const midday = thread('midday', 1, {}, dayStart + 12 * 3_600_000)
+
+    const split = splitArchivedThreadsByDay([midday, atMidnight, beforeMidnight], dayStart)
+
+    expect(split.today.map((item) => item.id)).toEqual(['midday', 'at-midnight'])
+    expect(split.older.map((item) => item.id)).toEqual(['before-midnight'])
+  })
+
+  it('falls back to the update time when a row has no archive time', () => {
+    const fallback = thread('fallback', dayStart + 1)
+    const older = thread('older', dayStart - 1, {}, dayStart - 2)
+
+    const split = splitArchivedThreadsByDay([fallback, older], dayStart)
+
+    expect(split.today.map((item) => item.id)).toEqual(['fallback'])
+    expect(split.older.map((item) => item.id)).toEqual(['older'])
+  })
+
+  it('keeps one side empty when every row is from today or older', () => {
+    const today = thread('today', 1, {}, dayStart)
+    const older = thread('older', 1, {}, dayStart - 1)
+
+    expect(splitArchivedThreadsByDay([today], dayStart)).toEqual({ today: [today], older: [] })
+    expect(splitArchivedThreadsByDay([older], dayStart)).toEqual({ today: [], older: [older] })
   })
 })
 
