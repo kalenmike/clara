@@ -31,6 +31,8 @@ several counts each kind instead, such as `Thinking, shell ×3, edit`, in the sa
 colors as the expanded calls. When a reply has both text and tool calls, the
 counts sit on a second line under the text. Prompts and replies
 render as Markdown, and single line breaks in prompts are preserved.
+Links open in a new tab in your browser, and in your default browser in Clara
+Desktop.
 Wide tables scroll horizontally inside the message instead of squeezing their
 columns.
 Older messages start collapsed so the newest reply is visible. A chat opens at

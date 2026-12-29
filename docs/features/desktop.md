@@ -41,9 +41,9 @@ adapter install sidecar. Adapter installs run through hub-server.
    codes both work without a desktop-specific URL.
 3. Pairing, drafts, layout, theme, and settings live in the webview's storage and
    belong to the installation; removing the app removes them.
-4. Links are contained. Only `http`, `https`, and `mailto` leave the app, new
-   windows are denied, and the window is served with the same CSP as the
-   deployed web headers, so no remote page is trusted inside the app.
+4. Links are contained. Only `http`, `https`, and `mailto` leave the app: the
+   desktop web client routes external anchor clicks through the shell's
+   `open_external_url` command, while new windows stay denied and navigation interception keeps the same scheme gate as a fallback; the window keeps the deployed web CSP so no remote page is trusted inside the app.
 5. A local hub can return on a different port after a conflict. The shell reads
    the shared runtime file and exposes it over Tauri IPC, and the client
    refreshes its stored local URL on boot and reconnect. Relay pairings keep
@@ -135,6 +135,7 @@ adapter install sidecar. Adapter installs run through hub-server.
   `icons/128x128.png` in the app cache for a `file://` URI and emit
   `notification-action` on click.
 - The shell exposes `hub_runtime` through `withGlobalTauri`, and `apps/web/src/lib/desktop-runtime.ts` asks for the live local `wsUrl` on boot and reconnect. `local_hostname` feeds `desktopHostname()`, cached per app session with failures uncached, for Running's local match; browsers never read hostnames.
+- The desktop web build installs a document-level external-link router from `apps/web/src/lib/desktop-links.ts`. It resolves `http`, `https`, and `mailto` anchors outside the app origin and sends them through the shell's `open_external_url` command with `withGlobalTauri`, covering chat Markdown, tool output, forms, onboarding, the hub panel, and Lab; browsers keep their `target="_blank"` new-tab behavior. `open_external_url`, navigation interception, and the new-window handler share the same scheme gate in `lib.rs`.
 - `/hub` renders `@clara/panel`; every view calls hub `/v1/*` directly over E2EE via
   `@clara/api-client` with the stored panel token as `x-clara-panel-session`, and
   neither adds a listener or a panel tunnel. `/lab`
