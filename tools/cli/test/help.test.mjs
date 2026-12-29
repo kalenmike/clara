@@ -16,7 +16,10 @@ it('top-level help lists task groups', () => {
   expect(result.stdout).toMatch(/^Usage:\n {2}pnpm task <command> \[options\]$/m)
   expect(result.stdout).not.toMatch(/ {2}session\s+Manage task worktrees/)
   expect(result.stdout).toMatch(
-    / {2}checkout\s+Checkout-only maintenance the installed clara command cannot do\./
+    /Develop:\n {2}checkout\s+Checkout-only maintenance the installed clara command cannot do\./
+  )
+  expect(result.stdout).toMatch(
+    / {2}registry\s+Serve the signed local dev registry; --build refreshes it/
   )
   expect(result.stdout).toMatch(
     / {2}cli\s+Install, smoke-test, or reinstall the packaged `clara` command\./
@@ -25,8 +28,11 @@ it('top-level help lists task groups', () => {
     / {2}tui\s+Build, install, smoke-test, or reinstall the Clara terminal client\./
   )
   expect(result.stdout).toMatch(/ {2}hub\s+Build the headless hub archive\./)
+  expect(result.stdout).toMatch(/Production:\n {2}deploy\s+/m)
+  expect(result.stdout).toMatch(/^ {2}release\s+/m)
   expect(result.stdout).toMatch(/Reference:\n {2}scripts\s+Show grouped direct pnpm scripts$/m)
   expect(result.stdout).not.toMatch(/^Artifacts:|^Options:/m)
+  expect(result.stdout).toMatch(/pnpm task registry --build/)
   expect(result.stdout).toMatch(/pnpm task deploy web/)
   expect(result.stdout).toMatch(/pnpm task release cli --version 0\.2\.0/)
   expect(result.stdout).toMatch(/pnpm task desktop reinstall --dry-run/)
@@ -91,5 +97,6 @@ it('an unknown command reports the parent help', () => {
   const result = run(['bogus'])
   expect(result.status).toBe(2)
   expect(result.stderr).toMatch(/Unknown command: bogus/)
-  expect(result.stdout).toMatch(/Workflows:/)
+  expect(result.stdout).toMatch(/Develop:/)
+  expect(result.stdout).toMatch(/Production:/)
 })

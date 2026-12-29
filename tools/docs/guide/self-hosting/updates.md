@@ -56,7 +56,9 @@ first run, when no dev server is listening yet, add it in the hub panel's
 
 ```bash
 clara registry add dev http://<host-ip>:8799/v1 --priority 1000 --trusted --no-check
-pnpm task release test --serve    # build, sign, refresh, and serve at the dev URL
+pnpm task registry --build        # build, sign, refresh, and serve at the dev URL
+pnpm task registry                # serve the existing dev store without rebuilding
+pnpm task release test [channels...] # build only, without serving
 clara update --registry dev       # check test components in the dev store
 clara upgrade --registry dev      # install newer test components and restart
 clara registry install clara/adapters/opencode
@@ -68,12 +70,14 @@ clara registry remove dev         # when finished
 at `<config>/dev-signing-key.pem`, and updates only the existing `dev` source's
 public key while preserving its URL, priority, trust, and enabled settings. If
 `dev` is missing or disabled, the task fails before building. Its configured URL
-is the source of truth for the store base URL and serve port, and the task takes
+is the source of truth for the store base URL and serve port, and the tasks take
 no `--host` or `--port`. It stamps monotonic prerelease versions such as
 `0.1.6-dev.<timestamp>` that update over the current live release and stay below
-the next stable live release, so a real release remains clearly newer. `--serve`
-reuses a running server at that address or starts one, and the server reads the
-refreshed store without a restart. A loopback URL serves on loopback only; a
+the next stable live release, so a real release remains clearly newer.
+`pnpm task registry` serves the existing store at that address and reuses a
+running server; `pnpm task registry --build` refreshes all channels (or a
+selected subset) first, and the server reads the refreshed store without a
+restart. It fails clearly when no dev store has been built. A loopback URL serves on loopback only; a
 concrete non-loopback URL (such as a LAN, Tailscale, or WireGuard address)
 listens on all interfaces for that port and warns that it has no authentication.
 Wildcard hosts such as `0.0.0.0` and `https://` URLs are rejected. On Linux the

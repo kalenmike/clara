@@ -50,7 +50,7 @@ const notes = [
   'Build and deploy the registry locally with `pnpm build:registry`, `pnpm check:registry`, and `pnpm task deploy registry`.',
   '`adapters` bumps, commits, tags, and dispatches each selected adapter workflow; `all` releases every channel in one commit.',
   'Run `pnpm task release status` to compare published releases with main before bumping.',
-  'Use `pnpm task release test` to build host-platform test releases into the unsigned local dev store without touching git or workflows.',
+  'Use `pnpm task release test` to build host-platform test releases into the signed local dev store, and `pnpm task registry` to serve it.',
 ]
 
 const CHANNEL_SUMMARIES = {
@@ -1209,6 +1209,7 @@ function printRegistryOptIn() {
 function channelCommand(id) {
   return {
     name: id,
+    group: 'Production',
     summary: CHANNEL_SUMMARIES[id],
     usage: '(major|minor|patch | --version <semver>) [--dry-run] [--no-wait] [--registry]',
     options: [
@@ -1236,7 +1237,7 @@ const releaseCommand = {
   notes,
   examples: [
     'pnpm task release status',
-    'pnpm task release test --serve',
+    'pnpm task registry --build',
     'pnpm task release adapters patch',
     'pnpm task release cli patch',
     'pnpm task release desktop minor --dry-run',
@@ -1249,6 +1250,7 @@ const releaseCommand = {
     releaseTestCommand,
     {
       name: 'adapters',
+      group: 'Production',
       summary: 'Bump and dispatch adapter releases; CI builds every platform',
       usage:
         '[<adapter>] [major|minor|patch | --version <semver>] [--yes] [--shared=<all|selected>] [--dry-run] [--no-wait] [--registry] [--force] [--ref <ref>] [--repo <owner/repo>]',
@@ -1281,6 +1283,7 @@ const releaseCommand = {
     },
     {
       name: 'all',
+      group: 'Production',
       summary: 'Bump and release every channel in one commit',
       usage: 'major|minor|patch [--dry-run] [--no-wait] [--registry]',
       options: [
@@ -1301,6 +1304,7 @@ const releaseCommand = {
     },
     {
       name: 'registry',
+      group: 'Production',
       summary: 'Dispatch the registry workflow without a release',
       usage: '[--dry-run] [--no-wait]',
       options: [

@@ -202,9 +202,9 @@ shared config before a test release:
   on Linux its desktop artifact is the raw `clara-desktop` executable from the
   same build as `pnpm task desktop install` and `reinstall`, not the AppImage,
   so test upgrades use the system WebKitGTK and keep the existing pairing;
-- the configured `dev` URL is the source of truth: the task bakes it into the
-  store as the base URL, serves on its port with `--serve`, and leaves the URL
-  unchanged;
+- the configured `dev` URL is the source of truth: the tasks bake it into the
+  store as the base URL, serve on its port with `pnpm task registry`, and leave
+  the URL unchanged;
 - if `dev` is missing or disabled, the task fails before building and tells the
   developer to add a source named `dev` in the hub panel **Store** or with
   `clara registry add dev http://<host-ip>:8799/v1 --trusted --no-check` (use
@@ -324,31 +324,35 @@ CLI writes, and shows a read-only catalog of every verified package, so
 ## Dev registry workflow
 
 ```bash
-pnpm task release test --serve            # build and sign host artifacts, refresh and serve at the dev URL
+pnpm task registry --build                # build and sign host artifacts, refresh and serve at the dev URL
+pnpm task registry                        # serve the existing dev store at the dev URL
+pnpm task release test [channels...]      # build only, without serving
 clara update --registry dev               # check test components in the dev store
 clara upgrade --registry dev              # install newer test components and restart
 clara registry install clara/themes/aurora # themes install through the hub panel too
 ```
 
-`pnpm task release test [channels...] [--serve]` builds all release channels for
-the host platform by default, or pass a subset such as `cli adapters`. It
-requires an existing `dev` source in the shared config and fails before building
-if it is missing or disabled, naming the hub panel **Store** or
+`pnpm task release test [channels...]` builds all release channels for the host
+platform by default, or a subset such as `cli adapters`, into `dist/dev-registry`
+without serving. `pnpm task registry` serves the existing store; `pnpm task
+registry --build` builds all channels first (or a selected subset) and then
+serves. Both require an existing `dev` source in the shared config and fail if
+it is missing or disabled, naming the hub panel **Store** or
 `clara registry add dev http://<host-ip>:8799/v1 --trusted --no-check`. Use
-`--no-check` before the first `--serve`, when no dev server is running yet; once
-the server is up, the normal `registry add` check works. The configured `dev`
-URL is the source of truth for the store base URL and serve port and is left
-unchanged. The task signs the store with a local dev key, updates only the
+`--no-check` before the first `pnpm task registry`, when no dev server is running
+yet; once the server is up, the normal `registry add` check works. The configured
+`dev` URL is the source of truth for the store base URL and serve port and is
+left unchanged. The build signs the store with a local dev key, updates only the
 existing source's public key while preserving priority/trust/enabled, stamps
 versions like `0.1.6-dev.<timestamp>` (newer than current live, older than the
-next stable live release), and writes the tree to `dist/dev-registry`.
-`release test` takes no `--host` or `--port`: `--serve` binds loopback for a
+next stable live release), and writes the tree to `dist/dev-registry`. The
+tasks take no `--host` or `--port`: `pnpm task registry` binds loopback for a
 loopback URL and `0.0.0.0` on the URL's port for a concrete non-loopback URL so
 the host and reachable devices can connect; wildcard hosts such as `0.0.0.0` and
 `https://` URLs are rejected (the server is plain HTTP and no TLS proxy is
 handled), and startup warns when serving beyond loopback because there is no
-authentication. `--serve` reuses an existing server at the configured address or
-starts one after the refresh. Bare `clara update` and `clara upgrade` resolve
+authentication. `pnpm task registry` reuses an existing server at the configured
+address or starts one; it fails when no dev store has been built. Bare `clara update` and `clara upgrade` resolve
 configured sources, so the trusted `dev` source at priority `1000` shadows
 `official`; `--registry dev` restricts one command to the signed dev store. The
 legacy adapter-only flow remains unsigned: `pnpm build:adapters` followed by

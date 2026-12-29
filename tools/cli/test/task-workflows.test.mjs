@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { expect, it } from 'vitest'
@@ -97,19 +97,23 @@ it('release help lists status, test, adapters, all, registry, desktop, tui, and 
   expect(result.stdout).toMatch(/tui\s+Tag and push a terminal-client release/)
   expect(result.stdout).toMatch(/cli\s+Tag and push a packaged-command release/)
   expect(result.stdout).toMatch(/pnpm task release status/)
-  expect(result.stdout).toMatch(/pnpm task release test --serve/)
+  expect(result.stdout).toMatch(/pnpm task release test/)
+  expect(result.stdout).toMatch(/pnpm task registry --build/)
   expect(result.stdout).toMatch(/pnpm task release cli patch/)
   expect(result.stdout).toMatch(/pnpm task release all patch/)
   expect(result.stdout).toMatch(/pnpm task release registry --dry-run/)
   expect(result.stdout).toMatch(/pnpm build:registry/)
   expect(result.stdout).toMatch(/--registry/)
+  expect(result.stdout).toMatch(/Inspect:\n {2}status\s+/m)
+  expect(result.stdout).toMatch(/Develop:\n {2}test\s+/m)
+  expect(result.stdout).toMatch(/Production:\n {2}adapters\s+/m)
 })
 
-it('release test help documents channels, serve, and the configured dev source', () => {
+it('release test help documents channels and the configured dev source', () => {
   const result = run(['release', 'test', '--help'])
   expect(result.status, result.stderr).toBe(0)
   expect(result.stdout).toMatch(/pnpm task release test \[channels\.\.\.\]/)
-  expect(result.stdout).toMatch(/--serve/)
+  expect(result.stdout).not.toMatch(/--serve/)
   expect(result.stdout).not.toMatch(/--host <host>/)
   expect(result.stdout).not.toMatch(/--port <port>/)
   expect(result.stdout).toMatch(/cli, desktop, tui, adapters/)
@@ -117,7 +121,83 @@ it('release test help documents channels, serve, and the configured dev source',
   expect(result.stdout).toMatch(/signed with a local dev key/)
   expect(result.stdout).toMatch(/source named dev/)
   expect(result.stdout).toMatch(/clara update --registry dev/)
+  expect(result.stdout).toMatch(/pnpm task registry/)
   expect(result.stdout).toMatch(/Never deploy|never deploy/)
+})
+
+it('registry help documents serve, build, channels, and the dev store', () => {
+  const result = run(['registry', '--help'])
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/pnpm task registry \[channels\.\.\.\] \[-b\|--build\]/)
+  expect(result.stdout).toMatch(/--build/)
+  expect(result.stdout).toMatch(/-b/)
+  expect(result.stdout).toMatch(/default all channels/)
+  expect(result.stdout).toMatch(/pnpm task registry --build/)
+  expect(result.stdout).toMatch(/pnpm task registry --build cli adapters/)
+  expect(result.stdout).toMatch(/dist\/dev-registry/)
+  expect(result.stdout).toMatch(/configured `dev` source URL/)
+  expect(result.stdout).toMatch(/pnpm task deploy registry/)
+  expect(result.stdout).toMatch(/pnpm task release registry/)
+  expect(result.stdout).toMatch(/never deploy/)
+})
+
+it('registry rejects channels without --build', () => {
+  const result = run(['registry', 'cli'])
+  expect(result.status).toBe(2)
+  expect(result.stderr).toMatch(/registry: pass channels only with --build/)
+})
+
+it('registry rejects unknown flags', () => {
+  const result = run(['registry', '--bogus'])
+  expect(result.status).toBe(2)
+  expect(result.stderr).toMatch(/registry:/)
+})
+
+it('registry --build validates channels before building', () => {
+  const result = run(['registry', '--build', 'bogus'])
+  expect(result.status).toBe(2)
+  expect(result.stderr).toMatch(/registry: unknown channel "bogus"/)
+  expect(result.stderr).not.toMatch(/Building Clara command/)
+})
+
+it('registry fails before serving when the dev registry source is missing', () => {
+  const configDir = mkdtempSync(join(tmpdir(), 'clara-registry-config-'))
+  try {
+    const result = run(['registry'], {
+      env: { ...process.env, CLARA_CONFIG_DIR: configDir },
+    })
+    expect(result.status).toBe(2)
+    expect(result.stderr).toMatch(/no registry source named "dev"/)
+    expect(result.stderr).toMatch(/clara registry add dev/)
+    expect(result.stderr).not.toMatch(/Starting dev registry/)
+  } finally {
+    rmSync(configDir, { recursive: true, force: true })
+  }
+})
+
+it('registry fails before serving when no dev store has been built', () => {
+  const configDir = mkdtempSync(join(tmpdir(), 'clara-registry-store-'))
+  try {
+    mkdirSync(configDir, { recursive: true })
+    writeFileSync(
+      join(configDir, 'config.json'),
+      JSON.stringify({
+        schemaVersion: 1,
+        registries: {
+          dev: { url: 'http://127.0.0.1:8799/v1', priority: 1000, trusted: true },
+        },
+      })
+    )
+    const result = run(['registry'], {
+      env: { ...process.env, CLARA_CONFIG_DIR: configDir },
+    })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toMatch(/No dev store exists/)
+    expect(result.stderr).toMatch(/pnpm task registry --build/)
+    expect(result.stderr).not.toMatch(/Starting dev registry/)
+  } finally {
+    rmSync(configDir, { recursive: true, force: true })
+  }
 })
 
 it('release test rejects unknown channels and flags before building', () => {
@@ -127,6 +207,9 @@ it('release test rejects unknown channels and flags before building', () => {
   const port = run(['release', 'test', '--port', '0'])
   expect(port.status).toBe(2)
   expect(port.stderr).toMatch(/release test:/)
+  const serve = run(['release', 'test', '--serve'])
+  expect(serve.status).toBe(2)
+  expect(serve.stderr).toMatch(/--serve was moved to `pnpm task registry`/)
 })
 
 it('release test fails before building when the dev registry source is missing', () => {

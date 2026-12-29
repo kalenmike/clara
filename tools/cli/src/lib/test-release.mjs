@@ -1,4 +1,4 @@
-// Pure helpers for `pnpm task release test`.
+// Pure helpers for `pnpm task release test` and `pnpm task registry`.
 //
 // A test release builds only the host target for selected channels into an
 // ignored staging directory and refreshes the unsigned local dev store. It
@@ -47,34 +47,36 @@ export class TestReleaseUsageError extends Error {
   }
 }
 
-/** Parse `release test [channels...] [--serve]`. */
-export function parseTestReleaseArgs(args) {
+/** Parse `release test [channels...]`. */
+export function parseTestReleaseArgs(args, { command = 'release test' } = {}) {
   let parsed
   try {
     parsed = parseArgs({
       args,
       allowPositionals: true,
       strict: true,
-      options: {
-        serve: { type: 'boolean', default: false },
-      },
+      options: {},
     })
   } catch (error) {
+    if (command === 'release test' && args.includes('--serve')) {
+      throw new TestReleaseUsageError(
+        'release test: --serve was moved to `pnpm task registry`; use that to serve the dev store.'
+      )
+    }
     throw new TestReleaseUsageError(
-      `release test: ${error instanceof Error ? error.message : String(error)}`
+      `${command}: ${error instanceof Error ? error.message : String(error)}`
     )
   }
 
   const { values, positionals } = parsed
   const requested = positionals.length > 0 ? positionals : ['all']
-  const channels = normalizeTestChannels(requested)
+  const channels = normalizeTestChannels(requested, { command })
   const explicitDesktop = positionals.includes('desktop')
 
   return {
     channels,
     targets: expandTestChannels(channels),
     request: requested,
-    serve: values.serve,
     explicitDesktop,
     defaulted: positionals.length === 0,
   }
@@ -107,23 +109,23 @@ function normalizeDevSourceUrl(value, path = 'registry config') {
     url = new URL(value)
   } catch {
     throw new TestReleaseUsageError(
-      `release test: the dev source URL in ${path} is not a valid URL: ${value}`
+      `dev registry: the dev source URL in ${path} is not a valid URL: ${value}`
     )
   }
   if (url.username || url.password || url.search || url.hash) {
     throw new TestReleaseUsageError(
-      `release test: the dev source URL in ${path} must not contain credentials, a query, or a fragment.`
+      `dev registry: the dev source URL in ${path} must not contain credentials, a query, or a fragment.`
     )
   }
   if (url.protocol !== 'http:') {
     throw new TestReleaseUsageError(
-      `release test: the dev source URL in ${path} must use http:// because release test serves the dev store over plain HTTP.`
+      `dev registry: the dev source URL in ${path} must use http:// because the dev registry serves the store over plain HTTP.`
     )
   }
   const hostname = url.hostname.replace(/^\[|\]$/g, '').toLowerCase()
   if (wildcardHost(hostname)) {
     throw new TestReleaseUsageError(
-      `release test: the dev source URL in ${path} must name a concrete host (not ${hostname}); use the host's own IP or hostname.`
+      `dev registry: the dev source URL in ${path} must name a concrete host (not ${hostname}); use the host's own IP or hostname.`
     )
   }
   const pathname = url.pathname.replace(/\/+$/, '')
@@ -134,7 +136,7 @@ function normalizeDevSourceUrl(value, path = 'registry config') {
   const port = url.port ? Number(url.port) : 80
   if (!Number.isInteger(port) || port <= 0 || port > 65_535) {
     throw new TestReleaseUsageError(
-      `release test: the dev source URL in ${path} has an invalid port.`
+      `dev registry: the dev source URL in ${path} has an invalid port.`
     )
   }
   const loopback = loopbackDevHost(hostname)
@@ -158,28 +160,28 @@ function normalizeDevSourceUrl(value, path = 'registry config') {
 /** Parse and validate the dev source from the shared registry config JSON. */
 export function parseConfiguredDevSource(config, path = 'registry config') {
   if (!config || typeof config !== 'object' || Array.isArray(config)) {
-    throw new TestReleaseUsageError(`release test: ${path} is not a valid registry config.`)
+    throw new TestReleaseUsageError(`dev registry: ${path} is not a valid registry config.`)
   }
   const registries = config.registries
   if (!registries || typeof registries !== 'object' || Array.isArray(registries)) {
-    throw new TestReleaseUsageError(`release test: ${path} has no registries.`)
+    throw new TestReleaseUsageError(`dev registry: ${path} has no registries.`)
   }
   const dev = registries[DEV_REGISTRY_SOURCE_ID]
   if (!dev || typeof dev !== 'object' || Array.isArray(dev)) {
     throw new TestReleaseUsageError(
-      `release test: no registry source named "dev" is configured in ${path}. ` +
+      `dev registry: no registry source named "dev" is configured in ${path}. ` +
         'Add a registry called "dev" in the hub panel (Store), or run ' +
         '`clara registry add dev http://<host-ip>:8799/v1 --trusted --no-check`, then try again.'
     )
   }
   if (dev.enabled === false) {
     throw new TestReleaseUsageError(
-      `release test: the registry source "dev" is disabled in ${path}; enable it before serving the test release.`
+      `dev registry: the registry source "dev" is disabled in ${path}; enable it before using the dev store.`
     )
   }
   if (typeof dev.url !== 'string' || !dev.url.trim()) {
     throw new TestReleaseUsageError(
-      `release test: the registry source "dev" in ${path} has no URL.`
+      `dev registry: the registry source "dev" in ${path} has no URL.`
     )
   }
   return { ...normalizeDevSourceUrl(dev.url.trim(), path), path, source: dev }
@@ -196,13 +198,13 @@ export function resolveConfiguredDevSource({
   } catch (error) {
     if (error && error.code === 'ENOENT') {
       throw new TestReleaseUsageError(
-        `release test: no registry source named "dev" is configured in ${path}. ` +
+        `dev registry: no registry source named "dev" is configured in ${path}. ` +
           'Add a registry called "dev" in the hub panel (Store), or run ' +
           '`clara registry add dev http://<host-ip>:8799/v1 --trusted --no-check`, then try again.'
       )
     }
     throw new TestReleaseUsageError(
-      `release test: could not read registry config ${path}: ${error instanceof Error ? error.message : String(error)}`
+      `dev registry: could not read registry config ${path}: ${error instanceof Error ? error.message : String(error)}`
     )
   }
   let config
@@ -210,14 +212,14 @@ export function resolveConfiguredDevSource({
     config = JSON.parse(text)
   } catch (error) {
     throw new TestReleaseUsageError(
-      `release test: ${path} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`
+      `dev registry: ${path} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`
     )
   }
   return parseConfiguredDevSource(config, path)
 }
 
 /** Validate and deduplicate high-level channel names in canonical order. */
-export function normalizeTestChannels(input) {
+export function normalizeTestChannels(input, { command = 'release test' } = {}) {
   const values = Array.isArray(input) ? input : [input]
   if (values.length === 0) return [...TEST_RELEASE_CHANNELS]
   const list = []
@@ -233,7 +235,7 @@ export function normalizeTestChannels(input) {
       }
       if (!TEST_RELEASE_CHANNELS.includes(token)) {
         throw new TestReleaseUsageError(
-          `release test: unknown channel "${token}"; use cli, desktop, tui, adapters, or all.`
+          `${command}: unknown channel "${token}"; use cli, desktop, tui, adapters, or all.`
         )
       }
       list.push(token)
@@ -1052,7 +1054,7 @@ export async function probeDevRegistry({
   }
 }
 
-export function renderTestReleaseSummary({ plan, entries, storeDir, baseUrl, serve = false }) {
+export function renderTestReleaseSummary({ plan, entries, storeDir, baseUrl }) {
   const lines = [`Test release target: ${plan.target}`, '', 'Versions:']
   const ids = [...CLIENT_CHANNELS, ...ADAPTER_KINDS].filter((id) => entries[id])
   const width = Math.max(8, ...ids.map((id) => id.length))
@@ -1076,8 +1078,6 @@ export function renderTestReleaseSummary({ plan, entries, storeDir, baseUrl, ser
     lines.push('', 'Install the test command:')
     lines.push('  clara update --registry dev')
   }
-  if (!serve) {
-    lines.push('', 'Serve the store with `pnpm task release test --serve`.')
-  }
+  lines.push('', 'Serve the store with `pnpm task registry`.')
   return lines.join('\n')
 }

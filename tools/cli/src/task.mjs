@@ -10,6 +10,7 @@
 //   pnpm task desktop package
 //   pnpm task cli reinstall
 //   pnpm task hub headless
+//   pnpm task registry --build
 //   pnpm task icons
 //   pnpm task sandbox start
 //
@@ -26,6 +27,7 @@ import { deployCommand } from './task/deploy.mjs'
 import { desktopCommand } from './task/desktop.mjs'
 import { hubCommand } from './task/hub.mjs'
 import { iconsCommand } from './task/icons.mjs'
+import { registryCommand } from './task/registry.mjs'
 import { releaseCommand } from './task/release.mjs'
 import { sandboxCommand } from './task/sandbox.mjs'
 import { STANDARD_SCRIPT_GROUPS, standardScriptSections } from './task/scripts.mjs'
@@ -147,33 +149,39 @@ const scripts = {
   run: showScripts,
 }
 
-const workflows = [
+const developCommands = [
   checkout,
-  deployCommand,
-  releaseCommand,
+  registryCommand,
   desktopCommand,
   cliCommand,
   tuiCommand,
   hubCommand,
   iconsCommand,
   sandboxCommand,
-].map((command) => ({ ...command, group: 'Workflows' }))
+].map((command) => ({ ...command, group: 'Develop' }))
+
+const productionCommands = [deployCommand, releaseCommand].map((command) => ({
+  ...command,
+  group: 'Production',
+}))
 
 const task = {
   name: 'task',
   bin: 'pnpm task',
-  summary: 'Repository tasks: checkout, deploy, release, and artifact workflows.',
+  summary: 'Repository tasks: develop locally, then deploy and release to production.',
   notes: [
     'The packaged `clara` command owns the installed stack.',
+    'Develop commands stay local to the checkout and dev store; deploy and release affect production.',
     'Run `pnpm task <group> --help` for options and reminders.',
   ],
   examples: [
+    'pnpm task registry --build',
     'pnpm task deploy web',
     'pnpm task release cli --version 0.2.0',
     'pnpm task desktop reinstall --dry-run',
   ],
   hideOptions: true,
-  commands: [...workflows, scripts],
+  commands: [...developCommands, ...productionCommands, scripts],
 }
 
 await main(task)
