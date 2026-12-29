@@ -11,6 +11,8 @@ import {
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import { Select, SelectItem, SelectTrigger, SelectValue } from '@clara/ui/components/select'
+import { Label } from '@clara/ui/components/label'
+import { CodeBlock, Heading, InlineCode, Text } from '@clara/ui/components/typography'
 import {
   harnessHostSummary,
   type AdapterInstallJob,
@@ -33,9 +35,6 @@ import { CopyButton } from '@clara/ui/patterns/copy-button'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
-const DETAIL_LABEL = 'text-[10px] font-semibold tracking-wide text-muted-foreground uppercase'
-const DETAIL_CODE = 'block break-all rounded-md bg-muted p-2 font-mono text-[11px] text-foreground'
-
 export function HarnessPairHeader({
   pending,
   onClose,
@@ -46,15 +45,20 @@ export function HarnessPairHeader({
   return (
     <header className="panel-setup-head">
       <div className="min-w-0">
-        <div className="text-muted-foreground text-[10px] font-semibold tracking-[0.08em] uppercase">
+        <Text as="div" variant="micro" tone="muted" weight="semibold" overline>
           Harnesses
-        </div>
-        <h2 id="panel-harness-pair-title" className="mt-0.5 text-base font-semibold">
+        </Text>
+        <Heading
+          level={2}
+          id="panel-harness-pair-title"
+          variant="reading"
+          className="mt-0.5 leading-snug"
+        >
           Pair a harness
-        </h2>
-        <p className="text-muted-foreground mt-1 text-xs">
+        </Heading>
+        <Text variant="caption" tone="muted" className="mt-1">
           Pair an adapter from the machine that runs the harness
-        </p>
+        </Text>
       </div>
       <Button
         type="button"
@@ -103,10 +107,12 @@ function HarnessCards({ flow }: { flow: HarnessPairingFlow }) {
   const kinds = [...HARNESS_KINDS].sort((a, b) => Number(found(b.kind)) - Number(found(a.kind)))
   return (
     <div>
-      <p className="text-[11px] font-medium text-foreground">Harness</p>
-      <p className="mt-0.5 text-[10px] text-muted-foreground">
+      <Text variant="caption" weight="medium">
+        Harness
+      </Text>
+      <Text variant="micro" tone="muted" className="mt-0.5">
         Choose the agent harness that runs on the target machine
-      </p>
+      </Text>
       <div role="radiogroup" aria-label="Harness" className="mt-2 grid gap-2 sm:grid-cols-3">
         {kinds.map((item) => {
           const active = flow.kind === item.kind
@@ -125,13 +131,13 @@ function HarnessCards({ flow }: { flow: HarnessPairingFlow }) {
               <span className="flex min-w-0 items-center gap-2">
                 <HarnessLogo kind={item.kind} className="size-5" />
                 <span className="min-w-0">
-                  <span className="block truncate text-[11px] font-semibold text-foreground">
+                  <Text as="span" variant="caption" weight="semibold" className="block truncate">
                     {item.label}
-                  </span>
+                  </Text>
                   {found(item.kind) ? (
-                    <span className="block truncate text-[10px] text-muted-foreground">
+                    <Text as="span" variant="micro" tone="muted" className="block truncate">
                       Found on the hub machine
-                    </span>
+                    </Text>
                   ) : null}
                 </span>
               </span>
@@ -164,19 +170,19 @@ function TargetAvailabilityNotes({ flow }: { flow: HarnessPairingFlow }) {
   return (
     <>
       {flow.targetsError ? (
-        <span className="mt-1.5 block text-[10px] text-muted-foreground">
+        <Text as="span" variant="micro" tone="muted" className="mt-1.5 block">
           Install targets could not be listed: {flow.targetsError}
-        </span>
+        </Text>
       ) : null}
       {flow.sshError ? (
-        <span className="mt-1.5 block text-[10px] text-muted-foreground">
+        <Text as="span" variant="micro" tone="muted" className="mt-1.5 block">
           SSH targets are unavailable: {flow.sshError}
-        </span>
+        </Text>
       ) : null}
       {flow.dockerError ? (
-        <span className="mt-1.5 block text-[10px] text-muted-foreground">
+        <Text as="span" variant="micro" tone="muted" className="mt-1.5 block">
           Docker targets are unavailable: {flow.dockerError}
-        </span>
+        </Text>
       ) : null}
     </>
   )
@@ -188,7 +194,9 @@ function SshManualFields({ flow }: { flow: HarnessPairingFlow }) {
     port.length > 0 && (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65_535)
   return (
     <div className="mt-2 space-y-1.5">
-      <p className="text-[10px] font-medium text-muted-foreground">SSH connection</p>
+      <Text variant="micro" weight="medium" tone="muted">
+        SSH connection
+      </Text>
       <div className="grid grid-cols-3 gap-2">
         <Input
           value={flow.sshHostname}
@@ -196,7 +204,7 @@ function SshManualFields({ flow }: { flow: HarnessPairingFlow }) {
           placeholder="server.example"
           aria-label="SSH hostname or IP"
           spellCheck={false}
-          className="font-mono text-xs"
+          className="font-mono"
         />
         <Input
           value={flow.sshUser}
@@ -204,7 +212,7 @@ function SshManualFields({ flow }: { flow: HarnessPairingFlow }) {
           placeholder="user"
           aria-label="SSH user"
           spellCheck={false}
-          className="font-mono text-xs"
+          className="font-mono"
         />
         <Input
           value={flow.sshPort}
@@ -212,14 +220,14 @@ function SshManualFields({ flow }: { flow: HarnessPairingFlow }) {
           placeholder="22"
           aria-label="SSH port"
           inputMode="numeric"
-          className="font-mono text-xs"
+          className="font-mono"
         />
       </div>
-      <p className="text-[10px] text-muted-foreground">
+      <Text variant="micro" tone="muted">
         {portInvalid
           ? 'The SSH port must be between 1 and 65535.'
           : 'The hub connects with its own SSH configuration and stores only this target, not keys or passphrases.'}
-      </p>
+      </Text>
     </div>
   )
 }
@@ -281,10 +289,12 @@ function ConnectionChoice({
     >
       <span className="mt-0.5 text-foreground">{content.icon}</span>
       <span className="min-w-0">
-        <span className="block text-[11px] font-semibold text-foreground">{content.title}</span>
-        <span className="mt-0.5 block text-[10px] text-muted-foreground">
+        <Text as="span" variant="caption" weight="semibold" className="block">
+          {content.title}
+        </Text>
+        <Text as="span" variant="micro" tone="muted" className="mt-0.5 block">
           {content.description}
-        </span>
+        </Text>
       </span>
     </Button>
   )
@@ -297,7 +307,7 @@ function WebSocketField({ flow }: { flow: HarnessPairingFlow }) {
   const selected = flow.manualWebSocket ? MANUAL_WS_URL : detectedValue
   return (
     <div>
-      <label className="grid gap-1 text-[11px] font-medium text-foreground">
+      <Label variant="caption" className="grid gap-1 leading-4">
         WebSocket URL
         <Select value={selected} onValueChange={flow.setWsChoice}>
           <SelectTrigger className="w-full" aria-label="WebSocket URL">
@@ -312,7 +322,7 @@ function WebSocketField({ flow }: { flow: HarnessPairingFlow }) {
             <SelectItem value={MANUAL_WS_URL}>Enter manually…</SelectItem>
           </HarnessSelectContent>
         </Select>
-      </label>
+      </Label>
       {flow.manualWebSocket ? (
         <div className="mt-2 space-y-2">
           <div className="grid grid-cols-[1fr_110px] gap-2">
@@ -322,7 +332,7 @@ function WebSocketField({ flow }: { flow: HarnessPairingFlow }) {
               placeholder="hostname or IP"
               aria-label="Hub hostname or IP"
               spellCheck={false}
-              className="font-mono text-xs"
+              className="font-mono"
             />
             <Input
               value={flow.wsPort}
@@ -330,18 +340,22 @@ function WebSocketField({ flow }: { flow: HarnessPairingFlow }) {
               placeholder={String(flow.defaultWsPort)}
               aria-label="Hub port"
               inputMode="numeric"
-              className="font-mono text-xs"
+              className="font-mono"
             />
           </div>
           <div>
-            <p className="text-[10px] font-medium text-muted-foreground">Complete URL</p>
-            <code className={DETAIL_CODE}>{flow.wsUrl || 'Enter a host and port'}</code>
+            <Text variant="micro" weight="medium" tone="muted">
+              Complete URL
+            </Text>
+            <InlineCode className="block break-all rounded-md p-2 text-foreground">
+              {flow.wsUrl || 'Enter a host and port'}
+            </InlineCode>
           </div>
         </div>
       ) : null}
-      <span className="mt-1.5 block text-[10px] text-muted-foreground">
+      <Text as="span" variant="micro" tone="muted" className="mt-1.5 block">
         The adapter uses this address to reach the hub.
-      </span>
+      </Text>
     </div>
   )
 }
@@ -359,19 +373,21 @@ function AdvancedFields({ flow, showTarget }: { flow: HarnessPairingFlow; showTa
       className="rounded-lg border border-border px-3 py-2.5"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-[11px] font-medium text-foreground [&::-webkit-details-marker]:hidden">
-        <span className="flex items-center gap-1.5">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+        <Text as="span" variant="caption" weight="medium" className="flex items-center gap-1.5">
           <CaretRightIcon
             className={`size-3 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-90' : ''}`}
             aria-hidden="true"
           />
-          <span>Advanced</span>
-        </span>
+          <Text as="span" variant="inherit" weight="medium">
+            Advanced
+          </Text>
+        </Text>
         {flow.target ? (
-          <span className="font-normal text-muted-foreground">
+          <Text as="span" variant="caption" weight="normal" tone="muted">
             {showTarget ? `${flow.target.label} · ` : ''}
             {connectionModeLabel(flow.connectionMode)}
-          </span>
+          </Text>
         ) : null}
       </summary>
       <div className="mt-3 space-y-3">
@@ -396,7 +412,7 @@ function ForwardPortField({ flow }: { flow: HarnessPairingFlow }) {
   const portInvalid =
     port.length > 0 && (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65_535)
   return (
-    <label className="grid gap-1 text-[11px] font-medium text-foreground">
+    <Label variant="caption" className="grid gap-1 leading-4">
       Remote port
       <Input
         value={flow.forwardPort}
@@ -405,14 +421,14 @@ function ForwardPortField({ flow }: { flow: HarnessPairingFlow }) {
         aria-label="Remote port"
         inputMode="numeric"
         spellCheck={false}
-        className="font-mono text-xs"
+        className="font-mono"
       />
-      <span className="text-[10px] font-normal text-muted-foreground">
+      <Text as="span" variant="micro" weight="normal" tone="muted">
         {portInvalid
           ? 'The remote port must be between 1 and 65535.'
           : 'The port on the remote host that forwards adapter traffic. Leave blank to use 8788.'}
-      </span>
-    </label>
+      </Text>
+    </Label>
   )
 }
 
@@ -426,29 +442,33 @@ function HarnessConfigurationFields({ flow }: { flow: HarnessPairingFlow }) {
   const binary = harnessBinaryConfig(flow.kind)
   return (
     <div className="space-y-3">
-      <p className="text-[11px] font-medium text-foreground">Harness Configuration</p>
+      <Text variant="caption" weight="medium">
+        Harness Configuration
+      </Text>
       {binary ? (
-        <label className="grid gap-1 text-[11px] font-medium text-foreground">
+        <Label variant="caption" className="grid gap-1 leading-4">
           {binary.label} binary path{' '}
-          <span className="font-normal text-muted-foreground">(optional)</span>
+          <Text as="span" variant="inherit" weight="normal" tone="muted">
+            (optional)
+          </Text>
           <Input
             value={flow.binaryPath}
             onChange={(event) => flow.setBinaryPath(event.target.value)}
             placeholder={binary.placeholder}
             spellCheck={false}
-            className="font-mono text-xs"
+            className="font-mono"
           />
-          <span className="text-[10px] font-normal text-muted-foreground">
+          <Text as="span" variant="micro" weight="normal" tone="muted">
             Leave blank to use the default for this harness. Enter a command or a path valid on the
             target machine to override it.
-          </span>
-        </label>
+          </Text>
+        </Label>
       ) : null}
       {flow.kind === 'opencode' ? <OpenCodeUrlField flow={flow} /> : null}
       {flow.kind === '' ? (
-        <p className="text-[10px] text-muted-foreground">
+        <Text variant="micro" tone="muted">
           Choose a harness to see its configuration.
-        </p>
+        </Text>
       ) : null}
     </div>
   )
@@ -456,16 +476,19 @@ function HarnessConfigurationFields({ flow }: { flow: HarnessPairingFlow }) {
 
 function OpenCodeUrlField({ flow }: { flow: HarnessPairingFlow }) {
   return (
-    <label className="grid gap-1 text-[11px] font-medium text-foreground">
-      OpenCode URL <span className="font-normal text-muted-foreground">(default)</span>
+    <Label variant="caption" className="grid gap-1 leading-4">
+      OpenCode URL{' '}
+      <Text as="span" variant="inherit" weight="normal" tone="muted">
+        (default)
+      </Text>
       <Input
         value={flow.opencodeUrl}
         onChange={(event) => flow.setOpencodeUrl(event.target.value)}
         placeholder="http://127.0.0.1:4096"
         spellCheck={false}
-        className="font-mono text-xs"
+        className="font-mono"
       />
-    </label>
+    </Label>
   )
 }
 
@@ -480,9 +503,13 @@ function FieldGroup({
 }) {
   return (
     <div>
-      <p className="text-[11px] font-medium text-foreground">{label}</p>
+      <Text variant="caption" weight="medium">
+        {label}
+      </Text>
       {description ? (
-        <p className="mt-0.5 text-[10px] text-muted-foreground">{description}</p>
+        <Text variant="micro" tone="muted" className="mt-0.5">
+          {description}
+        </Text>
       ) : null}
       <div className="mt-2">{children}</div>
     </div>
@@ -502,11 +529,13 @@ function OfferStep({ flow, now }: { flow: HarnessPairingFlow; now: number }) {
 
       <div className="flex flex-wrap items-center gap-2">
         <HarnessLogo kind={offer.pairing.kind} className="size-4" />
-        <p className="text-[11px] font-medium text-foreground">
+        <Text variant="caption" weight="medium">
           {harnessLabel}
-          <span className="mx-1 text-muted-foreground">·</span>
+          <Text as="span" variant="inherit" tone="muted" className="mx-1">
+            ·
+          </Text>
           {connectionLabel}
-        </p>
+        </Text>
         {flow.imported ? <StatusBadge tone="neutral">From link</StatusBadge> : null}
         {offer.registryId ? (
           <StatusBadge tone="neutral">
@@ -519,14 +548,14 @@ function OfferStep({ flow, now }: { flow: HarnessPairingFlow; now: number }) {
       {flow.job ? <JobLog job={flow.job} onCancel={() => void flow.cancelInstall()} /> : null}
 
       <div className="space-y-1 text-center">
-        <p className="text-[11px] text-muted-foreground">
+        <Text variant="caption" tone="muted">
           Expires {formatRelative(offer.pairing.expiresAt, now)}. It enrolls one adapter.
-        </p>
-        <p
-          className={`flex items-center justify-center gap-1.5 text-[11px] ${
-            flow.connection
-              ? 'font-medium text-emerald-600 dark:text-emerald-400'
-              : 'text-muted-foreground'
+        </Text>
+        <Text
+          variant="caption"
+          weight={flow.connection ? 'medium' : 'normal'}
+          className={`flex items-center justify-center gap-1.5 ${
+            flow.connection ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'
           }`}
         >
           {flow.connection ? (
@@ -543,7 +572,7 @@ function OfferStep({ flow, now }: { flow: HarnessPairingFlow; now: number }) {
               Waiting for the adapter to connect…
             </>
           )}
-        </p>
+        </Text>
       </div>
 
       {flow.expired ? (
@@ -560,7 +589,9 @@ function OfferStep({ flow, now }: { flow: HarnessPairingFlow; now: number }) {
 function ImportedTargetPicker({ flow }: { flow: HarnessPairingFlow }) {
   return (
     <div className="space-y-2">
-      <p className="text-[11px] font-medium text-foreground">Where should the installer run?</p>
+      <Text variant="caption" weight="medium">
+        Where should the installer run?
+      </Text>
       <HarnessTargetPicker
         options={flow.targetOptions.filter((option) => option.kind !== 'byo')}
         value={flow.targetId}
@@ -607,24 +638,39 @@ function InstallButton({ flow }: { flow: HarnessPairingFlow }) {
 function PairingDetails({ offer }: { offer: AdapterInstallOffer }) {
   return (
     <details className="rounded-lg border border-border px-3 py-2.5">
-      <summary className="cursor-pointer text-[11px] font-medium text-foreground">
-        Pairing details
+      <summary className="cursor-pointer">
+        <Text as="span" variant="caption" weight="medium">
+          Pairing details
+        </Text>
       </summary>
       <div className="mt-3 space-y-3">
         <div className="space-y-1">
-          <p className={DETAIL_LABEL}>Connects to</p>
-          <code className={DETAIL_CODE}>{offer.pairing.wsUrl}</code>
+          <Text variant="micro" weight="semibold" tone="muted" overline className="tracking-wide">
+            Connects to
+          </Text>
+          <InlineCode className="block break-all rounded-md p-2 text-foreground">
+            {offer.pairing.wsUrl}
+          </InlineCode>
         </div>
         <div className="space-y-1">
-          <p className={DETAIL_LABEL}>Pairing code</p>
-          <code className={DETAIL_CODE}>{offer.pairing.code}</code>
+          <Text variant="micro" weight="semibold" tone="muted" overline className="tracking-wide">
+            Pairing code
+          </Text>
+          <InlineCode className="block break-all rounded-md p-2 text-foreground">
+            {offer.pairing.code}
+          </InlineCode>
         </div>
         {offer.command ? (
           <div className="space-y-1">
-            <p className={DETAIL_LABEL}>Install command</p>
-            <pre className="overflow-x-auto rounded-md bg-muted p-2 text-[11px] text-foreground">
+            <Text variant="micro" weight="semibold" tone="muted" overline className="tracking-wide">
+              Install command
+            </Text>
+            <CodeBlock
+              className="rounded-md border-0 bg-muted"
+              preClassName="overflow-x-auto p-2 text-foreground"
+            >
               {offer.command}
-            </pre>
+            </CodeBlock>
           </div>
         ) : null}
       </div>
@@ -657,9 +703,12 @@ function JobLog({ job, onCancel }: { job: AdapterInstallJob; onCancel: () => voi
           </Button>
         ) : null}
       </div>
-      <pre className="max-h-40 overflow-auto rounded-md bg-neutral-950 p-2 text-[11px] whitespace-pre-wrap text-neutral-100">
+      <CodeBlock
+        className="rounded-md border-0 bg-neutral-950"
+        preClassName="max-h-40 overflow-auto p-2 whitespace-pre-wrap text-neutral-100"
+      >
         {job.lines.join('\n')}
-      </pre>
+      </CodeBlock>
       {job.error ? <Notice tone="danger">{job.error}</Notice> : null}
     </div>
   )

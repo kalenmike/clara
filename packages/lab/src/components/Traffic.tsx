@@ -7,9 +7,11 @@ import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { Label } from '@clara/ui/components/label'
+import { CodeBlock, Heading, InlineCode, Text } from '@clara/ui/components/typography'
 import type { CallRecord } from '../types'
 import type { LabStream } from '../useLab'
-import { clock, duration, json, short } from '../lib/format'
+import { clock, duration, short } from '../lib/format'
 import { Icon } from './Icon'
 import { CopyButton, JsonView } from './Json'
 
@@ -62,9 +64,13 @@ export function Traffic({ stream }: { stream: LabStream }) {
     <div className="view traffic-view">
       <header className="view-head">
         <div>
-          <div className="view-kicker">Transport</div>
-          <h1>Traffic</h1>
-          <p className="muted">Every MCP call and engine event the lab has seen this session.</p>
+          <Text as="div" variant="inherit" weight="semibold" overline className="view-kicker">
+            Transport
+          </Text>
+          <Heading level={1}>Traffic</Heading>
+          <Text as="p" variant="inherit" tone="muted">
+            Every MCP call and engine event the lab has seen this session.
+          </Text>
         </div>
         <div className="view-head-actions">
           {errorCount ? <StatusBadge tone="danger">{errorCount} failed</StatusBadge> : null}
@@ -83,7 +89,10 @@ export function Traffic({ stream }: { stream: LabStream }) {
             className={`segmented-item ${tab === 'calls' ? 'active' : ''}`}
             onClick={() => setTab('calls')}
           >
-            MCP calls <span>{stream.calls.length}</span>
+            MCP calls{' '}
+            <Text as="span" variant="inherit" font="mono">
+              {stream.calls.length}
+            </Text>
           </Button>
           <Button
             type="button"
@@ -92,25 +101,28 @@ export function Traffic({ stream }: { stream: LabStream }) {
             className={`segmented-item ${tab === 'events' ? 'active' : ''}`}
             onClick={() => setTab('events')}
           >
-            Events <span>{stream.events.length}</span>
+            Events{' '}
+            <Text as="span" variant="inherit" font="mono">
+              {stream.events.length}
+            </Text>
           </Button>
         </div>
-        <label className="search-box grow">
+        <Label className="search-box grow font-normal leading-normal">
           <Icon name="search" size={14} />
           <Input
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
             placeholder="Filter by tool, source, event type, run, or payload"
           />
-        </label>
+        </Label>
         {tab === 'calls' ? (
-          <label className="check">
+          <Label className="check font-normal leading-normal">
             <Checkbox
               checked={hideHeartbeats}
               onCheckedChange={(value) => setHideHeartbeats(value === true)}
             />
             Hide heartbeats
-          </label>
+          </Label>
         ) : null}
       </div>
 
@@ -137,16 +149,22 @@ export function Traffic({ stream }: { stream: LabStream }) {
                 .map((event) => (
                   <details key={event.id} className="event-row">
                     <summary>
-                      <span className="event-time">{clock(event.created_at)}</span>
-                      <code>{event.type}</code>
+                      <Text as="span" variant="inherit" font="mono" className="event-time">
+                        {clock(event.created_at)}
+                      </Text>
+                      <InlineCode>{event.type}</InlineCode>
                       <StatusBadge tone="neutral">run #{event.run_id}</StatusBadge>
-                      <span className="muted">{short(event.payload, 180)}</span>
+                      <Text as="span" variant="inherit" tone="muted">
+                        {short(event.payload, 180)}
+                      </Text>
                     </summary>
                     <div className="row-between">
-                      <span className="muted">event {event.id}</span>
+                      <Text as="span" variant="inherit" tone="muted">
+                        event {event.id}
+                      </Text>
                       <CopyButton value={event.payload} />
                     </div>
-                    <pre className="json">{json(event.payload)}</pre>
+                    <JsonView value={event.payload} />
                   </details>
                 ))
             ) : (
@@ -157,7 +175,9 @@ export function Traffic({ stream }: { stream: LabStream }) {
       </Card>
 
       <SectionCard title="MCP server instructions" collapsible>
-        <pre className="prompt">{stream.snapshot?.instructions ?? 'No instructions loaded.'}</pre>
+        <CodeBlock className="contents" preClassName="prompt">
+          {stream.snapshot?.instructions ?? 'No instructions loaded.'}
+        </CodeBlock>
       </SectionCard>
     </div>
   )
@@ -167,7 +187,9 @@ function CallRow({ call }: { call: CallRecord }) {
   return (
     <details className={`call-row ${call.isError ? 'call-error' : ''}`}>
       <summary>
-        <span className="event-time">{clock(call.at)}</span>
+        <Text as="span" variant="inherit" font="mono" className="event-time">
+          {clock(call.at)}
+        </Text>
         <StatusBadge
           tone={
             call.source === 'heartbeat' ? 'neutral' : call.source === 'system' ? 'warning' : 'info'
@@ -175,22 +197,24 @@ function CallRow({ call }: { call: CallRecord }) {
         >
           {call.source}
         </StatusBadge>
-        <code>{call.tool}</code>
-        <span className="muted">{duration(call.durationMs)}</span>
+        <InlineCode>{call.tool}</InlineCode>
+        <Text as="span" variant="inherit" tone="muted">
+          {duration(call.durationMs)}
+        </Text>
         {call.isError ? <StatusBadge tone="danger">error</StatusBadge> : null}
         {!call.isError && call.error ? <StatusBadge tone="danger">failed</StatusBadge> : null}
       </summary>
       <div className="call-body">
         <div>
           <div className="row-between">
-            <h4>Arguments</h4>
+            <Heading level={4}>Arguments</Heading>
             <CopyButton value={call.args} />
           </div>
           <JsonView value={call.args} maxHeight={240} />
         </div>
         <div>
           <div className="row-between">
-            <h4>{call.error ? 'Error' : 'Result'}</h4>
+            <Heading level={4}>{call.error ? 'Error' : 'Result'}</Heading>
             <CopyButton value={call.error ?? call.result} />
           </div>
           {call.error ? <Notice tone="danger">{call.error}</Notice> : null}

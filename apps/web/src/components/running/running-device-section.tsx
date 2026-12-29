@@ -1,6 +1,7 @@
 import type { ClaraRunningHarness, ClaraRunningTool, ClaraSpace } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import { Card } from '@clara/ui/components/card'
+import { List, Text } from '@clara/ui/components/typography'
 import { HostResourceDevice } from '@clara/ui/patterns/host-resources'
 import { RunningThreadRow } from '@/components/running/running-thread-row'
 import { RunningToolRow } from '@/components/running/running-tool-row'
@@ -39,7 +40,7 @@ export function RunningDeviceSection({
         <div className="px-4 py-3">
           {device.isLocalMachine ? (
             <div className="mb-2">
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" size="micro">
                 This machine
               </Badge>
             </div>
@@ -53,7 +54,7 @@ export function RunningDeviceSection({
           />
         </div>
         {tools && tools.length > 0 ? (
-          <ul className="divide-y border-t">
+          <List plain className="divide-y border-t">
             {tools.map((tool) => (
               <RunningToolRow
                 key={`${tool.thread.id}:${tool.id}`}
@@ -63,10 +64,10 @@ export function RunningDeviceSection({
                 context={runningToolContext(tool, spacesByID)}
               />
             ))}
-          </ul>
+          </List>
         ) : null}
         {threads && threads.length > 0 ? (
-          <ul className="divide-y border-t">
+          <List plain className="divide-y border-t">
             {threads.map((item) => (
               <RunningThreadRow
                 key={`${item.harnessID}:${item.thread.id}`}
@@ -75,11 +76,13 @@ export function RunningDeviceSection({
                 now={now}
               />
             ))}
-          </ul>
+          </List>
         ) : null}
       </Card>
       {showEmptyText && rowCount === 0 ? (
-        <p className="px-1 text-[11px] text-muted-foreground">{emptyText}</p>
+        <Text as="p" variant="caption" tone="muted" className="px-1">
+          {emptyText}
+        </Text>
       ) : null}
     </section>
   )

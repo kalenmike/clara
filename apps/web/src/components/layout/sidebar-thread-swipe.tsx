@@ -231,6 +231,7 @@ export function SidebarThreadSwipe({
         <Button
           type="button"
           variant="ghost"
+          size="sm"
           aria-label={actionAriaLabel}
           title={actionLabel}
           aria-hidden={actionHidden ? true : undefined}
@@ -239,7 +240,7 @@ export function SidebarThreadSwipe({
           disabled={actionDisabledNow}
           onClick={handleAction}
           className={cn(
-            'h-full w-full rounded-none rounded-r-md bg-sidebar-accent px-2 text-xs font-medium text-sidebar-accent-foreground hover:state-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+            'h-full w-full rounded-none rounded-r-md bg-sidebar-accent px-2 font-medium text-sidebar-accent-foreground hover:state-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
             actionHidden && 'pointer-events-none'
           )}
         >

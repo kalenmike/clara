@@ -5,6 +5,15 @@ import {
   type ThemeDefinition,
   type ThemeVariant,
 } from '@clara/theme'
+import {
+  Blockquote,
+  Em,
+  Heading,
+  InlineCode,
+  Strong,
+  Text,
+  TextLink,
+} from '@clara/ui/components/typography'
 
 type ThemePreviewProps = {
   theme: ThemeDefinition
@@ -39,33 +48,48 @@ export function ThemePreview({ theme, mode }: ThemePreviewProps) {
       ref={ref}
       className="overflow-hidden rounded-lg border border-border bg-background text-foreground"
     >
-      <div className="flex items-center gap-1.5 border-b border-border bg-sidebar px-2 py-1.5 text-[10px] font-medium text-sidebar-foreground">
+      <div className="flex items-center gap-1.5 border-b border-border bg-sidebar px-2 py-1.5 text-sidebar-foreground">
         <span className="size-1.5 rounded-full bg-primary" />
-        {mode === 'light' ? 'Light' : 'Dark'}
+        <Text as="span" variant="micro" weight="medium">
+          {mode === 'light' ? 'Light' : 'Dark'}
+        </Text>
       </div>
       <div className="space-y-2 p-2">
         <div className="rounded-md border border-border bg-card p-2 text-card-foreground">
-          <div className="text-[10px] font-medium">Thread</div>
-          <div className="mt-1 text-[9px] text-muted-foreground">Working on the plan</div>
+          <Text as="div" variant="micro" weight="medium">
+            Thread
+          </Text>
+          <Text as="div" variant="micro" tone="muted" className="mt-1">
+            Working on the plan
+          </Text>
           <div className="mt-2 h-1.5 w-3/4 rounded-full bg-muted" />
           <div className="mt-1 h-1.5 w-1/2 rounded-full bg-muted" />
         </div>
-        <div className="markdown theme-preview-markdown rounded-md border border-border p-2 text-[9px]">
-          <h4>Heading</h4>
-          <p>
-            Text with <strong>bold</strong>, <em>italic</em>, and{' '}
-            <a className="underline">a link</a>.
-          </p>
-          <p>
-            Inline <code className="markdown-inline-code rounded px-0.5 font-mono">code</code>
-          </p>
-          <blockquote>Quoted note</blockquote>
-        </div>
+        <Text
+          as="div"
+          variant="inherit"
+          className="markdown theme-preview-markdown rounded-md border border-border p-2"
+        >
+          <Heading level={4}>Heading</Heading>
+          <Text as="p" variant="inherit">
+            Text with <Strong>bold</Strong>, <Em>italic</Em>, and <TextLink>a link</TextLink>.
+          </Text>
+          <Text as="p" variant="inherit">
+            Inline <InlineCode className="markdown-inline-code">code</InlineCode>
+          </Text>
+          <Blockquote>Quoted note</Blockquote>
+        </Text>
         <div className="flex items-center gap-1.5">
-          <span className="rounded-md bg-primary px-2 py-1 text-[9px] font-medium text-primary-foreground">
-            Continue
+          <span className="rounded-md bg-primary px-2 py-1 text-primary-foreground">
+            <Text as="span" variant="micro" weight="medium">
+              Continue
+            </Text>
           </span>
-          <span className="rounded-md border border-border px-2 py-1 text-[9px]">Review</span>
+          <span className="rounded-md border border-border px-2 py-1">
+            <Text as="span" variant="micro">
+              Review
+            </Text>
+          </span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="size-1.5 rounded-full bg-status-success" />

@@ -1,6 +1,7 @@
 import { toast } from '@clara/ui/components/sonner'
 import type { ClaraSpace } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,13 +33,13 @@ export function AddDeviceMenu({ space }: { space: ClaraSpace }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         {devices.length === 0 ? (
-          <p className="px-2 py-1.5 text-xs text-muted-foreground">
+          <Text variant="caption" tone="muted" className="px-2 py-1.5">
             {harnesses.isLoading
               ? 'Loading devices…'
               : used.size > 0
                 ? 'Every paired device is already here. Pair another from the hub panel.'
                 : 'No devices are paired yet. Pair one from the hub panel.'}
-          </p>
+          </Text>
         ) : (
           devices.map((device) => (
             <DropdownMenuItem
@@ -52,12 +53,18 @@ export function AddDeviceMenu({ space }: { space: ClaraSpace }) {
               }
             >
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-medium">{device.name}</span>
-                <span className="block truncate text-[10px] text-muted-foreground">
+                <Text as="span" variant="caption" weight="medium" className="block truncate">
+                  {device.name}
+                </Text>
+                <Text as="span" variant="micro" tone="muted" className="block truncate">
                   {device.harnesses.map((harness) => harness.label).join(' · ')}
-                </span>
+                </Text>
               </span>
-              {!device.online && <span className="text-[10px] text-muted-foreground">Offline</span>}
+              {!device.online && (
+                <Text as="span" variant="micro" tone="muted">
+                  Offline
+                </Text>
+              )}
             </DropdownMenuItem>
           ))
         )}

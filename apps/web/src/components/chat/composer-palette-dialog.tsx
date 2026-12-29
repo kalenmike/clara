@@ -14,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@clara/ui/components/dialog'
+import { Text } from '@clara/ui/components/typography'
 import type { ComposerToken, PaletteGroup, PaletteItem } from '@/features/chat/composer-palette'
 import {
   BookOpenIcon,
@@ -124,11 +125,13 @@ export function ComposerPaletteDialog({
                   >
                     <PaletteIcon kind={item.kind} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-mono text-xs">{item.label}</span>
+                      <Text as="span" variant="caption" font="mono" className="block truncate">
+                        {item.label}
+                      </Text>
                       {item.description && (
-                        <span className="block truncate text-xs text-muted-foreground">
+                        <Text as="span" variant="caption" tone="muted" className="block truncate">
                           {item.description}
-                        </span>
+                        </Text>
                       )}
                     </span>
                   </CommandItem>

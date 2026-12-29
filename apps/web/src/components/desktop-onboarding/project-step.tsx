@@ -60,7 +60,8 @@ export function ProjectStep({ onSkip }: { onSkip: () => void }) {
             <Button
               type="button"
               variant="link"
-              className="w-full text-xs text-muted-foreground"
+              size="sm"
+              className="w-full text-muted-foreground"
               disabled={busy || created !== undefined}
               onClick={onSkip}
             >

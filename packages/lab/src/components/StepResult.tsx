@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@clara/ui/components/button'
+import { CodeBlock, Text } from '@clara/ui/components/typography'
 import { JsonView } from './Json'
 import { Markdown } from './Markdown'
 
@@ -59,7 +60,9 @@ export function StepResult({ result }: { result?: string | null }) {
   return (
     <div className="step-result">
       <div className="row-between">
-        <span className="muted">Result</span>
+        <Text as="span" variant="inherit" tone="muted">
+          Result
+        </Text>
         <FormatToggle
           label="Result format"
           value={format}
@@ -79,15 +82,23 @@ export function StepResult({ result }: { result?: string | null }) {
             <JsonView value={parsed.value} maxHeight={280} />
           ) : (
             <>
-              <div className="muted">Result is not valid JSON; showing raw text.</div>
-              <pre className="prompt">{resultText}</pre>
+              <Text as="div" variant="inherit" tone="muted">
+                Result is not valid JSON; showing raw text.
+              </Text>
+              <CodeBlock className="contents" preClassName="prompt">
+                {resultText}
+              </CodeBlock>
             </>
           )
         ) : (
-          <pre className="prompt">{resultText}</pre>
+          <CodeBlock className="contents" preClassName="prompt">
+            {resultText}
+          </CodeBlock>
         )
       ) : (
-        <div className="muted">No result recorded.</div>
+        <Text as="div" variant="inherit" tone="muted">
+          No result recorded.
+        </Text>
       )}
     </div>
   )

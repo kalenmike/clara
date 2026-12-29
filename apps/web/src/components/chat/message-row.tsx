@@ -6,6 +6,7 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
+import { Text } from '@clara/ui/components/typography'
 import {
   MessageActionMenu,
   MessageRail,
@@ -105,15 +106,17 @@ export function MessageRow({
         >
           {collapsible ? (
             <CollapsibleContent>
-              <div
+              <Text
+                as="div"
+                variant="body"
                 className={cn(
-                  'thread-message-content pb-3 text-sm leading-relaxed',
+                  'thread-message-content pb-3 leading-relaxed',
                   pending && 'clara-pending-content'
                 )}
                 onClick={tapOpensMenu ? openMenuFromTap : undefined}
               >
                 {children}
-              </div>
+              </Text>
             </CollapsibleContent>
           ) : null}
 
@@ -153,21 +156,24 @@ export function MessageRow({
                     )}
                     onClick={tapOpensMenu ? openMenuFromTap : undefined}
                   >
-                    <p
+                    <Text
+                      as="p"
                       className={cn(
-                        'truncate pb-1.5 text-sm text-foreground/80',
+                        'truncate pb-1.5 text-foreground/80',
                         pending && 'clara-pending-content'
                       )}
                     >
                       {preview}
                       {previewMore ? <span aria-hidden="true">…</span> : null}
-                    </p>
+                    </Text>
                     {previewAfter}
                   </div>
                 ) : null}
-                <div
+                <Text
+                  as="div"
+                  variant="caption"
                   className={cn(
-                    'text-[11px] leading-5 break-words text-muted-foreground/80',
+                    'leading-5 break-words text-muted-foreground/80',
                     collapsed && 'lowercase',
                     // Keep the line clear of the rail in the same corner.
                     actions
@@ -212,7 +218,7 @@ export function MessageRow({
                   {footerAction ? (
                     <span className="pointer-events-auto ml-1.5">{footerAction}</span>
                   ) : null}
-                </div>
+                </Text>
               </div>
               {/* Wide layouts show the caret in the rail. This one serves narrow
                   layouts: it hides until hover with a mouse and stays visible on
@@ -272,7 +278,9 @@ function PendingLabel({ state }: { state: PendingPromptState }) {
   return (
     <span className="clara-pending-label whitespace-nowrap">
       {' · '}
-      <span className="font-medium text-primary">{PENDING_LABELS[state]}</span>
+      <Text as="span" variant="inherit" weight="medium" tone="primary">
+        {PENDING_LABELS[state]}
+      </Text>
       {state === 'draft' ? null : (
         <span aria-hidden="true" className="ml-1.5 inline-flex items-center gap-0.5 align-middle">
           {[0, 1, 2].map((index) => (

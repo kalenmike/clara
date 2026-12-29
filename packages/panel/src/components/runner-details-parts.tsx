@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ArrowClockwiseIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
+import { Heading } from '@clara/ui/components/typography'
 import { formatRelative, formatTimestamp } from '../lib/format.ts'
 import { epochTime } from '../lib/runners.ts'
 
@@ -16,7 +17,9 @@ export function Section({
   return (
     <section className="rounded-md border border-border bg-muted/20 p-2.5">
       <div className="mb-1 flex min-h-6 items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold">{title}</h3>
+        <Heading level={3} variant="caption" className="leading-normal">
+          {title}
+        </Heading>
         {action}
       </div>
       {children}

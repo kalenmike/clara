@@ -15,6 +15,7 @@ import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { Card } from '@clara/ui/components/card'
 import { Skeleton } from '@clara/ui/components/skeleton'
+import { Heading, List, Text, TextLink } from '@clara/ui/components/typography'
 import {
   runningEmptyCopy,
   runningErrorTitle,
@@ -160,7 +161,7 @@ function RunningScreen() {
               <ViewToggle view={view} onView={setView} />
             </div>
             {showCounts ? (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Text as="div" variant="caption" tone="muted" className="flex items-center gap-2">
                 <Badge variant="secondary" className="tabular-nums">
                   {selection.counts.running} running
                 </Badge>
@@ -169,32 +170,42 @@ function RunningScreen() {
                     {selection.counts.waiting} waiting
                   </Badge>
                 ) : null}
-              </div>
+              </Text>
             ) : null}
           </div>
 
           {runningQuery.isError && (
-            <div className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground">
+            <Text
+              as="div"
+              variant="caption"
+              tone="muted"
+              className="rounded-lg border border-dashed px-4 py-3"
+            >
               {runningRefreshErrorText(view)}{' '}
               <Button
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto p-0 text-xs underline"
+                className="h-auto p-0 underline"
                 onClick={() => void runningQuery.refetch()}
               >
                 Retry
               </Button>
-            </div>
+            </Text>
           )}
 
           {failingHarnesses.length > 0 && (
-            <div className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground">
+            <Text
+              as="div"
+              variant="caption"
+              tone="muted"
+              className="rounded-lg border border-dashed px-4 py-3"
+            >
               {runningPartialHarnessWarning(
                 view,
                 failingHarnesses.map((harness) => harness.label)
               )}
-            </div>
+            </Text>
           )}
 
           {contentLoading ? (
@@ -260,9 +271,9 @@ function RunningScreen() {
               )}
 
               {response && visibleRowCount > 0 && (
-                <p className="text-[11px] text-muted-foreground">
+                <Text as="p" variant="caption" tone="muted">
                   Updated {formatRelativeTime(runningQuery.dataUpdatedAt)}
-                </p>
+                </Text>
               )}
             </>
           )}
@@ -292,7 +303,7 @@ function ScopeToggle({
           type="button"
           size="sm"
           variant={scope === option.value ? 'secondary' : 'ghost'}
-          className="h-7 px-2.5 text-xs"
+          className="h-7 px-2.5"
           aria-pressed={scope === option.value}
           onClick={() => onScope(option.value)}
         >
@@ -317,7 +328,7 @@ function ViewToggle({ view, onView }: { view: RunningView; onView: (view: Runnin
           type="button"
           size="sm"
           variant={view === option.value ? 'secondary' : 'ghost'}
-          className="h-7 px-2.5 text-xs"
+          className="h-7 px-2.5"
           aria-pressed={view === option.value}
           onClick={() => onView(option.value)}
         >
@@ -346,13 +357,15 @@ function WaitingSection({
   return (
     <section aria-label="Waiting for you" className="space-y-2">
       <div>
-        <h2 className="text-sm font-semibold tracking-tight">Waiting for you</h2>
-        <p className="mt-0.5 text-xs text-muted-foreground">
+        <Heading level={2} variant="body" className="font-semibold tracking-tight">
+          Waiting for you
+        </Heading>
+        <Text as="p" variant="caption" tone="muted" className="mt-0.5">
           Approvals pause these calls, so they are not running yet.
-        </p>
+        </Text>
       </div>
       <Card className="gap-0 overflow-hidden py-0">
-        <ul className="divide-y">
+        <List plain className="divide-y">
           {tools.map((tool) => {
             const deviceName = includeDeviceName
               ? deviceByHarnessID.get(tool.harnessID)?.hostname
@@ -367,7 +380,7 @@ function WaitingSection({
               />
             )
           })}
-        </ul>
+        </List>
       </Card>
     </section>
   )
@@ -393,8 +406,12 @@ function RunningEmpty({
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
       <TerminalWindowIcon className="size-6 text-muted-foreground" />
-      <h2 className="mt-3 text-sm font-semibold">{copy.title}</h2>
-      <p className="mt-1 max-w-md text-xs text-muted-foreground">{copy.description}</p>
+      <Heading level={2} variant="body" className="mt-3 font-semibold tracking-normal">
+        {copy.title}
+      </Heading>
+      <Text as="p" variant="caption" tone="muted" className="mt-1 max-w-md">
+        {copy.description}
+      </Text>
       {hasHiddenTools ? (
         <Button size="sm" variant="outline" className="mt-4" onClick={onShowTools}>
           Show all tools
@@ -406,13 +423,16 @@ function RunningEmpty({
 
 function RunningLoading({ label }: { label: string }) {
   return (
-    <div
+    <Text
+      as="div"
       role="status"
-      className="flex items-center gap-2 rounded-xl border border-dashed px-4 py-3 text-xs text-muted-foreground"
+      variant="caption"
+      tone="muted"
+      className="flex items-center gap-2 rounded-xl border border-dashed px-4 py-3"
     >
       <SpinnerIcon className="size-3.5 shrink-0 animate-spin" />
       {label}
-    </div>
+    </Text>
   )
 }
 
@@ -420,19 +440,20 @@ function NoSpaces() {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
       <TerminalWindowIcon className="size-6 text-muted-foreground" />
-      <h2 className="mt-3 text-sm font-semibold">No Spaces yet</h2>
-      <p className="mt-1 max-w-md text-xs text-muted-foreground">
+      <Heading level={2} variant="body" className="mt-3 font-semibold tracking-normal">
+        No Spaces yet
+      </Heading>
+      <Text as="p" variant="caption" tone="muted" className="mt-1 max-w-md">
         Open a Space from Chat to see the commands running in its Projects.
-      </p>
+      </Text>
       <Button asChild size="sm" variant="outline" className="mt-4">
         <Link to="/">Go to Chat</Link>
       </Button>
-      <Link
-        to={SETTINGS_SPACES_PATH}
-        className="mt-2 text-[11px] text-muted-foreground underline-offset-2 hover:underline"
-      >
-        Manage Spaces
-      </Link>
+      <Text as="span" variant="caption" className="mt-2">
+        <TextLink asChild variant="quiet" className="text-muted-foreground underline-offset-2">
+          <Link to={SETTINGS_SPACES_PATH}>Manage Spaces</Link>
+        </TextLink>
+      </Text>
     </div>
   )
 }
@@ -458,8 +479,12 @@ function RunningError({
 }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
-      <h2 className="text-sm font-semibold">{title}</h2>
-      <p className="mt-1 max-w-md text-xs text-muted-foreground">{message}</p>
+      <Heading level={2} variant="body" className="font-semibold tracking-normal">
+        {title}
+      </Heading>
+      <Text as="p" variant="caption" tone="muted" className="mt-1 max-w-md">
+        {message}
+      </Text>
       <Button size="sm" variant="outline" className="mt-4" onClick={onRetry}>
         Retry
       </Button>

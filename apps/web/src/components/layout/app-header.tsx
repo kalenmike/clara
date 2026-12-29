@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Button } from '@clara/ui/components/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
+import { Text } from '@clara/ui/components/typography'
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import {
@@ -86,7 +87,9 @@ export function AppHeader({
                 )}
               >
                 <ClaraMark className="size-7" />
-                <ClaraWordmark className="hidden text-[1.125rem] sm:block" />
+                <Text as="span" variant="heading" className="hidden sm:block">
+                  <ClaraWordmark />
+                </Text>
               </Link>
             </TooltipTrigger>
             <TooltipContent
@@ -95,9 +98,15 @@ export function AppHeader({
               sideOffset={6}
               className="flex flex-col items-start gap-0.5 py-2 text-left"
             >
-              <span className="font-medium">{claraSurfaceLabel()}</span>
-              <span className="font-mono">{claraVersion}</span>
-              <span className="font-mono text-[11px] text-muted-foreground">{claraBuildStamp}</span>
+              <Text as="span" variant="inherit" weight="medium">
+                {claraSurfaceLabel()}
+              </Text>
+              <Text as="span" variant="inherit" font="mono">
+                {claraVersion}
+              </Text>
+              <Text as="span" variant="caption" font="mono" tone="muted">
+                {claraBuildStamp}
+              </Text>
             </TooltipContent>
           </Tooltip>
 

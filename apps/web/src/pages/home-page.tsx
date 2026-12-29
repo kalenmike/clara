@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Link, useParams } from 'react-router'
 import { harnessHostSummary } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { EmptyThreadView } from '@/components/chat/empty-thread-view'
 import { RecentThreadsCard } from '@/components/start/recent-threads-card'
 import { resolveActiveSpace } from '@/features/spaces/active-space'
@@ -39,10 +40,15 @@ export function HomePage() {
 
   if (status !== 'connected' || spacesQuery.isLoading || archivedSpacesQuery.isLoading) {
     return (
-      <div className="relative flex h-full items-center justify-center text-sm text-muted-foreground">
+      <Text
+        as="div"
+        variant="body"
+        tone="muted"
+        className="relative flex h-full items-center justify-center"
+      >
         <SpinnerIcon className="mr-2 size-4 animate-spin" />
         Loading spaces…
-      </div>
+      </Text>
     )
   }
 

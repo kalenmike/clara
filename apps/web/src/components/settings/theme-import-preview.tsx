@@ -1,18 +1,21 @@
 import type { ThemeDefinition } from '@clara/theme'
+import { Text } from '@clara/ui/components/typography'
 import { ThemePreview } from './theme-preview'
 
 export function ThemeImportPreview({ theme }: { theme: ThemeDefinition }) {
   return (
     <div className="space-y-2">
-      <div className="text-xs font-medium">{theme.name}</div>
+      <Text variant="caption" weight="medium">
+        {theme.name}
+      </Text>
       <div className="grid gap-2 sm:grid-cols-2">
         <ThemePreview theme={theme} mode="light" />
         <ThemePreview theme={theme} mode="dark" />
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <Text variant="caption" tone="muted">
         Unspecified tokens use the Clara palette. The theme is stored on this device and joins Theme
         sync when it is enabled.
-      </p>
+      </Text>
     </div>
   )
 }

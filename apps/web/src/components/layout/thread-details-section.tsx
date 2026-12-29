@@ -2,20 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from '@clara/ui/components/sonner'
 import type { ClaraThread } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
-import { cn } from '@clara/ui/lib/utils'
-import {
-  ArchiveBoxIcon,
-  CaretRightIcon,
-  CheckIcon,
-  CopyIcon,
-  FolderOpenIcon,
-} from '@phosphor-icons/react'
+import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
+import { ArchiveBoxIcon, CheckIcon, CopyIcon, FolderOpenIcon } from '@phosphor-icons/react'
 import { InfoRow } from '@/components/layout/thread-info-parts'
 import { requestMoveThread } from '@/features/threads/move-thread-request'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
@@ -36,39 +25,37 @@ export function ThreadDetailsSection({
   const [open, setOpen] = usePersistentAccordion('threadDetails')
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="flex w-full items-center gap-1 rounded-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11">
-        <CaretRightIcon
-          className={cn('size-3 shrink-0 transition-transform', open && 'rotate-90')}
+    <SidebarSection
+      variant="nested"
+      title="Details"
+      open={open}
+      onOpenChange={setOpen}
+      contentClassName="pt-1.5"
+    >
+      <CopyRow label="Thread ID" value={thread.id} />
+      <CopyRow label="Harness thread ID" value={thread.harnessThreadID} />
+      <CopyRow label="Parent ID" value={thread.parentID} />
+      <DirectoryRow value={thread.location.directory} onClick={() => requestMoveThread(thread)} />
+      {onOpenRecords && (
+        <ActionRow
+          label="Retained records…"
+          icon={<ArchiveBoxIcon className="size-3.5" aria-hidden />}
+          onClick={onOpenRecords}
         />
-        Details
-      </CollapsibleTrigger>
-      <CollapsibleContent className="pt-1.5">
-        <CopyRow label="Thread ID" value={thread.id} />
-        <CopyRow label="Harness thread ID" value={thread.harnessThreadID} />
-        <CopyRow label="Parent ID" value={thread.parentID} />
-        <DirectoryRow value={thread.location.directory} onClick={() => requestMoveThread(thread)} />
-        {onOpenRecords && (
-          <ActionRow
-            label="Retained records…"
-            icon={<ArchiveBoxIcon className="size-3.5" aria-hidden />}
-            onClick={onOpenRecords}
-          />
-        )}
-        <div className="space-y-1 pt-1">
-          <InfoRow
-            label="Created"
-            value={formatRelativeTime(thread.time.created)}
-            title={formatDateTime(thread.time.created)}
-          />
-          <InfoRow
-            label="Updated"
-            value={formatRelativeTime(thread.time.updated)}
-            title={formatDateTime(thread.time.updated)}
-          />
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+      )}
+      <div className="space-y-1 pt-1">
+        <InfoRow
+          label="Created"
+          value={formatRelativeTime(thread.time.created)}
+          title={formatDateTime(thread.time.created)}
+        />
+        <InfoRow
+          label="Updated"
+          value={formatRelativeTime(thread.time.updated)}
+          title={formatDateTime(thread.time.updated)}
+        />
+      </div>
+    </SidebarSection>
   )
 }
 
@@ -92,7 +79,7 @@ function DirectoryRow({ value, onClick }: { value: string | undefined; onClick: 
   return (
     <Tooltip>
       <TooltipTrigger asChild>{button}</TooltipTrigger>
-      <TooltipContent side="left" sideOffset={6} className="font-mono text-[11px] break-all">
+      <TooltipContent side="left" sideOffset={6} className="font-mono break-all">
         {value}
       </TooltipContent>
     </Tooltip>
@@ -159,7 +146,7 @@ function CopyRow({ label, value }: { label: string; value: string | undefined })
           </span>
         </Button>
       </TooltipTrigger>
-      <TooltipContent side="left" sideOffset={6} className="font-mono text-[11px] break-all">
+      <TooltipContent side="left" sideOffset={6} className="font-mono break-all">
         {value}
       </TooltipContent>
     </Tooltip>

@@ -13,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@clara/ui/components/card'
+import { Text } from '@clara/ui/components/typography'
 import { sortSpacesByRecency } from '@/features/spaces/space-list'
 import { useShowArchivedSpaces } from '@/features/spaces/use-show-archived-spaces'
 import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
@@ -45,10 +46,10 @@ export function SpacesView() {
     <>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-sm">
+          <CardTitle variant="body" className="flex items-center gap-2">
             <FolderSimpleIcon className="size-4" /> Spaces
             {!loading && (
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" size="micro">
                 {formatCount(spaces.length)}
               </Badge>
             )}
@@ -70,10 +71,12 @@ export function SpacesView() {
           ) : spacesQuery.isError ? (
             <Centered>
               <div className="text-center">
-                <p className="text-sm font-medium">Could not load spaces</p>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <Text as="p" weight="medium">
+                  Could not load spaces
+                </Text>
+                <Text as="p" variant="caption" tone="muted" className="mt-1">
                   The hub did not answer. Try again.
-                </p>
+                </Text>
                 <Button
                   variant="outline"
                   size="sm"
@@ -118,9 +121,14 @@ export function SpacesView() {
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+    <Text
+      as="div"
+      variant="body"
+      tone="muted"
+      className="flex items-center justify-center gap-2 py-8"
+    >
       {children}
-    </div>
+    </Text>
   )
 }
 
@@ -136,8 +144,12 @@ function EmptyState({
   return (
     <div className="p-6 text-center">
       <FolderSimpleIcon className="mx-auto size-8 text-muted-foreground" />
-      <p className="mt-3 text-sm font-medium">{title}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+      <Text as="p" weight="medium" className="mt-3">
+        {title}
+      </Text>
+      <Text as="p" variant="caption" tone="muted" className="mt-1">
+        {description}
+      </Text>
       <div className="mt-4 flex flex-wrap justify-center gap-2">{children}</div>
     </div>
   )

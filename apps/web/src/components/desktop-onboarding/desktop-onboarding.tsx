@@ -5,6 +5,7 @@ import { useOnboarding } from '@clara/sdk-onboarding/react'
 import { useClara } from '@clara/sdk-react'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { SpinnerIcon } from '@phosphor-icons/react'
 import { createDesktopHost } from '@/lib/desktop-onboarding'
 import { AccountForm } from './account-form'
@@ -90,13 +91,15 @@ function FirstRun({ onHold, children }: { onHold: (hold: boolean) => void; child
   return (
     <div className="space-y-4" data-clara-desktop-onboarding={step}>
       {step === 'checking' ? (
-        <p
+        <Text
+          as="p"
           role="status"
-          className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"
+          tone="muted"
+          className="flex items-center justify-center gap-2 py-10"
         >
           <SpinnerIcon className="size-4 animate-spin" aria-hidden="true" />
           Getting Clara ready…
-        </p>
+        </Text>
       ) : step === 'account' || step === 'reset' ? (
         <AccountForm
           reset={step === 'reset'}
@@ -143,7 +146,8 @@ function FirstRun({ onHold, children }: { onHold: (hold: boolean) => void; child
       )}
       <Button
         variant="link"
-        className="w-full text-xs text-muted-foreground"
+        size="sm"
+        className="w-full text-muted-foreground"
         disabled={busy && step !== 'checking'}
         onClick={onboarding.useCode}
       >

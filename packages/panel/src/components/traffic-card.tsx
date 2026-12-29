@@ -15,6 +15,7 @@ import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { Toggle } from './panel-widgets.tsx'
 import { SectionCard } from '@clara/ui/patterns/section-card'
+import { Text } from '@clara/ui/components/typography'
 
 const SPIKE_LABELS: Record<PanelTrafficSpike, string> = {
   bytes: 'bandwidth',
@@ -195,14 +196,14 @@ export function TrafficCard({
                   ))}
               </div>
             ) : (
-              <p className="pt-2 text-xs text-muted-foreground">
+              <Text variant="caption" tone="muted" className="pt-2">
                 No failed handshakes, rejects, or refused commands since monitoring started.
-              </p>
+              </Text>
             )}
-            <p className="pt-2 text-xs text-muted-foreground">
+            <Text variant="caption" tone="muted" className="pt-2">
               Counters reset when the hub service restarts or monitoring is switched off. History
               stays in the systemd journal and Cloudflare analytics.
-            </p>
+            </Text>
           </>
         )}
       </div>
@@ -248,14 +249,14 @@ function Sparkline({ lines, label }: { lines: SparkLine[]; label: string }) {
           />
         ))}
       </svg>
-      <div className="flex flex-wrap gap-3 text-[10px] text-muted-foreground">
+      <Text as="div" variant="micro" tone="muted" className="flex flex-wrap gap-3">
         {lines.map((line) => (
           <span key={line.label} className="inline-flex items-center gap-1">
             <span className={`size-1.5 rounded-full ${line.dot}`} aria-hidden="true" />
             {line.label}
           </span>
         ))}
-      </div>
+      </Text>
     </div>
   )
 }

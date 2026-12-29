@@ -3,18 +3,15 @@ import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerE
 
 import type { ClaraSpace } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
 import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
+import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
 import { SpaceAvatar } from '@/components/spaces/space-avatar'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { resolveSpaceDropIndex } from '@/features/spaces/active-spaces'
 import { spaceLabel } from '@/features/spaces/space-list'
 import { useSpaceAttention } from '@/features/spaces/use-space-attention'
-import { CaretRightIcon, GridFourIcon } from '@phosphor-icons/react'
+import { GridFourIcon } from '@phosphor-icons/react'
 
 type DragState = {
   spaceID: string
@@ -122,63 +119,57 @@ export function ActiveSpacesSection({
       : resolveSpaceDropIndex(drag.startIndex, drag.insertionIndex, spaces.length)
 
   return (
-    <div className="shrink-0 px-2.5 pb-1 md:px-2">
-      <Collapsible open={open} onOpenChange={onOpenChange}>
-        <div className="flex items-center gap-0.5">
-          <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:state-hover hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
-            <CaretRightIcon
-              className={cn(
-                'size-3.5 shrink-0 transition-transform md:size-3',
-                open && 'rotate-90'
-              )}
+    <SidebarSection
+      as="div"
+      variant="sidebar"
+      className="shrink-0 px-2.5 pb-1 md:px-2"
+      headerClassName="gap-0.5"
+      actionsClassName="mr-0"
+      title="Spaces"
+      open={open}
+      onOpenChange={onOpenChange}
+      actions={
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onOpenSelector}
+          title="Choose spaces"
+          className="size-11 shrink-0 text-muted-foreground hover:text-foreground md:size-8"
+        >
+          <GridFourIcon className="size-5 md:size-4" />
+          <span className="sr-only">Choose spaces</span>
+        </Button>
+      }
+    >
+      {spaces.length === 0 ? (
+        <Text variant="caption" tone="muted" className="px-2.5 pb-2 pt-1 md:px-2">
+          No spaces selected
+        </Text>
+      ) : (
+        <div className="space-y-0.5">
+          {spaces.map((space, index) => (
+            <ActiveSpaceRow
+              key={space.id}
+              space={space}
+              slot={index + 1}
+              active={space.id === activeSpaceID}
+              dragging={drag?.spaceID === space.id}
+              dropTarget={drag !== null && drag.spaceID !== space.id && dropTargetIndex === index}
+              onActivate={() => onActivate(space.id)}
+              rowRef={(element) => {
+                if (element) rowElements.current.set(space.id, element)
+                else rowElements.current.delete(space.id)
+              }}
+              onDragPointerDown={(event) => handlePointerDown(space.id, index, event)}
+              onDragPointerMove={handlePointerMove}
+              onDragPointerUp={(event) => finishDrag(event, true)}
+              onDragPointerCancel={(event) => finishDrag(event, false)}
+              onDragKeyDown={(event) => handleKeyDown(space.id, index, event)}
             />
-            <span>Spaces</span>
-          </CollapsibleTrigger>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onOpenSelector}
-            title="Choose spaces"
-            className="size-11 shrink-0 text-muted-foreground hover:text-foreground md:size-8"
-          >
-            <GridFourIcon className="size-5 md:size-4" />
-            <span className="sr-only">Choose spaces</span>
-          </Button>
+          ))}
         </div>
-        <CollapsibleContent>
-          {spaces.length === 0 ? (
-            <p className="px-2.5 pb-2 pt-1 text-xs text-muted-foreground md:px-2 md:text-[11px]">
-              No spaces selected
-            </p>
-          ) : (
-            <div className="space-y-0.5">
-              {spaces.map((space, index) => (
-                <ActiveSpaceRow
-                  key={space.id}
-                  space={space}
-                  slot={index + 1}
-                  active={space.id === activeSpaceID}
-                  dragging={drag?.spaceID === space.id}
-                  dropTarget={
-                    drag !== null && drag.spaceID !== space.id && dropTargetIndex === index
-                  }
-                  onActivate={() => onActivate(space.id)}
-                  rowRef={(element) => {
-                    if (element) rowElements.current.set(space.id, element)
-                    else rowElements.current.delete(space.id)
-                  }}
-                  onDragPointerDown={(event) => handlePointerDown(space.id, index, event)}
-                  onDragPointerMove={handlePointerMove}
-                  onDragPointerUp={(event) => finishDrag(event, true)}
-                  onDragPointerCancel={(event) => finishDrag(event, false)}
-                  onDragKeyDown={(event) => handleKeyDown(space.id, index, event)}
-                />
-              ))}
-            </div>
-          )}
-        </CollapsibleContent>
-      </Collapsible>
-    </div>
+      )}
+    </SidebarSection>
   )
 }
 
@@ -271,7 +262,9 @@ function ActiveSpaceRow({
         >
           <SpaceAvatar space={space} size="xs" />
         </span>
-        <span className="min-w-0 flex-1 truncate text-xs font-medium">{label}</span>
+        <Text as="span" variant="caption" weight="medium" className="min-w-0 flex-1 truncate">
+          {label}
+        </Text>
         {!active && attention.status && (
           <ThreadStatusIcon
             status={attention.status}

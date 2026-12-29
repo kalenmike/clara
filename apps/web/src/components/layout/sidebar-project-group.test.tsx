@@ -69,7 +69,7 @@ describe('SidebarProjectGroup', () => {
     expect(html).not.toContain('>0<')
   })
 
-  it('renders the project heading as a collapsible trigger', () => {
+  it('renders the project heading as a shared group section trigger', () => {
     const open = render(
       { key: project.id, project, label: 'Doggyfood', threads: [thread] },
       { open: true, showAdd: false }
@@ -79,6 +79,9 @@ describe('SidebarProjectGroup', () => {
       { open: false, showAdd: false }
     )
 
+    expect(open).toContain('data-slot="sidebar-section"')
+    expect(open).toContain('data-variant="group"')
+    expect(open).toContain(`title="${project.canonical}"`)
     expect(open).toContain('aria-expanded="true"')
     expect(closed).toContain('aria-expanded="false"')
   })

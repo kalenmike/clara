@@ -2,6 +2,7 @@ import { useClara } from '@clara/sdk-react'
 import type { SetupHarness } from '@clara/sdk-onboarding'
 import { useHarnessSetup } from '@clara/sdk-onboarding/react'
 import { Button } from '@clara/ui/components/button'
+import { CodeBlock, List, ListItem, Text, TextLink } from '@clara/ui/components/typography'
 import { CheckIcon, SpinnerIcon } from '@phosphor-icons/react'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import { SetupCard } from './setup-card'
@@ -16,13 +17,15 @@ export function HarnessStep({ onNext, onSkip }: { onNext: () => void; onSkip: ()
 
   if (loading && found.length === 0) {
     return (
-      <p
+      <Text
+        as="p"
         role="status"
-        className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"
+        tone="muted"
+        className="flex items-center justify-center gap-2 py-10"
       >
         <SpinnerIcon className="size-4 animate-spin" aria-hidden="true" />
         Looking for coding agents…
-      </p>
+      </Text>
     )
   }
 
@@ -38,7 +41,7 @@ export function HarnessStep({ onNext, onSkip }: { onNext: () => void; onSkip: ()
         error={error}
       >
         {found.length > 0 && (
-          <ul className="space-y-2">
+          <List plain className="space-y-2">
             {found.map((harness) => (
               <HarnessRow
                 key={harness.kind}
@@ -48,7 +51,7 @@ export function HarnessStep({ onNext, onSkip }: { onNext: () => void; onSkip: ()
                 onCheck={() => void setup.detect()}
               />
             ))}
-          </ul>
+          </List>
         )}
         {missing.length > 0 && <MissingHarnesses harnesses={missing} also={found.length > 0} />}
         <div className="space-y-2">
@@ -68,7 +71,8 @@ export function HarnessStep({ onNext, onSkip }: { onNext: () => void; onSkip: ()
               </Button>
               <Button
                 variant="link"
-                className="w-full text-xs text-muted-foreground"
+                size="sm"
+                className="w-full text-muted-foreground"
                 onClick={onSkip}
               >
                 Skip for now
@@ -94,18 +98,30 @@ function HarnessRow({
 }) {
   const { label, version, state, notice, error, log } = harness
   return (
-    <li className="space-y-2 rounded-lg border p-3">
+    <ListItem className="space-y-2 rounded-lg border p-3">
       <div className="flex items-center gap-3">
         <HarnessIcon kind={harness.kind} className="size-5" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">{label}</p>
-          {version && <p className="text-[11px] text-muted-foreground">Version {version}</p>}
+          <Text as="p" weight="medium">
+            {label}
+          </Text>
+          {version && (
+            <Text as="p" variant="caption" tone="muted">
+              Version {version}
+            </Text>
+          )}
         </div>
         {state === 'connected' ? (
-          <span role="status" className="flex items-center gap-1 text-xs text-muted-foreground">
+          <Text
+            as="span"
+            role="status"
+            variant="caption"
+            tone="muted"
+            className="flex items-center gap-1"
+          >
             <CheckIcon className="size-4 text-primary" aria-hidden="true" />
             Connected
-          </span>
+          </Text>
         ) : (
           <Button size="sm" disabled={state === 'connecting'} onClick={onConnect}>
             {state === 'connecting' && (
@@ -116,48 +132,63 @@ function HarnessRow({
         )}
       </div>
       {notice && (
-        <div role="status" className="flex items-center gap-3 rounded-md bg-muted/50 p-2 text-xs">
-          <p className="min-w-0 flex-1">{notice}</p>
+        <Text
+          as="div"
+          role="status"
+          variant="caption"
+          className="flex items-center gap-3 rounded-md bg-muted/50 p-2"
+        >
+          <Text as="p" variant="inherit" className="min-w-0 flex-1">
+            {notice}
+          </Text>
           <Button size="sm" variant="outline" disabled={checking} onClick={onCheck}>
             {checking ? 'Checking…' : 'Check again'}
           </Button>
-        </div>
+        </Text>
       )}
       {error && (
-        <p role="alert" className="text-xs text-destructive">
+        <Text as="p" role="alert" variant="caption" tone="destructive">
           {error}
-        </p>
+        </Text>
       )}
       {log && (
-        <details className="text-[11px] text-muted-foreground">
-          <summary className="cursor-pointer">Show details</summary>
-          <pre className="mt-1 max-h-40 overflow-auto rounded bg-muted/50 p-2 whitespace-pre-wrap">
+        <details className="text-muted-foreground">
+          <summary className="cursor-pointer">
+            <Text as="span" variant="caption">
+              Show details
+            </Text>
+          </summary>
+          <CodeBlock
+            className="mt-1 max-h-40 overflow-auto rounded border-0 bg-muted/50"
+            preClassName="p-2 leading-normal whitespace-pre-wrap"
+          >
             {log.join('\n')}
-          </pre>
+          </CodeBlock>
         </details>
       )}
-    </li>
+    </ListItem>
   )
 }
 
 function MissingHarnesses({ harnesses, also }: { harnesses: SetupHarness[]; also: boolean }) {
   return (
-    <p className="text-xs text-muted-foreground">
+    <Text as="p" variant="caption" tone="muted">
       {also ? 'Clara also works with ' : 'Get '}
       {harnesses.map((harness, index) => (
         <span key={harness.kind}>
           {index > 0 && (index === harnesses.length - 1 ? (also ? ' and ' : ' or ') : ', ')}
-          <a
+          <TextLink
             href={harness.installUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-foreground underline underline-offset-2"
+            variant="inline"
+            className="text-foreground underline-offset-2"
           >
             {harness.label}
-          </a>
+          </TextLink>
         </span>
       ))}
       .
-    </p>
+    </Text>
   )
 }

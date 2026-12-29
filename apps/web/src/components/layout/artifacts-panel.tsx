@@ -1,20 +1,16 @@
 import { CLARA_ARTIFACT_MAX_BYTES, type ClaraArtifact, type ClaraThread } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
 import { cn } from '@clara/ui/lib/utils'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
+import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
 import {
   ArrowsClockwiseIcon,
-  CaretRightIcon,
   CopyIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
@@ -49,68 +45,67 @@ export function ArtifactsPanel({
   const artifacts = query.data?.data ?? []
 
   return (
-    <section aria-label="Artifacts" className="shrink-0 border-t">
-      <Collapsible open={open} onOpenChange={setOpen}>
-        <div className="flex items-center transition-colors hover:state-hover">
-          <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 px-3 py-2 text-xs font-medium">
-            <CaretRightIcon
-              className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
+    <SidebarSection
+      aria-label="Artifacts"
+      title="Artifacts"
+      icon={<PackageIcon />}
+      open={open}
+      onOpenChange={setOpen}
+      meta={
+        artifacts.length > 0 ? (
+          <Text as="span" variant="caption" tone="muted" className="tabular-nums">
+            {artifacts.length}
+            {query.data?.truncated && '+'}
+          </Text>
+        ) : undefined
+      }
+      actions={
+        open ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className={ACTION}
+            onClick={() => void query.refetch()}
+            title="Refresh artifacts"
+          >
+            <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
+            <span className="sr-only">Refresh artifacts</span>
+          </Button>
+        ) : undefined
+      }
+      contentPadding="none"
+      contentClassName="px-1.5 pt-1 pb-3"
+    >
+      {artifacts.length > 0 ? (
+        <List plain>
+          {artifacts.map((artifact) => (
+            <ArtifactRow
+              key={artifact.id}
+              threadID={thread.id}
+              artifact={artifact}
+              selected={artifact.id === selectedID}
+              onOpen={onOpen}
             />
-            <PackageIcon className="size-3.5 shrink-0 text-muted-foreground" />
-            <span>Artifacts</span>
-            {artifacts.length > 0 && (
-              <span className="ml-auto text-[11px] font-normal text-muted-foreground tabular-nums">
-                {artifacts.length}
-                {query.data?.truncated && '+'}
-              </span>
-            )}
-          </CollapsibleTrigger>
-          {open && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className={cn(ACTION, 'mr-1.5')}
-              onClick={() => void query.refetch()}
-              title="Refresh artifacts"
-            >
-              <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
-              <span className="sr-only">Refresh artifacts</span>
+          ))}
+        </List>
+      ) : query.isError ? (
+        <GitPanelMessage
+          title="Could not load artifacts"
+          description={errorMessage(query.error)}
+          action={
+            <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+              Retry
             </Button>
-          )}
-        </div>
-        <CollapsibleContent className="px-1.5 pt-1 pb-3">
-          {artifacts.length > 0 ? (
-            <ul>
-              {artifacts.map((artifact) => (
-                <ArtifactRow
-                  key={artifact.id}
-                  threadID={thread.id}
-                  artifact={artifact}
-                  selected={artifact.id === selectedID}
-                  onOpen={onOpen}
-                />
-              ))}
-            </ul>
-          ) : query.isError ? (
-            <GitPanelMessage
-              title="Could not load artifacts"
-              description={errorMessage(query.error)}
-              action={
-                <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
-                  Retry
-                </Button>
-              }
-            />
-          ) : (
-            <p className="px-1.5 text-[11px] text-muted-foreground">
-              {query.isPending
-                ? 'Loading…'
-                : 'No artifacts yet. Files the agent makes outside the project show here.'}
-            </p>
-          )}
-        </CollapsibleContent>
-      </Collapsible>
-    </section>
+          }
+        />
+      ) : (
+        <Text variant="caption" tone="muted" className="px-1.5">
+          {query.isPending
+            ? 'Loading…'
+            : 'No artifacts yet. Files the agent makes outside the project show here.'}
+        </Text>
+      )}
+    </SidebarSection>
   )
 }
 
@@ -133,7 +128,7 @@ function ArtifactRow({
   const tooLarge = artifact.size > CLARA_ARTIFACT_MAX_BYTES
 
   return (
-    <li
+    <ListItem
       className={cn(
         'flex items-center rounded-md',
         selected ? 'state-selected' : 'hover:state-hover'
@@ -148,18 +143,20 @@ function ArtifactRow({
         }
         aria-current={selected || undefined}
         title={`${artifact.path}\n${formatDateTime(artifact.modified)}`}
-        className="flex h-auto min-w-0 flex-1 items-center justify-start gap-2 rounded-md px-1.5 py-1 text-left text-[11px] font-normal hover:bg-none! max-md:min-h-11 max-md:text-sm"
+        className="flex h-auto min-w-0 flex-1 items-center justify-start gap-2 rounded-md px-1.5 py-1 text-left font-normal hover:bg-none! max-md:min-h-11"
       >
         <Icon className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate">{artifact.name}</span>
-          <span className="block truncate text-[10px] text-muted-foreground">
+          <Text as="span" variant="inherit" className="block truncate">
+            {artifact.name}
+          </Text>
+          <Text as="span" variant="micro" tone="muted" className="block truncate">
             {artifactFolder(artifact.path)}
-          </span>
+          </Text>
         </span>
-        <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
+        <Text as="span" variant="micro" tone="muted" className="shrink-0 tabular-nums">
           {formatCompactAge(artifact.modified)}
-        </span>
+        </Text>
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -182,6 +179,6 @@ function ArtifactRow({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-    </li>
+    </ListItem>
   )
 }

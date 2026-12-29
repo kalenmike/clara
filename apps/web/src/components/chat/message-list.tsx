@@ -4,6 +4,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import type { PendingPromptState } from '@/features/chat/pending-prompts'
 import type { ClaraModelRef, ClaraThreadMessage } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { Separator } from '@clara/ui/components/separator'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { HiddenActivityRow } from '@/components/chat/hidden-activity-row'
@@ -757,24 +758,31 @@ export function MessageList({
           data-rain="none"
           onClick={startFill}
           disabled={loadingOlder}
-          className="w-full shrink-0 justify-center gap-1.5 rounded-none border-b border-border/60 py-2 text-xs font-medium text-muted-foreground dark:border-white/15"
+          className="w-full shrink-0 justify-center gap-1.5 rounded-none border-b border-border/60 py-2 font-medium text-muted-foreground dark:border-white/15"
         >
           <CaretUpIcon className="size-3.5" />
           {loadingOlder ? 'Loading earlier messages…' : 'Load earlier messages'}
         </Button>
       )}
       {loadingOlder && !showLoadOlder && (
-        <div className="pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-full border bg-background/90 px-3 py-1 text-xs text-muted-foreground shadow-sm">
+        <Text
+          as="div"
+          variant="caption"
+          tone="muted"
+          className="pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-full border bg-background/90 px-3 py-1 shadow-sm"
+        >
           Loading earlier messages…
-        </div>
+        </Text>
       )}
       {emptyNotice && items.length === 0 && (
-        <p
+        <Text
+          as="p"
           role="status"
-          className="pointer-events-none absolute inset-x-0 top-1/3 px-6 text-center text-sm text-muted-foreground"
+          tone="muted"
+          className="pointer-events-none absolute inset-x-0 top-1/3 px-6 text-center"
         >
           {emptyNotice}
-        </p>
+        </Text>
       )}
 
       <div

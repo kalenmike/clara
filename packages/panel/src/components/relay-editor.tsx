@@ -2,6 +2,8 @@ import { useEffect, useId, useState } from 'react'
 import { ArrowsClockwiseIcon, TrashIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
+import { Label } from '@clara/ui/components/label'
+import { Text } from '@clara/ui/components/typography'
 import type { PanelRelayTransport } from '@clara/shared-types'
 import { RELAY_TARGET_LOCK_REASON, usePanelCapabilities } from '../lib/capabilities-context.ts'
 import { formatTimestamp, sourceLabel } from '../lib/format.ts'
@@ -137,7 +139,7 @@ export function RelayEditor({
         </Notice>
       ) : null}
 
-      <label className="block text-[11px]">
+      <Label variant="caption" className="block leading-4 font-normal">
         <span className="flex items-center justify-between gap-2">
           Relay URL
           {relay.urlSource ? <SourceTag source={sourceLabel(relay.urlSource)} /> : null}
@@ -148,16 +150,16 @@ export function RelayEditor({
           disabled={urlFromEnv || targetLocked || pending !== undefined}
           spellCheck={false}
           placeholder="wss://relay.example"
-          className="mt-1 font-mono text-xs"
+          className="mt-1 font-mono"
         />
-      </label>
+      </Label>
 
-      <div className="flex items-end justify-between gap-2 text-[11px]">
+      <Text as="div" variant="caption" className="flex items-end justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2">
           <span>Room</span>
-          <span className="truncate font-mono text-[11px] text-foreground">
+          <Text as="span" variant="caption" font="mono" className="truncate text-foreground">
             {relay.room ?? 'Generated on first save'}
-          </span>
+          </Text>
           {relay.roomSource ? <SourceTag source={sourceLabel(relay.roomSource)} /> : null}
         </span>
         <Button
@@ -170,9 +172,9 @@ export function RelayEditor({
           <ArrowsClockwiseIcon className="size-3" aria-hidden="true" />
           {pending === 'room' ? 'Regenerating…' : 'Regenerate room'}
         </Button>
-      </div>
+      </Text>
 
-      <label className="block text-[11px]">
+      <Label variant="caption" className="block leading-4 font-normal">
         <span className="flex items-center justify-between gap-2">
           Hub token
           {relay.agentTokenSource ? (
@@ -195,14 +197,14 @@ export function RelayEditor({
                 ? 'Saved — leave blank to keep'
                 : 'Required'
           }
-          className="mt-1 font-mono text-xs"
+          className="mt-1 font-mono"
         />
-      </label>
+      </Label>
 
-      <p className="text-[10px] text-muted-foreground">
+      <Text variant="micro" tone="muted">
         The token is encrypted on this hub and never shown again. It must match the Worker secret.
         Changing the room or hub token requires every device to pair again.
-      </p>
+      </Text>
 
       {tokenError ? (
         <Notice tone="danger">

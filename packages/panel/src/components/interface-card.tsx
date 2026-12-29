@@ -29,6 +29,8 @@ import { KeyValue } from '@clara/ui/patterns/key-value'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { SectionCard } from '@clara/ui/patterns/section-card'
+import { Label } from '@clara/ui/components/label'
+import { Heading, InlineCode, Text } from '@clara/ui/components/typography'
 
 export function InterfaceCard({
   kind,
@@ -117,11 +119,13 @@ export function InterfaceCard({
                 <div className="break-words">{redact(cardFailure.message)}</div>
                 {cliHint ? (
                   <div className="mt-2 space-y-1">
-                    <div className="text-[11px]">Run this command on the hub host instead:</div>
+                    <Text as="div" variant="caption">
+                      Run this command on the hub host instead:
+                    </Text>
                     <div className="flex items-start gap-2">
-                      <code className="min-w-0 flex-1 break-all rounded bg-muted px-1.5 py-1 font-mono text-[10px] text-foreground">
+                      <InlineCode className="min-w-0 flex-1 break-all px-1.5 py-1 text-foreground">
                         {redact(cliHint)}
-                      </code>
+                      </InlineCode>
                       <CopyButton value={cliHint} label="Copy" />
                     </div>
                   </div>
@@ -156,11 +160,13 @@ export function InterfaceCard({
         </div>
 
         <div className="mt-3 rounded-md border border-border bg-muted/20 p-2.5">
-          <h3 className="text-[11px] font-semibold text-foreground">Action options</h3>
-          <p className="mt-0.5 text-[10px] text-muted-foreground">
+          <Heading level={3} variant="caption" className="leading-normal">
+            Action options
+          </Heading>
+          <Text variant="micro" tone="muted" className="mt-0.5">
             Registry and base URL are mutually exclusive. Install accepts version, target, bin dir,
             and optional. Upgrade accepts registry or base URL and bin dir. Uninstall accepts purge.
-          </p>
+          </Text>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             <OptionInput
               label="Registry"
@@ -194,7 +200,7 @@ export function InterfaceCard({
             />
           </div>
           <div className="mt-2 flex flex-wrap gap-3">
-            <label className="flex items-center gap-2 text-[11px]">
+            <Label variant="caption" className="flex items-center gap-2 leading-4 font-normal">
               <Checkbox
                 checked={draft.optional}
                 onCheckedChange={(checked) =>
@@ -204,8 +210,8 @@ export function InterfaceCard({
                 aria-label="Skip install when no build exists"
               />
               Optional install
-            </label>
-            <label className="flex items-center gap-2 text-[11px]">
+            </Label>
+            <Label variant="caption" className="flex items-center gap-2 leading-4 font-normal">
               <Checkbox
                 checked={draft.purge}
                 onCheckedChange={(checked) =>
@@ -215,7 +221,7 @@ export function InterfaceCard({
                 aria-label="Purge pairing and cached data on uninstall"
               />
               Purge on uninstall
-            </label>
+            </Label>
           </div>
         </div>
 
@@ -235,9 +241,9 @@ export function InterfaceCard({
               {interfaceActionLabel(action)}
             </Button>
           ))}
-          <span className="ml-auto break-all font-mono text-[10px] text-muted-foreground">
+          <Text as="span" variant="micro" font="mono" tone="muted" className="ml-auto break-all">
             {redact(previewCommand)}
-          </span>
+          </Text>
         </div>
       </div>
 
@@ -277,16 +283,19 @@ function OptionInput({
   placeholder: string
 }) {
   return (
-    <label className="grid gap-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+    <Label
+      variant="micro"
+      className="grid gap-1 leading-4 font-medium tracking-wide text-muted-foreground uppercase"
+    >
       {label}
       <Input
         value={value}
         onChange={onChange}
         placeholder={placeholder}
         aria-label={label}
-        className="h-7 text-xs"
+        className="h-7"
       />
-    </label>
+    </Label>
   )
 }
 

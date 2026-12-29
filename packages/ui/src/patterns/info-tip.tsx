@@ -94,7 +94,7 @@ export function InfoTip({
         sideOffset={10}
         collisionPadding={8}
         aria-label={label}
-        className="block w-auto max-w-72 min-w-48 p-3 text-[11px]"
+        className="block w-auto max-w-72 min-w-48 p-3 text-caption"
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
         onOpenAutoFocus={(event) => {

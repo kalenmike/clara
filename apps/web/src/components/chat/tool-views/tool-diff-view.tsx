@@ -7,6 +7,7 @@ import { useCodeTokens } from '@/components/code/use-code-tokens'
 import type { ToolDiff, ToolDiffLine } from '@/features/chat/tool-diff'
 import { formatCount } from '@/lib/format'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 
 /** Each line is several elements, so a long diff starts with its first part. */
@@ -49,7 +50,11 @@ export function ToolDiffView({
   const [showAll, setShowAll] = useState(false)
 
   if (diff.lines.length === 0) {
-    return <p className="text-muted-foreground/60">No lines</p>
+    return (
+      <Text as="p" className="text-muted-foreground/60">
+        No lines
+      </Text>
+    )
   }
 
   // Lines someone asked for do not count, or opening a gap would hide changes.
@@ -63,17 +68,20 @@ export function ToolDiffView({
   return (
     <div className={fill ? 'flex min-h-0 flex-1 flex-col gap-1' : 'space-y-1'}>
       {!fill && (
-        <div className="font-mono text-[10px]">
+        <Text as="div" variant="micro" font="mono">
           <span className="text-emerald-600 dark:text-emerald-400">
             +{formatCount(diff.additions)}
           </span>{' '}
           <span className="text-rose-600 dark:text-rose-400">−{formatCount(diff.deletions)}</span>
-        </div>
+        </Text>
       )}
-      <div
+      <Text
+        as="div"
+        variant={fill ? 'caption' : 'inherit'}
+        font="mono"
         className={cn(
-          'overflow-auto font-mono leading-relaxed',
-          fill ? 'min-h-0 flex-1 text-xs' : 'thread-message-small max-h-72 rounded-md bg-muted/50'
+          'overflow-auto leading-relaxed',
+          fill ? 'min-h-0 flex-1' : 'thread-message-small max-h-72 rounded-md bg-muted/50'
         )}
         {...(fill ? { tabIndex: 0, role: 'region', 'aria-label': `Changes in ${filename}` } : {})}
       >
@@ -122,13 +130,13 @@ export function ToolDiffView({
             )
           })}
         </div>
-      </div>
+      </Text>
       {hidden > 0 && (
         <Button
           type="button"
           variant="ghost"
           size="xs"
-          className={cn('text-[11px] text-muted-foreground max-md:h-11', fill && 'shrink-0')}
+          className={cn('text-muted-foreground max-md:h-11', fill && 'shrink-0')}
           onClick={() => setShowAll(true)}
         >
           Show all {formatCount(diff.lines.length)} lines

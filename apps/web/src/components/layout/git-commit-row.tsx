@@ -8,6 +8,7 @@ import {
 import { parseConventionalHeader, splitCommitBody, type GitCommit } from '@/features/git/use-git'
 import { formatCommitDate } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
+import { ListItem, Text } from '@clara/ui/components/typography'
 import { CaretRightIcon } from '@phosphor-icons/react'
 
 const TYPE_COLOR: Record<string, string> = {
@@ -32,7 +33,7 @@ export function GitCommitRow({ commit }: { commit: GitCommit }) {
   const { message, coAuthors } = splitCommitBody(commit.body)
 
   return (
-    <li>
+    <ListItem>
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger asChild>
           <Button
@@ -47,12 +48,16 @@ export function GitCommitRow({ commit }: { commit: GitCommit }) {
                 open && 'rotate-90'
               )}
             />
-            <span
-              className="shrink-0 font-mono text-[10px] text-muted-foreground"
+            <Text
+              as="span"
+              variant="micro"
+              font="mono"
+              tone="muted"
+              className="shrink-0"
               title={commit.hash}
             >
               {commit.hash.slice(0, 7)}
-            </span>
+            </Text>
             <span className="min-w-0 flex-1 truncate" title={commit.subject}>
               {header ? <ConventionalSubject header={header} /> : commit.subject}
             </span>
@@ -65,28 +70,39 @@ export function GitCommitRow({ commit }: { commit: GitCommit }) {
             <Detail label="Author" value={formatPerson(commit.authorName, commit.authorEmail)} />
             {coAuthors.length > 0 && (
               <div className="flex gap-1.5">
-                <span className="w-14 shrink-0 text-muted-foreground">Co-authors</span>
+                <Text as="span" variant="inherit" tone="muted" className="w-14 shrink-0">
+                  Co-authors
+                </Text>
                 <div className="min-w-0 space-y-0.5">
                   {coAuthors.map((author) => (
-                    <p key={`${author.name}-${author.email}`} className="break-words">
+                    <Text
+                      key={`${author.name}-${author.email}`}
+                      variant="inherit"
+                      className="break-words"
+                    >
                       {formatPerson(author.name, author.email)}
-                    </p>
+                    </Text>
                   ))}
                 </div>
               </div>
             )}
             {message && (
               <div className="space-y-0.5">
-                <span className="text-muted-foreground">Message</span>
-                <p className="max-h-56 overflow-auto whitespace-pre-wrap break-words rounded bg-muted/50 p-1.5 leading-relaxed">
+                <Text as="span" variant="inherit" tone="muted">
+                  Message
+                </Text>
+                <Text
+                  variant="inherit"
+                  className="max-h-56 overflow-auto whitespace-pre-wrap break-words rounded bg-muted/50 p-1.5 leading-relaxed"
+                >
                   {message}
-                </p>
+                </Text>
               </div>
             )}
           </div>
         </CollapsibleContent>
       </Collapsible>
-    </li>
+    </ListItem>
   )
 }
 
@@ -97,20 +113,34 @@ function ConventionalSubject({
 }) {
   return (
     <>
-      <span
-        className={cn('font-mono font-medium', TYPE_COLOR[header.type] ?? 'text-muted-foreground')}
+      <Text
+        as="span"
+        variant="inherit"
+        font="mono"
+        weight="medium"
+        className={TYPE_COLOR[header.type] ?? 'text-muted-foreground'}
       >
         {header.type}
-      </span>
+      </Text>
       {header.scope && (
-        <span className="font-mono text-muted-foreground/70">
+        <Text as="span" variant="inherit" font="mono" className="text-muted-foreground/70">
           (<span className={SCOPE_COLOR}>{header.scope}</span>)
-        </span>
+        </Text>
       )}
       {header.breaking && (
-        <span className="font-mono font-semibold text-rose-600 dark:text-rose-400">!</span>
+        <Text
+          as="span"
+          variant="inherit"
+          font="mono"
+          weight="semibold"
+          className="text-rose-600 dark:text-rose-400"
+        >
+          !
+        </Text>
       )}
-      <span className="text-muted-foreground">: </span>
+      <Text as="span" variant="inherit" tone="muted">
+        :{' '}
+      </Text>
       <span>{header.description}</span>
     </>
   )
@@ -119,8 +149,12 @@ function ConventionalSubject({
 function Detail({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex gap-1.5">
-      <span className="w-14 shrink-0 text-muted-foreground">{label}</span>
-      <span className="min-w-0 break-words">{value}</span>
+      <Text as="span" variant="inherit" tone="muted" className="w-14 shrink-0">
+        {label}
+      </Text>
+      <Text as="span" variant="inherit" className="min-w-0 break-words">
+        {value}
+      </Text>
     </div>
   )
 }

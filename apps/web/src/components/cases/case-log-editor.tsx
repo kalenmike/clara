@@ -4,6 +4,7 @@ import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
 import { Textarea } from '@clara/ui/components/textarea'
+import { Text } from '@clara/ui/components/typography'
 
 /** In-place editor for a human Case log entry. */
 export function CaseLogEditor({
@@ -68,7 +69,11 @@ export function CaseLogEditor({
           disabled={pending}
         />
       </div>
-      {error && <p className="break-words text-xs text-destructive">{error}</p>}
+      {error && (
+        <Text as="p" variant="caption" tone="destructive" className="break-words">
+          {error}
+        </Text>
+      )}
       <div className="flex justify-end gap-2">
         {onCancel && (
           <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={pending}>

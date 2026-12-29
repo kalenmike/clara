@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@clara/ui/components/select'
+import { Heading, Text } from '@clara/ui/components/typography'
 
 type KitHeaderProps = {
   total: number
@@ -83,11 +84,13 @@ export function KitHeader(props: KitHeaderProps) {
     <header className="shrink-0 border-b border-border bg-background px-6 py-4">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+          <Text as="p" variant="micro" tone="muted" weight="semibold" overline>
             Dev only
-          </p>
-          <h1 className="text-xl font-semibold">Clara UI kit</h1>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          </Text>
+          <Heading level={1} variant="title" className="tracking-normal">
+            Clara UI kit
+          </Heading>
+          <Text as="p" variant="caption" tone="muted" className="mt-0.5">
             {view ? (
               <>{view} · rendered with the active theme</>
             ) : (
@@ -97,7 +100,7 @@ export function KitHeader(props: KitHeaderProps) {
                 {missingDemos === 0 ? 'all demos present' : `${missingDemos} missing demos`}
               </>
             )}
-          </p>
+          </Text>
         </div>
         <KitHeaderControls {...controls} showSearch={!view} />
       </div>

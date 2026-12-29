@@ -9,8 +9,8 @@ export default function HoverCardDemo() {
       </HoverCardTrigger>
       <HoverCardContent side="bottom" align="start">
         <div className="space-y-1">
-          <p className="text-sm font-medium">Clara</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-body font-medium">Clara</p>
+          <p className="text-body text-muted-foreground">
             Local-first client for agent harnesses over an encrypted connection.
           </p>
         </div>

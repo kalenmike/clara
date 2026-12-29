@@ -3,13 +3,14 @@ import { CheckIcon, CopyIcon, NotepadIcon } from '@phosphor-icons/react'
 import { toast } from '@clara/ui/components/sonner'
 import type { ClaraThreadNotes } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { InfoTip } from '@clara/ui/patterns/info-tip'
 import type { ThreadNotesSaveStatus } from '@/features/notes/use-thread-notes'
 import { formatCompactAge, formatDateTime } from '@/lib/format'
 
 export const NOTES_ACTION = 'size-6 shrink-0 text-muted-foreground max-md:size-11'
 
-const STATUS_TEXT = 'shrink-0 text-[11px] font-normal'
+const STATUS_TEXT = 'shrink-0 font-normal'
 const DAY = 86_400_000
 
 /** "just now", "5m ago", or a date once it is a week old. */
@@ -67,7 +68,11 @@ export function NotesStatus({
     )
   }
   if (status === 'saving') {
-    return <span className={`${STATUS_TEXT} mr-2.5 text-muted-foreground`}>Saving…</span>
+    return (
+      <Text as="span" variant="caption" tone="muted" className="mr-2.5 shrink-0">
+        Saving…
+      </Text>
+    )
   }
   if (!updatedAt) return null
   return (
@@ -76,12 +81,16 @@ export function NotesStatus({
       className="mr-2.5 shrink-0"
       content={
         <div className="space-y-1">
-          <p>Saved {formatDateTime(updatedAt)}</p>
-          <p className="text-muted-foreground">Clara saves as you type.</p>
+          <Text variant="inherit">Saved {formatDateTime(updatedAt)}</Text>
+          <Text variant="inherit" tone="muted">
+            Clara saves as you type.
+          </Text>
         </div>
       }
     >
-      <span className={`${STATUS_TEXT} text-muted-foreground`}>Saved {savedAge(updatedAt)}</span>
+      <Text as="span" variant="caption" tone="muted" className="shrink-0">
+        Saved {savedAge(updatedAt)}
+      </Text>
     </InfoTip>
   )
 }
@@ -135,23 +144,32 @@ export function NotesConflict({
   onKeepMine: () => void
 }) {
   return (
-    <div
+    <Text
+      as="div"
+      variant="caption"
       role="alert"
-      className="mx-3 mt-1 mb-2 shrink-0 space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px]"
+      className="mx-3 mt-1 mb-2 shrink-0 space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5"
     >
       <div className="space-y-0.5">
-        <p className="font-medium">This note changed on another device</p>
-        <p className="text-muted-foreground">
+        <Text variant="inherit" weight="medium">
+          This note changed on another device
+        </Text>
+        <Text variant="inherit" tone="muted">
           {latest.updatedAt ? `Saved there ${savedAge(latest.updatedAt)}. ` : ''}The version you
           don&apos;t pick is lost.
-        </p>
+        </Text>
       </div>
       {latest.body.trim() ? (
-        <p className="line-clamp-4 border-l-2 border-amber-500/40 pl-2 whitespace-pre-wrap wrap-anywhere">
+        <Text
+          variant="inherit"
+          className="line-clamp-4 border-l-2 border-amber-500/40 pl-2 whitespace-pre-wrap wrap-anywhere"
+        >
           {latest.body.trim()}
-        </p>
+        </Text>
       ) : (
-        <p className="text-muted-foreground italic">The other version is empty.</p>
+        <Text variant="inherit" tone="muted" italic>
+          The other version is empty.
+        </Text>
       )}
       <div className="flex flex-wrap gap-1.5">
         <Button size="xs" variant="secondary" className="max-md:h-11" onClick={onUseLatest}>
@@ -161,7 +179,7 @@ export function NotesConflict({
           Keep mine
         </Button>
       </div>
-    </div>
+    </Text>
   )
 }
 
@@ -178,8 +196,12 @@ export function NotesMessage({
     <div className="flex flex-col items-center gap-2 px-3 py-8 text-center">
       <NotepadIcon className="size-5 text-muted-foreground" />
       <div className="space-y-1">
-        <p className="text-[11px] font-medium">{title}</p>
-        <p className="text-[10px] break-words text-muted-foreground">{description}</p>
+        <Text variant="caption" weight="medium">
+          {title}
+        </Text>
+        <Text variant="micro" tone="muted" className="break-words">
+          {description}
+        </Text>
       </div>
       {action}
     </div>

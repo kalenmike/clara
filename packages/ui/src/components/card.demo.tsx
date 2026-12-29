@@ -24,7 +24,7 @@ export default function CardDemo() {
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent className="text-sm text-muted-foreground">
+      <CardContent className="text-body text-muted-foreground">
         12 files changed with 3 new screens. The preview stays available for seven days.
       </CardContent>
       <CardFooter className="gap-2">

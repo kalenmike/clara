@@ -1,14 +1,19 @@
 import { useState } from 'react'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 
 export function ImagePreview({ src, path }: { src: string; path: string }) {
   const [failed, setFailed] = useState(false)
   if (failed) {
     return (
-      <p className="flex flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
+      <Text
+        as="p"
+        tone="muted"
+        className="flex flex-1 items-center justify-center p-6 text-muted-foreground"
+      >
         This image could not be shown. Download it to open it elsewhere.
-      </p>
+      </Text>
     )
   }
   return (

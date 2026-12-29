@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@clara/ui/components/select'
 import { toast } from '@clara/ui/components/sonner'
+import { Text } from '@clara/ui/components/typography'
 import { snoozeDurationLabel } from '@/features/threads/thread-snooze'
 import { useSnoozeSettings, useUpdateSnoozeSettings } from '@/features/threads/use-snooze-settings'
 
@@ -27,7 +28,7 @@ export function SnoozeCard() {
   return (
     <Card id="setting-snooze-time">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle variant="body" className="flex items-center gap-2">
           <AlarmIcon className="size-4" /> Snooze time
         </CardTitle>
         <CardDescription>
@@ -60,11 +61,11 @@ export function SnoozeCard() {
             </SelectContent>
           </Select>
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <Text variant="caption" tone="muted">
           {settings.isError
             ? 'The hub did not return this setting. It may need an update.'
             : 'The hub applies this to every device and to threads that are already snoozed.'}
-        </p>
+        </Text>
       </CardContent>
     </Card>
   )

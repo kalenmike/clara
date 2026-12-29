@@ -11,6 +11,7 @@ import {
 } from '@phosphor-icons/react'
 import { ScrollArea } from '@clara/ui/components/scroll-area'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { buildPipelineTree, type PipelineLeaf } from '../lib/pipelines'
 import type { PackageEntryInfo, TargetInfo } from '../types'
@@ -96,9 +97,9 @@ export function PipelineTree({
         </Button>
         {!collapsed ? (
           <div className="min-w-0">
-            <div className="text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+            <Text as="div" variant="caption" tone="muted" weight="semibold" overline>
               Pipelines
-            </div>
+            </Text>
           </div>
         ) : null}
       </div>
@@ -204,7 +205,7 @@ function TreeRow({
       variant="ghost"
       size="xs"
       className={cn(
-        'flex h-auto w-full items-center justify-start gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs font-normal hover:state-hover',
+        'flex h-auto w-full items-center justify-start gap-1.5 rounded-md py-1.5 pr-2 text-left font-normal hover:state-hover',
         muted ? 'text-muted-foreground' : 'text-foreground'
       )}
       style={{ paddingLeft: 6 + depth * 14 }}
@@ -217,8 +218,14 @@ function TreeRow({
         <CaretRightIcon className="size-3 shrink-0 text-muted-foreground" />
       )}
       <span className="text-muted-foreground">{icon}</span>
-      <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
-      {hint ? <span className="shrink-0 text-[10px] text-muted-foreground">{hint}</span> : null}
+      <Text as="span" variant="inherit" weight="medium" className="min-w-0 flex-1 truncate">
+        {label}
+      </Text>
+      {hint ? (
+        <Text as="span" variant="micro" tone="muted" className="shrink-0">
+          {hint}
+        </Text>
+      ) : null}
     </Button>
   )
 }
@@ -240,7 +247,7 @@ function LeafRow({
       variant="ghost"
       size="xs"
       className={cn(
-        'flex h-auto w-full items-center justify-start gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs font-normal',
+        'flex h-auto w-full items-center justify-start gap-1.5 rounded-md py-1.5 pr-2 text-left font-normal',
         selected
           ? 'state-selected text-foreground'
           : 'text-muted-foreground hover:state-hover hover:text-foreground'
@@ -256,9 +263,13 @@ function LeafRow({
       ) : (
         <FlowArrowIcon className="size-3.5 shrink-0" />
       )}
-      <span className="shrink-0 font-medium text-foreground/90">{leaf.id}</span>
+      <Text as="span" variant="inherit" weight="medium" className="shrink-0 text-foreground/90">
+        {leaf.id}
+      </Text>
       {leaf.kind === 'entry' ? null : (
-        <span className="min-w-0 truncate text-[11px]">{leaf.name}</span>
+        <Text as="span" variant="caption" className="min-w-0 truncate">
+          {leaf.name}
+        </Text>
       )}
     </Button>
   )

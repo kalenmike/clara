@@ -15,6 +15,7 @@ import type { MessageStar } from '@/components/chat/message-actions'
 import { MessageRow } from '@/components/chat/message-row'
 import { endsWithEllipsis, firstLinePreview } from '@/features/chat/message-preview'
 import type { SystemEvent, SystemEventKind } from '@/features/chat/system-events'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 
 /** The tint of a system row's category icon. */
@@ -72,9 +73,13 @@ export function SystemRow({
       star={star}
       onToggle={() => setOpen((value) => !value)}
     >
-      <p className="break-words whitespace-pre-wrap">{message}</p>
+      <Text as="p" className="break-words whitespace-pre-wrap">
+        {message}
+      </Text>
       {detail ? (
-        <p className="mt-2 break-words whitespace-pre-wrap text-muted-foreground">{detail}</p>
+        <Text as="p" tone="muted" className="mt-2 break-words whitespace-pre-wrap">
+          {detail}
+        </Text>
       ) : null}
     </MessageRow>
   )
@@ -119,7 +124,11 @@ function UserEventRow({ event, star }: { event: SystemEvent; star?: MessageStar 
       star={star}
       onToggle={() => setOpen((value) => !value)}
     >
-      {event.detail ? <p className="break-words whitespace-pre-wrap">{event.detail}</p> : null}
+      {event.detail ? (
+        <Text as="p" className="break-words whitespace-pre-wrap">
+          {event.detail}
+        </Text>
+      ) : null}
     </MessageRow>
   )
 }

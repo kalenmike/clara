@@ -2,6 +2,8 @@ import type { FormEvent } from 'react'
 import { ArchiveBoxIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
+import { Label } from '@clara/ui/components/label'
+import { Text } from '@clara/ui/components/typography'
 import {
   useHistoryPolicy,
   useHistorySetting,
@@ -77,19 +79,24 @@ export function HistoryCard({
       }
     >
       <div className="space-y-1">
-        <p className="text-xs text-muted-foreground">
+        <Text variant="caption" tone="muted">
           When enabled, the hub records thread transcripts locally and transcript reads come from
           the hub instead of the adapter. Off by default; turning it off stops new captures without
           deleting existing transcripts.
-        </p>
+        </Text>
 
         {history.enabled ? (
           <form
             className="mt-2 flex flex-wrap items-end gap-3 rounded-lg border border-border px-2.5 py-2"
             onSubmit={submitPolicy}
           >
-            <label className="min-w-32 flex-1 space-y-1 text-xs">
-              <span className="block font-medium text-foreground">Seal archived after (days)</span>
+            <Label
+              variant="caption"
+              className="block min-w-32 flex-1 space-y-1 leading-normal font-normal"
+            >
+              <Text as="span" variant="inherit" weight="medium" className="block">
+                Seal archived after (days)
+              </Text>
               <Input
                 name="archiveSealDays"
                 type="number"
@@ -99,10 +106,17 @@ export function HistoryCard({
                 aria-label="Seal archived history after days"
                 disabled={pending}
               />
-              <span className="block text-[11px] text-muted-foreground">0 disables sealing.</span>
-            </label>
-            <label className="min-w-32 flex-1 space-y-1 text-xs">
-              <span className="block font-medium text-foreground">Retain history for (days)</span>
+              <Text as="span" variant="caption" tone="muted" className="block">
+                0 disables sealing.
+              </Text>
+            </Label>
+            <Label
+              variant="caption"
+              className="block min-w-32 flex-1 space-y-1 leading-normal font-normal"
+            >
+              <Text as="span" variant="inherit" weight="medium" className="block">
+                Retain history for (days)
+              </Text>
               <Input
                 name="retentionDays"
                 type="number"
@@ -112,8 +126,10 @@ export function HistoryCard({
                 aria-label="Retain saved history for days"
                 disabled={pending}
               />
-              <span className="block text-[11px] text-muted-foreground">0 keeps history.</span>
-            </label>
+              <Text as="span" variant="caption" tone="muted" className="block">
+                0 keeps history.
+              </Text>
+            </Label>
             <div className="flex items-center gap-2">
               <Button type="submit" size="sm" variant="outline" disabled={pending}>
                 {policyState.pending === 'save' ? 'Saving…' : 'Save policy'}

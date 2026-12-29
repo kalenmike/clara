@@ -2,6 +2,7 @@ import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import {
   ArrowDownIcon,
@@ -102,7 +103,7 @@ export function FindBar({
             autoComplete="off"
             spellCheck={false}
             aria-busy={busy}
-            className="h-10 pr-2 pl-9 text-base md:h-8 md:pl-8 md:text-xs"
+            className="h-10 pr-2 pl-9 md:h-8 md:pl-8"
           />
         </div>
 
@@ -148,11 +149,14 @@ export function FindBar({
       </div>
 
       {statusText ? (
-        <div
+        <Text
+          as="div"
+          variant="caption"
+          tone="muted"
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          className="flex min-w-0 items-center gap-2 px-1 text-[11px] text-muted-foreground"
+          className="flex min-w-0 items-center gap-2 px-1"
         >
           {busy && <CircleNotchIcon className="size-3 shrink-0 animate-spin" />}
           <span className="min-w-0 truncate">{statusText}</span>
@@ -162,12 +166,12 @@ export function FindBar({
               variant="link"
               size="sm"
               onClick={onRetry}
-              className="h-auto shrink-0 p-0 text-[11px] font-medium text-foreground underline underline-offset-2 hover:text-primary"
+              className="h-auto shrink-0 p-0 font-medium text-foreground underline underline-offset-2 hover:text-primary"
             >
               Retry
             </Button>
           )}
-        </div>
+        </Text>
       ) : null}
     </form>
   )

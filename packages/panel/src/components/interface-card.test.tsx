@@ -39,6 +39,8 @@ describe('InterfaceCard', () => {
     expect(html).toContain('official · https://official.example/v1')
     expect(html).toContain('Host service controls are unavailable on this hub')
     expect(html).toContain('Run this command on the hub host instead:')
+    expect(html).toMatch(/<h3[^>]*data-variant="caption"/)
+    expect(html).toMatch(/<label[^>]*data-variant="micro"/)
     expect(html).toContain(hint)
   })
 })

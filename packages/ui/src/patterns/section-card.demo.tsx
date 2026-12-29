@@ -36,7 +36,7 @@ export default function SectionCardDemo() {
           <Button size="sm" variant="outline">
             Notification settings
           </Button>
-          <span className="text-sm text-muted-foreground">
+          <span className="text-body text-muted-foreground">
             {enabled ? 'Notifications are on.' : 'Notifications are off.'}
           </span>
         </div>

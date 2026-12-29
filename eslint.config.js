@@ -130,14 +130,32 @@ export default defineConfig([
     ],
     ignores: ['**/*.test.{ts,tsx}', '**/*.test-utils.{ts,tsx}', '**/*.spec.{ts,tsx}'],
     rules: {
-      // A surface never implements its own button, input, select, textarea, or
-      // dialog. Add a shared component/pattern to packages/ui instead.
+      // A surface never implements its own controls or raw typography.
+      // Add a shared component/pattern to packages/ui instead.
       'no-restricted-syntax': [
         'error',
         {
           selector: 'JSXOpeningElement[name.name=/^(button|input|select|textarea|dialog)$/]',
           message:
             'Use a shared control from @clara/ui/components/*; add a kit component if none fits.',
+        },
+        {
+          selector:
+            'JSXOpeningElement[name.name=/^(h[1-6]|p|label|a|ul|ol|li|blockquote|pre|code|kbd|strong|em|mark|del|table|thead|tbody|tfoot|tr|th|td|dl|dt|dd|hr)$/]',
+          message:
+            'Use shared typography or table primitives from @clara/ui/components/*; add a kit component if none fits.',
+        },
+        {
+          selector:
+            'Literal[value=/(?:^|\\s)(?:[^\\s]*:)?text-(?:(?:micro|caption|body|reading|heading|title|display|xs|sm|base|lg|xl|[2-9]xl)|\\[(?:length:)?[0-9.]+(?:px|rem|em|pt|ch|ex|vw|vh|vmin|vmax|%)\\])/]',
+          message:
+            'Do not set font sizes with Tailwind classes in surface code. Use a shared typography variant or control size prop instead.',
+        },
+        {
+          selector:
+            'TemplateElement[value.raw=/(?:^|\\s)(?:[^\\s]*:)?text-(?:(?:micro|caption|body|reading|heading|title|display|xs|sm|base|lg|xl|[2-9]xl)|\\[(?:length:)?[0-9.]+(?:px|rem|em|pt|ch|ex|vw|vh|vmin|vmax|%)\\])/]',
+          message:
+            'Do not set font sizes with Tailwind classes in surface code. Use a shared typography variant or control size prop instead.',
         },
       ],
     },

@@ -3,6 +3,7 @@ import { CloudIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Checkbox } from '@clara/ui/components/checkbox'
 import { Input } from '@clara/ui/components/input'
+import { Label } from '@clara/ui/components/label'
 import {
   Select,
   SelectContent,
@@ -18,6 +19,7 @@ import type {
 import { getPanelHubClient } from '../../lib/hub-api.ts'
 import { usePeek } from '../../lib/peek-context.tsx'
 import { Notice } from '@clara/ui/patterns/notice'
+import { Text, TextLink } from '@clara/ui/components/typography'
 
 const TOKEN_PERMISSIONS = [
   { key: 'workers_scripts', type: 'edit' },
@@ -166,9 +168,9 @@ export function DeployForm({
       {needsToken ? (
         <>
           <div className="space-y-1">
-            <label className="block text-[11px] font-medium" htmlFor="cloudflare-token">
+            <Label variant="caption" className="block leading-4" htmlFor="cloudflare-token">
               Cloudflare API token
-            </label>
+            </Label>
             <Input
               id="cloudflare-token"
               type="password"
@@ -179,36 +181,40 @@ export function DeployForm({
               placeholder="Paste a Workers-scoped API token"
             />
           </div>
-          <a
-            href={TOKEN_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-700 hover:underline dark:text-sky-300"
-          >
-            Create a Cloudflare token
-          </a>
-          <p className="text-[10px] text-muted-foreground">
+          <Text as="span" variant="caption">
+            <TextLink
+              href={TOKEN_URL}
+              target="_blank"
+              rel="noreferrer"
+              variant="quiet"
+              className="inline-flex items-center gap-1 leading-4 font-medium text-sky-700 dark:text-sky-300"
+            >
+              Create a Cloudflare token
+            </TextLink>
+          </Text>
+          <Text variant="micro" tone="muted">
             The token needs Workers Scripts: Edit, Zone: Read, and Zone: Workers Routes: Edit.
             Account Settings: Read lets the panel list your accounts; you can also enter the account
             ID manually.
-          </p>
-          <label className="flex items-center gap-2 text-[11px]">
+          </Text>
+          <Label variant="caption" className="flex items-center gap-2 leading-4 font-normal">
             <Checkbox checked={remember} onCheckedChange={(value) => setRemember(value === true)} />
             Save this token on the hub, encrypted with the hub secret key
-          </label>
+          </Label>
         </>
       ) : (
-        <p className="text-[11px] text-muted-foreground">
+        <Text variant="caption" tone="muted">
           Using the saved Cloudflare token.{' '}
           <Button
             type="button"
             variant="link"
+            size="xs"
             onClick={() => setUseStored(false)}
-            className="h-auto p-0 text-xs"
+            className="h-auto p-0"
           >
             Use a different token
           </Button>
-        </p>
+        </Text>
       )}
 
       <div className="flex flex-wrap items-end gap-2">
@@ -222,7 +228,7 @@ export function DeployForm({
           {pending === 'accounts' ? 'Checking…' : accounts ? 'Refresh accounts' : 'Check account'}
         </Button>
         {accounts && accounts.length > 1 ? (
-          <label className="text-[11px]">
+          <Label variant="caption" className="inline leading-4 font-normal">
             Account
             <Select
               value={accountId || undefined}
@@ -244,33 +250,35 @@ export function DeployForm({
                 ))}
               </SelectContent>
             </Select>
-          </label>
+          </Label>
         ) : null}
         {!accounts || accounts.length <= 1 ? (
-          <label className="text-[11px]">
+          <Label variant="caption" className="inline leading-4 font-normal">
             Account ID
             <Input
               value={accountId}
               onChange={(event) => setAccountId(event.target.value)}
               placeholder="32-character account ID"
-              className="ml-1 w-56 font-mono text-xs"
+              className="ml-1 w-56 font-mono"
             />
-          </label>
+          </Label>
         ) : null}
       </div>
 
-      <label className="block text-[11px]">
+      <Label variant="caption" className="block leading-4 font-normal">
         Worker name
         <Input
           value={scriptName}
           onChange={(event) => setScriptName(event.target.value)}
-          className="mt-1 font-mono text-xs"
+          className="mt-1 font-mono"
         />
-      </label>
+      </Label>
 
       <div className="space-y-2 rounded-md border border-border p-2">
         <div className="flex flex-wrap items-end gap-2">
-          <p className="text-[11px] font-medium">Custom domain (optional)</p>
+          <Text variant="caption" weight="medium">
+            Custom domain (optional)
+          </Text>
           <Button
             type="button"
             variant="outline"
@@ -281,7 +289,7 @@ export function DeployForm({
             {pending === 'zones' ? 'Loading zones…' : zones ? 'Refresh zones' : 'Load zones'}
           </Button>
           {zones && zones.length > 0 ? (
-            <label className="text-[11px]">
+            <Label variant="caption" className="inline leading-4 font-normal">
               Zone
               <Select value={zoneId || undefined} onValueChange={setZoneId}>
                 <SelectTrigger className="ml-1">
@@ -295,7 +303,7 @@ export function DeployForm({
                   ))}
                 </SelectContent>
               </Select>
-            </label>
+            </Label>
           ) : null}
         </div>
         <Input
@@ -305,29 +313,31 @@ export function DeployForm({
           spellCheck={false}
           autoComplete="off"
           aria-label="Custom domain hostname"
-          className="font-mono text-xs"
+          className="font-mono"
         />
-        <p className="text-[10px] text-muted-foreground">
+        <Text variant="micro" tone="muted">
           Enter a bare hostname in one of this account&apos;s zones. Cloudflare issues the
           certificate after the deploy; the relay stays on workers.dev until the custom host
           answers.
-        </p>
+        </Text>
       </div>
 
-      <label className="flex items-center gap-2 text-[11px]">
+      <Label variant="caption" className="flex items-center gap-2 leading-4 font-normal">
         <Checkbox
           checked={replaceExisting}
           onCheckedChange={(value) => setReplaceExisting(value === true)}
         />
         Replace an existing Clara relay Worker with this name
-      </label>
+      </Label>
 
       <details className="rounded-md border border-border">
-        <summary className="cursor-pointer list-none px-2 py-1.5 text-[11px] font-medium text-foreground marker:hidden [&::-webkit-details-marker]:hidden">
-          Advanced
+        <summary className="cursor-pointer list-none px-2 py-1.5 marker:hidden [&::-webkit-details-marker]:hidden">
+          <Text as="span" variant="caption" weight="medium">
+            Advanced
+          </Text>
         </summary>
         <div className="space-y-1 border-t border-border px-2 py-2">
-          <label className="flex items-start gap-2 text-[11px]">
+          <Label variant="caption" className="flex items-start gap-2 leading-4 font-normal">
             <Checkbox
               checked={previewUrls}
               onCheckedChange={(value) => setPreviewUrls(value === true)}
@@ -335,15 +345,16 @@ export function DeployForm({
               className="mt-0.5"
             />
             Enable preview and version URLs for this Worker
-          </label>
-          <p id="cloudflare-preview-urls-help" className="text-[10px] text-muted-foreground">
+          </Label>
+          <Text id="cloudflare-preview-urls-help" variant="micro" tone="muted">
             Preview URLs only add extra hostnames that bypass host-scoped WAF and rate-limit rules.
-          </p>
-          <label
+          </Text>
+          <Label
+            variant="caption"
             className={
               customHostname
-                ? 'flex items-start gap-2 text-[11px]'
-                : 'flex items-start gap-2 text-[11px] opacity-60'
+                ? 'flex items-start gap-2 leading-4 font-normal'
+                : 'flex items-start gap-2 leading-4 font-normal opacity-60'
             }
           >
             <Checkbox
@@ -354,12 +365,12 @@ export function DeployForm({
               className="mt-0.5"
             />
             Disable the workers.dev hostname
-          </label>
-          <p id="cloudflare-disable-workers-dev-help" className="text-[10px] text-muted-foreground">
+          </Label>
+          <Text id="cloudflare-disable-workers-dev-help" variant="micro" tone="muted">
             Available after you enter a custom hostname. This changes the relay URL to the custom
             domain, and existing devices must pair again. The host is only turned off after the
             custom hostname answers its health check.
-          </p>
+          </Text>
         </div>
       </details>
 
@@ -370,10 +381,10 @@ export function DeployForm({
         <CloudIcon className="size-3.5" aria-hidden="true" />
         {pending === 'deploy' ? 'Deploying…' : 'Deploy relay'}
       </Button>
-      <p className="text-[10px] text-muted-foreground">
+      <Text variant="micro" tone="muted">
         Deployment usually takes under a minute; a new custom domain can take a few minutes for its
         certificate. Existing devices must pair again after the relay changes.
-      </p>
+      </Text>
     </div>
   )
 }

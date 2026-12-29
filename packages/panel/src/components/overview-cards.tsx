@@ -47,6 +47,8 @@ import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge, type StatusTone } from '@clara/ui/patterns/status-badge'
 import { Muted, SourceTag, Toggle } from './panel-widgets.tsx'
 import { SectionCard } from '@clara/ui/patterns/section-card'
+import { Label } from '@clara/ui/components/label'
+import { Text } from '@clara/ui/components/typography'
 
 export function AgentCard({
   agent,
@@ -165,7 +167,9 @@ export function LocalCard({
       <div className="space-y-1">
         <KeyValue label="WebSocket">
           <span className="inline-flex flex-wrap items-center justify-end gap-2">
-            <span className="font-mono text-xs">{masked ? PEEK_MASK : local.url}</span>
+            <Text as="span" variant="caption" font="mono">
+              {masked ? PEEK_MASK : local.url}
+            </Text>
             {masked ? null : <CopyButton value={local.url} label="Copy URL" />}
           </span>
         </KeyValue>
@@ -178,10 +182,10 @@ export function LocalCard({
         <KeyValue label="E2EE sessions">{sessions}</KeyValue>
         <LocalAccessControl local={local} config={config} onChanged={onChanged} />
         {local.error ? <Notice>{redact(local.error)}</Notice> : null}
-        <p className="pt-2 text-xs text-muted-foreground">
+        <Text variant="caption" tone="muted" className="pt-2">
           Sessions are authenticated with a per-device key. The panel never sees or displays that
           key.
-        </p>
+        </Text>
       </div>
     </SectionCard>
   )
@@ -233,12 +237,14 @@ function LocalAccessControl({
     <>
       <KeyValue label="Direct access">
         <span className="inline-flex items-center gap-2">
-          <span className="text-xs">{accessModeLabel(access)}</span>
+          <Text as="span" variant="caption">
+            {accessModeLabel(access)}
+          </Text>
           <SourceTag source={accessSource} />
         </span>
       </KeyValue>
       <div className="mt-2 grid gap-2 rounded-md border border-border p-2">
-        <label className="grid gap-1 text-[11px] font-medium text-foreground">
+        <Label variant="caption" className="grid gap-1 leading-4">
           Listen on
           <Select
             value={mode}
@@ -255,7 +261,7 @@ function LocalAccessControl({
               <SelectItem value="custom">Custom address</SelectItem>
             </SelectContent>
           </Select>
-        </label>
+        </Label>
         {mode === 'custom' ? (
           <Input
             value={custom}
@@ -263,7 +269,7 @@ function LocalAccessControl({
             placeholder="192.168.1.20"
             spellCheck={false}
             disabled={locked || saving}
-            className="font-mono text-xs"
+            className="font-mono"
           />
         ) : null}
         {wildcard ? (
@@ -295,7 +301,9 @@ function LocalAccessControl({
           {addresses.map((address) => (
             <KeyValue key={address.url} label={addressScopeLabel(address.scope)} mono>
               <span className="inline-flex items-center gap-2">
-                <span className="font-mono text-[11px]">{masked ? PEEK_MASK : address.url}</span>
+                <Text as="span" variant="caption" font="mono">
+                  {masked ? PEEK_MASK : address.url}
+                </Text>
                 {masked ? null : <CopyButton value={address.url} label="Copy" />}
               </span>
             </KeyValue>
@@ -395,7 +403,9 @@ export function RelayCard({
             </KeyValue>
             <KeyValue label="Room">
               <span className="inline-flex flex-wrap items-center justify-end gap-2">
-                <span className="font-mono text-xs">{masked ? PEEK_MASK : relay.room}</span>
+                <Text as="span" variant="caption" font="mono">
+                  {masked ? PEEK_MASK : relay.room}
+                </Text>
                 {relay.roomSource ? <SourceTag source={sourceLabel(relay.roomSource)} /> : null}
               </span>
             </KeyValue>
@@ -419,9 +429,9 @@ export function RelayCard({
             <EmptyState>
               This hub is local-only. Save a relay URL and hub token below to enable remote access.
             </EmptyState>
-            <p className="pt-2 text-xs text-muted-foreground">
+            <Text variant="caption" tone="muted" className="pt-2">
               A relay-disabled hub still serves the local WebSocket and this panel.
-            </p>
+            </Text>
           </>
         )}
         <RelayEditor relay={relay} onChanged={onChanged} />
@@ -511,9 +521,9 @@ export function PushCard({
           </div>
         ) : null}
         {push.error ? <Notice>{redact(push.error)}</Notice> : null}
-        <p className="pt-2 text-xs text-muted-foreground">
+        <Text variant="caption" tone="muted" className="pt-2">
           Push endpoints are never exposed by the panel.
-        </p>
+        </Text>
       </div>
       <ConfirmDialog
         open={confirmReset}
@@ -634,15 +644,30 @@ function ConfigRow({
   const display = sensitive && masked && value !== 'Not configured' ? PEEK_MASK : value
 
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-border py-1.5 text-sm last:border-0">
-      <span className="shrink-0 text-muted-foreground">{label}</span>
-      <span className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-        <span className={`break-all text-right text-foreground ${mono ? 'font-mono text-xs' : ''}`}>
+    <Text
+      as="div"
+      variant="body"
+      className="flex items-start justify-between gap-4 border-b border-border py-1.5 last:border-0"
+    >
+      <Text as="span" variant="inherit" tone="muted" className="shrink-0">
+        {label}
+      </Text>
+      <Text
+        as="span"
+        variant="inherit"
+        className="flex min-w-0 flex-wrap items-center justify-end gap-2"
+      >
+        <Text
+          as="span"
+          variant={mono ? 'caption' : 'inherit'}
+          font={mono ? 'mono' : 'sans'}
+          className="break-all text-right text-foreground"
+        >
           {display}
-        </span>
+        </Text>
         <SourceTag source={sourceLabel(source)} />
-      </span>
-    </div>
+      </Text>
+    </Text>
   )
 }
 
@@ -718,9 +743,9 @@ export function ConfigEditorRow({
   return (
     <div className="border-b border-border py-2 last:border-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label htmlFor={id} className="text-sm font-medium text-foreground">
+        <Label htmlFor={id} className="leading-normal">
           {label}
-        </label>
+        </Label>
         <SourceTag source={sourceText} />
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -756,9 +781,9 @@ export function ConfigEditorRow({
           Use default
         </Button>
       </div>
-      <p className="mt-1 text-[11px] text-muted-foreground">
+      <Text variant="caption" tone="muted" className="mt-1">
         {locked ? envHint : source === 'file' ? `${hint} ${savedHint}` : `${hint} ${defaultHint}`}
-      </p>
+      </Text>
       {error ? <Notice tone="danger">{redact(error)}</Notice> : null}
     </div>
   )

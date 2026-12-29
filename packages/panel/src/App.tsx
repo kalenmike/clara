@@ -3,6 +3,7 @@ import { WarningCircleIcon, CircleNotchIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Card } from '@clara/ui/components/card'
 import { Toaster } from '@clara/ui/components/sonner'
+import { Heading, Text } from '@clara/ui/components/typography'
 import type { PanelSnapshot } from '@clara/shared-types'
 import { collectSecrets } from './lib/peek.ts'
 import { PeekProvider, usePeek } from './lib/peek-context.tsx'
@@ -222,11 +223,17 @@ function worstTone(...tones: HealthTone[]): RailBadge['tone'] {
 function LoginLoading() {
   return (
     <div className="panel-boot" aria-busy="true" aria-label="Checking panel login">
-      <div className="panel-boot-mark" aria-hidden="true">
+      <Text
+        as="div"
+        variant="reading"
+        weight="semibold"
+        className="panel-boot-mark"
+        aria-hidden="true"
+      >
         C
-      </div>
+      </Text>
       <CircleNotchIcon className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
-      <p>Clara hub panel</p>
+      <Text>Clara hub panel</Text>
     </div>
   )
 }
@@ -250,17 +257,19 @@ function ErrorState({ error, onRetry }: { error?: string; onRetry: () => void })
     <Card asChild>
       <div className="mx-auto mt-10 w-full max-w-lg p-6 text-center">
         <WarningCircleIcon className="mx-auto size-6 text-red-500" aria-hidden="true" />
-        <h2 className="mt-3 text-sm font-semibold">Could not read the hub status</h2>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <Heading level={2} variant="body" className="mt-3 leading-normal">
+          Could not read the hub status
+        </Heading>
+        <Text variant="caption" tone="muted" className="mt-1">
           {error ?? 'The panel API did not answer.'}
-        </p>
+        </Text>
         <Button type="button" variant="outline" onClick={onRetry} className="mt-4">
           <CircleNotchIcon className="size-3.5" aria-hidden="true" />
           Try again
         </Button>
-        <p className="mt-3 text-[11px] text-muted-foreground">
+        <Text variant="caption" tone="muted" className="mt-3">
           Make sure the hub service and hub panel are running.
-        </p>
+        </Text>
       </div>
     </Card>
   )

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FolderSimpleIcon } from '@phosphor-icons/react'
 import type { ClaraSpace } from '@clara/api-contract'
+import { Text } from '@clara/ui/components/typography'
 import {
   spaceAvatarSource,
   spaceInitial,
@@ -10,10 +11,10 @@ import {
 import { cn } from '@clara/ui/lib/utils'
 
 const SIZES = {
-  xs: { box: 'size-5 rounded', icon: 'size-3', text: 'text-[10px]', ring: 'ring-1' },
-  sm: { box: 'size-8 rounded-md', icon: 'size-4', text: 'text-sm', ring: 'ring-1' },
-  md: { box: 'size-10 rounded-lg', icon: 'size-5', text: 'text-base', ring: 'ring-1' },
-  lg: { box: 'size-16 rounded-xl', icon: 'size-7', text: 'text-2xl', ring: 'ring-1' },
+  xs: { box: 'size-5 rounded', icon: 'size-3', variant: 'micro', ring: 'ring-1' },
+  sm: { box: 'size-8 rounded-md', icon: 'size-4', variant: 'body', ring: 'ring-1' },
+  md: { box: 'size-10 rounded-lg', icon: 'size-5', variant: 'reading', ring: 'ring-1' },
+  lg: { box: 'size-16 rounded-xl', icon: 'size-7', variant: 'display', ring: 'ring-1' },
 } as const
 
 type SpaceAvatarSize = keyof typeof SIZES
@@ -85,19 +86,21 @@ export function SpaceAvatar({
 
   if (source.kind === 'color') {
     return (
-      <span
+      <Text
+        as="span"
         aria-hidden
+        variant={dimensions.variant}
+        weight="semibold"
         className={cn(
-          'flex shrink-0 items-center justify-center font-semibold ring-foreground/10',
+          'flex shrink-0 items-center justify-center ring-foreground/10',
           dimensions.box,
           dimensions.ring,
-          dimensions.text,
           COLOR_CLASSES[source.color],
           className
         )}
       >
         {spaceInitial(space)}
-      </span>
+      </Text>
     )
   }
 

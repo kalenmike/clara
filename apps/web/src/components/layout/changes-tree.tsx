@@ -4,6 +4,7 @@ import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { cn } from '@clara/ui/lib/utils'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 import {
   CaretDownIcon,
   CaretRightIcon,
@@ -62,9 +63,13 @@ export function ChangesTree({
       )
     }
     return (
-      <div className="space-y-1 py-1 text-[11px] text-muted-foreground">
-        <p>Could not load changes.</p>
-        <p className="break-words">{errorMessage(error)}</p>
+      <Text as="div" variant="caption" tone="muted" className="space-y-1 py-1">
+        <Text as="p" variant="inherit">
+          Could not load changes.
+        </Text>
+        <Text as="p" variant="inherit" className="break-words">
+          {errorMessage(error)}
+        </Text>
         <Button
           variant="outline"
           size="xs"
@@ -73,12 +78,16 @@ export function ChangesTree({
         >
           Retry
         </Button>
-      </div>
+      </Text>
     )
   }
 
   if (changes.data.length === 0) {
-    return <p className="py-2 text-[11px] text-muted-foreground">No changes.</p>
+    return (
+      <Text variant="caption" tone="muted" className="py-2">
+        No changes.
+      </Text>
+    )
   }
 
   return (
@@ -89,16 +98,16 @@ export function ChangesTree({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Find a changed file"
-          className="h-8 pl-7 text-[11px] max-md:h-11 max-md:text-sm"
+          className="h-8 pl-7 max-md:h-11"
           aria-label="Find a changed file"
         />
       </div>
       {files.length === 0 ? (
-        <p className="py-2 text-[11px] text-muted-foreground">
+        <Text variant="caption" tone="muted" className="py-2">
           No changed files match “{query.trim()}”.
-        </p>
+        </Text>
       ) : flat ? (
-        <ul className="space-y-0.5">
+        <List plain className="space-y-0.5">
           {files.map((change) => (
             <ChangeRow
               key={change.file}
@@ -108,7 +117,7 @@ export function ChangesTree({
               onOpen={onOpen}
             />
           ))}
-        </ul>
+        </List>
       ) : (
         <FolderChildren
           folder={root}
@@ -120,9 +129,9 @@ export function ChangesTree({
         />
       )}
       {mayBeCut(changes.data) && (
-        <p className="text-[11px] text-muted-foreground">
+        <Text variant="caption" tone="muted">
           Showing {changes.data.length} files. More may have changed.
-        </p>
+        </Text>
       )}
     </div>
   )
@@ -144,14 +153,14 @@ function FolderChildren({
   onOpen: (path: string) => void
 }) {
   return (
-    <ul className="relative">
+    <List plain className="relative">
       <TreeGuide depth={depth} />
       {folder.folders.map((child) => {
         const expanded = !collapsed.has(child.path)
         const Caret = expanded ? CaretDownIcon : CaretRightIcon
         const Folder = expanded ? FolderOpenIcon : FolderIcon
         return (
-          <li key={child.path}>
+          <ListItem key={child.path}>
             <Button
               type="button"
               variant="ghost"
@@ -176,7 +185,7 @@ function FolderChildren({
                 onOpen={onOpen}
               />
             )}
-          </li>
+          </ListItem>
         )
       })}
       {folder.files.map((change) => (
@@ -188,7 +197,7 @@ function FolderChildren({
           onOpen={onOpen}
         />
       ))}
-    </ul>
+    </List>
   )
 }
 
@@ -209,7 +218,7 @@ function ChangeRow({
   const { file, status, additions, deletions } = change
   const slash = file.lastIndexOf('/')
   return (
-    <li>
+    <ListItem>
       <Button
         type="button"
         variant="ghost"
@@ -226,14 +235,14 @@ function ChangeRow({
             {file.slice(slash + 1)}
           </span>
           {flat && slash > 0 && (
-            <span className="block truncate font-mono text-[10px] font-normal text-muted-foreground">
+            <Text as="span" variant="micro" font="mono" tone="muted" className="block truncate">
               {file.slice(0, slash)}
-            </span>
+            </Text>
           )}
         </span>
         <Churn additions={additions} deletions={deletions} />
         <StatusLetter status={status} />
       </Button>
-    </li>
+    </ListItem>
   )
 }

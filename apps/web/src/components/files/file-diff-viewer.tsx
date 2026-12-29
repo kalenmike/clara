@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import {
   ArrowLeftIcon,
@@ -91,19 +92,24 @@ export function FileDiffViewer({
             <span className="sr-only">Back to conversation</span>
           </Button>
           <GitDiffIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span
-            className="min-w-0 flex-1 truncate font-mono text-[11px] max-md:text-sm"
+          <Text
+            as="span"
+            variant="caption"
+            font="mono"
+            className="min-w-0 flex-1 truncate"
             title={path}
           >
             {path}
-          </span>
+          </Text>
           {file && (
             <>
-              <span
-                className={cn('shrink-0 text-[10px] max-md:hidden', FILE_STATUS_COLOR[file.status])}
+              <Text
+                as="span"
+                variant="micro"
+                className={cn('shrink-0 max-md:hidden', FILE_STATUS_COLOR[file.status])}
               >
                 {FILE_STATUS_NAME[file.status]}
-              </span>
+              </Text>
               <Churn additions={file.additions} deletions={file.deletions} />
             </>
           )}
@@ -212,8 +218,14 @@ function Message({
     <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
       {icon}
       <div>
-        <p className="text-sm font-medium">{title}</p>
-        {children && <p className="mt-1 max-w-sm text-xs text-muted-foreground">{children}</p>}
+        <Text as="p" weight="medium">
+          {title}
+        </Text>
+        {children && (
+          <Text as="p" variant="caption" tone="muted" className="mt-1 max-w-sm">
+            {children}
+          </Text>
+        )}
       </div>
       {action}
     </div>

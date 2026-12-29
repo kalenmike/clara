@@ -5,6 +5,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { CaretRightIcon } from '@phosphor-icons/react'
 
@@ -44,9 +45,14 @@ export function ActivityDisclosure({
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className="thread-message-small ml-5 border-l pl-3 leading-relaxed text-muted-foreground">
+        <Text
+          as="div"
+          variant="inherit"
+          tone="muted"
+          className="thread-message-small ml-5 border-l pl-3 leading-relaxed"
+        >
           {children}
-        </div>
+        </Text>
       </CollapsibleContent>
     </Collapsible>
   )

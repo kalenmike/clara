@@ -118,7 +118,7 @@ describe('user message markdown', () => {
   it('renders markdown in a saved prompt', () => {
     const html = renderUser('**bold** and `code` with [a link](https://example.com)')
 
-    expect(html).toContain('<strong>bold</strong>')
+    expect(html).toMatch(/<strong[^>]*>bold<\/strong>/)
     expect(html).toContain('<code')
     expect(html).toContain('href="https://example.com"')
   })
@@ -398,7 +398,7 @@ describe('message row layout', () => {
       )
 
       expect(html).toContain('<span class="markdown markdown-inline">')
-      expect(html).toContain('<strong>Fixed</strong> the <code')
+      expect(html).toMatch(/<strong[^>]*>Fixed<\/strong> the <code/)
       expect(html).toContain('markdown-inline-code')
       expect(html).toContain('>parser</code>, see docs</span></p>')
       expect(html).not.toMatch(/<h2|<a |##|\*\*/)
@@ -765,8 +765,8 @@ describe('message find highlights', () => {
 
     const html = renderWithFind(userMessage(text), ranges, { currentMatchID: 'user-hit' })
 
-    expect(html).toContain(
-      '<mark data-find-match="user-hit" data-find-segment="user-1:text:b0" data-find-current="true">target</mark>'
+    expect(html).toMatch(
+      /<mark[^>]*data-find-match="user-hit"[^>]*data-find-segment="user-1:text:b0"[^>]*data-find-current="true"[^>]*>target<\/mark>/
     )
   })
 
@@ -778,8 +778,8 @@ describe('message find highlights', () => {
 
     const html = renderWithFind(message, ranges)
 
-    expect(html).toContain(
-      '<mark data-find-match="text-hit" data-find-segment="assistant-1:text:0:b0" data-find-current="false">reply</mark>'
+    expect(html).toMatch(
+      /<mark[^>]*data-find-match="text-hit"[^>]*data-find-segment="assistant-1:text:0:b0"[^>]*data-find-current="false"[^>]*>reply<\/mark>/
     )
   })
 
@@ -798,11 +798,11 @@ describe('message find highlights', () => {
 
     const html = renderWithFind(message, ranges)
 
-    expect(html).toContain(
-      '<mark data-find-match="error-hit" data-find-segment="assistant-error:error" data-find-current="true">credentials</mark>'
+    expect(html).toMatch(
+      /<mark[^>]*data-find-match="error-hit"[^>]*data-find-segment="assistant-error:error"[^>]*data-find-current="true"[^>]*>credentials<\/mark>/
     )
-    expect(html).toContain(
-      '<mark data-find-match="hint-hit" data-find-segment="assistant-error:error-hint" data-find-current="false">switch to another model</mark>'
+    expect(html).toMatch(
+      /<mark[^>]*data-find-match="hint-hit"[^>]*data-find-segment="assistant-error:error-hint"[^>]*data-find-current="false"[^>]*>switch to another model<\/mark>/
     )
   })
 
@@ -838,11 +838,11 @@ describe('message find highlights', () => {
       currentMatchID: 'tool-input',
     })
 
-    expect(html).toContain(
-      '<mark data-find-match="tool-input" data-find-segment="assistant-tool:tool:tool-1:detail:0" data-find-current="true">README.md</mark>'
+    expect(html).toMatch(
+      /<mark[^>]*data-find-match="tool-input"[^>]*data-find-segment="assistant-tool:tool:tool-1:detail:0"[^>]*data-find-current="true"[^>]*>README\.md<\/mark>/
     )
-    expect(html).toContain(
-      '<mark data-find-match="tool-error" data-find-segment="assistant-tool:tool:tool-1:error" data-find-current="false">Missing</mark>'
+    expect(html).toMatch(
+      /<mark[^>]*data-find-match="tool-error"[^>]*data-find-segment="assistant-tool:tool:tool-1:error"[^>]*data-find-current="false"[^>]*>Missing<\/mark>/
     )
   })
 
@@ -866,11 +866,11 @@ describe('message find highlights', () => {
       currentMatchID: 'output-hit',
     })
 
-    expect(html).toContain(
-      '<mark data-find-match="command-hit" data-find-segment="shell-1:command" data-find-current="false">needle</mark>'
+    expect(html).toMatch(
+      /<mark[^>]*data-find-match="command-hit"[^>]*data-find-segment="shell-1:command"[^>]*data-find-current="false"[^>]*>needle<\/mark>/
     )
-    expect(html).toContain(
-      '<pre class="max-h-64 overflow-auto whitespace-pre-wrap p-2 font-mono text-[11px]"><mark data-find-match="output-hit" data-find-segment="shell-1:output" data-find-current="true">needle</mark> output</pre>'
+    expect(html).toMatch(
+      /<pre[^>]*text-caption[^>]*whitespace-pre-wrap p-2 font-mono leading-normal[^>]*>.*?<mark[^>]*data-find-match="output-hit"[^>]*data-find-segment="shell-1:output"[^>]*data-find-current="true"[^>]*>needle<\/mark> output/s
     )
     expect(html.match(/<mark/g)).toHaveLength(2)
   })

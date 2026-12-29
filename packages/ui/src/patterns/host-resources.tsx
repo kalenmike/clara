@@ -115,7 +115,7 @@ export function HostResourceDevice({
     <>
       <div className="flex flex-wrap items-center gap-2" title={sampleAge}>
         <StatusDot status={status} />
-        <span className="text-sm font-medium break-all">{hostname}</span>
+        <span className="text-body font-medium break-all">{hostname}</span>
         <StatusBadge tone="neutral">{connectionType}</StatusBadge>
         {container ? <StatusBadge tone="info">container</StatusBadge> : null}
         {badge}
@@ -199,8 +199,8 @@ function DiskRow({
   if (disks.length === 0) {
     return (
       <div className={ROW_GRID}>
-        <span className="text-[11px] text-muted-foreground">Disk</span>
-        <span className="col-span-3 text-[11px] text-muted-foreground">
+        <span className="text-caption text-muted-foreground">Disk</span>
+        <span className="col-span-3 text-caption text-muted-foreground">
           No adapter filesystem was readable.
         </span>
       </div>
@@ -245,8 +245,8 @@ function UsageRow({
   const value = percent === undefined ? undefined : Math.min(100, Math.max(0, percent))
   return (
     <div className={ROW_GRID} title={title}>
-      <span className="text-[11px] text-muted-foreground">{label}</span>
-      <span className="min-w-0 truncate text-[11px] tabular-nums text-foreground">{detail}</span>
+      <span className="text-caption text-muted-foreground">{label}</span>
+      <span className="min-w-0 truncate text-caption tabular-nums text-foreground">{detail}</span>
       <div
         className="h-1.5 overflow-hidden rounded-full bg-muted"
         role="progressbar"
@@ -264,7 +264,7 @@ function UsageRow({
           style={{ width: `${value ?? 0}%` }}
         />
       </div>
-      <span className="text-right text-[11px] tabular-nums text-foreground">
+      <span className="text-right text-caption tabular-nums text-foreground">
         {formatPercent(percent)}
       </span>
     </div>

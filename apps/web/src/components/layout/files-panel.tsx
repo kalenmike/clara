@@ -2,15 +2,9 @@ import { useCallback, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@clara/sdk'
 import { Button } from '@clara/ui/components/button'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
-import { cn } from '@clara/ui/lib/utils'
+import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
 import {
   ArrowsClockwiseIcon,
-  CaretRightIcon,
   EyeIcon,
   EyeSlashIcon,
   GitDiffIcon,
@@ -98,97 +92,92 @@ export function FilesPanel({
   }
 
   return (
-    <section aria-label="Files" className="shrink-0 border-t">
-      <Collapsible open={open} onOpenChange={setOpen}>
-        <div className="flex items-center transition-colors hover:state-hover">
-          <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 px-3 py-2 text-xs font-medium">
-            <CaretRightIcon
-              className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
-            />
-            <TreeStructureIcon className="size-3.5 shrink-0 text-muted-foreground" />
-            <span>Files</span>
-          </CollapsibleTrigger>
-          {open && directory && (
-            <div className="mr-1.5 flex shrink-0 items-center">
-              {showChanges ? (
-                <Button
-                  variant={flat ? 'secondary' : 'ghost'}
-                  size="icon"
-                  className={ACTION}
-                  onClick={toggleFlat}
-                  aria-pressed={flat}
-                  aria-label="Flat list"
-                  title={flat ? 'Show as tree' : 'Show as flat list'}
-                >
-                  <ListIcon className="size-3.5 max-md:size-5" />
-                </Button>
-              ) : (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className={ACTION}
-                  onClick={toggleHidden}
-                  aria-pressed={showHidden}
-                  aria-label="Show hidden files"
-                  title={showHidden ? 'Hide hidden files' : 'Show hidden files'}
-                >
-                  {showHidden ? (
-                    <EyeIcon className="size-3.5 max-md:size-5" />
-                  ) : (
-                    <EyeSlashIcon className="size-3.5 max-md:size-5" />
-                  )}
-                </Button>
-              )}
-              {(repository || showChanges) && (
-                <Button
-                  variant={showChanges ? 'secondary' : 'ghost'}
-                  size="icon"
-                  className={ACTION}
-                  onClick={toggleChanges}
-                  aria-pressed={showChanges}
-                  aria-label="Changes only"
-                  title={showChanges ? 'Show all files' : 'Show only changes'}
-                >
-                  <GitDiffIcon className="size-3.5 max-md:size-5" />
-                </Button>
-              )}
+    <SidebarSection
+      aria-label="Files"
+      title="Files"
+      icon={<TreeStructureIcon />}
+      open={open}
+      onOpenChange={setOpen}
+      actions={
+        open && directory ? (
+          <>
+            {showChanges ? (
+              <Button
+                variant={flat ? 'secondary' : 'ghost'}
+                size="icon"
+                className={ACTION}
+                onClick={toggleFlat}
+                aria-pressed={flat}
+                aria-label="Flat list"
+                title={flat ? 'Show as tree' : 'Show as flat list'}
+              >
+                <ListIcon className="size-3.5 max-md:size-5" />
+              </Button>
+            ) : (
               <Button
                 variant="ghost"
                 size="icon"
                 className={ACTION}
-                onClick={refresh}
-                title="Refresh files"
+                onClick={toggleHidden}
+                aria-pressed={showHidden}
+                aria-label="Show hidden files"
+                title={showHidden ? 'Hide hidden files' : 'Show hidden files'}
               >
-                <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
-                <span className="sr-only">Refresh files</span>
+                {showHidden ? (
+                  <EyeIcon className="size-3.5 max-md:size-5" />
+                ) : (
+                  <EyeSlashIcon className="size-3.5 max-md:size-5" />
+                )}
               </Button>
-            </div>
-          )}
-        </div>
-        <CollapsibleContent className="px-3 pt-1 pb-3">
-          {directory && showChanges ? (
-            <ChangesTree
-              key={directory}
-              directory={directory}
-              selected={selectedFile}
-              flat={flat}
-              onOpen={(path) => onOpenFile(path, { diff: true })}
-            />
-          ) : directory ? (
-            <FileTree
-              directory={directory}
-              selected={selectedFile}
-              showHidden={showHidden}
-              onOpen={(path) => onOpenFile(path)}
-            />
-          ) : (
-            <GitPanelMessage
-              title="No directory"
-              description="This thread is not attached to a project directory."
-            />
-          )}
-        </CollapsibleContent>
-      </Collapsible>
-    </section>
+            )}
+            {(repository || showChanges) && (
+              <Button
+                variant={showChanges ? 'secondary' : 'ghost'}
+                size="icon"
+                className={ACTION}
+                onClick={toggleChanges}
+                aria-pressed={showChanges}
+                aria-label="Changes only"
+                title={showChanges ? 'Show all files' : 'Show only changes'}
+              >
+                <GitDiffIcon className="size-3.5 max-md:size-5" />
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              className={ACTION}
+              onClick={refresh}
+              title="Refresh files"
+            >
+              <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
+              <span className="sr-only">Refresh files</span>
+            </Button>
+          </>
+        ) : undefined
+      }
+    >
+      {directory && showChanges ? (
+        <ChangesTree
+          key={directory}
+          directory={directory}
+          selected={selectedFile}
+          flat={flat}
+          onOpen={(path) => onOpenFile(path, { diff: true })}
+        />
+      ) : directory ? (
+        <FileTree
+          directory={directory}
+          selected={selectedFile}
+          showHidden={showHidden}
+          onOpen={(path) => onOpenFile(path)}
+        />
+      ) : (
+        <GitPanelMessage
+          title="No directory"
+          description="This thread is not attached to a project directory."
+        />
+      )}
+    </SidebarSection>
   )
 }

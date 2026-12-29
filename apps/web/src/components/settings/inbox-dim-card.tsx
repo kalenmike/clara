@@ -7,6 +7,7 @@ import {
   CardTitle,
 } from '@clara/ui/components/card'
 import { Label } from '@clara/ui/components/label'
+import { Text } from '@clara/ui/components/typography'
 import {
   Select,
   SelectContent,
@@ -27,7 +28,7 @@ export function InboxDimCard() {
   return (
     <Card id="setting-inbox-dimming">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle variant="body" className="flex items-center gap-2">
           <TrayIcon className="size-4" /> Inbox dimming
         </CardTitle>
         <CardDescription>
@@ -62,9 +63,9 @@ export function InboxDimCard() {
             </SelectContent>
           </Select>
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <Text variant="caption" tone="muted">
           When preference sync is on, this choice follows you to your other clients.
-        </p>
+        </Text>
       </CardContent>
     </Card>
   )

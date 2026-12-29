@@ -6,6 +6,7 @@ import {
   CardTitle,
 } from '@clara/ui/components/card'
 import { Switch } from '@clara/ui/components/switch'
+import { Text } from '@clara/ui/components/typography'
 import { useCostDisplay } from '@/features/cost/use-cost-display'
 import { CoinsIcon } from '@phosphor-icons/react'
 
@@ -15,7 +16,7 @@ export function CostCard() {
   return (
     <Card id="setting-cost-display">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle variant="body" className="flex items-center gap-2">
           <CoinsIcon className="size-4" /> Cost display
         </CardTitle>
         <CardDescription>
@@ -26,10 +27,10 @@ export function CostCard() {
       <CardContent className="space-y-4">
         <div id="setting-cost-estimate" className="flex items-center justify-between gap-4">
           <div>
-            <div className="text-sm">Estimate missing costs</div>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <Text>Estimate missing costs</Text>
+            <Text variant="caption" tone="muted" className="mt-0.5">
               Use a harness estimate or the model catalog when the reported cost is zero.
-            </p>
+            </Text>
           </div>
           <Switch
             checked={estimateMissing}
@@ -38,12 +39,15 @@ export function CostCard() {
           />
         </div>
 
-        <p className="text-[11px] text-muted-foreground">
-          Estimates are marked with <span className="font-mono">~</span>. They use the model catalog
-          on this server and are not your remaining Go allowance. A thread that switched models is
-          estimated with its current model. If Clara cannot estimate a cost, Thread info shows
-          Unavailable.
-        </p>
+        <Text variant="caption" tone="muted">
+          Estimates are marked with{' '}
+          <Text as="span" variant="inherit" font="mono">
+            ~
+          </Text>
+          . They use the model catalog on this server and are not your remaining Go allowance. A
+          thread that switched models is estimated with its current model. If Clara cannot estimate
+          a cost, Thread info shows Unavailable.
+        </Text>
       </CardContent>
     </Card>
   )

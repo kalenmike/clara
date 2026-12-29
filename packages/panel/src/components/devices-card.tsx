@@ -11,6 +11,16 @@ import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { SectionCard } from '@clara/ui/patterns/section-card'
+import { InlineCode, Strong, Text } from '@clara/ui/components/typography'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@clara/ui/components/table'
 
 export function DevicesCard({
   devices,
@@ -97,42 +107,41 @@ export function DevicesCard({
       <div className="space-y-1">
         {devices.length === 0 ? (
           <EmptyState>
-            No devices are paired. Use <strong>Pair a browser</strong> above to create a one-time
-            enrollment link, or run <code className="font-mono">clara clients pair</code> on the
-            host.
+            No devices are paired. Use <Strong>Pair a browser</Strong> above to create a one-time
+            enrollment link, or run <InlineCode>clara clients pair</InlineCode> on the host.
           </EmptyState>
         ) : (
-          <div className="-mx-1 overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse text-left text-xs">
-              <thead>
-                <tr className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                  <th scope="col" className="px-1 py-2 font-medium">
+          <TableContainer className="-mx-1 overflow-x-auto">
+            <Table size="caption" className="min-w-[760px] border-collapse text-left">
+              <TableHeader>
+                <TableRow className="uppercase tracking-wide text-muted-foreground">
+                  <TableHead scope="col" className="px-1 py-2">
                     Device
-                  </th>
-                  <th scope="col" className="px-1 py-2 font-medium">
+                  </TableHead>
+                  <TableHead scope="col" className="px-1 py-2">
                     Fingerprint
-                  </th>
-                  <th scope="col" className="px-1 py-2 font-medium">
+                  </TableHead>
+                  <TableHead scope="col" className="px-1 py-2">
                     Added
-                  </th>
-                  <th scope="col" className="px-1 py-2 font-medium">
+                  </TableHead>
+                  <TableHead scope="col" className="px-1 py-2">
                     Last seen
-                  </th>
-                  <th scope="col" className="px-1 py-2 text-right font-medium">
+                  </TableHead>
+                  <TableHead scope="col" className="px-1 py-2 text-right">
                     Live
-                  </th>
-                  <th scope="col" className="px-1 py-2" />
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                  <TableHead scope="col" className="px-1 py-2" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {[...active, ...revoked].map((device) => (
-                  <tr
+                  <TableRow
                     key={device.id}
                     className={`border-t border-border border-border ${
                       device.revokedAt ? 'text-muted-foreground' : ''
                     }`}
                   >
-                    <td className="px-1 py-2">
+                    <TableCell className="px-1 py-2">
                       {editing === device.id ? (
                         <>
                           <Input
@@ -153,40 +162,41 @@ export function DevicesCard({
                             autoFocus
                             className="min-w-40"
                           />
-                          <div className="mt-1 font-mono text-[10px] text-muted-foreground">
+                          <Text as="div" variant="micro" font="mono" tone="muted" className="mt-1">
                             {masked ? PEEK_MASK : shortId(device.id)}
-                          </div>
+                          </Text>
                         </>
                       ) : (
                         <>
-                          <div className="font-medium">{device.alias ?? device.label}</div>
+                          <Text as="div" variant="inherit" weight="medium">
+                            {device.alias ?? device.label}
+                          </Text>
                           {device.alias ? (
-                            <div className="text-[10px] text-muted-foreground">
+                            <Text as="div" variant="micro" tone="muted">
                               Enrolled as {device.label}
-                            </div>
+                            </Text>
                           ) : null}
-                          <div className="font-mono text-[10px] text-muted-foreground">
+                          <Text as="div" variant="micro" font="mono" tone="muted">
                             {masked ? PEEK_MASK : shortId(device.id)}
-                          </div>
+                          </Text>
                         </>
                       )}
-                    </td>
-                    <td className="px-1 py-2 font-mono">
-                      {masked ? PEEK_MASK : device.fingerprint}
-                    </td>
-                    <td
-                      className="px-1 py-2 text-foreground"
-                      title={formatTimestamp(device.createdAt)}
-                    >
+                    </TableCell>
+                    <TableCell className="px-1 py-2">
+                      <Text as="span" variant="inherit" font="mono">
+                        {masked ? PEEK_MASK : device.fingerprint}
+                      </Text>
+                    </TableCell>
+                    <TableCell className="px-1 py-2" title={formatTimestamp(device.createdAt)}>
                       {formatRelative(device.createdAt, now)}
-                    </td>
-                    <td
-                      className="px-1 py-2 text-foreground"
+                    </TableCell>
+                    <TableCell
+                      className="px-1 py-2"
                       title={device.lastSeenAt ? formatTimestamp(device.lastSeenAt) : undefined}
                     >
                       {device.lastSeenAt ? formatRelative(device.lastSeenAt, now) : 'Never'}
-                    </td>
-                    <td className="px-1 py-2 text-right tabular-nums">
+                    </TableCell>
+                    <TableCell className="px-1 py-2 text-right tabular-nums">
                       {device.revokedAt ? (
                         <StatusBadge tone="neutral">Revoked</StatusBadge>
                       ) : device.liveSessions > 1 ? (
@@ -194,8 +204,8 @@ export function DevicesCard({
                       ) : (
                         device.liveSessions
                       )}
-                    </td>
-                    <td className="px-1 py-2 text-right">
+                    </TableCell>
+                    <TableCell className="px-1 py-2 text-right">
                       {device.revokedAt ? (
                         <Button
                           type="button"
@@ -252,24 +262,24 @@ export function DevicesCard({
                           </Button>
                         </div>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableContainer>
         )}
         {error ? (
-          <p className="pt-2 text-xs text-red-600 dark:text-red-400" role="alert">
+          <Text variant="caption" role="alert" className="pt-2 text-red-600 dark:text-red-400">
             {error}
-          </p>
+          </Text>
         ) : null}
-        <p className="pt-2 text-xs text-muted-foreground">
+        <Text variant="caption" tone="muted" className="pt-2">
           An alias changes only the name shown here; the enrolled label stays with the device
           record. Each device has its own key. Revoking one does not affect the others. Delete a
           revoked device to remove its record. Multiple live sessions on one device are usually tabs
           of the same browser.
-        </p>
+        </Text>
         <ConfirmDialog
           open={revokeTarget != null}
           title={`Revoke ${revokeTarget?.alias ?? revokeTarget?.label ?? 'device'}?`}

@@ -5,6 +5,8 @@ import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { Label } from '@clara/ui/components/label'
+import { Heading, InlineCode, Text } from '@clara/ui/components/typography'
 import { callTool } from '../api'
 import type { CallRecord } from '../types'
 import type { LabStream } from '../useLab'
@@ -188,11 +190,13 @@ export function Console({ stream }: { stream: LabStream }) {
     <div className="view console-view">
       <header className="view-head">
         <div>
-          <div className="view-kicker">Probe</div>
-          <h1>Tool console</h1>
-          <p className="muted">
+          <Text as="div" variant="inherit" weight="semibold" overline className="view-kicker">
+            Probe
+          </Text>
+          <Heading level={1}>Tool console</Heading>
+          <Text as="p" variant="inherit" tone="muted">
             Call the engine MCP surface directly. Every request is recorded in Traffic.
-          </p>
+          </Text>
         </div>
         <div className="view-head-actions">
           <StatusBadge tone={stream.snapshot?.connected ? 'success' : 'danger'}>
@@ -205,8 +209,10 @@ export function Console({ stream }: { stream: LabStream }) {
         <Card asChild>
           <aside className="console-tools">
             <div className="mb-2 flex items-start justify-between gap-2.5">
-              <h3>Tools</h3>
-              <span className="muted">{tools.length}</span>
+              <Heading level={3}>Tools</Heading>
+              <Text as="span" variant="inherit" tone="muted">
+                {tools.length}
+              </Text>
             </div>
             <div className="tool-picker">
               {tools.map((entry) => (
@@ -218,15 +224,21 @@ export function Console({ stream }: { stream: LabStream }) {
                   className={`tool-option ${entry.name === tool ? 'active' : ''}`}
                   onClick={() => selectTool(entry.name)}
                 >
-                  <code>{entry.name}</code>
-                  {entry.description ? <span>{short(entry.description, 110)}</span> : null}
+                  <InlineCode>{entry.name}</InlineCode>
+                  {entry.description ? (
+                    <Text as="span" variant="inherit">
+                      {short(entry.description, 110)}
+                    </Text>
+                  ) : null}
                 </Button>
               ))}
             </div>
 
             <div className="mb-2 flex items-start justify-between gap-2.5">
-              <h3>Recent calls</h3>
-              <span className="muted">{recent.length}</span>
+              <Heading level={3}>Recent calls</Heading>
+              <Text as="span" variant="inherit" tone="muted">
+                {recent.length}
+              </Text>
             </div>
             <div className="recent-calls">
               {recent.map((call) => (
@@ -238,9 +250,13 @@ export function Console({ stream }: { stream: LabStream }) {
                   className={`recent-call ${call.isError ? 'bad' : ''}`}
                   onClick={() => load(call)}
                 >
-                  <span className="event-time">{clock(call.at)}</span>
-                  <code>{call.tool}</code>
-                  <span className="muted">{duration(call.durationMs)}</span>
+                  <Text as="span" variant="inherit" font="mono" className="event-time">
+                    {clock(call.at)}
+                  </Text>
+                  <InlineCode>{call.tool}</InlineCode>
+                  <Text as="span" variant="inherit" tone="muted">
+                    {duration(call.durationMs)}
+                  </Text>
                 </Button>
               ))}
               {!recent.length ? <EmptyState>No calls yet.</EmptyState> : null}
@@ -252,10 +268,12 @@ export function Console({ stream }: { stream: LabStream }) {
           <section className="console-main">
             <div className="console-tool-head">
               <div>
-                <h2>
-                  <code>{tool}</code>
-                </h2>
-                <p className="muted">{selected?.description ?? 'Select a tool to inspect it.'}</p>
+                <Heading level={2}>
+                  <InlineCode>{tool}</InlineCode>
+                </Heading>
+                <Text as="p" variant="inherit" tone="muted">
+                  {selected?.description ?? 'Select a tool to inspect it.'}
+                </Text>
               </div>
               <Button
                 type="button"
@@ -270,7 +288,9 @@ export function Console({ stream }: { stream: LabStream }) {
 
             <div className="console-args">
               <div className="row-between">
-                <span className="field-label">Arguments</span>
+                <Text as="span" variant="inherit" className="field-label">
+                  Arguments
+                </Text>
                 {fields ? (
                   <div className="segmented">
                     <Button
@@ -293,7 +313,9 @@ export function Console({ stream }: { stream: LabStream }) {
                     </Button>
                   </div>
                 ) : (
-                  <span className="field-label">raw JSON</span>
+                  <Text as="span" variant="inherit" className="field-label">
+                    raw JSON
+                  </Text>
                 )}
               </div>
 
@@ -306,8 +328,10 @@ export function Console({ stream }: { stream: LabStream }) {
                   onChange={setValue}
                 />
               ) : (
-                <label className="field-block grow-block">
-                  <span>Arguments (JSON object)</span>
+                <Label className="field-block grow-block items-stretch font-normal leading-normal">
+                  <Text as="span" variant="inherit">
+                    Arguments (JSON object)
+                  </Text>
                   <Textarea
                     rows={8}
                     value={raw}
@@ -315,7 +339,7 @@ export function Console({ stream }: { stream: LabStream }) {
                     spellCheck={false}
                     disabled={busy}
                   />
-                </label>
+                </Label>
               )}
 
               {notice ? <Notice tone="warning">{notice}</Notice> : null}
@@ -325,7 +349,7 @@ export function Console({ stream }: { stream: LabStream }) {
             {result !== null && result !== undefined ? (
               <div className="console-result">
                 <div className="row-between">
-                  <h3>Result</h3>
+                  <Heading level={3}>Result</Heading>
                   <CopyButton value={result} />
                 </div>
                 <JsonView value={result} maxHeight={420} />
@@ -336,7 +360,11 @@ export function Console({ stream }: { stream: LabStream }) {
 
             {selected?.inputSchema ? (
               <details className="context">
-                <summary>Input schema</summary>
+                <summary>
+                  <Text as="span" variant="inherit">
+                    Input schema
+                  </Text>
+                </summary>
                 <JsonView value={selected.inputSchema} maxHeight={320} />
               </details>
             ) : null}

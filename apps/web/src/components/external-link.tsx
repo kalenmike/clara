@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Text, TextLink } from '@clara/ui/components/typography'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 
 /** An external link whose custom tooltip shows the full destination on hover. */
@@ -12,22 +13,20 @@ export function ExternalLink({
   children: ReactNode
 }) {
   if (!href) {
-    return <a className={className}>{children}</a>
+    return <TextLink className={className}>{children}</TextLink>
   }
 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <a href={href} target="_blank" rel="noreferrer" className={className}>
+        <TextLink href={href} target="_blank" rel="noreferrer" className={className}>
           {children}
-        </a>
+        </TextLink>
       </TooltipTrigger>
-      <TooltipContent
-        side="top"
-        sideOffset={6}
-        className="max-w-sm font-mono text-[11px] break-all"
-      >
-        {href}
+      <TooltipContent side="top" sideOffset={6} className="max-w-sm">
+        <Text as="span" variant="caption" font="mono" className="break-all">
+          {href}
+        </Text>
       </TooltipContent>
     </Tooltip>
   )

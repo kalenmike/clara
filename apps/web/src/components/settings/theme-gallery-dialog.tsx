@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@clara/ui/components/dialog'
+import { Label } from '@clara/ui/components/label'
 import {
   Select,
   SelectContent,
@@ -17,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@clara/ui/components/select'
+import { Text } from '@clara/ui/components/typography'
 import { useClaraConnection } from '@clara/sdk-react'
 import {
   groupThemeCatalog,
@@ -152,7 +154,9 @@ export function ThemeGalleryDialog({
 
         {error ? (
           <div className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-            <p className="text-xs text-destructive">{error}</p>
+            <Text variant="caption" tone="destructive">
+              {error}
+            </Text>
             {client ? (
               <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
                 <ArrowsClockwiseIcon className="size-3.5" />
@@ -163,14 +167,18 @@ export function ThemeGalleryDialog({
         ) : null}
 
         {importError ? (
-          <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-2 text-xs text-destructive">
+          <Text
+            variant="caption"
+            tone="destructive"
+            className="rounded-lg border border-destructive/30 bg-destructive/5 p-2"
+          >
             {importError}
-          </p>
+          </Text>
         ) : null}
 
         {!error ? (
           <div className="flex flex-wrap items-end gap-2">
-            <label className="grid gap-1 text-[11px] font-medium">
+            <Label variant="caption" className="grid gap-1 font-medium">
               Source
               <Select value={registryFilter} onValueChange={setRegistryFilter}>
                 <SelectTrigger className="w-44" aria-label="Filter by registry source">
@@ -185,8 +193,8 @@ export function ThemeGalleryDialog({
                   ))}
                 </SelectContent>
               </Select>
-            </label>
-            <label className="grid gap-1 text-[11px] font-medium">
+            </Label>
+            <Label variant="caption" className="grid gap-1 font-medium">
               Provider
               <Select value={providerFilter} onValueChange={setProviderFilter}>
                 <SelectTrigger className="w-44" aria-label="Filter by provider">
@@ -201,7 +209,7 @@ export function ThemeGalleryDialog({
                   ))}
                 </SelectContent>
               </Select>
-            </label>
+            </Label>
             <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
               <ArrowsClockwiseIcon className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
@@ -210,33 +218,50 @@ export function ThemeGalleryDialog({
         ) : null}
 
         {loading && !catalog ? (
-          <div className="flex items-center gap-2 py-6 text-xs text-muted-foreground">
+          <Text as="div" variant="caption" tone="muted" className="flex items-center gap-2 py-6">
             <SpinnerIcon className="size-4 animate-spin" />
             Reading verified registry themes.
-          </div>
+          </Text>
         ) : null}
 
         {!loading && catalog && themes.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+          <Text
+            as="div"
+            variant="caption"
+            tone="muted"
+            className="rounded-lg border border-dashed border-border p-6 text-center"
+          >
             No verified theme is available. Add a registry source in the hub panel, or import a
             theme file instead.
-          </div>
+          </Text>
         ) : null}
 
         {themes.length > 0 && groups.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+          <Text
+            as="div"
+            variant="caption"
+            tone="muted"
+            className="rounded-lg border border-dashed border-border p-6 text-center"
+          >
             No theme matches these filters.
-          </div>
+          </Text>
         ) : null}
 
         <div className="space-y-4">
           {groups.map((group) => (
             <section key={`${group.registryId}:${group.provider}`} className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium">{group.registryId}</span>
-                <span className="rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                <Text as="span" variant="caption" weight="medium">
+                  {group.registryId}
+                </Text>
+                <Text
+                  as="span"
+                  variant="micro"
+                  tone="muted"
+                  className="rounded border border-border px-1.5 py-0.5"
+                >
                   {group.provider}
-                </span>
+                </Text>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 {group.entries.map((entry) => (

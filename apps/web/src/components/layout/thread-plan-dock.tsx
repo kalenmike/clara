@@ -1,24 +1,15 @@
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { ThreadPlan } from '@/components/layout/thread-plan'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
 import { Button } from '@clara/ui/components/button'
-import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
+import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
 import { canRequestPlan, findPlanTodos, planProgress } from '@/features/chat/thread-plan'
 import { usePlanRequest } from '@/features/chat/use-plan-request'
 import { useThreadContext } from '@/features/chat/use-thread-context'
 import { useHarnesses } from '@/features/spaces/use-spaces'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { useMemo } from 'react'
-import {
-  ArrowsClockwiseIcon,
-  CaretRightIcon,
-  ListChecksIcon,
-  SpinnerIcon,
-} from '@phosphor-icons/react'
+import { ArrowsClockwiseIcon, ListChecksIcon, SpinnerIcon } from '@phosphor-icons/react'
 
 type ThreadPlanDockProps = {
   thread: ClaraThread | undefined
@@ -53,57 +44,61 @@ function PlanDock({ thread, messages, draft, busy }: ThreadPlanDockProps) {
   const canRequest = canRequestPlan(harness, thread)
 
   return (
-    <section aria-label="Plan" className="shrink-0 border-t">
-      <Collapsible open={open} onOpenChange={setOpen}>
-        <div className="flex items-center transition-colors hover:state-hover">
-          <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 px-3 py-2 text-xs font-medium">
-            <CaretRightIcon
-              className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
-            />
-            <ListChecksIcon className="size-3.5 shrink-0 text-muted-foreground" />
-            <span>Plan</span>
-            {total > 0 && (
-              <span className="ml-auto flex min-w-0 items-center gap-2 pl-2 text-[11px] font-normal text-muted-foreground">
-                {!open && current && (
-                  <span className="truncate" title={current}>
-                    {current}
-                  </span>
-                )}
-                <span className="shrink-0 tabular-nums">
-                  {done}/{total}
-                </span>
+    <SidebarSection
+      aria-label="Plan"
+      title="Plan"
+      icon={<ListChecksIcon />}
+      open={open}
+      onOpenChange={setOpen}
+      meta={
+        total > 0 ? (
+          <Text
+            as="span"
+            variant="caption"
+            tone="muted"
+            className="flex min-w-0 items-center gap-2 pl-2"
+          >
+            {!open && current && (
+              <span className="truncate" title={current}>
+                {current}
               </span>
             )}
-          </CollapsibleTrigger>
-          {open && hasPlan && !draft && thread?.todoTool !== false && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="mr-1.5 size-6 shrink-0 text-muted-foreground max-md:size-11"
-              onClick={() => void request()}
-              disabled={disabled}
-              title={pending ? 'Requesting an update…' : 'Request Update'}
-            >
-              {pending ? (
-                <SpinnerIcon className="size-3.5 animate-spin max-md:size-5" />
-              ) : (
-                <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
-              )}
-              <span className="sr-only">Request Update</span>
-            </Button>
-          )}
-        </div>
-        <CollapsibleContent className="px-3 pt-1 pb-3 text-[11px]">
-          <ThreadPlan
-            todos={todos}
-            draft={draft}
-            pending={pending}
+            <Text as="span" variant="inherit" className="shrink-0 tabular-nums">
+              {done}/{total}
+            </Text>
+          </Text>
+        ) : undefined
+      }
+      actions={
+        open && hasPlan && !draft && thread?.todoTool !== false ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-6 shrink-0 text-muted-foreground max-md:size-11"
+            onClick={() => void request()}
             disabled={disabled}
-            canRequest={canRequest}
-            onRequest={() => void request()}
-          />
-        </CollapsibleContent>
-      </Collapsible>
-    </section>
+            title={pending ? 'Requesting an update…' : 'Request Update'}
+          >
+            {pending ? (
+              <SpinnerIcon className="size-3.5 animate-spin max-md:size-5" />
+            ) : (
+              <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
+            )}
+            <span className="sr-only">Request Update</span>
+          </Button>
+        ) : undefined
+      }
+    >
+      <Text as="div" variant="caption">
+        <ThreadPlan
+          todos={todos}
+          draft={draft}
+          pending={pending}
+          disabled={disabled}
+          canRequest={canRequest}
+          onRequest={() => void request()}
+        />
+      </Text>
+    </SidebarSection>
   )
 }

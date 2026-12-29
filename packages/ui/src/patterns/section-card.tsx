@@ -41,7 +41,7 @@ export function SectionCard({
   const heading = (
     <div className="min-w-0 flex-1">
       {title ? (
-        <div className="flex flex-wrap items-center gap-2 text-base leading-snug font-medium">
+        <div className="flex flex-wrap items-center gap-2 text-reading leading-snug font-medium">
           {title}
           {action}
           {collapsible ? (
@@ -52,7 +52,7 @@ export function SectionCard({
           ) : null}
         </div>
       ) : null}
-      {description ? <p className="mt-0.5 text-sm text-muted-foreground">{description}</p> : null}
+      {description ? <p className="mt-0.5 text-body text-muted-foreground">{description}</p> : null}
     </div>
   )
 

@@ -8,6 +8,7 @@ describe('PanelUnavailable', () => {
     const html = renderToStaticMarkup(<PanelUnavailable onRetry={() => undefined} />)
 
     expect(html).toContain(PANEL_UNAVAILABLE_MESSAGE)
+    expect(html).toMatch(/<h1[^>]*data-variant="body"/)
     expect(html).toContain('Start or enable the panel service')
     expect(html).toContain('Try again')
     expect(html).not.toContain('Sign in to the hub panel')

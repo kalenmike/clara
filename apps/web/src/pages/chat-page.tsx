@@ -25,6 +25,7 @@ import {
   DialogTitle,
 } from '@clara/ui/components/dialog'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@clara/ui/components/sheet'
+import { Text } from '@clara/ui/components/typography'
 import { ChatHeader } from '@/components/chat/chat-header'
 import { DraftStartPanel } from '@/components/chat/draft-start-panel'
 import { DraftThreadView } from '@/components/chat/draft-thread-view'
@@ -935,9 +936,14 @@ function ChatPageContent() {
 
   if (status !== 'connected') {
     return (
-      <div className="relative flex h-full items-center justify-center text-sm text-muted-foreground">
+      <Text
+        as="div"
+        variant="body"
+        tone="muted"
+        className="relative flex h-full items-center justify-center"
+      >
         <SpinnerIcon className="mr-2 size-4 animate-spin" /> Connecting…
-      </div>
+      </Text>
     )
   }
 
@@ -980,15 +986,22 @@ function ChatPageContent() {
         <div className="relative flex min-h-0 flex-1 flex-col">
           {threadQuery.isLoading ||
           (threadQuery.isError && !activeThread && !routeHistoryEntry && historyLookup.loading) ? (
-            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+            <Text
+              as="div"
+              variant="body"
+              tone="muted"
+              className="flex h-full items-center justify-center"
+            >
               <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading thread…
-            </div>
+            </Text>
           ) : !activeThread ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-              <p className="text-sm font-medium">Thread not found</p>
-              <p className="max-w-sm text-xs text-muted-foreground">
+              <Text as="p" weight="medium">
+                Thread not found
+              </Text>
+              <Text as="p" variant="caption" tone="muted" className="max-w-sm">
                 It may have been deleted or the server is unreachable.
-              </p>
+              </Text>
               <Button asChild variant="outline" size="sm">
                 <Link to={spaceId ? settingsSpacePath(spaceId) : SETTINGS_SPACES_PATH}>
                   <ArrowLeftIcon className="size-4" /> Back to threads
@@ -1076,15 +1089,22 @@ function ChatPageContent() {
                   <div ref={setSelectionBarSlot} data-rain="none" className="shrink-0" />
 
                   {messagesPending ? (
-                    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                    <Text
+                      as="div"
+                      variant="body"
+                      tone="muted"
+                      className="flex h-full items-center justify-center"
+                    >
                       <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading conversation…
-                    </div>
+                    </Text>
                   ) : messagesQuery.isError && allMessages.length === 0 ? (
                     <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-                      <p className="text-sm font-medium">Could not load the conversation</p>
-                      <p className="max-w-sm text-xs text-muted-foreground">
+                      <Text as="p" weight="medium">
+                        Could not load the conversation
+                      </Text>
+                      <Text as="p" variant="caption" tone="muted" className="max-w-sm">
                         The server did not return this thread&apos;s messages.
-                      </p>
+                      </Text>
                       <Button
                         variant="outline"
                         size="sm"

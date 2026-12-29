@@ -12,6 +12,7 @@ import {
   PopoverTrigger,
 } from '@clara/ui/components/popover'
 import { Switch } from '@clara/ui/components/switch'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { projectLabel } from '@/features/projects/project-locations'
 import {
@@ -48,8 +49,12 @@ function ProjectFilterRow({
         className="mt-0.5"
       />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm">{projectLabel(project)}</span>
-        <span className="block truncate text-xs text-muted-foreground">{project.canonical}</span>
+        <Text as="span" variant="body" className="block truncate">
+          {projectLabel(project)}
+        </Text>
+        <Text as="span" variant="caption" tone="muted" className="block truncate">
+          {project.canonical}
+        </Text>
       </span>
     </Label>
   )
@@ -73,9 +78,9 @@ function ProjectFilterOptions({
 
   if (projects.length === 0) {
     return (
-      <p className="px-2 py-6 text-center text-sm text-muted-foreground">
+      <Text tone="muted" className="px-2 py-6 text-center">
         No projects in this space.
-      </p>
+      </Text>
     )
   }
 
@@ -86,7 +91,9 @@ function ProjectFilterOptions({
           <Label htmlFor="group-threads-by-project" className="font-normal">
             Group by project
           </Label>
-          <p className="text-xs text-muted-foreground">Split each section into projects.</p>
+          <Text variant="caption" tone="muted">
+            Split each section into projects.
+          </Text>
         </div>
         <Switch
           id="group-threads-by-project"

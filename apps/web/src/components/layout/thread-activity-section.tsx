@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ClaraThreadMessage } from '@clara/api-contract'
 import { InfoHeading, InfoSection } from '@/components/layout/thread-info-parts'
+import { Text } from '@clara/ui/components/typography'
 import { summarizeThreadActivity } from '@/features/chat/thread-activity'
 import { formatCount, formatDurationMs } from '@/lib/format'
 
@@ -31,10 +32,10 @@ export function ThreadActivitySection({
         className="space-y-1"
       >
         <InfoHeading label="Activity" value={`${formatDurationMs(activity.activeMs)} active`} />
-        <p className="text-muted-foreground tabular-nums">
+        <Text variant="inherit" tone="muted" className="tabular-nums">
           {formatCount(activity.turns)} {activity.turns === 1 ? 'turn' : 'turns'} ·{' '}
           {formatCount(activity.toolCalls)} {activity.toolCalls === 1 ? 'tool call' : 'tool calls'}
-        </p>
+        </Text>
       </InfoSection>
     </div>
   )

@@ -15,6 +15,7 @@ import {
 } from '@clara/ui/components/select'
 import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
+import { Heading, InlineCode, Strong, Text } from '@clara/ui/components/typography'
 import { ApiError, getDiff, getRuns, preview, type DiffResponse } from '../api'
 import type { CompiledNode, LabPreviewResult, PreflightResult, RunRow } from '../types'
 import type { LabStream } from '../useLab'
@@ -182,20 +183,26 @@ export function Preview({
     <div className="view preview-view flex h-full min-h-0 max-w-none flex-col overflow-hidden">
       <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 pb-2">
         <div className="min-w-0">
-          <div className="view-kicker">Review</div>
-          <h1>Pipeline review</h1>
-          <p className="text-xs text-muted-foreground">
+          <Text as="div" variant="inherit" weight="semibold" overline className="view-kicker">
+            Review
+          </Text>
+          <Heading level={1}>Pipeline review</Heading>
+          <Text as="p" variant="caption" tone="muted">
             {wrapperPreview
               ? 'Wrapper preview — the routed pipeline runs in the slot at runtime.'
               : (pipelineInfo?.description ??
                 'Inspect the compiled graph, select a step, and drive a debug run below.')}
-          </p>
+          </Text>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {reloaded ? (
-            <span className="rounded-full border border-status-success/40 bg-status-success/10 px-2 py-1 text-[10px] text-status-success">
+            <Text
+              as="span"
+              variant="micro"
+              className="rounded-full border border-status-success/40 bg-status-success/10 px-2 py-1 text-status-success"
+            >
               files changed · reloaded
-            </span>
+            </Text>
           ) : null}
           <Button
             type="button"
@@ -245,7 +252,7 @@ export function Preview({
           <Button
             type="button"
             variant="link"
-            className="inline h-auto p-0 text-sm"
+            className="inline h-auto p-0"
             onClick={onOpenSettings}
           >
             Choose one in Settings
@@ -257,7 +264,11 @@ export function Preview({
       {friendly ? (
         <Notice tone="danger" title={`${friendly.title}.`} className="mb-2 shrink-0">
           {friendly.detail}
-          {friendly.hint ? <div className="mt-1 text-xs">{friendly.hint}</div> : null}
+          {friendly.hint ? (
+            <Text as="div" variant="caption" className="mt-1">
+              {friendly.hint}
+            </Text>
+          ) : null}
         </Notice>
       ) : null}
 
@@ -274,29 +285,42 @@ export function Preview({
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
             <div className="min-w-0">
-              <div className="truncate text-xs font-semibold">
+              <Text as="div" variant="caption" weight="semibold" className="truncate">
                 {compiled ? (pipelineInfo?.label ?? 'Compiled pipeline') : 'Compiled pipeline'}
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
-                {target === '' ? <span>Entry router — chooses a pipeline at runtime.</span> : null}
+              </Text>
+              <Text
+                as="div"
+                variant="micro"
+                tone="muted"
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                {target === '' ? (
+                  <Text as="span" variant="inherit">
+                    Entry router — chooses a pipeline at runtime.
+                  </Text>
+                ) : null}
                 {wrapperPreview ? (
-                  <span>
+                  <Text as="span" variant="inherit">
                     Wrapper-only preview — the routed pipeline replaces the slot at runtime.
-                  </span>
+                  </Text>
                 ) : null}
                 {pipelineInfo?.wrappedBy && target ? (
-                  <span title="Explicit targets run directly; preview the entry to see the wrapper.">
-                    Routed wrap: <code>{pipelineInfo.wrappedBy}</code>
-                  </span>
+                  <Text
+                    as="span"
+                    variant="inherit"
+                    title="Explicit targets run directly; preview the entry to see the wrapper."
+                  >
+                    Routed wrap: <InlineCode>{pipelineInfo.wrappedBy}</InlineCode>
+                  </Text>
                 ) : null}
-                {compiled ? <code className="font-mono">{compiled.hash}</code> : null}
+                {compiled ? <InlineCode>{compiled.hash}</InlineCode> : null}
                 {result?.stats ? (
-                  <span>
+                  <Text as="span" variant="inherit">
                     {result.stats.nodes} nodes · {result.stats.agents} agents ·{' '}
                     {result.stats.scripts} scripts · {result.stats.routes} routes
-                  </span>
+                  </Text>
                 ) : null}
-              </div>
+              </Text>
             </div>
             <div className="ml-auto flex items-center gap-1.5">
               {diagnostics.length ? (
@@ -304,7 +328,7 @@ export function Preview({
                   type="button"
                   variant="ghost"
                   size="xs"
-                  className="h-auto rounded-full border px-2 py-0.5 text-[10px] font-normal text-muted-foreground hover:state-hover hover:text-foreground"
+                  className="h-auto rounded-full border px-2 py-0.5 font-normal text-muted-foreground hover:state-hover hover:text-foreground"
                   onClick={() => setDiagnosticsOpen((value) => !value)}
                   aria-expanded={diagnosticsOpen}
                 >
@@ -316,7 +340,7 @@ export function Preview({
                   type="button"
                   variant="ghost"
                   size="xs"
-                  className="h-auto rounded-full border border-status-danger/40 bg-status-danger/10 px-2 py-0.5 text-[10px] font-normal text-status-danger hover:bg-status-danger/15 hover:text-status-danger"
+                  className="h-auto rounded-full border border-status-danger/40 bg-status-danger/10 px-2 py-0.5 font-normal text-status-danger hover:bg-status-danger/15 hover:text-status-danger"
                   onClick={() => setDiagnosticsOpen(true)}
                 >
                   {errorCount} error{errorCount === 1 ? '' : 's'}
@@ -327,16 +351,21 @@ export function Preview({
                   type="button"
                   variant="ghost"
                   size="xs"
-                  className="h-auto rounded-full border border-status-warning/40 bg-status-warning/10 px-2 py-0.5 text-[10px] font-normal text-status-warning hover:bg-status-warning/15 hover:text-status-warning"
+                  className="h-auto rounded-full border border-status-warning/40 bg-status-warning/10 px-2 py-0.5 font-normal text-status-warning hover:bg-status-warning/15 hover:text-status-warning"
                   onClick={() => setDiagnosticsOpen(true)}
                 >
                   {warningCount} warning{warningCount === 1 ? '' : 's'}
                 </Button>
               ) : null}
               {compiled?.root.enforcement ? (
-                <span className="rounded-full border px-2 py-0.5 text-[10px] text-muted-foreground">
+                <Text
+                  as="span"
+                  variant="micro"
+                  tone="muted"
+                  className="rounded-full border px-2 py-0.5"
+                >
                   {compiled.root.enforcement}
-                </span>
+                </Text>
               ) : null}
             </div>
           </div>
@@ -363,9 +392,14 @@ export function Preview({
                 rootBadge={wrapperPreview ? '' : 'Entry'}
               />
             ) : (
-              <div className="grid h-full place-items-center p-6 text-sm text-muted-foreground">
+              <Text
+                as="div"
+                variant="body"
+                tone="muted"
+                className="grid h-full place-items-center p-6"
+              >
                 Fix the diagnostics above to compile this target.
-              </div>
+              </Text>
             )}
           </div>
         </div>
@@ -439,21 +473,35 @@ export function Preview({
           {diffError ? <Notice tone="danger">{diffError}</Notice> : null}
           {diff ? (
             <div className="diff">
-              <div className="stats">
-                <span>current {short(diff.currentHash, 22)}</span>
-                <span>run {short(diff.runHash ?? '—', 22)}</span>
-                <span>{diff.diff.summary.added} added</span>
-                <span>{diff.diff.summary.removed} removed</span>
-                <span>{diff.diff.summary.changed} changed</span>
-                <span>{diff.diff.summary.unchanged} unchanged</span>
-              </div>
+              <Text as="div" variant="inherit" font="mono" tone="muted" className="stats">
+                <Text as="span" variant="inherit" font="mono">
+                  current {short(diff.currentHash, 22)}
+                </Text>
+                <Text as="span" variant="inherit" font="mono">
+                  run {short(diff.runHash ?? '—', 22)}
+                </Text>
+                <Text as="span" variant="inherit" font="mono">
+                  {diff.diff.summary.added} added
+                </Text>
+                <Text as="span" variant="inherit" font="mono">
+                  {diff.diff.summary.removed} removed
+                </Text>
+                <Text as="span" variant="inherit" font="mono">
+                  {diff.diff.summary.changed} changed
+                </Text>
+                <Text as="span" variant="inherit" font="mono">
+                  {diff.diff.summary.unchanged} unchanged
+                </Text>
+              </Text>
               {diff.diff.changes.length ? (
                 <div className="diff-list">
                   {diff.diff.changes.map((change) => (
                     <details key={change.path} className={`diff-item diff-${change.kind}`}>
                       <summary>
-                        <span
-                          className={`rounded-full border px-2 py-0.5 text-[10px] ${
+                        <Text
+                          as="span"
+                          variant="micro"
+                          className={`rounded-full border px-2 py-0.5 ${
                             change.kind === 'added'
                               ? 'border-status-success/40 text-status-success'
                               : change.kind === 'removed'
@@ -462,13 +510,14 @@ export function Preview({
                           }`}
                         >
                           {change.kind}
-                        </span>
-                        <code>{change.path}</code>
+                        </Text>
+                        <InlineCode>{change.path}</InlineCode>
                         {compiled ? (
                           <Button
                             type="button"
                             variant="link"
-                            className="inline h-auto p-0 text-xs"
+                            size="xs"
+                            className="inline h-auto p-0"
                             onClick={(event) => {
                               event.preventDefault()
                               const node = findCompiledNode(compiled.root, change.path)
@@ -486,13 +535,29 @@ export function Preview({
                         <div className="field-diff">
                           {change.fields.map((field) => (
                             <div key={field.field} className="field-diff-row">
-                              <strong>{field.field}</strong>
-                              <div className="field-diff-value">
-                                <span className="muted">run</span> {short(field.before, 220)}
-                              </div>
-                              <div className="field-diff-value">
-                                <span className="muted">now</span> {short(field.after, 220)}
-                              </div>
+                              <Strong>{field.field}</Strong>
+                              <Text
+                                as="div"
+                                variant="inherit"
+                                font="mono"
+                                className="field-diff-value"
+                              >
+                                <Text as="span" variant="inherit" tone="muted">
+                                  run
+                                </Text>{' '}
+                                {short(field.before, 220)}
+                              </Text>
+                              <Text
+                                as="div"
+                                variant="inherit"
+                                font="mono"
+                                className="field-diff-value"
+                              >
+                                <Text as="span" variant="inherit" tone="muted">
+                                  now
+                                </Text>{' '}
+                                {short(field.after, 220)}
+                              </Text>
                             </div>
                           ))}
                         </div>
@@ -501,9 +566,9 @@ export function Preview({
                   ))}
                 </div>
               ) : (
-                <div className="p-4 text-sm text-muted-foreground">
+                <Text as="div" variant="body" tone="muted" className="p-4">
                   The current files match the pinned run snapshot.
-                </div>
+                </Text>
               )}
             </div>
           ) : null}

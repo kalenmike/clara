@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { ClaraRunningHarness, ClaraRunningTool } from '@clara/api-contract'
 import { isSubagentThread } from '@clara/shared-types'
 import { ClockIcon, SpinnerIcon } from '@phosphor-icons/react'
+import { InlineCode, ListItem, Text, TextLink } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import {
   confirmedHarnessIDs,
@@ -33,7 +34,7 @@ export function RunningToolRow({
   const subagent = isSubagentThread(tool.thread)
 
   return (
-    <li className="flex items-start gap-3 px-4 py-3">
+    <ListItem className="flex items-start gap-3 px-4 py-3">
       <span
         className={cn(
           'mt-0.5 flex size-4 shrink-0 items-center justify-center',
@@ -56,24 +57,40 @@ export function RunningToolRow({
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             {tool.kind === 'command' && tool.command ? (
-              <code className="line-clamp-3 whitespace-pre-wrap break-words font-mono text-xs leading-5 text-foreground">
+              <InlineCode className="line-clamp-3 rounded-none bg-transparent px-0 py-0 whitespace-pre-wrap break-words font-mono leading-5 text-foreground">
                 {tool.command}
-              </code>
+              </InlineCode>
             ) : (
-              <p className="truncate text-xs leading-5">
-                <span className="font-medium text-foreground">{tool.name}</span>
+              <Text as="p" variant="caption" className="truncate leading-5">
+                <Text as="span" weight="medium" className="text-foreground">
+                  {tool.name}
+                </Text>
                 {tool.summary ? (
-                  <span className="text-muted-foreground"> · {tool.summary}</span>
+                  <Text as="span" tone="muted">
+                    {' '}
+                    · {tool.summary}
+                  </Text>
                 ) : null}
-              </p>
+              </Text>
             )}
           </div>
-          <span className="shrink-0 font-mono text-[11px] tabular-nums leading-5 text-muted-foreground">
+          <Text
+            as="span"
+            variant="caption"
+            font="mono"
+            tone="muted"
+            className="shrink-0 tabular-nums leading-5"
+          >
             {formatDuration(tool.startedAt, now)}
-          </span>
+          </Text>
         </div>
 
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+        <Text
+          as="div"
+          variant="caption"
+          tone="muted"
+          className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
+        >
           <span
             className={cn(
               tool.status === 'waiting'
@@ -95,13 +112,15 @@ export function RunningToolRow({
           <span aria-hidden="true">·</span>
           <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
             {path ? (
-              <Link
-                to={path}
-                className="inline-flex min-w-0 max-w-full items-center gap-1 text-foreground underline-offset-2 hover:underline"
-                title={title}
+              <TextLink
+                asChild
+                variant="quiet"
+                className="inline-flex min-w-0 max-w-full items-center gap-1 text-foreground underline-offset-2"
               >
-                <span className="truncate">{title}</span>
-              </Link>
+                <Link to={path} title={title}>
+                  <span className="truncate">{title}</span>
+                </Link>
+              </TextLink>
             ) : (
               <span className="truncate">{title}</span>
             )}
@@ -109,8 +128,8 @@ export function RunningToolRow({
           </span>
           <span aria-hidden="true">·</span>
           <span className="truncate">{harnessLabel(harnesses, tool.harnessID)}</span>
-        </div>
+        </Text>
       </div>
-    </li>
+    </ListItem>
   )
 }

@@ -1,5 +1,6 @@
 import type { StoredTheme } from '@clara/theme'
 import { Badge } from '@clara/ui/components/badge'
+import { Heading } from '@clara/ui/components/typography'
 import { Notice } from '@clara/ui/patterns/notice'
 import type { KitCategory } from './categories'
 import { ColorsView } from './colors-view'
@@ -34,9 +35,9 @@ export function KitContent({
       {visibleGroups.map((group) => (
         <section key={group.id} aria-labelledby={`kit-group-${group.id}`}>
           <div className="mb-3 flex items-center gap-2">
-            <h2 id={`kit-group-${group.id}`} className="text-lg font-semibold">
+            <Heading level={3} id={`kit-group-${group.id}`}>
               {group.label}
-            </h2>
+            </Heading>
             <Badge variant="outline">{group.entries.length}</Badge>
           </div>
           <div className="grid items-start gap-4 lg:grid-cols-2">

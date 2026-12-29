@@ -4,16 +4,9 @@ import { Notice } from '@clara/ui/patterns/notice'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { KeyValue } from '@clara/ui/patterns/key-value'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { CodeBlock, Heading, InlineCode, Strong, Text } from '@clara/ui/components/typography'
 import type { OrcEvent, StepDetail } from '../types'
-import {
-  clock,
-  formatTokens,
-  json,
-  modelLabel,
-  parseMaybeJson,
-  short,
-  statusTone,
-} from '../lib/format'
+import { clock, formatTokens, modelLabel, parseMaybeJson, short, statusTone } from '../lib/format'
 import { InputList } from './Inputs'
 import { CopyButton, JsonView } from './Json'
 import { Markdown } from './Markdown'
@@ -33,12 +26,14 @@ export function RunStepDetail({ step }: { step?: StepDetail }) {
       <div className="row-between">
         <div className="work-title">
           <StatusBadge tone={statusTone(step.status)}>{step.status}</StatusBadge>
-          <strong>{step.name}</strong>
-          <span className="muted">{step.path}</span>
+          <Strong>{step.name}</Strong>
+          <Text as="span" variant="inherit" tone="muted">
+            {step.path}
+          </Text>
         </div>
-        <span className="muted">
+        <Text as="span" variant="inherit" tone="muted">
           attempt {step.attempt}/{step.max_attempts}
-        </span>
+        </Text>
       </div>
 
       <div className="grid three">
@@ -76,10 +71,14 @@ export function RunStepDetail({ step }: { step?: StepDetail }) {
             promptFormat === 'md' ? (
               <Markdown breaks>{prompt}</Markdown>
             ) : (
-              <pre className="prompt">{prompt}</pre>
+              <CodeBlock className="contents" preClassName="prompt">
+                {prompt}
+              </CodeBlock>
             )
           ) : (
-            <div className="muted">(no prompt)</div>
+            <Text as="div" variant="inherit" tone="muted">
+              (no prompt)
+            </Text>
           )}
         </div>
       </SectionCard>
@@ -106,12 +105,12 @@ export function RunStepDetail({ step }: { step?: StepDetail }) {
 
       <SectionCard title="Policy, limits, and raw step" collapsible>
         <div className="step-panel-body">
-          <h4>Policy</h4>
+          <Heading level={4}>Policy</Heading>
           <JsonView value={parseMaybeJson(step.policy ?? '')} empty="No policy recorded." />
-          <h4>Limits</h4>
+          <Heading level={4}>Limits</Heading>
           <JsonView value={parseMaybeJson(step.limits ?? '')} empty="No limits recorded." />
           <div className="row-between">
-            <h4>Raw step</h4>
+            <Heading level={4}>Raw step</Heading>
             <CopyButton value={step} label="Copy JSON" />
           </div>
           <JsonView value={step} />
@@ -131,11 +130,15 @@ export function RunEvents({ events }: { events: OrcEvent[] }) {
         .map((event) => (
           <details key={event.id} className="event-row">
             <summary>
-              <span className="event-time">{clock(event.created_at)}</span>
-              <code>{event.type}</code>
-              <span className="muted">{short(event.payload)}</span>
+              <Text as="span" variant="inherit" font="mono" className="event-time">
+                {clock(event.created_at)}
+              </Text>
+              <InlineCode>{event.type}</InlineCode>
+              <Text as="span" variant="inherit" tone="muted">
+                {short(event.payload)}
+              </Text>
             </summary>
-            <pre className="json">{json(event.payload)}</pre>
+            <JsonView value={event.payload} />
           </details>
         ))}
     </div>

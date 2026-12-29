@@ -1,107 +1,111 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { Badge } from '@clara/ui/components/badge'
 import { Card } from '@clara/ui/components/card'
-import { cn } from '@clara/ui/lib/utils'
+import {
+  Blockquote,
+  CodeBlock,
+  Em,
+  Heading,
+  InlineCode,
+  List,
+  ListItem,
+  Strong,
+  Text,
+  TextLink,
+  type HeadingLevel,
+  type TypographyVariant,
+} from '@clara/ui/components/typography'
+
+type TextWeight = NonNullable<ComponentProps<typeof Text>['weight']>
+type TextFont = NonNullable<ComponentProps<typeof Text>['font']>
 
 type HeadingSpec = {
-  tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
+  level: HeadingLevel
   label: string
-  className: string
   spec: string
 }
 
 const HEADINGS: readonly HeadingSpec[] = [
-  {
-    tag: 'h1',
-    label: 'H1',
-    className: 'font-heading text-2xl leading-tight font-semibold tracking-tight',
-    spec: 'text-2xl · font-semibold · tracking-tight',
-  },
-  {
-    tag: 'h2',
-    label: 'H2',
-    className: 'font-heading text-xl leading-snug font-semibold tracking-tight',
-    spec: 'text-xl · font-semibold · tracking-tight',
-  },
-  {
-    tag: 'h3',
-    label: 'H3',
-    className: 'font-heading text-lg leading-snug font-semibold',
-    spec: 'text-lg · font-semibold',
-  },
-  {
-    tag: 'h4',
-    label: 'H4',
-    className: 'font-heading text-base leading-snug font-semibold',
-    spec: 'text-base · font-semibold',
-  },
-  {
-    tag: 'h5',
-    label: 'H5',
-    className: 'font-heading text-sm leading-normal font-semibold',
-    spec: 'text-sm · font-semibold',
-  },
-  {
-    tag: 'h6',
-    label: 'H6',
-    className: 'font-heading text-xs leading-normal font-semibold tracking-wide uppercase',
-    spec: 'text-xs · font-semibold · uppercase',
-  },
+  { level: 1, label: 'H1', spec: 'display · 24px · font-semibold · tracking-tight' },
+  { level: 2, label: 'H2', spec: 'title · 20px · font-semibold · tracking-tight' },
+  { level: 3, label: 'H3', spec: 'heading · 18px · font-semibold' },
+  { level: 4, label: 'H4', spec: 'reading · 16px · font-semibold' },
+  { level: 5, label: 'H5', spec: 'body · 14px · font-semibold' },
+  { level: 6, label: 'H6', spec: 'caption · 12px · font-semibold · uppercase' },
 ]
 
-const FONT_FAMILIES = [
+type FontFamilySpec = {
+  label: string
+  variable: string
+  token: string
+  font: TextFont
+  sample: string
+  note: string
+}
+
+const FONT_FAMILIES: readonly FontFamilySpec[] = [
   {
     label: 'Sans',
     variable: '--font-sans',
-    className: 'font-sans',
+    token: 'font-sans',
+    font: 'sans',
     sample: 'Clara keeps agent threads clear.',
-    sampleClassName: 'text-xl',
     note: 'Default body, controls, and headings',
   },
   {
     label: 'Heading',
     variable: '--font-heading',
-    className: 'font-heading',
+    token: 'font-heading',
+    font: 'heading',
     sample: 'Clara keeps agent threads clear.',
-    sampleClassName: 'text-xl',
     note: 'Points at --font-sans; used by card and dialog titles',
   },
   {
     label: 'Display',
     variable: '--font-display',
-    className: 'font-display',
+    token: 'font-display',
+    font: 'display',
     sample: 'Clara',
-    sampleClassName: 'text-[1.375rem]',
-    note: 'Fraunces; wordmark and display accents (18px / 22px)',
+    note: 'Fraunces; wordmark and display accents (18px / 24px)',
   },
   {
     label: 'Mono',
     variable: '--font-mono',
-    className: 'font-mono',
+    token: 'font-mono',
+    font: 'mono',
     sample: 'const ready = true',
-    sampleClassName: 'text-lg',
     note: 'Code, paths, metadata, and shortcuts',
   },
-] as const
+]
 
-const TYPE_SIZES = [
-  { className: 'text-[9px]', px: '9px', note: 'Tiny markers' },
-  { className: 'text-[10px]', px: '10px', note: 'Micro labels and badges' },
-  { className: 'text-[11px]', px: '11px', note: 'Metadata and paths' },
-  { className: 'text-xs', px: '12px', note: 'Captions and secondary controls' },
-  { className: 'text-[13px]', px: '13px', note: 'Compact copy' },
-  { className: 'text-sm', px: '14px', note: 'Default UI copy and controls' },
-  { className: 'text-base', px: '16px', note: 'Reading copy and inputs' },
-  { className: 'text-lg', px: '18px', note: 'Section headings' },
-  { className: 'text-xl', px: '20px', note: 'Page titles' },
-  { className: 'text-2xl', px: '24px', note: 'Large headings' },
-] as const
+type VariantSpec = {
+  variant: TypographyVariant
+  token: string
+  px: string
+  note: string
+}
 
-const WEIGHTS = [
-  { label: 'font-normal', note: 'Body copy', className: 'font-normal' },
-  { label: 'font-medium', note: 'Controls and labels', className: 'font-medium' },
-  { label: 'font-semibold', note: 'Titles and emphasis', className: 'font-semibold' },
-] as const
+const TYPE_VARIANTS: readonly VariantSpec[] = [
+  { variant: 'micro', token: '--text-micro', px: '10px', note: 'Micro labels and badges' },
+  {
+    variant: 'caption',
+    token: '--text-caption',
+    px: '12px',
+    note: 'Captions and secondary controls',
+  },
+  { variant: 'body', token: '--text-body', px: '14px', note: 'Default UI copy and controls' },
+  { variant: 'reading', token: '--text-reading', px: '16px', note: 'Reading copy and inputs' },
+  { variant: 'heading', token: '--text-heading', px: '18px', note: 'Section headings' },
+  { variant: 'title', token: '--text-title', px: '20px', note: 'Page titles' },
+  { variant: 'display', token: '--text-display', px: '24px', note: 'Large headings' },
+  { variant: 'inherit', token: 'inherit', px: '—', note: 'Takes the surrounding text size' },
+]
+
+const WEIGHTS: readonly { label: string; note: string; weight: TextWeight }[] = [
+  { label: 'font-normal', note: 'Body copy', weight: 'normal' },
+  { label: 'font-medium', note: 'Controls and labels', weight: 'medium' },
+  { label: 'font-semibold', note: 'Titles and emphasis', weight: 'semibold' },
+]
 
 function SpecimenSection({
   title,
@@ -115,11 +119,185 @@ function SpecimenSection({
   return (
     <section className="space-y-3">
       <div>
-        <h3 className="text-base font-semibold">{title}</h3>
-        {description ? <p className="mt-0.5 text-xs text-muted-foreground">{description}</p> : null}
+        <Heading level={4}>{title}</Heading>
+        {description ? (
+          <Text as="p" variant="caption" tone="muted" className="mt-0.5">
+            {description}
+          </Text>
+        ) : null}
       </div>
       <Card className="gap-5 p-4">{children}</Card>
     </section>
+  )
+}
+
+function FontFamiliesSection() {
+  return (
+    <SpecimenSection
+      title="Font families"
+      description="The four font tokens available to surfaces."
+    >
+      <div className="grid gap-3 md:grid-cols-2">
+        {FONT_FAMILIES.map((font) => (
+          <div key={font.label} className="rounded-lg border border-border p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Text as="span" variant="caption" weight="medium">
+                {font.label}
+              </Text>
+              <Text as="span" variant="micro" font="mono" tone="muted">
+                {font.variable}
+              </Text>
+            </div>
+            <Text as="p" variant="title" font={font.font} className="mt-2">
+              {font.sample}
+            </Text>
+            <Text as="p" variant="micro" font="mono" tone="muted" className="mt-2">
+              {font.token} · {font.note}
+            </Text>
+          </div>
+        ))}
+      </div>
+    </SpecimenSection>
+  )
+}
+
+function HeadingsSection() {
+  return (
+    <SpecimenSection
+      title="Headings"
+      description="Semantic H1 through H6 elements at the shared heading scale."
+    >
+      <div className="space-y-4">
+        {HEADINGS.map(({ level, label, spec }) => (
+          <div
+            key={label}
+            className="grid gap-1 border-b border-border pb-4 last:border-b-0 last:pb-0 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-baseline sm:gap-4"
+          >
+            <div className="flex flex-wrap items-baseline gap-1.5">
+              <Badge variant="outline">
+                <Text as="span" variant="micro" font="mono" weight="medium">
+                  {label}
+                </Text>
+              </Badge>
+              <Text as="span" variant="micro" font="mono" tone="muted">
+                {spec}
+              </Text>
+            </div>
+            <Heading level={level}>Clara keeps every agent thread clear</Heading>
+          </div>
+        ))}
+      </div>
+    </SpecimenSection>
+  )
+}
+
+function TextStylesSection() {
+  return (
+    <SpecimenSection
+      title="Paragraphs and text styles"
+      description="Reading copy, muted text, links, quotes, lists, and code."
+    >
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="space-y-3">
+          <Text as="p" variant="reading">
+            Clara keeps every agent thread clear. Start a conversation, follow the plan, and review
+            the result without losing sight of the workspace.
+          </Text>
+          <Text as="p" variant="body" tone="muted">
+            Secondary copy uses the same sans face in a smaller size and the muted foreground token,
+            so supporting details stay readable without competing with the main action.
+          </Text>
+          <Text as="p" variant="caption" tone="muted">
+            Captions and timestamps use the caption variant with the muted token.
+          </Text>
+          <Text as="p" variant="micro" tone="muted">
+            Paths and metadata use the micro variant, with font-mono where an exact value matters.
+          </Text>
+          <Text as="p" variant="micro" tone="muted" weight="semibold" overline>
+            Overline label
+          </Text>
+        </div>
+        <div className="space-y-3">
+          <Text as="p" variant="body">
+            Inline <Strong>strong</Strong>, <Em>emphasis</Em>,{' '}
+            <TextLink href="#typography">a link</TextLink>, and <InlineCode>inline code</InlineCode>
+            .
+          </Text>
+          <Blockquote>“A quoted note stays quiet and sits beside the conversation.”</Blockquote>
+          <List>
+            <ListItem>Unordered list item</ListItem>
+            <ListItem>Another item with a second line that wraps cleanly</ListItem>
+          </List>
+          <List ordered>
+            <ListItem>First ordered step</ListItem>
+            <ListItem>Second ordered step</ListItem>
+          </List>
+          <CodeBlock>{'const ready = await waitForThread(threadId)\nconsole.log(ready)'}</CodeBlock>
+        </div>
+      </div>
+    </SpecimenSection>
+  )
+}
+
+function VariantsSection() {
+  return (
+    <SpecimenSection
+      title="Type scale"
+      description="Semantic text variants used across the three surfaces."
+    >
+      <div className="space-y-3">
+        {TYPE_VARIANTS.map((spec) => (
+          <div
+            key={spec.variant}
+            className="grid gap-1 border-b border-border pb-3 last:border-b-0 last:pb-0 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:items-baseline sm:gap-4"
+          >
+            <div className="flex flex-wrap items-baseline gap-2">
+              <Text as="span" variant="micro" font="mono">
+                {spec.token}
+              </Text>
+              <Text as="span" variant="micro" font="mono" tone="muted">
+                {spec.px}
+              </Text>
+            </div>
+            <div>
+              {spec.variant === 'inherit' ? (
+                <Text as="span" variant="title">
+                  <Text as="span" variant="inherit">
+                    Clara keeps agent threads clear.
+                  </Text>
+                </Text>
+              ) : (
+                <Text as="span" variant={spec.variant}>
+                  Clara keeps agent threads clear.
+                </Text>
+              )}
+              <Text as="span" variant="micro" tone="muted" className="ml-2 sm:ml-3">
+                {spec.note}
+              </Text>
+            </div>
+          </div>
+        ))}
+      </div>
+    </SpecimenSection>
+  )
+}
+
+function WeightsSection() {
+  return (
+    <SpecimenSection title="Weights" description="Font weights used in the interface.">
+      <div className="grid gap-3 sm:grid-cols-3">
+        {WEIGHTS.map((weight) => (
+          <div key={weight.label} className="rounded-lg border border-border p-3">
+            <Text as="p" variant="heading" weight={weight.weight}>
+              The quick brown fox
+            </Text>
+            <Text as="p" variant="micro" font="mono" tone="muted" className="mt-2">
+              {weight.label} · {weight.note}
+            </Text>
+          </div>
+        ))}
+      </div>
+    </SpecimenSection>
   )
 }
 
@@ -127,141 +305,18 @@ export function TypographyView() {
   return (
     <div id="typography" className="space-y-8">
       <div>
-        <h2 className="text-2xl font-semibold tracking-tight">Typography</h2>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+        <Heading level={1}>Typography</Heading>
+        <Text as="p" tone="muted" className="mt-1 max-w-2xl">
           Typefaces, heading hierarchy, body styles, and the UI size scale rendered with the active
           theme.
-        </p>
+        </Text>
       </div>
 
-      <SpecimenSection
-        title="Font families"
-        description="The four font tokens available to surfaces."
-      >
-        <div className="grid gap-3 md:grid-cols-2">
-          {FONT_FAMILIES.map((font) => (
-            <div key={font.label} className="rounded-lg border border-border p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-medium">{font.label}</span>
-                <code className="font-mono text-[10px] text-muted-foreground">{font.variable}</code>
-              </div>
-              <p className={cn('mt-2 leading-tight', font.className, font.sampleClassName)}>
-                {font.sample}
-              </p>
-              <p className="mt-2 font-mono text-[10px] text-muted-foreground">
-                {font.className} · {font.note}
-              </p>
-            </div>
-          ))}
-        </div>
-      </SpecimenSection>
-
-      <SpecimenSection
-        title="Headings"
-        description="Semantic H1 through H6 elements at the shared heading scale."
-      >
-        <div className="space-y-4">
-          {HEADINGS.map(({ tag: Tag, label, className, spec }) => (
-            <div
-              key={label}
-              className="grid gap-1 border-b border-border pb-4 last:border-b-0 last:pb-0 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-baseline sm:gap-4"
-            >
-              <div className="flex flex-wrap items-baseline gap-1.5">
-                <Badge variant="outline" className="font-mono text-[10px]">
-                  {label}
-                </Badge>
-                <span className="font-mono text-[10px] text-muted-foreground">{spec}</span>
-              </div>
-              <Tag className={className}>Clara keeps every agent thread clear</Tag>
-            </div>
-          ))}
-        </div>
-      </SpecimenSection>
-
-      <SpecimenSection
-        title="Paragraphs and text styles"
-        description="Reading copy, muted text, links, quotes, lists, and code."
-      >
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="space-y-3">
-            <p className="text-base leading-relaxed">
-              Clara keeps every agent thread clear. Start a conversation, follow the plan, and
-              review the result without losing sight of the workspace.
-            </p>
-            <p className="text-sm leading-6 text-muted-foreground">
-              Secondary copy uses the same sans face in a smaller size and the muted foreground
-              token, so supporting details stay readable without competing with the main action.
-            </p>
-            <p className="text-xs leading-5 text-muted-foreground">
-              Captions and timestamps use text-xs with the muted token.
-            </p>
-            <p className="text-[11px] leading-4 text-muted-foreground">
-              Paths and metadata often use 11px, with font-mono where an exact value matters.
-            </p>
-            <p className="text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-              Overline label
-            </p>
-          </div>
-          <div className="space-y-3">
-            <p className="text-sm leading-6">
-              Inline <strong className="font-semibold">strong</strong>,{' '}
-              <em className="italic">emphasis</em>,{' '}
-              <span className="text-primary underline underline-offset-4">a link</span>, and{' '}
-              <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]">
-                inline code
-              </code>
-              .
-            </p>
-            <blockquote className="border-l-2 border-border pl-3 text-sm leading-6 text-muted-foreground italic">
-              “A quoted note stays quiet and sits beside the conversation.”
-            </blockquote>
-            <ul className="list-disc space-y-1 pl-5 text-sm leading-6">
-              <li>Unordered list item</li>
-              <li>Another item with a second line that wraps cleanly</li>
-            </ul>
-            <ol className="list-decimal space-y-1 pl-5 text-sm leading-6">
-              <li>First ordered step</li>
-              <li>Second ordered step</li>
-            </ol>
-            <pre className="overflow-x-auto rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs leading-relaxed">
-              <code>{'const ready = await waitForThread(threadId)\nconsole.log(ready)'}</code>
-            </pre>
-          </div>
-        </div>
-      </SpecimenSection>
-
-      <SpecimenSection title="Sizes" description="UI text sizes used across the three surfaces.">
-        <div className="space-y-3">
-          {TYPE_SIZES.map((size) => (
-            <div
-              key={size.className}
-              className="grid gap-1 border-b border-border pb-3 last:border-b-0 last:pb-0 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:items-baseline sm:gap-4"
-            >
-              <div className="flex flex-wrap items-baseline gap-2">
-                <code className="font-mono text-[10px]">{size.className}</code>
-                <span className="font-mono text-[10px] text-muted-foreground">{size.px}</span>
-              </div>
-              <div>
-                <span className={size.className}>Clara keeps agent threads clear.</span>
-                <span className="ml-2 text-[10px] text-muted-foreground sm:ml-3">{size.note}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </SpecimenSection>
-
-      <SpecimenSection title="Weights" description="Font weights used in the interface.">
-        <div className="grid gap-3 sm:grid-cols-3">
-          {WEIGHTS.map((weight) => (
-            <div key={weight.label} className="rounded-lg border border-border p-3">
-              <p className={cn('text-lg', weight.className)}>The quick brown fox</p>
-              <p className="mt-2 font-mono text-[10px] text-muted-foreground">
-                {weight.label} · {weight.note}
-              </p>
-            </div>
-          ))}
-        </div>
-      </SpecimenSection>
+      <FontFamiliesSection />
+      <HeadingsSection />
+      <TextStylesSection />
+      <VariantsSection />
+      <WeightsSection />
     </div>
   )
 }

@@ -9,6 +9,7 @@ import {
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import type { HarnessTargetChoice } from '../lib/harness-pairing.ts'
+import { Text } from '@clara/ui/components/typography'
 
 type TargetGroup = HarnessTargetChoice['group']
 
@@ -61,7 +62,7 @@ export function HarnessTargetPicker({
           placeholder="Filter targets…"
           aria-label="Filter targets"
           disabled={disabled}
-          className="h-8 pr-8 pl-8 text-xs"
+          className="h-8 pr-8 pl-8"
         />
         {query ? (
           <Button
@@ -88,10 +89,11 @@ export function HarnessTargetPicker({
               <Button
                 type="button"
                 variant="ghost"
+                size="xs"
                 onClick={() => toggle(group.id)}
                 aria-expanded={open}
                 disabled={filtering}
-                className="flex h-auto w-full cursor-pointer items-center justify-start gap-1.5 rounded-md px-2 py-1.5 text-left text-[10px] font-semibold tracking-wide text-muted-foreground uppercase hover:state-hover active:translate-y-0 disabled:pointer-events-auto disabled:cursor-default disabled:opacity-100"
+                className="flex h-auto w-full cursor-pointer items-center justify-start gap-1.5 rounded-md px-2 py-1.5 text-left font-semibold tracking-wide text-muted-foreground uppercase hover:state-hover active:translate-y-0 disabled:pointer-events-auto disabled:cursor-default disabled:opacity-100"
               >
                 {open ? (
                   <CaretDownIcon className="size-3" aria-hidden="true" />
@@ -132,13 +134,18 @@ export function HarnessTargetPicker({
                           ) : null}
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-[11px] font-medium">
+                          <Text
+                            as="span"
+                            variant="caption"
+                            weight="medium"
+                            className="block truncate"
+                          >
                             {option.label}
-                          </span>
+                          </Text>
                           {option.description ? (
-                            <span className="block truncate text-[10px] text-muted-foreground">
+                            <Text as="span" variant="micro" tone="muted" className="block truncate">
                               {option.description}
-                            </span>
+                            </Text>
                           ) : null}
                         </span>
                       </Button>
@@ -150,9 +157,9 @@ export function HarnessTargetPicker({
           )
         })}
         {options.filter(matches).length === 0 ? (
-          <p className="px-2 py-6 text-center text-[11px] text-muted-foreground">
+          <Text variant="caption" tone="muted" className="px-2 py-6 text-center">
             No targets match “{query.trim()}”.
-          </p>
+          </Text>
         ) : null}
       </div>
     </div>

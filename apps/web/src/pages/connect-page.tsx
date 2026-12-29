@@ -7,6 +7,7 @@ import { PairForm } from '@/components/connect/pair-form'
 import { QrScanDialog } from '@/components/connect/qr-scan-dialog'
 import { AppFooter } from '@/components/pwa/app-footer'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
+import { Text } from '@clara/ui/components/typography'
 import { DesktopOnboarding } from '@/components/desktop-onboarding/desktop-onboarding'
 import { usePairingForm } from '@/features/pairing/use-pairing-form'
 import { isCameraScanningAvailable } from '@/lib/qr-scan'
@@ -38,10 +39,12 @@ export function ConnectPage() {
             <div className="flex items-center gap-3">
               <ClaraMark className="size-10" />
               <div>
-                <ClaraWordmark className="text-[1.375rem]" />
-                <p className="text-xs text-muted-foreground">
+                <Text as="span" variant="display">
+                  <ClaraWordmark />
+                </Text>
+                <Text as="p" variant="caption" tone="muted">
                   Clarity and order, wherever you work.
-                </p>
+                </Text>
               </div>
             </div>
 
@@ -74,10 +77,10 @@ export function ConnectPage() {
               onScanRetry={form.resetScanError}
             />
 
-            <p className="text-center text-[11px] text-muted-foreground">
+            <Text as="p" variant="caption" tone="muted" className="text-center">
               The relay only sees encrypted frames. Your harness credentials never leave the home
               server.
-            </p>
+            </Text>
           </div>
         </div>
 

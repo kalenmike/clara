@@ -21,9 +21,9 @@ export default function FileInputDemo() {
             setFileName(file?.name ?? null)
           }}
         />
-        <span className="text-sm text-muted-foreground">{fileName ?? 'No file selected'}</span>
+        <span className="text-body text-muted-foreground">{fileName ?? 'No file selected'}</span>
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-caption text-muted-foreground">
         Selected files are listed by name before upload.
       </p>
     </div>

@@ -18,10 +18,10 @@ export default function NativeDialogDemo() {
       >
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
-            <h2 id="native-dialog-demo-title" className="font-heading text-base font-medium">
+            <h2 id="native-dialog-demo-title" className="font-heading text-reading font-medium">
               Native dialog
             </h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-body text-muted-foreground">
               Rendered in the browser top layer above portalled surfaces.
             </p>
           </div>

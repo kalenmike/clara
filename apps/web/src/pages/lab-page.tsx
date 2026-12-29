@@ -6,6 +6,7 @@ import { LabApp, configureLabApi } from '@clara/lab'
 import '@clara/lab/styles.css'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Button } from '@clara/ui/components/button'
+import { InlineCode, Text } from '@clara/ui/components/typography'
 import { SpinnerIcon } from '@phosphor-icons/react'
 import { ConnectionSplash } from '@/components/connect/connection-splash'
 import { FullWindowShell } from '@/components/layout/full-window-shell'
@@ -45,10 +46,18 @@ function LabNotice({
     <div className="flex h-full items-center justify-center overflow-y-auto p-6">
       <div className="w-full max-w-md space-y-4 text-center">
         <div className="space-y-2">
-          <p className="text-sm font-medium">{title}</p>
-          <p className="text-sm break-words text-muted-foreground">{description}</p>
+          <Text as="p" weight="medium">
+            {title}
+          </Text>
+          <Text as="p" tone="muted" className="break-words">
+            {description}
+          </Text>
         </div>
-        {detail && <p className="text-sm break-words text-muted-foreground">{detail}</p>}
+        {detail && (
+          <Text as="p" tone="muted" className="break-words">
+            {detail}
+          </Text>
+        )}
         {actionError && (
           <Alert variant="destructive" className="text-left">
             <AlertTitle>Could not update Clara Lab</AlertTitle>
@@ -67,12 +76,9 @@ function LabNotice({
           </Button>
         )}
         {command && (
-          <p className="text-xs text-muted-foreground">
-            Run{' '}
-            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground">
-              {command}
-            </code>
-          </p>
+          <Text as="p" variant="caption" tone="muted">
+            Run <InlineCode className="px-1.5 text-foreground">{command}</InlineCode>
+          </Text>
         )}
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { PlanTodoList } from '@/components/chat/plan-todo-list'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { planProgress, type PlanTodo } from '@/features/chat/thread-plan'
 import { SpinnerIcon, ListChecksIcon } from '@phosphor-icons/react'
 
@@ -20,25 +21,32 @@ export function ThreadPlan({
   canRequest: boolean
   onRequest: () => void
 }) {
-  if (draft) return <p className="text-muted-foreground">Send your thread to view the plan.</p>
+  if (draft)
+    return (
+      <Text variant="inherit" tone="muted">
+        Send your thread to view the plan.
+      </Text>
+    )
 
   if (todos.length === 0 && !canRequest) {
     return (
-      <p className="text-muted-foreground">
+      <Text variant="inherit" tone="muted">
         No plan yet. One shows here if the agent keeps a to-do list.
-      </p>
+      </Text>
     )
   }
 
   if (todos.length === 0) {
     return (
       <div className="space-y-2">
-        <p className="text-muted-foreground">No plan yet.</p>
+        <Text variant="inherit" tone="muted">
+          No plan yet.
+        </Text>
         <Button
           type="button"
           size="sm"
           variant="secondary"
-          className="h-7 w-full gap-1 text-[11px] max-md:h-11 max-md:text-sm"
+          className="h-7 w-full gap-1 max-md:h-11"
           onClick={onRequest}
           disabled={disabled}
         >

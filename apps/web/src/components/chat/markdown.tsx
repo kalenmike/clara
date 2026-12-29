@@ -8,6 +8,30 @@ import { HighlightedText } from '@/components/chat/highlighted-text'
 import { useMarkdownSelection } from '@/components/chat/markdown-selection'
 import { ExternalLink } from '@/components/external-link'
 import { Button } from '@clara/ui/components/button'
+import { Separator } from '@clara/ui/components/separator'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@clara/ui/components/table'
+import {
+  Blockquote,
+  CodeBlock,
+  Del,
+  Em,
+  Heading,
+  InlineCode,
+  List,
+  ListItem,
+  Mark,
+  Strong,
+  Text,
+  type TypographyVariant,
+} from '@clara/ui/components/typography'
 import { headingLevel } from '@/features/chat/markdown-blocks'
 import { rehypeFindHighlight } from '@/features/chat/markdown-find'
 import { rangeLookupFor } from '@/features/chat/transcript-search'
@@ -50,7 +74,7 @@ function blockData(node: HastNode | undefined): Record<string, string | number> 
 type CodeElementProps = { className?: string; children?: ReactNode }
 
 /**
- * `pre` receives the rendered `<code>` element. Read the language class and raw
+ * `pre` receives the rendered code element. Read the language class and raw
  * text from it so every fenced or indented block can render through CodeBlock,
  * tagged or not.
  */
@@ -65,7 +89,7 @@ function readCodeElement(children: ReactNode): { code: string; language?: string
   }
 }
 
-function CodeBlock({
+function MarkdownCodeBlock({
   code,
   language,
   data,
@@ -86,14 +110,12 @@ function CodeBlock({
   }
 
   return (
-    <div
+    <CodeBlock
       {...data}
-      className="markdown-code-block group relative my-3 overflow-hidden rounded-lg border"
-    >
-      <div className="markdown-code-block-header flex items-center justify-between border-b px-3 py-1.5 max-md:py-0">
-        <span className="markdown-code-label font-mono text-[10px] uppercase tracking-wider">
-          {language || 'text'}
-        </span>
+      label={language || 'text'}
+      className="markdown-code-block group relative my-3"
+      preClassName="max-h-96 overflow-auto"
+      actions={
         <Button
           type="button"
           variant="ghost"
@@ -108,37 +130,40 @@ function CodeBlock({
           )}
           <span className="sr-only">Copy code</span>
         </Button>
-      </div>
-      <pre className="max-h-96 overflow-auto whitespace-pre p-3 text-xs leading-relaxed">
-        <code>
-          <HighlightedText text={code} ranges={ranges} segmentID={segmentID} />
-        </code>
-      </pre>
-    </div>
+      }
+    >
+      <HighlightedText text={code} ranges={ranges} segmentID={segmentID} />
+    </CodeBlock>
   )
 }
 
 const components: Components = {
-  p: ({ node, ...props }) => <p {...props} {...blockData(node)} />,
-  h1: ({ node, ...props }) => <h1 {...props} {...blockData(node)} />,
-  h2: ({ node, ...props }) => <h2 {...props} {...blockData(node)} />,
-  h3: ({ node, ...props }) => <h3 {...props} {...blockData(node)} />,
-  h4: ({ node, ...props }) => <h4 {...props} {...blockData(node)} />,
-  h5: ({ node, ...props }) => <h5 {...props} {...blockData(node)} />,
-  h6: ({ node, ...props }) => <h6 {...props} {...blockData(node)} />,
-  ul: ({ node, ...props }) => <ul {...props} {...blockData(node)} />,
-  ol: ({ node, ...props }) => <ol {...props} {...blockData(node)} />,
-  blockquote: ({ node, ...props }) => <blockquote {...props} {...blockData(node)} />,
+  p: ({ node, ...props }) => <Text as="p" variant="inherit" {...props} {...blockData(node)} />,
+  h1: ({ node, ...props }) => <Heading level={1} {...props} {...blockData(node)} />,
+  h2: ({ node, ...props }) => <Heading level={2} {...props} {...blockData(node)} />,
+  h3: ({ node, ...props }) => <Heading level={3} {...props} {...blockData(node)} />,
+  h4: ({ node, ...props }) => <Heading level={4} {...props} {...blockData(node)} />,
+  h5: ({ node, ...props }) => <Heading level={5} {...props} {...blockData(node)} />,
+  h6: ({ node, ...props }) => <Heading level={6} {...props} {...blockData(node)} />,
+  ul: ({ node, ...props }) => <List {...props} {...blockData(node)} />,
+  ol: ({ node, ...props }) => <List ordered {...props} {...blockData(node)} />,
+  li: ({ node: _node, ...props }) => <ListItem {...props} />,
+  blockquote: ({ node, ...props }) => <Blockquote {...props} {...blockData(node)} />,
   table: ({ node, ...props }) => (
-    <div className="markdown-table" {...blockData(node)}>
-      <table {...props} />
-    </div>
+    <TableContainer className="markdown-table" {...blockData(node)}>
+      <Table {...props} />
+    </TableContainer>
   ),
-  hr: ({ node, ...props }) => <hr {...props} {...blockData(node)} />,
+  thead: ({ node: _node, ...props }) => <TableHeader {...props} />,
+  tbody: ({ node: _node, ...props }) => <TableBody {...props} />,
+  tr: ({ node: _node, ...props }) => <TableRow {...props} />,
+  th: ({ node: _node, ...props }) => <TableHead {...props} />,
+  td: ({ node: _node, ...props }) => <TableCell {...props} />,
+  hr: ({ node, ...props }) => <Separator {...props} {...blockData(node)} />,
   pre: ({ node, children }) => {
     const { code, language } = readCodeElement(children)
     return (
-      <CodeBlock
+      <MarkdownCodeBlock
         code={code}
         language={language}
         data={blockData(node)}
@@ -146,28 +171,31 @@ const components: Components = {
       />
     )
   },
-  code: ({ className: codeClassName, children: codeChildren }) => {
+  code: ({ node: _node, className: codeClassName, children: codeChildren }) => {
     // Block code: keep the parsed language class so `pre` can read it.
-    // The element itself is replaced by CodeBlock.
+    // The element itself is replaced by MarkdownCodeBlock.
     if (codeClassName?.startsWith('language-')) {
-      return <code className={codeClassName}>{codeChildren}</code>
+      return <InlineCode className={codeClassName}>{codeChildren}</InlineCode>
     }
     return (
-      <code className="markdown-inline-code rounded px-1 py-0.5 font-mono text-[0.85em]">
-        {codeChildren}
-      </code>
+      <InlineCode className={cn('markdown-inline-code', codeClassName)}>{codeChildren}</InlineCode>
     )
   },
-  a: ({ href, children }) => (
+  a: ({ node: _node, href, children }) => (
     <ExternalLink href={href} className="underline underline-offset-2">
       {children}
     </ExternalLink>
   ),
+  strong: ({ node: _node, ...props }) => <Strong {...props} />,
+  em: ({ node: _node, ...props }) => <Em {...props} />,
+  mark: ({ node: _node, ...props }) => <Mark {...props} />,
+  del: ({ node: _node, ...props }) => <Del {...props} />,
 }
 
 export function Markdown({
   children,
   className,
+  variant = 'body',
   partIndex = 0,
   breaks = false,
   segmentPrefix,
@@ -175,6 +203,7 @@ export function Markdown({
 }: {
   children: string
   className?: string
+  variant?: TypographyVariant
   /** Index of this text part in the assistant message, used by the inspector. */
   partIndex?: number
   /** Treat single newlines as hard breaks, matching typed user prompts. */
@@ -186,7 +215,7 @@ export function Markdown({
 }) {
   const selection = useMarkdownSelection()
   const find = useFindHighlight()
-  const rootRef = useRef<HTMLDivElement>(null)
+  const rootRef = useRef<HTMLElement | null>(null)
   const speechPlan = speech?.plan
   const speechBlocks =
     speechPlan && speech ? speechBlocksForPart(speechPlan, speech.contentIndex) : undefined
@@ -221,9 +250,13 @@ export function Markdown({
   }
 
   return (
-    <div
-      ref={rootRef}
-      className={cn('markdown text-sm', selection?.active && 'markdown-selecting', className)}
+    <Text
+      as="div"
+      variant={variant}
+      ref={(node) => {
+        rootRef.current = node
+      }}
+      className={cn('markdown', selection?.active && 'markdown-selecting', className)}
       onPointerMove={selection?.active ? (event) => selection.move(partIndex, event) : undefined}
       onPointerLeave={selection?.active ? () => selection.leave(partIndex) : undefined}
       onClickCapture={
@@ -248,7 +281,7 @@ export function Markdown({
       >
         {children}
       </ReactMarkdown>
-    </div>
+    </Text>
   )
 }
 

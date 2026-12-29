@@ -12,6 +12,7 @@ import { usePeek } from '../../lib/peek-context.tsx'
 import { EventsCard } from '../events-list.tsx'
 import { View } from '../shell/view.tsx'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 
 /**
  * The panel's single place for problems and history. Every notification opens
@@ -56,17 +57,19 @@ export function LogsView({
               className="size-5 text-emerald-600 dark:text-emerald-400"
               aria-hidden="true"
             />
-            <p className="text-sm font-medium">No notifications</p>
-            <p className="text-xs text-muted-foreground">
+            <Text variant="body" weight="medium">
+              No notifications
+            </Text>
+            <Text variant="caption" tone="muted">
               The hub and its connections are healthy.
-            </p>
+            </Text>
           </Card>
         ) : (
-          <ul className="panel-notification-list" aria-label="Current notifications">
+          <List plain className="panel-notification-list" aria-label="Current notifications">
             {notifications.map((item) => {
               const Icon = item.tone === 'error' ? WarningCircleIcon : WarningIcon
               return (
-                <li key={item.id}>
+                <ListItem key={item.id}>
                   <Button
                     type="button"
                     variant="ghost"
@@ -79,24 +82,44 @@ export function LogsView({
                     </span>
                     <span className="panel-notification-copy">
                       <span className="panel-notification-head">
-                        <span className="panel-notification-title">{item.title}</span>
+                        <Text
+                          as="span"
+                          variant="body"
+                          weight="semibold"
+                          className="panel-notification-title"
+                        >
+                          {item.title}
+                        </Text>
                         <StatusBadge tone={item.tone === 'error' ? 'danger' : 'warning'}>
                           {item.tone === 'error' ? 'Error' : 'Warning'}
                         </StatusBadge>
                       </span>
                       {item.detail ? (
-                        <span className="panel-notification-detail">{redact(item.detail)}</span>
+                        <Text
+                          as="span"
+                          variant="caption"
+                          tone="muted"
+                          className="panel-notification-detail"
+                        >
+                          {redact(item.detail)}
+                        </Text>
                       ) : null}
                     </span>
-                    <span className="panel-notification-action">
+                    <Text
+                      as="span"
+                      variant="caption"
+                      weight="semibold"
+                      tone="primary"
+                      className="panel-notification-action"
+                    >
                       {item.action}
                       <CaretRightIcon className="size-3.5" aria-hidden="true" />
-                    </span>
+                    </Text>
                   </Button>
-                </li>
+                </ListItem>
               )
             })}
-          </ul>
+          </List>
         )}
         <EventsCard events={events} now={now} />
       </div>

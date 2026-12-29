@@ -1,5 +1,6 @@
 import type { StepSummary } from '../types'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { ago, formatTokens, statusTone } from '../lib/format'
@@ -29,12 +30,16 @@ export function RunTree({
             onClick={() => onSelect(step)}
           >
             <StatusBadge tone={statusTone(step.status)}>{step.status}</StatusBadge>
-            <span className="run-name">{step.name}</span>
+            <Text as="span" variant="inherit" weight="medium" className="run-name">
+              {step.name}
+            </Text>
             {step.error ? <StatusBadge tone="danger">error</StatusBadge> : null}
-            <span className="run-type">{step.type}</span>
-            <span className="run-attempt">
+            <Text as="span" variant="inherit" tone="muted" className="run-type">
+              {step.type}
+            </Text>
+            <Text as="span" variant="inherit" tone="muted" className="run-attempt">
               {step.attempt}/{step.max_attempts}
-            </span>
+            </Text>
             {step.status === 'running' ? (
               <span className="muted">beat {ago(step.heartbeat_at)}</span>
             ) : null}

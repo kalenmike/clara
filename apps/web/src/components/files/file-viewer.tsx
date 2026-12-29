@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { Button } from '@clara/ui/components/button'
 import { Tabs, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { Markdown } from '@/components/chat/markdown'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
@@ -187,30 +188,33 @@ export function FileView({
             <span className="sr-only">Back to conversation</span>
           </Button>
           <FileIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span
-            className="min-w-0 flex-1 truncate font-mono text-[11px] max-md:text-sm"
+          <Text
+            as="span"
+            variant="caption"
+            font="mono"
+            className="min-w-0 flex-1 truncate"
             title={path}
           >
             {path}
-          </span>
+          </Text>
           {data && (
-            <span
-              className={cn(
-                'shrink-0 text-[10px] text-muted-foreground',
-                previewKind && 'max-md:hidden'
-              )}
+            <Text
+              as="span"
+              variant="micro"
+              tone="muted"
+              className={cn('shrink-0', previewKind && 'max-md:hidden')}
             >
               {formatBytes(data.size)}
-            </span>
+            </Text>
           )}
           {previewKind && (
             <Tabs value={view} onValueChange={changeView}>
               <TabsList aria-label="File view" className="max-md:h-11!">
-                <TabsTrigger value="preview" title="Preview" className="text-xs max-md:w-10">
+                <TabsTrigger value="preview" title="Preview" className="max-md:w-10">
                   <EyeIcon className="size-3.5 max-md:size-5" />
                   <span className="max-md:sr-only">Preview</span>
                 </TabsTrigger>
-                <TabsTrigger value="source" title="Source" className="text-xs max-md:w-10">
+                <TabsTrigger value="source" title="Source" className="max-md:w-10">
                   <CodeIcon className="size-3.5 max-md:size-5" />
                   <span className="max-md:sr-only">Source</span>
                 </TabsTrigger>
@@ -271,10 +275,12 @@ export function FileView({
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
           <WarningCircleIcon className="size-5 text-muted-foreground" />
           <div>
-            <p className="text-sm font-medium">Could not open this file</p>
-            <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+            <Text as="p" weight="medium">
+              Could not open this file
+            </Text>
+            <Text as="p" variant="caption" tone="muted" className="mt-1 max-w-sm">
               {errorMessage(file.error)}
-            </p>
+            </Text>
           </div>
           <Button variant="outline" size="sm" onClick={() => void file.refetch()}>
             Retry
@@ -285,19 +291,21 @@ export function FileView({
       ) : data?.binary ? (
         <Centered>
           <div className="max-w-sm space-y-1 text-center">
-            <p className="text-sm font-medium">Binary file</p>
-            <p className="text-xs text-muted-foreground">
+            <Text as="p" weight="medium">
+              Binary file
+            </Text>
+            <Text as="p" variant="caption" tone="muted">
               {binaryNotice} This file is {formatBytes(data.size)}.
-            </p>
+            </Text>
           </div>
         </Centered>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
           {data?.truncated && (
             <div className="shrink-0 border-b bg-muted/40 px-2 py-1">
-              <p className={cn(THREAD_COLUMN, 'px-1 text-[10px] text-muted-foreground')}>
+              <Text as="p" variant="micro" tone="muted" className={cn(THREAD_COLUMN, 'px-1')}>
                 Showing the first {formatBytes(data.content.length)} of {formatBytes(data.size)}.
-              </p>
+              </Text>
             </div>
           )}
           <div className="relative flex min-h-0 flex-1 flex-col">
@@ -317,7 +325,7 @@ export function FileView({
             {preview === 'markdown' ? (
               <div className="min-h-0 flex-1 overflow-y-auto py-3">
                 <div className={cn(THREAD_COLUMN, 'px-4')}>
-                  <Markdown className="text-sm">{content ?? ''}</Markdown>
+                  <Markdown>{content ?? ''}</Markdown>
                 </div>
               </div>
             ) : preview === 'svg' ? (
@@ -358,9 +366,14 @@ export function FileView({
 
 function Centered({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
+    <Text
+      as="div"
+      variant="body"
+      tone="muted"
+      className="flex flex-1 items-center justify-center p-6"
+    >
       {children}
-    </div>
+    </Text>
   )
 }
 

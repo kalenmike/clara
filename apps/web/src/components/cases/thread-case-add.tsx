@@ -14,6 +14,7 @@ import {
 } from '@clara/ui/components/dialog'
 import { Input } from '@clara/ui/components/input'
 import { ScrollArea } from '@clara/ui/components/scroll-area'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 import { linkedThreadCountLabel, sortCases } from '@/features/cases/case-presentation'
 import { useAddCaseThreads, useCases } from '@/features/cases/use-cases'
 import { errorMessage } from '@/lib/errors'
@@ -140,54 +141,60 @@ function AddToCaseDialog({
 
         <ScrollArea className="max-h-64 rounded-md border">
           {query.isLoading ? (
-            <p className="flex items-center gap-1.5 p-4 text-xs text-muted-foreground">
+            <Text as="p" variant="caption" tone="muted" className="flex items-center gap-1.5 p-4">
               <SpinnerIcon className="size-3.5 animate-spin" />
               Loading Cases…
-            </p>
+            </Text>
           ) : query.isError ? (
-            <p className="p-4 text-xs text-destructive">Could not load Cases.</p>
+            <Text as="p" variant="caption" tone="destructive" className="p-4">
+              Could not load Cases.
+            </Text>
           ) : filtered.length === 0 ? (
-            <p className="p-4 text-xs text-muted-foreground">
+            <Text as="p" variant="caption" tone="muted" className="p-4">
               {cases.length === 0
                 ? 'No open Cases in this Space yet.'
                 : 'No Cases match this search.'}
-            </p>
+            </Text>
           ) : (
-            <ul className="divide-y">
+            <List plain className="divide-y">
               {filtered.map((item) => {
                 const alreadyIn = membershipIDs.has(item.id)
                 const name = item.name.trim() || 'Untitled case'
                 return (
-                  <li key={item.id}>
+                  <ListItem key={item.id}>
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="flex h-auto w-full flex-col items-start justify-start gap-0.5 rounded-none px-3 py-2.5 text-left text-xs font-normal transition-colors hover:state-hover disabled:cursor-not-allowed disabled:opacity-60"
+                      className="flex h-auto w-full flex-col items-start justify-start gap-0.5 rounded-none px-3 py-2.5 text-left font-normal transition-colors hover:state-hover disabled:cursor-not-allowed disabled:opacity-60"
                       disabled={alreadyIn || pending}
                       onClick={() => linkCase(item)}
                     >
-                      <span className="font-medium">{name}</span>
+                      <Text as="span" variant="inherit" weight="medium">
+                        {name}
+                      </Text>
                       {item.description.trim() && (
-                        <span className="line-clamp-1 text-[10px] text-muted-foreground">
+                        <Text as="span" variant="micro" tone="muted" className="line-clamp-1">
                           {item.description}
-                        </span>
+                        </Text>
                       )}
-                      <span className="text-[10px] text-muted-foreground">
+                      <Text as="span" variant="micro" tone="muted">
                         {alreadyIn
                           ? 'Already contains this thread'
                           : linkedThreadCountLabel(item.threadCount)}
-                      </span>
+                      </Text>
                     </Button>
-                  </li>
+                  </ListItem>
                 )
               })}
-            </ul>
+            </List>
           )}
         </ScrollArea>
 
         {link.error && (
-          <p className="break-words text-xs text-destructive">{errorMessage(link.error)}</p>
+          <Text as="p" variant="caption" tone="destructive" className="break-words">
+            {errorMessage(link.error)}
+          </Text>
         )}
 
         <DialogFooter>

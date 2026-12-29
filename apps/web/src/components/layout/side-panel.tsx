@@ -24,6 +24,7 @@ import type { ChatSnapshot } from '@clara/sdk'
 import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
 import { SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, type SidePanelTab } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
 import { XIcon } from '@phosphor-icons/react'
 
 const CasesPanel = lazy(() =>
@@ -111,7 +112,7 @@ function ThreadSidePanel({
       data-rain="none"
       style={resizable ? { width } : undefined}
       className={cn(
-        'relative flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-l text-xs',
+        'relative flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-l',
         // Docked, it lies over the rain: the same tint, mixed opaque.
         resizable
           ? 'bg-[color-mix(in_srgb,var(--sidebar)_40%,var(--background))]'
@@ -220,9 +221,9 @@ function ThreadSidePanel({
             {tab === 'cases' && (
               <Suspense
                 fallback={
-                  <p className="shrink-0 border-t px-3 py-2 text-xs text-muted-foreground">
+                  <Text variant="caption" tone="muted" className="shrink-0 border-t px-3 py-2">
                     Loading Cases…
-                  </p>
+                  </Text>
                 }
               >
                 <CasesPanel thread={thread} spaceID={spaceID} />

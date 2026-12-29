@@ -1,5 +1,6 @@
 import { ArrowsClockwiseIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { PANEL_API_VERSION, claraVersionLabel, type PanelSnapshot } from '@clara/shared-types'
 import { panelBuildTitle, panelDisplayVersion } from '../../lib/build-info.ts'
 import { buildHealth, type HealthTone } from '../../lib/health.ts'
@@ -33,15 +34,21 @@ export function StatusBar({
       <footer className="panel-statusbar">
         <div className="panel-status-group">
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-          <span className="panel-status-item">
+          <Text as="span" variant="micro" tone="muted" className="panel-status-item">
             <span className="panel-status-dot" aria-hidden="true" />
             Connecting
-          </span>
+          </Text>
         </div>
         <div className="panel-status-group panel-status-meta">
-          <span className="panel-status-text" title={versionTitle}>
+          <Text
+            as="span"
+            variant="inherit"
+            font="mono"
+            className="panel-status-text"
+            title={versionTitle}
+          >
             {versionLabel}
-          </span>
+          </Text>
         </div>
       </footer>
     )
@@ -111,9 +118,15 @@ export function StatusBar({
         />
       </div>
       <div className="panel-status-group panel-status-meta">
-        <span className="panel-status-text" title={versionTitle}>
+        <Text
+          as="span"
+          variant="inherit"
+          font="mono"
+          className="panel-status-text"
+          title={versionTitle}
+        >
           {versionLabel}
-        </span>
+        </Text>
       </div>
     </footer>
   )

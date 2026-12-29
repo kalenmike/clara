@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Alert, AlertDescription } from '@clara/ui/components/alert'
+import { Heading, Text } from '@clara/ui/components/typography'
 import { CommandLine } from './command-line'
 
 export function SetupCard({
@@ -18,8 +19,12 @@ export function SetupCard({
   return (
     <section className="space-y-4 rounded-xl border bg-card p-5">
       <div className="space-y-1">
-        <h1 className="text-sm font-semibold">{title}</h1>
-        <p className="text-xs text-muted-foreground">{description}</p>
+        <Heading level={1} variant="body" className="font-semibold tracking-normal">
+          {title}
+        </Heading>
+        <Text as="p" variant="caption" tone="muted">
+          {description}
+        </Text>
       </div>
       {command && <CommandLine command={command} />}
       {error && (

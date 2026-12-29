@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { useSegmentRanges } from '@/components/chat/find-highlight'
 import { HighlightedText } from '@/components/chat/highlighted-text'
 import { useCodeTokens } from '@/components/code/use-code-tokens'
+import { CodeBlock, Text } from '@clara/ui/components/typography'
 import type { FileOutput } from '@/features/chat/tool-view'
 
 /** The part of a file an agent read, with the file's own line numbers. */
@@ -30,21 +31,31 @@ export function ToolFileView({
   return (
     <div className="space-y-1">
       {/* Lines do not wrap, so the numbers beside them stay aligned. */}
-      <div className="thread-message-small flex max-h-72 overflow-auto rounded-md bg-muted/50 font-mono leading-relaxed">
-        <pre
-          aria-hidden
-          className="sticky left-0 h-fit shrink-0 bg-muted px-2 py-2 text-right text-muted-foreground/60 select-none"
-        >
-          {numbers}
-        </pre>
-        <pre className="h-fit py-2 pr-2 pl-2 text-foreground">
-          <HighlightedText text={file.text} ranges={ranges} segmentID={segmentID} tokens={tokens} />
-        </pre>
-      </div>
+      <CodeBlock
+        className="thread-message-small max-h-72 overflow-auto rounded-md border-0 bg-muted/50"
+        preClassName="h-fit overflow-visible p-0 font-mono leading-relaxed"
+      >
+        <span className="flex">
+          <span
+            aria-hidden
+            className="sticky left-0 h-fit shrink-0 bg-muted px-2 py-2 text-right text-muted-foreground/60 select-none"
+          >
+            {numbers}
+          </span>
+          <span className="h-fit py-2 pr-2 pl-2 text-foreground">
+            <HighlightedText
+              text={file.text}
+              ranges={ranges}
+              segmentID={segmentID}
+              tokens={tokens}
+            />
+          </span>
+        </span>
+      </CodeBlock>
       {file.note && (
-        <p className="break-words whitespace-pre-wrap text-muted-foreground/60">
+        <Text as="p" className="break-words whitespace-pre-wrap text-muted-foreground/60">
           <HighlightedText text={file.note} ranges={noteRanges} segmentID={noteSegmentID} />
-        </p>
+        </Text>
       )}
     </div>
   )

@@ -10,6 +10,7 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { Markdown } from '@/components/chat/markdown'
+import { InlineCode, Text } from '@clara/ui/components/typography'
 import { findPermissionThinking } from '@/features/chat/permission-thinking'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { usePendingPermissions, useReplyPermission } from '@/features/chat/use-permissions'
@@ -51,29 +52,31 @@ export function PermissionPanel({
           icon={ShieldWarningIcon}
           tone="violet"
           badge={
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" size="micro">
               {request.action}
             </Badge>
           }
         >
           {request.message && (
-            <p className="text-[11px] text-muted-foreground">{request.message}</p>
+            <Text as="p" variant="caption" tone="muted">
+              {request.message}
+            </Text>
           )}
           <div className="mt-2 space-y-1">
             {request.resources.map((resource) => (
-              <code
+              <InlineCode
                 key={resource}
-                className="block max-h-20 overflow-auto rounded-md bg-muted/60 px-2 py-1 font-mono text-[10px]"
+                className="block max-h-20 overflow-auto rounded-md bg-muted/60 px-2 py-1 font-mono"
               >
                 {resource}
-              </code>
+              </InlineCode>
             ))}
           </div>
           {verbosity.activity && <PermissionThinking request={request} messages={messages} />}
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
               size="sm"
-              className="h-7 text-xs max-md:h-11 max-md:px-3 max-md:text-sm"
+              className="h-7 max-md:h-11 max-md:px-3"
               onClick={() => reply.mutate({ threadID, requestID: request.id, decision: 'once' })}
               disabled={reply.isPending}
             >
@@ -82,7 +85,7 @@ export function PermissionPanel({
             <Button
               size="sm"
               variant="outline"
-              className="h-7 text-xs max-md:h-11 max-md:px-3 max-md:text-sm"
+              className="h-7 max-md:h-11 max-md:px-3"
               onClick={() => reply.mutate({ threadID, requestID: request.id, decision: 'always' })}
               disabled={reply.isPending}
             >
@@ -91,7 +94,7 @@ export function PermissionPanel({
             <Button
               size="sm"
               variant="ghost"
-              className="h-7 text-xs text-destructive max-md:h-11 max-md:px-3 max-md:text-sm"
+              className="h-7 text-destructive max-md:h-11 max-md:px-3"
               onClick={() => reply.mutate({ threadID, requestID: request.id, decision: 'reject' })}
               disabled={reply.isPending}
             >
@@ -122,7 +125,7 @@ function PermissionThinking({
           type="button"
           variant="ghost"
           size="sm"
-          className="flex h-auto items-center justify-start gap-1.5 rounded-md px-1.5 py-1 text-[11px] font-normal text-muted-foreground transition-colors hover:bg-none! hover:text-foreground aria-expanded:bg-none! max-md:min-h-11 max-md:text-xs"
+          className="flex h-auto items-center justify-start gap-1.5 rounded-md px-1.5 py-1 font-normal text-muted-foreground transition-colors hover:bg-none! hover:text-foreground aria-expanded:bg-none! max-md:min-h-11"
         >
           <CaretRightIcon
             aria-hidden="true"
@@ -134,7 +137,7 @@ function PermissionThinking({
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className="mt-1 max-h-48 overflow-auto rounded-md border bg-muted/40 px-3 py-2 text-muted-foreground">
-          <Markdown className="text-xs">{thinking}</Markdown>
+          <Markdown variant="caption">{thinking}</Markdown>
         </div>
       </CollapsibleContent>
     </Collapsible>

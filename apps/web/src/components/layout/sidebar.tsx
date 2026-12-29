@@ -5,13 +5,10 @@ import type { ClaraThread } from '@clara/api-contract'
 import { harnessHostSummary } from '@clara/shared-types'
 import { toast } from '@clara/ui/components/sonner'
 import { Button } from '@clara/ui/components/button'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
+import { Text } from '@clara/ui/components/typography'
+import { SidebarSection as SidebarDisclosure } from '@clara/ui/patterns/sidebar-section'
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { ConnectionHealth } from '@/components/layout/connection-health'
@@ -132,7 +129,7 @@ import {
   type SidebarSection,
 } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
-import { CaretRightIcon, TrayIcon, SpinnerIcon, XIcon, PlusIcon } from '@phosphor-icons/react'
+import { TrayIcon, SpinnerIcon, XIcon, PlusIcon } from '@phosphor-icons/react'
 
 type SidebarSectionView = {
   id: SidebarSection
@@ -1064,10 +1061,19 @@ export function SidebarContent({
     if (isSidebarSectionAlwaysExpanded(section.id)) {
       return (
         <div key={section.id} className="pb-2">
-          <div className="flex items-center gap-1.5 px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground md:px-2 md:py-1.5 md:text-[10px]">
+          <Text
+            as="div"
+            variant="micro"
+            weight="medium"
+            tone="muted"
+            overline
+            className="flex items-center gap-1.5 px-2.5 py-2.5 md:px-2 md:py-1.5"
+          >
             <TrayIcon className="size-3.5 shrink-0 md:size-3" aria-hidden="true" />
-            <span className="tabular-nums">{heading}</span>
-          </div>
+            <Text as="span" variant="inherit" weight="medium" className="tabular-nums">
+              {heading}
+            </Text>
+          </Text>
           {renderSectionBody(section)}
         </div>
       )
@@ -1075,47 +1081,40 @@ export function SidebarContent({
 
     const open = searching || openSections[section.id]
     return (
-      <div key={section.id} className="pb-2">
-        <Collapsible
-          open={open}
-          onOpenChange={(next) => {
-            if (!searching) setSectionOpen(section.id, next)
-          }}
-        >
-          <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:state-hover hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
-            <CaretRightIcon
-              className={cn(
-                'size-3.5 shrink-0 transition-transform md:size-3',
-                open && 'rotate-90'
+      <SidebarDisclosure
+        key={section.id}
+        as="div"
+        variant="sidebar"
+        className="pb-2"
+        title={heading}
+        titleClassName="tabular-nums"
+        open={open}
+        onOpenChange={(next) => {
+          if (!searching) setSectionOpen(section.id, next)
+        }}
+      >
+        {renderSectionBody(section)}
+        {section.id === 'archived' && archivedHasMore && (
+          <div className="px-2 pb-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-full justify-center text-muted-foreground"
+              onClick={() => void archivedQuery.fetchNextPage()}
+              disabled={archivedQuery.isFetchingNextPage}
+            >
+              {archivedQuery.isFetchingNextPage ? (
+                <>
+                  <SpinnerIcon className="size-3.5 animate-spin" />
+                  Loading…
+                </>
+              ) : (
+                'Load more'
               )}
-            />
-            <span className="tabular-nums">{heading}</span>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            {renderSectionBody(section)}
-            {section.id === 'archived' && archivedHasMore && (
-              <div className="px-2 pb-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 w-full justify-center text-xs text-muted-foreground"
-                  onClick={() => void archivedQuery.fetchNextPage()}
-                  disabled={archivedQuery.isFetchingNextPage}
-                >
-                  {archivedQuery.isFetchingNextPage ? (
-                    <>
-                      <SpinnerIcon className="size-3.5 animate-spin" />
-                      Loading…
-                    </>
-                  ) : (
-                    'Load more'
-                  )}
-                </Button>
-              </div>
-            )}
-          </CollapsibleContent>
-        </Collapsible>
-      </div>
+            </Button>
+          </div>
+        )}
+      </SidebarDisclosure>
     )
   }
 
@@ -1124,7 +1123,9 @@ export function SidebarContent({
       {scope === 'drawer' && (
         <div className="flex h-14 shrink-0 items-center gap-2 px-4">
           <ClaraMark className="size-7" />
-          <ClaraWordmark className="text-[1.125rem]" />
+          <Text as="span" variant="heading">
+            <ClaraWordmark />
+          </Text>
           <ConnectionHealth />
           <DrawerMasterControlButton onCloseDrawer={onNavigate} />
           {onNavigate && (
@@ -1155,9 +1156,16 @@ export function SidebarContent({
       <div className="mx-2.5 shrink-0 border-t md:mx-2" aria-hidden="true" />
 
       <div className="group/threads-row flex items-center gap-1.5 px-3 pb-2 pt-2 md:pt-3">
-        <span className="shrink-0 pl-2 text-xs font-medium uppercase tracking-wider text-muted-foreground group-has-data-[search-open=true]/threads-row:hidden md:pl-1 md:text-[10px]">
+        <Text
+          as="span"
+          variant="caption"
+          weight="medium"
+          tone="muted"
+          overline
+          className="shrink-0 pl-2 group-has-data-[search-open=true]/threads-row:hidden md:pl-1"
+        >
           Threads
-        </span>
+        </Text>
         <SidebarThreadSearch
           ref={searchControlRef}
           value={search}
@@ -1217,23 +1225,26 @@ export function SidebarContent({
           )}
 
           {listChecking && (
-            <div
+            <Text
+              as="div"
               role="status"
-              className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground md:text-[11px]"
+              variant="caption"
+              tone="muted"
+              className="flex items-center gap-2 px-3 py-2"
             >
               <SpinnerIcon className="size-3.5 shrink-0 animate-spin" />
               Checking threads…
-            </div>
+            </Text>
           )}
 
           {!listPending && threadsError && !threadsAvailable && (
-            <div className="p-3 text-sm text-muted-foreground md:text-xs">
+            <Text as="div" variant="caption" tone="muted" className="p-3">
               Could not load threads.{' '}
               <Button
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto p-0 text-sm underline md:text-xs"
+                className="h-auto p-0 underline"
                 onClick={() => {
                   void threadsQuery.refetch()
                   void archivedQuery.refetch()
@@ -1242,21 +1253,25 @@ export function SidebarContent({
                 Retry
               </Button>
               {threadsErrorDetail && (
-                <span className="mt-1 block break-words text-[10px] text-muted-foreground/70">
+                <Text
+                  as="span"
+                  variant="micro"
+                  className="mt-1 block break-words text-muted-foreground/70"
+                >
                   {threadsErrorDetail}
-                </span>
+                </Text>
               )}
-            </div>
+            </Text>
           )}
 
           {!listPending && threadsError && threadsAvailable && (
-            <div className="px-3 pb-2 text-[10px] text-muted-foreground md:text-[11px]">
+            <Text as="div" variant="micro" tone="muted" className="px-3 pb-2">
               Could not refresh threads.{' '}
               <Button
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto p-0 text-[10px] underline md:text-[11px]"
+                className="h-auto p-0 underline"
                 onClick={() => {
                   void threadsQuery.refetch()
                   void archivedQuery.refetch()
@@ -1265,15 +1280,19 @@ export function SidebarContent({
                 Retry
               </Button>
               {threadsErrorDetail && (
-                <span className="mt-0.5 block break-words text-muted-foreground/70">
+                <Text
+                  as="span"
+                  variant="inherit"
+                  className="mt-0.5 block break-words text-muted-foreground/70"
+                >
                   {threadsErrorDetail}
-                </span>
+                </Text>
               )}
-            </div>
+            </Text>
           )}
 
           {!listPending && !listChecking && !threadsError && renderableThreads.length === 0 && (
-            <div className="p-3 text-sm text-muted-foreground md:text-xs">
+            <Text as="div" variant="caption" tone="muted" className="p-3">
               {searchPending ? (
                 `Searching…`
               ) : searching ? (
@@ -1285,7 +1304,7 @@ export function SidebarContent({
                     type="button"
                     variant="link"
                     size="sm"
-                    className="h-auto p-0 text-sm underline md:text-xs"
+                    className="h-auto p-0 underline"
                     onClick={() => setProjectFilter(null)}
                   >
                     Show all projects
@@ -1294,7 +1313,7 @@ export function SidebarContent({
               ) : (
                 `No threads yet. Start a new one.`
               )}
-            </div>
+            </Text>
           )}
 
           {!listPending &&

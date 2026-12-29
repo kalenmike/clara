@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { SpinnerIcon } from '@phosphor-icons/react'
 
@@ -31,8 +32,12 @@ export function EmptyThreadView({
       >
         <ClaraMark className="size-12" />
         <div className="max-w-sm">
-          <p className="text-sm font-medium">{title}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+          <Text as="p" weight="medium">
+            {title}
+          </Text>
+          <Text as="p" variant="caption" tone="muted" className="mt-1">
+            {description}
+          </Text>
         </div>
         {((actionLabel && onAction) || secondaryAction) && (
           <div className="flex items-center gap-2">
@@ -40,7 +45,7 @@ export function EmptyThreadView({
               <Button
                 type="button"
                 size="sm"
-                className="max-md:h-11 max-md:px-4 max-md:text-sm"
+                className="max-md:h-11 max-md:px-4"
                 onClick={onAction}
                 disabled={actionPending}
               >

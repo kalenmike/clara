@@ -9,6 +9,7 @@ import { FullWindowShell } from '@/components/layout/full-window-shell'
 import { PageShell } from '@/components/layout/page-shell'
 import { Button } from '@clara/ui/components/button'
 import { Tabs, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
+import { Text } from '@clara/ui/components/typography'
 import {
   caseDetailPath,
   caseEmptyDescription,
@@ -109,9 +110,9 @@ function CasesScreen() {
             <TabsTrigger value="archived">Archived</TabsTrigger>
           </TabsList>
         </Tabs>
-        <span className="text-[11px] text-muted-foreground">
+        <Text as="span" variant="caption" tone="muted">
           {cases.length === 1 ? '1 Case' : `${cases.length} Cases`}
-        </span>
+        </Text>
       </div>
 
       {pending ? (
@@ -124,18 +125,23 @@ function CasesScreen() {
       ) : (
         <>
           {casesQuery.isError && (
-            <div className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground">
+            <Text
+              as="div"
+              variant="caption"
+              tone="muted"
+              className="rounded-lg border border-dashed px-4 py-3"
+            >
               Could not refresh Cases. Showing the last result.{' '}
               <Button
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto p-0 text-xs underline"
+                className="h-auto p-0 underline"
                 onClick={() => void casesQuery.refetch()}
               >
                 Retry
               </Button>
-            </div>
+            </Text>
           )}
 
           {cases.length === 0 ? (
@@ -168,9 +174,9 @@ function CasesScreen() {
           )}
 
           {cases.length > 0 && (
-            <p className="text-[11px] text-muted-foreground">
+            <Text as="p" variant="caption" tone="muted">
               Updated {formatRelativeTime(casesQuery.dataUpdatedAt)}
-            </p>
+            </Text>
           )}
         </>
       )}

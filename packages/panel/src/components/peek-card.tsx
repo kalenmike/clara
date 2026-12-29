@@ -2,6 +2,7 @@ import { EyeIcon } from '@phosphor-icons/react'
 import { usePeek } from '../lib/peek-context.tsx'
 import { Toggle } from './panel-widgets.tsx'
 import { SectionCard } from '@clara/ui/patterns/section-card'
+import { Text } from '@clara/ui/components/typography'
 
 export function PeekCard() {
   const { masked, toggle } = usePeek()
@@ -22,11 +23,11 @@ export function PeekCard() {
       }
     >
       <div className="space-y-1">
-        <p className="text-xs text-muted-foreground">
+        <Text variant="caption" tone="muted">
           Device IDs and fingerprints, config and storage paths, local and relay endpoints, relay
           rooms, and session IDs are shown unless you hide them. This browser remembers the choice,
           and the hub snapshot itself is never changed.
-        </p>
+        </Text>
       </div>
     </SectionCard>
   )

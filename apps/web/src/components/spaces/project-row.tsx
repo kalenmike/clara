@@ -1,6 +1,7 @@
 import type { ClaraSpace } from '@clara/api-contract'
 import { ProjectActionsMenu } from '@/components/spaces/project-actions'
 import { Badge } from '@clara/ui/components/badge'
+import { Text } from '@clara/ui/components/typography'
 import { otherDeviceNames, type ProjectFolder } from '@/features/projects/project-devices'
 import { projectLabel } from '@/features/projects/project-locations'
 import { cn } from '@clara/ui/lib/utils'
@@ -39,7 +40,9 @@ export function ProjectRow({
     >
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="truncate text-sm font-medium">{projectLabel(project)}</span>
+          <Text as="span" variant="body" weight="medium" className="truncate">
+            {projectLabel(project)}
+          </Text>
           {others.length > 0 && (
             <span
               role="img"
@@ -58,33 +61,37 @@ export function ProjectRow({
           {vcs && (
             <Badge
               variant="outline"
-              className="h-4 shrink-0 px-1 text-[9px] font-medium tracking-wide"
+              size="micro"
+              className="h-4 shrink-0 px-1 font-medium tracking-wide"
             >
               {vcs.toUpperCase()}
             </Badge>
           )}
           {space.defaultProjectID === project.id && (
-            <Badge variant="secondary" className="text-[10px]">
+            <Badge variant="secondary" size="micro">
               default
             </Badge>
           )}
           {missing && (
-            <Badge variant="destructive" className="text-[10px]">
+            <Badge variant="destructive" size="micro">
               Folder missing
             </Badge>
           )}
           {unresolved && (
-            <Badge variant="secondary" className="text-[10px]">
+            <Badge variant="secondary" size="micro">
               unresolved
             </Badge>
           )}
         </div>
-        <p
-          className="truncate font-mono text-[11px] text-muted-foreground"
+        <Text
+          variant="caption"
+          font="mono"
+          tone="muted"
+          className="truncate"
           title={folder.directory}
         >
           {folder.directory}
-        </p>
+        </Text>
       </div>
       <ProjectActionsMenu space={space} folder={folder} missing={missing} disabled={disabled} />
     </div>

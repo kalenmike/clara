@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@clara/ui/components/dialog'
 import { Input } from '@clara/ui/components/input'
+import { Label } from '@clara/ui/components/label'
 import { spaceLabel } from '@/features/spaces/space-list'
 import { useUpdateSpace } from '@/features/spaces/use-spaces'
 import { SpinnerIcon } from '@phosphor-icons/react'
@@ -59,12 +60,13 @@ export function RenameSpaceDialog({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <label
+            <Label
               htmlFor={`space-name-${space.id}`}
-              className="text-xs font-medium text-foreground"
+              variant="caption"
+              className="block font-medium text-foreground"
             >
               Space name
-            </label>
+            </Label>
             <Input
               id={`space-name-${space.id}`}
               value={name}

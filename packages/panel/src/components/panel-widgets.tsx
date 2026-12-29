@@ -2,19 +2,25 @@ import type { ReactNode } from 'react'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { Switch } from '@clara/ui/components/switch'
+import { Text } from '@clara/ui/components/typography'
 import { toggleTrackClasses, type ToggleState } from '../lib/toggle-accent.ts'
 
 export type { ToggleState }
 
 export function Muted({ children }: { children: ReactNode }) {
-  return <span className="text-muted-foreground">{children}</span>
+  return (
+    <Text as="span" tone="muted">
+      {children}
+    </Text>
+  )
 }
 
 export function SourceTag({ source }: { source: string }) {
   return (
     <Badge
       variant="outline"
-      className="rounded px-1.5 py-0.5 text-[10px] font-medium tracking-wide uppercase"
+      size="micro"
+      className="rounded px-1.5 py-0.5 font-medium tracking-wide uppercase"
     >
       {source}
     </Badge>
@@ -25,7 +31,7 @@ export function SourceTag({ source }: { source: string }) {
 export function CardLink({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
     <div className="flex justify-end px-(--card-spacing)">
-      <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={onClick}>
+      <Button type="button" variant="link" size="xs" className="h-auto p-0" onClick={onClick}>
         {children}
       </Button>
     </div>

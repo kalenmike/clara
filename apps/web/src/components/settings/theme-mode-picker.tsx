@@ -1,6 +1,7 @@
 import { useTheme } from 'next-themes'
 
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { CheckIcon, CircleHalfIcon, MonitorIcon, MoonIcon, SunIcon } from '@phosphor-icons/react'
 
@@ -15,9 +16,9 @@ export function ThemeModePicker() {
 
   return (
     <div id="setting-theme-mode" className="space-y-2">
-      <div className="flex items-center gap-2 text-xs font-medium">
+      <Text as="div" variant="caption" weight="medium" className="flex items-center gap-2">
         <CircleHalfIcon className="size-3.5 text-muted-foreground" /> Mode
-      </div>
+      </Text>
       <div className="flex flex-wrap gap-2">
         {MODES.map((option) => (
           <Button

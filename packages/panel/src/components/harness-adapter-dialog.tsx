@@ -21,6 +21,8 @@ import { HarnessLogo } from './harness-logo.tsx'
 import { KeyValue } from '@clara/ui/patterns/key-value'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { Label } from '@clara/ui/components/label'
+import { Text } from '@clara/ui/components/typography'
 
 /**
  * Settings for one paired adapter. The table owns the confirm flows, so Forget
@@ -176,16 +178,18 @@ function AdapterDialogContent({
 
       {harness.harnessError ? (
         <Notice tone="warning" title="Harness unreachable">
-          <div className="break-words font-mono text-[10px]">{redact(harness.harnessError)}</div>
+          <Text as="div" variant="micro" font="mono" className="break-words">
+            {redact(harness.harnessError)}
+          </Text>
           {harness.harnessCheckedAt ? (
-            <div className="mt-1 text-[10px] text-muted-foreground">
+            <Text as="div" variant="micro" tone="muted" className="mt-1">
               Last checked {formatRelative(harness.harnessCheckedAt, now)}
-            </div>
+            </Text>
           ) : null}
         </Notice>
       ) : null}
 
-      <label className="flex items-start gap-2 rounded-lg border border-border px-3 py-2">
+      <Label className="flex items-start gap-2 rounded-lg border border-border px-3 py-2 leading-normal font-normal">
         <Checkbox
           checked={forgotten ? false : alerts}
           onCheckedChange={(checked) => setAlerts(checked === true)}
@@ -193,14 +197,16 @@ function AdapterDialogContent({
           aria-label="Warn when offline"
         />
         <span className="min-w-0">
-          <span className="block text-sm font-medium">Warn when offline</span>
-          <span className="block text-xs text-muted-foreground">
+          <Text as="span" variant="body" weight="medium" className="block">
+            Warn when offline
+          </Text>
+          <Text as="span" variant="caption" tone="muted" className="block">
             {forgotten
               ? 'Forgotten adapters do not raise offline alerts.'
               : 'Raise a panel alert while this adapter is disconnected from the hub.'}
-          </span>
+          </Text>
         </span>
-      </label>
+      </Label>
 
       <DialogFooter>
         {forgotten ? (

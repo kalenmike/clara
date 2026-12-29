@@ -10,6 +10,7 @@ import { CodeBlock } from '@/components/chat/tool-views/tool-call-body'
 import type { SystemEvent } from '@/features/chat/system-events'
 import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
 import { formatCompactAge, formatFullDateTime } from '@/lib/format'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { CheckCircleIcon, InfoIcon, StopCircleIcon, XCircleIcon } from '@phosphor-icons/react'
 
@@ -56,9 +57,13 @@ export function BackgroundTaskRow({
           label={
             <>
               <TaskStatusIcon status={task.status} />
-              <span className="min-w-0 flex-1 truncate text-xs text-foreground/80">
+              <Text
+                as="span"
+                variant="caption"
+                className="min-w-0 flex-1 truncate text-foreground/80"
+              >
                 {event.message}
-              </span>
+              </Text>
               {star?.starred ? <StarredMark /> : null}
               <time
                 className="shrink-0 text-muted-foreground/60 tabular-nums"
@@ -72,7 +77,9 @@ export function BackgroundTaskRow({
         >
           <div className="space-y-2 py-1">
             {/* The line above truncates, so the open row repeats it in full. */}
-            <p className="break-words whitespace-pre-wrap text-foreground/80">{event.message}</p>
+            <Text as="p" className="break-words whitespace-pre-wrap text-foreground/80">
+              {event.message}
+            </Text>
             {task.command ? (
               <CodeBlock
                 text={task.command}
@@ -90,11 +97,15 @@ export function BackgroundTaskRow({
                 ))}
               </div>
             ) : null}
-            {task.note ? <p className="break-words whitespace-pre-wrap">{task.note}</p> : null}
+            {task.note ? (
+              <Text as="p" className="break-words whitespace-pre-wrap">
+                {task.note}
+              </Text>
+            ) : null}
             {task.result ? (
-              <div className="text-sm text-foreground">
+              <Text as="div" variant="body" className="text-foreground">
                 <Markdown>{task.result}</Markdown>
-              </div>
+              </Text>
             ) : null}
           </div>
         </ActivityDisclosure>

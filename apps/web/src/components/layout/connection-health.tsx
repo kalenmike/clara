@@ -26,7 +26,7 @@ export function ConnectionHealth({ className }: { className?: string }) {
       disabled={reconnecting}
       title={pending ? 'Reconnecting to the harness' : 'Reconnect to the harness'}
       className={cn(
-        'flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors',
+        'flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-2 font-medium transition-colors',
         'outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70',
         'md:h-7 md:min-w-0 md:px-1.5',
         pending

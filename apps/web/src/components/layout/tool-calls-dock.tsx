@@ -3,18 +3,15 @@ import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { ToolCallList } from '@/components/chat/tool-call-list'
 import { countRunningCalls, type ToolCallTarget } from '@/features/chat/tool-calls'
 import { useThreadBackgroundWork } from '@/features/running/use-thread-background-work'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { useSectionOpenRequest } from '@/hooks/use-section-open-request'
 import { formatCount } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
+import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
 import type { ChatSnapshot } from '@clara/sdk'
 import { useClaraEvents } from '@clara/sdk-react'
-import { CaretRightIcon, TerminalWindowIcon } from '@phosphor-icons/react'
+import { TerminalWindowIcon } from '@phosphor-icons/react'
 
 /**
  * Collapsible Tool Calls section below Git on Info. A shortcut request expands
@@ -61,26 +58,23 @@ export function ToolCallsDock({
   })
 
   return (
-    <section ref={sectionRef} aria-label="Tool Calls" className="shrink-0 border-t">
-      <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger className="flex w-full items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors hover:state-hover">
-          <CaretRightIcon
-            className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
-          />
-          <TerminalWindowIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span>Tool Calls</span>
-          <RunState status={status} running={running} />
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <ToolCallList
-            threadID={thread?.id ?? ''}
-            messages={messages}
-            backgroundToolIDs={backgroundToolIDs}
-            onSelect={onSelectCall}
-          />
-        </CollapsibleContent>
-      </Collapsible>
-    </section>
+    <SidebarSection
+      ref={sectionRef}
+      aria-label="Tool Calls"
+      title="Tool Calls"
+      icon={<TerminalWindowIcon />}
+      open={open}
+      onOpenChange={setOpen}
+      meta={<RunState status={status} running={running} />}
+      contentPadding="none"
+    >
+      <ToolCallList
+        threadID={thread?.id ?? ''}
+        messages={messages}
+        backgroundToolIDs={backgroundToolIDs}
+        onSelect={onSelectCall}
+      />
+    </SidebarSection>
   )
 }
 
@@ -101,8 +95,11 @@ function RunState({ status, running }: { status: ChatSnapshot['status']; running
         : 'idle'
 
   return (
-    <span
-      className="ml-auto flex shrink-0 items-center gap-1.5 text-[11px] font-normal text-muted-foreground tabular-nums"
+    <Text
+      as="span"
+      variant="caption"
+      tone="muted"
+      className="flex shrink-0 items-center gap-1.5 tabular-nums"
       title={live ? 'Live event stream connected' : 'Live event stream disconnected'}
     >
       <span
@@ -116,6 +113,6 @@ function RunState({ status, running }: { status: ChatSnapshot['status']; running
         )}
       />
       {label}
-    </span>
+    </Text>
   )
 }

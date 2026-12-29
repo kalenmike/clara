@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
+import { Mark } from '@clara/ui/components/typography'
 
 import type { CodeToken } from '@/components/code/code-highlight'
 
@@ -100,14 +101,14 @@ export function HighlightedText({
       )
     }
     content.push(
-      <mark
+      <Mark
         key={`${range.id}:${range.start}-${range.end}`}
         data-find-match={range.id}
         data-find-segment={segmentID}
         data-find-current={range.current ? 'true' : 'false'}
       >
         {renderSlice(text, range.start, range.end, tokens)}
-      </mark>
+      </Mark>
     )
     cursor = range.end
   }

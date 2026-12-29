@@ -9,6 +9,12 @@ export default function LabelDemo() {
         <Label htmlFor="label-demo-title">Thread title</Label>
         <Input id="label-demo-title" placeholder="Release checklist" />
       </div>
+      <div className="grid gap-2">
+        <Label htmlFor="label-demo-branch" variant="caption">
+          Branch name
+        </Label>
+        <Input id="label-demo-branch" placeholder="feature/release" />
+      </div>
       <div className="flex items-center gap-2">
         <Checkbox id="label-demo-pinned" defaultChecked />
         <Label htmlFor="label-demo-pinned">Pin to Space</Label>

@@ -19,7 +19,7 @@ export function KeyValue({
   return (
     <div
       className={cn(
-        'flex items-start justify-between gap-4 border-b border-border py-1.5 text-sm last:border-0',
+        'flex items-start justify-between gap-4 border-b border-border py-1.5 text-body last:border-0',
         className
       )}
     >
@@ -27,7 +27,7 @@ export function KeyValue({
       <span
         className={cn(
           'min-w-0 break-words text-right text-foreground',
-          mono && 'font-mono text-xs',
+          mono && 'font-mono text-caption',
           valueClassName
         )}
         title={title}

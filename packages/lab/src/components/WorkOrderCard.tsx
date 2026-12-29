@@ -12,6 +12,8 @@ import { Input } from '@clara/ui/components/input'
 import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { Label } from '@clara/ui/components/label'
+import { CodeBlock, Heading, Strong, Text } from '@clara/ui/components/typography'
 import { callTool, violation } from '../api'
 import type { WorkRecord } from '../types'
 import { friendlyError } from '../lib/errors'
@@ -239,39 +241,51 @@ export function WorkOrderCard({
         <div>
           <div className="work-title">
             <StatusBadge tone="info">{order.kind}</StatusBadge>
-            <strong>{order.name}</strong>
-            <span className="muted">run #{order.run_id}</span>
+            <Strong>{order.name}</Strong>
+            <Text as="span" variant="inherit" tone="muted">
+              run #{order.run_id}
+            </Text>
             {primary ? <StatusBadge tone="success">current</StatusBadge> : null}
           </div>
-          <div className="muted">
+          <Text as="div" variant="inherit" tone="muted">
             {order.step_path} · attempt {order.attempt}/{order.max_attempts} · {order.enforcement}
             {order.model ? ` · ${modelLabel(order.model, order.provider, order.adapter)}` : ''}
-          </div>
+          </Text>
         </div>
         <div className="chips">
-          <span className="chip">{record.heartbeats} beats</span>
+          <Text as="span" variant="inherit" className="chip">
+            {record.heartbeats} beats
+          </Text>
           {record.lastHeartbeatAt ? (
-            <span className="chip">last {record.lastHeartbeatAt.slice(11, 19)}</span>
+            <Text as="span" variant="inherit" className="chip">
+              last {record.lastHeartbeatAt.slice(11, 19)}
+            </Text>
           ) : null}
-          {order.background ? <span className="chip">background</span> : null}
+          {order.background ? (
+            <Text as="span" variant="inherit" className="chip">
+              background
+            </Text>
+          ) : null}
         </div>
       </header>
 
       <div className="work-grid">
         <div>
           <div className="row-between">
-            <h4>{isRouter ? 'Choose a route' : isScript ? 'Script' : 'Agent'}</h4>
-            <span className="muted">
+            <Heading level={4}>
+              {isRouter ? 'Choose a route' : isScript ? 'Script' : 'Agent'}
+            </Heading>
+            <Text as="span" variant="inherit" tone="muted">
               {isScript
                 ? (order.script?.command ?? '')
                 : `budget ${String(order.budget?.turns ?? '?')} turns · ${String(
                     order.budget?.tokens ?? '?'
                   )} tokens`}
-            </span>
+            </Text>
           </div>
-          <pre className="prompt">
+          <CodeBlock className="contents" preClassName="prompt">
             {isScript ? (order.script?.command ?? '') : (order.prompt ?? '')}
-          </pre>
+          </CodeBlock>
           <SectionCard
             title="Inputs and artifacts"
             description={
@@ -285,28 +299,34 @@ export function WorkOrderCard({
                 artifacts={order.context.artifacts}
                 empty="This step declares no inputs."
               />
-              <h4>Root request</h4>
-              <pre className="prompt small">{order.context.prompt}</pre>
+              <Heading level={4}>Root request</Heading>
+              <CodeBlock className="contents" preClassName="prompt small">
+                {order.context.prompt}
+              </CodeBlock>
             </div>
           </SectionCard>
           {order.policy ? (
             <details className="context">
-              <summary>Policy and limits</summary>
+              <summary>
+                <Text as="span" variant="inherit">
+                  Policy and limits
+                </Text>
+              </summary>
               <JsonView value={{ policy: order.policy, limits: order.limits }} />
             </details>
           ) : null}
-          <div className="muted work-hint">
+          <Text as="div" variant="inherit" tone="muted" className="work-hint">
             The lab holds this step for you. Keep auto-heartbeat on while you type; the lease is
             renewed every ten seconds.
-          </div>
+          </Text>
         </div>
 
         <div>
           {isRouter ? (
             <>
-              <h4>Route</h4>
+              <Heading level={4}>Route</Heading>
               <div className="route-picker">
-                <label>
+                <Label className="items-stretch font-normal leading-normal">
                   Choose the route the classifier would pick
                   <Select value={route || undefined} onValueChange={setRoute}>
                     <SelectTrigger className="w-full">
@@ -320,7 +340,7 @@ export function WorkOrderCard({
                       ))}
                     </SelectContent>
                   </Select>
-                </label>
+                </Label>
               </div>
               <Button
                 type="button"
@@ -333,7 +353,7 @@ export function WorkOrderCard({
             </>
           ) : (
             <>
-              <h4>Your result</h4>
+              <Heading level={4}>Your result</Heading>
               <Textarea
                 value={result}
                 onChange={(event) => setResult(event.target.value)}
@@ -348,21 +368,29 @@ export function WorkOrderCard({
               >
                 {autoRun ? 'Complete and continue' : 'Complete step'}
               </Button>
-              <div className="muted work-hint">
+              <Text as="div" variant="inherit" tone="muted" className="work-hint">
                 The result is stored as the step output and shown in the Steps tree.
-              </div>
+              </Text>
             </>
           )}
 
           {friendly ? (
             <Notice tone="danger" title={`${friendly.title}.`}>
               {friendly.detail}
-              {friendly.hint ? <div className="mt-1 text-xs">{friendly.hint}</div> : null}
+              {friendly.hint ? (
+                <Text as="div" variant="caption" className="mt-1">
+                  {friendly.hint}
+                </Text>
+              ) : null}
             </Notice>
           ) : null}
 
           <details className="advanced">
-            <summary>Usage and advanced actions</summary>
+            <summary>
+              <Text as="span" variant="inherit" tone="muted">
+                Usage and advanced actions
+              </Text>
+            </summary>
 
             <Button
               type="button"
@@ -374,50 +402,50 @@ export function WorkOrderCard({
             </Button>
             {showUsage ? (
               <div className="usage-row">
-                <label>
+                <Label className="items-stretch font-normal leading-normal">
                   turns
                   <Input
                     value={turns}
                     onChange={(event) => setTurns(event.target.value)}
                     inputMode="numeric"
                   />
-                </label>
-                <label>
+                </Label>
+                <Label className="items-stretch font-normal leading-normal">
                   tokens
                   <Input
                     value={tokens}
                     onChange={(event) => setTokens(event.target.value)}
                     inputMode="numeric"
                   />
-                </label>
-                <label>
+                </Label>
+                <Label className="items-stretch font-normal leading-normal">
                   tools
                   <Input
                     value={toolCalls}
                     onChange={(event) => setToolCalls(event.target.value)}
                     inputMode="numeric"
                   />
-                </label>
-                <label>
+                </Label>
+                <Label className="items-stretch font-normal leading-normal">
                   violations
                   <Input
                     value={violations}
                     onChange={(event) => setViolations(event.target.value)}
                     inputMode="numeric"
                   />
-                </label>
+                </Label>
               </div>
             ) : null}
 
-            <h4>Failure</h4>
-            <label className="full">
+            <Heading level={4}>Failure</Heading>
+            <Label className="full items-stretch font-normal leading-normal">
               Failure error
               <Input
                 value={error}
                 onChange={(event) => setError(event.target.value)}
                 placeholder="why the step failed"
               />
-            </label>
+            </Label>
             <div className="actions">
               <Button
                 type="button"
@@ -437,40 +465,40 @@ export function WorkOrderCard({
               </Button>
             </div>
 
-            <h4>Policy</h4>
+            <Heading level={4}>Policy</Heading>
             <div className="grid two">
-              <label>
+              <Label className="flex-col items-stretch gap-1 font-normal leading-normal">
                 action
                 <Input
                   value={policyAction}
                   onChange={(event) => setPolicyAction(event.target.value)}
                 />
-              </label>
-              <label>
+              </Label>
+              <Label className="flex-col items-stretch gap-1 font-normal leading-normal">
                 tool
                 <Input value={policyTool} onChange={(event) => setPolicyTool(event.target.value)} />
-              </label>
-              <label>
+              </Label>
+              <Label className="flex-col items-stretch gap-1 font-normal leading-normal">
                 resources
                 <Input
                   value={policyResources}
                   onChange={(event) => setPolicyResources(event.target.value)}
                 />
-              </label>
-              <label>
+              </Label>
+              <Label className="flex-col items-stretch gap-1 font-normal leading-normal">
                 command
                 <Input
                   value={policyCommand}
                   onChange={(event) => setPolicyCommand(event.target.value)}
                 />
-              </label>
-              <label>
+              </Label>
+              <Label className="flex-col items-stretch gap-1 font-normal leading-normal">
                 network
                 <Input
                   value={policyNetwork}
                   onChange={(event) => setPolicyNetwork(event.target.value)}
                 />
-              </label>
+              </Label>
             </div>
             <div className="actions">
               <Button type="button" onClick={() => void check()} disabled={busy} variant="outline">
@@ -482,14 +510,14 @@ export function WorkOrderCard({
             </div>
             {decision ? <JsonView value={decision} /> : null}
 
-            <h4>Violation</h4>
-            <label className="full">
+            <Heading level={4}>Violation</Heading>
+            <Label className="full items-stretch font-normal leading-normal">
               Violation reason
               <Input
                 value={violationReason}
                 onChange={(event) => setViolationReason(event.target.value)}
               />
-            </label>
+            </Label>
             <Button
               type="button"
               onClick={() => void raiseViolation()}
@@ -499,23 +527,23 @@ export function WorkOrderCard({
               Record violation
             </Button>
 
-            <h4>Spawn workers</h4>
+            <Heading level={4}>Spawn workers</Heading>
             <div className="row">
-              <label>
+              <Label className="flex-col items-stretch gap-1 font-normal leading-normal">
                 Count
                 <Input
                   value={spawnCount}
                   onChange={(event) => setSpawnCount(event.target.value)}
                   inputMode="numeric"
                 />
-              </label>
-              <label className="grow">
+              </Label>
+              <Label className="grow flex-col items-stretch gap-1 font-normal leading-normal">
                 Prompt
                 <Input
                   value={spawnPrompt}
                   onChange={(event) => setSpawnPrompt(event.target.value)}
                 />
-              </label>
+              </Label>
               <Button type="button" onClick={() => void spawn()} disabled={busy} variant="outline">
                 Spawn
               </Button>

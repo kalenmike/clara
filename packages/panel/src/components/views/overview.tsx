@@ -18,6 +18,7 @@ import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge, type StatusTone } from '@clara/ui/patterns/status-badge'
 import { CardLink } from '../panel-widgets.tsx'
+import { Heading, List, ListItem, Text } from '@clara/ui/components/typography'
 
 const EVENT_TONE: Record<PanelEvent['level'], StatusTone> = {
   info: 'neutral',
@@ -126,29 +127,34 @@ function RecentActivity({
       <section aria-labelledby="overview-activity-title">
         <CardHeader className="flex items-center justify-between gap-2">
           <div>
-            <h2 id="overview-activity-title" className="text-sm font-semibold">
+            <Heading
+              level={2}
+              id="overview-activity-title"
+              variant="body"
+              className="leading-normal"
+            >
               Recent activity
-            </h2>
-            <p className="text-[11px] text-muted-foreground">
+            </Heading>
+            <Text variant="caption" tone="muted">
               In-memory events since the hub service started
-            </p>
+            </Text>
           </div>
         </CardHeader>
         <CardContent>
           {recent.length === 0 ? (
             <EmptyState>No activity has been recorded yet.</EmptyState>
           ) : (
-            <ol className="panel-mini-list">
+            <List ordered plain className="panel-mini-list">
               {recent.map((event, index) => (
-                <li key={`${event.at}:${index}`} className="panel-mini-row">
+                <ListItem key={`${event.at}:${index}`} className="panel-mini-row">
                   <StatusBadge tone={EVENT_TONE[event.level]}>{event.level}</StatusBadge>
                   <span className="min-w-0 flex-1 break-words">{redact(event.message)}</span>
                   <time className="panel-mini-time" dateTime={event.at}>
                     {formatRelative(event.at, now)}
                   </time>
-                </li>
+                </ListItem>
               ))}
-            </ol>
+            </List>
           )}
         </CardContent>
         <CardLink onClick={onOpen}>View all</CardLink>

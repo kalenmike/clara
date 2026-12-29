@@ -26,6 +26,8 @@ Exports are explicit subpaths:
 @clara/ui/components/button
 @clara/ui/components/card
 @clara/ui/components/select
+@clara/ui/components/table
+@clara/ui/components/typography
 @clara/ui/lib/utils
 @clara/ui/patterns/status-badge
 @clara/ui/patterns/section-card
@@ -69,6 +71,43 @@ mounts inside the top layer. The harness pairing flow does this through its
 `HarnessSelectPortalProvider`; apply the same pattern to any new select inside a
 native modal.
 
+## Typography
+
+`src/components/typography.tsx` owns the shared type scale and semantic text
+elements. Surfaces do not style raw headings, paragraphs, labels, links, lists,
+quotes, or code directly.
+
+| Export                                                     | Use                                                                                                                               |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `Heading`                                                  | Semantic `h1`–`h6` via `level`; maps levels to the shared scale and accepts a `variant` override                                  |
+| `Text`                                                     | Paragraph or inline copy via `as="p" \| "span" \| "div"` with `variant`, `tone`, `weight`, `font`, `italic`, and `overline` props |
+| `TextLink`                                                 | Link styling with `asChild` for router links and `inline`/`quiet` variants                                                        |
+| `Strong`, `Em`, `Mark`, `Del`, `InlineCode`, `Kbd`         | Semantic inline text elements                                                                                                     |
+| `List`, `ListItem`                                         | Ordered or unordered lists; `plain` removes markers for navigation and layout lists                                               |
+| `Blockquote`, `CodeBlock`                                  | Quoted and preformatted content; `CodeBlock` accepts a label and header actions                                                   |
+| `DescriptionList`, `DescriptionTerm`, `DescriptionDetails` | Semantic `dl`/`dt`/`dd` structures                                                                                                |
+
+Use the existing `Label` control for form labels, `Separator` for horizontal
+rules, and the `table.tsx` primitives (`Table`, `TableContainer`, `TableHeader`,
+`TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`) for tabular
+data. Layout wrappers (`div`, `section`, `main`, `header`, etc.) stay local.
+
+The semantic `variant` tokens are `micro` (10px), `caption` (12px), `body`
+(14px), `reading` (16px), `heading` (18px), `title` (20px), and `display` (24px);
+`inherit` leaves the surrounding size alone. Heading levels map to
+`display`, `title`, `heading`, `reading`, `body`, and `caption` for H1–H6. Font
+families map to `--font-sans`, `--font-heading`, `--font-display`, and
+`--font-mono`. Tones map to the semantic foreground tokens: `default`, `muted`,
+`destructive`, `primary`, and `inherit`. Controls expose semantic size props
+(for example `Label variant`, `Badge size`, and `Table size`) instead of
+surface-level font-size classes.
+
+Markdown renderers map their ReactMarkdown component hooks to these primitives
+and keep only behavior-specific CSS: thread text scaling, theme variable
+overrides, selection, find highlighting, and speech highlighting. The shared
+components still render semantic `h1`–`h6`, `p`, `ul`/`ol`/`li`, `blockquote`,
+`pre`/`code`, and table elements so existing markdown hooks can target them.
+
 ## Icons
 
 The web client, hub panel, and Clara Lab draw icons from Phosphor Icons
@@ -85,17 +124,18 @@ stroke.
 
 `src/patterns` holds the composites the three surfaces share:
 
-| Pattern              | Use                                                                                                      |
-| -------------------- | -------------------------------------------------------------------------------------------------------- |
-| `StatusBadge`        | Neutral, success, warning, danger, and info badges from `--status-*`                                     |
-| `Notice`             | Inline success, warning, danger, or info message with an icon                                            |
-| `EmptyState`         | Dashed empty panel with optional title, description, and action                                          |
-| `KeyValue`           | Label to value row used by detail lists                                                                  |
-| `InfoTip`            | Supporting facts for a block, opened by mouse hover, tap, or keyboard; wrap only non-interactive content |
-| `CopyButton`         | Clipboard action with Copied and Failed states                                                           |
-| `ConfirmDialog`      | Destructive or pending confirmation dialog with Cancel/Confirm actions                                   |
-| `SectionCard`        | Card with title, inline action, description, icon, control, notice, and disclosure                       |
-| `HostResourceDevice` | Host header, connection type, CPU/memory/disk bars, offline/error states, and child rows                 |
+| Pattern              | Use                                                                                                       |
+| -------------------- | --------------------------------------------------------------------------------------------------------- |
+| `StatusBadge`        | Neutral, success, warning, danger, and info badges from `--status-*`                                      |
+| `Notice`             | Inline success, warning, danger, or info message with an icon                                             |
+| `EmptyState`         | Dashed empty panel with optional title, description, and action                                           |
+| `KeyValue`           | Label to value row used by detail lists                                                                   |
+| `InfoTip`            | Supporting facts for a block, opened by mouse hover, tap, or keyboard; wrap only non-interactive content  |
+| `CopyButton`         | Clipboard action with Copied and Failed states                                                            |
+| `ConfirmDialog`      | Destructive or pending confirmation dialog with Cancel/Confirm actions                                    |
+| `SectionCard`        | Card with title, inline action, description, icon, control, notice, and disclosure                        |
+| `SidebarSection`     | Sidebar/panel disclosure section with title, icon, metadata, trailing actions, and panel/sidebar variants |
+| `HostResourceDevice` | Host header, connection type, CPU/memory/disk bars, offline/error states, and child rows                  |
 
 `SectionCard` is built on `Card`, so panel cards, lab sections, and web cards
 share the same surface, radius, and spacing. It supports `as="section"` and
@@ -158,8 +198,11 @@ at `@clara/ui/components` and `@clara/ui/lib/utils`, and at
 intact.
 
 When a second surface needs the same composition, put it in `src/patterns`
-rather than copying markup into the panel or lab. Surface-specific layout,
-trees, tables, segmented controls, and shell frames stay in their own package.
+rather than copying markup into the panel or lab. When a surface needs a new
+typography or semantic text primitive that the shared props cannot express,
+extend `src/components/typography.tsx` or add a new kit module with a colocated
+demo and import it; never recreate the element locally. Surface-specific layout,
+trees, segmented controls, and shell frames stay in their own package.
 
 ## Demos and the dev UI root
 
@@ -190,11 +233,29 @@ build never reads `ui.html` and `check-bundle.mjs` rejects the
 
 - Import from `@clara/ui/components/*`, `@clara/ui/patterns/*`, or
   `@clara/ui/lib/*`; do not reach into another surface's source tree.
-- Web, hub panel, panel, and lab compose controls from the UI kit only. ESLint
-  bans direct imports of `sonner`, `cmdk`, `radix-ui`, `@radix-ui/*`, and
-  `class-variance-authority`, as well as raw JSX `button`, `input`, `select`,
-  `textarea`, and `dialog` elements in surface code. If no shared control fits,
-  add it to `packages/ui` first, with a demo, then import it.
+- Web, hub panel, panel, and lab compose controls and typography from the UI kit
+  only. ESLint bans direct imports of `sonner`, `cmdk`, `radix-ui`, `@radix-ui/*`,
+  and `class-variance-authority`, as well as raw JSX `button`, `input`, `select`,
+  `textarea`, and `dialog` controls in surface code. It also bans raw JSX
+  typography and semantic text elements outside `packages/ui`: `h1`–`h6`, `p`,
+  `label`, `a`, `ul`, `ol`, `li`, `blockquote`, `pre`, `code`, `kbd`, `strong`,
+  `em`, `mark`, `del`, `table`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td`,
+  `dl`, `dt`, `dd`, and `hr`. The dev UI root under `apps/web/src/dev/ui-kit`
+  follows the same rule. Tests are excluded. If no shared component fits, add it
+  to `packages/ui` first, with a demo, then import it. Layout elements such as
+  `div`, `section`, `main`, and `header` remain allowed.
+- Use `@clara/ui/components/typography` for headings, copy, links, lists,
+  quotes, and code, `@clara/ui/components/label` for form labels,
+  `@clara/ui/components/separator` for rules, and
+  `@clara/ui/components/table` for tables. Do not add surface-local wrappers
+  that only rename a kit component; extend the kit API instead.
+- Never write direct font-size utilities in surface code, including the
+  semantic `text-micro` through `text-display` classes, legacy Tailwind size
+  classes, arbitrary sizes such as `text-[10px]`, or responsive variants of
+  those classes. Use the shared typography variants and control size props.
+  Color utilities such as `text-muted-foreground` remain allowed. Tailwind
+  exposes only the semantic `--text-micro` through `--text-display` tokens from
+  the shared theme.
 - Use the shared semantic tokens (`--background`, `--card`, `--border`,
   `--status-*`) instead of hardcoded palette colors.
 - Paint hover with `state-hover` and selected, focused, or open controls with

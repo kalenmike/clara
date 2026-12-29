@@ -3,6 +3,7 @@ import { UploadIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { FileInput } from '@clara/ui/components/file-input'
 import { Textarea } from '@clara/ui/components/textarea'
+import { Text } from '@clara/ui/components/typography'
 
 type ThemeImportSourceProps = {
   fileInput: RefObject<HTMLInputElement | null>
@@ -40,7 +41,9 @@ export function ThemeImportSource({
           <UploadIcon className="size-4" />
           Choose JSON file
         </Button>
-        <span className="text-[11px] text-muted-foreground">or paste it below</span>
+        <Text as="span" variant="caption" tone="muted">
+          or paste it below
+        </Text>
       </div>
 
       <Textarea
@@ -49,7 +52,7 @@ export function ThemeImportSource({
         placeholder={'{\n  "schemaVersion": 1,\n  "name": "My theme",\n  ...\n}'}
         spellCheck={false}
         aria-label="Theme JSON"
-        className="min-h-40 font-mono text-xs"
+        className="min-h-40 font-mono"
       />
     </>
   )

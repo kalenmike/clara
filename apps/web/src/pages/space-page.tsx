@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { SpaceMetaCard } from '@/components/spaces/space-meta-card'
 import { SpaceOverviewCard } from '@/components/spaces/space-overview-card'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { HarnessScopeProvider } from '@/features/harness/harness-scope'
 import { useSpace } from '@/features/spaces/use-spaces'
 import { useSpaceStats } from '@/features/spaces/use-space-stats'
@@ -33,10 +34,12 @@ export function SpaceView({ spaceID }: { spaceID: string }) {
     return (
       <Centered>
         <div className="text-center">
-          <p className="text-sm font-medium">Space not found</p>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <Text as="p" weight="medium">
+            Space not found
+          </Text>
+          <Text as="p" variant="caption" tone="muted" className="mt-1">
             It may have been removed from the server.
-          </p>
+          </Text>
           <Button asChild variant="outline" size="sm" className="mt-4">
             <Link to={SETTINGS_SPACES_PATH}>Back to spaces</Link>
           </Button>
@@ -62,8 +65,13 @@ export function SpaceView({ spaceID }: { spaceID: string }) {
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+    <Text
+      as="div"
+      variant="body"
+      tone="muted"
+      className="flex items-center justify-center gap-2 py-8"
+    >
       {children}
-    </div>
+    </Text>
   )
 }

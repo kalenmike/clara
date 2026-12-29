@@ -1,9 +1,19 @@
 import type { ReactNode } from 'react'
 import { Input } from '@clara/ui/components/input'
+import { Label } from '@clara/ui/components/label'
 import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import {
+  DescriptionDetails,
+  DescriptionList,
+  DescriptionTerm,
+  Heading,
+  InlineCode,
+  Strong,
+  Text,
+} from '@clara/ui/components/typography'
 import type { LabSnapshot, PreflightResult } from '../types'
 import { friendlyError } from '../lib/errors'
 import { Icon } from './Icon'
@@ -54,12 +64,14 @@ export function SettingsView({
     <div className="view settings-view">
       <header className="view-head">
         <div>
-          <div className="view-kicker">Workspace</div>
-          <h1>Settings</h1>
-          <p className="muted">
+          <Text as="div" variant="inherit" weight="semibold" overline className="view-kicker">
+            Workspace
+          </Text>
+          <Heading level={1}>Settings</Heading>
+          <Text as="p" variant="inherit" tone="muted">
             The lab compiles your local files and probes the running engine. Setup lives here; every
             other view only surfaces problems when they matter.
-          </p>
+          </Text>
         </div>
         <div className="view-head-actions">
           <StatusBadge tone={ok ? 'success' : preflight ? 'warning' : 'neutral'}>
@@ -80,7 +92,11 @@ export function SettingsView({
       {friendly ? (
         <Notice tone="danger" title={`${friendly.title}.`}>
           {friendly.detail}
-          {friendly.hint ? <div className="mt-1 text-xs">{friendly.hint}</div> : null}
+          {friendly.hint ? (
+            <Text as="div" variant="caption" className="mt-1">
+              {friendly.hint}
+            </Text>
+          ) : null}
         </Notice>
       ) : null}
 
@@ -88,15 +104,19 @@ export function SettingsView({
         <section className="settings-section">
           <div className="section-head">
             <div>
-              <h2>Local workspace</h2>
-              <p className="muted">The path the lab compiles, watches, and reads source from.</p>
+              <Heading level={2}>Local workspace</Heading>
+              <Text as="p" variant="inherit" tone="muted">
+                The path the lab compiles, watches, and reads source from.
+              </Text>
             </div>
             <StatusBadge tone={preflight?.host.ok ? 'success' : preflight ? 'danger' : 'neutral'}>
               {preflight?.host.ok ? 'readable' : preflight ? 'needs attention' : 'unchecked'}
             </StatusBadge>
           </div>
-          <label className="field-block">
-            <span>Files on this machine</span>
+          <Label className="field-block items-stretch font-normal leading-normal">
+            <Text as="span" variant="inherit">
+              Files on this machine
+            </Text>
             <div className="path-row">
               <Input
                 value={hostWorkspace}
@@ -108,50 +128,54 @@ export function SettingsView({
                 {browsing ? 'Browsing…' : 'Browse…'}
               </Button>
             </div>
-          </label>
-          <p className="muted section-note">
+          </Label>
+          <Text as="p" variant="inherit" tone="muted" className="section-note">
             Source watching and the compiled tree follow this path. The engine may use a different
             mount; the service workspace is shown below.
-          </p>
+          </Text>
         </section>
 
         <section className="settings-section">
           <div className="section-head">
             <div>
-              <h2>Engine</h2>
-              <p className="muted">MCP, events, and the workspace runs actually use.</p>
+              <Heading level={2}>Engine</Heading>
+              <Text as="p" variant="inherit" tone="muted">
+                MCP, events, and the workspace runs actually use.
+              </Text>
             </div>
             <StatusBadge tone={snapshot.connected ? 'success' : 'danger'}>
               {snapshot.connected ? 'connected' : 'offline'}
             </StatusBadge>
           </div>
-          <dl className="detail-list">
+          <DescriptionList className="detail-list">
             <div>
-              <dt>URL</dt>
-              <dd>
-                <code>{snapshot.engine || '—'}</code>
-              </dd>
+              <DescriptionTerm>URL</DescriptionTerm>
+              <DescriptionDetails>
+                <InlineCode>{snapshot.engine || '—'}</InlineCode>
+              </DescriptionDetails>
             </div>
             <div>
-              <dt>Runtime workspace</dt>
-              <dd>
-                <code>{runtime || 'Waiting for the engine…'}</code>
-              </dd>
+              <DescriptionTerm>Runtime workspace</DescriptionTerm>
+              <DescriptionDetails>
+                <InlineCode>{runtime || 'Waiting for the engine…'}</InlineCode>
+              </DescriptionDetails>
             </div>
             <div>
-              <dt>Token</dt>
-              <dd>{snapshot.tokenPresent ? 'present on the lab server' : 'not found'}</dd>
+              <DescriptionTerm>Token</DescriptionTerm>
+              <DescriptionDetails>
+                {snapshot.tokenPresent ? 'present on the lab server' : 'not found'}
+              </DescriptionDetails>
             </div>
-          </dl>
+          </DescriptionList>
           <div className="inline-actions">
             <Button type="button" onClick={onReconnect} variant="outline">
               <Icon name="refresh" size={14} />
               Reconnect
             </Button>
             {!snapshot.tokenPresent ? (
-              <span className="muted">
-                Start the service or set <code>CLARA_ENGINE_TOKEN</code>.
-              </span>
+              <Text as="span" variant="inherit" tone="muted">
+                Start the service or set <InlineCode>CLARA_ENGINE_TOKEN</InlineCode>.
+              </Text>
             ) : null}
           </div>
         </section>
@@ -159,10 +183,11 @@ export function SettingsView({
         <section className="settings-section">
           <div className="section-head">
             <div>
-              <h2>Strict adapter</h2>
-              <p className="muted">
-                Strict pipelines need a live <code>clara-lab</code> adapter for this workspace.
-              </p>
+              <Heading level={2}>Strict adapter</Heading>
+              <Text as="p" variant="inherit" tone="muted">
+                Strict pipelines need a live <InlineCode>clara-lab</InlineCode> adapter for this
+                workspace.
+              </Text>
             </div>
             <StatusBadge
               tone={
@@ -180,11 +205,11 @@ export function SettingsView({
             {snapshot.adapters.map((adapter) => (
               <div key={adapter.id} className="adapter-row">
                 <div>
-                  <strong>{adapter.harness}</strong>
-                  <div className="muted">
+                  <Strong>{adapter.harness}</Strong>
+                  <Text as="div" variant="inherit" tone="muted">
                     {adapter.workspace} · heartbeat {adapter.heartbeat_at}
-                  </div>
-                  <code>{adapter.capabilities}</code>
+                  </Text>
+                  <InlineCode>{adapter.capabilities}</InlineCode>
                 </div>
                 <Button
                   type="button"
@@ -207,15 +232,19 @@ export function SettingsView({
             <Button type="button" onClick={onEnableAdapter} variant="outline">
               Register lab adapter
             </Button>
-            <span className="muted">For orchestration testing, not real enforcement.</span>
+            <Text as="span" variant="inherit" tone="muted">
+              For orchestration testing, not real enforcement.
+            </Text>
           </div>
         </section>
 
         <section className="settings-section settings-check">
           <div className="section-head">
             <div>
-              <h2>Setup check</h2>
-              <p className="muted">Host compile, engine catalog, and strict adapter.</p>
+              <Heading level={2}>Setup check</Heading>
+              <Text as="p" variant="inherit" tone="muted">
+                Host compile, engine catalog, and strict adapter.
+              </Text>
             </div>
             {preflight ? (
               <StatusBadge tone={ok ? 'success' : 'warning'}>
@@ -305,9 +334,15 @@ function PreflightRow({
     <div className="preflight-row">
       <StatusBadge tone={ok ? 'success' : 'warning'}>{ok ? 'OK' : 'Needs attention'}</StatusBadge>
       <div className="preflight-copy">
-        <strong>{label}</strong>
-        <span>{detail}</span>
-        {hint ? <span className="muted">{hint}</span> : null}
+        <Strong>{label}</Strong>
+        <Text as="span" variant="inherit">
+          {detail}
+        </Text>
+        {hint ? (
+          <Text as="span" variant="inherit" tone="muted">
+            {hint}
+          </Text>
+        ) : null}
       </div>
       {action ? <div className="preflight-action">{action}</div> : null}
     </div>

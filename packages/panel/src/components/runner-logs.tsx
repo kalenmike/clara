@@ -6,6 +6,7 @@ import { usePeek } from '../lib/peek-context.tsx'
 import { RefreshButton, Section, Updated } from './runner-details-parts.tsx'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { Notice } from '@clara/ui/patterns/notice'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 
 /** Collapsed until asked for, because a log tail is the largest read here. */
 export function RunnerLogs({
@@ -27,7 +28,7 @@ export function RunnerLogs({
     <Section
       title="Logs"
       action={
-        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+        <Text as="span" variant="caption" tone="muted" className="flex items-center gap-1">
           {open && loadedAt !== undefined ? <Updated at={loadedAt} now={now} /> : null}
           {open ? (
             <RefreshButton
@@ -48,7 +49,7 @@ export function RunnerLogs({
           >
             {open ? 'Hide logs' : 'Show logs'}
           </Button>
-        </span>
+        </Text>
       }
     >
       {open ? (
@@ -61,23 +62,27 @@ export function RunnerLogs({
           {value && value.lines.length > 0 ? (
             <>
               {value.truncated ? <Notice tone="info">Older log lines are left out.</Notice> : null}
-              <ol
-                className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-border bg-card p-2 font-mono text-[11px] leading-relaxed"
+              <List
+                ordered
+                plain
+                className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-border bg-card p-2"
                 aria-label="Runner logs"
               >
                 {value.lines.map((line, index) => (
-                  <li key={`${index}:${line}`} className="break-words whitespace-pre-wrap">
-                    {redact(line)}
-                  </li>
+                  <ListItem key={`${index}:${line}`} className="break-words whitespace-pre-wrap">
+                    <Text as="span" variant="caption" font="mono" className="leading-relaxed">
+                      {redact(line)}
+                    </Text>
+                  </ListItem>
                 ))}
-              </ol>
+              </List>
             </>
           ) : value ? (
             <EmptyState>No runner log lines yet in {redact(path)}.</EmptyState>
           ) : loading ? (
-            <p role="status" className="text-xs text-muted-foreground">
+            <Text role="status" variant="caption" tone="muted">
               Loading runner logs…
-            </p>
+            </Text>
           ) : null}
         </div>
       ) : null}

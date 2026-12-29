@@ -6,6 +6,7 @@ import type {
   ClaraThread,
 } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import {
@@ -175,11 +176,19 @@ export function ModelPicker({
           kind={harness?.kind}
           className={cn('text-muted-foreground max-md:size-5', needsModel && 'text-destructive')}
         />
-        <span className="truncate text-xs max-md:sr-only">{modelLabel}</span>
+        <Text as="span" variant="caption" weight="medium" className="truncate max-md:sr-only">
+          {modelLabel}
+        </Text>
         {variant && (
-          <span className="max-w-20 shrink-0 truncate text-xs text-muted-foreground max-md:sr-only">
+          <Text
+            as="span"
+            variant="caption"
+            weight="medium"
+            tone="muted"
+            className="max-w-20 shrink-0 truncate max-md:sr-only"
+          >
             · {variant}
-          </span>
+          </Text>
         )}
         {staged && (
           <>

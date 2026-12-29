@@ -7,6 +7,7 @@ import {
 } from '@/features/chat/composer-requests'
 import type { FormAnswerValue } from '@/features/chat/use-forms'
 import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { CaretDownIcon, QuestionIcon } from '@phosphor-icons/react'
 
@@ -71,11 +72,18 @@ export function ComposerRequestList({
                   className={cn('size-4 shrink-0', ATTENTION_TONE.question.text)}
                   aria-hidden="true"
                 />
-                <span className="min-w-0 flex-1 truncate text-xs font-medium">{form.title}</span>
+                <Text
+                  as="span"
+                  variant="caption"
+                  weight="medium"
+                  className="min-w-0 flex-1 truncate"
+                >
+                  {form.title}
+                </Text>
                 {!selected && (
-                  <span className="shrink-0 text-[10px] text-muted-foreground">
+                  <Text as="span" variant="micro" tone="muted" className="shrink-0">
                     {touchedForms[form.id] ? 'Answered' : 'Needs input'}
-                  </span>
+                  </Text>
                 )}
                 <CaretDownIcon
                   aria-hidden="true"
@@ -95,9 +103,9 @@ export function ComposerRequestList({
                       onAnswersChange(form.id, { ...formAnswers, [key]: value })
                     }
                   />
-                  <p className="mt-2 text-[10px] text-muted-foreground">
+                  <Text as="p" variant="micro" tone="muted" className="mt-2">
                     Leave it empty to skip, or answer and Send.
-                  </p>
+                  </Text>
                 </div>
               )}
             </section>

@@ -2,6 +2,7 @@ import { ArrowLeftIcon, SpinnerIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
+import { Text } from '@clara/ui/components/typography'
 import { threadLookupError } from '@/features/master-control/master-control'
 
 export function FindThreadForm({
@@ -45,9 +46,15 @@ export function FindThreadForm({
         aria-describedby={error ? 'master-control-thread-error' : undefined}
       />
       {Boolean(error) && (
-        <p id="master-control-thread-error" role="alert" className="text-xs text-destructive">
+        <Text
+          as="p"
+          id="master-control-thread-error"
+          role="alert"
+          variant="caption"
+          tone="destructive"
+        >
           {threadLookupError(error)}
-        </p>
+        </Text>
       )}
       <div className="flex items-center justify-between gap-2">
         <Button type="button" variant="ghost" onClick={onBack}>

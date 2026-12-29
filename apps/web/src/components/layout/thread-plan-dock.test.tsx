@@ -127,6 +127,5 @@ describe('ThreadPlanDock', () => {
     expect(html).not.toContain('max-h-')
     expect(html).not.toContain('overflow-y-auto')
     expect(html).not.toContain('scrollbar-gutter')
-    expect(html).not.toContain('min-h-0')
   })
 })

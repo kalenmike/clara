@@ -10,6 +10,7 @@ import {
   SheetTitle,
 } from '@clara/ui/components/sheet'
 import { Skeleton } from '@clara/ui/components/skeleton'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { useClaraConnection } from '@clara/sdk-react'
 import { HistoryStateNotice } from '@/components/chat/history-state-notice'
@@ -52,7 +53,7 @@ export function RetainedRecordsPanel({
         <SheetHeader className="border-b pr-12">
           <div className="flex flex-wrap items-center gap-2">
             <SheetTitle>Retained records</SheetTitle>
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" size="micro">
               Read-only
             </Badge>
           </div>
@@ -105,8 +106,13 @@ export function RetainedRecordsList({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3 text-[11px] text-muted-foreground">
-        <Badge variant="outline" className="text-[10px]">
+      <Text
+        as="div"
+        variant="caption"
+        tone="muted"
+        className="flex flex-wrap items-center gap-2 border-b px-4 py-3"
+      >
+        <Badge variant="outline" size="micro">
           Read-only
         </Badge>
         <span>
@@ -130,7 +136,7 @@ export function RetainedRecordsList({
           )}
           Refresh
         </Button>
-      </div>
+      </Text>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         {notice && records.length > 0 ? (
@@ -151,8 +157,12 @@ export function RetainedRecordsList({
         ) : error && records.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-8 text-center">
             <WarningIcon className="size-7 text-muted-foreground" />
-            <p className="text-sm font-medium">Could not load retained records</p>
-            <p className="max-w-sm break-words text-xs text-muted-foreground">{error}</p>
+            <Text as="p" weight="medium">
+              Could not load retained records
+            </Text>
+            <Text as="p" variant="caption" tone="muted" className="max-w-sm break-words">
+              {error}
+            </Text>
             <Button type="button" size="sm" variant="outline" onClick={onRefresh}>
               Retry
             </Button>
@@ -168,23 +178,35 @@ export function RetainedRecordsList({
               ) : (
                 <WarningIcon className="size-6 text-amber-600 dark:text-amber-400" />
               )}
-              <p className="text-sm font-medium">{notice.title}</p>
-              <p className="max-w-sm text-xs text-muted-foreground">{notice.description}</p>
+              <Text as="p" weight="medium">
+                {notice.title}
+              </Text>
+              <Text as="p" variant="caption" tone="muted" className="max-w-sm">
+                {notice.description}
+              </Text>
               {notice.gap ? (
-                <p className="text-[11px] text-muted-foreground">Gap: {notice.gap}</p>
+                <Text as="p" variant="caption" tone="muted">
+                  Gap: {notice.gap}
+                </Text>
               ) : null}
               {notice.error ? (
-                <p className="max-w-sm break-words text-[11px] text-amber-700 dark:text-amber-300">
+                <Text
+                  as="p"
+                  variant="caption"
+                  className="max-w-sm break-words text-amber-700 dark:text-amber-300"
+                >
                   {notice.error}
-                </p>
+                </Text>
               ) : null}
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-8 text-center">
-              <p className="text-sm font-medium">No retained records yet</p>
-              <p className="max-w-sm text-xs text-muted-foreground">
+              <Text as="p" weight="medium">
+                No retained records yet
+              </Text>
+              <Text as="p" variant="caption" tone="muted" className="max-w-sm">
                 The hub has not saved any records for this thread.
-              </p>
+              </Text>
             </div>
           )
         ) : (
@@ -228,30 +250,29 @@ function RetainedRecordRow({ message }: { message: ClaraThreadMessage }) {
       data-superseded={superseded ? 'true' : undefined}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium">{retainedRecordRole(message)}</span>
+        <Text as="span" variant="caption" weight="medium">
+          {retainedRecordRole(message)}
+        </Text>
         <Badge
           variant={superseded ? 'outline' : 'secondary'}
-          className={cn(
-            'text-[10px]',
-            superseded && 'border-amber-500/50 text-amber-700 dark:text-amber-300'
-          )}
+          size="micro"
+          className={cn(superseded && 'border-amber-500/50 text-amber-700 dark:text-amber-300')}
         >
           {superseded ? 'Superseded' : 'Current'}
         </Badge>
-        <time
-          className="ml-auto text-[10px] text-muted-foreground"
-          dateTime={new Date(message.time.created).toISOString()}
-        >
-          {formatDateTime(message.time.created)}
+        <time className="ml-auto" dateTime={new Date(message.time.created).toISOString()}>
+          <Text as="span" variant="micro" tone="muted">
+            {formatDateTime(message.time.created)}
+          </Text>
         </time>
       </div>
-      <p className="mt-2 whitespace-pre-wrap break-words text-sm">
+      <Text as="p" className="mt-2 whitespace-pre-wrap break-words">
         {body || 'No displayable content.'}
-      </p>
+      </Text>
       {superseded ? (
-        <p className="mt-1 text-[10px] text-muted-foreground">
+        <Text as="p" variant="micro" tone="muted" className="mt-1">
           Kept in the hub log; not part of the current transcript.
-        </p>
+        </Text>
       ) : null}
     </article>
   )

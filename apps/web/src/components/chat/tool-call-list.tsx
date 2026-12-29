@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react
 
 import type { ClaraThreadMessage } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { HighlightedText } from '@/components/chat/highlighted-text'
 import { ToolStatusIcon } from '@/components/chat/tool-status-icon'
 import { useCodeTokens } from '@/components/code/use-code-tokens'
@@ -76,12 +77,14 @@ export function ToolCallList({
         className="max-h-64 overflow-y-auto px-1.5 pb-2 [scrollbar-gutter:stable] [scrollbar-width:thin]"
       >
         {truncated && (
-          <div className="px-1.5 py-1 text-[11px] text-muted-foreground">
+          <Text as="div" variant="caption" tone="muted" className="px-1.5 py-1">
             Earlier tool calls are not shown.
-          </div>
+          </Text>
         )}
         {calls.length === 0 ? (
-          <div className="px-1.5 py-2 text-[11px] text-muted-foreground">No tool calls yet.</div>
+          <Text as="div" variant="caption" tone="muted" className="px-1.5 py-2">
+            No tool calls yet.
+          </Text>
         ) : (
           calls.map((call) => (
             <ToolCallRow
@@ -106,13 +109,13 @@ export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () =
       size="sm"
       onClick={onSelect}
       title="Click to open in messages"
-      className="block h-auto w-full rounded-md px-1.5 py-1 text-left text-[11px] font-normal outline-none transition-colors hover:state-hover focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
+      className="block h-auto w-full rounded-md px-1.5 py-1 text-left font-normal outline-none transition-colors hover:state-hover focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
     >
       <span className="flex items-center gap-1.5">
         <span className={cn('flex shrink-0', statusTone(call.status))}>
           <ToolStatusIcon status={iconStatus(call.status)} />
         </span>
-        <span className="min-w-0 flex-1 truncate font-mono">
+        <Text as="span" variant="inherit" font="mono" className="min-w-0 flex-1 truncate">
           {call.toolName === undefined ? (
             <>
               <span className="text-muted-foreground select-none">$ </span>
@@ -126,11 +129,15 @@ export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () =
               </span>
             </>
           )}
-        </span>
+        </Text>
         {status && (
-          <span className={cn('shrink-0 text-[10px] tabular-nums', statusTone(call.status))}>
+          <Text
+            as="span"
+            variant="micro"
+            className={cn('shrink-0 tabular-nums', statusTone(call.status))}
+          >
             {status}
-          </span>
+          </Text>
         )}
       </span>
       {call.description && (

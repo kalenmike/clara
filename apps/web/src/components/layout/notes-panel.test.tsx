@@ -68,8 +68,10 @@ describe('NotesPanel', () => {
     const html = render()
     expect(html).toContain('aria-label="Thread notes"')
     expect(html).toContain('rows="5"')
-    expect(html).toContain('text-base')
-    expect(html).toContain('md:text-xs')
+    expect(html).toContain('text-reading')
+    expect(html).toContain('md:text-body')
+    expect(html).not.toContain('text-base')
+    expect(html).not.toContain('md:text-xs')
     expect(html).not.toContain('min-h-40')
     expect(html).toContain('shrink')
     expect(html).toContain('overflow-y-auto')
@@ -136,7 +138,9 @@ describe('NotesPanel', () => {
     expect(html).toContain('placeholder="Add a note…"')
     const hintID = /<textarea[^>]*aria-describedby="([^"]+)"/.exec(html)?.[1]
     expect(hintID).toBeTruthy()
-    expect(html).toMatch(new RegExp(`<p id="${hintID}"[^>]*>Only for you[^<]*sent to the agent`))
+    expect(html).toMatch(
+      new RegExp(`<p[^>]*id="${hintID}"[^>]*>Only for you[^<]*sent to the agent`)
+    )
   })
 
   it('folds to its header and still shows a save that needs attention', () => {

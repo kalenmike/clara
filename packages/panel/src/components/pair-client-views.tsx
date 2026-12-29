@@ -8,6 +8,7 @@ import { usePeek } from '../lib/peek-context.tsx'
 import type { ClientPairingFlow } from '../lib/use-client-pairing.ts'
 import { CopyButton } from '@clara/ui/patterns/copy-button'
 import { Notice } from '@clara/ui/patterns/notice'
+import { Heading, Text, TextLink } from '@clara/ui/components/typography'
 
 export function PairClientHeader({
   pending,
@@ -19,15 +20,15 @@ export function PairClientHeader({
   return (
     <header className="panel-setup-head">
       <div className="min-w-0">
-        <div className="text-muted-foreground text-[10px] font-semibold tracking-[0.08em] uppercase">
+        <Text as="div" variant="micro" tone="muted" weight="semibold" overline>
           Clients
-        </div>
-        <h2 id="panel-pair-title" className="mt-0.5 text-base font-semibold">
+        </Text>
+        <Heading level={2} id="panel-pair-title" variant="reading" className="mt-0.5 leading-snug">
           Pair a client
-        </h2>
-        <p className="text-muted-foreground mt-1 text-xs">
+        </Heading>
+        <Text variant="caption" tone="muted" className="mt-1">
           Create a one-time link, code, or QR for a browser or installed app
-        </p>
+        </Text>
       </div>
       <Button
         type="button"
@@ -73,7 +74,9 @@ function PairClientSetupView({ flow }: { flow: ClientPairingFlow }) {
             Local
           </TransportButton>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">{flow.helper}</p>
+        <Text variant="caption" tone="muted" className="mt-2">
+          {flow.helper}
+        </Text>
       </div>
     </div>
   )
@@ -126,22 +129,19 @@ function PairClientPairingView({
           title="Clara browser pairing QR code"
         />
       </div>
-      <a
-        href={pairing.link}
-        target="_blank"
-        rel="noreferrer"
-        className="text-xs text-primary underline-offset-4 hover:underline"
-      >
-        Open Link
-      </a>
-      <p className="text-[11px] text-muted-foreground">
+      <Text as="span" variant="caption">
+        <TextLink href={pairing.link} target="_blank" rel="noreferrer" variant="quiet">
+          Open Link
+        </TextLink>
+      </Text>
+      <Text variant="caption" tone="muted">
         Expires {formatRelative(pairing.expiresAt, now)}. It enrolls one client.
-      </p>
-      <p
-        className={`flex items-center gap-1.5 text-xs ${
-          connection
-            ? 'font-medium text-emerald-600 dark:text-emerald-400'
-            : 'text-muted-foreground'
+      </Text>
+      <Text
+        variant="caption"
+        weight={connection ? 'medium' : 'normal'}
+        className={`flex items-center gap-1.5 ${
+          connection ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'
         }`}
       >
         {connection ? (
@@ -156,7 +156,7 @@ function PairClientPairingView({
             Waiting to connect…
           </>
         )}
-      </p>
+      </Text>
     </div>
   )
 }
@@ -247,10 +247,11 @@ function TransportButton({
     <Button
       type="button"
       variant="ghost"
+      size="xs"
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
-      className={`h-auto rounded px-2.5 py-1 text-[11px] font-medium transition active:translate-y-0 ${
+      className={`h-auto rounded px-2.5 py-1 font-medium transition active:translate-y-0 ${
         active
           ? 'bg-primary text-primary-foreground'
           : 'text-foreground enabled:cursor-pointer enabled:hover:state-hover'

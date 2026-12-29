@@ -17,6 +17,7 @@ import { createPortal } from 'react-dom'
 import { toast } from '@clara/ui/components/sonner'
 import { Button } from '@clara/ui/components/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
+import { Text } from '@clara/ui/components/typography'
 import {
   buildOutline,
   describeSelection,
@@ -383,12 +384,15 @@ export function MarkdownSelectionProvider({
         createPortal(
           <>
             {active && hover && !selection ? (
-              <div
-                className="pointer-events-none fixed z-50 max-w-56 truncate rounded-md border bg-popover px-2 py-1 text-[11px] font-medium text-popover-foreground shadow-md"
+              <Text
+                as="div"
+                variant="caption"
+                weight="medium"
+                className="pointer-events-none fixed z-50 max-w-56 truncate rounded-md border bg-popover px-2 py-1 text-popover-foreground shadow-md"
                 style={{ top: hover.top, left: hover.left }}
               >
                 {hover.label}
-              </div>
+              </Text>
             ) : null}
           </>,
           document.body
@@ -406,15 +410,24 @@ export function MarkdownSelectionProvider({
               )}
             >
               <div className="flex min-w-0 items-center gap-2">
-                <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1 text-[11px]">
+                <Text
+                  as="div"
+                  variant="caption"
+                  className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1"
+                >
                   {!selection ? (
-                    <span className="flex min-w-0 items-center gap-2 px-1 py-0.5 text-xs font-medium">
+                    <Text
+                      as="span"
+                      variant="caption"
+                      weight="medium"
+                      className="flex min-w-0 items-center gap-2 px-1 py-0.5"
+                    >
                       <CursorTextIcon
                         aria-hidden="true"
                         className="size-3.5 shrink-0 text-primary"
                       />
                       <span className="truncate">Click a block or section to select</span>
-                    </span>
+                    </Text>
                   ) : path.length > 0 ? (
                     path.map((node, index) => (
                       <span key={node.start} className="flex shrink-0 items-center gap-1">
@@ -446,11 +459,11 @@ export function MarkdownSelectionProvider({
                       </span>
                     ))
                   ) : (
-                    <span className="truncate px-1.5 font-medium">
+                    <Text as="span" variant="inherit" weight="medium" className="truncate px-1.5">
                       {description || 'Selection'}
-                    </span>
+                    </Text>
                   )}
-                </div>
+                </Text>
 
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -468,7 +481,7 @@ export function MarkdownSelectionProvider({
                 </Tooltip>
               </div>
 
-              <div className="min-w-0 px-1 text-xs">
+              <Text as="div" variant="caption" className="min-w-0 px-1">
                 {path.length > 0 && summary ? (
                   <span className="text-muted-foreground">{summary}</span>
                 ) : null}
@@ -476,7 +489,7 @@ export function MarkdownSelectionProvider({
                   {path.length > 0 && summary ? ' · ' : ''}
                   {selection ? `${text.length.toLocaleString()} chars` : 'Esc to cancel'}
                 </span>
-              </div>
+              </Text>
 
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1">

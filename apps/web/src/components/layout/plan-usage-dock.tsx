@@ -1,11 +1,7 @@
 import type { ClaraPlanUsageWindow, ClaraThread } from '@clara/api-contract'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
-import { cn } from '@clara/ui/lib/utils'
-import { CaretRightIcon, GaugeIcon } from '@phosphor-icons/react'
+import { Text } from '@clara/ui/components/typography'
+import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
+import { GaugeIcon } from '@phosphor-icons/react'
 import { InfoHeading, InfoSection, UsageBar } from '@/components/layout/thread-info-parts'
 import { usePlanUsage } from '@/features/usage/use-plan-usage'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
@@ -19,30 +15,30 @@ export function PlanUsageDock({ thread }: { thread: ClaraThread | undefined }) {
   const highest = Math.round(Math.max(...usage.windows.map((window) => window.usedPercent)))
 
   return (
-    <section aria-label="Usage" className="shrink-0 border-t">
-      <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger className="flex w-full items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors hover:state-hover">
-          <CaretRightIcon
-            className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
-          />
-          <GaugeIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span>Usage</span>
-          <span
-            className="ml-auto truncate text-[11px] font-normal text-muted-foreground tabular-nums"
-            title={open ? undefined : 'Plan and its most used limit'}
-          >
-            {open ? usage.plan : `${usage.plan} · ${highest}%`}
-          </span>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <div className="space-y-3 px-3 pt-1 pb-3 text-[11px]">
-            {usage.windows.map((window) => (
-              <UsageWindow key={window.id} window={window} />
-            ))}
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
-    </section>
+    <SidebarSection
+      aria-label="Usage"
+      title="Usage"
+      icon={<GaugeIcon />}
+      open={open}
+      onOpenChange={setOpen}
+      meta={
+        <Text
+          as="span"
+          variant="caption"
+          tone="muted"
+          className="truncate tabular-nums"
+          title={open ? undefined : 'Plan and its most used limit'}
+        >
+          {open ? usage.plan : `${usage.plan} · ${highest}%`}
+        </Text>
+      }
+    >
+      <Text as="div" variant="caption" className="space-y-3">
+        {usage.windows.map((window) => (
+          <UsageWindow key={window.id} window={window} />
+        ))}
+      </Text>
+    </SidebarSection>
   )
 }
 
@@ -62,7 +58,11 @@ function UsageWindow({ window }: { window: ClaraPlanUsageWindow }) {
         value={`${percent}%`}
       />
       <UsageBar label={`${window.label} usage`} percent={percent} limited={limited} />
-      {limited && <p className="text-destructive">Limit reached</p>}
+      {limited && (
+        <Text variant="inherit" tone="destructive">
+          Limit reached
+        </Text>
+      )}
     </InfoSection>
   )
 }

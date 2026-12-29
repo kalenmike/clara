@@ -30,6 +30,7 @@ import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
 import { SshLinkLogs } from './ssh-link-logs.tsx'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { Text } from '@clara/ui/components/typography'
 
 export type HostForwardActions = {
   pending?: string
@@ -58,16 +59,25 @@ export function HostForward({
   const removingLink = pending === `remove:${link.id}`
 
   return (
-    <div
-      className="mt-2 rounded-md border border-border bg-muted/20 px-2.5 py-2 text-[11px]"
+    <Text
+      as="div"
+      variant="caption"
+      className="mt-2 rounded-md border border-border bg-muted/20 px-2.5 py-2"
       aria-label={`Reverse forward ${target}`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+            <Text
+              as="span"
+              variant="micro"
+              weight="semibold"
+              tone="muted"
+              overline
+              className="tracking-wide"
+            >
               Reverse forward
-            </span>
+            </Text>
             <StatusBadge tone={sshLinkStateTone(link.state)}>
               {sshLinkStateLabel(link.state)}
             </StatusBadge>
@@ -75,10 +85,16 @@ export function HostForward({
               <StatusBadge tone="warning">Not reachable</StatusBadge>
             ) : null}
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[10px] text-muted-foreground">
+          <Text
+            as="div"
+            variant="micro"
+            font="mono"
+            tone="muted"
+            className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5"
+          >
             <span>{target}</span>
             <span>remote port {link.remotePort}</span>
-          </div>
+          </Text>
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
@@ -153,7 +169,7 @@ export function HostForward({
           setRemoving(false)
         }}
       />
-    </div>
+    </Text>
   )
 }
 
@@ -208,12 +224,14 @@ function ForwardLogs({ link }: { link: PanelSshLink }) {
   const [open, setOpen] = useState(false)
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="mt-2">
-      <CollapsibleTrigger className="group inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase hover:text-foreground">
+      <CollapsibleTrigger className="group inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
         <CaretRightIcon
           className="size-3 transition-transform group-data-[state=open]:rotate-90"
           aria-hidden="true"
         />
-        Logs
+        <Text as="span" variant="micro" weight="semibold" overline className="tracking-wide">
+          Logs
+        </Text>
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-2">
         {open ? <SshLinkLogs link={link} /> : null}

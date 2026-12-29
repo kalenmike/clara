@@ -57,9 +57,12 @@ describe('ActiveSpacesSection', () => {
     expect(html).toContain('No spaces selected')
   })
 
-  it('renders a single space inside the collapsible body', () => {
+  it('renders a single space inside the shared sidebar section body', () => {
     const html = render([makeSpace()])
 
+    expect(html).toContain('data-slot="sidebar-section"')
+    expect(html).toContain('data-variant="sidebar"')
+    expect(html).toContain('aria-expanded="true"')
     expect(html).toContain('Choose spaces')
     expect(html).toContain('Clara')
     expect(html).toContain('cursor-grab')

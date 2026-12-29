@@ -6,6 +6,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
+import { Text } from '@clara/ui/components/typography'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { SubagentRow } from '@/components/threads/subagent-row'
 import { useRunningSubagentThreads } from '@/features/threads/use-subagent-threads'
@@ -47,11 +48,11 @@ export function RunningSubagentsPanel({
       className="shrink-0 border-b bg-primary/5"
     >
       <div className={cn(THREAD_COLUMN, 'px-2 md:px-4')}>
-        <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-left text-xs transition-colors hover:state-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-md:min-h-11">
+        <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-left transition-colors hover:state-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-md:min-h-11">
           <RobotIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate font-medium">
+          <Text as="span" variant="caption" weight="medium" className="min-w-0 flex-1 truncate">
             Waiting on {ordered.length} {ordered.length === 1 ? 'subagent' : 'subagents'}
-          </span>
+          </Text>
           <CaretDownIcon
             aria-hidden="true"
             className={cn(

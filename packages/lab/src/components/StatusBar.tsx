@@ -1,5 +1,6 @@
 import { claraVersionLabel } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { labBuildTitle, labDisplayVersion } from '../lib/build-info'
 import type { LabTab } from '../lib/settings'
 import type { LabSnapshot, PreflightResult } from '../types'
@@ -57,13 +58,21 @@ export function StatusBar({
         </Button>
       </div>
       <div className="statusbar-group statusbar-meta">
-        <span className="status-text status-workspace">{workspace || 'No workspace selected'}</span>
-        <span className="status-text status-counts">
+        <Text as="span" variant="inherit" font="mono" className="status-text status-workspace">
+          {workspace || 'No workspace selected'}
+        </Text>
+        <Text as="span" variant="inherit" font="mono" className="status-text status-counts">
           {snapshot.calls.length} calls · {snapshot.events.length} events
-        </span>
-        <span className="status-text status-version" title={labBuildTitle}>
+        </Text>
+        <Text
+          as="span"
+          variant="inherit"
+          font="mono"
+          className="status-text status-version"
+          title={labBuildTitle}
+        >
           {claraVersionLabel('lab', labDisplayVersion)}
-        </span>
+        </Text>
       </div>
     </footer>
   )

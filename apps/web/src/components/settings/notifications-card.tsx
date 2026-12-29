@@ -12,6 +12,7 @@ import {
 import { Separator } from '@clara/ui/components/separator'
 import { Slider } from '@clara/ui/components/slider'
 import { Switch } from '@clara/ui/components/switch'
+import { Text } from '@clara/ui/components/typography'
 import {
   Select,
   SelectContent,
@@ -91,7 +92,7 @@ export function NotificationsCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle variant="body" className="flex items-center gap-2">
           <BellIcon className="size-4" /> Notifications &amp; sounds
         </CardTitle>
         <CardDescription>
@@ -128,10 +129,10 @@ export function NotificationsCard({
               <BellSlashIcon className="size-4 shrink-0 text-muted-foreground" />
             )}
             <div>
-              <div className="text-sm">Inbox notification sounds</div>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <Text>Inbox notification sounds</Text>
+              <Text variant="caption" tone="muted" className="mt-0.5">
                 Play a distinct sound for each Inbox state.
-              </p>
+              </Text>
             </div>
           </div>
           <Switch
@@ -150,9 +151,14 @@ export function NotificationsCard({
               disabled={!settings.sounds && !settings.uiSounds}
               aria-label="Sound volume"
             />
-            <span className="w-9 shrink-0 text-right text-[11px] tabular-nums text-muted-foreground">
+            <Text
+              as="span"
+              variant="caption"
+              tone="muted"
+              className="w-9 shrink-0 text-right tabular-nums"
+            >
               {Math.round(settings.volume * 100)}%
-            </span>
+            </Text>
           </div>
         )}
 
@@ -168,10 +174,12 @@ export function NotificationsCard({
                 >
                   <Icon className="size-3.5 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs font-medium">{ATTENTION_LABELS[kind]}</div>
-                    <p className="truncate text-[11px] text-muted-foreground">
+                    <Text variant="caption" weight="medium">
+                      {ATTENTION_LABELS[kind]}
+                    </Text>
+                    <Text variant="caption" tone="muted" className="truncate">
                       {ATTENTION_DESCRIPTIONS[kind]}
-                    </p>
+                    </Text>
                   </div>
                   <Button
                     type="button"
@@ -207,10 +215,10 @@ export function NotificationsCard({
               <SpeakerSlashIcon className="size-4 shrink-0 text-muted-foreground" />
             )}
             <div>
-              <div className="text-sm">UI sounds</div>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <Text>UI sounds</Text>
+              <Text variant="caption" tone="muted" className="mt-0.5">
                 Play a chime for UI actions, like marking a thread Done or starting work.
-              </p>
+              </Text>
             </div>
           </div>
           <div className="flex items-center gap-1">
@@ -296,8 +304,10 @@ function DesktopNotificationsSetting({
       <div id="setting-desktop-notifications" className="flex items-start justify-between gap-4">
         <MonitorIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <div className="-ml-1 min-w-0 flex-1">
-          <div className="text-sm">Desktop notifications</div>
-          <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+          <Text>Desktop notifications</Text>
+          <Text variant="caption" tone="muted" className="mt-0.5">
+            {description}
+          </Text>
         </div>
         <Switch
           checked={desktopEnabled}
@@ -322,9 +332,9 @@ function DesktopNotificationsSetting({
       )}
 
       {permission === 'unsupported' && (
-        <p className="text-[11px] text-muted-foreground">
+        <Text variant="caption" tone="muted">
           System notifications need a secure browser context.
-        </p>
+        </Text>
       )}
     </>
   )
@@ -348,11 +358,15 @@ function PushNotificationsSetting({
       <div id="setting-push-notifications" className="flex items-start justify-between gap-4">
         <PaperPlaneTiltIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <div className="-ml-1 min-w-0 flex-1">
-          <div className="text-sm">Push notifications</div>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <Text>Push notifications</Text>
+          <Text variant="caption" tone="muted" className="mt-0.5">
             {push.reason ?? 'Receive alerts when Clara is closed or in the background.'}
-          </p>
-          {push.error && <p className="mt-1 text-xs text-destructive">{push.error}</p>}
+          </Text>
+          {push.error && (
+            <Text variant="caption" tone="destructive" className="mt-1">
+              {push.error}
+            </Text>
+          )}
         </div>
         <Switch
           checked={push.enabled}
@@ -374,9 +388,9 @@ function PushNotificationsSetting({
             <PaperPlaneTiltIcon className="size-3.5" /> Send test
           </Button>
           {push.count !== null && (
-            <span className="text-[11px] text-muted-foreground">
+            <Text as="span" variant="caption" tone="muted">
               {push.count} {push.count === 1 ? 'device' : 'devices'} registered
-            </span>
+            </Text>
           )}
         </div>
       )}
@@ -391,10 +405,10 @@ function HoldPhoneAlertsSetting() {
     <div id="setting-hold-phone-alerts" className="flex items-start justify-between gap-4">
       <DeviceMobileIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
       <div className="-ml-1 min-w-0 flex-1">
-        <div className="text-sm">Hold phone alerts</div>
-        <p className="mt-0.5 text-xs text-muted-foreground">
+        <Text>Hold phone alerts</Text>
+        <Text variant="caption" tone="muted" className="mt-0.5">
           Stop mobile pushes while this window is visible and you have been active.
-        </p>
+        </Text>
       </div>
       <Select
         value={String(settings.deskIdleMs)}

@@ -1,5 +1,12 @@
 import { useState } from 'react'
 import { Badge } from '@clara/ui/components/badge'
+import {
+  DescriptionDetails,
+  DescriptionList,
+  DescriptionTerm,
+  Heading,
+  Text,
+} from '@clara/ui/components/typography'
 import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
 import { useFindReveal, useSegmentRanges } from '@/components/chat/find-highlight'
 import { HighlightedText } from '@/components/chat/highlighted-text'
@@ -19,21 +26,21 @@ export function GuardianDecision({
 }) {
   return (
     <div className="space-y-2.5">
-      <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">
+      <Text as="p" className="leading-relaxed wrap-anywhere whitespace-pre-wrap">
         <GuardianText text={decision.rationale} segmentID={segmentID} />
-      </p>
-      <dl className="flex flex-wrap gap-1.5">
+      </Text>
+      <DescriptionList className="flex flex-wrap gap-1.5">
         {decision.fields.map(({ label, value }, index) => (
           <Badge key={index} asChild variant="secondary" className="h-auto max-w-full flex-wrap">
             <div>
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="min-w-0 wrap-anywhere whitespace-pre-wrap">
+              <DescriptionTerm className="text-muted-foreground">{label}</DescriptionTerm>
+              <DescriptionDetails className="min-w-0 wrap-anywhere whitespace-pre-wrap">
                 <GuardianText text={value} segmentID={`${segmentID}:field:${index}`} />
-              </dd>
+              </DescriptionDetails>
             </div>
           </Badge>
         ))}
-      </dl>
+      </DescriptionList>
     </div>
   )
 }
@@ -49,7 +56,9 @@ export function GuardianRequest({
   const revealContext = useFindReveal(`${segmentID}:context:`)
   return (
     <div className="space-y-2">
-      <h3 className="text-sm font-medium">Approval request</h3>
+      <Heading level={3} variant="body" className="font-medium">
+        Approval request
+      </Heading>
       <GuardianFields fields={request.fields} segmentPrefix={`${segmentID}:field`} />
       {request.context.length > 0 && (
         <ActivityDisclosure
@@ -72,15 +81,21 @@ function GuardianFields({
   segmentPrefix: string
 }) {
   return (
-    <dl className="space-y-2 rounded-md bg-muted/40 px-3 py-2">
+    <DescriptionList className="space-y-2 rounded-md bg-muted/40 px-3 py-2">
       {fields.map(({ label, value }, index) => (
         <div key={index}>
-          <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
-          <dd className="font-mono text-xs leading-relaxed wrap-anywhere whitespace-pre-wrap">
-            <GuardianText text={value} segmentID={`${segmentPrefix}:${index}`} />
-          </dd>
+          <DescriptionTerm className="font-medium text-muted-foreground">
+            <Text as="span" variant="caption" weight="medium">
+              {label}
+            </Text>
+          </DescriptionTerm>
+          <DescriptionDetails className="leading-relaxed wrap-anywhere whitespace-pre-wrap">
+            <Text as="span" variant="caption" font="mono">
+              <GuardianText text={value} segmentID={`${segmentPrefix}:${index}`} />
+            </Text>
+          </DescriptionDetails>
         </div>
       ))}
-    </dl>
+    </DescriptionList>
   )
 }

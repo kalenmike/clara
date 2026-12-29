@@ -4,10 +4,11 @@ import { CircleNotchIcon } from '@phosphor-icons/react'
 import type { ClaraCaseDetail, ClaraCaseUpdateBody } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
+import { Card, CardContent, CardHeader } from '@clara/ui/components/card'
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
 import { Textarea } from '@clara/ui/components/textarea'
+import { Text } from '@clara/ui/components/typography'
 import { caseUpdateInput } from '@/features/cases/case-actions'
 import { caseActorLabel } from '@/features/cases/case-presentation'
 import { formatRelativeTime } from '@/lib/format'
@@ -51,9 +52,14 @@ export function CaseDetailHeader({
     <Card className="py-4">
       <CardHeader className="space-y-2 px-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+          <Text
+            as="div"
+            variant="caption"
+            tone="muted"
+            className="flex flex-wrap items-center gap-2"
+          >
             {archived && (
-              <Badge variant="outline" className="text-[10px]">
+              <Badge variant="outline" size="micro">
                 Archived
               </Badge>
             )}
@@ -66,7 +72,7 @@ export function CaseDetailHeader({
                 <span>{spaceName}</span>
               </>
             )}
-          </div>
+          </Text>
           {actions}
         </div>
 
@@ -101,7 +107,7 @@ export function CaseDetailHeader({
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="min-w-0 flex-1 break-words text-[11px] text-muted-foreground">
+              <Text as="span" variant="caption" tone="muted" className="min-w-0 flex-1 break-words">
                 {error ? (
                   <span className="text-destructive">{error}</span>
                 ) : pending ? (
@@ -109,7 +115,7 @@ export function CaseDetailHeader({
                 ) : dirty ? (
                   'Unsaved changes'
                 ) : null}
-              </span>
+              </Text>
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
@@ -129,23 +135,27 @@ export function CaseDetailHeader({
           </form>
         ) : (
           <>
-            <CardTitle className="text-xl leading-snug">
+            <Text as="div" variant="title" font="heading" weight="medium" className="leading-snug">
               {item.name.trim() || 'Untitled case'}
-            </CardTitle>
+            </Text>
             {item.description.trim() ? (
-              <p className="break-words text-sm text-muted-foreground">{item.description}</p>
+              <Text as="p" tone="muted" className="break-words">
+                {item.description}
+              </Text>
             ) : (
-              <p className="text-sm text-muted-foreground">No description.</p>
+              <Text as="p" tone="muted">
+                No description.
+              </Text>
             )}
           </>
         )}
       </CardHeader>
       {archived && (
         <CardContent className="px-4">
-          <p className="text-xs text-muted-foreground">
+          <Text as="p" variant="caption" tone="muted">
             Archived Cases are read-only. Restore this Case to edit its details, link threads, or
             add logs.
-          </p>
+          </Text>
         </CardContent>
       )}
     </Card>

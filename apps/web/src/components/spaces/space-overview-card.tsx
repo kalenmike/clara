@@ -13,6 +13,7 @@ import { Button } from '@clara/ui/components/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
 import { Separator } from '@clara/ui/components/separator'
 import { Skeleton } from '@clara/ui/components/skeleton'
+import { Text, TextLink } from '@clara/ui/components/typography'
 import { spaceDeviceProjects } from '@/features/projects/project-devices'
 import { spaceLabel, spaceProjectSummary } from '@/features/spaces/space-list'
 import { describePartialHarnesses, type SpaceStats } from '@/features/spaces/space-stats'
@@ -43,19 +44,29 @@ export function SpaceOverviewCard({
     <>
       <Card>
         <CardHeader>
-          <Link
-            to={SETTINGS_SPACES_PATH}
-            className="inline-flex w-fit items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+          <Text
+            as="span"
+            variant="caption"
+            tone="muted"
+            className="transition-colors hover:text-foreground"
           >
-            <ArrowLeftIcon className="size-3.5" /> All Spaces
-          </Link>
+            <TextLink
+              asChild
+              variant="quiet"
+              className="inline-flex w-fit items-center gap-1.5 hover:no-underline"
+            >
+              <Link to={SETTINGS_SPACES_PATH}>
+                <ArrowLeftIcon className="size-3.5" /> All Spaces
+              </Link>
+            </TextLink>
+          </Text>
           <div className="flex min-w-0 items-start gap-3 pt-4">
             <SpaceIconEditor space={space} />
             <div className="min-w-0">
-              <CardTitle className="text-sm">{label}</CardTitle>
-              <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
+              <CardTitle variant="body">{label}</CardTitle>
+              <Text variant="caption" font="mono" tone="muted" className="mt-0.5 truncate">
                 {spaceProjectSummary(space)}
-              </p>
+              </Text>
             </div>
           </div>
           <CardAction className="flex items-center gap-1">
@@ -72,7 +83,9 @@ export function SpaceOverviewCard({
                 <Skeleton className="h-5 w-16" />
               </>
             ) : statsFailed || !stats ? (
-              <span className="text-xs text-muted-foreground">Thread counts unavailable</span>
+              <Text as="span" variant="caption" tone="muted">
+                Thread counts unavailable
+              </Text>
             ) : (
               <>
                 <Badge variant="secondary">{formatCount(stats.active)} active</Badge>
@@ -101,10 +114,10 @@ export function SpaceOverviewCard({
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-sm font-medium">Devices and projects</p>
-                <p className="text-xs text-muted-foreground">
+                <Text weight="medium">Devices and projects</Text>
+                <Text variant="caption" tone="muted">
                   Add a device, then the folders on it that belong to this Space.
-                </p>
+                </Text>
               </div>
               <div className="flex items-center gap-1">
                 <Button
@@ -129,10 +142,10 @@ export function SpaceOverviewCard({
 
             {groups.length === 0 ? (
               <div className="rounded-lg border border-dashed p-4 text-center">
-                <p className="text-sm">This Space has no devices yet.</p>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <Text>This Space has no devices yet.</Text>
+                <Text variant="caption" tone="muted" className="mt-1">
                   Add the device your code is on, then choose its projects.
-                </p>
+                </Text>
               </div>
             ) : (
               <div className="space-y-3">

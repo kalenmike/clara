@@ -10,6 +10,7 @@ import {
 } from '@phosphor-icons/react'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import type { HealthItem } from '../lib/health.ts'
 import type { PanelTab } from '../lib/tabs.ts'
 import { usePeek } from '../lib/peek-context.tsx'
@@ -51,9 +52,21 @@ export function HealthTiles({
               <Icon className="size-4" aria-hidden="true" />
             </span>
             <span className="panel-health-copy">
-              <span className="panel-health-label">{item.label}</span>
-              <span className="panel-health-status">{item.status}</span>
-              <span className="panel-health-detail">{detail}</span>
+              <Text
+                as="span"
+                variant="micro"
+                weight="semibold"
+                overline
+                className="panel-health-label"
+              >
+                {item.label}
+              </Text>
+              <Text as="span" variant="body" weight="semibold" className="panel-health-status">
+                {item.status}
+              </Text>
+              <Text as="span" variant="micro" tone="muted" className="panel-health-detail">
+                {detail}
+              </Text>
             </span>
             <CaretRightIcon className="panel-health-chevron size-3.5" aria-hidden="true" />
           </Button>

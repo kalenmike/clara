@@ -1,4 +1,5 @@
 import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
 import { InfoTip } from '@clara/ui/patterns/info-tip'
 import type { ReactNode } from 'react'
 
@@ -14,11 +15,19 @@ export function InfoHeading({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-2">
-      <span className="shrink-0 text-muted-foreground">{label}</span>
-      <span className="flex min-w-0 items-baseline gap-2 tabular-nums">
-        {detail && <span className="truncate text-muted-foreground">{detail}</span>}
-        <span className="shrink-0 text-sm font-semibold">{value}</span>
-      </span>
+      <Text as="span" variant="inherit" tone="muted" className="shrink-0">
+        {label}
+      </Text>
+      <Text as="span" variant="inherit" className="flex min-w-0 items-baseline gap-2 tabular-nums">
+        {detail && (
+          <Text as="span" variant="inherit" tone="muted" className="truncate">
+            {detail}
+          </Text>
+        )}
+        <Text as="span" variant="body" weight="semibold" className="shrink-0">
+          {value}
+        </Text>
+      </Text>
     </div>
   )
 }
@@ -29,8 +38,12 @@ export type InfoFact = { label: string; value: string }
 export function InfoRow({ label, value, title }: InfoFact & { title?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4" title={title}>
-      <span className="shrink-0 text-muted-foreground">{label}</span>
-      <span className="min-w-0 tabular-nums wrap-anywhere">{value}</span>
+      <Text as="span" variant="inherit" tone="muted" className="shrink-0">
+        {label}
+      </Text>
+      <Text as="span" variant="inherit" className="min-w-0 tabular-nums wrap-anywhere">
+        {value}
+      </Text>
     </div>
   )
 }
@@ -63,7 +76,11 @@ export function InfoSection({
           {facts.map((fact) => (
             <InfoRow key={fact.label} {...fact} />
           ))}
-          {note && <p className="pt-1 text-muted-foreground">{note}</p>}
+          {note && (
+            <Text variant="inherit" tone="muted" className="pt-1">
+              {note}
+            </Text>
+          )}
           {action}
         </div>
       }

@@ -5,6 +5,7 @@ import type { ClaraCaseThread } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
+import { Heading, List, ListItem, Text, TextLink } from '@clara/ui/components/typography'
 import { caseThreadPath, groupCaseThreads, threadRefKey } from '@/features/cases/case-presentation'
 import { formatRelativeTime } from '@/lib/format'
 
@@ -30,8 +31,10 @@ export function CaseThreadsSection({
   return (
     <section className="space-y-3" aria-label="Threads">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-semibold tracking-tight">Threads</h2>
-        <Badge variant="secondary" className="text-[10px]">
+        <Heading level={2} variant="body" className="font-semibold tracking-tight">
+          Threads
+        </Heading>
+        <Badge variant="secondary" size="micro">
           {threads.length}
         </Badge>
         {!readOnly && onAdd && (
@@ -43,20 +46,25 @@ export function CaseThreadsSection({
       </div>
 
       {groups.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground">
+        <Text
+          as="p"
+          variant="caption"
+          tone="muted"
+          className="rounded-xl border border-dashed p-6 text-center"
+        >
           {readOnly
             ? 'No threads are linked to this Case.'
             : 'No threads linked yet. Add threads to include their subthreads automatically.'}
-        </p>
+        </Text>
       ) : (
-        <ul className="space-y-2">
+        <List plain className="space-y-2">
           {groups.map((group) => {
             const root = group.root
             const source = root.inheritedFrom
               ? byKey.get(threadRefKey(root.inheritedFrom))
               : undefined
             return (
-              <li key={`${root.harnessID}:${root.threadID}`} className="space-y-2">
+              <ListItem key={`${root.harnessID}:${root.threadID}`} className="space-y-2">
                 <ThreadRow
                   thread={root}
                   spaceID={spaceID}
@@ -66,13 +74,13 @@ export function CaseThreadsSection({
                   onRemove={onRemove}
                 />
                 {group.descendants.length > 0 && (
-                  <ul className="ml-4 space-y-2 border-l pl-3">
+                  <List plain className="ml-4 space-y-2 border-l pl-3">
                     {group.descendants.map((thread) => {
                       const parent = thread.inheritedFrom
                         ? byKey.get(threadRefKey(thread.inheritedFrom))
                         : undefined
                       return (
-                        <li key={`${thread.harnessID}:${thread.threadID}`}>
+                        <ListItem key={`${thread.harnessID}:${thread.threadID}`}>
                           <ThreadRow
                             thread={thread}
                             spaceID={spaceID}
@@ -81,15 +89,15 @@ export function CaseThreadsSection({
                             readOnly={readOnly}
                             onRemove={onRemove}
                           />
-                        </li>
+                        </ListItem>
                       )
                     })}
-                  </ul>
+                  </List>
                 )}
-              </li>
+              </ListItem>
             )
           })}
-        </ul>
+        </List>
       )}
     </section>
   )
@@ -118,12 +126,18 @@ function ThreadRow({
     <Card className="gap-2 py-3">
       <CardHeader className="px-4">
         <div className="flex min-w-0 items-start justify-between gap-2">
-          <CardTitle className="min-w-0 text-sm leading-snug">
+          <CardTitle variant="body" className="min-w-0 leading-snug">
             {path ? (
-              <Link to={path} className="inline-flex items-start gap-1 hover:underline">
-                <span className="line-clamp-2">{title}</span>
-                <ArrowSquareOutIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-              </Link>
+              <TextLink
+                asChild
+                variant="quiet"
+                className="inline-flex items-start gap-1 text-foreground"
+              >
+                <Link to={path}>
+                  <span className="line-clamp-2">{title}</span>
+                  <ArrowSquareOutIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                </Link>
+              </TextLink>
             ) : (
               <span className="line-clamp-2">{title}</span>
             )}
@@ -132,7 +146,7 @@ function ThreadRow({
             <Button
               size="sm"
               variant="ghost"
-              className="h-7 shrink-0 px-2 text-[11px]"
+              className="h-7 shrink-0 px-2"
               aria-label={`Remove ${title} from Case`}
               onClick={() => onRemove?.(thread)}
             >
@@ -141,9 +155,14 @@ function ThreadRow({
             </Button>
           )}
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
+        <Text
+          as="div"
+          variant="micro"
+          tone="muted"
+          className="flex min-w-0 flex-wrap items-center gap-1.5"
+        >
           {inherited && (
-            <Badge variant="secondary" className="text-[10px]">
+            <Badge variant="secondary" size="micro">
               Inherited
             </Badge>
           )}
@@ -151,26 +170,26 @@ function ThreadRow({
             <span className="truncate">Inherited from {inheritedFromTitle}</span>
           )}
           {thread.agent && (
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" size="micro">
               {thread.agent}
             </Badge>
           )}
           {thread.archived && (
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" size="micro">
               Archived thread
             </Badge>
           )}
           {thread.updatedAt !== undefined && (
             <span>updated {formatRelativeTime(thread.updatedAt)}</span>
           )}
-        </div>
+        </Text>
       </CardHeader>
       {inherited && (
         <CardContent className="px-4">
-          <p className="text-[11px] text-muted-foreground">
+          <Text as="p" variant="caption" tone="muted">
             Included automatically through its parent thread. Remove the explicit link to exclude
             it.
-          </p>
+          </Text>
         </CardContent>
       )}
     </Card>

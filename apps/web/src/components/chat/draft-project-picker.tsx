@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { describeStartFallback } from '@/features/projects/new-thread-target'
 import { folderLocation, projectFolders } from '@/features/projects/project-devices'
@@ -65,12 +66,16 @@ export function DraftProjectPicker({
           <Icon
             className={cn('size-3.5 shrink-0 max-md:size-5', !fallback && 'text-muted-foreground')}
           />
-          <span className="truncate text-xs max-md:sr-only">{label}</span>
+          <Text as="span" variant="caption" weight="medium" className="truncate max-md:sr-only">
+            {label}
+          </Text>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-80 w-72 overflow-y-auto">
         {notice ? (
-          <p className="px-2 py-1.5 text-xs text-amber-700 dark:text-amber-400">{notice}</p>
+          <Text as="p" variant="caption" className="px-2 py-1.5 text-amber-700 dark:text-amber-400">
+            {notice}
+          </Text>
         ) : (
           <DropdownMenuLabel>Start this draft in</DropdownMenuLabel>
         )}
@@ -93,20 +98,23 @@ export function DraftProjectPicker({
               className="gap-2 max-md:min-h-11"
             >
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-medium">
+                <Text as="span" variant="caption" weight="medium" className="block truncate">
                   {projectLabel(folder.project)}
-                </span>
-                <span
-                  className="block truncate text-[10px] text-muted-foreground"
+                </Text>
+                <Text
+                  as="span"
+                  variant="micro"
+                  tone="muted"
+                  className="block truncate"
                   title={folder.directory}
                 >
                   {folder.deviceName} · {folder.directory}
-                </span>
+                </Text>
               </span>
               {!target && (
-                <span className="shrink-0 text-[10px] text-muted-foreground">
+                <Text as="span" variant="micro" tone="muted" className="shrink-0">
                   {missing ? 'Folder missing' : 'Offline'}
-                </span>
+                </Text>
               )}
               {active && <CheckIcon className="size-3.5 shrink-0" aria-label="Current" />}
             </DropdownMenuItem>

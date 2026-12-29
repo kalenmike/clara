@@ -1,4 +1,5 @@
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import type { ColorThemeOption } from '@/features/theme/color-theme'
 import { CheckIcon, TrashIcon } from '@phosphor-icons/react'
@@ -47,7 +48,9 @@ export function ThemeOptionGrid({ themes, selected, onSelect, onRemove }: ThemeO
                   </span>
                 ))}
               </span>
-              <span className="min-w-0 flex-1 truncate text-xs font-medium">{option.label}</span>
+              <Text as="span" variant="caption" weight="medium" className="min-w-0 flex-1 truncate">
+                {option.label}
+              </Text>
               {active && <CheckIcon className="size-3.5 shrink-0" />}
             </Button>
             {option.custom && (

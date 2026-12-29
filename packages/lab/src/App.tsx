@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Notice } from '@clara/ui/patterns/notice'
+import { Heading, InlineCode, Strong, Text } from '@clara/ui/components/typography'
 import { pickDirectory, preflight, reconnect, registerAdapter, removeAdapter } from './api'
 import { Console } from './components/Console'
 import { Icon } from './components/Icon'
@@ -147,9 +148,13 @@ export function App() {
   if (!stream.snapshot) {
     return (
       <div className="boot">
-        <div className="boot-mark">C</div>
-        <h1>Clara Lab</h1>
-        <p className="muted">{stream.error ?? 'Connecting to the lab server…'}</p>
+        <Text as="div" variant="inherit" weight="semibold" className="boot-mark">
+          C
+        </Text>
+        <Heading level={1}>Clara Lab</Heading>
+        <Text as="p" variant="inherit" tone="muted">
+          {stream.error ?? 'Connecting to the lab server…'}
+        </Text>
       </div>
     )
   }
@@ -168,15 +173,27 @@ export function App() {
     <div className="shell">
       <header className="titlebar">
         <div className="titlebar-brand">
-          <span className="titlebar-mark">C</span>
-          <strong>Clara Lab</strong>
-          <span className="titlebar-tag">local tooling</span>
+          <Text as="span" variant="inherit" weight="semibold" className="titlebar-mark">
+            C
+          </Text>
+          <Strong>Clara Lab</Strong>
+          <Text as="span" variant="inherit" overline className="titlebar-tag">
+            local tooling
+          </Text>
         </div>
-        <div className="titlebar-path" title={hostWorkspace || undefined}>
+        <Text
+          as="div"
+          variant="inherit"
+          tone="muted"
+          className="titlebar-path"
+          title={hostWorkspace || undefined}
+        >
           <Icon name="folder" size={13} />
-          <code>{hostWorkspace || 'No workspace selected'}</code>
-        </div>
-        <div className="titlebar-meta">{snapshot.engine}</div>
+          <InlineCode>{hostWorkspace || 'No workspace selected'}</InlineCode>
+        </Text>
+        <Text as="div" variant="inherit" font="mono" className="titlebar-meta">
+          {snapshot.engine}
+        </Text>
       </header>
 
       <Sidebar

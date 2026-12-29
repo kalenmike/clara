@@ -15,7 +15,9 @@ export default function InputDemo() {
       <div className="grid gap-2">
         <Label htmlFor="input-demo-invalid">Hub URL</Label>
         <Input id="input-demo-invalid" defaultValue="not-a-url" aria-invalid="true" />
-        <p className="text-xs text-destructive">Enter a valid URL including http:// or https://.</p>
+        <p className="text-caption text-destructive">
+          Enter a valid URL including http:// or https://.
+        </p>
       </div>
     </div>
   )

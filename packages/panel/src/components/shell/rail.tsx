@@ -1,5 +1,6 @@
 import { BellIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { Fragment } from 'react'
 import { PANEL_TABS, type PanelTab, type PanelTabMeta } from '../../lib/tabs.ts'
 
@@ -90,9 +91,13 @@ function RailItem({
       <span className="panel-rail-icon">
         <Icon size={19} className="size-[19px]" aria-hidden="true" />
       </span>
-      <span className="panel-rail-label">{item.label}</span>
+      <Text as="span" variant="body" weight="medium" className="panel-rail-label">
+        {item.label}
+      </Text>
       {badge?.count !== undefined ? (
-        <span className="panel-rail-count">{badge.count}</span>
+        <Text as="span" variant="micro" font="mono" tone="muted" className="panel-rail-count">
+          {badge.count}
+        </Text>
       ) : badge?.tone ? (
         <span className="panel-rail-dot" aria-hidden="true" />
       ) : null}

@@ -19,6 +19,8 @@ import { usePeek } from '../lib/peek-context.tsx'
 import { fetchSshLinkLogs } from '../lib/ssh-links.ts'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { Notice } from '@clara/ui/patterns/notice'
+import { Label } from '@clara/ui/components/label'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 
 const LOG_LIMIT = 200
 
@@ -81,7 +83,7 @@ export function SshLinkLogs({ link }: { link: PanelSshLink }) {
   return (
     <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2.5">
       <div className="flex flex-wrap items-end gap-2">
-        <label className="grid gap-1 text-[10px] font-medium text-muted-foreground uppercase">
+        <Label variant="micro" className="grid gap-1 leading-4 text-muted-foreground uppercase">
           Source
           <Select
             value={source}
@@ -89,7 +91,7 @@ export function SshLinkLogs({ link }: { link: PanelSshLink }) {
               if (value === 'link' || value === 'adapter') setSource(value)
             }}
           >
-            <SelectTrigger className="h-8 w-32 text-[11px]" aria-label="Log source">
+            <SelectTrigger className="h-8 w-32" aria-label="Log source">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -97,12 +99,12 @@ export function SshLinkLogs({ link }: { link: PanelSshLink }) {
               <SelectItem value="adapter">Adapter</SelectItem>
             </SelectContent>
           </Select>
-        </label>
+        </Label>
         {source === 'adapter' && adapters.length > 0 ? (
-          <label className="grid gap-1 text-[10px] font-medium text-muted-foreground uppercase">
+          <Label variant="micro" className="grid gap-1 leading-4 text-muted-foreground uppercase">
             Adapter
             <Select value={selectedHarnessId} onValueChange={(value) => setHarnessId(value)}>
-              <SelectTrigger className="h-8 min-w-40 text-[11px]" aria-label="Adapter logs">
+              <SelectTrigger className="h-8 min-w-40" aria-label="Adapter logs">
                 <SelectValue placeholder="Choose an adapter" />
               </SelectTrigger>
               <SelectContent>
@@ -113,7 +115,7 @@ export function SshLinkLogs({ link }: { link: PanelSshLink }) {
                 ))}
               </SelectContent>
             </Select>
-          </label>
+          </Label>
         ) : null}
         <Button
           type="button"
@@ -141,9 +143,9 @@ export function SshLinkLogs({ link }: { link: PanelSshLink }) {
       ) : error ? (
         <Notice tone="danger">{redact(error)}</Notice>
       ) : loading && !data ? (
-        <p role="status" className="text-[11px] text-muted-foreground">
+        <Text role="status" variant="caption" tone="muted">
           Loading logs…
-        </p>
+        </Text>
       ) : data && entries.length === 0 ? (
         <EmptyState>No log entries for this source yet.</EmptyState>
       ) : entries.length > 0 ? (
@@ -151,18 +153,20 @@ export function SshLinkLogs({ link }: { link: PanelSshLink }) {
           {data?.truncated ? (
             <Notice tone="info">Older log entries were omitted by the hub.</Notice>
           ) : null}
-          <ol
-            className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-border bg-card p-2 font-mono text-[10px] leading-relaxed"
+          <List
+            ordered
+            plain
+            className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-border bg-card p-2"
             aria-label={`${source === 'adapter' && adapterSelected ? 'Adapter' : 'Link'} logs for ${link.name}`}
           >
             {entries.map((entry, index) => (
               <LogRow key={`${entry.at}:${index}`} entry={entry} link={link} redact={redact} />
             ))}
-          </ol>
+          </List>
           {data?.truncated || entries.length >= LOG_LIMIT ? (
-            <p className="text-[10px] text-muted-foreground">
+            <Text variant="micro" tone="muted">
               Showing the latest {entries.length} entries.
-            </p>
+            </Text>
           ) : null}
         </>
       ) : null}
@@ -186,21 +190,37 @@ function LogRow({
         entry.harnessId ??
         'adapter')
   return (
-    <li className="flex gap-2">
-      <time
-        className="w-16 shrink-0 text-muted-foreground tabular-nums"
-        dateTime={entry.at}
-        title={formatTimestamp(entry.at)}
-      >
-        {formatLogTime(entry.at)}
+    <ListItem className="flex gap-2">
+      <time className="w-16 shrink-0" dateTime={entry.at} title={formatTimestamp(entry.at)}>
+        <Text
+          as="span"
+          variant="micro"
+          font="mono"
+          tone="muted"
+          className="leading-relaxed tabular-nums"
+        >
+          {formatLogTime(entry.at)}
+        </Text>
       </time>
-      <span className="w-14 shrink-0 truncate text-muted-foreground" title={sourceLabel}>
+      <Text
+        as="span"
+        variant="micro"
+        font="mono"
+        tone="muted"
+        className="w-14 shrink-0 truncate leading-relaxed"
+        title={sourceLabel}
+      >
         {entry.source}
-      </span>
-      <span className="min-w-0 flex-1 break-words whitespace-pre-wrap text-foreground">
+      </Text>
+      <Text
+        as="span"
+        variant="micro"
+        font="mono"
+        className="min-w-0 flex-1 break-words whitespace-pre-wrap leading-relaxed text-foreground"
+      >
         {redact(entry.line)}
-      </span>
-    </li>
+      </Text>
+    </ListItem>
   )
 }
 

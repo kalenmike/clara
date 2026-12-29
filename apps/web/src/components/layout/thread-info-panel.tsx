@@ -7,6 +7,7 @@ import type {
 import type { ChatSnapshot } from '@clara/sdk'
 import { harnessKindLabel } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { ArrowsInLineVerticalIcon } from '@phosphor-icons/react'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import { ThreadActivitySection } from '@/components/layout/thread-activity-section'
@@ -50,7 +51,11 @@ export function ThreadInfoPanel({
   const contextQuery = useThreadContext(thread?.id ?? '', Boolean(thread))
 
   return (
-    <div className="space-y-2.5 text-[11px] [&>*+*]:border-t [&>*+*]:border-border/60 [&>*+*]:pt-2.5">
+    <Text
+      as="div"
+      variant="caption"
+      className="space-y-2.5 [&>*+*]:border-t [&>*+*]:border-border/60 [&>*+*]:pt-2.5"
+    >
       <div className="space-y-1">
         <ModelLine thread={thread} />
         <HarnessLine harness={harness} />
@@ -62,7 +67,7 @@ export function ThreadInfoPanel({
         running={snapshot.status.type !== 'idle'}
       />
       {thread && <ThreadDetailsSection thread={thread} onOpenRecords={onOpenRecords} />}
-    </div>
+    </Text>
   )
 }
 
@@ -78,14 +83,18 @@ function ModelLine({ thread }: { thread: ClaraThread | undefined }) {
   const name = model?.id ?? 'Default model'
 
   return (
-    <p
-      className="truncate text-muted-foreground"
+    <Text
+      variant="inherit"
+      tone="muted"
+      className="truncate"
       title={[provider, name, model?.variant].filter(Boolean).join(' · ')}
     >
       {provider && `${provider} · `}
-      <span className="text-sm font-semibold text-foreground">{name}</span>
+      <Text as="span" variant="body" weight="semibold" tone="inherit" className="text-foreground">
+        {name}
+      </Text>
       {model?.variant && ` · ${model.variant}`}
-    </p>
+    </Text>
   )
 }
 
@@ -166,7 +175,7 @@ function CompactButton({ threadID, busy }: { threadID: string; busy: boolean }) 
       size="xs"
       onClick={() => compact.mutate()}
       disabled={busy || compact.isPending}
-      className="mt-2 w-full text-[11px] max-md:h-11 max-md:text-xs"
+      className="mt-2 w-full max-md:h-11"
     >
       <ArrowsInLineVerticalIcon aria-hidden /> Compact context
     </Button>
@@ -206,7 +215,11 @@ function CostSection({
               : formatCost(cost.value, { estimated: cost.status === 'estimated' })
           }
         />
-        {summary && <p className="truncate text-muted-foreground tabular-nums">{summary}</p>}
+        {summary && (
+          <Text variant="inherit" tone="muted" className="truncate tabular-nums">
+            {summary}
+          </Text>
+        )}
       </InfoSection>
     </div>
   )

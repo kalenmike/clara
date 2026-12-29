@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { toast } from '@clara/ui/components/sonner'
 import type { ClaraProject, ClaraSpace } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { MergeProjectsDialog } from '@/components/spaces/merge-projects-dialog'
 import { projectLabel } from '@/features/projects/project-locations'
 import { useMergeProjects, useUpdateProject } from '@/features/spaces/use-spaces'
@@ -15,12 +16,16 @@ function SuggestionRow({ target, from }: { target: ClaraProject; from: ClaraProj
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed px-3 py-2">
-      <p className="min-w-0 text-xs text-muted-foreground">
-        <span className="font-medium text-foreground">{projectLabel(target)}</span> (
-        {target.canonical}) and{' '}
-        <span className="font-medium text-foreground">{projectLabel(from)}</span> ({from.canonical})
-        are copies of the same repository.
-      </p>
+      <Text variant="caption" tone="muted" className="min-w-0">
+        <Text as="span" variant="inherit" weight="medium" className="text-foreground">
+          {projectLabel(target)}
+        </Text>{' '}
+        ({target.canonical}) and{' '}
+        <Text as="span" variant="inherit" weight="medium" className="text-foreground">
+          {projectLabel(from)}
+        </Text>{' '}
+        ({from.canonical}) are copies of the same repository.
+      </Text>
       <Button variant="outline" size="sm" className="max-md:h-11" onClick={() => setOpen(true)}>
         Review
       </Button>

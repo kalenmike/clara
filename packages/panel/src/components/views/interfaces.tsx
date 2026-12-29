@@ -8,6 +8,7 @@ import { View } from '../shell/view.tsx'
 import { CopyButton } from '@clara/ui/patterns/copy-button'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { InlineCode, Text } from '@clara/ui/components/typography'
 
 export function InterfacesView({ active }: { active: boolean }) {
   const { redact } = usePeek()
@@ -49,12 +50,14 @@ export function InterfacesView({ active }: { active: boolean }) {
             <div className="break-words">{redact(state.error.message)}</div>
             {state.error.hints ? (
               <div className="mt-2 space-y-1">
-                <div className="text-[11px]">Run these commands on the hub host instead:</div>
+                <Text as="div" variant="caption">
+                  Run these commands on the hub host instead:
+                </Text>
                 {state.error.hints.map((hint) => (
                   <div key={hint} className="flex items-start gap-2">
-                    <code className="min-w-0 flex-1 break-all rounded bg-muted px-1.5 py-1 font-mono text-[10px] text-foreground">
+                    <InlineCode className="min-w-0 flex-1 break-all px-1.5 py-1 text-foreground">
                       {hint}
-                    </code>
+                    </InlineCode>
                     <CopyButton value={hint} label="Copy" />
                   </div>
                 ))}

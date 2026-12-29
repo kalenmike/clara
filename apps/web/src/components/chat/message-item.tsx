@@ -10,6 +10,7 @@ import { messageOrigin, messageOriginName } from '@clara/shared-types'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
+import { CodeBlock as KitCodeBlock, Text } from '@clara/ui/components/typography'
 import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
 import { GuardianDecision, GuardianRequest } from '@/components/chat/codex-guardian'
 import { HighlightedText } from '@/components/chat/highlighted-text'
@@ -275,7 +276,7 @@ function UserMessage({
             type="button"
             variant="ghost"
             size="xs"
-            className="h-5 gap-1 px-1.5 text-[10px] font-medium text-muted-foreground"
+            className="h-5 gap-1 px-1.5 font-medium text-muted-foreground"
             onClick={onUndo}
             disabled={undoPending}
             title="Undo sending this message"
@@ -310,8 +311,9 @@ function UserMessage({
               <Badge
                 key={index}
                 variant="secondary"
+                size="micro"
                 title={name}
-                className="max-w-full gap-1 text-[10px]"
+                className="max-w-full gap-1"
               >
                 <FileTextIcon className="size-3" />
                 <span className="min-w-0 truncate">{name}</span>
@@ -324,8 +326,9 @@ function UserMessage({
         <Badge
           key={index}
           variant="secondary"
+          size="micro"
           title={`@${agent.name}`}
-          className="mt-2 mr-1 max-w-full text-[10px]"
+          className="mt-2 mr-1 max-w-full"
         >
           <span className="min-w-0 truncate">@{agent.name}</span>
         </Badge>
@@ -422,31 +425,31 @@ function AssistantMessage({
             {message.error.status ? ` · HTTP ${message.error.status}` : ''}
           </AlertTitle>
           <AlertDescription>
-            <p>
+            <Text as="p">
               <HighlightedText
                 text={message.error.message}
                 ranges={errorRanges}
                 segmentID={errorSegmentID}
               />
-            </p>
+            </Text>
             {hint && (
-              <p className="mt-1 text-xs opacity-80">
+              <Text as="p" variant="caption" className="mt-1 opacity-80">
                 <HighlightedText
                   text={hint}
                   ranges={errorHintRanges}
                   segmentID={errorHintSegmentID}
                 />
-              </p>
+              </Text>
             )}
           </AlertDescription>
         </Alert>
       )}
 
       {thinking && (
-        <div className="flex items-center gap-2 py-1 text-xs text-muted-foreground">
+        <Text as="div" variant="caption" tone="muted" className="flex items-center gap-2 py-1">
           <span className="size-1.5 animate-pulse rounded-full bg-foreground/50" />
           <span>Thinking…</span>
-        </div>
+        </Text>
       )}
 
       <MarkdownSelectionProvider
@@ -528,9 +531,9 @@ function ActivityVerbs({ verbs }: { verbs: readonly VerbCount[] }) {
 /** Tool activity in a folded row, kept quieter than the prose around it. */
 function ActivityLine({ children }: { children: React.ReactNode }) {
   return (
-    <span className="block truncate text-[11px] leading-5 text-muted-foreground/60">
+    <Text as="span" variant="caption" className="block truncate leading-5 text-muted-foreground/60">
       {children}
-    </span>
+    </Text>
   )
 }
 
@@ -573,7 +576,7 @@ function ReasoningPart({
         </>
       }
     >
-      <Markdown className="text-xs" segmentPrefix={segmentPrefix}>
+      <Markdown variant="caption" segmentPrefix={segmentPrefix}>
         {text}
       </Markdown>
     </ActivityDisclosure>
@@ -630,22 +633,30 @@ function ShellMessage({
       onToggle={onToggle}
     >
       <div className="overflow-hidden rounded-lg border bg-card">
-        <div className="flex items-start gap-2 border-b px-3 py-1.5 text-[11px]">
+        <Text as="div" variant="caption" className="flex items-start gap-2 border-b px-3 py-1.5">
           <TerminalIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 font-mono break-words whitespace-pre-wrap">
+          <Text
+            as="span"
+            variant="inherit"
+            font="mono"
+            className="min-w-0 break-words whitespace-pre-wrap"
+          >
             <HighlightedText
               text={message.command}
               ranges={commandRanges}
               segmentID={commandSegmentID}
               tokens={commandTokens}
             />
-          </span>
+          </Text>
           <span className="ml-auto text-muted-foreground">{message.status}</span>
-        </div>
+        </Text>
         {output.trim() && (
-          <pre className="max-h-64 overflow-auto whitespace-pre-wrap p-2 font-mono text-[11px]">
+          <KitCodeBlock
+            className="max-h-64 overflow-auto rounded-none border-0 bg-transparent"
+            preClassName="overflow-visible whitespace-pre-wrap p-2 font-mono leading-normal"
+          >
             <HighlightedText text={output} ranges={outputRanges} segmentID={outputSegmentID} />
-          </pre>
+          </KitCodeBlock>
         )}
       </div>
     </MessageRow>

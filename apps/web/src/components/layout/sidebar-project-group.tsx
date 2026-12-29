@@ -1,12 +1,8 @@
 import type { ReactNode } from 'react'
-import { CaretRightIcon, PlusIcon } from '@phosphor-icons/react'
+import { PlusIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
-import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
+import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
 import type { ThreadProjectGroup } from '@/features/threads/thread-project-groups'
 
 /**
@@ -35,32 +31,28 @@ export function SidebarProjectGroup({
   const canAdd = showAdd && group.project !== null
 
   return (
-    <Collapsible open={open} onOpenChange={onOpenChange}>
-      <div
-        className="flex items-center rounded-md bg-sidebar-accent/80 pr-2.5 shadow-xs ring-1 ring-sidebar-border/70 ring-inset transition-colors hover:state-hover md:pr-2"
-        data-slot="sidebar-project-group"
-      >
-        <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-2 pl-2.5 pr-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:py-1.5 md:pl-2">
-          <CaretRightIcon
-            aria-hidden="true"
-            className={cn(
-              'size-3.5 shrink-0 text-muted-foreground transition-transform md:size-3',
-              open && 'rotate-90'
-            )}
-          />
-          <span
-            className="min-w-0 truncate text-[11px] font-semibold text-foreground"
-            title={group.project?.canonical}
+    <SidebarSection
+      as="div"
+      variant="group"
+      open={open}
+      onOpenChange={onOpenChange}
+      metaClassName="ml-0"
+      title={<span title={group.project?.canonical}>{group.label}</span>}
+      meta={
+        count > 0 ? (
+          <Text
+            as="span"
+            variant="micro"
+            weight="medium"
+            tone="muted"
+            className="shrink-0 rounded-full bg-background/70 px-1.5 py-0.5 tabular-nums"
           >
-            {group.label}
-          </span>
-          {count > 0 && (
-            <span className="shrink-0 rounded-full bg-background/70 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground md:text-[9px]">
-              {count}
-            </span>
-          )}
-        </CollapsibleTrigger>
-        {canAdd && (
+            {count}
+          </Text>
+        ) : undefined
+      }
+      actions={
+        canAdd ? (
           <span className="flex w-2 shrink-0 items-center justify-center">
             <Button
               type="button"
@@ -79,9 +71,10 @@ export function SidebarProjectGroup({
               <PlusIcon className="size-3.5 md:size-3" />
             </Button>
           </span>
-        )}
-      </div>
-      <CollapsibleContent>{children}</CollapsibleContent>
-    </Collapsible>
+        ) : undefined
+      }
+    >
+      {children}
+    </SidebarSection>
   )
 }

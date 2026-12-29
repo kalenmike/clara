@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode, type Ref } from 'react'
 import type { ClaraHarnessConnection, ClaraModel } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import {
   Command,
   CommandEmpty,
@@ -69,9 +70,9 @@ function ModelRow({
     >
       <HarnessIcon kind={harness.kind} />
       <span className="min-w-0 flex-1 truncate">{model.name}</span>
-      <span className="truncate font-mono text-[10px] text-muted-foreground">
+      <Text as="span" variant="micro" font="mono" tone="muted" className="truncate">
         {model.providerID}/{model.modelID}
-      </span>
+      </Text>
       {selected && <CheckIcon className="size-3.5" />}
       {onToggleFavorite && (
         <Button
@@ -233,7 +234,7 @@ export function ModelBrowser({
         type="button"
         variant="link"
         size="sm"
-        className="h-auto p-0 text-xs"
+        className="h-auto p-0"
         onClick={options.refetch}
       >
         Try again
@@ -288,7 +289,7 @@ export function ModelBrowser({
                       type="button"
                       variant="link"
                       size="sm"
-                      className="h-auto p-0 text-xs"
+                      className="h-auto p-0"
                       onClick={favorites.refetch}
                     >
                       Try again
@@ -350,34 +351,44 @@ export function ModelBrowser({
             ))}
           </CommandList>
           {options.failed && shownGroups.length > 0 && (
-            <div className="flex shrink-0 items-center gap-2 px-2 py-1 text-xs text-muted-foreground">
+            <Text
+              as="div"
+              variant="caption"
+              tone="muted"
+              className="flex shrink-0 items-center gap-2 px-2 py-1"
+            >
               <WarningCircleIcon className="size-3.5 shrink-0" />
               Some models could not load.
               <Button
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto p-0 text-xs"
+                className="h-auto p-0"
                 onClick={options.refetch}
               >
                 Try again
               </Button>
-            </div>
+            </Text>
           )}
           {favoritesView && favorites.failed && favorites.hasData && (
-            <div className="flex shrink-0 items-center gap-2 px-2 py-1 text-xs text-muted-foreground">
+            <Text
+              as="div"
+              variant="caption"
+              tone="muted"
+              className="flex shrink-0 items-center gap-2 px-2 py-1"
+            >
               <WarningCircleIcon className="size-3.5 shrink-0" />
               Could not refresh favorite models.
               <Button
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto p-0 text-xs"
+                className="h-auto p-0"
                 onClick={favorites.refetch}
               >
                 Try again
               </Button>
-            </div>
+            </Text>
           )}
         </Command>
         {children}

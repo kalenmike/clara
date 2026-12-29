@@ -11,6 +11,14 @@ import {
 import type { PanelSnapshot } from '@clara/shared-types'
 import type { SetupState } from '../../lib/onboarding.ts'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import {
+  DescriptionDetails,
+  DescriptionList,
+  DescriptionTerm,
+  Heading,
+  Text,
+  TextLink,
+} from '@clara/ui/components/typography'
 
 const TAB_GUIDE = [
   ['Home', 'Hub health, transport status, and recent activity.'],
@@ -36,45 +44,63 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
     <div className="space-y-4">
       <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-semibold">Setup complete</h3>
+          <Heading level={3} variant="body" className="leading-normal">
+            Setup complete
+          </Heading>
           <StatusBadge tone="success">Ready</StatusBadge>
         </div>
-        <dl className="mt-2 grid gap-x-4 gap-y-1 text-[11px] sm:grid-cols-3">
+        <DescriptionList
+          variant="caption"
+          className="mt-2 grid gap-x-4 gap-y-1 leading-4 sm:grid-cols-3"
+        >
           <div>
-            <dt className="text-muted-foreground">Connection path</dt>
-            <dd className="font-medium">{pathLabel}</dd>
+            <DescriptionTerm className="text-muted-foreground">Connection path</DescriptionTerm>
+            <DescriptionDetails className="font-medium">{pathLabel}</DescriptionDetails>
           </div>
           <div>
-            <dt className="text-muted-foreground">Harness</dt>
-            <dd className="font-medium">
+            <DescriptionTerm className="text-muted-foreground">Harness</DescriptionTerm>
+            <DescriptionDetails className="font-medium">
               {pairedHarnesses > 0 ? `${pairedHarnesses} paired` : 'Not paired'}
-            </dd>
+            </DescriptionDetails>
           </div>
           <div>
-            <dt className="text-muted-foreground">Clients</dt>
-            <dd className="font-medium">
+            <DescriptionTerm className="text-muted-foreground">Clients</DescriptionTerm>
+            <DescriptionDetails className="font-medium">
               {snapshot.devices.filter((device) => device.revokedAt === undefined).length} paired
-            </dd>
+            </DescriptionDetails>
           </div>
-        </dl>
+        </DescriptionList>
         <Button asChild variant="outline" className="mt-2">
-          <a href={webUrl} target="_blank" rel="noreferrer">
+          <TextLink
+            href={webUrl}
+            target="_blank"
+            rel="noreferrer"
+            variant="quiet"
+            className="hover:no-underline"
+          >
             <ArrowSquareOutIcon className="size-3.5" aria-hidden="true" />
             Open Clara
-          </a>
+          </TextLink>
         </Button>
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold">How Clara works</h3>
-        <p className="text-muted-foreground mt-1 text-xs">
+        <Heading level={3} variant="body" className="leading-normal">
+          How Clara works
+        </Heading>
+        <Text variant="caption" tone="muted" className="mt-1">
           Clara has a hub on your machine, an adapter next to each harness, and paired clients that
           connect out to the hub.
-        </p>
+        </Text>
       </div>
 
       <div className="rounded-lg border border-border bg-muted p-3">
-        <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-medium">
+        <Text
+          as="div"
+          variant="caption"
+          weight="medium"
+          className="flex flex-wrap items-center justify-center gap-2"
+        >
           <DiagramNode icon={<LaptopIcon className="size-3.5" />} label="Clients" />
           <ArrowsLeftRightIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
           <DiagramNode icon={<HardDrivesIcon className="size-3.5" />} label="Hub" />
@@ -82,11 +108,16 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
           <DiagramNode icon={<PlugsConnectedIcon className="size-3.5" />} label="Adapter" />
           <ArrowsLeftRightIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
           <DiagramNode icon={<PlugsConnectedIcon className="size-3.5" />} label="Harness" />
-        </div>
-        <div className="mt-2 flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
+        </Text>
+        <Text
+          as="div"
+          variant="micro"
+          tone="muted"
+          className="mt-2 flex items-center justify-center gap-2"
+        >
           <CloudIcon className="size-3.5" aria-hidden="true" />
           Optional relay for clients and adapters on another network. It sees encrypted frames only.
-        </div>
+        </Text>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2">
@@ -109,21 +140,26 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
       </div>
 
       <div>
-        <h3 className="text-xs font-semibold">What each view is for</h3>
-        <dl className="mt-1.5 divide-y divide-border rounded-lg border border-border text-[11px]">
+        <Heading level={3} variant="caption" className="leading-normal">
+          What each view is for
+        </Heading>
+        <DescriptionList
+          variant="caption"
+          className="mt-1.5 divide-y divide-border rounded-lg border border-border leading-4"
+        >
           {TAB_GUIDE.map(([label, body]) => (
             <div key={label} className="flex gap-3 px-3 py-1.5">
-              <dt className="w-20 shrink-0 font-medium">{label}</dt>
-              <dd className="text-muted-foreground">{body}</dd>
+              <DescriptionTerm className="w-20 shrink-0 font-medium">{label}</DescriptionTerm>
+              <DescriptionDetails className="text-muted-foreground">{body}</DescriptionDetails>
             </div>
           ))}
-        </dl>
+        </DescriptionList>
       </div>
 
-      <p className="text-muted-foreground text-[10px]">
+      <Text variant="micro" tone="muted">
         Keep the panel on loopback or behind an SSH tunnel. Pair devices from Clients; use the relay
         for remote access. Reconfigure this flow from Settings → Setup.
-      </p>
+      </Text>
     </div>
   )
 }
@@ -140,8 +176,12 @@ function DiagramNode({ icon, label }: { icon: ReactNode; label: string }) {
 function Concept({ title, body }: { title: string; body: string }) {
   return (
     <div className="rounded-lg border border-border p-2.5">
-      <p className="text-[11px] font-semibold">{title}</p>
-      <p className="text-muted-foreground mt-0.5 text-[11px]">{body}</p>
+      <Text variant="caption" weight="semibold">
+        {title}
+      </Text>
+      <Text variant="caption" tone="muted" className="mt-0.5">
+        {body}
+      </Text>
     </div>
   )
 }

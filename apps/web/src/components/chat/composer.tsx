@@ -21,7 +21,9 @@ import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { Checkbox } from '@clara/ui/components/checkbox'
 import { FileInput } from '@clara/ui/components/file-input'
+import { Label } from '@clara/ui/components/label'
 import { Textarea } from '@clara/ui/components/textarea'
+import { Text } from '@clara/ui/components/typography'
 import {
   Dialog,
   DialogContent,
@@ -1175,18 +1177,22 @@ export function Composer({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {edit ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b bg-amber-500/10 px-3 py-2 text-xs max-md:px-2">
+        <Text
+          as="div"
+          variant="caption"
+          className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b bg-amber-500/10 px-3 py-2 max-md:px-2"
+        >
           <PencilIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
           <span className="min-w-0 flex-1">
             Editing this message. Sending replaces it and removes everything after it.
           </span>
-          <label className="flex items-center gap-1.5">
+          <Label variant="caption" className="gap-1.5 leading-4 font-normal">
             <Checkbox
               checked={edit.files}
               onCheckedChange={(value) => onEditFilesChange(value === true)}
             />
             Restore files
-          </label>
+          </Label>
           <Button
             type="button"
             variant="ghost"
@@ -1197,9 +1203,13 @@ export function Composer({
           >
             Cancel
           </Button>
-        </div>
+        </Text>
       ) : revert ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b bg-amber-500/10 px-3 py-2 text-xs max-md:px-2">
+        <Text
+          as="div"
+          variant="caption"
+          className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b bg-amber-500/10 px-3 py-2 max-md:px-2"
+        >
           <ArrowCounterClockwiseIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
           <span className="min-w-0 flex-1">
             Messages after this point are rolled back. Sending replaces them.
@@ -1224,7 +1234,7 @@ export function Composer({
           >
             Discard messages
           </Button>
-        </div>
+        </Text>
       ) : null}
 
       <div className="relative flex min-h-0 flex-1 flex-col">
@@ -1251,8 +1261,9 @@ export function Composer({
                 <Badge
                   key={`${file.name}-${index}`}
                   variant="secondary"
+                  size="micro"
                   title={file.name}
-                  className="max-w-full gap-1 text-[10px] max-md:h-9 max-md:overflow-visible"
+                  className="max-w-full gap-1 max-md:h-9 max-md:overflow-visible"
                 >
                   <FileTextIcon className="size-3 shrink-0" />
                   <span className="min-w-0 truncate">{file.name ?? 'file'}</span>
@@ -1287,7 +1298,7 @@ export function Composer({
                 ? 'Write your first message…  / commands   @ files'
                 : 'Write your reply…  / commands   @ files'
             }
-            className="block [field-sizing:fixed] min-h-24 w-full shrink-0 grow basis-auto resize-none overflow-y-hidden rounded-none border-0 bg-transparent px-3 py-3 text-base outline-none placeholder:text-muted-foreground transition-none focus-visible:border-transparent focus-visible:ring-0 md:min-h-[5.25rem] md:text-sm dark:bg-transparent"
+            className="block [field-sizing:fixed] min-h-24 w-full shrink-0 grow basis-auto resize-none overflow-y-hidden rounded-none border-0 bg-transparent px-3 py-3 outline-none placeholder:text-muted-foreground transition-none focus-visible:border-transparent focus-visible:ring-0 md:min-h-[5.25rem] dark:bg-transparent"
           />
         </div>
       </div>
@@ -1552,9 +1563,9 @@ function ComposerActionItem({
           <PlayIcon className="size-3.5" />
         )}
         <span className="flex-1">Start work</span>
-        <span className="text-[10px] text-muted-foreground">
+        <Text as="span" variant="micro" tone="muted">
           {hasText ? 'with message' : 'from plan'}
-        </span>
+        </Text>
       </DropdownMenuItem>
     )
   }
@@ -1563,7 +1574,9 @@ function ComposerActionItem({
       <DropdownMenuItem onSelect={onSaveDraft}>
         <FloppyDiskIcon className="size-3.5" />
         <span className="flex-1">Save as draft</span>
-        <span className="text-[10px] text-muted-foreground">no reply</span>
+        <Text as="span" variant="micro" tone="muted">
+          no reply
+        </Text>
       </DropdownMenuItem>
     )
   }
@@ -1572,7 +1585,9 @@ function ComposerActionItem({
       <DropdownMenuItem onSelect={onQueue} disabled={!modelReady}>
         <QueueIcon className="size-3.5" />
         <span className="flex-1">Send as queued</span>
-        <span className="text-[10px] text-muted-foreground">after this run</span>
+        <Text as="span" variant="micro" tone="muted">
+          after this run
+        </Text>
       </DropdownMenuItem>
     )
   }
@@ -1581,7 +1596,9 @@ function ComposerActionItem({
       <DropdownMenuItem onSelect={onDone}>
         <CheckIcon className="size-3.5" />
         <span className="flex-1">Done</span>
-        <span className="text-[10px] text-muted-foreground">archive</span>
+        <Text as="span" variant="micro" tone="muted">
+          archive
+        </Text>
       </DropdownMenuItem>
     )
   }

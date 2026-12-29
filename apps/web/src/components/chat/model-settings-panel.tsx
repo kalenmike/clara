@@ -6,6 +6,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
+import { Heading, List, ListItem, Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { ThreadModeIcon } from '@/components/threads/thread-mode-icon'
 import type { AgentPickerStatus } from '@/features/agents/agent-picker-status'
@@ -56,10 +57,6 @@ function VariantIcon({ id, selected }: { id: string; selected: boolean }) {
   )
 }
 
-function Heading({ children }: { children: ReactNode }) {
-  return <h3 className="px-2 pb-1 text-xs font-medium text-muted-foreground">{children}</h3>
-}
-
 function ChoiceRow({
   icon,
   label,
@@ -86,11 +83,19 @@ function ChoiceRow({
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-medium">{label}</span>
+        <Text as="span" variant="caption" weight="medium" className="block truncate">
+          {label}
+        </Text>
         {description && (
-          <span className="block truncate text-[10px] text-muted-foreground" title={description}>
+          <Text
+            as="span"
+            variant="micro"
+            tone="muted"
+            className="block truncate"
+            title={description}
+          >
             {description}
-          </span>
+          </Text>
         )}
       </span>
       {selected && <CheckIcon aria-hidden="true" className="size-3.5 shrink-0" />}
@@ -154,13 +159,19 @@ export function ModelSettingsPanel({
       className="space-y-4 p-2 pt-3 max-md:shrink-0 max-md:border-t md:w-72 md:shrink-0 md:overflow-y-auto md:border-l"
     >
       {empty && (
-        <p className="px-2 py-6 text-center text-xs text-muted-foreground">
+        <Text as="p" variant="caption" tone="muted" className="px-2 py-6 text-center">
           This model has no extra settings.
-        </p>
+        </Text>
       )}
       {(modes.length > 0 || primary.length > 0) && (
         <section role="group" aria-label={modes.length > 0 ? groupLabel : 'Agent'}>
-          <Heading>{modes.length > 0 ? groupLabel : 'Agent'}</Heading>
+          <Heading
+            level={3}
+            variant="caption"
+            className="px-2 pb-1 font-medium text-muted-foreground"
+          >
+            {modes.length > 0 ? groupLabel : 'Agent'}
+          </Heading>
           <div className="space-y-0.5">
             {modes.map((option) => (
               <ChoiceRow
@@ -188,7 +199,13 @@ export function ModelSettingsPanel({
       <AgentsNotice status={status} refreshing={refreshing} onRefresh={onRefresh} />
       {variants.length > 0 && (
         <section role="group" aria-label="Variant">
-          <Heading>Variant</Heading>
+          <Heading
+            level={3}
+            variant="caption"
+            className="px-2 pb-1 font-medium text-muted-foreground"
+          >
+            Variant
+          </Heading>
           <div className="grid grid-cols-2 gap-1.5 px-2">
             {variants.map((variant) => {
               const selected = variant.id === selectedVariant
@@ -200,10 +217,12 @@ export function ModelSettingsPanel({
                   size="sm"
                   aria-pressed={selected}
                   onClick={() => onSelectVariant(variant.id)}
-                  className="flex h-8 min-w-0 items-center justify-start gap-2 rounded-lg border border-border px-2.5 text-xs font-medium outline-none hover:state-hover focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary/10 max-md:h-11"
+                  className="flex h-8 min-w-0 items-center justify-start gap-2 rounded-lg border border-border px-2.5 font-medium outline-none hover:state-hover focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary/10 max-md:h-11"
                 >
                   <VariantIcon id={variant.id} selected={selected} />
-                  <span className="truncate capitalize">{variant.id}</span>
+                  <Text as="span" variant="inherit" weight="medium" className="truncate capitalize">
+                    {variant.id}
+                  </Text>
                 </Button>
               )
             })}
@@ -218,29 +237,31 @@ export function ModelSettingsPanel({
 function Subagents({ agents }: { agents: readonly ClaraAgent[] }) {
   return (
     <Collapsible>
-      <CollapsibleTrigger className="group/subagents flex min-h-7 w-full items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 max-md:min-h-11">
+      <CollapsibleTrigger className="group/subagents flex min-h-7 w-full items-center gap-1.5 rounded-md px-2 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 max-md:min-h-11">
         <CaretRightIcon className="size-3 transition-transform group-data-[state=open]/subagents:rotate-90" />
-        <span className="font-medium">
+        <Text as="span" variant="caption" weight="medium">
           {agents.length} {agents.length === 1 ? 'subagent' : 'subagents'}
-        </span>
-        <span className="ml-auto text-[10px]">Invoked by the model</span>
+        </Text>
+        <Text as="span" variant="micro" className="ml-auto">
+          Invoked by the model
+        </Text>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <ul className="space-y-1.5 px-2 py-1.5">
+        <List plain className="space-y-1.5 px-2 py-1.5">
           {agents.map((agent) => (
-            <li key={agent.id} className="flex items-start gap-2 text-xs">
+            <ListItem key={agent.id} className="flex items-start gap-2">
               <RobotIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-              <span className="min-w-0">
+              <Text as="span" variant="caption" className="min-w-0">
                 {agent.name}
                 {agent.description && (
-                  <span className="line-clamp-2 text-[10px] text-muted-foreground">
+                  <Text as="span" variant="micro" tone="muted" className="line-clamp-2">
                     {agent.description}
-                  </span>
+                  </Text>
                 )}
-              </span>
-            </li>
+              </Text>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       </CollapsibleContent>
     </Collapsible>
   )
@@ -258,17 +279,22 @@ function AgentsNotice({
   if (status === 'ready') return null
   if (status === 'loading') {
     return (
-      <div className="flex items-center gap-2 px-2 text-xs text-muted-foreground">
+      <Text as="div" variant="caption" tone="muted" className="flex items-center gap-2 px-2">
         <SpinnerIcon className="size-3.5 animate-spin" />
         Loading agents…
-      </div>
+      </Text>
     )
   }
   const failed = status === 'error'
   const idleLabel = failed ? 'Retry' : 'Refresh'
   const busyLabel = failed ? 'Retrying…' : 'Refreshing…'
   return (
-    <div className="flex items-center justify-between gap-2 px-2 text-xs text-muted-foreground">
+    <Text
+      as="div"
+      variant="caption"
+      tone="muted"
+      className="flex items-center justify-between gap-2 px-2"
+    >
       {failed ? 'Could not load agents from this harness.' : 'No agents loaded from this harness.'}
       <Button
         type="button"
@@ -281,6 +307,6 @@ function AgentsNotice({
         {refreshing ? <SpinnerIcon className="animate-spin" /> : <ArrowsClockwiseIcon />}
         {refreshing ? busyLabel : idleLabel}
       </Button>
-    </div>
+    </Text>
   )
 }

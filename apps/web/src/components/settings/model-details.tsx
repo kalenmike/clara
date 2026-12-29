@@ -1,5 +1,6 @@
 import type { ClaraModel } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
+import { Text } from '@clara/ui/components/typography'
 import { formatTokens } from '@/lib/format'
 import { formatPricePerMillion, isFreeModel } from '@/features/models/visibility'
 
@@ -24,7 +25,7 @@ export function ModelDetails({ model }: { model: ClaraModel }) {
   const outputLimit = model.limit.output
 
   return (
-    <div className="space-y-1.5 pl-3 text-[10px] text-muted-foreground sm:pl-8">
+    <Text as="div" variant="micro" tone="muted" className="space-y-1.5 pl-3 sm:pl-8">
       <div className="flex flex-wrap items-center gap-1">
         {capabilities.tools && <Badge variant="outline">tools</Badge>}
         {reasoning?.supported && <Badge variant="outline">reasoning</Badge>}
@@ -35,7 +36,7 @@ export function ModelDetails({ model }: { model: ClaraModel }) {
         {model.status !== 'active' && <Badge variant="destructive">{model.status}</Badge>}
       </div>
 
-      <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono">
+      <Text as="div" variant="inherit" font="mono" className="flex flex-wrap gap-x-3 gap-y-1">
         <span>context {formatTokens(context)}</span>
         {inputLimit && inputLimit !== context && <span>input {formatTokens(inputLimit)}</span>}
         <span>output {formatTokens(outputLimit)}</span>
@@ -45,9 +46,9 @@ export function ModelDetails({ model }: { model: ClaraModel }) {
         {reasoning?.effort && reasoning.effort.length > 0 && (
           <span>effort {reasoning.effort.join(', ')}</span>
         )}
-      </div>
+      </Text>
 
-      <div className="font-mono">
+      <Text as="div" variant="inherit" font="mono">
         {free ? (
           <span>No input, output, or cache cost</span>
         ) : (
@@ -58,13 +59,16 @@ export function ModelDetails({ model }: { model: ClaraModel }) {
                 {formatPricePerMillion(cost.input)} in · {formatPricePerMillion(cost.output)} out ·
                 cache {formatPricePerMillion(cost.cache?.read)} read /{' '}
                 {formatPricePerMillion(cost.cache?.write)} write
-                <span className="text-muted-foreground/70"> per 1M tokens</span>
+                <Text as="span" variant="inherit" className="text-muted-foreground/70">
+                  {' '}
+                  per 1M tokens
+                </Text>
               </div>
             ))}
           </div>
         )}
-      </div>
-    </div>
+      </Text>
+    </Text>
   )
 }
 

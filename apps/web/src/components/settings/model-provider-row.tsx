@@ -9,6 +9,7 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { Switch } from '@clara/ui/components/switch'
+import { Text } from '@clara/ui/components/typography'
 import { ModelDetails } from '@/components/settings/model-details'
 import { cn } from '@clara/ui/lib/utils'
 import { CaretRightIcon, CpuIcon } from '@phosphor-icons/react'
@@ -50,10 +51,12 @@ export function ModelProviderRow({
                 open && 'rotate-90'
               )}
             />
-            <span className="truncate text-xs font-medium">{providerName}</span>
-            <span className="shrink-0 text-[10px] text-muted-foreground">
+            <Text as="span" variant="caption" weight="medium" className="truncate">
+              {providerName}
+            </Text>
+            <Text as="span" variant="micro" tone="muted" className="shrink-0">
               {models.length} {models.length === 1 ? 'model' : 'models'}
-            </span>
+            </Text>
             {providerHidden ? (
               <Badge variant="outline">hidden</Badge>
             ) : hiddenCount > 0 ? (
@@ -84,16 +87,18 @@ export function ModelProviderRow({
                   <CpuIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 items-center gap-1.5">
-                      <span className="truncate text-xs font-medium">{model.name}</span>
+                      <Text as="span" variant="caption" weight="medium" className="truncate">
+                        {model.name}
+                      </Text>
                       {model.status !== 'active' && (
                         <Badge variant="outline" className="shrink-0">
                           {model.status}
                         </Badge>
                       )}
                     </div>
-                    <div className="truncate font-mono text-[10px] text-muted-foreground">
+                    <Text as="div" variant="micro" font="mono" tone="muted" className="truncate">
                       {model.providerID}/{model.modelID}
-                    </div>
+                    </Text>
                   </div>
                   <Switch
                     checked={!hidden}
