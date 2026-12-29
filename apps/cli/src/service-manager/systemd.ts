@@ -14,6 +14,7 @@ Wants=network-online.target
 Type=simple
 WorkingDirectory=${options.homeDir}
 ${env}
+PassEnvironment=SSH_AUTH_SOCK
 ExecStart=${quote(options.execPath)} __supervise
 Restart=on-failure
 RestartSec=2
