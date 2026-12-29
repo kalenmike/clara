@@ -10,6 +10,7 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { Markdown } from '@/components/chat/markdown'
+import { InlineCode, Text } from '@clara/ui/components/typography'
 import { findPermissionThinking } from '@/features/chat/permission-thinking'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { usePendingPermissions, useReplyPermission } from '@/features/chat/use-permissions'
@@ -57,16 +58,18 @@ export function PermissionPanel({
           }
         >
           {request.message && (
-            <p className="text-[11px] text-muted-foreground">{request.message}</p>
+            <Text as="p" size="tiny" tone="muted">
+              {request.message}
+            </Text>
           )}
           <div className="mt-2 space-y-1">
             {request.resources.map((resource) => (
-              <code
+              <InlineCode
                 key={resource}
                 className="block max-h-20 overflow-auto rounded-md bg-muted/60 px-2 py-1 font-mono text-[10px]"
               >
                 {resource}
-              </code>
+              </InlineCode>
             ))}
           </div>
           {verbosity.activity && <PermissionThinking request={request} messages={messages} />}

@@ -3,6 +3,7 @@ import { StackIcon, WarningIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Card, CardContent, CardHeader } from '@clara/ui/components/card'
 import { Skeleton } from '@clara/ui/components/skeleton'
+import { Text } from '@clara/ui/components/typography'
 
 export function CaseListSkeleton() {
   return (
@@ -43,8 +44,12 @@ export function CaseErrorState({ message, onRetry }: { message: string; onRetry:
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
       <WarningIcon className="size-8 text-muted-foreground" />
-      <p className="mt-3 text-sm font-medium">Could not load Cases</p>
-      <p className="mt-1 max-w-sm break-words text-xs text-muted-foreground">{message}</p>
+      <Text as="p" weight="medium" className="mt-3">
+        Could not load Cases
+      </Text>
+      <Text as="p" size="xs" tone="muted" className="mt-1 max-w-sm break-words">
+        {message}
+      </Text>
       <Button className="mt-4" size="sm" variant="outline" onClick={onRetry}>
         Retry
       </Button>
@@ -64,8 +69,12 @@ export function CaseEmptyState({
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
       <StackIcon className="size-8 text-muted-foreground" />
-      <p className="mt-3 text-sm font-medium">{title}</p>
-      <p className="mt-1 max-w-md text-xs text-muted-foreground">{description}</p>
+      <Text as="p" weight="medium" className="mt-3">
+        {title}
+      </Text>
+      <Text as="p" size="xs" tone="muted" className="mt-1 max-w-md">
+        {description}
+      </Text>
       {action && <div className="mt-4">{action}</div>}
     </div>
   )

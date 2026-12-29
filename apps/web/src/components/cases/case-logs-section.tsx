@@ -4,6 +4,7 @@ import { ArrowSquareOutIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from '@phos
 import type { ClaraCaseLog } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
+import { Heading, List, ListItem, Text, TextLink } from '@clara/ui/components/typography'
 import { CaseLogEditor } from '@/components/cases/case-log-editor'
 import {
   caseActorLabel,
@@ -83,7 +84,9 @@ export function CaseLogsSection({
   return (
     <section className="space-y-3" aria-label="Logs">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-semibold tracking-tight">Logs</h2>
+        <Heading level={2} className="text-sm font-semibold tracking-tight">
+          Logs
+        </Heading>
         <Badge variant="secondary" className="text-[10px]">
           {logs.length}
         </Badge>
@@ -117,21 +120,28 @@ export function CaseLogsSection({
       )}
 
       {!adding && editingID === null && error && (
-        <p className="break-words text-xs text-destructive">{error}</p>
+        <Text as="p" size="xs" tone="destructive" className="break-words">
+          {error}
+        </Text>
       )}
 
       {readOnly && (
-        <p className="text-xs text-muted-foreground">
+        <Text as="p" size="xs" tone="muted">
           Archived Cases are read-only. Restore this Case to add or edit logs.
-        </p>
+        </Text>
       )}
 
       {ordered.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground">
+        <Text
+          as="p"
+          size="xs"
+          tone="muted"
+          className="rounded-xl border border-dashed p-6 text-center"
+        >
           {readOnly ? 'No log entries were recorded.' : 'No log entries yet.'}
-        </p>
+        </Text>
       ) : (
-        <ul className="space-y-2">
+        <List plain className="space-y-2">
           {ordered.map((log) => (
             <CaseLogItem
               key={log.id}
@@ -154,7 +164,7 @@ export function CaseLogsSection({
               onDelete={() => remove(log.id)}
             />
           ))}
-        </ul>
+        </List>
       )}
     </section>
   )
@@ -189,7 +199,7 @@ function CaseLogItem({
   const sourcePath = log.sourceThread ? caseThreadPath(spaceID, log.sourceThread.threadID) : null
 
   return (
-    <li className="rounded-lg border p-3">
+    <ListItem className="rounded-lg border p-3">
       {editing && canManage ? (
         <CaseLogEditor
           key={`${log.id}:${log.updatedAt}`}
@@ -239,17 +249,22 @@ function CaseLogItem({
               </span>
             )}
           </div>
-          <p className="whitespace-pre-wrap break-words text-xs leading-relaxed">{log.body}</p>
+          <Text as="p" size="xs" className="whitespace-pre-wrap break-words leading-relaxed">
+            {log.body}
+          </Text>
           {sourceLabel && (
             <div className="text-[11px] text-muted-foreground">
               {sourcePath ? (
-                <Link
-                  to={sourcePath}
-                  className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground"
+                <TextLink
+                  asChild
+                  variant="inline"
+                  className="inline-flex items-center gap-1 text-muted-foreground underline-offset-2 hover:text-foreground"
                 >
-                  <ArrowSquareOutIcon className="size-3" />
-                  From {sourceLabel}
-                </Link>
+                  <Link to={sourcePath}>
+                    <ArrowSquareOutIcon className="size-3" />
+                    From {sourceLabel}
+                  </Link>
+                </TextLink>
               ) : (
                 <span>From {sourceLabel}</span>
               )}
@@ -257,6 +272,6 @@ function CaseLogItem({
           )}
         </div>
       )}
-    </li>
+    </ListItem>
   )
 }

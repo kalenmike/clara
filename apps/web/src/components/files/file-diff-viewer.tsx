@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import {
   ArrowLeftIcon,
@@ -212,8 +213,14 @@ function Message({
     <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
       {icon}
       <div>
-        <p className="text-sm font-medium">{title}</p>
-        {children && <p className="mt-1 max-w-sm text-xs text-muted-foreground">{children}</p>}
+        <Text as="p" weight="medium">
+          {title}
+        </Text>
+        {children && (
+          <Text as="p" size="xs" tone="muted" className="mt-1 max-w-sm">
+            {children}
+          </Text>
+        )}
       </div>
       {action}
     </div>

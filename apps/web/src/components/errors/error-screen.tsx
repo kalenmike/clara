@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@clara/ui/components/button'
 import { Card, CardContent, CardFooter, CardHeader } from '@clara/ui/components/card'
+import { CodeBlock, Heading, Text, TextLink } from '@clara/ui/components/typography'
 import {
   CheckIcon,
   CopyIcon,
@@ -50,23 +51,28 @@ export function ErrorScreen({ detail, stack, route }: ErrorScreenProps) {
               <WarningIcon className="size-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">Clara</p>
-              <h1 className="font-heading text-lg leading-snug font-medium">
+              <Text as="p" size="xs" tone="muted">
+                Clara
+              </Text>
+              <Heading level={1} className="text-lg leading-snug font-medium tracking-normal">
                 {dev ? 'Something broke' : 'Something went wrong'}
-              </h1>
+              </Heading>
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
+          <Text as="p" tone="muted">
             {dev
               ? 'Clara hit an unexpected error. The details below are only shown in development.'
               : 'Clara hit an unexpected problem. Reload to try again.'}
-          </p>
+          </Text>
           {dev && detail && (
-            <pre className="max-h-48 overflow-auto rounded-lg bg-muted px-3 py-2 font-mono text-xs break-words whitespace-pre-wrap text-foreground">
+            <CodeBlock
+              className="max-h-48 overflow-auto rounded-lg border-0 bg-muted"
+              preClassName="px-3 py-2 font-mono text-xs break-words whitespace-pre-wrap text-foreground"
+            >
               {detail}
-            </pre>
+            </CodeBlock>
           )}
           {dev && (stack || route) && (
             <details className="rounded-lg border bg-muted/40">
@@ -75,12 +81,17 @@ export function ErrorScreen({ detail, stack, route }: ErrorScreenProps) {
               </summary>
               <div className="space-y-2 border-t px-3 py-2">
                 {route && (
-                  <p className="font-mono text-[11px] break-all text-muted-foreground">{route}</p>
+                  <Text as="p" size="tiny" font="mono" tone="muted" className="break-all">
+                    {route}
+                  </Text>
                 )}
                 {stack && (
-                  <pre className="max-h-64 overflow-auto font-mono text-[11px] break-all whitespace-pre-wrap text-muted-foreground">
+                  <CodeBlock
+                    className="max-h-64 overflow-auto rounded-none border-0 bg-transparent"
+                    preClassName="p-0 font-mono text-[11px] leading-normal break-all whitespace-pre-wrap text-muted-foreground"
+                  >
                     {stack}
-                  </pre>
+                  </CodeBlock>
                 )}
               </div>
             </details>
@@ -90,10 +101,14 @@ export function ErrorScreen({ detail, stack, route }: ErrorScreenProps) {
           {dev && (
             <>
               <Button variant="ghost" asChild>
-                <a href="/">
+                <TextLink
+                  href="/"
+                  variant="quiet"
+                  className="text-current no-underline hover:no-underline"
+                >
                   <HouseIcon />
                   Back to home
-                </a>
+                </TextLink>
               </Button>
               <Button variant="outline" onClick={copyDetails}>
                 {copied ? <CheckIcon /> : <CopyIcon />}

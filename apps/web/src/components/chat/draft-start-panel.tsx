@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { toast } from '@clara/ui/components/sonner'
 import { RequestCard } from '@/components/chat/request-card'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { isLocationRecoveryError } from '@/features/chat/location-recovery'
 import { claraEventMetadata } from '@/features/chat/system-events'
 import { useSendSynthetic } from '@/features/chat/use-chat'
@@ -47,9 +48,9 @@ export function DraftStartPanel({ threadID, count }: { threadID: string; count: 
         icon={PlayIcon}
         tone="primary"
       >
-        <p className="text-[11px] text-muted-foreground">
+        <Text as="p" size="tiny" tone="muted">
           Start when you&apos;re ready to let the agent work on {count === 1 ? 'it' : 'them'}.
-        </p>
+        </Text>
         <div className="mt-3">
           <Button
             size="sm"

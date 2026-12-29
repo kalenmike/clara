@@ -6,6 +6,7 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
+import { Text } from '@clara/ui/components/typography'
 import {
   MessageActionMenu,
   MessageRail,
@@ -153,15 +154,16 @@ export function MessageRow({
                     )}
                     onClick={tapOpensMenu ? openMenuFromTap : undefined}
                   >
-                    <p
+                    <Text
+                      as="p"
                       className={cn(
-                        'truncate pb-1.5 text-sm text-foreground/80',
+                        'truncate pb-1.5 text-foreground/80',
                         pending && 'clara-pending-content'
                       )}
                     >
                       {preview}
                       {previewMore ? <span aria-hidden="true">…</span> : null}
-                    </p>
+                    </Text>
                     {previewAfter}
                   </div>
                 ) : null}

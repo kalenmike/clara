@@ -1,4 +1,5 @@
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { applyAppUpdate, dismissAppUpdate, useAppUpdate } from '@/features/updates/app-update'
 import { SpinnerIcon, ArrowsClockwiseIcon } from '@phosphor-icons/react'
 
@@ -20,12 +21,12 @@ export function UpdateBanner() {
       className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-muted/60 px-3 py-2 text-sm"
     >
       <ArrowsClockwiseIcon className="size-4 shrink-0 text-muted-foreground" />
-      <p className="min-w-0 flex-1">
+      <Text as="p" className="min-w-0 flex-1">
         A new version of Clara is ready.
-        <span className="block text-xs text-muted-foreground">
+        <Text as="span" size="xs" tone="muted" className="block">
           Update now, or keep working and it installs the next time Clara starts.
-        </span>
-      </p>
+        </Text>
+      </Text>
       <div className="flex items-center gap-2">
         <Button
           size="sm"

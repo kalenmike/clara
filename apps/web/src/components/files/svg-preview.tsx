@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 
 /** An SVG as an image, which never runs the file's scripts or loads its links. */
@@ -7,9 +8,13 @@ export function SvgPreview({ path, content }: { path: string; content: string })
   const [failed, setFailed] = useState(false)
   if (failed) {
     return (
-      <p className="flex flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
+      <Text
+        as="p"
+        tone="muted"
+        className="flex flex-1 items-center justify-center p-6 text-muted-foreground"
+      >
         This SVG could not be shown. Open Source to read it.
-      </p>
+      </Text>
     )
   }
   return (

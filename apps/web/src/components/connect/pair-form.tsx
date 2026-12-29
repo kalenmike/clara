@@ -4,6 +4,8 @@ import type { PairingPayload } from '@clara/shared-types'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
+import { Label } from '@clara/ui/components/label'
+import { InlineCode, Text } from '@clara/ui/components/typography'
 import type { RelayTransportStatus } from '@clara/sdk'
 import { SpinnerIcon, LinkIcon, QrCodeIcon } from '@phosphor-icons/react'
 
@@ -54,9 +56,9 @@ export function PairForm({
       )}
 
       <div className="space-y-2">
-        <label htmlFor="pairCode" className="text-xs font-medium">
+        <Label htmlFor="pairCode" className="text-xs leading-4">
           Pairing code or link
-        </label>
+        </Label>
         <Input
           id="pairCode"
           value={value}
@@ -65,10 +67,10 @@ export function PairForm({
           autoComplete="off"
           spellCheck={false}
         />
-        <p className="text-[11px] text-muted-foreground">
-          Paste the code printed by <code>clara clients pair</code>. Adapter codes from the hub
-          panel install on the harness machine instead. The key never leaves this browser.
-        </p>
+        <Text as="p" size="tiny" tone="muted">
+          Paste the code printed by <InlineCode>clara clients pair</InlineCode>. Adapter codes from
+          the hub panel install on the harness machine instead. The key never leaves this browser.
+        </Text>
       </div>
 
       {pairing && (

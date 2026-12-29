@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
+import { Kbd } from '@clara/ui/components/typography'
 import { ModeCard } from '@/components/settings/mode-card'
 import { AppCard } from '@/components/settings/app-card'
 import { CostCard } from '@/components/settings/cost-card'
@@ -324,9 +325,7 @@ function SettingsScreen() {
                       className="flex items-center justify-between gap-3 text-xs"
                     >
                       <span className="text-muted-foreground">{action}</span>
-                      <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px]">
-                        {keys}
-                      </kbd>
+                      <Kbd className="text-foreground">{keys}</Kbd>
                     </div>
                   ))}
                 </div>

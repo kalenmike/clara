@@ -7,6 +7,7 @@ import { useCodeTokens } from '@/components/code/use-code-tokens'
 import type { ToolDiff, ToolDiffLine } from '@/features/chat/tool-diff'
 import { formatCount } from '@/lib/format'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 
 /** Each line is several elements, so a long diff starts with its first part. */
@@ -49,7 +50,11 @@ export function ToolDiffView({
   const [showAll, setShowAll] = useState(false)
 
   if (diff.lines.length === 0) {
-    return <p className="text-muted-foreground/60">No lines</p>
+    return (
+      <Text as="p" className="text-muted-foreground/60">
+        No lines
+      </Text>
+    )
   }
 
   // Lines someone asked for do not count, or opening a gap would hide changes.

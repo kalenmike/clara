@@ -21,6 +21,7 @@ import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { Checkbox } from '@clara/ui/components/checkbox'
 import { FileInput } from '@clara/ui/components/file-input'
+import { Label } from '@clara/ui/components/label'
 import { Textarea } from '@clara/ui/components/textarea'
 import {
   Dialog,
@@ -1180,13 +1181,13 @@ export function Composer({
           <span className="min-w-0 flex-1">
             Editing this message. Sending replaces it and removes everything after it.
           </span>
-          <label className="flex items-center gap-1.5">
+          <Label className="gap-1.5 text-xs leading-4 font-normal">
             <Checkbox
               checked={edit.files}
               onCheckedChange={(value) => onEditFilesChange(value === true)}
             />
             Restore files
-          </label>
+          </Label>
           <Button
             type="button"
             variant="ghost"

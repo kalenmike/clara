@@ -9,6 +9,7 @@ import { FullWindowShell } from '@/components/layout/full-window-shell'
 import { PageShell } from '@/components/layout/page-shell'
 import { Button } from '@clara/ui/components/button'
 import { Tabs, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
+import { Text } from '@clara/ui/components/typography'
 import {
   caseDetailPath,
   caseEmptyDescription,
@@ -109,9 +110,9 @@ function CasesScreen() {
             <TabsTrigger value="archived">Archived</TabsTrigger>
           </TabsList>
         </Tabs>
-        <span className="text-[11px] text-muted-foreground">
+        <Text as="span" size="tiny" tone="muted">
           {cases.length === 1 ? '1 Case' : `${cases.length} Cases`}
-        </span>
+        </Text>
       </div>
 
       {pending ? (
@@ -168,9 +169,9 @@ function CasesScreen() {
           )}
 
           {cases.length > 0 && (
-            <p className="text-[11px] text-muted-foreground">
+            <Text as="p" size="tiny" tone="muted">
               Updated {formatRelativeTime(casesQuery.dataUpdatedAt)}
-            </p>
+            </Text>
           )}
         </>
       )}

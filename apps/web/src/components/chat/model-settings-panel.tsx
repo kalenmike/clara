@@ -6,6 +6,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
+import { Heading, List, ListItem, Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { ThreadModeIcon } from '@/components/threads/thread-mode-icon'
 import type { AgentPickerStatus } from '@/features/agents/agent-picker-status'
@@ -54,10 +55,6 @@ function VariantIcon({ id, selected }: { id: string; selected: boolean }) {
       ))}
     </span>
   )
-}
-
-function Heading({ children }: { children: ReactNode }) {
-  return <h3 className="px-2 pb-1 text-xs font-medium text-muted-foreground">{children}</h3>
 }
 
 function ChoiceRow({
@@ -154,13 +151,15 @@ export function ModelSettingsPanel({
       className="space-y-4 p-2 pt-3 max-md:shrink-0 max-md:border-t md:w-72 md:shrink-0 md:overflow-y-auto md:border-l"
     >
       {empty && (
-        <p className="px-2 py-6 text-center text-xs text-muted-foreground">
+        <Text as="p" size="xs" tone="muted" className="px-2 py-6 text-center">
           This model has no extra settings.
-        </p>
+        </Text>
       )}
       {(modes.length > 0 || primary.length > 0) && (
         <section role="group" aria-label={modes.length > 0 ? groupLabel : 'Agent'}>
-          <Heading>{modes.length > 0 ? groupLabel : 'Agent'}</Heading>
+          <Heading level={3} className="px-2 pb-1 text-xs font-medium text-muted-foreground">
+            {modes.length > 0 ? groupLabel : 'Agent'}
+          </Heading>
           <div className="space-y-0.5">
             {modes.map((option) => (
               <ChoiceRow
@@ -188,7 +187,9 @@ export function ModelSettingsPanel({
       <AgentsNotice status={status} refreshing={refreshing} onRefresh={onRefresh} />
       {variants.length > 0 && (
         <section role="group" aria-label="Variant">
-          <Heading>Variant</Heading>
+          <Heading level={3} className="px-2 pb-1 text-xs font-medium text-muted-foreground">
+            Variant
+          </Heading>
           <div className="grid grid-cols-2 gap-1.5 px-2">
             {variants.map((variant) => {
               const selected = variant.id === selectedVariant
@@ -226,9 +227,9 @@ function Subagents({ agents }: { agents: readonly ClaraAgent[] }) {
         <span className="ml-auto text-[10px]">Invoked by the model</span>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <ul className="space-y-1.5 px-2 py-1.5">
+        <List plain className="space-y-1.5 px-2 py-1.5">
           {agents.map((agent) => (
-            <li key={agent.id} className="flex items-start gap-2 text-xs">
+            <ListItem key={agent.id} className="flex items-start gap-2 text-xs">
               <RobotIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
               <span className="min-w-0">
                 {agent.name}
@@ -238,9 +239,9 @@ function Subagents({ agents }: { agents: readonly ClaraAgent[] }) {
                   </span>
                 )}
               </span>
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       </CollapsibleContent>
     </Collapsible>
   )

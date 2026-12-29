@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/c
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
 import { Textarea } from '@clara/ui/components/textarea'
+import { Text } from '@clara/ui/components/typography'
 import { caseUpdateInput } from '@/features/cases/case-actions'
 import { caseActorLabel } from '@/features/cases/case-presentation'
 import { formatRelativeTime } from '@/lib/format'
@@ -133,19 +134,23 @@ export function CaseDetailHeader({
               {item.name.trim() || 'Untitled case'}
             </CardTitle>
             {item.description.trim() ? (
-              <p className="break-words text-sm text-muted-foreground">{item.description}</p>
+              <Text as="p" tone="muted" className="break-words">
+                {item.description}
+              </Text>
             ) : (
-              <p className="text-sm text-muted-foreground">No description.</p>
+              <Text as="p" tone="muted">
+                No description.
+              </Text>
             )}
           </>
         )}
       </CardHeader>
       {archived && (
         <CardContent className="px-4">
-          <p className="text-xs text-muted-foreground">
+          <Text as="p" size="xs" tone="muted">
             Archived Cases are read-only. Restore this Case to edit its details, link threads, or
             add logs.
-          </p>
+          </Text>
         </CardContent>
       )}
     </Card>

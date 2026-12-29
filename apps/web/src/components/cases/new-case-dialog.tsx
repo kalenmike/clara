@@ -14,6 +14,7 @@ import {
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
 import { Textarea } from '@clara/ui/components/textarea'
+import { Text } from '@clara/ui/components/typography'
 import { caseCreateInput } from '@/features/cases/case-actions'
 import { useCreateCase } from '@/features/cases/use-cases'
 import { spaceLabel } from '@/features/spaces/space-list'
@@ -105,11 +106,16 @@ export function NewCaseDialog({
           </div>
 
           {initialThreads && initialThreads.length > 0 && (
-            <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
+            <Text
+              as="p"
+              size="xs"
+              tone="muted"
+              className="rounded-lg border border-dashed px-3 py-2"
+            >
               {initialThreads.length === 1
                 ? 'This thread will be added to the new Case.'
                 : `These ${initialThreads.length} threads will be added to the new Case.`}
-            </p>
+            </Text>
           )}
         </div>
 

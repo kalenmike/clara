@@ -4,6 +4,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import type { PendingPromptState } from '@/features/chat/pending-prompts'
 import type { ClaraModelRef, ClaraThreadMessage } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { Separator } from '@clara/ui/components/separator'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { HiddenActivityRow } from '@/components/chat/hidden-activity-row'
@@ -769,12 +770,14 @@ export function MessageList({
         </div>
       )}
       {emptyNotice && items.length === 0 && (
-        <p
+        <Text
+          as="p"
           role="status"
-          className="pointer-events-none absolute inset-x-0 top-1/3 px-6 text-center text-sm text-muted-foreground"
+          tone="muted"
+          className="pointer-events-none absolute inset-x-0 top-1/3 px-6 text-center"
         >
           {emptyNotice}
-        </p>
+        </Text>
       )}
 
       <div

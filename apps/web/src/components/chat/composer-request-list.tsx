@@ -7,6 +7,7 @@ import {
 } from '@/features/chat/composer-requests'
 import type { FormAnswerValue } from '@/features/chat/use-forms'
 import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { CaretDownIcon, QuestionIcon } from '@phosphor-icons/react'
 
@@ -95,9 +96,9 @@ export function ComposerRequestList({
                       onAnswersChange(form.id, { ...formAnswers, [key]: value })
                     }
                   />
-                  <p className="mt-2 text-[10px] text-muted-foreground">
+                  <Text as="p" size="micro" tone="muted" className="mt-2">
                     Leave it empty to skip, or answer and Send.
-                  </p>
+                  </Text>
                 </div>
               )}
             </section>

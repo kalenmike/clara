@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@clara/ui/components/dialog'
+import { InlineCode, Text } from '@clara/ui/components/typography'
 import { useQrScanner } from '@/features/connect/use-qr-scanner'
 import type { QrScanStage } from '@/lib/qr-scan'
 import { SpinnerIcon, ArrowsClockwiseIcon, QrCodeIcon } from '@phosphor-icons/react'
@@ -50,8 +51,8 @@ export function QrScanDialog({
             Scan pairing QR
           </DialogTitle>
           <DialogDescription>
-            Point the camera at the QR code printed by <code>clara clients pair</code>. The code is
-            decoded on this device and never uploaded.
+            Point the camera at the QR code printed by <InlineCode>clara clients pair</InlineCode>.
+            The code is decoded on this device and never uploaded.
           </DialogDescription>
         </DialogHeader>
 
@@ -88,20 +89,20 @@ export function QrScanDialog({
 
         <div aria-live="polite" className="px-4">
           {status === 'error' ? (
-            <p className="text-center text-xs text-muted-foreground">
+            <Text as="p" size="xs" tone="muted" className="text-center">
               Camera scanning is unavailable right now.
-            </p>
+            </Text>
           ) : scanError ? (
             <Alert variant="destructive">
               <AlertTitle>Pairing code</AlertTitle>
               <AlertDescription>{scanError}</AlertDescription>
             </Alert>
           ) : (
-            <p className="text-center text-xs text-muted-foreground">
+            <Text as="p" size="xs" tone="muted" className="text-center">
               {status === 'scanning'
                 ? 'Looking for a browser pairing code…'
                 : 'Allow the camera prompt if iPhone asks.'}
-            </p>
+            </Text>
           )}
         </div>
 

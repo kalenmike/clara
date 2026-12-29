@@ -2,6 +2,7 @@ import type { ClaraFormField } from '@clara/api-contract'
 import { ExternalLink } from '@/components/external-link'
 import { Checkbox } from '@clara/ui/components/checkbox'
 import { Input } from '@clara/ui/components/input'
+import { Label } from '@clara/ui/components/label'
 import {
   Select,
   SelectContent,
@@ -9,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@clara/ui/components/select'
+import { Text } from '@clara/ui/components/typography'
 import type { FormAnswerValue } from '@/features/chat/use-forms'
 
 const CLEAR_SELECTION = '__clear__'
@@ -63,7 +65,9 @@ function Field({
           {field.title ?? field.url}
         </ExternalLink>
         {field.description && (
-          <p className="mt-1 text-[11px] text-muted-foreground">{field.description}</p>
+          <Text as="p" size="tiny" tone="muted" className="mt-1">
+            {field.description}
+          </Text>
         )}
       </div>
     )
@@ -71,14 +75,14 @@ function Field({
 
   if (field.type === 'boolean') {
     return (
-      <label className="flex items-center gap-2 text-xs">
+      <Label className="text-xs leading-4 font-normal">
         <Checkbox
           checked={Boolean(value)}
           disabled={disabled}
           onCheckedChange={(checked) => onChange(checked === true)}
         />
         {field.title ?? field.key}
-      </label>
+      </Label>
     )
   }
 
@@ -86,10 +90,12 @@ function Field({
     const selected = Array.isArray(value) ? value : []
     return (
       <div className="space-y-1">
-        <div className="text-xs font-medium">{field.title ?? field.key}</div>
+        <Text as="div" size="xs" weight="medium">
+          {field.title ?? field.key}
+        </Text>
         <div className="flex flex-wrap gap-2">
           {field.options.map((option) => (
-            <label key={option.value} className="flex items-center gap-1.5 text-[11px]">
+            <Label key={option.value} className="gap-1.5 text-[11px] leading-4 font-normal">
               <Checkbox
                 checked={selected.includes(option.value)}
                 disabled={disabled}
@@ -102,7 +108,7 @@ function Field({
                 }}
               />
               {option.label}
-            </label>
+            </Label>
           ))}
         </div>
       </div>
@@ -119,9 +125,13 @@ function Field({
         : undefined
     return (
       <div className="space-y-1">
-        <span className="text-xs font-medium">{field.title ?? field.key}</span>
+        <Text as="span" size="xs" weight="medium">
+          {field.title ?? field.key}
+        </Text>
         {field.description && (
-          <span className="block text-[11px] text-muted-foreground">{field.description}</span>
+          <Text as="span" size="tiny" tone="muted" className="block">
+            {field.description}
+          </Text>
         )}
         <Select
           value={current}
@@ -140,7 +150,9 @@ function Field({
                 {option.description ? (
                   <span className="flex flex-col">
                     <span>{option.label}</span>
-                    <span className="text-[11px] text-muted-foreground">{option.description}</span>
+                    <Text as="span" size="tiny" tone="muted">
+                      {option.description}
+                    </Text>
                   </span>
                 ) : (
                   option.label
@@ -155,8 +167,10 @@ function Field({
 
   if (field.type === 'number' || field.type === 'integer') {
     return (
-      <label className="block space-y-1">
-        <span className="text-xs font-medium">{field.title ?? field.key}</span>
+      <Label className="block space-y-1 select-text">
+        <Text as="span" size="xs" weight="medium">
+          {field.title ?? field.key}
+        </Text>
         <Input
           type="number"
           value={typeof value === 'number' ? value : ''}
@@ -164,15 +178,19 @@ function Field({
           onChange={(event) => onChange(Number(event.target.value))}
           className="h-8 text-base md:text-xs"
         />
-      </label>
+      </Label>
     )
   }
 
   return (
-    <label className="block space-y-1">
-      <span className="text-xs font-medium">{field.title ?? field.key}</span>
+    <Label className="block space-y-1 select-text">
+      <Text as="span" size="xs" weight="medium">
+        {field.title ?? field.key}
+      </Text>
       {field.description && (
-        <span className="block text-[11px] text-muted-foreground">{field.description}</span>
+        <Text as="span" size="tiny" tone="muted" className="block">
+          {field.description}
+        </Text>
       )}
       <Input
         value={typeof value === 'string' ? value : ''}
@@ -181,6 +199,6 @@ function Field({
         placeholder={field.type === 'string' ? field.placeholder : undefined}
         className="h-8 text-base md:text-xs"
       />
-    </label>
+    </Label>
   )
 }

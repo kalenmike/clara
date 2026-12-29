@@ -4,6 +4,7 @@ import { Button } from '@clara/ui/components/button'
 import { Checkbox } from '@clara/ui/components/checkbox'
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
+import { Text } from '@clara/ui/components/typography'
 import { SetupCard } from './setup-card'
 
 const MIN_PASSWORD_LENGTH = 12
@@ -71,9 +72,9 @@ export function AccountForm({
               aria-describedby="hub-password-hint"
               required
             />
-            <p id="hub-password-hint" className="text-[11px] text-muted-foreground">
+            <Text as="p" id="hub-password-hint" size="tiny" tone="muted">
               At least {MIN_PASSWORD_LENGTH} characters.
-            </p>
+            </Text>
           </Field>
           <Field id="hub-confirm" label="Confirm password">
             <Input
@@ -95,9 +96,9 @@ export function AccountForm({
                 onChange={(event) => setToken(event.target.value)}
                 required
               />
-              <p className="text-[11px] text-muted-foreground">
+              <Text as="p" size="tiny" tone="muted">
                 Whoever started this hub set a token. Ask them for it.
-              </p>
+              </Text>
             </Field>
           )}
           {!reset && (
@@ -114,9 +115,9 @@ export function AccountForm({
           {busy ? 'Setting up…' : reset ? 'Save password' : 'Create account'}
         </Button>
         {busy && (
-          <p role="status" className="text-center text-[11px] text-muted-foreground">
+          <Text as="p" role="status" size="tiny" tone="muted" className="text-center">
             The first start can take a minute.
-          </p>
+          </Text>
         )}
       </form>
     </SetupCard>

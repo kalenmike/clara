@@ -25,6 +25,7 @@ import {
   DialogTitle,
 } from '@clara/ui/components/dialog'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@clara/ui/components/sheet'
+import { Text } from '@clara/ui/components/typography'
 import { ChatHeader } from '@/components/chat/chat-header'
 import { DraftStartPanel } from '@/components/chat/draft-start-panel'
 import { DraftThreadView } from '@/components/chat/draft-thread-view'
@@ -985,10 +986,12 @@ function ChatPageContent() {
             </div>
           ) : !activeThread ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-              <p className="text-sm font-medium">Thread not found</p>
-              <p className="max-w-sm text-xs text-muted-foreground">
+              <Text as="p" weight="medium">
+                Thread not found
+              </Text>
+              <Text as="p" size="xs" tone="muted" className="max-w-sm">
                 It may have been deleted or the server is unreachable.
-              </p>
+              </Text>
               <Button asChild variant="outline" size="sm">
                 <Link to={spaceId ? settingsSpacePath(spaceId) : SETTINGS_SPACES_PATH}>
                   <ArrowLeftIcon className="size-4" /> Back to threads
@@ -1081,10 +1084,12 @@ function ChatPageContent() {
                     </div>
                   ) : messagesQuery.isError && allMessages.length === 0 ? (
                     <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-                      <p className="text-sm font-medium">Could not load the conversation</p>
-                      <p className="max-w-sm text-xs text-muted-foreground">
+                      <Text as="p" weight="medium">
+                        Could not load the conversation
+                      </Text>
+                      <Text as="p" size="xs" tone="muted" className="max-w-sm">
                         The server did not return this thread&apos;s messages.
-                      </p>
+                      </Text>
                       <Button
                         variant="outline"
                         size="sm"

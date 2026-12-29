@@ -33,8 +33,8 @@ describe('FileViewer Markdown', () => {
 
     expect(html).toMatch(/<h1[^>]*>Release notes<\/h1>/)
     expect(html).toMatch(/<ul[^>]*>/)
-    expect(html).toContain('<li>First change</li>')
-    expect(html).toContain('<strong>Second</strong>')
+    expect(html).toMatch(/<li[^>]*>First change<\/li>/)
+    expect(html).toMatch(/<strong[^>]*>Second<\/strong>/)
     expect(html).not.toContain('&#x23; Release notes')
     expect(html).not.toContain('Wrap long lines')
     expect(html).not.toContain('Find in file')

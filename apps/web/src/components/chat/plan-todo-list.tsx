@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { CircleIcon, CheckCircleIcon, RecordIcon, ProhibitIcon } from '@phosphor-icons/react'
+import { List, ListItem } from '@clara/ui/components/typography'
 import type { PlanTodo, PlanTodoStatus } from '@/features/chat/thread-plan'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -19,13 +20,13 @@ export function PlanTodoList({
   renderContent?: (todo: PlanTodo, index: number) => ReactNode
 }) {
   return (
-    <ul className={cn('space-y-1.5', className)}>
+    <List plain className={cn('space-y-1.5', className)}>
       {todos.map((todo, index) => (
         <PlanTodoRow key={`${index}:${todo.content}`} todo={todo}>
           {renderContent?.(todo, index) ?? todo.content}
         </PlanTodoRow>
       ))}
-    </ul>
+    </List>
   )
 }
 
@@ -33,7 +34,7 @@ function PlanTodoRow({ todo, children }: { todo: PlanTodo; children: ReactNode }
   const Icon = iconFor(todo.status)
 
   return (
-    <li className="flex items-start gap-1.5">
+    <ListItem className="flex items-start gap-1.5">
       <Icon className={cn('mt-0.5 size-3.5 shrink-0', colorFor(todo.status))} />
       <span
         className={cn(
@@ -46,7 +47,7 @@ function PlanTodoRow({ todo, children }: { todo: PlanTodo; children: ReactNode }
         <span className="sr-only">{labelFor(todo.status)}: </span>
         {children}
       </span>
-    </li>
+    </ListItem>
   )
 }
 

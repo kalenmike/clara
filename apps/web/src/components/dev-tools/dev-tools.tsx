@@ -9,6 +9,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@clara/ui/components/select'
+import {
+  DescriptionDetails,
+  DescriptionList,
+  DescriptionTerm,
+  InlineCode,
+  Text,
+} from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { POSITIONS, isPosition, nearestPosition, type Position } from './positions'
 
@@ -160,11 +167,13 @@ export function DevTools() {
         </Button>
       </PopoverTrigger>
       <PopoverContent collisionPadding={8} className="w-80 max-w-[calc(100vw-1rem)]">
-        <p className="font-medium">Developer tools</p>
+        <Text as="p" weight="medium">
+          Developer tools
+        </Text>
         {failed && (
-          <p className="text-xs text-destructive">
+          <Text as="p" size="xs" tone="destructive">
             The dev server did not answer.{info && ' These details may be out of date.'}
-          </p>
+          </Text>
         )}
         {info && <DevInfoDetails info={info} />}
         <div className="flex items-center justify-between gap-2 border-t pt-2.5">
@@ -213,9 +222,9 @@ export function DevInfoDetails({ info }: { info: DevInfo }) {
   return (
     <>
       <div className="flex items-start gap-1.5">
-        <code className="min-w-0 flex-1 rounded-md bg-muted px-2 py-1 text-xs break-all">
+        <InlineCode className="min-w-0 flex-1 rounded-md bg-muted px-2 py-1 text-xs break-all">
           {info.root}
-        </code>
+        </InlineCode>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -225,14 +234,16 @@ export function DevInfoDetails({ info }: { info: DevInfo }) {
           {copied ? <CheckIcon /> : <CopyIcon />}
         </Button>
       </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
+      <DescriptionList className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
         {rows.map(([term, value]) => (
           <div key={term} className="contents">
-            <dt className="text-muted-foreground">{term}</dt>
-            <dd className="text-right font-mono break-all">{value}</dd>
+            <DescriptionTerm className="text-muted-foreground">{term}</DescriptionTerm>
+            <DescriptionDetails className="text-right font-mono break-all">
+              {value}
+            </DescriptionDetails>
           </div>
         ))}
-      </dl>
+      </DescriptionList>
     </>
   )
 }

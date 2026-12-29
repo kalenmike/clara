@@ -1,6 +1,7 @@
 import type { ClaraThreadMessagesHistory } from '@clara/api-contract'
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { historyNoticeFor } from '@/features/chat/history-state'
 import { ArrowsClockwiseIcon, SpinnerIcon, WarningIcon } from '@phosphor-icons/react'
@@ -98,15 +99,21 @@ export function HistoryConversationFallback({
         )}
       </div>
       <div data-rain="swipe" className="max-w-sm">
-        <p className="text-sm font-medium">{notice.title}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{notice.description}</p>
+        <Text as="p" weight="medium">
+          {notice.title}
+        </Text>
+        <Text as="p" size="xs" tone="muted" className="mt-1">
+          {notice.description}
+        </Text>
         {notice.gap ? (
-          <p className="mt-2 text-[11px] text-muted-foreground">Gap: {notice.gap}</p>
+          <Text as="p" size="tiny" tone="muted" className="mt-2">
+            Gap: {notice.gap}
+          </Text>
         ) : null}
         {notice.error ? (
-          <p className="mt-1 break-words text-[11px] text-amber-700 dark:text-amber-300">
+          <Text as="p" size="tiny" className="mt-1 break-words text-amber-700 dark:text-amber-300">
             {notice.error}
-          </p>
+          </Text>
         ) : null}
       </div>
       <Button

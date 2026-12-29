@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { describeStartFallback } from '@/features/projects/new-thread-target'
 import { folderLocation, projectFolders } from '@/features/projects/project-devices'
@@ -70,7 +71,9 @@ export function DraftProjectPicker({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-80 w-72 overflow-y-auto">
         {notice ? (
-          <p className="px-2 py-1.5 text-xs text-amber-700 dark:text-amber-400">{notice}</p>
+          <Text as="p" size="xs" className="px-2 py-1.5 text-amber-700 dark:text-amber-400">
+            {notice}
+          </Text>
         ) : (
           <DropdownMenuLabel>Start this draft in</DropdownMenuLabel>
         )}

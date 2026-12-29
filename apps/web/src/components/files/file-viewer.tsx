@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { Button } from '@clara/ui/components/button'
 import { Tabs, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { Markdown } from '@/components/chat/markdown'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
@@ -271,10 +272,12 @@ export function FileView({
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
           <WarningCircleIcon className="size-5 text-muted-foreground" />
           <div>
-            <p className="text-sm font-medium">Could not open this file</p>
-            <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+            <Text as="p" weight="medium">
+              Could not open this file
+            </Text>
+            <Text as="p" size="xs" tone="muted" className="mt-1 max-w-sm">
               {errorMessage(file.error)}
-            </p>
+            </Text>
           </div>
           <Button variant="outline" size="sm" onClick={() => void file.refetch()}>
             Retry
@@ -285,19 +288,21 @@ export function FileView({
       ) : data?.binary ? (
         <Centered>
           <div className="max-w-sm space-y-1 text-center">
-            <p className="text-sm font-medium">Binary file</p>
-            <p className="text-xs text-muted-foreground">
+            <Text as="p" weight="medium">
+              Binary file
+            </Text>
+            <Text as="p" size="xs" tone="muted">
               {binaryNotice} This file is {formatBytes(data.size)}.
-            </p>
+            </Text>
           </div>
         </Centered>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
           {data?.truncated && (
             <div className="shrink-0 border-b bg-muted/40 px-2 py-1">
-              <p className={cn(THREAD_COLUMN, 'px-1 text-[10px] text-muted-foreground')}>
+              <Text as="p" size="micro" tone="muted" className={cn(THREAD_COLUMN, 'px-1')}>
                 Showing the first {formatBytes(data.content.length)} of {formatBytes(data.size)}.
-              </p>
+              </Text>
             </div>
           )}
           <div className="relative flex min-h-0 flex-1 flex-col">

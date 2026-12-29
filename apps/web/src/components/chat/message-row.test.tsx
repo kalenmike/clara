@@ -29,7 +29,10 @@ describe('MessageRow', () => {
 
     expect(html).toContain(`>${label}</time>`)
     expect(html).toContain(`dateTime="${new Date(timestamp).toISOString()}"`)
-    if (collapsed) expect(html).toContain('thread-message-content"><p class="truncate pb-1.5')
+    if (collapsed) {
+      expect(html).toContain('thread-message-content"><p data-slot="typography-text"')
+      expect(html).toContain('truncate pb-1.5')
+    }
   })
 
   it('scales the expanded body without wrapping the sender line', () => {

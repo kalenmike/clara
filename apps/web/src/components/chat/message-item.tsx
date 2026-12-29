@@ -10,6 +10,7 @@ import { messageOrigin, messageOriginName } from '@clara/shared-types'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
+import { CodeBlock as KitCodeBlock, Text } from '@clara/ui/components/typography'
 import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
 import { GuardianDecision, GuardianRequest } from '@/components/chat/codex-guardian'
 import { HighlightedText } from '@/components/chat/highlighted-text'
@@ -422,21 +423,21 @@ function AssistantMessage({
             {message.error.status ? ` · HTTP ${message.error.status}` : ''}
           </AlertTitle>
           <AlertDescription>
-            <p>
+            <Text as="p">
               <HighlightedText
                 text={message.error.message}
                 ranges={errorRanges}
                 segmentID={errorSegmentID}
               />
-            </p>
+            </Text>
             {hint && (
-              <p className="mt-1 text-xs opacity-80">
+              <Text as="p" size="xs" className="mt-1 opacity-80">
                 <HighlightedText
                   text={hint}
                   ranges={errorHintRanges}
                   segmentID={errorHintSegmentID}
                 />
-              </p>
+              </Text>
             )}
           </AlertDescription>
         </Alert>
@@ -643,9 +644,12 @@ function ShellMessage({
           <span className="ml-auto text-muted-foreground">{message.status}</span>
         </div>
         {output.trim() && (
-          <pre className="max-h-64 overflow-auto whitespace-pre-wrap p-2 font-mono text-[11px]">
+          <KitCodeBlock
+            className="max-h-64 overflow-auto rounded-none border-0 bg-transparent"
+            preClassName="overflow-visible whitespace-pre-wrap p-2 font-mono text-[11px] leading-normal"
+          >
             <HighlightedText text={output} ranges={outputRanges} segmentID={outputSegmentID} />
-          </pre>
+          </KitCodeBlock>
         )}
       </div>
     </MessageRow>

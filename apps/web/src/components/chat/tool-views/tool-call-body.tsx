@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react'
-
 import type { ClaraThreadMessageAssistantTool } from '@clara/api-contract'
 import { useSegmentRanges } from '@/components/chat/find-highlight'
 import { HighlightedText } from '@/components/chat/highlighted-text'
@@ -15,6 +13,7 @@ import {
   type ToolOutput,
 } from '@/features/chat/tool-view'
 import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
+import { CodeBlock as KitCodeBlock } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { SpinnerIcon } from '@phosphor-icons/react'
 
@@ -109,9 +108,12 @@ function Body({ body, messageID, toolID }: { body: ToolBody; messageID: string; 
       )
     case 'prompt':
       return (
-        <TextBlock className="font-sans">
+        <KitCodeBlock
+          className="thread-message-small max-h-72 overflow-auto rounded-md border-0 bg-muted/50"
+          preClassName="p-2 font-sans leading-relaxed break-words whitespace-pre-wrap [font-size:inherit]"
+        >
           <FindText text={body.text} segmentID={segmentID} />
-        </TextBlock>
+        </KitCodeBlock>
       )
     case 'raw':
       return (
@@ -119,9 +121,12 @@ function Body({ body, messageID, toolID }: { body: ToolBody; messageID: string; 
           <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
             Input
           </div>
-          <TextBlock className="max-h-56">
+          <KitCodeBlock
+            className="thread-message-small max-h-56 overflow-auto rounded-md border-0 bg-muted/50"
+            preClassName="p-2 leading-relaxed break-words whitespace-pre-wrap [font-size:inherit]"
+          >
             <FindText text={body.text} segmentID={segmentID} />
-          </TextBlock>
+          </KitCodeBlock>
         </div>
       )
   }
@@ -139,9 +144,12 @@ export function CodeBlock({
   const ranges = useSegmentRanges(segmentID)
   const tokens = useCodeTokens(text, { name: language })
   return (
-    <TextBlock className="text-foreground">
+    <KitCodeBlock
+      className="thread-message-small max-h-72 overflow-auto rounded-md border-0 bg-muted/50 text-foreground"
+      preClassName="p-2 leading-relaxed break-words whitespace-pre-wrap [font-size:inherit]"
+    >
       <HighlightedText text={text} ranges={ranges} segmentID={segmentID} tokens={tokens} />
-    </TextBlock>
+    </KitCodeBlock>
   )
 }
 
@@ -159,9 +167,12 @@ function Output({
   }
   if (output.kind === 'text') {
     return (
-      <TextBlock>
+      <KitCodeBlock
+        className="thread-message-small max-h-72 overflow-auto rounded-md border-0 bg-muted/50"
+        preClassName="p-2 leading-relaxed break-words whitespace-pre-wrap [font-size:inherit]"
+      >
         <FindText text={output.text} segmentID={segmentID} />
-      </TextBlock>
+      </KitCodeBlock>
     )
   }
   return (
@@ -171,18 +182,5 @@ function Output({
     >
       <FindText text={output.text} segmentID={segmentID} />
     </ExternalLink>
-  )
-}
-
-function TextBlock({ className, children }: { className?: string; children: ReactNode }) {
-  return (
-    <pre
-      className={cn(
-        'thread-message-small max-h-72 overflow-auto rounded-md bg-muted/50 p-2 font-mono leading-relaxed break-words whitespace-pre-wrap',
-        className
-      )}
-    >
-      {children}
-    </pre>
   )
 }

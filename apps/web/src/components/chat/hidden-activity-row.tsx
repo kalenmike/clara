@@ -1,3 +1,4 @@
+import { Text } from '@clara/ui/components/typography'
 import { formatUsageSummary, type UsageSummary } from '@/features/chat/usage-summary'
 
 /**
@@ -24,9 +25,14 @@ export function HiddenActivityRow({ usageSummary }: { usageSummary: UsageSummary
         ))}
       </div>
       {hasUsage ? (
-        <p className="mt-2 text-[11px] leading-5 break-words text-muted-foreground/80">
+        <Text
+          as="p"
+          size="tiny"
+          tone="muted"
+          className="mt-2 leading-5 break-words text-muted-foreground/80"
+        >
           {formatUsageSummary({ ...usageSummary, chars: 0 })}
-        </p>
+        </Text>
       ) : null}
     </div>
   )

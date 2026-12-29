@@ -12,7 +12,9 @@ import {
   DialogTitle,
 } from '@clara/ui/components/dialog'
 import { Input } from '@clara/ui/components/input'
+import { Label } from '@clara/ui/components/label'
 import { ScrollArea } from '@clara/ui/components/scroll-area'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 import { threadRefKey } from '@/features/cases/case-presentation'
 import { threadProjectLabel } from '@/features/projects/project-locations'
 import { useThreads } from '@/features/threads/use-threads'
@@ -101,16 +103,20 @@ export function CaseThreadPickerDialog({
 
         <ScrollArea className="max-h-72 rounded-md border">
           {query.isLoading ? (
-            <p className="flex items-center gap-1.5 p-4 text-xs text-muted-foreground">
+            <Text as="p" size="xs" tone="muted" className="flex items-center gap-1.5 p-4">
               <SpinnerIcon className="size-3.5 animate-spin" />
               Loading threads…
-            </p>
+            </Text>
           ) : query.isError ? (
-            <p className="p-4 text-xs text-destructive">Could not load threads.</p>
+            <Text as="p" size="xs" tone="destructive" className="p-4">
+              Could not load threads.
+            </Text>
           ) : threads.length === 0 ? (
-            <p className="p-4 text-xs text-muted-foreground">No threads match this search.</p>
+            <Text as="p" size="xs" tone="muted" className="p-4">
+              No threads match this search.
+            </Text>
           ) : (
-            <ul className="divide-y">
+            <List plain className="divide-y">
               {threads.map((thread) => {
                 const ref = thread.harnessID
                   ? { harnessID: thread.harnessID, threadID: thread.id }
@@ -120,8 +126,8 @@ export function CaseThreadPickerDialog({
                 const checked = selectedKeys.has(key)
                 const project = threadProjectLabel(thread, projects)
                 return (
-                  <li key={`${thread.harnessID ?? 'none'}:${thread.id}`}>
-                    <label className="flex cursor-pointer items-start gap-2.5 px-3 py-2.5 text-xs hover:state-hover">
+                  <ListItem key={`${thread.harnessID ?? 'none'}:${thread.id}`}>
+                    <Label className="cursor-pointer items-start gap-2.5 px-3 py-2.5 text-xs leading-4 font-normal hover:state-hover">
                       <Checkbox
                         className="mt-0.5"
                         checked={alreadyLinked || checked}
@@ -129,24 +135,28 @@ export function CaseThreadPickerDialog({
                         onCheckedChange={() => toggle(thread)}
                       />
                       <span className="min-w-0 flex-1 space-y-0.5">
-                        <span className="block truncate font-medium">
+                        <Text as="span" weight="medium" className="block truncate">
                           {thread.title?.trim() || 'Untitled thread'}
-                        </span>
-                        <span className="block truncate text-[10px] text-muted-foreground">
+                        </Text>
+                        <Text as="span" size="micro" tone="muted" className="block truncate">
                           {[project, thread.agent, alreadyLinked ? 'Already linked' : undefined]
                             .filter(Boolean)
                             .join(' · ') || 'Thread'}
-                        </span>
+                        </Text>
                       </span>
-                    </label>
-                  </li>
+                    </Label>
+                  </ListItem>
                 )
               })}
-            </ul>
+            </List>
           )}
         </ScrollArea>
 
-        {error && <p className="break-words text-xs text-destructive">{error}</p>}
+        {error && (
+          <Text as="p" size="xs" tone="destructive" className="break-words">
+            {error}
+          </Text>
+        )}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>

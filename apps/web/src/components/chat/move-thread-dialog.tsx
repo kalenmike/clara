@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@clara/ui/components/dialog'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { useMoveThread } from '@/features/threads/use-move-thread'
 import { pathBasename, samePath } from '@/lib/path'
@@ -166,7 +167,9 @@ export function MoveThreadDialog({
         {options.current && (
           <div className="rounded-lg border bg-muted/40 p-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-medium text-muted-foreground">Current location</span>
+              <Text as="span" size="xs" weight="medium" tone="muted">
+                Current location
+              </Text>
               <Badge
                 variant={
                   options.current.registered && options.current.online ? 'secondary' : 'outline'
@@ -175,27 +178,35 @@ export function MoveThreadDialog({
                 {options.current.statusText}
               </Badge>
             </div>
-            <p className="mt-1 truncate text-sm font-medium">{options.current.label}</p>
-            <p
-              className="truncate font-mono text-[10px] text-muted-foreground"
+            <Text as="p" weight="medium" className="mt-1 truncate">
+              {options.current.label}
+            </Text>
+            <Text
+              as="p"
+              size="micro"
+              font="mono"
+              tone="muted"
+              className="truncate"
               title={options.current.directory}
             >
               {options.current.directory || 'Unknown directory'}
-            </p>
+            </Text>
           </div>
         )}
 
         <div className="space-y-2">
-          <div className="text-xs font-medium text-muted-foreground">
+          <Text as="div" size="xs" weight="medium" tone="muted">
             Project locations on this harness
-          </div>
+          </Text>
           {loading ? (
-            <p className="text-xs text-muted-foreground">Loading locations…</p>
+            <Text as="p" size="xs" tone="muted">
+              Loading locations…
+            </Text>
           ) : options.candidates.length === 0 ? (
-            <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+            <Text as="p" size="xs" tone="muted" className="rounded-lg border border-dashed p-3">
               No project location on this thread’s harness is available. Add another location to
               this project or reconnect its harness.
-            </p>
+            </Text>
           ) : (
             <>
               <div
@@ -227,14 +238,22 @@ export function MoveThreadDialog({
                     >
                       <span className="min-w-0 flex-1">
                         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="truncate text-sm font-medium">{candidate.label}</span>
-                          <span className="text-[10px] text-muted-foreground">
+                          <Text as="span" weight="medium" className="truncate">
+                            {candidate.label}
+                          </Text>
+                          <Text as="span" size="micro" tone="muted">
                             {candidate.statusText}
-                          </span>
+                          </Text>
                         </span>
-                        <span className="block truncate font-mono text-[10px] text-muted-foreground">
+                        <Text
+                          as="span"
+                          size="micro"
+                          font="mono"
+                          tone="muted"
+                          className="block truncate"
+                        >
                           {candidate.directory}
-                        </span>
+                        </Text>
                       </span>
                       {active && <CheckIcon className="size-4 shrink-0" aria-hidden />}
                     </Button>
@@ -242,10 +261,10 @@ export function MoveThreadDialog({
                 })}
               </div>
               {!hasSelectable && (
-                <p className="text-xs text-muted-foreground">
+                <Text as="p" size="xs" tone="muted">
                   No project location on this thread’s harness is available to move to. Add another
                   location to this project or bring its harness online.
-                </p>
+                </Text>
               )}
             </>
           )}

@@ -14,6 +14,7 @@ import {
 } from '@clara/ui/components/dialog'
 import { Input } from '@clara/ui/components/input'
 import { ScrollArea } from '@clara/ui/components/scroll-area'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 import { linkedThreadCountLabel, sortCases } from '@/features/cases/case-presentation'
 import { useAddCaseThreads, useCases } from '@/features/cases/use-cases'
 import { errorMessage } from '@/lib/errors'
@@ -140,25 +141,27 @@ function AddToCaseDialog({
 
         <ScrollArea className="max-h-64 rounded-md border">
           {query.isLoading ? (
-            <p className="flex items-center gap-1.5 p-4 text-xs text-muted-foreground">
+            <Text as="p" size="xs" tone="muted" className="flex items-center gap-1.5 p-4">
               <SpinnerIcon className="size-3.5 animate-spin" />
               Loading Cases…
-            </p>
+            </Text>
           ) : query.isError ? (
-            <p className="p-4 text-xs text-destructive">Could not load Cases.</p>
+            <Text as="p" size="xs" tone="destructive" className="p-4">
+              Could not load Cases.
+            </Text>
           ) : filtered.length === 0 ? (
-            <p className="p-4 text-xs text-muted-foreground">
+            <Text as="p" size="xs" tone="muted" className="p-4">
               {cases.length === 0
                 ? 'No open Cases in this Space yet.'
                 : 'No Cases match this search.'}
-            </p>
+            </Text>
           ) : (
-            <ul className="divide-y">
+            <List plain className="divide-y">
               {filtered.map((item) => {
                 const alreadyIn = membershipIDs.has(item.id)
                 const name = item.name.trim() || 'Untitled case'
                 return (
-                  <li key={item.id}>
+                  <ListItem key={item.id}>
                     <Button
                       type="button"
                       variant="ghost"
@@ -179,15 +182,17 @@ function AddToCaseDialog({
                           : linkedThreadCountLabel(item.threadCount)}
                       </span>
                     </Button>
-                  </li>
+                  </ListItem>
                 )
               })}
-            </ul>
+            </List>
           )}
         </ScrollArea>
 
         {link.error && (
-          <p className="break-words text-xs text-destructive">{errorMessage(link.error)}</p>
+          <Text as="p" size="xs" tone="destructive" className="break-words">
+            {errorMessage(link.error)}
+          </Text>
         )}
 
         <DialogFooter>

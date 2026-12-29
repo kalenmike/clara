@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { ClaraSpace } from '@clara/api-contract'
 import { ClockCounterClockwiseIcon, RecordIcon } from '@phosphor-icons/react'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
+import { List, ListItem, Text, TextLink } from '@clara/ui/components/typography'
 import { useStartThreads } from '@/features/threads/use-start-threads'
 import { formatCompactAge } from '@/lib/format'
 
@@ -17,35 +18,46 @@ export function RecentThreadsCard({ space }: { space: ClaraSpace }) {
         Recent threads
       </div>
       {pending && recent.length === 0 ? (
-        <p className="mt-2 text-xs text-muted-foreground">Loading recent threads…</p>
+        <Text as="p" size="xs" tone="muted" className="mt-2">
+          Loading recent threads…
+        </Text>
       ) : isError && recent.length === 0 ? (
-        <p className="mt-2 text-xs text-muted-foreground">Could not load recent threads.</p>
+        <Text as="p" size="xs" tone="muted" className="mt-2">
+          Could not load recent threads.
+        </Text>
       ) : recent.length === 0 ? (
-        <p className="mt-2 text-xs text-muted-foreground">No recent threads yet.</p>
+        <Text as="p" size="xs" tone="muted" className="mt-2">
+          No recent threads yet.
+        </Text>
       ) : (
-        <ul className="mt-2 space-y-1">
+        <List plain className="mt-2 space-y-1">
           {recent.map(({ thread, status, unread, subagentsRunning }) => (
-            <li key={thread.id}>
-              <Link
-                to={`/s/${space.id}/t/${thread.id}`}
-                className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors hover:state-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            <ListItem key={thread.id}>
+              <TextLink
+                asChild
+                variant="quiet"
+                className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-foreground no-underline hover:no-underline transition-colors hover:state-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
-                <ThreadStatusIcon
-                  status={status}
-                  unread={unread}
-                  size="sm"
-                  subagentsRunning={subagentsRunning}
-                />
-                <span className="min-w-0 flex-1 truncate">{thread.title || 'Untitled thread'}</span>
-                <span className="shrink-0 text-[10px] text-muted-foreground">
-                  {formatCompactAge(thread.time.updated)}
-                </span>
-              </Link>
-            </li>
+                <Link to={`/s/${space.id}/t/${thread.id}`}>
+                  <ThreadStatusIcon
+                    status={status}
+                    unread={unread}
+                    size="sm"
+                    subagentsRunning={subagentsRunning}
+                  />
+                  <span className="min-w-0 flex-1 truncate">
+                    {thread.title || 'Untitled thread'}
+                  </span>
+                  <span className="shrink-0 text-[10px] text-muted-foreground">
+                    {formatCompactAge(thread.time.updated)}
+                  </span>
+                </Link>
+              </TextLink>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
-      <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+      <Text as="p" size="xs" tone="muted" className="mt-2 flex items-center gap-1.5">
         {working ? (
           <RecordIcon className="size-3 shrink-0 animate-pulse text-emerald-500" />
         ) : (
@@ -56,7 +68,7 @@ export function RecentThreadsCard({ space }: { space: ClaraSpace }) {
             ? `${outboxCount} ${outboxCount === 1 ? 'thread' : 'threads'} in progress`
             : 'No threads in progress.'}
         </span>
-      </p>
+      </Text>
     </div>
   )
 }

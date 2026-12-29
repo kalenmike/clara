@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@clara/ui/components/dialog'
+import { Text } from '@clara/ui/components/typography'
 
 export function CaseConfirmDialog({
   open,
@@ -52,7 +53,11 @@ export function CaseConfirmDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        {error && <p className="break-words text-xs text-destructive">{error}</p>}
+        {error && (
+          <Text as="p" size="xs" tone="destructive" className="break-words">
+            {error}
+          </Text>
+        )}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
