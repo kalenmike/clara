@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { NativeDialog } from '@clara/ui/components/native-dialog'
 import type { PanelSnapshot } from '@clara/shared-types'
 import { useClientPairing } from '../lib/use-client-pairing.ts'
 import { PairClientContent, PairClientFooter, PairClientHeader } from './pair-client-views.tsx'
@@ -16,30 +16,16 @@ export function PairClientDialog({
   onChanged: () => void
   onClose: () => void
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
   const flow = useClientPairing({ open, snapshot, now, onChanged, onClose })
 
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
-    if (!open && dialog.open) dialog.close()
-  }, [open])
-
-  if (!open) return null
-
   return (
-    <dialog
-      ref={dialogRef}
+    <NativeDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) void flow.close()
+      }}
       className="panel-setup-dialog panel-pair-dialog"
       aria-labelledby="panel-pair-title"
-      onCancel={(event) => {
-        event.preventDefault()
-        void flow.close()
-      }}
-      onMouseDown={(event) => {
-        if (event.target === dialogRef.current) void flow.close()
-      }}
     >
       <div className="panel-setup-card">
         <PairClientHeader pending={flow.pending} onClose={() => void flow.close()} />
@@ -48,6 +34,6 @@ export function PairClientDialog({
         </div>
         <PairClientFooter flow={flow} />
       </div>
-    </dialog>
+    </NativeDialog>
   )
 }

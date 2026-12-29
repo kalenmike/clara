@@ -5,7 +5,8 @@ import type { PairingTransport } from '../../lib/client-pairing.ts'
 import type { SetupState } from '../../lib/onboarding.ts'
 import { useClientPairing } from '../../lib/use-client-pairing.ts'
 import { PairClientContent, PairClientFooter } from '../pair-client-views.tsx'
-import { Badge, Notice } from '../primitives.tsx'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 const LOCAL_ONLY: PairingTransport[] = ['local']
 const RELAY_AND_LOCAL: PairingTransport[] = ['relay', 'local']
@@ -79,9 +80,9 @@ function PairedClients({ devices, webUrl }: { devices: PanelSnapshot['devices'];
     <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-xs font-semibold">Paired clients</p>
-        <Badge tone="success">
+        <StatusBadge tone="success">
           {devices.length} {devices.length === 1 ? 'device' : 'devices'}
-        </Badge>
+        </StatusBadge>
       </div>
       <ul className="mt-2 space-y-1">
         {devices.map((device) => (

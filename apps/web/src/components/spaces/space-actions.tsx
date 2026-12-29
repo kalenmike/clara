@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import type {
   ClaraSpace,
   ClaraSpaceArchiveResult,

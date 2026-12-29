@@ -72,16 +72,18 @@ export function ForwardProjectDialog({
           {projects.map((project) => {
             const active = project.id === selected?.id
             return (
-              <button
+              <Button
                 key={project.id}
                 type="button"
+                variant="ghost"
+                size="sm"
                 role="radio"
                 aria-checked={active}
                 disabled={pending}
                 onClick={() => setSelectedID(project.id)}
                 className={cn(
-                  'flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors disabled:opacity-60',
-                  active ? 'state-selected text-foreground' : 'hover:state-hover'
+                  'flex h-auto w-full items-center justify-start gap-3 rounded-md px-2 py-2 text-left font-normal transition-colors disabled:opacity-60',
+                  active ? 'state-selected text-foreground hover:bg-none!' : 'hover:state-hover'
                 )}
               >
                 <span className="min-w-0 flex-1">
@@ -93,7 +95,7 @@ export function ForwardProjectDialog({
                   </span>
                 </span>
                 {active && <CheckIcon className="size-4 shrink-0" aria-hidden />}
-              </button>
+              </Button>
             )
           })}
         </div>

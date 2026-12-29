@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ClaraHarnessConnection } from '@clara/api-contract'
 import { harnessKindLabel } from '@clara/shared-types'
+import { Button } from '@clara/ui/components/button'
 import { cn } from '@clara/ui/lib/utils'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import {
@@ -14,7 +15,7 @@ import { LockKeyIcon, StarIcon, WifiSlashIcon } from '@phosphor-icons/react'
 const ALL_LABEL = 'All harnesses'
 
 const TAB_CLASS =
-  'group/harness relative flex h-9 w-10 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset aria-pressed:text-foreground max-md:size-11'
+  'group/harness relative flex h-9 w-10 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-none! hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset aria-pressed:text-foreground max-md:size-11'
 
 function Underline() {
   return (
@@ -97,7 +98,9 @@ export function HarnessTabs({
   return (
     <div className="flex min-w-0 items-center gap-3 border-b px-3 pt-1.5">
       {favorites ? (
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           type="button"
           aria-label="Favorites"
           aria-pressed={favorites.selected}
@@ -111,11 +114,13 @@ export function HarnessTabs({
             className={cn('size-4 max-md:size-5', favorites.selected && 'text-primary')}
           />
           <Underline />
-        </button>
+        </Button>
       ) : null}
       <div role="group" aria-label="Harness" className="flex min-w-0 shrink-0 items-center gap-0.5">
         {showAll && (
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             type="button"
             aria-label={ALL_LABEL}
             aria-pressed={harnessSelection && selected === undefined}
@@ -125,13 +130,15 @@ export function HarnessTabs({
           >
             <HarnessCluster kinds={ready.map((option) => option.kind)} />
             <Underline />
-          </button>
+          </Button>
         )}
         {options.map((option) => {
           const available = option.status === 'ready'
           return (
-            <button
+            <Button
               key={option.kind}
+              variant="ghost"
+              size="icon"
               type="button"
               aria-label={harnessOptionSummary(option)}
               aria-pressed={harnessSelection && selected === option.kind}
@@ -156,7 +163,7 @@ export function HarnessTabs({
                 </span>
               )}
               <Underline />
-            </button>
+            </Button>
           )
         })}
       </div>
@@ -184,7 +191,9 @@ export function HarnessIdentity({
     if (!favorites) return null
     return (
       <div className="flex min-w-0 items-center gap-3 border-b px-3 pt-1.5">
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           type="button"
           aria-label="Favorites"
           aria-pressed={favorites.selected}
@@ -197,7 +206,7 @@ export function HarnessIdentity({
             className={cn('size-4 max-md:size-5', favorites.selected && 'text-primary')}
           />
           <Underline />
-        </button>
+        </Button>
       </div>
     )
   }
@@ -211,7 +220,9 @@ export function HarnessIdentity({
     return (
       <div className="flex min-w-0 items-center gap-3 border-b px-3 pt-1.5">
         <div className="flex min-w-0 shrink-0 items-center gap-0.5">
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             type="button"
             aria-label="Favorites"
             aria-pressed={favorites.selected}
@@ -224,8 +235,10 @@ export function HarnessIdentity({
               className={cn('size-4 max-md:size-5', favorites.selected && 'text-primary')}
             />
             <Underline />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
             type="button"
             aria-label={label}
             aria-pressed={!favorites.selected}
@@ -237,7 +250,7 @@ export function HarnessIdentity({
               className={cn('size-4 max-md:size-5', !ready && 'opacity-40 grayscale')}
             />
             <Underline />
-          </button>
+          </Button>
         </div>
         <span className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted-foreground">
           <span className="min-w-0 truncate">{label}</span>

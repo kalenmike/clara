@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Button } from '@clara/ui/components/button'
 import {
   Collapsible,
   CollapsibleContent,
@@ -34,9 +35,11 @@ export function GitCommitRow({ commit }: { commit: GitCommit }) {
     <li>
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger asChild>
-          <button
+          <Button
             type="button"
-            className="flex w-full items-baseline gap-1.5 rounded-md py-1 text-left outline-none transition-colors hover:state-hover focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
+            variant="ghost"
+            size="sm"
+            className="flex h-auto w-full items-baseline justify-start gap-1.5 rounded-md py-1 text-left font-normal outline-none transition-colors hover:state-hover aria-expanded:bg-none! focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
           >
             <CaretRightIcon
               className={cn(
@@ -53,7 +56,7 @@ export function GitCommitRow({ commit }: { commit: GitCommit }) {
             <span className="min-w-0 flex-1 truncate" title={commit.subject}>
               {header ? <ConventionalSubject header={header} /> : commit.subject}
             </span>
-          </button>
+          </Button>
         </CollapsibleTrigger>
 
         <CollapsibleContent>

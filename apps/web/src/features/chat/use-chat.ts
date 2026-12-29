@@ -7,7 +7,7 @@ import type {
   ClaraThreadMessagesHistory,
   ClaraThreadModes,
 } from '@clara/api-contract'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 export type PromptFile = {
   uri: string
   name?: string

@@ -45,7 +45,7 @@ describe('ChangesTree', () => {
   it('lists files without folder rows when flat, naming each folder', () => {
     const html = render(true)
 
-    expect(html).not.toContain('aria-expanded')
+    expect(html).not.toContain('aria-expanded="')
     expect(html).toMatch(/>src\/ui</)
     expect(html.indexOf('gone.ts')).toBeLessThan(html.indexOf('a.ts'))
   })

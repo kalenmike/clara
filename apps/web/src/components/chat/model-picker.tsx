@@ -25,7 +25,7 @@ import { harnessConnectionsForLocations, isHarnessReady } from '@/features/model
 import { resolveCatalogModel } from '@/features/models/model-resolution'
 import { threadModelState } from '@/features/models/thread-model'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 
 /** The settings a draft takes to another harness. */
 export type DraftSettings = { model: ClaraModelRef; mode?: StagedMode }

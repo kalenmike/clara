@@ -10,6 +10,7 @@ import {
   WrenchIcon,
 } from '@phosphor-icons/react'
 import { ScrollArea } from '@clara/ui/components/scroll-area'
+import { Button } from '@clara/ui/components/button'
 import { cn } from '@clara/ui/lib/utils'
 import { buildPipelineTree, type PipelineLeaf } from '../lib/pipelines'
 import type { PackageEntryInfo, TargetInfo } from '../types'
@@ -78,9 +79,11 @@ export function PipelineTree({
       aria-label="Pipelines"
     >
       <div className="flex h-10 shrink-0 items-center gap-2 border-b px-2">
-        <button
+        <Button
           type="button"
-          className="grid size-7 place-items-center rounded-md text-muted-foreground hover:state-hover hover:text-foreground"
+          variant="ghost"
+          size="icon-sm"
+          className="grid place-items-center rounded-md text-muted-foreground hover:state-hover hover:text-foreground"
           onClick={onToggle}
           aria-label={collapsed ? 'Expand pipeline tree' : 'Collapse pipeline tree'}
           title={collapsed ? 'Expand pipelines' : 'Collapse pipelines'}
@@ -90,7 +93,7 @@ export function PipelineTree({
           ) : (
             <SidebarSimpleIcon className="size-4" />
           )}
-        </button>
+        </Button>
         {!collapsed ? (
           <div className="min-w-0">
             <div className="text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
@@ -196,10 +199,12 @@ function TreeRow({
   onClick: () => void
 }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="xs"
       className={cn(
-        'flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs hover:state-hover',
+        'flex h-auto w-full items-center justify-start gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs font-normal hover:state-hover',
         muted ? 'text-muted-foreground' : 'text-foreground'
       )}
       style={{ paddingLeft: 6 + depth * 14 }}
@@ -214,7 +219,7 @@ function TreeRow({
       <span className="text-muted-foreground">{icon}</span>
       <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
       {hint ? <span className="shrink-0 text-[10px] text-muted-foreground">{hint}</span> : null}
-    </button>
+    </Button>
   )
 }
 
@@ -230,10 +235,12 @@ function LeafRow({
   onSelect: (ref: string) => void
 }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="xs"
       className={cn(
-        'flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs',
+        'flex h-auto w-full items-center justify-start gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs font-normal',
         selected
           ? 'state-selected text-foreground'
           : 'text-muted-foreground hover:state-hover hover:text-foreground'
@@ -253,6 +260,6 @@ function LeafRow({
       {leaf.kind === 'entry' ? null : (
         <span className="min-w-0 truncate text-[11px]">{leaf.name}</span>
       )}
-    </button>
+    </Button>
   )
 }

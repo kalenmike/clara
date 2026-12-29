@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
+import { Button } from '@clara/ui/components/button'
 import {
   Collapsible,
   CollapsibleContent,
@@ -26,10 +27,12 @@ export function ActivityDisclosure({
   return (
     <Collapsible open={open} onOpenChange={onOpenChange} className="my-1">
       <CollapsibleTrigger asChild>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           className={cn(
-            'thread-message-small flex items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-muted-foreground transition-colors hover:text-foreground',
+            'thread-message-small flex h-auto items-center justify-start gap-1.5 rounded-md px-1.5 py-1 text-left font-normal text-muted-foreground transition-colors hover:bg-none! hover:text-foreground aria-expanded:bg-none!',
             className
           )}
           {...trigger}
@@ -38,7 +41,7 @@ export function ActivityDisclosure({
             className={cn('size-3 shrink-0 transition-transform', open && 'rotate-90')}
           />
           {label}
-        </button>
+        </Button>
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className="thread-message-small ml-5 border-l pl-3 leading-relaxed text-muted-foreground">

@@ -1,5 +1,5 @@
 import { CircleNotchIcon } from '@phosphor-icons/react'
-import { Button } from '@clara/ui/components/button'
+import { Button } from '../components/button'
 import {
   Dialog,
   DialogContent,
@@ -7,7 +7,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@clara/ui/components/dialog'
+} from '../components/dialog'
 
 export function ConfirmDialog({
   open,

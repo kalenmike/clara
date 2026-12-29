@@ -13,9 +13,11 @@ import {
 import type { PanelThread, PanelThreadHarness, PanelThreadsResponse } from '@clara/shared-types'
 import { usePeek } from '../../lib/peek-context.tsx'
 import { usePanelThreads } from '../../lib/use-panel-threads.ts'
-import { Badge, Notice, Toggle } from '../primitives.tsx'
 import { ThreadMonitorTable } from '../thread-monitor-table.tsx'
 import { View } from '../shell/view.tsx'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { Toggle } from '../panel-widgets.tsx'
 
 export function ThreadsView({ active, now }: { active: boolean; now: number }) {
   const { redact } = usePeek()
@@ -42,10 +44,10 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
       description="Live and recently idle threads across every paired harness. Use this to find runaway or forgotten work."
       actions={
         <>
-          <Badge tone={running > 0 ? 'info' : 'neutral'}>{running} running</Badge>
-          <Badge tone={online > 0 ? 'success' : 'neutral'}>
+          <StatusBadge tone={running > 0 ? 'info' : 'neutral'}>{running} running</StatusBadge>
+          <StatusBadge tone={online > 0 ? 'success' : 'neutral'}>
             {online}/{data?.harnesses.length ?? 0} online
-          </Badge>
+          </StatusBadge>
           <Button type="button" variant="outline" onClick={refresh} disabled={!active}>
             <ArrowsClockwiseIcon
               className={`size-3.5 ${refreshing ? 'animate-spin' : ''}`}
@@ -155,7 +157,7 @@ function HarnessSummary({ harnesses }: { harnesses: PanelThreadHarness[] }) {
                 </div>
                 <div className="font-mono text-[10px] text-muted-foreground">{harness.kind}</div>
               </div>
-              <Badge tone={tone}>
+              <StatusBadge tone={tone}>
                 {!harness.online
                   ? 'offline'
                   : harness.ok
@@ -163,7 +165,7 @@ function HarnessSummary({ harnesses }: { harnesses: PanelThreadHarness[] }) {
                     : harness.code === 'disabled'
                       ? 'disabled'
                       : 'partial'}
-              </Badge>
+              </StatusBadge>
             </div>
             <div className="mt-1.5 flex items-center gap-3 text-[11px] text-foreground">
               <span>{harness.threadCount} threads</span>

@@ -18,7 +18,9 @@ import { getPanelHubClient } from '../lib/hub-api.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { HarnessLogo } from './harness-logo.tsx'
-import { Badge, KeyValue, Notice } from './primitives.tsx'
+import { KeyValue } from '@clara/ui/patterns/key-value'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 /**
  * Settings for one paired adapter. The table owns the confirm flows, so Forget
@@ -132,8 +134,10 @@ function AdapterDialogContent({
                 {name}
                 {harness.harnessVersion ? ` · ${harness.harnessVersion}` : ''}
               </DialogTitle>
-              <Badge tone={status.tone}>{status.label}</Badge>
-              {harness.outdated && !forgotten ? <Badge tone="warning">Outdated</Badge> : null}
+              <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+              {harness.outdated && !forgotten ? (
+                <StatusBadge tone="warning">Outdated</StatusBadge>
+              ) : null}
             </div>
             <DialogDescription>
               <span className="block">{adapterVersion}</span>

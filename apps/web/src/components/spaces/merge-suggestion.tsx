@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import type { ClaraProject, ClaraSpace } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { MergeProjectsDialog } from '@/components/spaces/merge-projects-dialog'

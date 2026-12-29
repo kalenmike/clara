@@ -26,9 +26,10 @@ import {
   sshLinkTargetLabel,
   sshLinkUnreachable,
 } from '../lib/ssh-links.ts'
-import { ConfirmDialog } from './confirm-dialog.tsx'
-import { Badge, Notice } from './primitives.tsx'
+import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
 import { SshLinkLogs } from './ssh-link-logs.tsx'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 export type HostForwardActions = {
   pending?: string
@@ -67,8 +68,12 @@ export function HostForward({
             <span className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
               Reverse forward
             </span>
-            <Badge tone={sshLinkStateTone(link.state)}>{sshLinkStateLabel(link.state)}</Badge>
-            {sshLinkUnreachable(link) ? <Badge tone="warning">Not reachable</Badge> : null}
+            <StatusBadge tone={sshLinkStateTone(link.state)}>
+              {sshLinkStateLabel(link.state)}
+            </StatusBadge>
+            {sshLinkUnreachable(link) ? (
+              <StatusBadge tone="warning">Not reachable</StatusBadge>
+            ) : null}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[10px] text-muted-foreground">
             <span>{target}</span>

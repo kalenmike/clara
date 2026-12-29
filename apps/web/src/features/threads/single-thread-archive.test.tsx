@@ -17,7 +17,7 @@ vi.mock('@clara/sdk-react', () => ({
   useClaraConnection: () => ({ client: mocks.client }),
 }))
 
-vi.mock('sonner', () => ({ toast: mocks.toast }))
+vi.mock('@clara/ui/components/sonner', () => ({ toast: mocks.toast }))
 
 const THREAD = { id: 'a', time: { created: 1, updated: 1 } } as ClaraThread
 

@@ -10,7 +10,7 @@ import {
 } from '@phosphor-icons/react'
 import type { PanelSnapshot } from '@clara/shared-types'
 import type { SetupState } from '../../lib/onboarding.ts'
-import { Badge } from '../primitives.tsx'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 const TAB_GUIDE = [
   ['Home', 'Hub health, transport status, and recent activity.'],
@@ -37,7 +37,7 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
       <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-semibold">Setup complete</h3>
-          <Badge tone="success">Ready</Badge>
+          <StatusBadge tone="success">Ready</StatusBadge>
         </div>
         <dl className="mt-2 grid gap-x-4 gap-y-1 text-[11px] sm:grid-cols-3">
           <div>

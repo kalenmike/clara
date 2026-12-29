@@ -1,12 +1,12 @@
 import type { ClaraHarnessRunnerAction, ClaraHarnessRunnerStatus } from '@clara/api-contract'
 import type { PanelHarness } from '@clara/shared-types'
-import type { Tone } from '../components/primitives.tsx'
+import type { StatusTone } from '@clara/ui/patterns/status-badge'
 import type { HarnessDevice } from './harness-devices.ts'
 import { getPanelHubClient } from './hub-api.ts'
 
 export type DeviceRunnerView = {
   label: string
-  tone: Tone
+  tone: StatusTone
   /** The button action, or undefined when the panel cannot drive the runner. */
   action?: ClaraHarnessRunnerAction
   /** Why the state reads the way it does, or what to run instead. */

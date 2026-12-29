@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { Button } from '@clara/ui/components/button'
 import {
   Card,

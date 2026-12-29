@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { CheckIcon, CopyIcon, NotepadIcon } from '@phosphor-icons/react'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import type { ClaraThreadNotes } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { InfoTip } from '@clara/ui/patterns/info-tip'
@@ -40,26 +40,30 @@ export function NotesStatus({
 
   if (status === 'error') {
     return (
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         onClick={onRetry}
         aria-label="Not saved. Retry save"
         title="This note isn't saved yet"
-        className={`${STATUS_TEXT} mr-1.5 rounded text-destructive outline-none focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11`}
+        className={`${STATUS_TEXT} mr-1.5 h-auto rounded px-0 py-0 text-destructive outline-none hover:bg-none! hover:text-destructive focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11`}
       >
         Retry save
-      </button>
+      </Button>
     )
   }
   if (status === 'conflict') {
     return (
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         onClick={onReview}
-        className={`${STATUS_TEXT} mr-1.5 rounded text-amber-600 outline-none focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11 dark:text-amber-400`}
+        className={`${STATUS_TEXT} mr-1.5 h-auto rounded px-0 py-0 text-amber-600 outline-none hover:bg-none! hover:text-amber-600 focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11 dark:text-amber-400 dark:hover:text-amber-400`}
       >
         Conflict
-      </button>
+      </Button>
     )
   }
   if (status === 'saving') {

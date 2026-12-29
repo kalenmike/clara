@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import type { ClaraProject, ClaraSpace } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -11,6 +11,8 @@ import {
   DialogTitle,
 } from '@clara/ui/components/dialog'
 import { Input } from '@clara/ui/components/input'
+import { Label } from '@clara/ui/components/label'
+import { RadioGroup, RadioGroupItem } from '@clara/ui/components/radio-group'
 import { SpaceAvatar } from '@/components/spaces/space-avatar'
 import { projectLabel } from '@/features/projects/project-locations'
 import { spaceHasFolder } from '@/features/projects/project-move'
@@ -87,41 +89,48 @@ export function MoveProjectDialog({
             aria-label="Search spaces"
           />
         )}
-        <div
-          role="radiogroup"
+        <RadioGroup
+          value={targetID ?? ''}
+          onValueChange={setTargetID}
+          disabled={move.isPending}
           aria-label="Move to"
-          className="-mx-1 max-h-[min(40vh,18rem)] overflow-y-auto px-1"
+          className="block -mx-1 max-h-[min(40vh,18rem)] overflow-y-auto px-1"
         >
           {shown.length === 0 && (
             <p className="px-2 py-6 text-center text-sm text-muted-foreground">
               No spaces match your search.
             </p>
           )}
-          {shown.map((space) => (
-            <label
-              key={space.id}
-              className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:state-hover max-md:min-h-11"
-            >
-              <input
-                type="radio"
-                name="move-project-target"
-                className="size-4 shrink-0 accent-primary"
-                checked={space.id === targetID}
-                disabled={move.isPending}
-                onChange={() => setTargetID(space.id)}
-              />
-              <SpaceAvatar space={space} size="sm" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm">{spaceLabel(space)}</span>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {spaceHasFolder(space, project)
-                    ? 'Already has this project'
-                    : spaceProjectSummary(space)}
+          {shown.map((space) => {
+            const id = `move-project-target-${space.id}`
+            return (
+              <Label
+                key={space.id}
+                htmlFor={id}
+                onClick={() => {
+                  if (!move.isPending) setTargetID(space.id)
+                }}
+                className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 leading-normal font-normal hover:state-hover max-md:min-h-11"
+              >
+                <RadioGroupItem
+                  id={id}
+                  value={space.id}
+                  disabled={move.isPending}
+                  className="size-4 shrink-0"
+                />
+                <SpaceAvatar space={space} size="sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm">{spaceLabel(space)}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {spaceHasFolder(space, project)
+                      ? 'Already has this project'
+                      : spaceProjectSummary(space)}
+                  </span>
                 </span>
-              </span>
-            </label>
-          ))}
-        </div>
+              </Label>
+            )
+          })}
+        </RadioGroup>
 
         {target && spaceHasFolder(target, project) && (
           <p className="text-sm font-medium" role="status">

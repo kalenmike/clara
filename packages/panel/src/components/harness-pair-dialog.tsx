@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+import { NativeDialog } from '@clara/ui/components/native-dialog'
 import type { PanelSnapshot } from '@clara/shared-types'
 import { useHarnessPairing } from '../lib/use-harness-pairing.ts'
 import { HarnessSelectPortalProvider } from './harness-select-portal.tsx'
@@ -19,12 +20,7 @@ export function HarnessPairDialog({
   onClose: () => void
   initialCode?: string
 }) {
-  const dialogRef = useRef<HTMLDialogElement | null>(null)
   const [dialogElement, setDialogElement] = useState<HTMLDialogElement | null>(null)
-  const setDialogRef = useCallback((element: HTMLDialogElement | null) => {
-    dialogRef.current = element
-    setDialogElement(element)
-  }, [])
   const flow = useHarnessPairing({
     open,
     snapshot,
@@ -34,27 +30,15 @@ export function HarnessPairDialog({
     ...(initialCode ? { initialCode } : {}),
   })
 
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
-    if (!open && dialog.open) dialog.close()
-  }, [open])
-
-  if (!open) return null
-
   return (
-    <dialog
-      ref={setDialogRef}
+    <NativeDialog
+      ref={setDialogElement}
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) void flow.close()
+      }}
       className="panel-setup-dialog panel-pair-dialog"
       aria-labelledby="panel-harness-pair-title"
-      onCancel={(event) => {
-        event.preventDefault()
-        void flow.close()
-      }}
-      onMouseDown={(event) => {
-        if (event.target === dialogRef.current) void flow.close()
-      }}
     >
       <HarnessSelectPortalProvider container={dialogElement}>
         <div className="panel-setup-card">
@@ -65,6 +49,6 @@ export function HarnessPairDialog({
           <HarnessPairFooter flow={flow} />
         </div>
       </HarnessSelectPortalProvider>
-    </dialog>
+    </NativeDialog>
   )
 }

@@ -7,8 +7,9 @@ import { usePeek } from '../../lib/peek-context.tsx'
 import { useSshLinks } from '../../lib/use-ssh-links.ts'
 import { HarnessDevicesList } from '../harness-devices-list.tsx'
 import { HarnessPairDialog } from '../harness-pair-dialog.tsx'
-import { Badge, Notice } from '../primitives.tsx'
 import { View } from '../shell/view.tsx'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 export function HarnessView({
   snapshot,
@@ -52,12 +53,12 @@ export function HarnessView({
       title="Devices"
       meta={
         <>
-          <Badge tone={devicesOnline > 0 ? 'info' : 'neutral'}>
+          <StatusBadge tone={devicesOnline > 0 ? 'info' : 'neutral'}>
             {devicesOnline} {devicesOnline === 1 ? 'device' : 'devices'} online
-          </Badge>
-          <Badge tone={adaptersOnline > 0 ? 'info' : 'neutral'}>
+          </StatusBadge>
+          <StatusBadge tone={adaptersOnline > 0 ? 'info' : 'neutral'}>
             {adaptersOnline} {adaptersOnline === 1 ? 'adapter' : 'adapters'} online
-          </Badge>
+          </StatusBadge>
         </>
       }
       description="The hub machine and every device running a paired harness adapter, each with its script runner."

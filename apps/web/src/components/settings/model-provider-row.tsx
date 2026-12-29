@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import type { ClaraModel } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
+import { Button } from '@clara/ui/components/button'
 import {
   Collapsible,
   CollapsibleContent,
@@ -36,9 +37,11 @@ export function ModelProviderRow({
     <Collapsible open={open} onOpenChange={setOpen}>
       <div className="flex items-center gap-2 px-2 py-1.5">
         <CollapsibleTrigger asChild>
-          <button
+          <Button
             type="button"
-            className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1 text-left hover:state-hover"
+            variant="ghost"
+            size="sm"
+            className="flex h-auto min-w-0 flex-1 items-center justify-start gap-2 rounded-md px-1 py-1 text-left font-normal hover:state-hover aria-expanded:bg-none!"
             aria-label={`${open ? 'Collapse' : 'Expand'} ${providerName}`}
           >
             <CaretRightIcon
@@ -56,7 +59,7 @@ export function ModelProviderRow({
             ) : hiddenCount > 0 ? (
               <Badge variant="secondary">{hiddenCount} hidden</Badge>
             ) : null}
-          </button>
+          </Button>
         </CollapsibleTrigger>
         <Switch
           checked={!providerHidden}

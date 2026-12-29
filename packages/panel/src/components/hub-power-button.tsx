@@ -3,7 +3,7 @@ import { PowerIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { usePanelCapabilities } from '../lib/capabilities-context.ts'
 import { getPanelHubClient } from '../lib/hub-api.ts'
-import { ConfirmDialog } from './confirm-dialog.tsx'
+import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
 
 /**
  * The hub keeps its process and panel alive while external connections are

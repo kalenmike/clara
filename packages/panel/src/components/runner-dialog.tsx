@@ -20,10 +20,13 @@ import { usePeek } from '../lib/peek-context.tsx'
 import { runnerDetailsStatus, type RunnerDetails } from '../lib/runner-details.ts'
 import { formatEpoch, runnerEngineState, runnerWorkspacePaths } from '../lib/runners.ts'
 import type { RunnerDetailsState } from '../lib/use-runner-details.ts'
-import { Badge, EmptyState, KeyValue, Notice } from './primitives.tsx'
 import { RefreshButton, Section, Updated } from './runner-details-parts.tsx'
 import { RunnerLogs } from './runner-logs.tsx'
 import { RunnerWorkspaces } from './runner-workspaces.tsx'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { KeyValue } from '@clara/ui/patterns/key-value'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 const ENGINE_ROUTES: Record<NonNullable<ClaraRunnerEngine['route']>, string> = {
   override: 'set by environment',
@@ -68,8 +71,8 @@ export function RunnerDialog({
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <DialogTitle className="break-all">Runner on {device.hostname}</DialogTitle>
-                <Badge tone={view.tone}>{view.label}</Badge>
-                {device.hub ? <Badge tone="info">Hub</Badge> : null}
+                <StatusBadge tone={view.tone}>{view.label}</StatusBadge>
+                {device.hub ? <StatusBadge tone="info">Hub</StatusBadge> : null}
               </div>
               <DialogDescription>
                 Runs scripts for {device.hub ? 'the hub and ' : ''}every adapter on this device.
@@ -197,7 +200,7 @@ function RunnerSummary({ details, now }: { details: RunnerDetails; now: number }
       </KeyValue>
       <KeyValue label="Engine URL">
         <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
-          <Badge tone={engineState.tone}>{engineState.label}</Badge>
+          <StatusBadge tone={engineState.tone}>{engineState.label}</StatusBadge>
           <span className="font-mono text-xs break-all">{redact(engine.url)}</span>
           {engine.route ? (
             <span className="text-xs text-muted-foreground">{ENGINE_ROUTES[engine.route]}</span>
@@ -213,9 +216,9 @@ function RunnerSummary({ details, now }: { details: RunnerDetails; now: number }
         <>
           <KeyValue label="Hub control">
             <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
-              <Badge tone={hub.enabled ? 'success' : 'neutral'}>
+              <StatusBadge tone={hub.enabled ? 'success' : 'neutral'}>
                 {hub.enabled ? 'Enabled' : 'Disabled'}
-              </Badge>
+              </StatusBadge>
               <span className="font-mono text-xs break-all">{redact(hub.base)}</span>
             </span>
           </KeyValue>
@@ -254,10 +257,10 @@ function RunnerConsumers({ consumers, now }: { consumers: ClaraRunnerConsumer[];
           {consumers.map((consumer) => (
             <li key={consumer.id} className="py-1.5 text-xs">
               <div className="flex flex-wrap items-center gap-1.5">
-                <Badge tone={consumer.kind === 'hub' ? 'info' : 'neutral'}>
+                <StatusBadge tone={consumer.kind === 'hub' ? 'info' : 'neutral'}>
                   {consumer.kind}
                   {consumer.name ? ` · ${consumer.name}` : ''}
-                </Badge>
+                </StatusBadge>
                 <span className="text-muted-foreground">
                   pid {consumer.pid} · updated {formatEpoch(consumer.updatedAt, now)}
                 </span>
@@ -283,9 +286,9 @@ function RunnerRegistrations({ runners }: { runners: ClaraRunnerSnapshot[] }) {
       <ul className="divide-y divide-border" aria-label="Runner registrations">
         {runners.map((runner) => (
           <li key={runner.id} className="flex flex-wrap items-center gap-1.5 py-1.5 text-xs">
-            <Badge tone={runner.live ? 'success' : 'warning'}>
+            <StatusBadge tone={runner.live ? 'success' : 'warning'}>
               {runner.live ? 'live' : 'stale'}
-            </Badge>
+            </StatusBadge>
             <span className="font-mono break-all">{redact(runner.workspace)}</span>
             <span className="text-muted-foreground">
               {[

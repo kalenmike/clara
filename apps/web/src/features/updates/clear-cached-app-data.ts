@@ -1,4 +1,4 @@
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { clearCachedAppData, reloadPage } from '@/features/pwa/update-store'
 
 /** How long the result toast stays up before the reload replaces the page. */

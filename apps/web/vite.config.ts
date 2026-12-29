@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
@@ -83,6 +84,34 @@ function readDevInfo() {
 }
 
 /**
+ * Serve the standalone UI kit root at `/__ui` under the dev server only. The
+ * production build never reads `ui.html`, so the root and its demos cannot be
+ * emitted into a shipped artifact.
+ */
+function claraDevUi(): Plugin {
+  const htmlPath = fileURLToPath(new URL('./ui.html', import.meta.url))
+  return {
+    name: 'clara-dev-ui',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const pathname = request.url?.split('?', 1)[0]
+        if (pathname !== '/__ui' && pathname !== '/__ui/') return next()
+        const html = readFileSync(htmlPath, 'utf8')
+        server.transformIndexHtml(pathname, html).then(
+          (transformed) => {
+            response.statusCode = 200
+            response.setHeader('Content-Type', 'text/html')
+            response.end(transformed)
+          },
+          (error: unknown) => next(error)
+        )
+      })
+    },
+  }
+}
+
+/**
  * Tell the developer tools which checkout this server runs from. It is served
  * rather than compiled in, so a local path can never reach a build.
  */
@@ -123,6 +152,7 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       react(),
       tailwindcss(),
+      claraDevUi(),
       claraDevInfo(),
       ...(desktop
         ? []

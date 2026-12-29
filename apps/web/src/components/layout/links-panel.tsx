@@ -20,7 +20,7 @@ import {
   GlobeSimpleIcon,
   LinkSimpleIcon,
 } from '@phosphor-icons/react'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { collectThreadLinks, type ThreadLink } from '@/features/chat/thread-links'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { formatCompactAge, formatDateTime } from '@/lib/format'

@@ -8,7 +8,7 @@ import type {
   ClaraThread,
   ClaraThreadMessage,
 } from '@clara/api-contract'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
 import { resolveInheritedModel } from '@/features/models/visibility'
 import {

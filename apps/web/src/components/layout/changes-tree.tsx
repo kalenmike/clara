@@ -152,8 +152,10 @@ function FolderChildren({
         const Folder = expanded ? FolderOpenIcon : FolderIcon
         return (
           <li key={child.path}>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => onToggle(child.path)}
               className={ROW}
               style={{ paddingLeft: ROW_PADDING + depth * INDENT }}
@@ -163,7 +165,7 @@ function FolderChildren({
               <Caret className="size-3 shrink-0 text-muted-foreground" />
               <Folder className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="truncate">{child.name}</span>
-            </button>
+            </Button>
             {expanded && (
               <FolderChildren
                 folder={child}
@@ -208,8 +210,10 @@ function ChangeRow({
   const slash = file.lastIndexOf('/')
   return (
     <li>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         onClick={() => onOpen(file)}
         className={cn(ROW, flat && 'pl-1.5', selected && SELECTED)}
         style={flat ? undefined : iconStyle(depth)}
@@ -229,7 +233,7 @@ function ChangeRow({
         </span>
         <Churn additions={additions} deletions={deletions} />
         <StatusLetter status={status} />
-      </button>
+      </Button>
     </li>
   )
 }

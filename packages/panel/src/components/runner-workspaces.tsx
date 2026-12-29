@@ -6,8 +6,8 @@ import type { HarnessDevice } from '../lib/harness-devices.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { resumeWorkspaceCommand, type RunnerDetails } from '../lib/runner-details.ts'
 import { runnerWorkspacePaths, uniqueWorkspacePaths } from '../lib/runners.ts'
-import { Badge } from './primitives.tsx'
 import { Section } from './runner-details-parts.tsx'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 export function RunnerWorkspaces({
   device,
@@ -64,7 +64,7 @@ export function RunnerWorkspaces({
                   Resume with <code>{redact(resumeWorkspaceCommand(device, path))}</code>
                 </span>
               </span>
-              <Badge tone="neutral">Disabled</Badge>
+              <StatusBadge tone="neutral">Disabled</StatusBadge>
             </li>
           ))}
         </ul>

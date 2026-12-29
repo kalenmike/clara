@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Button } from '@clara/ui/components/button'
 import { JsonView } from './Json'
 import { Markdown } from './Markdown'
 
@@ -26,15 +27,17 @@ export function FormatToggle<T extends string>({
       }}
     >
       {options.map((option) => (
-        <button
+        <Button
           key={option.value}
           type="button"
-          className={option.value === value ? 'active' : ''}
+          variant="ghost"
+          size="sm"
+          className={`segmented-item ${option.value === value ? 'active' : ''}`}
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
         >
           {option.label}
-        </button>
+        </Button>
       ))}
     </span>
   )

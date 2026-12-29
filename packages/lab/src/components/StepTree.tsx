@@ -1,5 +1,7 @@
-import { Badge, Empty } from './Badge'
 import type { StepSummary } from '../types'
+import { Button } from '@clara/ui/components/button'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { ago, formatTokens, statusTone } from '../lib/format'
 
 export function RunTree({
@@ -11,22 +13,24 @@ export function RunTree({
   selected?: string
   onSelect: (step: StepSummary) => void
 }) {
-  if (!steps.length) return <Empty>No steps yet.</Empty>
+  if (!steps.length) return <EmptyState>No steps yet.</EmptyState>
   return (
     <div className="run-tree">
       {steps.map((step) => {
         const depth = step.path.split('/').length - 1
         return (
-          <button
+          <Button
             key={step.path}
             type="button"
+            variant="ghost"
+            size="sm"
             className={`run-row ${selected === step.path ? 'selected' : ''}`}
             style={{ paddingLeft: depth * 16 + 4 }}
             onClick={() => onSelect(step)}
           >
-            <Badge tone={statusTone(step.status)}>{step.status}</Badge>
+            <StatusBadge tone={statusTone(step.status)}>{step.status}</StatusBadge>
             <span className="run-name">{step.name}</span>
-            {step.error ? <Badge tone="bad">error</Badge> : null}
+            {step.error ? <StatusBadge tone="danger">error</StatusBadge> : null}
             <span className="run-type">{step.type}</span>
             <span className="run-attempt">
               {step.attempt}/{step.max_attempts}
@@ -40,7 +44,7 @@ export function RunTree({
                 {step.violations ? ` · ${step.violations} violations` : ''}
               </span>
             ) : null}
-          </button>
+          </Button>
         )
       })}
     </div>

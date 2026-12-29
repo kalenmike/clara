@@ -13,10 +13,13 @@ import { HarnessPairDialog } from '../harness-pair-dialog.tsx'
 import { ActiveAdaptersCard, ActiveClientsCard } from '../overview-connections.tsx'
 import { HealthTiles } from '../overview-health.tsx'
 import { PairClientDialog } from '../pair-client-dialog.tsx'
-import { Badge, CardLink, EmptyState, Notice, type Tone } from '../primitives.tsx'
 import { View } from '../shell/view.tsx'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge, type StatusTone } from '@clara/ui/patterns/status-badge'
+import { CardLink } from '../panel-widgets.tsx'
 
-const EVENT_TONE: Record<PanelEvent['level'], Tone> = {
+const EVENT_TONE: Record<PanelEvent['level'], StatusTone> = {
   info: 'neutral',
   warn: 'warning',
   error: 'danger',
@@ -138,7 +141,7 @@ function RecentActivity({
             <ol className="panel-mini-list">
               {recent.map((event, index) => (
                 <li key={`${event.at}:${index}`} className="panel-mini-row">
-                  <Badge tone={EVENT_TONE[event.level]}>{event.level}</Badge>
+                  <StatusBadge tone={EVENT_TONE[event.level]}>{event.level}</StatusBadge>
                   <span className="min-w-0 flex-1 break-words">{redact(event.message)}</span>
                   <time className="panel-mini-time" dateTime={event.at}>
                     {formatRelative(event.at, now)}

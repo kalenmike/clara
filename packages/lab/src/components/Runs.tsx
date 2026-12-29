@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Badge, Empty, Field } from './Badge'
 import { Card } from '@clara/ui/components/card'
 import { SectionCard } from '@clara/ui/patterns/section-card'
 import { Checkbox } from '@clara/ui/components/checkbox'
 import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
+import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { KeyValue } from '@clara/ui/patterns/key-value'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { callTool, cancelAllRuns, getRun, getRuns, getRunSnapshot, getStep } from '../api'
 import type { LabStream } from '../useLab'
 import type {
@@ -78,6 +81,9 @@ export function Runs({
   const [detailOpen, setDetailOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [confirm, setConfirm] = useState<
+    { kind: 'cancel'; runID: number } | { kind: 'killAll' } | null
+  >(null)
   const snapshotCache = useRef(new Map<number, RunSnapshot>())
 
   const refreshRuns = useCallback(async () => {
@@ -261,36 +267,26 @@ export function Runs({
     }
   }
 
-  const cancel = async (): Promise<void> => {
-    if (!selectedID) return
-    if (!window.confirm(`Cancel run #${selectedID} and all of its children?`)) return
+  const cancel = async (runID: number): Promise<void> => {
     setBusy(true)
     setError(null)
     try {
       await callTool('clara_cancel', {
-        run_id: selectedID,
+        run_id: runID,
         reason: 'cancelled from Clara Lab runs',
       })
-      await refreshStatus(selectedID)
+      await refreshStatus(runID)
       await refreshRuns()
-      onNotice(`Run #${selectedID} cancelled.`)
+      onNotice(`Run #${runID} cancelled.`)
     } catch (cause) {
       setError(message(cause))
     } finally {
       setBusy(false)
+      setConfirm(null)
     }
   }
 
   const killAll = async (): Promise<void> => {
-    const hidden = showDebugRuns ? 0 : hiddenDebugActive
-    const scope = hidden
-      ? ` This includes ${hidden} hidden debug run${hidden === 1 ? '' : 's'}.`
-      : ''
-    if (
-      !window.confirm(`Cancel every active run and its children?${scope} This cannot be undone.`)
-    ) {
-      return
-    }
     setBusy(true)
     setError(null)
     try {
@@ -314,8 +310,14 @@ export function Runs({
       setError(message(cause))
     } finally {
       setBusy(false)
+      setConfirm(null)
     }
   }
+
+  const hiddenDebugCount = showDebugRuns ? 0 : hiddenDebugActive
+  const killAllScope = hiddenDebugCount
+    ? ` This includes ${hiddenDebugCount} hidden debug run${hiddenDebugCount === 1 ? '' : 's'}.`
+    : ''
 
   return (
     <div className="view runs-view flex h-full min-h-0 max-w-none flex-col overflow-hidden">
@@ -329,9 +331,9 @@ export function Runs({
           </p>
         </div>
         <div className="view-head-actions">
-          {allActiveCount ? <Badge tone="live">{allActiveCount} active</Badge> : null}
+          {allActiveCount ? <StatusBadge tone="info">{allActiveCount} active</StatusBadge> : null}
           {!showDebugRuns && hiddenDebugActive ? (
-            <Badge tone="warn">{hiddenDebugActive} debug hidden</Badge>
+            <StatusBadge tone="warning">{hiddenDebugActive} debug hidden</StatusBadge>
           ) : null}
           <label className="check runs-debug-toggle">
             <Checkbox
@@ -350,7 +352,7 @@ export function Runs({
           </Button>
           <Button
             type="button"
-            onClick={() => void killAll()}
+            onClick={() => setConfirm({ kind: 'killAll' })}
             disabled={busy || !allActiveCount}
             variant="destructive"
           >
@@ -375,9 +377,11 @@ export function Runs({
             </div>
             <div className="run-list-items">
               {visible.map((run) => (
-                <button
+                <Button
                   key={run.id}
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   className={`run-item ${selectedID === run.id ? 'selected' : ''}`}
                   onClick={() => setSelectedID(run.id)}
                 >
@@ -386,16 +390,16 @@ export function Runs({
                       <strong>#{run.id}</strong> {run.target}
                     </span>
                     <span className="row">
-                      {isDebugRun(run) ? <Badge tone="warn">debug</Badge> : null}
-                      <Badge tone={statusTone(run.state)}>{run.state}</Badge>
+                      {isDebugRun(run) ? <StatusBadge tone="warning">debug</StatusBadge> : null}
+                      <StatusBadge tone={statusTone(run.state)}>{run.state}</StatusBadge>
                     </span>
                   </div>
                   <div className="muted">{short(run.prompt, 90)}</div>
                   <div className="run-origin muted">{originText(run)}</div>
-                </button>
+                </Button>
               ))}
               {!visible.length ? (
-                <Empty>
+                <EmptyState>
                   {debug.length && !showDebugRuns ? (
                     <>
                       No external runs.{' '}
@@ -411,7 +415,7 @@ export function Runs({
                   ) : (
                     'No runs yet.'
                   )}
-                </Empty>
+                </EmptyState>
               ) : null}
             </div>
 
@@ -424,7 +428,7 @@ export function Runs({
                   {selectedStatus.alerts.map((alert) => (
                     <div key={alert.id} className="alert">
                       <div className="row-between">
-                        <Badge tone="warn">{alert.kind}</Badge>
+                        <StatusBadge tone="warning">{alert.kind}</StatusBadge>
                         <code>#{alert.id}</code>
                       </div>
                       <div>{alert.title}</div>
@@ -445,8 +449,10 @@ export function Runs({
                   <div className="run-head">
                     <div>
                       <div className="work-title">
-                        <Badge tone={statusTone(selectedRun.state)}>{selectedRun.state}</Badge>
-                        {isDebug ? <Badge tone="warn">debug</Badge> : null}
+                        <StatusBadge tone={statusTone(selectedRun.state)}>
+                          {selectedRun.state}
+                        </StatusBadge>
+                        {isDebug ? <StatusBadge tone="warning">debug</StatusBadge> : null}
                         <h2>Run #{selectedRun.id}</h2>
                         <span className="muted">{selectedRun.target}</span>
                       </div>
@@ -460,10 +466,14 @@ export function Runs({
                           </span>
                         ) : null}
                         {summary.running ? (
-                          <Badge tone="live">{summary.running} running</Badge>
+                          <StatusBadge tone="info">{summary.running} running</StatusBadge>
                         ) : null}
-                        {summary.failed ? <Badge tone="bad">{summary.failed} failed</Badge> : null}
-                        {summary.done ? <Badge tone="ok">{summary.done} done</Badge> : null}
+                        {summary.failed ? (
+                          <StatusBadge tone="danger">{summary.failed} failed</StatusBadge>
+                        ) : null}
+                        {summary.done ? (
+                          <StatusBadge tone="success">{summary.done} done</StatusBadge>
+                        ) : null}
                         <span className="chip">{selectedRun.pipeline_ref}</span>
                         {selectedRun.enforcement === 'strict' ? (
                           <span className="chip chip-warn">strict</span>
@@ -481,7 +491,7 @@ export function Runs({
                       ) : null}
                       <Button
                         type="button"
-                        onClick={() => void cancel()}
+                        onClick={() => setConfirm({ kind: 'cancel', runID: selectedRun.id })}
                         disabled={busy || !isActiveRun(selectedRun)}
                         variant="destructive"
                       >
@@ -492,23 +502,22 @@ export function Runs({
                   </div>
 
                   <div className="grid three">
-                    <Field label="Host files" value={hostWorkspace || '—'} />
-                    <Field label="Engine workspace" value={selectedRun.workspace} />
+                    <KeyValue label="Host files">{hostWorkspace || '—'}</KeyValue>
+                    <KeyValue label="Engine workspace">{selectedRun.workspace}</KeyValue>
                     {selectedRun.origin_workspace ? (
-                      <Field label="Worker workspace" value={selectedRun.origin_workspace} />
+                      <KeyValue label="Worker workspace">{selectedRun.origin_workspace}</KeyValue>
                     ) : null}
                     {selectedRun.origin_machine ? (
-                      <Field label="Origin machine" value={selectedRun.origin_machine} />
+                      <KeyValue label="Origin machine">{selectedRun.origin_machine}</KeyValue>
                     ) : null}
-                    <Field label="Origin" value={originText(selectedRun)} />
-                    <Field label="Created" value={dateTime(selectedRun.created_at)} />
-                    <Field
-                      label="Finished"
-                      value={selectedRun.finished_at ? dateTime(selectedRun.finished_at) : '—'}
-                    />
-                    <Field label="Hash" value={selectedRun.hash.slice(0, 20)} />
-                    <Field label="Tokens" value={formatTokens(totals.tokens)} />
-                    <Field label="Calls" value={totals.calls} />
+                    <KeyValue label="Origin">{originText(selectedRun)}</KeyValue>
+                    <KeyValue label="Created">{dateTime(selectedRun.created_at)}</KeyValue>
+                    <KeyValue label="Finished">
+                      {selectedRun.finished_at ? dateTime(selectedRun.finished_at) : '—'}
+                    </KeyValue>
+                    <KeyValue label="Hash">{selectedRun.hash.slice(0, 20)}</KeyValue>
+                    <KeyValue label="Tokens">{formatTokens(totals.tokens)}</KeyValue>
+                    <KeyValue label="Calls">{totals.calls}</KeyValue>
                   </div>
                   {selectedRun.error ? <Notice tone="danger">{selectedRun.error}</Notice> : null}
 
@@ -536,12 +545,14 @@ export function Runs({
                           <span className="muted">read-only</span>
                           <div className="ml-auto flex flex-wrap items-center gap-1.5">
                             {summary.running ? (
-                              <Badge tone="live">{summary.running} running</Badge>
+                              <StatusBadge tone="info">{summary.running} running</StatusBadge>
                             ) : null}
                             {summary.failed ? (
-                              <Badge tone="bad">{summary.failed} failed</Badge>
+                              <StatusBadge tone="danger">{summary.failed} failed</StatusBadge>
                             ) : null}
-                            {summary.done ? <Badge tone="ok">{summary.done} done</Badge> : null}
+                            {summary.done ? (
+                              <StatusBadge tone="success">{summary.done} done</StatusBadge>
+                            ) : null}
                           </div>
                         </div>
                         <div className="run-graph">
@@ -669,6 +680,36 @@ export function Runs({
           }}
         />
       ) : null}
+
+      <ConfirmDialog
+        open={confirm !== null}
+        title={
+          confirm?.kind === 'killAll'
+            ? 'Cancel all runs'
+            : confirm
+              ? `Cancel run #${confirm.runID}`
+              : 'Cancel run'
+        }
+        description={
+          confirm?.kind === 'killAll'
+            ? `Cancel every active run and its children?${killAllScope} This cannot be undone.`
+            : confirm
+              ? `Cancel run #${confirm.runID} and all of its children?`
+              : ''
+        }
+        confirmLabel={confirm?.kind === 'killAll' ? 'Kill all runs' : 'Cancel run'}
+        pendingLabel="Cancelling…"
+        pending={busy}
+        danger
+        onOpenChange={(next) => {
+          if (!next) setConfirm(null)
+        }}
+        onConfirm={() => {
+          if (!confirm || busy) return
+          if (confirm.kind === 'killAll') void killAll()
+          else void cancel(confirm.runID)
+        }}
+      />
     </div>
   )
 }

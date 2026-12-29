@@ -13,7 +13,7 @@ import {
 import { panelErrorMessage } from '../lib/panel-errors.ts'
 import { getPanelUsername, rememberPanelUsername } from '../lib/panel-login.ts'
 import type { LoginController } from '../lib/use-login.ts'
-import { Notice } from './primitives.tsx'
+import { Notice } from '@clara/ui/patterns/notice'
 
 export function AuthScreen({ login }: { login: LoginController }) {
   const [resetOpen, setResetOpen] = useState(false)

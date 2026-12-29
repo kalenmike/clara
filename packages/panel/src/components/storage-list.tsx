@@ -3,10 +3,11 @@ import type { PanelStorageEntry } from '@clara/shared-types'
 import { formatBytes, formatRelative, formatTimestamp, healthLabel } from '../lib/format.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { Badge, CardBody, PanelCard, type Tone } from './primitives.tsx'
 import { storageHealth, type HealthTone } from '../lib/health.ts'
+import { StatusBadge, type StatusTone } from '@clara/ui/patterns/status-badge'
+import { SectionCard } from '@clara/ui/patterns/section-card'
 
-const SUMMARY_TONE: Record<HealthTone, Tone> = {
+const SUMMARY_TONE: Record<HealthTone, StatusTone> = {
   ok: 'success',
   warn: 'warning',
   bad: 'danger',
@@ -17,17 +18,18 @@ export function StorageCard({ storage, now }: { storage: PanelStorageEntry[]; no
   const summary = storageHealth(storage)
   const { masked, redact } = usePeek()
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Storage"
       description="Files the hub service reads and writes, never their contents"
       icon={<HardDriveIcon className="size-4" aria-hidden="true" />}
       action={
         <span title={summary.title}>
-          <Badge tone={SUMMARY_TONE[summary.tone]}>{summary.label}</Badge>
+          <StatusBadge tone={SUMMARY_TONE[summary.tone]}>{summary.label}</StatusBadge>
         </span>
       }
     >
-      <CardBody>
+      <div className="space-y-1">
         <ul className="divide-y divide-border">
           {storage.map((entry) => (
             <li key={entry.key} className="py-3 first:pt-0 last:pb-0">
@@ -35,7 +37,9 @@ export function StorageCard({ storage, now }: { storage: PanelStorageEntry[]; no
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium">{entry.label}</span>
-                    <Badge tone={toneFor(entry.status)}>{healthLabel(entry.status)}</Badge>
+                    <StatusBadge tone={toneFor(entry.status)}>
+                      {healthLabel(entry.status)}
+                    </StatusBadge>
                     <span
                       className={`text-[11px] ${entry.readable === false ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'}`}
                     >
@@ -75,12 +79,12 @@ export function StorageCard({ storage, now }: { storage: PanelStorageEntry[]; no
             </li>
           ))}
         </ul>
-      </CardBody>
-    </PanelCard>
+      </div>
+    </SectionCard>
   )
 }
 
-function toneFor(status: PanelStorageEntry['status']): Tone {
+function toneFor(status: PanelStorageEntry['status']): StatusTone {
   switch (status) {
     case 'ok':
       return 'success'

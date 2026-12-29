@@ -188,19 +188,21 @@ export function ChatHeader({
           <div className="flex-1 basis-0 max-md:hidden" />
           <div className={cn(THREAD_COLUMN, 'flex min-w-0 items-center gap-1.5 md:px-4')}>
             <div className="flex min-w-0 flex-1 items-center gap-1">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   setTitle(thread?.title ?? '')
                   setRenameOpen(true)
                 }}
-                className="flex min-w-0 items-center gap-1 text-left"
+                className="flex h-auto min-w-0 items-center justify-start gap-1 rounded-md p-0 text-left hover:bg-none! hover:text-foreground"
               >
                 <span className="truncate text-sm font-medium">
                   {thread?.title || `Untitled thread`}
                 </span>
                 <PencilIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
-              </button>
+              </Button>
               {thread && (
                 <ThreadRunControl
                   key={thread.id}

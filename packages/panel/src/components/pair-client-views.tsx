@@ -6,7 +6,8 @@ import type { BrowserPairingConnection } from '../lib/browser-pairing.ts'
 import { formatRelative } from '../lib/format.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import type { ClientPairingFlow } from '../lib/use-client-pairing.ts'
-import { CopyButton, Notice } from './primitives.tsx'
+import { CopyButton } from '@clara/ui/patterns/copy-button'
+import { Notice } from '@clara/ui/patterns/notice'
 
 export function PairClientHeader({
   pending,
@@ -243,18 +244,19 @@ function TransportButton({
   children: string
 }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
-      className={`rounded px-2.5 py-1 text-[11px] font-medium transition ${
+      className={`h-auto rounded px-2.5 py-1 text-[11px] font-medium transition active:translate-y-0 ${
         active
           ? 'bg-primary text-primary-foreground'
           : 'text-foreground enabled:cursor-pointer enabled:hover:state-hover'
       } disabled:cursor-not-allowed disabled:opacity-40`}
     >
       {children}
-    </button>
+    </Button>
   )
 }

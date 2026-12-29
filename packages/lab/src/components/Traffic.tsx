@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Badge, Empty } from './Badge'
 import { Card } from '@clara/ui/components/card'
 import { SectionCard } from '@clara/ui/patterns/section-card'
 import { Input } from '@clara/ui/components/input'
 import { Checkbox } from '@clara/ui/components/checkbox'
 import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import type { CallRecord } from '../types'
 import type { LabStream } from '../useLab'
 import { clock, duration, json, short } from '../lib/format'
@@ -66,7 +67,7 @@ export function Traffic({ stream }: { stream: LabStream }) {
           <p className="muted">Every MCP call and engine event the lab has seen this session.</p>
         </div>
         <div className="view-head-actions">
-          {errorCount ? <Badge tone="bad">{errorCount} failed</Badge> : null}
+          {errorCount ? <StatusBadge tone="danger">{errorCount} failed</StatusBadge> : null}
           <Button type="button" onClick={download} variant="outline">
             Download JSONL
           </Button>
@@ -75,20 +76,24 @@ export function Traffic({ stream }: { stream: LabStream }) {
 
       <div className="traffic-toolbar">
         <div className="segmented">
-          <button
+          <Button
             type="button"
-            className={tab === 'calls' ? 'active' : ''}
+            variant="ghost"
+            size="sm"
+            className={`segmented-item ${tab === 'calls' ? 'active' : ''}`}
             onClick={() => setTab('calls')}
           >
             MCP calls <span>{stream.calls.length}</span>
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className={tab === 'events' ? 'active' : ''}
+            variant="ghost"
+            size="sm"
+            className={`segmented-item ${tab === 'events' ? 'active' : ''}`}
             onClick={() => setTab('events')}
           >
             Events <span>{stream.events.length}</span>
-          </button>
+          </Button>
         </div>
         <label className="search-box grow">
           <Icon name="search" size={14} />
@@ -118,7 +123,7 @@ export function Traffic({ stream }: { stream: LabStream }) {
                 .reverse()
                 .map((call) => <CallRow key={call.id} call={call} />)
             ) : (
-              <Empty>No MCP calls yet.</Empty>
+              <EmptyState>No MCP calls yet.</EmptyState>
             )}
           </div>
         ) : null}
@@ -134,7 +139,7 @@ export function Traffic({ stream }: { stream: LabStream }) {
                     <summary>
                       <span className="event-time">{clock(event.created_at)}</span>
                       <code>{event.type}</code>
-                      <Badge tone="idle">run #{event.run_id}</Badge>
+                      <StatusBadge tone="neutral">run #{event.run_id}</StatusBadge>
                       <span className="muted">{short(event.payload, 180)}</span>
                     </summary>
                     <div className="row-between">
@@ -145,7 +150,7 @@ export function Traffic({ stream }: { stream: LabStream }) {
                   </details>
                 ))
             ) : (
-              <Empty>No events yet.</Empty>
+              <EmptyState>No events yet.</EmptyState>
             )}
           </div>
         ) : null}
@@ -163,15 +168,17 @@ function CallRow({ call }: { call: CallRecord }) {
     <details className={`call-row ${call.isError ? 'call-error' : ''}`}>
       <summary>
         <span className="event-time">{clock(call.at)}</span>
-        <Badge
-          tone={call.source === 'heartbeat' ? 'idle' : call.source === 'system' ? 'warn' : 'live'}
+        <StatusBadge
+          tone={
+            call.source === 'heartbeat' ? 'neutral' : call.source === 'system' ? 'warning' : 'info'
+          }
         >
           {call.source}
-        </Badge>
+        </StatusBadge>
         <code>{call.tool}</code>
         <span className="muted">{duration(call.durationMs)}</span>
-        {call.isError ? <Badge tone="bad">error</Badge> : null}
-        {!call.isError && call.error ? <Badge tone="bad">failed</Badge> : null}
+        {call.isError ? <StatusBadge tone="danger">error</StatusBadge> : null}
+        {!call.isError && call.error ? <StatusBadge tone="danger">failed</StatusBadge> : null}
       </summary>
       <div className="call-body">
         <div>

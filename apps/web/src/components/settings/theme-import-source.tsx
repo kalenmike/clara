@@ -1,6 +1,7 @@
 import type { RefObject } from 'react'
 import { UploadIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
+import { FileInput } from '@clara/ui/components/file-input'
 import { Textarea } from '@clara/ui/components/textarea'
 
 type ThemeImportSourceProps = {
@@ -19,7 +20,7 @@ export function ThemeImportSource({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <input
+        <FileInput
           ref={fileInput}
           type="file"
           accept="application/json,.json"

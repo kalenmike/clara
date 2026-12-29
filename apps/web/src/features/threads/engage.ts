@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import type { ClaraThread } from '@clara/api-contract'
 import type { ClaraClient } from '@clara/sdk'
 import { queryKeys } from '@clara/sdk'

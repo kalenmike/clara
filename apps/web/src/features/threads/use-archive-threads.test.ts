@@ -9,7 +9,7 @@ import { archiveThreads } from './use-archive-threads'
 
 const mocks = vi.hoisted(() => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
-vi.mock('sonner', () => ({ toast: mocks.toast }))
+vi.mock('@clara/ui/components/sonner', () => ({ toast: mocks.toast }))
 
 type ArchiveInput = { jobID: string; threadIDs: string[] }
 

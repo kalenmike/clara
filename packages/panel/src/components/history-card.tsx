@@ -9,7 +9,10 @@ import {
   type PanelHistorySetting,
 } from '../lib/history-setting.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { Badge, CardBody, PanelCard, Notice, Toggle, type ToggleState } from './primitives.tsx'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { Toggle, type ToggleState } from './panel-widgets.tsx'
+import { SectionCard } from '@clara/ui/patterns/section-card'
 
 const DEFAULT_POLICY: PanelHistoryPolicy = { archiveSealDays: 30, retentionDays: 0 }
 
@@ -46,14 +49,15 @@ export function HistoryCard({
   }
 
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Retained thread history"
       description="Record thread transcripts on this hub"
       icon={<ArchiveBoxIcon className="size-4" aria-hidden="true" />}
       action={
-        <Badge tone={history.enabled ? 'success' : 'neutral'}>
+        <StatusBadge tone={history.enabled ? 'success' : 'neutral'}>
           {history.enabled ? 'On' : 'Off'}
-        </Badge>
+        </StatusBadge>
       }
       control={
         <Toggle
@@ -72,7 +76,7 @@ export function HistoryCard({
         ) : null
       }
     >
-      <CardBody>
+      <div className="space-y-1">
         <p className="text-xs text-muted-foreground">
           When enabled, the hub records thread transcripts locally and transcript reads come from
           the hub instead of the adapter. Off by default; turning it off stops new captures without
@@ -126,7 +130,7 @@ export function HistoryCard({
             </div>
           </form>
         ) : null}
-      </CardBody>
-    </PanelCard>
+      </div>
+    </SectionCard>
   )
 }

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Badge, Empty } from './Badge'
 import {
   Select,
   SelectContent,
@@ -11,6 +10,9 @@ import { Textarea } from '@clara/ui/components/textarea'
 import { Checkbox } from '@clara/ui/components/checkbox'
 import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
+import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { callTool, getRun, getRuns, registerAdapter, setHeartbeat } from '../api'
 import type { LabStream } from '../useLab'
 import type { PreflightResult, RunRow, StatusResult } from '../types'
@@ -79,6 +81,7 @@ export function DebugDock({
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(false)
+  const [cancelTarget, setCancelTarget] = useState<number | undefined>()
 
   const promptRef = useRef<HTMLTextAreaElement>(null)
   const seenExpand = useRef(0)
@@ -240,23 +243,22 @@ export function DebugDock({
     void refreshRuns()
   }
 
-  const cancel = async (): Promise<void> => {
-    if (!selectedID) return
-    if (!window.confirm(`Cancel debug run #${selectedID} and all of its children?`)) return
+  const cancel = async (runID: number): Promise<void> => {
     setBusy(true)
     setError(null)
     try {
       await callTool('clara_cancel', {
-        run_id: selectedID,
+        run_id: runID,
         reason: 'cancelled from Clara Lab review',
       })
-      await refreshStatus(selectedID)
+      await refreshStatus(runID)
       await refreshRuns()
-      onNotice(`Debug run #${selectedID} cancelled.`)
+      onNotice(`Debug run #${runID} cancelled.`)
     } catch (cause) {
       setError(message(cause))
     } finally {
       setBusy(false)
+      setCancelTarget(undefined)
     }
   }
 
@@ -275,8 +277,12 @@ export function DebugDock({
           <span className="view-kicker">Debug</span>
           <div className="debug-dock-title-row">
             <h2>Test run</h2>
-            {selected ? <Badge tone={statusTone(selected.state)}>{selected.state}</Badge> : null}
-            {selected && isDebugRun(selected) ? <Badge tone="warn">debug</Badge> : null}
+            {selected ? (
+              <StatusBadge tone={statusTone(selected.state)}>{selected.state}</StatusBadge>
+            ) : null}
+            {selected && isDebugRun(selected) ? (
+              <StatusBadge tone="warning">debug</StatusBadge>
+            ) : null}
             {totalSteps ? (
               <span className="chip">
                 {doneSteps}/{totalSteps} steps
@@ -324,6 +330,7 @@ export function DebugDock({
             <div className="run-start-row">
               <Textarea
                 ref={promptRef}
+                className="run-start-textarea"
                 rows={2}
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
@@ -383,7 +390,7 @@ export function DebugDock({
                   value={selectedID ? String(selectedID) : undefined}
                   onValueChange={(value) => setSelectedID(Number(value))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="debug-run-select">
                     <SelectValue placeholder="Select a debug run…" />
                   </SelectTrigger>
                   <SelectContent>
@@ -438,7 +445,7 @@ export function DebugDock({
                   ) : null}
                   <Button
                     type="button"
-                    onClick={() => void cancel()}
+                    onClick={() => setCancelTarget(selected.id)}
                     disabled={busy || !currentActive}
                     variant="destructive"
                     size="xs"
@@ -465,13 +472,13 @@ export function DebugDock({
                   />
                 ))
               ) : (
-                <Empty>
+                <EmptyState>
                   {currentActive
                     ? 'No step is claimed. Use Pull next to claim ready work.'
                     : selectedStatus.run.state === 'completed'
                       ? 'Run complete. Start another debug run or open this one in Runs.'
                       : `Run ${selectedStatus.run.state}.`}
-                </Empty>
+                </EmptyState>
               )}
 
               <details className="advanced-panel debug-advanced">
@@ -504,6 +511,27 @@ export function DebugDock({
           )}
         </div>
       ) : null}
+      <ConfirmDialog
+        open={cancelTarget !== undefined}
+        title={
+          cancelTarget !== undefined ? `Cancel debug run #${cancelTarget}` : 'Cancel debug run'
+        }
+        description={
+          cancelTarget !== undefined
+            ? `Cancel debug run #${cancelTarget} and all of its children?`
+            : ''
+        }
+        confirmLabel="Cancel run"
+        pendingLabel="Cancelling…"
+        pending={busy}
+        danger
+        onOpenChange={(next) => {
+          if (!next) setCancelTarget(undefined)
+        }}
+        onConfirm={() => {
+          if (cancelTarget !== undefined && !busy) void cancel(cancelTarget)
+        }}
+      />
     </section>
   )
 }

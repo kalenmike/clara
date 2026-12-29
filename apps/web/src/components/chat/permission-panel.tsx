@@ -118,9 +118,11 @@ function PermissionThinking({
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="mt-2">
       <CollapsibleTrigger asChild>
-        <button
+        <Button
           type="button"
-          className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground max-md:min-h-11 max-md:text-xs"
+          variant="ghost"
+          size="sm"
+          className="flex h-auto items-center justify-start gap-1.5 rounded-md px-1.5 py-1 text-[11px] font-normal text-muted-foreground transition-colors hover:bg-none! hover:text-foreground aria-expanded:bg-none! max-md:min-h-11 max-md:text-xs"
         >
           <CaretRightIcon
             aria-hidden="true"
@@ -128,7 +130,7 @@ function PermissionThinking({
           />
           <BrainIcon aria-hidden="true" className="size-3 max-md:size-4" />
           Agent&apos;s thinking
-        </button>
+        </Button>
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className="mt-1 max-h-48 overflow-auto rounded-md border bg-muted/40 px-3 py-2 text-muted-foreground">

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Badge, Empty } from './Badge'
 import { Card } from '@clara/ui/components/card'
 import { Textarea } from '@clara/ui/components/textarea'
 import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { callTool } from '../api'
 import type { CallRecord } from '../types'
 import type { LabStream } from '../useLab'
@@ -194,7 +195,9 @@ export function Console({ stream }: { stream: LabStream }) {
           </p>
         </div>
         <div className="view-head-actions">
-          <Badge tone={stream.snapshot?.connected ? 'ok' : 'bad'}>{tools.length} tools</Badge>
+          <StatusBadge tone={stream.snapshot?.connected ? 'success' : 'danger'}>
+            {tools.length} tools
+          </StatusBadge>
         </div>
       </header>
 
@@ -207,15 +210,17 @@ export function Console({ stream }: { stream: LabStream }) {
             </div>
             <div className="tool-picker">
               {tools.map((entry) => (
-                <button
+                <Button
                   key={entry.name}
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   className={`tool-option ${entry.name === tool ? 'active' : ''}`}
                   onClick={() => selectTool(entry.name)}
                 >
                   <code>{entry.name}</code>
                   {entry.description ? <span>{short(entry.description, 110)}</span> : null}
-                </button>
+                </Button>
               ))}
             </div>
 
@@ -225,18 +230,20 @@ export function Console({ stream }: { stream: LabStream }) {
             </div>
             <div className="recent-calls">
               {recent.map((call) => (
-                <button
+                <Button
                   key={call.id}
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   className={`recent-call ${call.isError ? 'bad' : ''}`}
                   onClick={() => load(call)}
                 >
                   <span className="event-time">{clock(call.at)}</span>
                   <code>{call.tool}</code>
                   <span className="muted">{duration(call.durationMs)}</span>
-                </button>
+                </Button>
               ))}
-              {!recent.length ? <Empty>No calls yet.</Empty> : null}
+              {!recent.length ? <EmptyState>No calls yet.</EmptyState> : null}
             </div>
           </aside>
         </Card>
@@ -266,20 +273,24 @@ export function Console({ stream }: { stream: LabStream }) {
                 <span className="field-label">Arguments</span>
                 {fields ? (
                   <div className="segmented">
-                    <button
+                    <Button
                       type="button"
-                      className={formMode ? 'active' : ''}
+                      variant="ghost"
+                      size="sm"
+                      className={`segmented-item ${formMode ? 'active' : ''}`}
                       onClick={() => changeMode('form')}
                     >
                       Form
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className={!formMode ? 'active' : ''}
+                      variant="ghost"
+                      size="sm"
+                      className={`segmented-item ${!formMode ? 'active' : ''}`}
                       onClick={() => changeMode('json')}
                     >
                       JSON
-                    </button>
+                    </Button>
                   </div>
                 ) : (
                   <span className="field-label">raw JSON</span>
@@ -320,7 +331,7 @@ export function Console({ stream }: { stream: LabStream }) {
                 <JsonView value={result} maxHeight={420} />
               </div>
             ) : (
-              <Empty>Call a tool to see its result here.</Empty>
+              <EmptyState>Call a tool to see its result here.</EmptyState>
             )}
 
             {selected?.inputSchema ? (

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ClaraThreadMessage } from '@clara/api-contract'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { isLocationRecoveryError } from '@/features/chat/location-recovery'
 import {
   findLatestPlanRequest,

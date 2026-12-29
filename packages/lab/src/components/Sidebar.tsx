@@ -1,3 +1,4 @@
+import { Button } from '@clara/ui/components/button'
 import type { LabTab } from '../lib/settings'
 import { Icon, type IconName } from './Icon'
 
@@ -66,8 +67,10 @@ function RailItem({
   onSelect: (tab: LabTab) => void
 }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="icon"
       className={`rail-item ${active ? 'active' : ''} ${item.warn ? 'warn' : ''}`}
       aria-current={active ? 'page' : undefined}
       title={item.label}
@@ -78,6 +81,6 @@ function RailItem({
       </span>
       <span className="rail-label">{item.label}</span>
       {item.count ? <span className="rail-count">{item.count}</span> : null}
-    </button>
+    </Button>
   )
 }

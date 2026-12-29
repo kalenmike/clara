@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
+import { Button } from '@clara/ui/components/button'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
 import { cn } from '@clara/ui/lib/utils'
@@ -41,13 +42,15 @@ export function RequestCard({
       aria-label={title}
       className={cn('mx-auto max-w-3xl rounded-xl border bg-card', styles.border)}
     >
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         aria-expanded={expanded}
         aria-controls={bodyID}
         aria-label={expanded ? `Collapse ${title}` : `Expand ${title}`}
         onClick={() => setExpanded((value) => !value)}
-        className="flex w-full items-center gap-2 rounded-xl p-3 text-left transition-colors hover:state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11"
+        className="flex h-auto w-full items-center justify-start gap-2 rounded-xl p-3 text-left transition-colors hover:state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-none! max-md:min-h-11"
       >
         <Icon className={cn('size-4 shrink-0', styles.icon)} aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate text-xs font-medium">{title}</span>
@@ -59,7 +62,7 @@ export function RequestCard({
             expanded && 'rotate-180'
           )}
         />
-      </button>
+      </Button>
       <div
         id={bodyID}
         aria-hidden={!expanded}

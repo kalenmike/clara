@@ -20,8 +20,10 @@ import {
   type StoreSectionFilter,
 } from '../../lib/store.ts'
 import { RegistrySourcesCard } from '../registry-sources-card.tsx'
-import { Badge, EmptyState, Notice } from '../primitives.tsx'
 import { View } from '../shell/view.tsx'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 /**
  * A read-only shop window over the hub's verified registry. Installs and
@@ -96,7 +98,7 @@ export function StoreView({
       description="A read-only preview of verified registry packages and the versions this hub runs. Installs and updates stay with Harness and the CLI."
       actions={
         <>
-          <Badge tone="neutral">{packages.length} packages</Badge>
+          <StatusBadge tone="neutral">{packages.length} packages</StatusBadge>
           <Button
             type="button"
             variant="outline"
@@ -132,25 +134,26 @@ export function StoreView({
                 const selected = filter === option.value
                 const updateCount = option.value === 'all' ? totalUpdates : updates[option.value]
                 return (
-                  <button
+                  <Button
                     key={option.value}
                     type="button"
+                    variant="ghost"
                     onClick={() => setFilter(option.value)}
                     aria-pressed={selected}
-                    className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] transition ${
+                    className={`flex h-auto items-center justify-start gap-1.5 rounded-md border px-2 py-1 text-[11px] font-normal whitespace-normal transition active:translate-y-0 ${
                       selected
                         ? 'border-primary bg-primary/10 text-foreground'
-                        : 'border-border bg-card text-muted-foreground hover:border-ring hover:state-hover'
+                        : 'border-border bg-card text-muted-foreground hover:border-ring hover:text-muted-foreground hover:state-hover'
                     }`}
                   >
                     <span>{option.label}</span>
-                    <Badge tone="neutral">{counts[option.value]}</Badge>
+                    <StatusBadge tone="neutral">{counts[option.value]}</StatusBadge>
                     {updateCount > 0 ? (
-                      <Badge tone="warning">
+                      <StatusBadge tone="warning">
                         {updateCount} update{updateCount === 1 ? '' : 's'}
-                      </Badge>
+                      </StatusBadge>
                     ) : null}
-                  </button>
+                  </Button>
                 )
               })}
             </div>
@@ -227,13 +230,13 @@ function StoreRow({
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-semibold text-foreground">{pkg.name}</span>
             <span className="font-mono text-[10px] text-muted-foreground">{pkg.product}</span>
-            <Badge tone="info">{sectionLabel(pkg.section)}</Badge>
+            <StatusBadge tone="info">{sectionLabel(pkg.section)}</StatusBadge>
             {pkg.signed ? (
-              <Badge tone="success">signed</Badge>
+              <StatusBadge tone="success">signed</StatusBadge>
             ) : (
-              <Badge tone="danger">unsigned</Badge>
+              <StatusBadge tone="danger">unsigned</StatusBadge>
             )}
-            {pkg.stale ? <Badge tone="warning">cached</Badge> : null}
+            {pkg.stale ? <StatusBadge tone="warning">cached</StatusBadge> : null}
           </div>
 
           {pkg.description ? (
@@ -263,7 +266,7 @@ function StoreRow({
             <span className="font-mono text-foreground">
               {update.current ? `v${update.current}` : '—'}
             </span>
-            {update.available ? <Badge tone="warning">Update</Badge> : null}
+            {update.available ? <StatusBadge tone="warning">Update</StatusBadge> : null}
           </span>
         </div>
       </div>

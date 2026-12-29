@@ -27,9 +27,12 @@ import {
   replaceRegistrySource,
   updateRegistrySource,
 } from '../lib/registry.ts'
-import { ConfirmDialog } from './confirm-dialog.tsx'
-import { Badge, CardBody, PanelCard, EmptyState, Notice } from './primitives.tsx'
+import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
 import { RegistrySourceDialog } from './registry-source-dialog.tsx'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { SectionCard } from '@clara/ui/patterns/section-card'
 
 export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
   const { redact } = usePeek()
@@ -120,13 +123,16 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
   const list = sources?.sources ?? []
 
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Registry sources"
       description="Verified adapter and theme sources, ordered by priority"
       icon={<StackIcon className="size-4" aria-hidden="true" />}
-      action={<Badge tone={list.length > 0 ? 'info' : 'neutral'}>{list.length} sources</Badge>}
+      action={
+        <StatusBadge tone={list.length > 0 ? 'info' : 'neutral'}>{list.length} sources</StatusBadge>
+      }
     >
-      <CardBody>
+      <div className="space-y-1">
         {error ? <Notice tone="danger">{redact(error)}</Notice> : null}
         {sources?.error ? <Notice tone="warning">{redact(sources.error)}</Notice> : null}
         <p className="text-muted-foreground text-[11px]">
@@ -180,24 +186,24 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
                     <span className="font-mono text-xs font-semibold text-foreground">
                       {source.id}
                     </span>
-                    <Badge tone={registrySourceStatusTone(source.status)}>
+                    <StatusBadge tone={registrySourceStatusTone(source.status)}>
                       {registrySourceStatusLabel(source.status)}
-                    </Badge>
-                    {official ? <Badge tone="info">hosted</Badge> : null}
+                    </StatusBadge>
+                    {official ? <StatusBadge tone="info">hosted</StatusBadge> : null}
                     {source.trusted ? (
-                      <Badge tone="success">trusted</Badge>
+                      <StatusBadge tone="success">trusted</StatusBadge>
                     ) : (
-                      <Badge>untrusted</Badge>
+                      <StatusBadge>untrusted</StatusBadge>
                     )}
                     {source.enabled ? (
-                      <Badge tone="neutral">enabled</Badge>
+                      <StatusBadge tone="neutral">enabled</StatusBadge>
                     ) : (
-                      <Badge tone="warning">disabled</Badge>
+                      <StatusBadge tone="warning">disabled</StatusBadge>
                     )}
-                    <Badge tone={source.signed ? 'success' : 'neutral'}>
+                    <StatusBadge tone={source.signed ? 'success' : 'neutral'}>
                       {source.signed ? 'signed' : 'unsigned'}
-                    </Badge>
-                    {source.verified ? <Badge tone="success">verified</Badge> : null}
+                    </StatusBadge>
+                    {source.verified ? <StatusBadge tone="success">verified</StatusBadge> : null}
                     <span className="text-muted-foreground">priority {source.priority}</span>
                   </div>
 
@@ -287,7 +293,7 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
           local `dev` source from `pnpm dev:registry` usually has priority 1000 so it wins while you
           test.
         </p>
-      </CardBody>
+      </div>
 
       <RegistrySourceDialog
         open={createOpen}
@@ -319,7 +325,7 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
           if (removing) void remove(removing)
         }}
       />
-    </PanelCard>
+    </SectionCard>
   )
 }
 

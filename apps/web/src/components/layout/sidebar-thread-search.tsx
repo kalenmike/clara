@@ -1,4 +1,5 @@
 import type { Ref } from 'react'
+import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import { cn } from '@clara/ui/lib/utils'
 import { MagnifyingGlassIcon, SpinnerIcon, XIcon } from '@phosphor-icons/react'
@@ -41,14 +42,16 @@ function SearchField({ open, value, inputId, inputRef, onChange, onClear }: Sear
           className="h-10 rounded-lg border-0 bg-transparent pr-11 pl-11 text-base focus-visible:border-transparent focus-visible:ring-0 md:h-8 md:pr-8 md:pl-8 md:text-xs dark:bg-transparent"
         />
         {value.length > 0 && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={onClear}
             aria-label="Clear search"
-            className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset focus-visible:outline-none md:size-8"
+            className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-none! hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset focus-visible:outline-none md:size-8"
           >
             <XIcon className="size-4 md:size-3.5" />
-          </button>
+          </Button>
         )}
       </div>
     </>
@@ -65,16 +68,18 @@ type SearchTriggerProps = {
 
 function SearchTrigger({ open, pending, inputId, buttonRef, onClick }: SearchTriggerProps) {
   return (
-    <button
+    <Button
       ref={buttonRef}
       type="button"
+      variant="ghost"
+      size="icon-sm"
       aria-label="Search threads"
       aria-expanded={open}
       aria-controls={inputId}
       tabIndex={open ? -1 : 0}
       onClick={onClick}
       className={cn(
-        'absolute top-1/2 left-0 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset focus-visible:outline-none md:size-8',
+        'absolute top-1/2 left-0 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-none! hover:text-foreground aria-expanded:bg-none! focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset focus-visible:outline-none md:size-8',
         open && 'pointer-events-none'
       )}
     >
@@ -83,7 +88,7 @@ function SearchTrigger({ open, pending, inputId, buttonRef, onClick }: SearchTri
       ) : (
         <MagnifyingGlassIcon className="size-5 md:size-4" />
       )}
-    </button>
+    </Button>
   )
 }
 

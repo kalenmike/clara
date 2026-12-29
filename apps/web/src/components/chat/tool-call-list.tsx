@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 
 import type { ClaraThreadMessage } from '@clara/api-contract'
+import { Button } from '@clara/ui/components/button'
 import { HighlightedText } from '@/components/chat/highlighted-text'
 import { ToolStatusIcon } from '@/components/chat/tool-status-icon'
 import { useCodeTokens } from '@/components/code/use-code-tokens'
@@ -99,11 +100,13 @@ export function ToolCallList({
 export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () => void }) {
   const status = statusLine(call)
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="sm"
       onClick={onSelect}
       title="Click to open in messages"
-      className="block w-full rounded-md px-1.5 py-1 text-left text-[11px] outline-none transition-colors hover:state-hover focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
+      className="block h-auto w-full rounded-md px-1.5 py-1 text-left text-[11px] font-normal outline-none transition-colors hover:state-hover focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
     >
       <span className="flex items-center gap-1.5">
         <span className={cn('flex shrink-0', statusTone(call.status))}>
@@ -133,7 +136,7 @@ export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () =
       {call.description && (
         <span className="block truncate pl-4.5 text-muted-foreground">{call.description}</span>
       )}
-    </button>
+    </Button>
   )
 }
 

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { onlineHarnessIDs, queryKeys, type ClaraEvent, type ClaraThread } from '@clara/sdk'
 import { ClaraEventsProvider } from '@clara/sdk-react'
 import { saveLastMode } from '@/features/agents/default-mode'

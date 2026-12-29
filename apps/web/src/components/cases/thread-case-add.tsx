@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { PlusIcon, SpinnerIcon } from '@phosphor-icons/react'
 import type { ClaraCaseSummary, ClaraCaseThreadRef, ClaraSpace } from '@clara/api-contract'
 import { NewCaseDialog } from '@/components/cases/new-case-dialog'
@@ -159,9 +159,11 @@ function AddToCaseDialog({
                 const name = item.name.trim() || 'Untitled case'
                 return (
                   <li key={item.id}>
-                    <button
+                    <Button
                       type="button"
-                      className="flex w-full flex-col gap-0.5 px-3 py-2.5 text-left text-xs transition-colors hover:state-hover disabled:cursor-not-allowed disabled:opacity-60"
+                      variant="ghost"
+                      size="sm"
+                      className="flex h-auto w-full flex-col items-start justify-start gap-0.5 rounded-none px-3 py-2.5 text-left text-xs font-normal transition-colors hover:state-hover disabled:cursor-not-allowed disabled:opacity-60"
                       disabled={alreadyIn || pending}
                       onClick={() => linkCase(item)}
                     >
@@ -176,7 +178,7 @@ function AddToCaseDialog({
                           ? 'Already contains this thread'
                           : linkedThreadCountLabel(item.threadCount)}
                       </span>
-                    </button>
+                    </Button>
                   </li>
                 )
               })}

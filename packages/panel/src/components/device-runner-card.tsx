@@ -19,8 +19,8 @@ import {
 import { epochTime } from '../lib/runners.ts'
 import { useDeviceRunner } from '../lib/use-device-runner.ts'
 import { useRunnerDetails } from '../lib/use-runner-details.ts'
-import { Badge } from './primitives.tsx'
 import { RunnerDialog } from './runner-dialog.tsx'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 /**
  * The script runner on one device, sized like an adapter mini card so it sits
@@ -155,7 +155,7 @@ export function DeviceRunnerCardView({
         <div className="min-w-0 flex-1">
           <span className="block truncate font-medium">Runner</span>
           <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-            <Badge tone={view.tone}>{view.label}</Badge>
+            <StatusBadge tone={view.tone}>{view.label}</StatusBadge>
             <span className="truncate font-mono text-[10px] text-muted-foreground">
               {status?.pid !== undefined ? `pid ${status.pid}` : 'device runner'}
               {owner ? ` · ${owner}` : ''}

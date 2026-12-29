@@ -15,7 +15,9 @@ import { DeviceRunnerCard } from './device-runner-card.tsx'
 import { HarnessAdapterDialog } from './harness-adapter-dialog.tsx'
 import { HarnessAdapterConfirms, HarnessAdapterNotices } from './harness-adapter-notices.tsx'
 import { HostForward } from './host-forward.tsx'
-import { Badge, EmptyState, Notice } from './primitives.tsx'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 /**
  * Every machine or container running a paired adapter, each in its own
@@ -196,7 +198,7 @@ function DeviceRow({
           now={now}
           masked={masked}
           mask={PEEK_MASK}
-          badge={device.hub ? <Badge tone="info">Hub</Badge> : null}
+          badge={device.hub ? <StatusBadge tone="info">Hub</StatusBadge> : null}
           header={device.forwards.map((link) => (
             <HostForward
               key={link.id}

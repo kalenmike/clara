@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import type { ClaraThread } from '@clara/api-contract'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import type { MessageFork } from '@/features/threads/fork'
 import { isSnoozedThread, unsnoozeMetadata } from '@/features/threads/thread-snooze'
 import { queryKeys } from '@clara/sdk'

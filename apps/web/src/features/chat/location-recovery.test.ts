@@ -2,14 +2,14 @@ import { QueryClient } from '@tanstack/react-query'
 import type { ClaraProjectLocation, ClaraSpace, ClaraThread } from '@clara/api-contract'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ClaraApiError, queryKeys, type ClaraClient } from '@clara/sdk'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import {
   isMissingDirectoryError,
   LocationRecoveryError,
   withLocationRecovery,
 } from './location-recovery'
 
-vi.mock('sonner', () => ({
+vi.mock('@clara/ui/components/sonner', () => ({
   toast: {
     info: vi.fn(),
     success: vi.fn(),

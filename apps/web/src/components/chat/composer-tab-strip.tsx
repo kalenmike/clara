@@ -226,23 +226,27 @@ function ComposerTabSelector({
       {!current && (
         <>
           {returnPath && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={() => navigate(returnPath)}
               className="shrink-0 rounded-md p-2 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={`Go to ${meta.title}`}
             >
               <ArrowBendUpLeftIcon className="size-4" />
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={() => onClose(selectedTab.threadID)}
             className="shrink-0 rounded-md p-2 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={`Close ${meta.title}`}
           >
             <XIcon className="size-4" />
-          </button>
+          </Button>
         </>
       )}
     </div>
@@ -287,46 +291,52 @@ function ComposerTabButton({
             : 'border-transparent text-muted-foreground hover:state-hover hover:text-foreground'
       )}
     >
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         role="tab"
         aria-selected={selected}
         onClick={() => onSelect(tab.threadID)}
         title={title}
-        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex h-auto min-w-0 flex-1 items-center justify-start gap-1.5 rounded-md px-2 py-1.5 text-left font-normal outline-none hover:bg-none! hover:text-inherit focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ThreadStatusIcon status={status} unread={unread} />
         <span className="min-w-0 truncate text-xs font-medium">{title}</span>
         <ComposerTabRequestBadge count={requestCount} kind={requestKind} />
-      </button>
+      </Button>
 
       {!current && (
         <>
           {returnPath && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => navigate(returnPath)}
-                  className="shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:p-2"
+                  className="h-auto w-auto shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:p-2"
                   aria-label={`Go to ${title}`}
                 >
                   <ArrowBendUpLeftIcon className="size-3 max-md:size-4" />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent>Go to {title}</TooltipContent>
             </Tooltip>
           )}
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-sm"
                 onClick={() => onClose(tab.threadID)}
-                className="mr-0.5 shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:p-2"
+                className="mr-0.5 h-auto w-auto shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:p-2"
                 aria-label={`Close ${title}`}
               >
                 <XIcon className="size-3 max-md:size-4" />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent>Close {title}</TooltipContent>
           </Tooltip>

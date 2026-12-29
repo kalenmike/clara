@@ -1,6 +1,7 @@
 import { CheckIcon, MonitorIcon, MoonIcon, PaletteIcon, SunIcon } from '@phosphor-icons/react'
+import { Button } from '@clara/ui/components/button'
 import { usePanelTheme } from '../lib/theme-context.ts'
-import { CardBody, PanelCard } from './primitives.tsx'
+import { SectionCard } from '@clara/ui/patterns/section-card'
 
 const MODES = [
   { value: 'light', label: 'Light', hint: 'Always light', icon: SunIcon },
@@ -12,22 +13,24 @@ export function ThemeCard() {
   const { mode, setMode } = usePanelTheme()
 
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Appearance"
       description="Choose how the panel follows light or dark mode"
       icon={<PaletteIcon className="size-4" aria-hidden="true" />}
     >
-      <CardBody>
+      <div className="space-y-1">
         <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label="Panel theme">
           {MODES.map((option) => {
             const selected = mode === option.value
             return (
-              <button
+              <Button
                 key={option.value}
                 type="button"
+                variant="ghost"
                 onClick={() => setMode(option.value)}
                 aria-pressed={selected}
-                className={`flex items-center gap-2 rounded-md border px-2.5 py-2 text-left transition ${
+                className={`flex h-auto items-center justify-start gap-2 rounded-md border px-2.5 py-2 text-left font-normal whitespace-normal transition active:translate-y-0 ${
                   selected
                     ? 'border-primary bg-primary/10'
                     : 'border-border bg-card hover:border-ring hover:state-hover'
@@ -41,14 +44,14 @@ export function ThemeCard() {
                 {selected ? (
                   <CheckIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                 ) : null}
-              </button>
+              </Button>
             )
           })}
         </div>
         <p className="pt-2 text-[11px] text-muted-foreground">
           System follows your operating system setting. The choice is stored in this browser.
         </p>
-      </CardBody>
-    </PanelCard>
+      </div>
+    </SectionCard>
   )
 }

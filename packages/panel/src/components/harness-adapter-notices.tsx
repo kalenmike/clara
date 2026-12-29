@@ -1,7 +1,7 @@
 import type { PanelHarness } from '@clara/shared-types'
 import type { HarnessAdaptersState } from '../lib/use-harness-adapters.ts'
-import { ConfirmDialog } from './confirm-dialog.tsx'
-import { Notice } from './primitives.tsx'
+import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
+import { Notice } from '@clara/ui/patterns/notice'
 
 /** Errors and update progress for paired adapters; test results are toasts. */
 export function HarnessAdapterNotices({ adapters }: { adapters: HarnessAdaptersState }) {

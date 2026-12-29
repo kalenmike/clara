@@ -18,7 +18,7 @@ import {
   type RegistrySourceDraft,
   type RegistrySourceDraftErrors,
 } from '../lib/registry.ts'
-import { Toggle } from './primitives.tsx'
+import { Toggle } from './panel-widgets.tsx'
 
 export function RegistrySourceDialog({
   open,

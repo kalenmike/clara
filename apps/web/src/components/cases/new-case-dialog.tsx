@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import { FolderPlusIcon, SpinnerIcon } from '@phosphor-icons/react'
 import type { ClaraCaseDetail, ClaraCaseThreadRef, ClaraSpace } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'

@@ -17,7 +17,8 @@ import type {
 import { formatTimestamp } from '../lib/format.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { fetchSshLinkLogs } from '../lib/ssh-links.ts'
-import { EmptyState, Notice } from './primitives.tsx'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { Notice } from '@clara/ui/patterns/notice'
 
 const LOG_LIMIT = 200
 

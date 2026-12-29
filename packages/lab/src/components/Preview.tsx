@@ -300,32 +300,38 @@ export function Preview({
             </div>
             <div className="ml-auto flex items-center gap-1.5">
               {diagnostics.length ? (
-                <button
+                <Button
                   type="button"
-                  className="rounded-full border px-2 py-0.5 text-[10px] text-muted-foreground hover:state-hover hover:text-foreground"
+                  variant="ghost"
+                  size="xs"
+                  className="h-auto rounded-full border px-2 py-0.5 text-[10px] font-normal text-muted-foreground hover:state-hover hover:text-foreground"
                   onClick={() => setDiagnosticsOpen((value) => !value)}
                   aria-expanded={diagnosticsOpen}
                 >
                   {diagnosticsOpen ? 'Hide diagnostics' : 'Diagnostics'}
-                </button>
+                </Button>
               ) : null}
               {errorCount ? (
-                <button
+                <Button
                   type="button"
-                  className="rounded-full border border-status-danger/40 bg-status-danger/10 px-2 py-0.5 text-[10px] text-status-danger"
+                  variant="ghost"
+                  size="xs"
+                  className="h-auto rounded-full border border-status-danger/40 bg-status-danger/10 px-2 py-0.5 text-[10px] font-normal text-status-danger hover:bg-status-danger/15 hover:text-status-danger"
                   onClick={() => setDiagnosticsOpen(true)}
                 >
                   {errorCount} error{errorCount === 1 ? '' : 's'}
-                </button>
+                </Button>
               ) : null}
               {warningCount ? (
-                <button
+                <Button
                   type="button"
-                  className="rounded-full border border-status-warning/40 bg-status-warning/10 px-2 py-0.5 text-[10px] text-status-warning"
+                  variant="ghost"
+                  size="xs"
+                  className="h-auto rounded-full border border-status-warning/40 bg-status-warning/10 px-2 py-0.5 text-[10px] font-normal text-status-warning hover:bg-status-warning/15 hover:text-status-warning"
                   onClick={() => setDiagnosticsOpen(true)}
                 >
                   {warningCount} warning{warningCount === 1 ? '' : 's'}
-                </button>
+                </Button>
               ) : null}
               {compiled?.root.enforcement ? (
                 <span className="rounded-full border px-2 py-0.5 text-[10px] text-muted-foreground">

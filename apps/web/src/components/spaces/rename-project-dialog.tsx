@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@clara/ui/components/sonner'
 import type { ClaraProject } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {

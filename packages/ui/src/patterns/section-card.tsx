@@ -6,6 +6,7 @@ import { CaretDownIcon } from '@phosphor-icons/react'
 
 export function SectionCard({
   title,
+  action,
   description,
   icon,
   control,
@@ -21,6 +22,7 @@ export function SectionCard({
   children,
 }: {
   title?: ReactNode
+  action?: ReactNode
   description?: ReactNode
   icon?: ReactNode
   control?: ReactNode
@@ -41,6 +43,7 @@ export function SectionCard({
       {title ? (
         <div className="flex flex-wrap items-center gap-2 text-base leading-snug font-medium">
           {title}
+          {action}
           {collapsible ? (
             <CaretDownIcon
               className="size-3.5 shrink-0 text-muted-foreground transition group-data-[state=open]/trigger:rotate-180"
