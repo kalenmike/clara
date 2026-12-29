@@ -3,7 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     "./components/*": "./src/components/*.tsx",
     "./patterns/*": "./src/patterns/*.tsx",

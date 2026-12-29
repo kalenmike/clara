@@ -1,5 +1,6 @@
-import type { KeyboardEvent, MouseEvent } from 'react'
-import { Toaster as Sonner, toast, type ToasterProps } from 'sonner'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react'
+import { Toaster as Sonner, toast, useSonner, type ToasterProps } from 'sonner'
 import {
   CheckCircleIcon,
   InfoIcon,
@@ -7,10 +8,12 @@ import {
   XCircleIcon,
   SpinnerIcon,
 } from '@phosphor-icons/react'
+import './sonner.css'
 
 const toastSelector = '[data-sonner-toast]'
 const toasterSelector = '[data-sonner-toaster]'
 const interactiveSelector = 'button, a, input, select, textarea, [data-button]'
+const defaultToastDuration = 4000
 
 /*
  * Sonner mounts toasts newest first, while `toast.getToasts()` lists them
@@ -33,7 +36,92 @@ const findToast = (target: Element, toasterId: string | undefined) => {
   return active[active.length - 1 - onScreen.indexOf(element)]
 }
 
-const Toaster = ({ theme = 'system', id, ...props }: ToasterProps) => {
+const Toaster = ({
+  theme = 'system',
+  id,
+  duration,
+  toastOptions,
+  style,
+  ...props
+}: ToasterProps) => {
+  const surfaceRef = useRef<HTMLDivElement>(null)
+  const { toasts } = useSonner()
+  const defaultDuration = toastOptions?.duration ?? duration ?? defaultToastDuration
+
+  /*
+   * Sonner keeps the duration on the toast record, not the node. Mirror it
+   * onto each node so the progress line follows per-toast lifetimes, including
+   * an explicit duration and the lifetime of a promise once it settles.
+   */
+  useLayoutEffect(() => {
+    const root = surfaceRef.current
+    if (!root) return
+    const active = toasts.filter(
+      (item) => ('toasterId' in item ? item.toasterId : undefined) === id
+    )
+    const nodes = Array.from(root.querySelectorAll<HTMLElement>(toastSelector)).filter(
+      (node) => node.dataset.removed !== 'true'
+    )
+    nodes.forEach((node, index) => {
+      const item = active[index]
+      if (!item) return
+      const itemDuration =
+        item.duration || toastOptions?.duration || duration || defaultToastDuration
+      if (Number.isFinite(itemDuration)) {
+        node.style.setProperty('--clara-toast-duration', `${itemDuration}ms`)
+        node.removeAttribute('data-clara-progress')
+      } else {
+        node.style.removeProperty('--clara-toast-duration')
+        node.setAttribute('data-clara-progress', 'none')
+      }
+    })
+  }, [duration, id, toastOptions?.duration, toasts])
+
+  /*
+   * Sonner pauses its timers while the stack is held open, a pointer is down,
+   * or the document is hidden. Pause the line on the same signals so it does
+   * not arrive before the toast can dismiss.
+   */
+  useEffect(() => {
+    const root = surfaceRef.current
+    if (!root) return
+    let interacting = false
+    const sync = () => {
+      root.toggleAttribute(
+        'data-clara-progress-paused',
+        interacting || document.visibilityState === 'hidden'
+      )
+    }
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target
+      if (
+        !(target instanceof Element) ||
+        !root.contains(target) ||
+        !target.closest(toasterSelector)
+      ) {
+        return
+      }
+      interacting = true
+      sync()
+    }
+    const handlePointerEnd = () => {
+      if (!interacting) return
+      interacting = false
+      sync()
+    }
+    document.addEventListener('visibilitychange', sync)
+    root.addEventListener('pointerdown', handlePointerDown)
+    window.addEventListener('pointerup', handlePointerEnd)
+    window.addEventListener('pointercancel', handlePointerEnd)
+    sync()
+    return () => {
+      document.removeEventListener('visibilitychange', sync)
+      root.removeEventListener('pointerdown', handlePointerDown)
+      window.removeEventListener('pointerup', handlePointerEnd)
+      window.removeEventListener('pointercancel', handlePointerEnd)
+    }
+  }, [])
+
   /*
    * Toasts carry no close control: clicking or tapping the notification itself
    * dismisses it, and so does Enter or Space on a focused toast, so the surface
@@ -59,7 +147,18 @@ const Toaster = ({ theme = 'system', id, ...props }: ToasterProps) => {
   }
 
   return (
-    <div onClick={handleClick} onKeyDown={handleKeyDown}>
+    <div
+      ref={surfaceRef}
+      style={
+        {
+          '--clara-toast-duration': `${
+            Number.isFinite(defaultDuration) ? defaultDuration : defaultToastDuration
+          }ms`,
+        } as CSSProperties
+      }
+      onClick={handleClick}
+      onKeyDown={handleKeyDown}
+    >
       <Sonner
         id={id}
         theme={theme as ToasterProps['theme']}
@@ -78,25 +177,22 @@ const Toaster = ({ theme = 'system', id, ...props }: ToasterProps) => {
             '--normal-border': 'var(--border)',
             '--border-radius': 'var(--radius)',
             fontFamily: 'var(--font-sans)',
-          } as React.CSSProperties
+            ...style,
+          } as CSSProperties
         }
         toastOptions={{
           /*
-           * The toast wears the shared skin here, not in a host stylesheet, so
-           * every surface and the dev UI kit render the same notification. Hosts
-           * only choose the toaster's position and offset.
+           * The shared stylesheet owns the toast skin so every surface and the
+           * dev UI kit render the same notification. Hosts only choose the
+           * toaster's position and offset.
            */
+          ...toastOptions,
           classNames: {
-            toast: [
-              'cn-toast cursor-pointer',
-              '[--clara-toast-accent:var(--primary)]',
-              'data-[type=error]:[--clara-toast-accent:var(--destructive)]',
-              'data-[styled=true]:[box-shadow:inset_2px_0_0_var(--clara-toast-accent),0_4px_12px_rgba(0,0,0,0.1)]!',
-            ].join(' '),
-            icon: 'text-[var(--clara-toast-accent)]',
-            description: 'text-muted-foreground!',
+            ...toastOptions?.classNames,
+            toast: ['cn-toast', toastOptions?.classNames?.toast].filter(Boolean).join(' '),
           },
         }}
+        duration={duration}
         {...props}
       />
     </div>

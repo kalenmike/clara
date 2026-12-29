@@ -1,0 +1,72 @@
+/*
+ * In-app notification surface. The text comes from the active palette, and the
+ * type is carried by the icon and a thin bottom line rather than a hard-coded
+ * status hue. The line sweeps left to right for the toast's dismiss lifetime.
+ * Non-error toasts use the palette accent; error uses the palette's destructive
+ * role.
+ *
+ * It is painted as a background layer rather than a pseudo-element because
+ * Sonner already owns both pseudo-elements for swipe hit areas and stack gaps.
+ * The animation runs on Sonner's timer; hover, pointer interaction, and a
+ * hidden document pause it in place, while dismissal freezes it where it is.
+ */
+
+[data-sonner-toast].cn-toast[data-styled='true'] {
+  --clara-toast-accent: var(--primary);
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  background-image: linear-gradient(to right, var(--clara-toast-accent), var(--clara-toast-accent));
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-origin: padding-box;
+  background-clip: padding-box;
+  background-size: 0% 2px;
+  animation: clara-toast-progress var(--clara-toast-duration, 4000ms) linear forwards;
+}
+
+[data-sonner-toast].cn-toast[data-styled='true'][data-type='loading'],
+[data-sonner-toast].cn-toast[data-styled='true'][data-clara-progress='none'] {
+  animation-name: none;
+}
+
+[data-sonner-toast].cn-toast[data-styled='true'][data-expanded='true'],
+[data-sonner-toast].cn-toast[data-styled='true'][data-swiping='true'],
+[data-sonner-toast].cn-toast[data-styled='true'][data-removed='true'],
+[data-clara-progress-paused] [data-sonner-toast].cn-toast[data-styled='true'] {
+  animation-play-state: paused;
+}
+
+/* Only the front toast shows the line while the stack is collapsed. */
+[data-sonner-toast].cn-toast[data-styled='true'][data-expanded='false'][data-front='false'] {
+  background-image: none;
+}
+
+[data-sonner-toast].cn-toast[data-styled='true'][data-type='error'] {
+  --clara-toast-accent: var(--destructive);
+}
+
+[data-sonner-toast].cn-toast[data-styled='true'] [data-icon] {
+  color: var(--clara-toast-accent);
+}
+
+[data-sonner-toast].cn-toast[data-styled='true'] [data-description] {
+  color: var(--muted-foreground);
+}
+
+@keyframes clara-toast-progress {
+  from {
+    background-size: 0% 2px;
+  }
+  to {
+    background-size: 100% 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toast].cn-toast[data-styled='true']:not([data-type='loading']):not(
+      [data-clara-progress='none']
+    ) {
+    animation-name: none;
+    background-size: 100% 2px;
+  }
+}

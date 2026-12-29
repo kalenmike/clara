@@ -67,10 +67,12 @@ The one theme-coupled component is `sonner`. The shared `Toaster` takes a
 they mount toasts (the panel mounts its toaster bottom-right). The shared
 component owns the toast surface treatment: toasts paint the
 `--popover` surface with `--popover-foreground` text and `--border`, draw the
-accent rail and icon color from `--primary` (or `--destructive` for errors) so
+bottom edge and icon color from `--primary` (or `--destructive` for errors) so
 a type never introduces a status hue the palette did not choose, color
 descriptions with `--muted-foreground`, and set the pointer cursor and shadow.
-Hosts configure only theme and position.
+The bottom edge is a left-to-right sweep over the toast's dismiss duration,
+paused with Sonner's timer and frozen on dismissal. Hosts configure only theme
+and position.
 
 Popups portal to `document.body` by default. That includes `SelectContent`,
 whose menu then paints behind a native `<dialog>` opened with `showModal()`:
