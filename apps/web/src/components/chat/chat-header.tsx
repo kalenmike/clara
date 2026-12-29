@@ -110,7 +110,7 @@ export function ChatHeader({
                 size="icon-sm"
                 className={cn(
                   'max-md:size-11',
-                  (verbosity.activity || verbosity.debug) && 'bg-accent'
+                  (verbosity.activity || verbosity.debug) && 'state-selected hover:state-selected'
                 )}
               >
                 <SlidersHorizontalIcon className="size-3.5 max-md:size-5" />
@@ -165,7 +165,7 @@ export function ChatHeader({
       variant="ghost"
       size="icon"
       onClick={onToggleInfo}
-      className={cn('size-8 max-md:size-11', infoOpen && 'bg-accent')}
+      className={cn('size-8 max-md:size-11', infoOpen && 'state-selected hover:state-selected')}
     >
       <SidebarSimpleIcon className="size-4 max-md:size-5" />
       <span className="sr-only">Toggle side panel</span>

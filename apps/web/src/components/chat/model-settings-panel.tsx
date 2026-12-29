@@ -78,7 +78,7 @@ function ChoiceRow({
       type="button"
       aria-pressed={selected}
       onClick={onSelect}
-      className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:bg-muted max-md:min-h-11"
+      className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left outline-none hover:state-hover focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:state-selected max-md:min-h-11"
     >
       <span className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-background">
         {icon}
@@ -196,7 +196,7 @@ export function ModelSettingsPanel({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => onSelectVariant(variant.id)}
-                  className="flex h-8 min-w-0 items-center gap-2 rounded-lg border px-2.5 text-xs font-medium outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary/10 max-md:h-11"
+                  className="flex h-8 min-w-0 items-center gap-2 rounded-lg border px-2.5 text-xs font-medium outline-none hover:state-hover focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary/10 max-md:h-11"
                 >
                   <VariantIcon id={variant.id} selected={selected} />
                   <span className="truncate capitalize">{variant.id}</span>

@@ -204,7 +204,7 @@ export function AddProjectDialog({
                     <button
                       key={candidate.canonical}
                       type="button"
-                      className="flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted"
+                      className="flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:state-hover"
                       onClick={() => setDirectory(candidate.canonical)}
                     >
                       <HardDrivesIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />

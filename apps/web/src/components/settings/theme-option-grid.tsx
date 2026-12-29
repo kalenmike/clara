@@ -20,8 +20,8 @@ export function ThemeOptionGrid({ themes, selected, onSelect, onRemove }: ThemeO
             className={cn(
               'flex items-stretch rounded-lg border transition-colors',
               active
-                ? 'border-foreground/40 bg-accent'
-                : 'border-border bg-background hover:bg-muted'
+                ? 'border-foreground/40 state-selected'
+                : 'border-border bg-background hover:state-hover'
             )}
           >
             <button

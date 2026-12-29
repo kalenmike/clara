@@ -251,7 +251,7 @@ function TransportButton({
       className={`rounded px-2.5 py-1 text-[11px] font-medium transition ${
         active
           ? 'bg-primary text-primary-foreground'
-          : 'text-foreground enabled:cursor-pointer enabled:hover:bg-accent'
+          : 'text-foreground enabled:cursor-pointer enabled:hover:state-hover'
       } disabled:cursor-not-allowed disabled:opacity-40`}
     >
       {children}

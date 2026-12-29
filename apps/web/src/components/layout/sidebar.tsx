@@ -1314,7 +1314,7 @@ export function SidebarContent({
                     'flex h-11 min-w-11 flex-1 items-center justify-center rounded-md transition-colors md:h-8 md:min-w-0',
                     'outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     active
-                      ? 'bg-accent text-foreground'
+                      ? 'state-selected text-foreground'
                       : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground'
                   )}
                 >

@@ -90,8 +90,8 @@ function ThreadRow({
   return (
     <>
       <tr
-        className={`cursor-pointer border-t border-border transition hover:bg-accent border-border hover:bg-accent ${
-          open ? 'bg-muted' : ''
+        className={`cursor-pointer border-t border-border transition ${
+          open ? 'state-selected' : 'hover:state-hover'
         }`}
         onClick={onToggle}
       >

@@ -90,7 +90,7 @@ export function HarnessTargetPicker({
                 onClick={() => toggle(group.id)}
                 aria-expanded={open}
                 disabled={filtering}
-                className="flex w-full cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-[10px] font-semibold tracking-wide text-muted-foreground uppercase hover:bg-accent/50 disabled:cursor-default"
+                className="flex w-full cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-[10px] font-semibold tracking-wide text-muted-foreground uppercase hover:state-hover disabled:cursor-default"
               >
                 {open ? (
                   <CaretDownIcon className="size-3" aria-hidden="true" />
@@ -116,7 +116,7 @@ export function HarnessTargetPicker({
                         disabled={disabled}
                         onClick={() => onChange(option.id)}
                         className={`flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-left transition disabled:cursor-not-allowed ${
-                          active ? 'bg-accent text-foreground' : 'hover:bg-accent/50'
+                          active ? 'state-selected text-foreground' : 'hover:state-hover'
                         }`}
                       >
                         <span

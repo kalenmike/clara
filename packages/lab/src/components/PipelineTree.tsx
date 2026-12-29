@@ -80,7 +80,7 @@ export function PipelineTree({
       <div className="flex h-10 shrink-0 items-center gap-2 border-b px-2">
         <button
           type="button"
-          className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="grid size-7 place-items-center rounded-md text-muted-foreground hover:state-hover hover:text-foreground"
           onClick={onToggle}
           aria-label={collapsed ? 'Expand pipeline tree' : 'Collapse pipeline tree'}
           title={collapsed ? 'Expand pipelines' : 'Collapse pipelines'}
@@ -199,7 +199,7 @@ function TreeRow({
     <button
       type="button"
       className={cn(
-        'flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs hover:bg-accent',
+        'flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs hover:state-hover',
         muted ? 'text-muted-foreground' : 'text-foreground'
       )}
       style={{ paddingLeft: 6 + depth * 14 }}
@@ -235,8 +235,8 @@ function LeafRow({
       className={cn(
         'flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs',
         selected
-          ? 'bg-accent text-accent-foreground'
-          : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+          ? 'state-selected text-foreground'
+          : 'text-muted-foreground hover:state-hover hover:text-foreground'
       )}
       style={{ paddingLeft: 6 + depth * 14 + 12 }}
       onClick={() => onSelect(leaf.ref)}

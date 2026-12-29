@@ -116,7 +116,7 @@ function HarnessCards({ flow }: { flow: HarnessPairingFlow }) {
               aria-checked={active}
               onClick={() => flow.setKind(item.kind)}
               className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border p-2.5 text-left transition ${
-                active ? 'border-primary bg-accent' : 'border-border hover:bg-accent/50'
+                active ? 'border-primary state-selected' : 'border-border hover:state-hover'
               }`}
             >
               <span className="flex min-w-0 items-center gap-2">
@@ -272,7 +272,7 @@ function ConnectionChoice({
       aria-checked={active}
       onClick={onSelect}
       className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 text-left transition ${
-        active ? 'border-primary bg-accent' : 'border-border hover:bg-accent/50'
+        active ? 'border-primary state-selected' : 'border-border hover:state-hover'
       }`}
     >
       <span className="mt-0.5 text-foreground">{content.icon}</span>
