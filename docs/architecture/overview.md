@@ -284,7 +284,7 @@ ConnectionProvider
   `/v1/runners*`, and the remaining control plane under `/v1/controls`,
   `/v1/features/:feature`, `/v1/agent/stopped`, `/v1/monitoring`, `/v1/sync`,
   `/v1/config`, `/v1/relay*`, `/v1/push/storage/*`, `/v1/history/settings`,
-  `/v1/cases/settings`, `/v1/cases/catalog`, and `/v1/threads/monitor`. The
+  Case collection routes under `/v1/cases*`, and `/v1/threads/monitor`. The
   bundled `/hub` calls every one of those APIs directly through
   `@clara/api-client` over E2EE with its stored login token as
   `x-clara-panel-session`. The panel provides first-run owner setup and harness
@@ -292,7 +292,7 @@ ConnectionProvider
   secrets, or file contents), and exposes guarded controls for the four external
   features, the Go offline control, monitoring, the client-sync gate and cadence,
   config, relay and optional Cloudflare deployment, push storage, retained
-  history, Case management, the thread monitor, local orchestration, host
+  history, Case collections and logs, the thread monitor, local orchestration, host
   services, interfaces, runners, SSH links, install jobs, and harness controls;
   it never spawns host processes. For orchestration, a live local supervisor is
   asked through the shared service-control mailbox to start or stop the engine;

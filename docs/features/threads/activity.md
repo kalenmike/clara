@@ -9,11 +9,10 @@ sidebar_position: 4
 ## Summary
 
 The Activity page carries two views for the active Space. **Cases** is always
-the default view and lists the hub-owned Case summaries, including manual drafts
-with no thread yet; when Case management is disabled it reports that creation and
-Start thread are unavailable. **Threads** is the raw read-only Inbox and Outbox
-overview across every Project, Location, and paired harness. Both views read
-across Projects; only a Case page changes Case state.
+the default view and lists user-created collections of threads with shared logs.
+**Threads** is the raw read-only Inbox and Outbox overview across every Project,
+Location, and paired harness. Both views read across Projects; only a Case page
+changes Case records, links, or logs, and it never changes a thread.
 
 ## User flow
 
@@ -21,10 +20,9 @@ across Projects; only a Case page changes Case state.
    follows the Space opened last, or the first Space when none has been used, and
    opens full-window without the Space sidebar; the header's close button
    returns to chat. Activity opens on **Cases**; **Threads** is beside it.
-2. In **Cases**, read the status-filtered list for the active Space. It starts
-   with every status and remembers the selected combination on this device.
-   Choose **New case** to create a draft for the active Space with a Project,
-   title, and notes, then open a Case or its primary thread. There is no Space
+2. In **Cases**, read the open list for the active Space, or switch to
+   **Archived**. Choose **New case** to create an empty Case with a name and
+   optional description, then open it to add threads and logs. There is no Space
    menu here.
 3. Choose **Threads** and read the summary for active threads, Inbox and Outbox
    counts, harnesses, tokens, and reported spend.
@@ -57,31 +55,25 @@ across Projects; only a Case page changes Case state.
    messages. When that page has no plan and older messages exist, the hub reads
    the thread context the same way the thread panel does. An empty list means
    the agent cleared the plan.
-6. **Cases is always the default Activity view.** It lists the hub-owned Cases
-   for the active Space, starts with every status and Active first, and can show
-   any combination of Active, Draft, and Closed. A manual draft has a Project,
-   title, and notes but no harness, thread, plan, or lifecycle until the Case
-   starts its thread. When Case management is disabled, creation and Start thread
-   report that it is off. The **Threads** tab is read-only: it cannot start,
-   steer, interrupt, or delete a thread. Closing, reopening, and deleting belong
-   to a Case page.
+6. **Cases is always the default Activity view.** It lists open Cases for the
+   active Space, most recently updated first, with an Archived view beside it.
+   Creating, linking, archiving, restoring, and deleting Cases are explicit
+   actions. A Case can be empty, a thread can belong to several Cases, and
+   archiving or deleting a Case never changes threads. Archived Cases are
+   read-only. The **Threads** tab is read-only: it cannot start, steer,
+   interrupt, or delete a thread.
 7. A Space harness that is offline or fails its lookup is reported on the page
    without hiding results from other Space harnesses. A thread whose transcript
    cannot be read is still shown and marked as a partial harness failure.
-8. **Headless threads never appear.** The hub marks its hidden summary threads
-   locally on every adapter and creates them in Plan mode with deny-all
-   permissions; Plan and deny-all are enforced where supported, and the prompt
-   guard is the fallback. They stay out of both tabs, panel threads, push, and
-   Case tracking.
+8. **Automation threads never appear.** Threads marked by the hub as automation
+   stay out of both tabs, panel push, and Case linking.
 
 ## Edge cases
 
 - **Nothing to show yet** — the page explains the missing step: open a Space from
   Chat, add a Project with a Location on a paired harness, or pair a harness.
-- **No Cases** — the Cases view offers New case and explains that a primary
-  thread also creates one. When Case management is off, creation and Start thread
-  report that it is disabled. Existing Cases stay readable; new ones wait until
-  it is on.
+- **No Cases** — the Cases view offers New case and explains that Cases are
+  created by hand; thread activity never creates one.
 - **No Inbox or Outbox threads** — the page explains when threads appear and
   that snoozed and archived threads stay hidden.
 - **Space harness offline** — its threads cannot be read, so it appears as
@@ -99,7 +91,7 @@ across Projects; only a Case page changes Case state.
 ## Out of scope
 
 - Starting, steering, interrupting, or deleting threads from the Threads view;
-  Case actions live on a Case page
+  Case actions live on a Case page and never change threads
 - Switching the active Space or choosing a default harness here
 - Showing drafts, snoozed threads, or archived threads
 - Estimated or historical spend, usage charts, file activity, or a waterfall
@@ -130,7 +122,7 @@ across Projects; only a Case page changes Case state.
   1–500) and receives per-harness status plus thread rows; it is separate from
   the Space-scoped Activity endpoint, and `clara threads` prints the same
   snapshot.
-- Cases: `GET /v1/cases?space=&status=&limit=` lists Cases and
+- Cases: `GET /v1/cases?space=&view=open|archived&limit=` lists Cases and
   `GET /v1/cases/:caseID` reads one; the Cases tab and its detail page render
   those DTOs. See [cases.md](../cases.md).
 - Response: `ClaraActivityThreadsResponse` in `@clara/api-contract`.

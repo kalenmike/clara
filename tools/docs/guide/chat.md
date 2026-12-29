@@ -46,8 +46,9 @@ the header so the title stays with the thread column while the panel's
 toggle. On a narrower screen the panel opens as a full-width sheet with a close
 button; if you shrink the window while the docked panel is open, Clara hides it
 instead of leaving the sheet over the thread.
-When Case management is on and the thread is linked to a Case, a small Case icon
-beside the title opens that Case.
+When the thread belongs to one or more Cases, their names appear beside the
+title and open each Case. **Add to case** links the thread to another Case or
+creates one containing it.
 On a phone the thread header drops the Clara logo and
 stream-health dot; the health dot moves into the navigation drawer beside its
 logo, while the thread controls stay at the right of the header. Right after the title sits a small spinning circle

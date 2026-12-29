@@ -12,7 +12,7 @@ The **Network** view configures how clients and adapters reach the hub and stay 
 shows the local host **Services** card. It owns the local listener, direct-access mode, the
 relay target and room, Cloudflare deployment, Web Push, settings sync, traffic, and storage
 health. **Plugins** sits before **Store** in the rail's workspace group and owns orchestration,
-engine routing, case management, and retained thread history; **Interfaces** sits near **Store**
+engine routing, and retained thread history; **Interfaces** sits near **Store**
 and manages desktop and terminal installs on the hub host. SSH reverse forwards are created by
 **Forward** pairings and controlled inside their **Devices** cards. Registry sources and the
 verified package catalog live in [Store](store.md).
@@ -58,7 +58,7 @@ verified package catalog live in [Store](store.md).
 11. **Storage** lists files with health, readable and writable state, mode,
     bytes, schema, and sync counts; it never shows contents.
 
-Registry sources and the read-only package catalog live in **Store**; **Plugins** sits before **Store** and carries orchestration, engine routing, case management, and retained thread history. Network carries no registry or adapter-setup card; its transport, relay, push, monitoring, sync, traffic, and storage controls call hub `/v1` APIs directly through `@clara/api-client`, like the **Services** card.
+Registry sources and the read-only package catalog live in **Store**; **Plugins** sits before **Store** and carries orchestration, engine routing, and retained thread history. Network carries no registry or adapter-setup card; its transport, relay, push, monitoring, sync, traffic, and storage controls call hub `/v1` APIs directly through `@clara/api-client`, like the **Services** card.
 
 ## Core business rules
 

@@ -231,8 +231,8 @@ traffic recording; `clara network offline --yes` closes external connections
 while the hub and panel stay running and `clara network online` restores them;
 `clara network status` summarizes connections, local access, relay, push,
 monitoring, and sync. Retained thread history uses `clara history [set|clear]`,
-Case management uses `clara cases settings [set]` and
-`clara cases catalog --adapter <id>`, and the cross-harness thread monitor uses
+Agent Case-log credentials use `clara cases agent-token create|revoke`, and the
+cross-harness thread monitor uses
 `clara threads` (filters: `--harness`, `--running`, `--archived`, `--search`,
 `--limit`). These
 commands talk only to the running hub, accept `--json`, ask before destructive

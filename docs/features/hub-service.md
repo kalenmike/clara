@@ -88,7 +88,7 @@ clara devices purge <id> [--json]
 clara features [--json] | features <harness|local|relay|push> <on|off> [--json]
 clara network status|offline|online|config|relay|push|monitoring|traffic|sync [options]
 clara history [--json] | set [on|off] [--options] | clear [--thread <id>] [--yes] [--json]
-clara cases settings [set] [--options] | catalog --adapter <id> [--json]
+clara cases agent-token create --harness <id> --thread <id> --name <name> | revoke <tokenID> [--json]
 clara threads [--harness <id>] [--running] [--archived] [--search <text>] [--limit <n>] [--json]
 clara adapters search|install <kind>|list|upgrade|verify|remove|start|stop|restart|status|log
 clara adapters pair <kind> [--harness <kind>] [--transport local|relay|docker] [--ws-url <url>] [--install] [--json]
