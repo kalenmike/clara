@@ -6,6 +6,7 @@ import type { PluggableList } from 'unified'
 import { useFindHighlight, useSegmentRanges } from '@/components/chat/find-highlight'
 import { HighlightedText } from '@/components/chat/highlighted-text'
 import { useMarkdownSelection } from '@/components/chat/markdown-selection'
+import { ExternalLink } from '@/components/external-link'
 import { Button } from '@clara/ui/components/button'
 import { headingLevel } from '@/features/chat/markdown-blocks'
 import { rehypeFindHighlight } from '@/features/chat/markdown-find'
@@ -158,9 +159,9 @@ const components: Components = {
     )
   },
   a: ({ href, children }) => (
-    <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+    <ExternalLink href={href} className="underline underline-offset-2">
       {children}
-    </a>
+    </ExternalLink>
   ),
 }
 
