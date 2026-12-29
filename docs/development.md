@@ -20,7 +20,8 @@ unrelated to a Clara Thread.
 rig session start my-change   # create, install, and link the thread
 rig session list              # name, state, git state, branch, path
 rig session attach my-change  # link to the current Clara thread
-rig session close my-change   # run gates, merge, and remove
+rig session finish            # run check/build gates from inside the worktree
+rig session close my-change   # merge and remove a finished task worktree
 ```
 
 `start` must run from the primary checkout. It refuses a dirty primary tree,
@@ -48,20 +49,24 @@ the file another repository's script can write. Existing `task/*` worktrees are
 discovered from Git, so worktrees created before the rig migration can still be
 listed and closed.
 
+Commit your edits in the worktree, then run `rig session finish` from inside
+it. It runs the configured session gates, `pnpm check` and `pnpm build`,
+requires a clean worktree, and records the finished state.
+
 Move back to the primary checkout and run `rig session close <name>`. It:
 
-1. refuses a worktree or primary checkout with uncommitted changes;
-2. runs the configured session gates, `pnpm check` and `pnpm build`, in the
-   worktree unless the same commands already passed for the current commit;
+1. requires a finished session and clean worktree and primary checkout;
+2. skips the gates when the same commands already passed for the current
+   commit;
 3. merges `task/<name>` into the recorded base branch (normally `main`) with a
    no-ff merge commit by default;
 4. removes the worktree and deletes the branch. It does not push.
 
 If the merge conflicts, rig pre-checks and aborts it, leaving the worktree and
-branch in place. If a check or build fails, it leaves the worktree in place. A
-task worktree with no commits is removed without merging. If close is run from
-inside the worktree, cleanup is left pending; run
-`rig session cleanup <name>` from the primary checkout afterwards.
+branch in place. If a check or build fails, finish leaves the session unfinished
+and the worktree in place. A finished task worktree with no commits is removed
+without merging. If close is run from inside the worktree, cleanup is left
+pending; run `rig session cleanup <name>` from the primary checkout afterwards.
 
 The recorded base branch is the merge target. Normally that is `main`.
 

@@ -79,7 +79,8 @@ pnpm task scripts             # Show grouped direct pnpm scripts
 rig session start <name>      # Create a task worktree under ../clara-worktrees
 rig session list              # List task worktrees
 rig session attach <name>     # Link an existing task worktree to the current Clara thread
-rig session close <name>      # Run gates, merge, and remove a task worktree
+rig session finish            # Run session gates from inside the task worktree
+rig session close <name>      # Merge and remove a finished task worktree
 rig project show              # Show the resolved rig config for this repository
 pnpm dev            # Web on :5173 and the hub service on :8788
 pnpm dev:web        # Web only
@@ -202,13 +203,13 @@ primary checkout or commit on `main`.
    links the worktree to the thread so Clara's Git panel follows it. When you
    continue an existing worktree from another thread, run
    `rig session attach <name>` first.
-3. Run `pnpm check` and `pnpm build` before finishing. `rig session close` also
-   runs the configured session gates (`pnpm check` and `pnpm build`) in the
-   worktree.
+3. Commit your edits, then run `rig session finish` from inside the worktree.
+   It runs the configured session gates (`pnpm check` and `pnpm build`) and
+   requires a clean tree.
 4. Move back to the primary checkout and run `rig session close <name>`. It
-   refuses dirty trees, runs the gates if they have not already passed for the
-   current commit, merges into `main` with a no-ff commit, and removes the
-   worktree and deletes the branch. It does not push. If it is run from inside
+   requires a finished session, merges into `main` with a no-ff commit, and
+   removes the worktree and deletes the branch. It skips gates that already
+   passed for the current commit and does not push. If it is run from inside
    the worktree, cleanup is left pending; run `rig session cleanup <name>` from
    the primary checkout afterwards.
 
