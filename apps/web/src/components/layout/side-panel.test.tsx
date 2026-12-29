@@ -45,6 +45,10 @@ vi.mock('@/components/layout/cases-panel', () => ({
   CasesPanel: () => <section aria-label="Cases for this thread">Cases content</section>,
 }))
 
+vi.mock('@/components/layout/links-panel', () => ({
+  LinksPanel: () => <section aria-label="Links">Links content</section>,
+}))
+
 vi.mock('@/components/layout/files-panel', () => ({
   FilesPanel: () => <div>Files content</div>,
 }))
@@ -153,6 +157,7 @@ describe('SidePanel', () => {
     expect(html).toMatch(/role="tab"[^>]*aria-label="Files"/)
     expect(html.match(/role="tab"/g)).toHaveLength(3)
     expect(html).not.toContain('Notes content')
+    expect(html).not.toContain('Links content')
     expect(html).not.toContain('Files content')
   })
 
@@ -232,6 +237,7 @@ describe('SidePanel', () => {
 
     expect(html).toContain('Files content')
     expect(html).not.toContain('Artifacts content')
+    expect(html).not.toContain('Links content')
     expect(html).not.toContain('Thread info content')
     expect(html).not.toContain('Usage content')
     expect(html).not.toContain('Git content')
@@ -240,10 +246,10 @@ describe('SidePanel', () => {
     expect(html).not.toContain('Plan content')
   })
 
-  it('stacks Notes, Cases, and Artifacts on the Cases tab', () => {
+  it('stacks Notes, Cases, Artifacts, and Links on the Cases tab', () => {
     const html = render('cases')
 
-    expect(html).toMatch(/Notes content.*Cases content.*Artifacts content/)
+    expect(html).toMatch(/Notes content.*Cases content.*Artifacts content.*Links content/)
     expect(html).toContain('data-thread="thread-1"')
     expect(html).not.toContain('Thread info content')
     expect(html).not.toContain('Files content')
