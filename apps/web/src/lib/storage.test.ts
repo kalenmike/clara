@@ -344,7 +344,7 @@ describe('side panel tab storage', () => {
     expect(readSidePanelTab()).toBe('info')
   })
 
-  it('round-trips the Info, Cases, Files, and Notes tabs', () => {
+  it('round-trips the Info, Cases, and Files tabs', () => {
     saveSidePanelTab('cases')
     expect(store.get('clara.sidePanelTab')).toBe('cases')
     expect(readSidePanelTab()).toBe('cases')
@@ -353,16 +353,15 @@ describe('side panel tab storage', () => {
     expect(store.get('clara.sidePanelTab')).toBe('files')
     expect(readSidePanelTab()).toBe('files')
 
-    saveSidePanelTab('notes')
-    expect(store.get('clara.sidePanelTab')).toBe('notes')
-    expect(readSidePanelTab()).toBe('notes')
-
     saveSidePanelTab('info')
     expect(store.get('clara.sidePanelTab')).toBe('info')
     expect(readSidePanelTab()).toBe('info')
   })
 
-  it('maps legacy Terminal, Git, and unknown tabs to Info', () => {
+  it('maps the retired Notes tab to Cases and legacy Terminal, Git, and unknown tabs to Info', () => {
+    store.set('clara.sidePanelTab', 'notes')
+    expect(readSidePanelTab()).toBe('cases')
+
     store.set('clara.sidePanelTab', 'terminal')
     expect(readSidePanelTab()).toBe('info')
 
@@ -383,6 +382,7 @@ describe('side panel tab storage', () => {
       gitChanges: false,
       gitCommits: false,
       artifacts: true,
+      cases: true,
       files: true,
       notes: true,
       subagents: true,

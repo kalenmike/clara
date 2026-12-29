@@ -105,10 +105,10 @@ Choose **Refresh** to reload the list; its icon spins while it loads.
 Each card shows the Case name, description, and how many threads it includes.
 The whole card opens the Case, where its threads and Logs are stacked full
 width. The Case page has a **Cases / case name** breadcrumb at the top, with the
-threads first and the log timeline below. The **Cases** tab in a thread's right
-sidebar shows every Case containing that thread, with its description, counts,
-and a link to open it. **Add to case** in that tab links the thread to another
-Case or creates one containing it.
+threads first and the log timeline below. The **Cases** accordion in the
+**Cases** tab in a thread's right sidebar shows every Case containing that
+thread, with its description, counts, and a link to open it. **Add to case** in
+that accordion links the thread to another Case or creates one containing it.
 
 ## What Cases do not do
 

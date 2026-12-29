@@ -193,14 +193,30 @@ export function SidePanel({
             />
           </div>
         </TabsContent>
-        <TabsContent value="cases" className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          {tab === 'cases' && (
-            <Suspense
-              fallback={<p className="px-3 py-3 text-xs text-muted-foreground">Loading Cases…</p>}
-            >
-              <CasesPanel thread={thread} spaceID={spaceID} />
-            </Suspense>
-          )}
+        <TabsContent
+          value="cases"
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none [scrollbar-width:thin]"
+        >
+          {/* Notes, Cases, and Artifacts stack here; the open note takes the spare height. */}
+          <div className="flex shrink-0 grow flex-col [&>section:first-child]:border-t-0">
+            <NotesPanel
+              key={thread?.id ?? 'none'}
+              threadID={thread?.id}
+              onAddToMessage={onAddToMessage}
+            />
+            {tab === 'cases' && (
+              <Suspense
+                fallback={
+                  <p className="shrink-0 border-t px-3 py-2 text-xs text-muted-foreground">
+                    Loading Cases…
+                  </p>
+                }
+              >
+                <CasesPanel thread={thread} spaceID={spaceID} />
+              </Suspense>
+            )}
+            <ArtifactsPanel thread={thread} selectedID={selectedArtifact} onOpen={onOpenArtifact} />
+          </div>
         </TabsContent>
         <TabsContent
           value="files"
@@ -214,20 +230,6 @@ export function SidePanel({
               openRequested={openRequest === 'files'}
               onOpenRequestHandled={onOpenRequestHandled}
               onOpenFile={onOpenFile}
-            />
-          </div>
-        </TabsContent>
-        <TabsContent
-          value="notes"
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none [scrollbar-width:thin]"
-        >
-          {/* Further Notes sections stack here; the open note takes the spare height. */}
-          <div className="flex shrink-0 grow flex-col [&>section:first-child]:border-t-0">
-            <ArtifactsPanel thread={thread} selectedID={selectedArtifact} onOpen={onOpenArtifact} />
-            <NotesPanel
-              key={thread?.id ?? 'none'}
-              threadID={thread?.id}
-              onAddToMessage={onAddToMessage}
             />
           </div>
         </TabsContent>

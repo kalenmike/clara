@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraCaseSummary, ClaraSpace, ClaraThread } from '@clara/api-contract'
 import { CasesPanel } from '@/components/layout/cases-panel'
 
@@ -45,7 +45,8 @@ function summary(overrides: Partial<ClaraCaseSummary> = {}): ClaraCaseSummary {
   }
 }
 
-function render() {
+function render(stored: Record<string, string> = {}) {
+  vi.stubGlobal('window', { localStorage: { getItem: (key: string) => stored[key] ?? null } })
   return renderToStaticMarkup(
     <MemoryRouter>
       <CasesPanel thread={thread} spaceID="space-1" />
@@ -60,6 +61,8 @@ describe('CasesPanel', () => {
     state.isError = false
     state.space = { id: 'space-1', name: 'Work', projects: [] } as unknown as ClaraSpace
   })
+
+  afterEach(() => vi.unstubAllGlobals())
 
   it('lists every containing Case with its details and archive state', () => {
     state.data = [
@@ -95,7 +98,15 @@ describe('CasesPanel', () => {
     expect(html).toContain('Add to case')
   })
 
+  it('drops the add button and Case list while collapsed', () => {
+    const html = render({ 'clara.sidePanelAccordions': JSON.stringify({ cases: false }) })
+
+    expect(html).toContain('aria-expanded="false"')
+    expect(html).not.toContain('Add to case')
+  })
+
   it('explains drafts and reports loading and errors', () => {
+    vi.stubGlobal('window', { localStorage: { getItem: () => null } })
     expect(
       renderToStaticMarkup(
         <MemoryRouter>

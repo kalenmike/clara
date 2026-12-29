@@ -41,6 +41,10 @@ vi.mock('@/components/layout/artifacts-panel', () => ({
   ArtifactsPanel: () => <section aria-label="Artifacts">Artifacts content</section>,
 }))
 
+vi.mock('@/components/layout/cases-panel', () => ({
+  CasesPanel: () => <section aria-label="Cases for this thread">Cases content</section>,
+}))
+
 vi.mock('@/components/layout/files-panel', () => ({
   FilesPanel: () => <div>Files content</div>,
 }))
@@ -106,7 +110,7 @@ const SNAPSHOT: ChatSnapshot = {
 const onSelectToolCall = vi.fn()
 
 function render(
-  tab: 'info' | 'files' | 'notes' = 'info',
+  tab: 'info' | 'cases' | 'files' = 'info',
   props: { resizable?: boolean; onClose?: () => void } = {}
 ) {
   return renderToStaticMarkup(
@@ -141,22 +145,21 @@ describe('SidePanel', () => {
     toolCallsProps.current = undefined
   })
 
-  it('shows only the Info, Cases, Files, and Notes tabs', () => {
+  it('shows only the Info, Cases, and Files tabs', () => {
     const html = render('info')
 
     expect(html).toMatch(/role="tab"[^>]*aria-label="Info"/)
     expect(html).toMatch(/role="tab"[^>]*aria-label="Cases"/)
     expect(html).toMatch(/role="tab"[^>]*aria-label="Files"/)
-    expect(html).toMatch(/role="tab"[^>]*aria-label="Notes"/)
-    expect(html.match(/role="tab"/g)).toHaveLength(4)
-    expect(html).not.toContain('Files content')
+    expect(html.match(/role="tab"/g)).toHaveLength(3)
     expect(html).not.toContain('Notes content')
+    expect(html).not.toContain('Files content')
   })
 
   it.each([
     ['info', 'Plan content'],
+    ['cases', 'Artifacts content'],
     ['files', 'Files content'],
-    ['notes', 'Notes content'],
   ] as const)('pins the thread actions below the %s tab', (tab, content) => {
     const html = render(tab)
 
@@ -179,7 +182,7 @@ describe('SidePanel', () => {
     const portal = html.match(/data-portal="panel-tabs">(.*?)<\/section>/)?.[1] ?? ''
 
     expect(portal).toContain('aria-label="Cases"')
-    expect(portal).toContain('aria-label="Notes"')
+    expect(portal).not.toContain('aria-label="Notes"')
     expect(html.match(/role="tablist"/g)).toHaveLength(1)
     expect(html).not.toContain('h-12 shrink-0')
   })
@@ -237,10 +240,10 @@ describe('SidePanel', () => {
     expect(html).not.toContain('Plan content')
   })
 
-  it('shows the artifacts above the thread note on Notes', () => {
-    const html = render('notes')
+  it('stacks Notes, Cases, and Artifacts on the Cases tab', () => {
+    const html = render('cases')
 
-    expect(html).toMatch(/Artifacts content.*Notes content/)
+    expect(html).toMatch(/Notes content.*Cases content.*Artifacts content/)
     expect(html).toContain('data-thread="thread-1"')
     expect(html).not.toContain('Thread info content')
     expect(html).not.toContain('Files content')
