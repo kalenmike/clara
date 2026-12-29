@@ -8,7 +8,7 @@ import { Button } from '@clara/ui/components/button'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { Text } from '@clara/ui/components/typography'
-import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
+import { SidebarSection as SidebarDisclosure } from '@clara/ui/patterns/sidebar-section'
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { ConnectionHealth } from '@/components/layout/connection-health'
@@ -1081,7 +1081,7 @@ export function SidebarContent({
 
     const open = searching || openSections[section.id]
     return (
-      <SidebarSection
+      <SidebarDisclosure
         key={section.id}
         as="div"
         variant="sidebar"
@@ -1114,7 +1114,7 @@ export function SidebarContent({
             </Button>
           </div>
         )}
-      </SidebarSection>
+      </SidebarDisclosure>
     )
   }
 
