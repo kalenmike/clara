@@ -568,7 +568,7 @@ describe('message row layout', () => {
           name: 'shell',
           state: {
             status: 'completed',
-            input: { command: 'git status --short && pnpm task session start....' },
+            input: { command: 'git status --short && rig session start....' },
             content: [{ type: 'text', text: 'ok' }],
           },
           time: { created: 4 },

@@ -15,8 +15,7 @@ export const THREAD_ID_ENV = 'CLARA_THREAD_ID'
 /**
  * The file that links a worktree to the thread working in it. It lives in the
  * worktree's private Git directory, so it never shows in `git status` and
- * `git worktree remove` deletes it. `tools/cli/src/lib/worktree.mjs` writes the
- * same file.
+ * `git worktree remove` deletes it. The `rig` session CLI writes the same file.
  */
 const THREAD_FILE = 'clara-thread'
 
