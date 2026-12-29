@@ -16,6 +16,7 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { cn } from '@clara/ui/lib/utils'
+import { List, ListItem, Text, TextLink } from '@clara/ui/components/typography'
 import {
   caseDetailPath,
   linkedThreadCountLabel,
@@ -67,9 +68,9 @@ export function CasesPanel({
             <BriefcaseIcon className="size-3.5 shrink-0 text-muted-foreground" />
             <span className="truncate">Cases</span>
             {!memberships.isLoading && cases.length > 0 && (
-              <span className="ml-auto text-[11px] font-normal text-muted-foreground tabular-nums">
+              <Text as="span" size="tiny" tone="muted" className="ml-auto tabular-nums">
                 {cases.length === 1 ? 'In 1 Case' : `In ${cases.length} Cases`}
-              </span>
+              </Text>
             )}
           </CollapsibleTrigger>
         </div>
@@ -86,38 +87,43 @@ export function CasesPanel({
             Add to case
           </Button>
           {memberships.isLoading ? (
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Text size="xs" tone="muted" className="flex items-center gap-1.5">
               <SpinnerIcon className="size-3.5 animate-spin" />
               Loading Cases…
-            </p>
+            </Text>
           ) : memberships.isError ? (
-            <p className="text-xs text-destructive">
+            <Text size="xs" tone="destructive">
               Could not load Cases for this thread. Refresh the conversation to try again.
-            </p>
+            </Text>
           ) : cases.length === 0 ? (
             <div className="rounded-md border border-dashed px-3 py-5 text-center">
               <BriefcaseIcon className="mx-auto size-5 text-muted-foreground" />
-              <p className="mt-2 text-xs font-medium">No Cases yet</p>
-              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+              <Text size="xs" weight="medium" className="mt-2">
+                No Cases yet
+              </Text>
+              <Text size="tiny" tone="muted" className="mt-1 leading-relaxed">
                 {unavailable ?? 'Add this thread to a Case to group it with related work.'}
-              </p>
+              </Text>
             </div>
           ) : (
-            <ul className="space-y-2">
+            <List plain className="space-y-2">
               {cases.map((item) => {
                 const name = item.name.trim() || 'Untitled case'
                 const description = item.description.trim()
                 const archived = item.archivedAt !== undefined
                 return (
-                  <li key={item.id} className="rounded-md border bg-background/40 p-2.5">
+                  <ListItem key={item.id} className="rounded-md border bg-background/40 p-2.5">
                     <div className="flex items-start justify-between gap-2">
-                      <Link
-                        to={caseDetailPath(item.id)}
-                        className="inline-flex min-w-0 items-start gap-1 text-xs font-medium hover:underline"
+                      <TextLink
+                        asChild
+                        variant="quiet"
+                        className="inline-flex min-w-0 items-start gap-1 text-xs font-medium text-inherit"
                       >
-                        <span className="line-clamp-2 break-words">{name}</span>
-                        <ArrowUpRightIcon className="mt-0.5 size-3 shrink-0 text-muted-foreground" />
-                      </Link>
+                        <Link to={caseDetailPath(item.id)}>
+                          <span className="line-clamp-2 break-words">{name}</span>
+                          <ArrowUpRightIcon className="mt-0.5 size-3 shrink-0 text-muted-foreground" />
+                        </Link>
+                      </TextLink>
                       {archived && (
                         <Badge variant="secondary" className="shrink-0 text-[9px]">
                           Archived
@@ -125,11 +131,20 @@ export function CasesPanel({
                       )}
                     </div>
 
-                    <p className="mt-1 line-clamp-3 break-words text-[11px] leading-relaxed text-muted-foreground">
+                    <Text
+                      size="tiny"
+                      tone="muted"
+                      className="mt-1 line-clamp-3 break-words leading-relaxed"
+                    >
                       {description || 'No description.'}
-                    </p>
+                    </Text>
 
-                    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-t pt-2 text-[10px] text-muted-foreground">
+                    <Text
+                      as="div"
+                      size="micro"
+                      tone="muted"
+                      className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-t pt-2"
+                    >
                       <span>{linkedThreadCountLabel(item.threadCount)}</span>
                       <span aria-hidden>·</span>
                       <span>
@@ -137,11 +152,11 @@ export function CasesPanel({
                       </span>
                       <span aria-hidden>·</span>
                       <span>updated {formatRelativeTime(item.updatedAt)}</span>
-                    </div>
-                  </li>
+                    </Text>
+                  </ListItem>
                 )
               })}
-            </ul>
+            </List>
           )}
         </CollapsibleContent>
       </Collapsible>

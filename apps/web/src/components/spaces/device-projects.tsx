@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '@clara/ui/components/dialog'
 import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import { ProjectRow } from '@/components/spaces/project-row'
 import type { DeviceProjects } from '@/features/projects/project-devices'
@@ -52,7 +53,9 @@ export function DeviceProjectsSection({
             device.online ? 'bg-emerald-500' : 'bg-muted-foreground/40'
           )}
         />
-        <span className="truncate text-sm font-medium">{device.name}</span>
+        <Text as="span" size="sm" weight="medium" className="truncate">
+          {device.name}
+        </Text>
         <Badge variant="outline" className="shrink-0 text-[10px]">
           {DEVICE_TYPE_LABELS[device.type]}
         </Badge>
@@ -95,7 +98,9 @@ export function DeviceProjectsSection({
         </span>
       </div>
       {folders.length === 0 ? (
-        <p className="px-3 py-2 text-xs text-muted-foreground">No projects on this device yet.</p>
+        <Text size="xs" tone="muted" className="px-3 py-2">
+          No projects on this device yet.
+        </Text>
       ) : (
         <div className="divide-y">
           {folders.map((folder) => (
@@ -145,11 +150,11 @@ function RemoveDeviceDialog({
           </DialogDescription>
         </DialogHeader>
         {onlyHere.length > 0 && (
-          <p className="text-sm text-muted-foreground">
+          <Text tone="muted">
             {onlyHere.map(projectLabel).join(', ')} {onlyHere.length === 1 ? 'is' : 'are'} only on
             this device, so {onlyHere.length === 1 ? 'it leaves' : 'they leave'} the Space and{' '}
             {onlyHere.length === 1 ? 'its' : 'their'} Cases are deleted.
-          </p>
+          </Text>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={remove.isPending}>

@@ -1,6 +1,7 @@
 import type { ClaraThemeCatalogEntry } from '@clara/api-contract'
 import type { ThemeDefinition, ThemeParseError } from '@clara/theme'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { themeLabel } from '@/features/theme/theme-gallery'
 import { ThemePreview } from './theme-preview'
@@ -29,10 +30,12 @@ export function ThemeGalleryCard({
     <div className="flex flex-col gap-2 rounded-lg border border-border p-2.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="truncate text-xs font-medium">{themeLabel(entry)}</div>
-          <div className="truncate text-[10px] text-muted-foreground">
+          <Text size="xs" weight="medium" className="truncate">
+            {themeLabel(entry)}
+          </Text>
+          <Text size="micro" tone="muted" className="truncate">
             {entry.product} · v{entry.version}
-          </div>
+          </Text>
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-1">
           {entry.selected ? (
@@ -55,27 +58,32 @@ export function ThemeGalleryCard({
           <ThemePreview theme={preview.theme} mode="dark" />
         </div>
       ) : preview?.state === 'error' ? (
-        <p className="text-[10px] text-destructive">
+        <Text size="micro" tone="destructive">
           {preview.message ??
             preview.errors.map((item) => `${item.path} ${item.message}`).join('; ')}
-        </p>
+        </Text>
       ) : (
-        <div className="flex h-16 items-center justify-center rounded-lg border border-border text-[10px] text-muted-foreground">
+        <Text
+          as="div"
+          size="micro"
+          tone="muted"
+          className="flex h-16 items-center justify-center rounded-lg border border-border"
+        >
           Loading preview…
-        </div>
+        </Text>
       )}
 
       {shadowed && entry.shadowedBy ? (
-        <p className="text-[10px] text-amber-700 dark:text-amber-300">
+        <Text size="micro" className="text-amber-700 dark:text-amber-300">
           A higher-priority source ({entry.shadowedBy.registryId} v{entry.shadowedBy.version}) wins
           this theme.
-        </p>
+        </Text>
       ) : null}
       {!entry.signed ? (
-        <p className="flex items-start gap-1 text-[10px] text-amber-700 dark:text-amber-300">
+        <Text size="micro" className="flex items-start gap-1 text-amber-700 dark:text-amber-300">
           <ShieldWarningIcon className="mt-0.5 size-3 shrink-0" />
           The hub verified this source&apos;s hash chain but not a signature.
-        </p>
+        </Text>
       ) : null}
 
       <Button

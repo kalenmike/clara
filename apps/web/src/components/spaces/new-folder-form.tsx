@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
+import { Text } from '@clara/ui/components/typography'
 import { FolderPlusIcon, SpinnerIcon } from '@phosphor-icons/react'
 import {
   canSubmitNewDirectory,
@@ -71,13 +72,13 @@ export function NewFolderForm({
           Create folder
         </Button>
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <Text size="tiny" tone="muted">
         Relative to the current folder. Missing folders are created too.
-      </p>
+      </Text>
       {error && (
-        <p id={errorID} role="alert" className="text-[11px] text-destructive">
+        <Text id={errorID} role="alert" size="tiny" tone="destructive">
           {error}
-        </p>
+        </Text>
       )}
     </form>
   )

@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@clara/ui/components/dialog'
 import { Skeleton } from '@clara/ui/components/skeleton'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 import {
   ArrowUpIcon,
   FolderIcon,
@@ -185,13 +186,15 @@ function DirectoryPathBar({
         className="min-w-0 flex-1 rounded-md border bg-muted/40 px-2.5 py-1.5"
         title={currentPath}
       >
-        <p
-          className="truncate font-mono text-[11px]"
+        <Text
+          size="tiny"
+          font="mono"
+          className="truncate"
           aria-label="Current folder"
           aria-live="polite"
         >
           {currentPath ?? 'Home folder'}
-        </p>
+        </Text>
       </div>
     </div>
   )
@@ -218,21 +221,29 @@ function DirectoryContents({
   if (list.isError) {
     const message = list.error instanceof Error ? list.error.message : undefined
     return (
-      <div
+      <Text
+        as="div"
         role="alert"
-        className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs"
+        size="xs"
+        className="rounded-lg border border-destructive/30 bg-destructive/5 p-3"
       >
-        <div className="flex items-start gap-2 text-destructive">
+        <Text as="div" tone="destructive" className="flex items-start gap-2">
           <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
           <div className="min-w-0 space-y-1.5">
-            <p>Could not list this folder.</p>
-            {message && <p className="break-words text-muted-foreground">{message}</p>}
+            <Text as="p" size="inherit">
+              Could not list this folder.
+            </Text>
+            {message && (
+              <Text as="p" size="inherit" tone="muted" className="break-words">
+                {message}
+              </Text>
+            )}
             <Button type="button" variant="outline" size="sm" onClick={() => void list.refetch()}>
               Retry
             </Button>
           </div>
-        </div>
-      </div>
+        </Text>
+      </Text>
     )
   }
 
@@ -241,17 +252,17 @@ function DirectoryContents({
 
   if (data.data.length === 0) {
     return (
-      <p className="rounded-lg border p-4 text-center text-xs text-muted-foreground">
+      <Text size="xs" tone="muted" className="rounded-lg border p-4 text-center">
         No folders in this directory.
-      </p>
+      </Text>
     )
   }
 
   return (
     <div className="max-h-72 overflow-y-auto rounded-lg border p-1">
-      <ul className="space-y-0.5" aria-label="Folders">
+      <List plain className="space-y-0.5" aria-label="Folders">
         {data.data.map((entry) => (
-          <li key={entry.path}>
+          <ListItem key={entry.path}>
             <Button
               type="button"
               variant="ghost"
@@ -263,13 +274,13 @@ function DirectoryContents({
               <FolderIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
               <span className="truncate">{entry.name}</span>
             </Button>
-          </li>
+          </ListItem>
         ))}
-      </ul>
+      </List>
       {data.truncated && (
-        <p className="px-2 py-1.5 text-[11px] text-muted-foreground">
+        <Text size="tiny" tone="muted" className="px-2 py-1.5">
           Only the first {data.data.length} folders are shown.
-        </p>
+        </Text>
       )}
     </div>
   )

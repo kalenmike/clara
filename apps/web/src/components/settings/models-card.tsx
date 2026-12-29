@@ -4,6 +4,7 @@ import type { ClaraModel } from '@clara/api-contract'
 import { harnessHostSummary } from '@clara/shared-types'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
+import { Heading, Text } from '@clara/ui/components/typography'
 import {
   Card,
   CardContent,
@@ -187,24 +188,33 @@ export function ModelsCard() {
                   className="gap-1.5"
                 >
                   {option.label}
-                  <span className="text-[10px] text-muted-foreground">{counts}</span>
+                  <Text as="span" size="micro" tone="muted">
+                    {counts}
+                  </Text>
                 </Button>
               )
             })}
           </div>
         </div>
 
-        <p className="text-[11px] text-muted-foreground">
+        <Text size="tiny" tone="muted">
           {totalModels === 0
             ? 'No models are available for this selection.'
             : `${totalVisible} of ${totalModels} models visible in the composer.`}
-        </p>
+        </Text>
 
         {catalog.error && (
-          <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+          <Text
+            as="div"
+            size="xs"
+            tone="destructive"
+            className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2"
+          >
             <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
             <div className="min-w-0 flex-1">
-              <p>Could not load paired harnesses.</p>
+              <Text as="p" size="inherit">
+                Could not load paired harnesses.
+              </Text>
               <Button
                 type="button"
                 variant="link"
@@ -215,19 +225,27 @@ export function ModelsCard() {
                 Try again
               </Button>
             </div>
-          </div>
+          </Text>
         )}
 
         {catalog.pending && catalog.harnesses.length === 0 && (
-          <p className="rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+          <Text
+            size="xs"
+            tone="muted"
+            className="rounded-lg border border-dashed px-3 py-6 text-center"
+          >
             Loading harnesses…
-          </p>
+          </Text>
         )}
 
         {catalog.harnesses.length === 0 && !catalog.pending && !catalog.error && (
-          <p className="rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+          <Text
+            size="xs"
+            tone="muted"
+            className="rounded-lg border border-dashed px-3 py-6 text-center"
+          >
             No harness is paired yet. Pair one in the hub panel.
-          </p>
+          </Text>
         )}
 
         {harnessSections.map((section) => {
@@ -236,13 +254,15 @@ export function ModelsCard() {
           return (
             <section key={harness.harnessID} className="space-y-3 rounded-lg border p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-semibold">{harness.label}</h3>
+                <Heading level={3} className="text-sm leading-5">
+                  {harness.label}
+                </Heading>
                 <Badge variant={harness.online ? 'secondary' : 'outline'}>
                   {harness.online ? 'Online' : 'Offline'}
                 </Badge>
-                <span className="text-[11px] text-muted-foreground">
+                <Text as="span" size="tiny" tone="muted">
                   {section.visibleCount} of {section.enabledModels.length} visible
-                </span>
+                </Text>
                 {section.hiddenCount > 0 && (
                   <Button
                     type="button"
@@ -276,16 +296,27 @@ export function ModelsCard() {
               </div>
 
               {modelsResult?.isPending && (
-                <p className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">
+                <Text
+                  size="xs"
+                  tone="muted"
+                  className="rounded-lg border border-dashed px-3 py-4 text-center"
+                >
                   Loading {harness.label} models…
-                </p>
+                </Text>
               )}
 
               {modelsResult?.isError && (
-                <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+                <Text
+                  as="div"
+                  size="xs"
+                  tone="destructive"
+                  className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2"
+                >
                   <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <p>Could not load {harness.label} models.</p>
+                    <Text as="p" size="inherit">
+                      Could not load {harness.label} models.
+                    </Text>
                     <Button
                       type="button"
                       variant="link"
@@ -296,19 +327,27 @@ export function ModelsCard() {
                       Try again
                     </Button>
                   </div>
-                </div>
+                </Text>
               )}
 
               {modelsResult?.data && section.enabledModels.length === 0 && (
-                <p className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">
+                <Text
+                  size="xs"
+                  tone="muted"
+                  className="rounded-lg border border-dashed px-3 py-4 text-center"
+                >
                   {filter === 'all'
                     ? `No models are available from ${harness.label}.`
                     : `No ${filter} models are available from ${harness.label}.`}
-                </p>
+                </Text>
               )}
 
               {allHidden && (
-                <p className="rounded-lg border border-dashed px-3 py-3 text-center text-xs text-muted-foreground">
+                <Text
+                  size="xs"
+                  tone="muted"
+                  className="rounded-lg border border-dashed px-3 py-3 text-center"
+                >
                   Every model from {harness.label} is hidden.{' '}
                   <Button
                     type="button"
@@ -319,7 +358,7 @@ export function ModelsCard() {
                   >
                     Show them again
                   </Button>
-                </p>
+                </Text>
               )}
 
               {groups.length > 0 && (
@@ -346,9 +385,13 @@ export function ModelsCard() {
               )}
 
               {modelsResult?.data && section.enabledModels.length > 0 && groups.length === 0 && (
-                <p className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">
+                <Text
+                  size="xs"
+                  tone="muted"
+                  className="rounded-lg border border-dashed px-3 py-4 text-center"
+                >
                   No {filter} models are available from {harness.label}.
-                </p>
+                </Text>
               )}
             </section>
           )

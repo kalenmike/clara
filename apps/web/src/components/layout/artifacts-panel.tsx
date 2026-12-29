@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
 import { cn } from '@clara/ui/lib/utils'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 import {
   ArrowsClockwiseIcon,
   CaretRightIcon,
@@ -59,10 +60,10 @@ export function ArtifactsPanel({
             <PackageIcon className="size-3.5 shrink-0 text-muted-foreground" />
             <span>Artifacts</span>
             {artifacts.length > 0 && (
-              <span className="ml-auto text-[11px] font-normal text-muted-foreground tabular-nums">
+              <Text as="span" size="tiny" tone="muted" className="ml-auto tabular-nums">
                 {artifacts.length}
                 {query.data?.truncated && '+'}
-              </span>
+              </Text>
             )}
           </CollapsibleTrigger>
           {open && (
@@ -80,7 +81,7 @@ export function ArtifactsPanel({
         </div>
         <CollapsibleContent className="px-1.5 pt-1 pb-3">
           {artifacts.length > 0 ? (
-            <ul>
+            <List plain>
               {artifacts.map((artifact) => (
                 <ArtifactRow
                   key={artifact.id}
@@ -90,7 +91,7 @@ export function ArtifactsPanel({
                   onOpen={onOpen}
                 />
               ))}
-            </ul>
+            </List>
           ) : query.isError ? (
             <GitPanelMessage
               title="Could not load artifacts"
@@ -102,11 +103,11 @@ export function ArtifactsPanel({
               }
             />
           ) : (
-            <p className="px-1.5 text-[11px] text-muted-foreground">
+            <Text size="tiny" tone="muted" className="px-1.5">
               {query.isPending
                 ? 'Loading…'
                 : 'No artifacts yet. Files the agent makes outside the project show here.'}
-            </p>
+            </Text>
           )}
         </CollapsibleContent>
       </Collapsible>
@@ -133,7 +134,7 @@ function ArtifactRow({
   const tooLarge = artifact.size > CLARA_ARTIFACT_MAX_BYTES
 
   return (
-    <li
+    <ListItem
       className={cn(
         'flex items-center rounded-md',
         selected ? 'state-selected' : 'hover:state-hover'
@@ -152,14 +153,16 @@ function ArtifactRow({
       >
         <Icon className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate">{artifact.name}</span>
-          <span className="block truncate text-[10px] text-muted-foreground">
+          <Text as="span" size="inherit" className="block truncate">
+            {artifact.name}
+          </Text>
+          <Text as="span" size="micro" tone="muted" className="block truncate">
             {artifactFolder(artifact.path)}
-          </span>
+          </Text>
         </span>
-        <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
+        <Text as="span" size="micro" tone="muted" className="shrink-0 tabular-nums">
           {formatCompactAge(artifact.modified)}
-        </span>
+        </Text>
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -182,6 +185,6 @@ function ArtifactRow({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-    </li>
+    </ListItem>
   )
 }

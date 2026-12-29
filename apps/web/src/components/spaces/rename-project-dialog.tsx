@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@clara/ui/components/dialog'
 import { Input } from '@clara/ui/components/input'
+import { Label } from '@clara/ui/components/label'
 import { projectLabel } from '@/features/projects/project-locations'
 import { useUpdateProject } from '@/features/spaces/use-spaces'
 import { SpinnerIcon } from '@phosphor-icons/react'
@@ -53,12 +54,12 @@ export function RenameProjectDialog({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <label
+            <Label
               htmlFor={`project-name-${project.id}`}
-              className="text-xs font-medium text-foreground"
+              className="block text-xs font-medium text-foreground"
             >
               Project name
-            </label>
+            </Label>
             <Input
               id={`project-name-${project.id}`}
               value={name}

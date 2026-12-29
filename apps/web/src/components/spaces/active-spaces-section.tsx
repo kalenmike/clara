@@ -9,6 +9,7 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
 import { SpaceAvatar } from '@/components/spaces/space-avatar'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { resolveSpaceDropIndex } from '@/features/spaces/active-spaces'
@@ -147,9 +148,9 @@ export function ActiveSpacesSection({
         </div>
         <CollapsibleContent>
           {spaces.length === 0 ? (
-            <p className="px-2.5 pb-2 pt-1 text-xs text-muted-foreground md:px-2 md:text-[11px]">
+            <Text size="xs" tone="muted" className="px-2.5 pb-2 pt-1 md:px-2 md:text-[11px]">
               No spaces selected
-            </p>
+            </Text>
           ) : (
             <div className="space-y-0.5">
               {spaces.map((space, index) => (
@@ -271,7 +272,9 @@ function ActiveSpaceRow({
         >
           <SpaceAvatar space={space} size="xs" />
         </span>
-        <span className="min-w-0 flex-1 truncate text-xs font-medium">{label}</span>
+        <Text as="span" size="xs" weight="medium" className="min-w-0 flex-1 truncate">
+          {label}
+        </Text>
         {!active && attention.status && (
           <ThreadStatusIcon
             status={attention.status}

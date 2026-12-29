@@ -10,6 +10,7 @@ import {
 } from '@clara/ui/components/card'
 import { Separator } from '@clara/ui/components/separator'
 import { Switch } from '@clara/ui/components/switch'
+import { Text } from '@clara/ui/components/typography'
 import { useMatrixRain } from '@/features/background/use-matrix-rain'
 import { useColorTheme, useColorThemes } from '@/features/theme/use-color-theme'
 import type { ColorThemeOption } from '@/features/theme/color-theme'
@@ -47,9 +48,9 @@ export function ThemeCard() {
 
         <div id="setting-color-theme" className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-medium">
+            <Text as="div" size="xs" weight="medium" className="flex items-center gap-2">
               <SwatchesIcon className="size-3.5 text-muted-foreground" /> Color theme
-            </div>
+            </Text>
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => setGalleryOpen(true)}>
                 <StorefrontIcon className="size-3.5" />
@@ -69,20 +70,20 @@ export function ThemeCard() {
           />
         </div>
 
-        <p className="text-[11px] text-muted-foreground">
+        <Text size="tiny" tone="muted">
           Every color theme has a light and dark variant. System follows your device setting. Custom
           themes are stored on this device; with Theme sync on, your hub stores them for your other
           devices.
-        </p>
+        </Text>
 
         <Separator />
 
         <div id="setting-animated-background" className="flex items-center justify-between gap-4">
           <div>
-            <div className="text-sm">Use animated background</div>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <Text>Use animated background</Text>
+            <Text size="xs" tone="muted" className="mt-0.5">
               Show falling glyphs behind the start view and threads on this device.
-            </p>
+            </Text>
           </div>
           <Switch
             checked={matrixRain.enabled}

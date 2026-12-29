@@ -19,6 +19,7 @@ import {
 } from '@clara/ui/components/select'
 import { Slider } from '@clara/ui/components/slider'
 import { Switch } from '@clara/ui/components/switch'
+import { Text } from '@clara/ui/components/typography'
 import { toVoiceOutputError } from '@/features/voice-output/provider'
 import { warmSpeechAudioContext } from '@/features/voice-output/speech-player'
 import {
@@ -183,34 +184,36 @@ function VoiceOutputControls() {
   return (
     <>
       <div className="space-y-1">
-        <div className="text-sm">Speech service</div>
+        <Text>Speech service</Text>
         {service ? (
           <>
-            <p className="text-xs text-muted-foreground">
+            <Text size="xs" tone="muted">
               {service.name}
               {service.version ? ` ${service.version}` : ''}
-            </p>
+            </Text>
             {service.description && (
-              <p className="text-xs text-muted-foreground">{service.description}</p>
+              <Text size="xs" tone="muted">
+                {service.description}
+              </Text>
             )}
           </>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xs" tone="muted">
             {backendsLoading
               ? 'Looking for the hub’s speech service…'
               : 'The hub defines the speech service.'}
-          </p>
+          </Text>
         )}
       </div>
 
       <div id="setting-voice-output-enabled" className="flex items-center justify-between gap-4">
         <div>
-          <div className="text-sm">Use voice output</div>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <Text>Use voice output</Text>
+          <Text size="xs" tone="muted" className="mt-0.5">
             {checking
               ? 'Checking the hub’s speech service…'
               : 'Clara checks the hub’s speech service before turning voice output on.'}
-          </p>
+          </Text>
         </div>
         <Switch
           checked={available}
@@ -222,10 +225,18 @@ function VoiceOutputControls() {
 
       {errorText && (
         <div className="flex items-start justify-between gap-3">
-          <div role="alert" className="flex items-start gap-2 text-xs text-destructive">
+          <Text
+            as="div"
+            role="alert"
+            size="xs"
+            tone="destructive"
+            className="flex items-start gap-2"
+          >
             <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
-            <span>{errorText}</span>
-          </div>
+            <Text as="span" size="inherit">
+              {errorText}
+            </Text>
+          </Text>
           <Button
             type="button"
             variant="outline"
@@ -264,12 +275,14 @@ function VoiceOutputControls() {
                 )}
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">{playbackDescription(effectiveOutput)}</p>
+            <Text size="xs" tone="muted">
+              {playbackDescription(effectiveOutput)}
+            </Text>
             {playback?.outputFallback && (
-              <p role="status" className="text-xs text-muted-foreground">
+              <Text role="status" size="xs" tone="muted">
                 Your saved playback option isn&apos;t offered by the hub. Using{' '}
                 {playbackLabel(effectiveOutput)} instead.
-              </p>
+              </Text>
             )}
           </div>
 
@@ -292,16 +305,18 @@ function VoiceOutputControls() {
               </SelectContent>
             </Select>
             {capabilities.voices.length === 0 && (
-              <p className="text-xs text-muted-foreground">The speech service offers no voices.</p>
+              <Text size="xs" tone="muted">
+                The speech service offers no voices.
+              </Text>
             )}
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <Label htmlFor="voice-output-speed">Speed</Label>
-              <span className="text-[11px] tabular-nums text-muted-foreground">
+              <Text as="span" size="tiny" tone="muted" className="tabular-nums">
                 {resolution.speed.toFixed(2)}×
-              </span>
+              </Text>
             </div>
             <Slider
               id="voice-output-speed"
@@ -319,20 +334,20 @@ function VoiceOutputControls() {
           </div>
 
           {(resolution.voiceFallback || resolution.speedAdjusted) && (
-            <p role="status" className="text-xs text-muted-foreground">
+            <Text role="status" size="xs" tone="muted">
               Your saved voice or speed isn&apos;t available. Using {voiceLabel ?? selectedVoice} at{' '}
               {resolution.speed.toFixed(2)}× instead.
-            </p>
+            </Text>
           )}
         </div>
       )}
 
       <div className="flex items-center justify-between gap-4">
         <div>
-          <div className="text-sm">Always speak response</div>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <Text>Always speak response</Text>
+          <Text size="xs" tone="muted" className="mt-0.5">
             Read new assistant replies aloud when they finish in the thread you are viewing.
-          </p>
+          </Text>
         </div>
         <Switch
           checked={settings.alwaysSpeak}
@@ -361,17 +376,17 @@ function VoiceOutputControls() {
           )}
           {previewActive ? 'Stop' : 'Preview voice'}
         </Button>
-        <p className="text-xs text-muted-foreground">
+        <Text size="xs" tone="muted">
           Hear the current voice, speed, and playback. The phrase is &ldquo;{PREVIEW_PHRASE}&rdquo;.
-        </p>
+        </Text>
       </div>
 
-      <p className="text-[11px] text-muted-foreground">
+      <Text size="tiny" tone="muted">
         Voice output uses the speech service configured on your Clara hub. With This device
         playback, audio streams from the hub to this browser or app. With Speech service device,
         audio plays on the computer running the speech service and is never streamed. This setting
         is stored only in this browser or app.
-      </p>
+      </Text>
     </>
   )
 }

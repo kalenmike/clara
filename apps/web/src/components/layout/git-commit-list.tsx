@@ -1,5 +1,6 @@
 import { Button } from '@clara/ui/components/button'
 import { Skeleton } from '@clara/ui/components/skeleton'
+import { List, Text } from '@clara/ui/components/typography'
 import { gitHistoryFailure, useGitCommits } from '@/features/git/use-git'
 import { errorMessage } from '@/lib/errors'
 import { GitCommitRow } from './git-commit-row'
@@ -25,10 +26,12 @@ export function GitCommitList({
   const query = useGitCommits(directory, baseRef, harnessID)
   const commits = (query.data ?? []).slice(0, MAX_COMMITS)
   const empty = (
-    <div className="flex flex-col items-center gap-1.5 py-8 text-center text-muted-foreground">
+    <Text as="div" tone="muted" className="flex flex-col items-center gap-1.5 py-8 text-center">
       <GitCommitIcon className="size-5" />
-      <p className="text-[10px]">No commits since base.</p>
-    </div>
+      <Text size="micro" tone="inherit">
+        No commits since base.
+      </Text>
+    </Text>
   )
 
   return (
@@ -50,13 +53,15 @@ export function GitCommitList({
         empty
       ) : (
         <>
-          <ul>
+          <List plain>
             {commits.map((commit) => (
               <GitCommitRow key={commit.hash} commit={commit} />
             ))}
-          </ul>
+          </List>
           {total && total > commits.length ? (
-            <p className="text-muted-foreground">Showing the newest {commits.length}.</p>
+            <Text size="inherit" tone="muted">
+              Showing the newest {commits.length}.
+            </Text>
           ) : null}
         </>
       )}
@@ -97,13 +102,17 @@ function CommitError({ query }: { query: ReturnType<typeof useGitCommits> }) {
 
   return (
     <div className="space-y-2 rounded-lg border border-dashed p-2">
-      <div className="flex items-start gap-1.5 text-[10px] text-muted-foreground">
+      <Text as="div" size="micro" tone="muted" className="flex items-start gap-1.5">
         <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
         <div className="min-w-0 space-y-1">
-          <p>Could not read commit history.</p>
-          <p className="truncate font-mono text-[9px]">{errorMessage(query.error)}</p>
+          <Text as="p" size="inherit">
+            Could not read commit history.
+          </Text>
+          <Text as="p" size="inherit" font="mono" className="truncate text-[9px]">
+            {errorMessage(query.error)}
+          </Text>
         </div>
-      </div>
+      </Text>
       {retry}
     </div>
   )

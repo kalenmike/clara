@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@clara/ui/lib/utils'
+import { Heading, Text } from '@clara/ui/components/typography'
 
 type PageShellProps = {
   title?: string
@@ -28,28 +29,31 @@ export function PageShell({
         <header>
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              {breadcrumb && <div className="text-xs text-muted-foreground">{breadcrumb}</div>}
+              {breadcrumb && (
+                <Text as="div" size="xs" tone="muted">
+                  {breadcrumb}
+                </Text>
+              )}
               {eyebrow && (
-                <div
-                  className={cn(
-                    'flex items-center gap-2 text-xs text-muted-foreground',
-                    breadcrumb && 'mt-2'
-                  )}
+                <Text
+                  as="div"
+                  size="xs"
+                  tone="muted"
+                  className={cn('flex items-center gap-2', breadcrumb && 'mt-2')}
                 >
                   {eyebrow}
-                </div>
+                </Text>
               )}
               {title && (
-                <h1
-                  className={cn(
-                    'text-xl font-semibold tracking-tight',
-                    (eyebrow || breadcrumb) && 'mt-1'
-                  )}
-                >
+                <Heading level={1} className={cn((eyebrow || breadcrumb) && 'mt-1')}>
                   {title}
-                </h1>
+                </Heading>
               )}
-              {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+              {description && (
+                <Text tone="muted" className="mt-1">
+                  {description}
+                </Text>
+              )}
             </div>
             {actions && <div className="shrink-0">{actions}</div>}
           </div>

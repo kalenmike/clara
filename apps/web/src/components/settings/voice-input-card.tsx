@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@clara/ui/components/select'
 import { Switch } from '@clara/ui/components/switch'
+import { Text } from '@clara/ui/components/typography'
 import { browserProviderInfo } from '@/features/voice/browser-provider'
 import { desktopVoiceApps } from '@/features/voice/desktop-provider'
 import {
@@ -71,11 +72,11 @@ export function VoiceInputCard() {
         {choices && choices.length > 0 ? (
           <VoiceInputControls choices={choices} />
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xs" tone="muted">
             {choices
               ? 'Voice input is not available on this device. The desktop app needs a supported dictation app, and there is none for this system yet.'
               : 'Looking for dictation apps…'}
-          </p>
+          </Text>
         )}
       </CardContent>
     </Card>
@@ -144,12 +145,12 @@ function VoiceInputControls({ choices }: { choices: VoiceProviderInfo[] }) {
 
       <div className="flex items-center justify-between gap-4">
         <div>
-          <div className="text-sm">Use voice input</div>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <Text>Use voice input</Text>
+          <Text size="xs" tone="muted" className="mt-0.5">
             {checking
               ? 'Checking that voice input works…'
               : 'Clara checks that it works here before turning it on.'}
-          </p>
+          </Text>
         </div>
         <Switch
           checked={enabled}
@@ -160,10 +161,12 @@ function VoiceInputControls({ choices }: { choices: VoiceProviderInfo[] }) {
       </div>
 
       {failure && (
-        <div role="alert" className="flex items-start gap-2 text-xs text-destructive">
+        <Text as="div" role="alert" size="xs" tone="destructive" className="flex items-start gap-2">
           <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
-          <span>Voice input is not available on this device. {failure}</span>
-        </div>
+          <Text as="span" size="inherit">
+            Voice input is not available on this device. {failure}
+          </Text>
+        </Text>
       )}
 
       {enabled &&
@@ -177,15 +180,15 @@ function VoiceInputControls({ choices }: { choices: VoiceProviderInfo[] }) {
             onSave={(microphone) => update({ microphone })}
           />
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xs" tone="muted">
             Microphone: this browser always uses the system default. Change it in your system or
             browser settings.
-          </p>
+          </Text>
         ))}
 
-      <p className="text-[11px] text-muted-foreground">
+      <Text size="tiny" tone="muted">
         {info.privacy} The audio never goes to your Clara hub. This setting stays on this device.
-      </p>
+      </Text>
     </>
   )
 }
@@ -271,11 +274,15 @@ function MicrophoneSelect({
           ))}
         </SelectContent>
       </Select>
-      {note && <p className="text-xs text-muted-foreground">{note}</p>}
+      {note && (
+        <Text size="xs" tone="muted">
+          {note}
+        </Text>
+      )}
       {failure && (
-        <p role="alert" className="text-xs text-destructive">
+        <Text role="alert" size="xs" tone="destructive">
           {failure}
-        </p>
+        </Text>
       )}
     </div>
   )

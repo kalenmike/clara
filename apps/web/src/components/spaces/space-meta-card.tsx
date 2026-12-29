@@ -9,7 +9,7 @@ import {
 } from '@clara/ui/components/card'
 import type { SpaceStats } from '@/features/spaces/space-stats'
 import { formatCount, formatDateTime } from '@/lib/format'
-import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
 import { InfoIcon } from '@phosphor-icons/react'
 
 export function SpaceMetaCard({
@@ -62,8 +62,17 @@ function InfoRow({
 }) {
   return (
     <div className="min-w-0 space-y-1">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={cn('break-words text-sm', mono && 'font-mono text-xs')}>{children}</div>
+      <Text as="div" size="xs" tone="muted">
+        {label}
+      </Text>
+      <Text
+        as="div"
+        size={mono ? 'xs' : 'sm'}
+        font={mono ? 'mono' : 'sans'}
+        className="break-words"
+      >
+        {children}
+      </Text>
     </div>
   )
 }

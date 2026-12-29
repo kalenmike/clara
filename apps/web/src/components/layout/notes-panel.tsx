@@ -9,6 +9,7 @@ import {
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { Textarea } from '@clara/ui/components/textarea'
 import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
 import {
   NOTES_ACTION,
   NotesConflict,
@@ -151,9 +152,9 @@ export function NotesPanel({
                 className="min-h-0 shrink resize-none overflow-y-auto [scrollbar-width:thin] rounded-none border-0 bg-transparent px-3 pt-1 pb-3 text-base leading-relaxed shadow-none [field-sizing:fixed] placeholder:italic focus-visible:ring-0 md:text-xs md:leading-relaxed dark:bg-transparent"
               />
               {empty && (
-                <p id={hintID} className="shrink-0 px-3 pb-3 text-[11px] text-muted-foreground">
+                <Text id={hintID} size="tiny" tone="muted" className="shrink-0 px-3 pb-3">
                   Only for you. Notes aren&apos;t sent to the agent.
-                </p>
+                </Text>
               )}
             </>
           )}

@@ -5,6 +5,7 @@ import type { ClaraSpace } from '@clara/api-contract'
 import { SpaceAvatar } from '@/components/spaces/space-avatar'
 import { Button } from '@clara/ui/components/button'
 import { FileInput } from '@clara/ui/components/file-input'
+import { Text } from '@clara/ui/components/typography'
 import {
   Dialog,
   DialogClose,
@@ -170,10 +171,10 @@ export function SpaceIconDialog({
             <div className="flex items-center gap-3">
               <SpaceAvatar space={avatarSpace} size="lg" />
               <div className="min-w-0">
-                <p className="text-sm font-medium">Custom image</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <Text weight="medium">Custom image</Text>
+                <Text size="xs" tone="muted" className="mt-0.5">
                   PNG, JPEG, WebP, GIF, or SVG. Square, 128×128 recommended.
-                </p>
+                </Text>
               </div>
             </div>
 
@@ -218,21 +219,21 @@ export function SpaceIconDialog({
             </div>
 
             {hasOverride && (
-              <p className="text-xs text-muted-foreground">
+              <Text size="xs" tone="muted">
                 A custom image overrides the avatar color and discovered favicon. Removing it
                 reveals the avatar color or favicon again.
-              </p>
+              </Text>
             )}
           </div>
 
           {!hasOverride && (
             <div className="space-y-2">
               <div>
-                <p className="text-sm font-medium">Avatar color</p>
-                <p className="text-xs text-muted-foreground">
+                <Text weight="medium">Avatar color</Text>
+                <Text size="xs" tone="muted">
                   Used when there is no custom image. A color hides the discovered favicon; Default
                   brings it back.
-                </p>
+                </Text>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <Button

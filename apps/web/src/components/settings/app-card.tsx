@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from '@clara/ui/components/card'
 import { Separator } from '@clara/ui/components/separator'
+import { Text } from '@clara/ui/components/typography'
 import { clearCachedAppDataWithFeedback } from '@/features/updates/clear-cached-app-data'
 import { applyAppUpdate, useAppUpdate } from '@/features/updates/app-update'
 import { claraBuildLabel, claraBuildTitle, claraVersionLabel } from '@/lib/build-info'
@@ -45,33 +46,44 @@ export function AppCard({ simplified }: { simplified: boolean }) {
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <div className="flex items-start justify-between gap-4">
-          <span className="text-muted-foreground">Version</span>
-          <span className="max-w-[70%] truncate text-right font-mono text-xs">
+          <Text as="span" size="inherit" tone="muted">
+            Version
+          </Text>
+          <Text as="span" size="xs" font="mono" className="max-w-[70%] truncate text-right">
             {claraVersionLabel()}
-          </span>
+          </Text>
         </div>
         {!simplified && (
           <>
             <div className="flex items-start justify-between gap-4">
-              <span className="text-muted-foreground">Build</span>
-              <span
-                className="max-w-[70%] truncate text-right font-mono text-xs"
+              <Text as="span" size="inherit" tone="muted">
+                Build
+              </Text>
+              <Text
+                as="span"
+                size="xs"
+                font="mono"
+                className="max-w-[70%] truncate text-right"
                 title={claraBuildTitle}
               >
                 {claraBuildLabel}
-              </span>
+              </Text>
             </div>
             <div className="flex items-start justify-between gap-4">
-              <span className="text-muted-foreground">Running as</span>
-              <span className="max-w-[70%] truncate text-right text-xs">
+              <Text as="span" size="inherit" tone="muted">
+                Running as
+              </Text>
+              <Text as="span" size="xs" className="max-w-[70%] truncate text-right">
                 {installed ? 'desktop app' : isStandalone() ? 'installed app' : 'browser tab'}
-              </span>
+              </Text>
             </div>
           </>
         )}
         <div className="flex items-start justify-between gap-4">
-          <span className="text-muted-foreground">Updates</span>
-          <span className="max-w-[70%] truncate text-right text-xs">
+          <Text as="span" size="inherit" tone="muted">
+            Updates
+          </Text>
+          <Text as="span" size="xs" className="max-w-[70%] truncate text-right">
             {installed
               ? 'installed with the app'
               : status === 'available'
@@ -79,7 +91,7 @@ export function AppCard({ simplified }: { simplified: boolean }) {
                 : status === 'applying'
                   ? 'updating'
                   : 'up to date'}
-          </span>
+          </Text>
         </div>
         {status === 'available' && (
           <Button size="sm" onClick={() => void applyAppUpdate()} disabled={applying}>
@@ -91,11 +103,11 @@ export function AppCard({ simplified }: { simplified: boolean }) {
           <>
             <Separator />
             {!simplified && (
-              <p className="text-xs text-muted-foreground">
+              <Text size="xs" tone="muted">
                 Clearing cached files reloads Clara and downloads the current build. Pairing,
                 settings, and drafts stay on this device; notifications may need to be turned on
                 again.
-              </p>
+              </Text>
             )}
             <Button
               id="setting-clear-cache"

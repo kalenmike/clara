@@ -1,6 +1,7 @@
 import type { ClaraSpace } from '@clara/api-contract'
 import { ProjectActionsMenu } from '@/components/spaces/project-actions'
 import { Badge } from '@clara/ui/components/badge'
+import { Text } from '@clara/ui/components/typography'
 import { otherDeviceNames, type ProjectFolder } from '@/features/projects/project-devices'
 import { projectLabel } from '@/features/projects/project-locations'
 import { cn } from '@clara/ui/lib/utils'
@@ -39,7 +40,9 @@ export function ProjectRow({
     >
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="truncate text-sm font-medium">{projectLabel(project)}</span>
+          <Text as="span" size="sm" weight="medium" className="truncate">
+            {projectLabel(project)}
+          </Text>
           {others.length > 0 && (
             <span
               role="img"
@@ -79,12 +82,9 @@ export function ProjectRow({
             </Badge>
           )}
         </div>
-        <p
-          className="truncate font-mono text-[11px] text-muted-foreground"
-          title={folder.directory}
-        >
+        <Text size="tiny" font="mono" tone="muted" className="truncate" title={folder.directory}>
           {folder.directory}
-        </p>
+        </Text>
       </div>
       <ProjectActionsMenu space={space} folder={folder} missing={missing} disabled={disabled} />
     </div>

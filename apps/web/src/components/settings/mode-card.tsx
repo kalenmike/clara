@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from '@clara/ui/components/card'
 import { Label } from '@clara/ui/components/label'
+import { Text } from '@clara/ui/components/typography'
 import {
   Select,
   SelectContent,
@@ -92,9 +93,9 @@ export function ModeCard() {
                     ) : null}
                     <span className="flex min-w-0 flex-col items-start">
                       <span>{choice.label}</span>
-                      <span className="text-[10px] text-muted-foreground">
+                      <Text as="span" size="micro" tone="muted">
                         {choice.description}
-                      </span>
+                      </Text>
                     </span>
                   </SelectItem>
                 )
@@ -102,10 +103,10 @@ export function ModeCard() {
             </SelectContent>
           </Select>
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <Text size="tiny" tone="muted">
           {selected.description} “Last used” resolves per harness; when that mode is gone, the
           thread falls back to Plan, then Act if Plan is unavailable.
-        </p>
+        </Text>
       </CardContent>
     </Card>
   )

@@ -136,7 +136,9 @@ describe('NotesPanel', () => {
     expect(html).toContain('placeholder="Add a note…"')
     const hintID = /<textarea[^>]*aria-describedby="([^"]+)"/.exec(html)?.[1]
     expect(hintID).toBeTruthy()
-    expect(html).toMatch(new RegExp(`<p id="${hintID}"[^>]*>Only for you[^<]*sent to the agent`))
+    expect(html).toMatch(
+      new RegExp(`<p[^>]*id="${hintID}"[^>]*>Only for you[^<]*sent to the agent`)
+    )
   })
 
   it('folds to its header and still shows a save that needs attention', () => {

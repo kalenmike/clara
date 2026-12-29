@@ -5,6 +5,7 @@ import { GitBranchIcon } from '@phosphor-icons/react'
 import { Badge } from '@clara/ui/components/badge'
 import { HoverCardContent } from '@clara/ui/components/hover-card'
 import { Skeleton } from '@clara/ui/components/skeleton'
+import { Text } from '@clara/ui/components/typography'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import { BranchStateLabel } from '@/components/layout/branch-state-label'
 import { ThreadModeIcon } from '@/components/threads/thread-mode-icon'
@@ -89,7 +90,7 @@ export function SidebarThreadCardBody({
 
   return (
     <>
-      <div className="flex h-4 items-center gap-1.5 text-xs font-medium">
+      <Text as="div" size="xs" weight="medium" className="flex h-4 items-center gap-1.5">
         <ThreadStatusIcon
           status={status}
           unread={unread}
@@ -105,14 +106,14 @@ export function SidebarThreadCardBody({
         >
           <ThreadModeIcon kind={mode.kind} className="size-3" />
         </span>
-      </div>
+      </Text>
 
       <div className="mt-2 space-y-2 pl-3.5">
         <div className="space-y-1">
           {projectName && (
-            <p className="truncate text-sm font-semibold" title={projectName}>
+            <Text size="sm" weight="semibold" className="truncate" title={projectName}>
               {projectName}
-            </p>
+            </Text>
           )}
           <BranchLine thread={thread} />
         </div>
@@ -162,9 +163,15 @@ function BranchLine({ thread }: { thread: ClaraThread }) {
   return (
     <div className="flex h-4 min-w-0 items-center gap-1.5">
       <GitBranchIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden />
-      <span className="min-w-0 truncate font-mono" title={`${head}\n${directory}`}>
+      <Text
+        as="span"
+        size="inherit"
+        font="mono"
+        className="min-w-0 truncate"
+        title={`${head}\n${directory}`}
+      >
         {head}
-      </span>
+      </Text>
       <BranchStateLabel summary={summary} />
     </div>
   )
@@ -186,9 +193,20 @@ function ModelLine({ thread }: { thread: ClaraThread }) {
   return (
     <div className="flex min-w-0 items-center gap-1.5">
       <span className="min-w-0 truncate" title={catalogName ?? model?.id}>
-        {provider && <span className="text-muted-foreground">{provider} · </span>}
-        <span className="font-medium">{model?.id ?? 'Default model'}</span>
-        {model?.variant && <span className="text-muted-foreground"> · {model.variant}</span>}
+        {provider && (
+          <Text as="span" size="inherit" tone="muted">
+            {provider} ·{' '}
+          </Text>
+        )}
+        <Text as="span" size="inherit" weight="medium">
+          {model?.id ?? 'Default model'}
+        </Text>
+        {model?.variant && (
+          <Text as="span" size="inherit" tone="muted">
+            {' '}
+            · {model.variant}
+          </Text>
+        )}
       </span>
       <Badge
         variant="outline"
@@ -203,8 +221,11 @@ function ModelLine({ thread }: { thread: ClaraThread }) {
 
 function HarnessLine({ harness }: { harness: SidebarThreadHarness }) {
   return (
-    <div
-      className="flex min-w-0 items-center gap-1.5 text-muted-foreground"
+    <Text
+      as="div"
+      size="inherit"
+      tone="muted"
+      className="flex min-w-0 items-center gap-1.5"
       title={harness.title ?? harness.label}
     >
       <HarnessIcon kind={harness.kind} className="size-3" />
@@ -215,6 +236,6 @@ function HarnessLine({ harness }: { harness: SidebarThreadHarness }) {
           <span className="min-w-0 truncate">{harness.host}</span>
         </>
       )}
-    </div>
+    </Text>
   )
 }

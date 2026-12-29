@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from '@clara/ui/components/card'
 import { Separator } from '@clara/ui/components/separator'
+import { Text } from '@clara/ui/components/typography'
 import { harnessHostSummary } from '@clara/shared-types'
 import { useHarnesses } from '@/features/spaces/use-spaces'
 import { connectionUrl } from '@clara/sdk'
@@ -120,8 +121,12 @@ export function ServerCard({ simplified }: { simplified: boolean }) {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-4">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="max-w-[70%] truncate text-right font-mono text-xs">{value}</span>
+      <Text as="span" size="inherit" tone="muted">
+        {label}
+      </Text>
+      <Text as="span" size="xs" font="mono" className="max-w-[70%] truncate text-right">
+        {value}
+      </Text>
     </div>
   )
 }

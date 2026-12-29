@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { GitBranchIcon } from '@phosphor-icons/react'
 import { formatCount } from '@/lib/format'
+import { Text } from '@clara/ui/components/typography'
 
 export function GitPanelMessage({
   title,
@@ -15,8 +16,12 @@ export function GitPanelMessage({
     <div className="flex flex-col items-center gap-2 py-8 text-center">
       <GitBranchIcon className="size-5 text-muted-foreground" />
       <div className="space-y-1">
-        <p className="text-[11px] font-medium">{title}</p>
-        <p className="break-words text-[10px] text-muted-foreground">{description}</p>
+        <Text size="tiny" weight="medium">
+          {title}
+        </Text>
+        <Text size="micro" tone="muted" className="break-words">
+          {description}
+        </Text>
       </div>
       {action}
     </div>
@@ -26,13 +31,17 @@ export function GitPanelMessage({
 /** Added and removed line counts, leaving out a zero side. */
 export function Churn({ additions, deletions }: { additions: number; deletions: number }) {
   return (
-    <span className="flex shrink-0 gap-1.5 font-mono text-[10px]">
+    <Text as="span" size="micro" font="mono" className="flex shrink-0 gap-1.5">
       {additions > 0 && (
-        <span className="text-emerald-600 dark:text-emerald-400">+{formatCount(additions)}</span>
+        <Text as="span" size="inherit" className="text-emerald-600 dark:text-emerald-400">
+          +{formatCount(additions)}
+        </Text>
       )}
       {deletions > 0 && (
-        <span className="text-rose-600 dark:text-rose-400">−{formatCount(deletions)}</span>
+        <Text as="span" size="inherit" className="text-rose-600 dark:text-rose-400">
+          −{formatCount(deletions)}
+        </Text>
       )}
-    </span>
+    </Text>
   )
 }

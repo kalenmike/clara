@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Link, useParams } from 'react-router'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { resolveActiveSpace } from '@/features/spaces/active-space'
 import { spaceLocations } from '@/features/projects/project-locations'
 import { useArchivedSpaces, useHarnesses, useSpaces } from '@/features/spaces/use-spaces'
@@ -71,20 +72,26 @@ export function HarnessBanner() {
 
 function HarnessNotice({ title, description }: { title: string; description: string }) {
   return (
-    <div
+    <Text
+      as="div"
       role="status"
-      className="flex flex-wrap items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-100"
+      size="xs"
+      className="flex flex-wrap items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-900 dark:text-amber-100"
     >
       <WarningIcon className="size-4 shrink-0" />
       <div className="min-w-0 flex-1">
-        <span className="font-medium">{title}</span>{' '}
-        <span className="text-amber-800/80 dark:text-amber-100/80">{description}</span>
+        <Text as="span" size="inherit" weight="medium">
+          {title}
+        </Text>{' '}
+        <Text as="span" size="inherit" className="text-amber-800/80 dark:text-amber-100/80">
+          {description}
+        </Text>
       </div>
       <Button asChild variant="outline" size="sm" className="h-7">
         <Link to={FIX_PATH} aria-label="Fix this in the hub panel notifications">
           Fix
         </Link>
       </Button>
-    </div>
+    </Text>
   )
 }

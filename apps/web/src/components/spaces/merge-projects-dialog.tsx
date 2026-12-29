@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@clara/ui/components/dialog'
+import { Text } from '@clara/ui/components/typography'
 import { SpinnerIcon } from '@phosphor-icons/react'
 
 /**
@@ -42,13 +43,15 @@ export function MergeProjectsDialog({
             Your files won’t change.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-2 text-sm text-muted-foreground">
-          <p>
+        <Text as="div" tone="muted" className="space-y-2">
+          <Text as="p" size="inherit">
             Keep them separate if you use each copy for different work, such as development and a
             live deployment.
-          </p>
-          <p className="font-medium text-foreground">Merging can’t be undone.</p>
-        </div>
+          </Text>
+          <Text as="p" size="inherit" weight="medium" className="text-foreground">
+            Merging can’t be undone.
+          </Text>
+        </Text>
         <DialogFooter>
           <Button variant="outline" onClick={onKeepSeparate} disabled={pending}>
             Keep separate

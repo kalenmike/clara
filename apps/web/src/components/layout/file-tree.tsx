@@ -4,6 +4,7 @@ import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { cn } from '@clara/ui/lib/utils'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 import { INDENT, ROW, ROW_PADDING, SELECTED, iconStyle } from '@/components/layout/file-tree-layout'
 import { StatusLetter, TreeGuide } from '@/components/layout/file-tree-parts'
 import { relativeFilePath, useFileFind, useFileList } from '@/features/files/use-files'
@@ -131,13 +132,18 @@ function DirectoryChildren({
 
   if (query.isError) {
     return (
-      <div
-        className="flex items-start gap-1.5 py-1 text-[11px] text-muted-foreground"
+      <Text
+        as="div"
+        size="tiny"
+        tone="muted"
+        className="flex items-start gap-1.5 py-1"
         style={iconStyle(depth)}
       >
         <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
         <div className="min-w-0">
-          <p>Could not read this directory.</p>
+          <Text as="p" size="inherit">
+            Could not read this directory.
+          </Text>
           <Button
             type="button"
             variant="link"
@@ -148,7 +154,7 @@ function DirectoryChildren({
             Retry
           </Button>
         </div>
-      </div>
+      </Text>
     )
   }
 
@@ -156,14 +162,14 @@ function DirectoryChildren({
   const entries = showHidden ? all : all.filter((entry) => !entry.name.startsWith('.'))
   if (entries.length === 0) {
     return (
-      <p className="py-1 text-[11px] text-muted-foreground" style={iconStyle(depth)}>
+      <Text size="tiny" tone="muted" className="py-1" style={iconStyle(depth)}>
         {all.length > 0 ? 'Only hidden files' : 'Empty directory'}
-      </p>
+      </Text>
     )
   }
 
   return (
-    <ul className="relative">
+    <List plain className="relative">
       <TreeGuide depth={depth} />
       {entries.map((entry) => (
         <TreeEntryRow
@@ -178,11 +184,13 @@ function DirectoryChildren({
         />
       ))}
       {query.data?.truncated && (
-        <li className="pt-1 text-[11px] text-muted-foreground" style={iconStyle(depth)}>
-          Showing the first 500 entries.
-        </li>
+        <ListItem className="pt-1" style={iconStyle(depth)}>
+          <Text as="span" size="tiny" tone="muted">
+            Showing the first 500 entries.
+          </Text>
+        </ListItem>
       )}
-    </ul>
+    </List>
   )
 }
 
@@ -213,7 +221,7 @@ function TreeEntryRow({
   if (entry.type === 'directory') {
     const changed = statuses.folders.get(entry.path)
     return (
-      <li>
+      <ListItem>
         <Button
           type="button"
           variant="ghost"
@@ -257,13 +265,13 @@ function TreeEntryRow({
             onOpen={onOpen}
           />
         )}
-      </li>
+      </ListItem>
     )
   }
 
   const status = statuses.files.get(entry.path)
   return (
-    <li>
+    <ListItem>
       <Button
         type="button"
         variant="ghost"
@@ -278,7 +286,7 @@ function TreeEntryRow({
         <span className={cn('truncate', status && FILE_STATUS_COLOR[status])}>{entry.name}</span>
         {status && <StatusLetter status={status} />}
       </Button>
-    </li>
+    </ListItem>
   )
 }
 
@@ -309,16 +317,18 @@ function SearchResults({
 }) {
   if (pending) {
     return (
-      <div className="flex items-center gap-1.5 py-2 text-[11px] text-muted-foreground">
+      <Text as="div" size="tiny" tone="muted" className="flex items-center gap-1.5 py-2">
         <SpinnerIcon className="size-3.5 animate-spin" /> Searching…
-      </div>
+      </Text>
     )
   }
 
   if (error) {
     return (
-      <div className="space-y-1 py-1 text-[11px] text-muted-foreground">
-        <p>Could not search this location.</p>
+      <Text as="div" size="tiny" tone="muted" className="space-y-1 py-1">
+        <Text as="p" size="inherit">
+          Could not search this location.
+        </Text>
         <Button
           type="button"
           variant="link"
@@ -328,7 +338,7 @@ function SearchResults({
         >
           Retry
         </Button>
-      </div>
+      </Text>
     )
   }
 
@@ -337,25 +347,25 @@ function SearchResults({
 
   if (shown.length === 0) {
     return (
-      <p className="py-2 text-[11px] text-muted-foreground">
+      <Text size="tiny" tone="muted" className="py-2">
         {fetching
           ? 'Searching…'
           : paths.length > 0
             ? `Only hidden files match “${query}”.`
             : `No files match “${query}”.`}
-      </p>
+      </Text>
     )
   }
 
   return (
-    <ul className="space-y-0.5">
+    <List plain className="space-y-0.5">
       {shown.map((path) => {
         const status = files.get(path)
         const slash = path.lastIndexOf('/')
         const name = slash >= 0 ? path.slice(slash + 1) : path
         const parent = slash >= 0 ? path.slice(0, slash) : ''
         return (
-          <li key={path}>
+          <ListItem key={path}>
             <Button
               type="button"
               variant="ghost"
@@ -371,16 +381,16 @@ function SearchResults({
                   {name}
                 </span>
                 {parent && (
-                  <span className="block truncate font-mono text-[10px] font-normal text-muted-foreground">
+                  <Text as="span" size="micro" font="mono" tone="muted" className="block truncate">
                     {parent}
-                  </span>
+                  </Text>
                 )}
               </span>
               {status && <StatusLetter status={status} />}
             </Button>
-          </li>
+          </ListItem>
         )
       })}
-    </ul>
+    </List>
   )
 }

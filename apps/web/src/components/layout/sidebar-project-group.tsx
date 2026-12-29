@@ -7,6 +7,7 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
 import type { ThreadProjectGroup } from '@/features/threads/thread-project-groups'
 
 /**
@@ -48,16 +49,25 @@ export function SidebarProjectGroup({
               open && 'rotate-90'
             )}
           />
-          <span
-            className="min-w-0 truncate text-[11px] font-semibold text-foreground"
+          <Text
+            as="span"
+            size="tiny"
+            weight="semibold"
+            className="min-w-0 truncate text-foreground"
             title={group.project?.canonical}
           >
             {group.label}
-          </span>
+          </Text>
           {count > 0 && (
-            <span className="shrink-0 rounded-full bg-background/70 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground md:text-[9px]">
+            <Text
+              as="span"
+              size="micro"
+              weight="medium"
+              tone="muted"
+              className="shrink-0 rounded-full bg-background/70 px-1.5 py-0.5 tabular-nums md:text-[9px]"
+            >
               {count}
-            </span>
+            </Text>
           )}
         </CollapsibleTrigger>
         {canAdd && (

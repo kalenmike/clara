@@ -18,6 +18,7 @@ import {
 } from '@clara/ui/components/select'
 import { Slider } from '@clara/ui/components/slider'
 import { Switch } from '@clara/ui/components/switch'
+import { Text } from '@clara/ui/components/typography'
 import { useVoiceSettings } from '@/features/voice/use-voice-settings'
 import { validateWakeCapabilities, type WakeThreshold } from '@/features/wake/provider'
 import { useWake } from '@/features/wake/use-wake'
@@ -47,9 +48,9 @@ export function WakeWordCard() {
         {isDesktop ? (
           <WakeWordControls />
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xs" tone="muted">
             Wake word is not available on this device. It is available in the desktop app.
-          </p>
+          </Text>
         )}
       </CardContent>
     </Card>
@@ -105,20 +106,20 @@ function WakeWordControls() {
       </div>
 
       {!voiceInputReady && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <Text role="status" size="xs" tone="muted">
           Voice input must be enabled first. Turn on voice input above and let its check pass before
           using wake word.
-        </p>
+        </Text>
       )}
 
       <div id="setting-wake-word-enabled" className="flex items-center justify-between gap-4">
         <div>
-          <div className="text-sm">Use wake word</div>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <Text>Use wake word</Text>
+          <Text size="xs" tone="muted" className="mt-0.5">
             {checking
               ? 'Checking that wake word works…'
               : 'Clara checks Blab and voice input before turning it on.'}
-          </p>
+          </Text>
         </div>
         <Switch
           checked={enabled && voiceInputReady}
@@ -133,11 +134,11 @@ function WakeWordControls() {
 
       <div id="setting-wake-word-auto-send" className="flex items-center justify-between gap-4">
         <div>
-          <div className="text-sm">Send automatically after wake dictation</div>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <Text>Send automatically after wake dictation</Text>
+          <Text size="xs" tone="muted" className="mt-0.5">
             Send when silence ends speech started by the wake word. Only a fresh draft with no
             attachments is sent; manual voice input always stays in the draft.
-          </p>
+          </Text>
         </div>
         <Switch
           checked={wake.settings.autoSend}
@@ -148,32 +149,40 @@ function WakeWordControls() {
       </div>
 
       {enabled && wake.phase === 'listening' && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <Text role="status" size="xs" tone="muted">
           Listening for the wake word on this device.
-        </p>
+        </Text>
       )}
       {enabled && wake.phase === 'paused' && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <Text role="status" size="xs" tone="muted">
           Wake word paused while voice input is active.
-        </p>
+        </Text>
       )}
       {enabled && wake.phase === 'monitoring' && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <Text role="status" size="xs" tone="muted">
           Monitoring for speech to finish voice input.
-        </p>
+        </Text>
       )}
       {enabled && wake.phase === 'starting' && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <Text role="status" size="xs" tone="muted">
           Starting wake listening…
-        </p>
+        </Text>
       )}
 
       {displayError && (
         <div className="flex items-start justify-between gap-3">
-          <div role="alert" className="flex items-start gap-2 text-xs text-destructive">
+          <Text
+            as="div"
+            role="alert"
+            size="xs"
+            tone="destructive"
+            className="flex items-start gap-2"
+          >
             <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
-            <span>{displayError.message}</span>
-          </div>
+            <Text as="span" size="inherit">
+              {displayError.message}
+            </Text>
+          </Text>
           <Button
             type="button"
             variant="outline"
@@ -207,12 +216,14 @@ function WakeWordControls() {
               </SelectContent>
             </Select>
             {capabilities.models.length === 0 && (
-              <p className="text-xs text-muted-foreground">Blab offers no wake word models.</p>
+              <Text size="xs" tone="muted">
+                Blab offers no wake word models.
+              </Text>
             )}
             {resolution.modelFallback && (
-              <p role="status" className="text-xs text-muted-foreground">
+              <Text role="status" size="xs" tone="muted">
                 Your saved wake model isn&apos;t available. Using {resolution.model} instead.
-              </p>
+              </Text>
             )}
           </div>
 
@@ -226,19 +237,19 @@ function WakeWordControls() {
         </div>
       ) : (
         !displayError && (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xs" tone="muted">
             {checking || missingCapabilities
               ? 'Checking wake word support on this device…'
               : 'Wake word support has not been checked yet.'}
-          </p>
+          </Text>
         )
       )}
 
-      <p className="text-[11px] text-muted-foreground">
+      <Text size="tiny" tone="muted">
         The microphone is used locally only while Clara is listening for the wake word. Audio stays
         on this computer; your Clara hub and relay never receive it. This setting stays on this
         device.
-      </p>
+      </Text>
     </>
   )
 }
@@ -269,7 +280,9 @@ function ThresholdControl({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
         <Label htmlFor="wake-threshold">Threshold</Label>
-        <span className="text-[11px] tabular-nums text-muted-foreground">{draft.toFixed(2)}</span>
+        <Text as="span" size="tiny" tone="muted" className="tabular-nums">
+          {draft.toFixed(2)}
+        </Text>
       </div>
       <Slider
         id="wake-threshold"
@@ -288,9 +301,9 @@ function ThresholdControl({
         aria-label="Wake threshold"
       />
       {adjusted && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <Text role="status" size="xs" tone="muted">
           Your saved threshold was adjusted to fit Blab&apos;s range.
-        </p>
+        </Text>
       )}
     </div>
   )

@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@clara/ui/components/dialog'
+import { Text } from '@clara/ui/components/typography'
 import { DeviceFolderInput } from '@/components/spaces/device-folder-input'
 import type { ProjectFolder } from '@/features/projects/project-devices'
 import { projectLabel } from '@/features/projects/project-locations'
@@ -85,9 +86,9 @@ export function RelinkProjectDialog({
             }}
           />
           {error && (
-            <p role="alert" className="text-xs text-destructive">
+            <Text role="alert" size="xs" tone="destructive">
               {error}
-            </p>
+            </Text>
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={relink.isPending}>

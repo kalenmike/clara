@@ -12,6 +12,7 @@ import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { useSectionOpenRequest } from '@/hooks/use-section-open-request'
 import { formatCount } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
 import type { ChatSnapshot } from '@clara/sdk'
 import { useClaraEvents } from '@clara/sdk-react'
 import { CaretRightIcon, TerminalWindowIcon } from '@phosphor-icons/react'
@@ -101,8 +102,11 @@ function RunState({ status, running }: { status: ChatSnapshot['status']; running
         : 'idle'
 
   return (
-    <span
-      className="ml-auto flex shrink-0 items-center gap-1.5 text-[11px] font-normal text-muted-foreground tabular-nums"
+    <Text
+      as="span"
+      size="tiny"
+      tone="muted"
+      className="ml-auto flex shrink-0 items-center gap-1.5 tabular-nums"
       title={live ? 'Live event stream connected' : 'Live event stream disconnected'}
     >
       <span
@@ -116,6 +120,6 @@ function RunState({ status, running }: { status: ChatSnapshot['status']; running
         )}
       />
       {label}
-    </span>
+    </Text>
   )
 }

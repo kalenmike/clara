@@ -5,6 +5,7 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { queryKeys } from '@clara/sdk'
 import { useQueryClient } from '@tanstack/react-query'
 import { GitChangesPanel, GitCommitsPanel } from '@/components/layout/git-panel'
@@ -126,7 +127,7 @@ export function ThreadGitSection({
           )}
         </div>
         <CollapsibleContent>
-          <div className="space-y-2.5 px-3 pt-1 pb-3 text-[11px]">
+          <Text as="div" size="tiny" className="space-y-2.5 px-3 pt-1 pb-3">
             <ThreadVcsSection directory={directory} harnessID={harnessID} />
             {showChanges && (
               <div className="border-t border-border/60 pt-1.5">
@@ -150,7 +151,7 @@ export function ThreadGitSection({
                 )}
               </div>
             )}
-          </div>
+          </Text>
         </CollapsibleContent>
       </Collapsible>
     </section>
@@ -182,9 +183,9 @@ function GitList({
         />
         <span>{label}</span>
         {count !== undefined && (
-          <span className="font-normal text-muted-foreground tabular-nums">
+          <Text as="span" size="inherit" weight="normal" tone="muted" className="tabular-nums">
             {formatCount(count)}
-          </span>
+          </Text>
         )}
       </CollapsibleTrigger>
       <CollapsibleContent>

@@ -9,6 +9,7 @@ import {
 } from '@clara/ui/components/card'
 import { Separator } from '@clara/ui/components/separator'
 import { Switch } from '@clara/ui/components/switch'
+import { Text } from '@clara/ui/components/typography'
 import { SYNC_CATEGORIES, SYNC_CATEGORY_INFO, type SyncCategory } from '@/features/sync/categories'
 import {
   SYNC_STANDALONE,
@@ -93,9 +94,12 @@ export function SyncCard() {
       </CardHeader>
       <CardContent className="space-y-4">
         {reason && (
-          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+          <Text
+            size="xs"
+            className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300"
+          >
             {reason}
-          </p>
+          </Text>
         )}
 
         <div className="space-y-1 rounded-lg border p-2">
@@ -110,8 +114,10 @@ export function SyncCard() {
               >
                 <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm">{info.label}</div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{info.description}</p>
+                  <Text>{info.label}</Text>
+                  <Text size="xs" tone="muted" className="mt-0.5">
+                    {info.description}
+                  </Text>
                 </div>
                 <Switch
                   checked={checked}
@@ -126,12 +132,12 @@ export function SyncCard() {
 
         <div className="space-y-1 rounded-lg border border-dashed p-2">
           <div className="px-2 py-2.5">
-            <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <Text as="div" size="xs" weight="medium" tone="muted" overline>
               Single setting
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
+            </Text>
+            <Text size="xs" tone="muted" className="mt-1">
               Shared on its own, outside the groups above.
-            </p>
+            </Text>
           </div>
           {SYNC_STANDALONE_INFO.map((info) => {
             const checked = standaloneEnabled[info.id]
@@ -144,8 +150,10 @@ export function SyncCard() {
               >
                 <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm">{info.label}</div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{info.description}</p>
+                  <Text>{info.label}</Text>
+                  <Text size="xs" tone="muted" className="mt-0.5">
+                    {info.description}
+                  </Text>
                 </div>
                 <Switch
                   checked={checked}
@@ -161,15 +169,15 @@ export function SyncCard() {
         <Separator />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0 text-xs text-muted-foreground">
+          <Text as="div" size="xs" tone="muted" className="min-w-0">
             <div className="flex items-center gap-1.5">
               {status.syncing && <SpinnerIcon className="size-3.5 animate-spin" />}
               <span>{statusText(status.syncing, status.lastSyncedAt)}</span>
             </div>
-            <p className="mt-0.5">
+            <Text size="inherit" className="mt-0.5">
               Checks every {intervalLabel(intervalMs)}. The cadence is set in the hub panel.
-            </p>
-          </div>
+            </Text>
+          </Text>
           <Button
             type="button"
             variant="outline"
@@ -186,12 +194,16 @@ export function SyncCard() {
           </Button>
         </div>
 
-        {status.error && <p className="text-xs text-destructive">{status.error}</p>}
+        {status.error && (
+          <Text size="xs" tone="destructive">
+            {status.error}
+          </Text>
+        )}
 
-        <p className="text-[11px] text-muted-foreground">
+        <Text size="tiny" tone="muted">
           Each device chooses its own categories and single-setting shares. Turning one off stops
           syncing it here but leaves the value the hub already stored.
-        </p>
+        </Text>
       </CardContent>
     </Card>
   )

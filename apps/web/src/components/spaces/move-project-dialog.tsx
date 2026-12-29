@@ -12,6 +12,7 @@ import {
 } from '@clara/ui/components/dialog'
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
+import { Text } from '@clara/ui/components/typography'
 import { RadioGroup, RadioGroupItem } from '@clara/ui/components/radio-group'
 import { SpaceAvatar } from '@/components/spaces/space-avatar'
 import { projectLabel } from '@/features/projects/project-locations'
@@ -76,10 +77,10 @@ export function MoveProjectDialog({
             are not touched.
           </DialogDescription>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">
+        <Text tone="muted">
           A project can be in more than one Space. To use it in both, add its folder to the other
           Space instead. Threads are shared between them, but each Space keeps its own Cases.
-        </p>
+        </Text>
 
         {targets.length > SEARCH_THRESHOLD && (
           <Input
@@ -97,9 +98,9 @@ export function MoveProjectDialog({
           className="block -mx-1 max-h-[min(40vh,18rem)] overflow-y-auto px-1"
         >
           {shown.length === 0 && (
-            <p className="px-2 py-6 text-center text-sm text-muted-foreground">
+            <Text tone="muted" className="px-2 py-6 text-center">
               No spaces match your search.
-            </p>
+            </Text>
           )}
           {shown.map((space) => {
             const id = `move-project-target-${space.id}`
@@ -120,12 +121,14 @@ export function MoveProjectDialog({
                 />
                 <SpaceAvatar space={space} size="sm" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm">{spaceLabel(space)}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
+                  <Text as="span" className="block truncate">
+                    {spaceLabel(space)}
+                  </Text>
+                  <Text as="span" size="xs" tone="muted" className="block truncate">
                     {spaceHasFolder(space, project)
                       ? 'Already has this project'
                       : spaceProjectSummary(space)}
-                  </span>
+                  </Text>
                 </span>
               </Label>
             )
@@ -133,10 +136,10 @@ export function MoveProjectDialog({
         </RadioGroup>
 
         {target && spaceHasFolder(target, project) && (
-          <p className="text-sm font-medium" role="status">
+          <Text weight="medium" role="status">
             {spaceLabel(target)} already has this project, so the two will be combined. This can’t
             be undone.
-          </p>
+          </Text>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={move.isPending}>

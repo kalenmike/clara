@@ -1,6 +1,7 @@
 import type { SettingsSearchEntry, SettingsSearchGroup } from '@/features/settings/search'
 import type { SettingsTab } from '@/features/settings/sections'
 import { Button } from '@clara/ui/components/button'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 import { CaretRightIcon } from '@phosphor-icons/react'
 
 export function SettingsSearchResults({
@@ -20,11 +21,11 @@ export function SettingsSearchResults({
 
   return (
     <div className="min-w-0 flex-1 space-y-5">
-      <p role="status" className="text-xs text-muted-foreground">
+      <Text role="status" size="xs" tone="muted">
         {count === 0
           ? `No settings match “${query.trim()}”.`
           : `${count} ${count === 1 ? 'setting' : 'settings'} found`}
-      </p>
+      </Text>
       {groups.map(({ section, entries }) => (
         <section key={section.value} aria-label={section.label} className="space-y-2">
           <Button
@@ -37,9 +38,12 @@ export function SettingsSearchResults({
             <section.icon className="size-4 text-muted-foreground" />
             {section.label}
           </Button>
-          <ul className="divide-y overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+          <List
+            plain
+            className="divide-y overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10"
+          >
             {entries.map((entry) => (
-              <li key={entry.id}>
+              <ListItem key={entry.id}>
                 <Button
                   type="button"
                   variant="ghost"
@@ -48,23 +52,25 @@ export function SettingsSearchResults({
                   className="flex h-auto w-full items-center justify-start gap-3 rounded-none px-4 py-3 text-left font-normal outline-none hover:state-hover focus-visible:state-hover"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm">{entry.title}</span>
+                    <Text as="span" size="sm" className="block truncate">
+                      {entry.title}
+                    </Text>
                     {entry.description && (
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                      <Text as="span" size="xs" tone="muted" className="mt-0.5 block">
                         {entry.description}
-                      </span>
+                      </Text>
                     )}
                     {entry.detail && simplified && (
-                      <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                      <Text as="span" size="tiny" tone="muted" className="mt-0.5 block">
                         Hidden by Simplify settings. Opening it turns that off.
-                      </span>
+                      </Text>
                     )}
                   </span>
                   <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" />
                 </Button>
-              </li>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         </section>
       ))}
     </div>

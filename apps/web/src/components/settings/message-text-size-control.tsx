@@ -1,4 +1,5 @@
 import { Slider } from '@clara/ui/components/slider'
+import { Text } from '@clara/ui/components/typography'
 import {
   MESSAGE_TEXT_SIZE_LABELS,
   MESSAGE_TEXT_SIZES,
@@ -15,10 +16,10 @@ export function MessageTextSizeControl() {
   return (
     <div id="setting-message-text-size" className="space-y-2">
       <div>
-        <div className="text-sm font-medium">Message text size</div>
-        <p className="mt-0.5 text-xs text-muted-foreground">
+        <Text weight="medium">Message text size</Text>
+        <Text size="xs" tone="muted" className="mt-0.5">
           Change the size of text in thread messages. This device keeps its own setting.
-        </p>
+        </Text>
       </div>
       <div>
         <Slider
@@ -31,13 +32,19 @@ export function MessageTextSizeControl() {
           }}
           aria-label={`Message text size: ${label}`}
         />
-        <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
+        <Text as="div" size="tiny" tone="muted" className="mt-2 flex items-center justify-between">
           <span>Smaller</span>
-          <span aria-live="polite" className="font-medium text-foreground">
+          <Text
+            as="span"
+            size="inherit"
+            weight="medium"
+            className="text-foreground"
+            aria-live="polite"
+          >
             {label}
-          </span>
+          </Text>
           <span>Larger</span>
-        </div>
+        </Text>
       </div>
     </div>
   )

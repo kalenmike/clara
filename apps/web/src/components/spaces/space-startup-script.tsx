@@ -5,6 +5,7 @@ import type { ClaraSpace } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
+import { Text } from '@clara/ui/components/typography'
 import { useUpdateSpace } from '@/features/spaces/use-spaces'
 import { SpinnerIcon } from '@phosphor-icons/react'
 
@@ -41,10 +42,10 @@ export function SpaceStartupScript({ space }: { space: ClaraSpace }) {
     <form onSubmit={saveCommand} className="space-y-2">
       <div className="space-y-1">
         <Label htmlFor={commandID}>Space startup script</Label>
-        <p id={commandHintID} className="text-xs text-muted-foreground">
+        <Text id={commandHintID} size="xs" tone="muted">
           Runs after the harness creates a new worktree for a Location in this Space. Clara does not
           create worktrees today.
-        </p>
+        </Text>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Input

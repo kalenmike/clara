@@ -1,5 +1,6 @@
 import { TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
+import { Text } from '@clara/ui/components/typography'
 import type { SidePanelTab } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
 import { BriefcaseIcon, FilesIcon, InfoIcon, type Icon } from '@phosphor-icons/react'
@@ -42,7 +43,11 @@ export function SidePanelTabs({ className }: { className?: string }) {
           </TooltipTrigger>
           <TooltipContent side="bottom" sideOffset={4}>
             {label}
-            {shortcut && <span className="text-muted-foreground">{shortcut}</span>}
+            {shortcut && (
+              <Text as="span" size="inherit" tone="muted">
+                {shortcut}
+              </Text>
+            )}
           </TooltipContent>
         </Tooltip>
       ))}

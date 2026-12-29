@@ -5,6 +5,7 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
 import { CaretRightIcon, GaugeIcon } from '@phosphor-icons/react'
 import { InfoHeading, InfoSection, UsageBar } from '@/components/layout/thread-info-parts'
 import { usePlanUsage } from '@/features/usage/use-plan-usage'
@@ -27,19 +28,22 @@ export function PlanUsageDock({ thread }: { thread: ClaraThread | undefined }) {
           />
           <GaugeIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <span>Usage</span>
-          <span
-            className="ml-auto truncate text-[11px] font-normal text-muted-foreground tabular-nums"
+          <Text
+            as="span"
+            size="tiny"
+            tone="muted"
+            className="ml-auto truncate tabular-nums"
             title={open ? undefined : 'Plan and its most used limit'}
           >
             {open ? usage.plan : `${usage.plan} · ${highest}%`}
-          </span>
+          </Text>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="space-y-3 px-3 pt-1 pb-3 text-[11px]">
+          <Text as="div" size="tiny" className="space-y-3 px-3 pt-1 pb-3">
             {usage.windows.map((window) => (
               <UsageWindow key={window.id} window={window} />
             ))}
-          </div>
+          </Text>
         </CollapsibleContent>
       </Collapsible>
     </section>
@@ -62,7 +66,11 @@ function UsageWindow({ window }: { window: ClaraPlanUsageWindow }) {
         value={`${percent}%`}
       />
       <UsageBar label={`${window.label} usage`} percent={percent} limited={limited} />
-      {limited && <p className="text-destructive">Limit reached</p>}
+      {limited && (
+        <Text size="inherit" tone="destructive">
+          Limit reached
+        </Text>
+      )}
     </InfoSection>
   )
 }

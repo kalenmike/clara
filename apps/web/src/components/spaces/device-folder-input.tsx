@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
+import { Text } from '@clara/ui/components/typography'
 import { FolderPickerDialog } from '@/components/spaces/folder-picker-dialog'
 import { harnessSupports } from '@/features/harness/capabilities'
 import { harnessHostID } from '@/features/projects/project-devices'
@@ -56,9 +57,9 @@ export function DeviceFolderInput({
         </Button>
       </div>
       {browser.hint && (
-        <p id={`${id}-hint`} className="text-[11px] text-muted-foreground">
+        <Text id={`${id}-hint`} size="tiny" tone="muted">
           {browser.hint}
-        </p>
+        </Text>
       )}
       {browsing && (
         // React events cross portals: creating a folder must not submit the

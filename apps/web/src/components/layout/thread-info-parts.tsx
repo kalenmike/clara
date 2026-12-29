@@ -1,4 +1,5 @@
 import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
 import { InfoTip } from '@clara/ui/patterns/info-tip'
 import type { ReactNode } from 'react'
 
@@ -14,10 +15,18 @@ export function InfoHeading({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-2">
-      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <Text as="span" size="inherit" tone="muted" className="shrink-0">
+        {label}
+      </Text>
       <span className="flex min-w-0 items-baseline gap-2 tabular-nums">
-        {detail && <span className="truncate text-muted-foreground">{detail}</span>}
-        <span className="shrink-0 text-sm font-semibold">{value}</span>
+        {detail && (
+          <Text as="span" size="inherit" tone="muted" className="truncate">
+            {detail}
+          </Text>
+        )}
+        <Text as="span" size="sm" weight="semibold" className="shrink-0">
+          {value}
+        </Text>
       </span>
     </div>
   )
@@ -29,8 +38,12 @@ export type InfoFact = { label: string; value: string }
 export function InfoRow({ label, value, title }: InfoFact & { title?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4" title={title}>
-      <span className="shrink-0 text-muted-foreground">{label}</span>
-      <span className="min-w-0 tabular-nums wrap-anywhere">{value}</span>
+      <Text as="span" size="inherit" tone="muted" className="shrink-0">
+        {label}
+      </Text>
+      <Text as="span" size="inherit" className="min-w-0 tabular-nums wrap-anywhere">
+        {value}
+      </Text>
     </div>
   )
 }
@@ -63,7 +76,11 @@ export function InfoSection({
           {facts.map((fact) => (
             <InfoRow key={fact.label} {...fact} />
           ))}
-          {note && <p className="pt-1 text-muted-foreground">{note}</p>}
+          {note && (
+            <Text size="inherit" tone="muted" className="pt-1">
+              {note}
+            </Text>
+          )}
           {action}
         </div>
       }

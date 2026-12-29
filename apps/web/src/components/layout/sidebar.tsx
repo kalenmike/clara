@@ -12,6 +12,7 @@ import {
 } from '@clara/ui/components/collapsible'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
+import { Text } from '@clara/ui/components/typography'
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { ConnectionHealth } from '@/components/layout/connection-health'
@@ -1064,10 +1065,17 @@ export function SidebarContent({
     if (isSidebarSectionAlwaysExpanded(section.id)) {
       return (
         <div key={section.id} className="pb-2">
-          <div className="flex items-center gap-1.5 px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground md:px-2 md:py-1.5 md:text-[10px]">
+          <Text
+            as="div"
+            size="xs"
+            weight="medium"
+            tone="muted"
+            overline
+            className="flex items-center gap-1.5 px-2.5 py-2.5 md:px-2 md:py-1.5 md:text-[10px]"
+          >
             <TrayIcon className="size-3.5 shrink-0 md:size-3" aria-hidden="true" />
             <span className="tabular-nums">{heading}</span>
-          </div>
+          </Text>
           {renderSectionBody(section)}
         </div>
       )
@@ -1155,9 +1163,16 @@ export function SidebarContent({
       <div className="mx-2.5 shrink-0 border-t md:mx-2" aria-hidden="true" />
 
       <div className="group/threads-row flex items-center gap-1.5 px-3 pb-2 pt-2 md:pt-3">
-        <span className="shrink-0 pl-2 text-xs font-medium uppercase tracking-wider text-muted-foreground group-has-data-[search-open=true]/threads-row:hidden md:pl-1 md:text-[10px]">
+        <Text
+          as="span"
+          size="xs"
+          weight="medium"
+          tone="muted"
+          overline
+          className="shrink-0 pl-2 group-has-data-[search-open=true]/threads-row:hidden md:pl-1 md:text-[10px]"
+        >
           Threads
-        </span>
+        </Text>
         <SidebarThreadSearch
           ref={searchControlRef}
           value={search}
@@ -1217,17 +1232,20 @@ export function SidebarContent({
           )}
 
           {listChecking && (
-            <div
+            <Text
+              as="div"
               role="status"
-              className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground md:text-[11px]"
+              size="xs"
+              tone="muted"
+              className="flex items-center gap-2 px-3 py-2 md:text-[11px]"
             >
               <SpinnerIcon className="size-3.5 shrink-0 animate-spin" />
               Checking threads…
-            </div>
+            </Text>
           )}
 
           {!listPending && threadsError && !threadsAvailable && (
-            <div className="p-3 text-sm text-muted-foreground md:text-xs">
+            <Text as="div" size="inherit" tone="muted" className="p-3 text-sm md:text-xs">
               Could not load threads.{' '}
               <Button
                 type="button"
@@ -1242,15 +1260,24 @@ export function SidebarContent({
                 Retry
               </Button>
               {threadsErrorDetail && (
-                <span className="mt-1 block break-words text-[10px] text-muted-foreground/70">
+                <Text
+                  as="span"
+                  size="inherit"
+                  className="mt-1 block break-words text-[10px] text-muted-foreground/70"
+                >
                   {threadsErrorDetail}
-                </span>
+                </Text>
               )}
-            </div>
+            </Text>
           )}
 
           {!listPending && threadsError && threadsAvailable && (
-            <div className="px-3 pb-2 text-[10px] text-muted-foreground md:text-[11px]">
+            <Text
+              as="div"
+              size="inherit"
+              tone="muted"
+              className="px-3 pb-2 text-[10px] md:text-[11px]"
+            >
               Could not refresh threads.{' '}
               <Button
                 type="button"
@@ -1265,15 +1292,19 @@ export function SidebarContent({
                 Retry
               </Button>
               {threadsErrorDetail && (
-                <span className="mt-0.5 block break-words text-muted-foreground/70">
+                <Text
+                  as="span"
+                  size="inherit"
+                  className="mt-0.5 block break-words text-muted-foreground/70"
+                >
                   {threadsErrorDetail}
-                </span>
+                </Text>
               )}
-            </div>
+            </Text>
           )}
 
           {!listPending && !listChecking && !threadsError && renderableThreads.length === 0 && (
-            <div className="p-3 text-sm text-muted-foreground md:text-xs">
+            <Text as="div" size="inherit" tone="muted" className="p-3 text-sm md:text-xs">
               {searchPending ? (
                 `Searching…`
               ) : searching ? (
@@ -1294,7 +1325,7 @@ export function SidebarContent({
               ) : (
                 `No threads yet. Start a new one.`
               )}
-            </div>
+            </Text>
           )}
 
           {!listPending &&

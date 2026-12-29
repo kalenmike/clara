@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@clara/ui/components/dialog'
+import { Text } from '@clara/ui/components/typography'
 import { removeCustomTheme, type ColorThemeOption } from '@/features/theme/color-theme'
 
 type ThemeRemoveDialogProps = {
@@ -48,9 +49,9 @@ export function ThemeRemoveDialog({ theme, onClose }: ThemeRemoveDialogProps) {
           </DialogDescription>
         </DialogHeader>
         {error && (
-          <p role="alert" className="text-xs text-destructive">
+          <Text role="alert" size="xs" tone="destructive">
             {error}
-          </p>
+          </Text>
         )}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={close}>

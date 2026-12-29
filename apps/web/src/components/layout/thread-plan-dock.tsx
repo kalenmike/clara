@@ -7,6 +7,7 @@ import {
 } from '@clara/ui/components/collapsible'
 import { Button } from '@clara/ui/components/button'
 import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
 import { canRequestPlan, findPlanTodos, planProgress } from '@/features/chat/thread-plan'
 import { usePlanRequest } from '@/features/chat/use-plan-request'
 import { useThreadContext } from '@/features/chat/use-thread-context'
@@ -63,7 +64,12 @@ function PlanDock({ thread, messages, draft, busy }: ThreadPlanDockProps) {
             <ListChecksIcon className="size-3.5 shrink-0 text-muted-foreground" />
             <span>Plan</span>
             {total > 0 && (
-              <span className="ml-auto flex min-w-0 items-center gap-2 pl-2 text-[11px] font-normal text-muted-foreground">
+              <Text
+                as="span"
+                size="tiny"
+                tone="muted"
+                className="ml-auto flex min-w-0 items-center gap-2 pl-2"
+              >
                 {!open && current && (
                   <span className="truncate" title={current}>
                     {current}
@@ -72,7 +78,7 @@ function PlanDock({ thread, messages, draft, busy }: ThreadPlanDockProps) {
                 <span className="shrink-0 tabular-nums">
                   {done}/{total}
                 </span>
-              </span>
+              </Text>
             )}
           </CollapsibleTrigger>
           {open && hasPlan && !draft && thread?.todoTool !== false && (

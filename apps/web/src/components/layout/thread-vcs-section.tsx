@@ -1,5 +1,6 @@
 import { Button } from '@clara/ui/components/button'
 import { Skeleton } from '@clara/ui/components/skeleton'
+import { Text } from '@clara/ui/components/typography'
 import type { ClaraVcsSummary } from '@clara/api-contract'
 import { BranchStateLabel } from '@/components/layout/branch-state-label'
 import { InfoSection, type InfoFact } from '@/components/layout/thread-info-parts'
@@ -34,9 +35,9 @@ export function ThreadVcsSection({
   if (summaryQuery.isError) {
     return (
       <div className="space-y-2">
-        <p className="break-words text-muted-foreground">
+        <Text size="inherit" tone="muted" className="break-words">
           Could not load version control. {errorMessage(summaryQuery.error)}
-        </p>
+        </Text>
         <Button
           type="button"
           variant="outline"
@@ -87,17 +88,29 @@ function SummaryContent({ summary }: { summary: ClaraVcsSummary }) {
     <InfoSection label="Branch details" facts={facts} className="space-y-1">
       {/* The state wraps below a branch name that leaves it no room. */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-        <span className="max-w-full min-w-0 truncate text-sm font-semibold">{head}</span>
+        <Text as="span" size="sm" weight="semibold" className="max-w-full min-w-0 truncate">
+          {head}
+        </Text>
         <BranchStateLabel summary={summary} />
       </div>
       {context.length > 0 && (
-        <p className="truncate text-muted-foreground tabular-nums">{context.join(' · ')}</p>
+        <Text size="inherit" tone="muted" className="truncate tabular-nums">
+          {context.join(' · ')}
+        </Text>
       )}
-      {remote && <p className="truncate text-muted-foreground">{remoteName(remote.fetch)}</p>}
+      {remote && (
+        <Text size="inherit" tone="muted" className="truncate">
+          {remoteName(remote.fetch)}
+        </Text>
+      )}
     </InfoSection>
   )
 }
 
 function NoVersionControl() {
-  return <p className="text-muted-foreground">No version control exists.</p>
+  return (
+    <Text size="inherit" tone="muted">
+      No version control exists.
+    </Text>
+  )
 }

@@ -9,6 +9,7 @@ import { FILE_STATUS_COLOR, FILE_STATUS_LABEL } from '@/features/git/file-status
 import { changesBaseRef, useGitChanges, useVcsSummary } from '@/features/git/use-git'
 import { errorMessage } from '@/lib/errors'
 import { cn } from '@clara/ui/lib/utils'
+import { List, ListItem, Text } from '@clara/ui/components/typography'
 import { useClaraConnection } from '@clara/sdk-react'
 import { WarningCircleIcon, GitCommitIcon } from '@phosphor-icons/react'
 
@@ -87,10 +88,12 @@ function GitChangesContent({
           onRetry={() => void changesQuery.refetch()}
         />
       ) : files.length === 0 ? (
-        <div className="flex flex-col items-center gap-1.5 py-8 text-center text-muted-foreground">
+        <Text as="div" tone="muted" className="flex flex-col items-center gap-1.5 py-8 text-center">
           <GitCommitIcon className="size-5" />
-          <p className="text-[10px]">No changes.</p>
-        </div>
+          <Text size="micro" tone="inherit">
+            No changes.
+          </Text>
+        </Text>
       ) : (
         <>
           <div className="flex items-center gap-2">
@@ -111,11 +114,11 @@ function GitChangesContent({
             </div>
           </div>
 
-          <ul className="space-y-1">
+          <List plain className="space-y-1">
             {sorted.map((file) => (
               <FileRow key={file.file} file={file} />
             ))}
-          </ul>
+          </List>
         </>
       )}
     </div>
@@ -212,35 +215,45 @@ function FileRow({ file }: { file: ClaraVcsFileStatus }) {
   const name = file.file.slice(slash + 1)
 
   return (
-    <li className="flex items-baseline gap-1.5">
-      <span
-        className={cn(
-          'w-3 shrink-0 font-mono text-[10px] font-semibold',
-          FILE_STATUS_COLOR[file.status]
-        )}
+    <ListItem className="flex items-baseline gap-1.5">
+      <Text
+        as="span"
+        size="micro"
+        font="mono"
+        weight="semibold"
+        className={cn('w-3 shrink-0', FILE_STATUS_COLOR[file.status])}
         title={file.status}
       >
         {FILE_STATUS_LABEL[file.status]}
-      </span>
+      </Text>
       <span className="min-w-0 flex-1 truncate" title={file.file}>
         {name}
-        {directory && <span className="text-[10px] text-muted-foreground"> {directory}</span>}
+        {directory && (
+          <Text as="span" size="micro" tone="muted">
+            {' '}
+            {directory}
+          </Text>
+        )}
       </span>
       <Churn additions={file.additions} deletions={file.deletions} />
-    </li>
+    </ListItem>
   )
 }
 
 function ChangeError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="space-y-2 rounded-lg border border-dashed p-2">
-      <div className="flex items-start gap-1.5 text-[10px] text-muted-foreground">
+      <Text as="div" size="micro" tone="muted" className="flex items-start gap-1.5">
         <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
         <div className="min-w-0 space-y-1">
-          <p>Could not load changes.</p>
-          <p className="truncate font-mono text-[9px]">{message}</p>
+          <Text as="p" size="inherit">
+            Could not load changes.
+          </Text>
+          <Text as="p" size="inherit" font="mono" className="truncate text-[9px]">
+            {message}
+          </Text>
         </div>
-      </div>
+      </Text>
       <Button
         variant="ghost"
         size="sm"

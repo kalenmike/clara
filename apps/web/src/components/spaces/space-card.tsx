@@ -5,6 +5,7 @@ import { SpaceAvatar } from '@/components/spaces/space-avatar'
 import { Badge } from '@clara/ui/components/badge'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
 import { Skeleton } from '@clara/ui/components/skeleton'
+import { Text } from '@clara/ui/components/typography'
 import { spaceLabel, spaceProjectSummary } from '@/features/spaces/space-list'
 import { describePartialHarnesses, type SpaceStats } from '@/features/spaces/space-stats'
 import { useSpaceStats } from '@/features/spaces/use-space-stats'
@@ -30,9 +31,9 @@ export function SpaceCard({ space }: { space: ClaraSpace }) {
           <CardTitle className="min-w-0 flex-1 text-sm">
             <span className="min-w-0">
               <span className="line-clamp-1">{label}</span>
-              <span className="mt-1 block truncate font-mono text-[11px] font-normal text-muted-foreground">
+              <Text as="span" size="tiny" font="mono" tone="muted" className="mt-1 block truncate">
                 {spaceProjectSummary(space)}
-              </span>
+              </Text>
             </span>
           </CardTitle>
         </div>
@@ -53,7 +54,9 @@ export function SpaceCard({ space }: { space: ClaraSpace }) {
               <Skeleton className="h-4 w-20" />
             </>
           ) : statsQuery.isError || !stats ? (
-            <span className="text-[11px] text-muted-foreground">Counts unavailable</span>
+            <Text as="span" size="tiny" tone="muted">
+              Counts unavailable
+            </Text>
           ) : (
             <>
               <Badge variant="secondary" className="text-[10px]">
@@ -66,7 +69,7 @@ export function SpaceCard({ space }: { space: ClaraSpace }) {
             </>
           )}
         </div>
-        <div className="flex items-center justify-between gap-3 text-[11px] text-muted-foreground">
+        <Text as="div" size="tiny" tone="muted" className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5">
             <ActivityIcon className="size-3.5" />
             {formatRelativeTime(space.time.active)}
@@ -78,7 +81,7 @@ export function SpaceCard({ space }: { space: ClaraSpace }) {
               ? `${formatCount(stats.total)}${stats.truncated ? '+' : ''} threads`
               : '— threads'}
           </span>
-        </div>
+        </Text>
       </CardContent>
     </Card>
   )

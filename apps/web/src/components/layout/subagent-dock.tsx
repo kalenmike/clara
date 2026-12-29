@@ -7,6 +7,7 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
 import { SubagentRow } from '@/components/threads/subagent-row'
 import { subagentThreads } from '@/features/threads/thread-subagents'
 import { useActiveThreads } from '@/features/threads/use-threads'
@@ -56,7 +57,12 @@ export function SubagentDock({
           <RobotIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <span>Sub-agents</span>
           {!failed && (
-            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[11px] font-normal text-muted-foreground tabular-nums">
+            <Text
+              as="span"
+              size="tiny"
+              tone="muted"
+              className="ml-auto flex shrink-0 items-center gap-1.5 tabular-nums"
+            >
               {running > 0 && (
                 <span
                   aria-hidden
@@ -64,13 +70,13 @@ export function SubagentDock({
                 />
               )}
               {running > 0 ? `${running} of ${ordered.length} running` : ordered.length}
-            </span>
+            </Text>
           )}
         </CollapsibleTrigger>
         <CollapsibleContent>
           <div className="max-h-56 overflow-y-auto px-1.5 pb-2 [scrollbar-gutter:stable] [scrollbar-width:thin]">
             {failed ? (
-              <div className="px-1.5 py-2 text-[11px] text-muted-foreground">
+              <Text as="div" size="tiny" tone="muted" className="px-1.5 py-2">
                 Could not load sub-agents.{' '}
                 <Button
                   type="button"
@@ -81,7 +87,7 @@ export function SubagentDock({
                 >
                   Retry
                 </Button>
-              </div>
+              </Text>
             ) : (
               ordered.map((child) => (
                 <SubagentRow
