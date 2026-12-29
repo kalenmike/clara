@@ -8,7 +8,7 @@ import {
 } from '@clara/ui/components/select'
 import { Textarea } from '@clara/ui/components/textarea'
 import { Input } from '@clara/ui/components/input'
-import { Empty } from './Badge'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { fieldHints, isFieldValues } from '../lib/schema'
 
 export function ToolForm({
@@ -25,7 +25,7 @@ export function ToolForm({
   onChange: (path: string[], value: string) => void
 }) {
   if (!fields.length) {
-    return <Empty>This tool takes no arguments. Call it directly.</Empty>
+    return <EmptyState>This tool takes no arguments. Call it directly.</EmptyState>
   }
   return (
     <div className="schema-form">
@@ -148,6 +148,7 @@ function FieldControl({
     id,
     value,
     disabled,
+    className: 'schema-control',
     'aria-describedby': describedBy,
     ...(invalid ? { 'aria-invalid': true as const } : {}),
   }
@@ -156,7 +157,12 @@ function FieldControl({
     case 'boolean':
       return (
         <Select value={value || undefined} onValueChange={update} disabled={disabled}>
-          <SelectTrigger id={id} aria-describedby={describedBy} aria-invalid={invalid || undefined}>
+          <SelectTrigger
+            id={id}
+            className="schema-control"
+            aria-describedby={describedBy}
+            aria-invalid={invalid || undefined}
+          >
             <SelectValue placeholder="— not set" />
           </SelectTrigger>
           <SelectContent>
@@ -168,7 +174,12 @@ function FieldControl({
     case 'enum':
       return (
         <Select value={value || undefined} onValueChange={update} disabled={disabled}>
-          <SelectTrigger id={id} aria-describedby={describedBy} aria-invalid={invalid || undefined}>
+          <SelectTrigger
+            id={id}
+            className="schema-control"
+            aria-describedby={describedBy}
+            aria-invalid={invalid || undefined}
+          >
             <SelectValue placeholder="Select…" />
           </SelectTrigger>
           <SelectContent>

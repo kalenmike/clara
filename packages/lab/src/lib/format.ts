@@ -1,3 +1,5 @@
+import type { StatusTone } from '@clara/ui/patterns/status-badge'
+
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
 
 export function formatTokens(value: number | undefined): string {
@@ -78,10 +80,9 @@ export function parseMaybeJson(value: string): unknown {
   }
 }
 
-export function statusTone(status: string): 'ok' | 'bad' | 'live' | 'idle' | 'warn' {
-  if (['done', 'completed'].includes(status)) return 'ok'
-  if (['failed', 'cancelled'].includes(status)) return 'bad'
-  if (['running', 'ready', 'waiting_children', 'recovering'].includes(status)) return 'live'
-  if (['waiting', 'pending'].includes(status)) return 'idle'
-  return 'idle'
+export function statusTone(status: string): StatusTone {
+  if (['done', 'completed'].includes(status)) return 'success'
+  if (['failed', 'cancelled'].includes(status)) return 'danger'
+  if (['running', 'ready', 'waiting_children', 'recovering'].includes(status)) return 'info'
+  return 'neutral'
 }

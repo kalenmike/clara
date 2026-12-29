@@ -11,11 +11,11 @@ import { Textarea } from '@clara/ui/components/textarea'
 import { Input } from '@clara/ui/components/input'
 import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { callTool, violation } from '../api'
 import type { WorkRecord } from '../types'
 import { friendlyError } from '../lib/errors'
 import { modelLabel, parseMaybeJson, short } from '../lib/format'
-import { Badge } from './Badge'
 import { InputList } from './Inputs'
 import { JsonView } from './Json'
 
@@ -238,10 +238,10 @@ export function WorkOrderCard({
       <header className="work-head">
         <div>
           <div className="work-title">
-            <Badge tone="live">{order.kind}</Badge>
+            <StatusBadge tone="info">{order.kind}</StatusBadge>
             <strong>{order.name}</strong>
             <span className="muted">run #{order.run_id}</span>
-            {primary ? <Badge tone="ok">current</Badge> : null}
+            {primary ? <StatusBadge tone="success">current</StatusBadge> : null}
           </div>
           <div className="muted">
             {order.step_path} · attempt {order.attempt}/{order.max_attempts} · {order.enforcement}

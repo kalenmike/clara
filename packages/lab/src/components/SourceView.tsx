@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Empty } from './Badge'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { getSource } from '../api'
 import { CopyButton } from './Json'
 
@@ -26,9 +26,9 @@ export function SourceView({ path }: { path?: string }) {
     }
   }, [path])
 
-  if (!path) return <Empty>No source file is recorded for this node.</Empty>
-  if (error) return <Empty>{error}</Empty>
-  if (!source) return <Empty>Loading {path}…</Empty>
+  if (!path) return <EmptyState>No source file is recorded for this node.</EmptyState>
+  if (error) return <EmptyState>{error}</EmptyState>
+  if (!source) return <EmptyState>Loading {path}…</EmptyState>
 
   const lines = source.text.split('\n')
   return (

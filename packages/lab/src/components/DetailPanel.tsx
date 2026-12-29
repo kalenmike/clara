@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CaretDownIcon, CaretUpIcon, CircleDashedIcon } from '@phosphor-icons/react'
-import { Badge, Empty, Field } from './Badge'
 import { computeBudget } from '@clara/policy'
+import { Button } from '@clara/ui/components/button'
 import { Notice } from '@clara/ui/patterns/notice'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { KeyValue } from '@clara/ui/patterns/key-value'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import { cn } from '@clara/ui/lib/utils'
 import type { CompiledNode, StepDetail } from '../types'
@@ -52,12 +55,12 @@ export function DetailPanel({
   const budget = useMemo(() => (node ? computeBudget(node.limits, 1) : undefined), [node])
   const tone =
     node?.kind === 'agent'
-      ? 'live'
+      ? 'info'
       : node?.kind === 'script'
-        ? 'ok'
+        ? 'success'
         : node?.kind === 'router' || node?.name.startsWith('wrapper:')
-          ? 'warn'
-          : 'ok'
+          ? 'warning'
+          : 'success'
   const label = node?.slot ? 'slot' : node?.name.startsWith('wrapper:') ? 'wrapper' : node?.kind
   const badgeTone = step ? statusTone(step.status) : tone
   const badgeLabel = node ? label : step?.type
@@ -79,21 +82,23 @@ export function DetailPanel({
   return (
     <section className="detail-panel flex min-h-0 shrink-0 flex-col border-t bg-card">
       <header className="flex shrink-0 items-center gap-2 px-3 py-2">
-        <button
+        <Button
           type="button"
-          className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground hover:state-hover hover:text-foreground"
+          variant="ghost"
+          size="icon-xs"
+          className="grid place-items-center rounded-md text-muted-foreground hover:state-hover hover:text-foreground"
           onClick={onToggle}
           aria-label={collapsed ? 'Expand detail panel' : 'Collapse detail panel'}
           title={collapsed ? 'Expand details' : 'Collapse details'}
         >
           {collapsed ? <CaretUpIcon className="size-4" /> : <CaretDownIcon className="size-4" />}
-        </button>
+        </Button>
         <span className="text-[10px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
           Detail
         </span>
         {node ? (
           <>
-            <Badge tone={badgeTone}>{badgeLabel}</Badge>
+            <StatusBadge tone={badgeTone}>{badgeLabel}</StatusBadge>
             <span className="min-w-0 truncate text-xs font-semibold">{node.title}</span>
             {node.path && node.path !== node.packageId ? (
               <span className="hidden min-w-0 truncate font-mono text-[10px] text-muted-foreground md:inline">
@@ -108,7 +113,7 @@ export function DetailPanel({
           </>
         ) : step ? (
           <>
-            <Badge tone={badgeTone}>{badgeLabel}</Badge>
+            <StatusBadge tone={badgeTone}>{badgeLabel}</StatusBadge>
             <span className="min-w-0 truncate text-xs font-semibold">{step.name}</span>
             <span className="hidden min-w-0 truncate font-mono text-[10px] text-muted-foreground md:inline">
               {step.path}
@@ -232,14 +237,13 @@ export function DetailPanel({
                 <TabsContent value="policy" className="m-0">
                   <div className="inspector-body">
                     {node.requires ? (
-                      <Field
-                        label="Requires"
-                        value={`${node.requires.adapter ?? 'any adapter'} · ${
+                      <KeyValue label="Requires">
+                        {`${node.requires.adapter ?? 'any adapter'} · ${
                           node.requires.capabilities?.join(', ') ?? 'default capabilities'
                         }`}
-                      />
+                      </KeyValue>
                     ) : null}
-                    <Field label="Enforcement" value={node.enforcement ?? 'observed'} />
+                    <KeyValue label="Enforcement">{node.enforcement ?? 'observed'}</KeyValue>
                     <h4>Effective policy</h4>
                     <JsonView value={policy} empty="No policy is declared for this step." />
                   </div>
@@ -248,19 +252,18 @@ export function DetailPanel({
                 <TabsContent value="limits" className="m-0">
                   <div className="inspector-body">
                     <div className="grid two">
-                      <Field label="Turns" value={budget?.turns ?? '—'} />
-                      <Field label="Tokens" value={budget?.tokens ?? '—'} />
-                      <Field label="Tool calls" value={budget?.maxToolCalls ?? '—'} />
-                      <Field label="Wall clock" value={`${budget?.wallClockSeconds ?? '—'}s`} />
-                      <Field label="Max violations" value={budget?.maxViolations ?? '—'} />
-                      <Field
-                        label="Retries"
-                        value={
-                          node.retries?.auto_attempts !== undefined
-                            ? node.retries.auto_attempts
-                            : 'default'
-                        }
-                      />
+                      <KeyValue label="Turns">{budget?.turns ?? '—'}</KeyValue>
+                      <KeyValue label="Tokens">{budget?.tokens ?? '—'}</KeyValue>
+                      <KeyValue label="Tool calls">{budget?.maxToolCalls ?? '—'}</KeyValue>
+                      <KeyValue label="Wall clock">
+                        {`${budget?.wallClockSeconds ?? '—'}s`}
+                      </KeyValue>
+                      <KeyValue label="Max violations">{budget?.maxViolations ?? '—'}</KeyValue>
+                      <KeyValue label="Retries">
+                        {node.retries?.auto_attempts !== undefined
+                          ? node.retries.auto_attempts
+                          : 'default'}
+                      </KeyValue>
                     </div>
                     <h4>Declared limits</h4>
                     <JsonView
@@ -288,7 +291,7 @@ export function DetailPanel({
                         ))}
                       </div>
                     ) : (
-                      <Empty>This node has no routes.</Empty>
+                      <EmptyState>This node has no routes.</EmptyState>
                     )}
                   </div>
                 </TabsContent>
@@ -298,13 +301,15 @@ export function DetailPanel({
                     {sourceOverride ? (
                       <div className="mb-2 flex items-center justify-between gap-2">
                         <span className="text-xs text-muted-foreground">Diagnostic source</span>
-                        <button
+                        <Button
                           type="button"
-                          className="text-xs text-primary underline-offset-4 hover:underline"
+                          variant="link"
+                          size="xs"
+                          className="h-auto p-0 text-xs"
                           onClick={() => onClearSource?.()}
                         >
                           Show node source
-                        </button>
+                        </Button>
                       </div>
                     ) : null}
                     <SourceView path={sourceOverride ?? node.source} />
@@ -321,7 +326,9 @@ export function DetailPanel({
             </Tabs>
           ) : (
             <div className="p-3">
-              <Empty>Select a node in the graph to inspect its prompt, inputs, and policy.</Empty>
+              <EmptyState>
+                Select a node in the graph to inspect its prompt, inputs, and policy.
+              </EmptyState>
             </div>
           )}
         </div>
@@ -358,10 +365,9 @@ function DetailInputs({
         </>
       ) : null}
 
-      <Field
-        label="Request"
-        value={request ? 'Included as background' : 'Omitted (request: false)'}
-      />
+      <KeyValue label="Request">
+        {request ? 'Included as background' : 'Omitted (request: false)'}
+      </KeyValue>
 
       <h4>{step ? 'Declared inputs' : 'Inputs'}</h4>
       {inputs.length ? (
@@ -376,13 +382,15 @@ function DetailInputs({
                 <div className="row-between">
                   <strong>{label}</strong>
                   {target ? (
-                    <button
+                    <Button
                       type="button"
-                      className="muted text-xs underline-offset-4 hover:text-foreground hover:underline"
+                      variant="link"
+                      size="xs"
+                      className="muted h-auto justify-start p-0 text-xs font-normal hover:text-foreground hover:underline"
                       onClick={() => onSelectNode(target)}
                     >
                       {target.kind} · {target.title}
-                    </button>
+                    </Button>
                   ) : (
                     <span className="muted">unresolved step</span>
                   )}

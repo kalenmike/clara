@@ -1,4 +1,5 @@
 import { claraVersionLabel } from '@clara/shared-types'
+import { Button } from '@clara/ui/components/button'
 import { labBuildTitle, labDisplayVersion } from '../lib/build-info'
 import type { LabTab } from '../lib/settings'
 import type { LabSnapshot, PreflightResult } from '../types'
@@ -26,17 +27,21 @@ export function StatusBar({
   return (
     <footer className="statusbar">
       <div className="statusbar-group">
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           className={`status-item tone-${snapshot.connected ? 'ok' : 'bad'}`}
           title={snapshot.lastError ?? 'Open the settings view'}
           onClick={() => onTab('settings')}
         >
           <span className="status-dot" />
           {snapshot.connected ? 'Engine' : 'Engine offline'}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           className={`status-item tone-${setupTone}`}
           title={preflightError ?? 'Open setup'}
           onClick={() => onTab('settings')}
@@ -49,7 +54,7 @@ export function StatusBar({
                 ? `Setup · ${issues} issue${issues === 1 ? '' : 's'}`
                 : 'Setup ready'
               : 'Setup unchecked'}
-        </button>
+        </Button>
       </div>
       <div className="statusbar-group statusbar-meta">
         <span className="status-text status-workspace">{workspace || 'No workspace selected'}</span>

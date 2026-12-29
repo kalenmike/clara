@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { Badge, Empty, Field } from './Badge'
 import { SectionCard } from '@clara/ui/patterns/section-card'
 import { Notice } from '@clara/ui/patterns/notice'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { KeyValue } from '@clara/ui/patterns/key-value'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import type { OrcEvent, StepDetail } from '../types'
 import {
   clock,
@@ -22,7 +24,7 @@ type PromptFormat = 'md' | 'raw'
 export function RunStepDetail({ step }: { step?: StepDetail }) {
   const [promptFormat, setPromptFormat] = useState<PromptFormat>('md')
 
-  if (!step) return <Empty>Select a step in the tree.</Empty>
+  if (!step) return <EmptyState>Select a step in the tree.</EmptyState>
 
   const prompt = step.prompt ?? ''
 
@@ -30,7 +32,7 @@ export function RunStepDetail({ step }: { step?: StepDetail }) {
     <div className="step-detail">
       <div className="row-between">
         <div className="work-title">
-          <Badge tone={statusTone(step.status)}>{step.status}</Badge>
+          <StatusBadge tone={statusTone(step.status)}>{step.status}</StatusBadge>
           <strong>{step.name}</strong>
           <span className="muted">{step.path}</span>
         </div>
@@ -40,18 +42,16 @@ export function RunStepDetail({ step }: { step?: StepDetail }) {
       </div>
 
       <div className="grid three">
-        <Field label="Type" value={step.type} />
-        <Field label="Model" value={modelLabel(step.model, step.provider)} />
-        <Field label="Lease owner" value={step.lease_owner ?? '—'} />
-        <Field label="Heartbeat" value={step.heartbeat_at ? clock(step.heartbeat_at) : '—'} />
-        <Field
-          label="Lease expires"
-          value={step.lease_expires_at ? clock(step.lease_expires_at) : '—'}
-        />
-        <Field
-          label="Usage"
-          value={`${step.turns} turns · ${formatTokens(step.tokens)} tokens · ${step.tool_calls} tools · ${step.violations} violations`}
-        />
+        <KeyValue label="Type">{step.type}</KeyValue>
+        <KeyValue label="Model">{modelLabel(step.model, step.provider)}</KeyValue>
+        <KeyValue label="Lease owner">{step.lease_owner ?? '—'}</KeyValue>
+        <KeyValue label="Heartbeat">{step.heartbeat_at ? clock(step.heartbeat_at) : '—'}</KeyValue>
+        <KeyValue label="Lease expires">
+          {step.lease_expires_at ? clock(step.lease_expires_at) : '—'}
+        </KeyValue>
+        <KeyValue label="Usage">
+          {`${step.turns} turns · ${formatTokens(step.tokens)} tokens · ${step.tool_calls} tools · ${step.violations} violations`}
+        </KeyValue>
       </div>
 
       {step.error ? <Notice tone="danger">{step.error}</Notice> : null}
@@ -122,7 +122,7 @@ export function RunStepDetail({ step }: { step?: StepDetail }) {
 }
 
 export function RunEvents({ events }: { events: OrcEvent[] }) {
-  if (!events.length) return <Empty>No events for this run yet.</Empty>
+  if (!events.length) return <EmptyState>No events for this run yet.</EmptyState>
   return (
     <div className="event-list">
       {events

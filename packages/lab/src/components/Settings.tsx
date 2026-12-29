@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
-import { Badge, Empty } from './Badge'
 import { Input } from '@clara/ui/components/input'
 import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import type { LabSnapshot, PreflightResult } from '../types'
 import { friendlyError } from '../lib/errors'
 import { Icon } from './Icon'
@@ -61,14 +62,14 @@ export function SettingsView({
           </p>
         </div>
         <div className="view-head-actions">
-          <Badge tone={ok ? 'ok' : preflight ? 'warn' : 'idle'}>
+          <StatusBadge tone={ok ? 'success' : preflight ? 'warning' : 'neutral'}>
             <Icon name={ok ? 'check' : 'alert'} size={14} />
             {preflight
               ? ok
                 ? 'Setup ready'
                 : `${issueCount} setup issue${issueCount === 1 ? '' : 's'}`
               : 'Setup unchecked'}
-          </Badge>
+          </StatusBadge>
           <Button type="button" onClick={onCheck} disabled={loading} variant="outline">
             <Icon name="refresh" size={14} />
             {loading ? 'Checking…' : 'Run setup check'}
@@ -90,9 +91,9 @@ export function SettingsView({
               <h2>Local workspace</h2>
               <p className="muted">The path the lab compiles, watches, and reads source from.</p>
             </div>
-            <Badge tone={preflight?.host.ok ? 'ok' : preflight ? 'bad' : 'idle'}>
+            <StatusBadge tone={preflight?.host.ok ? 'success' : preflight ? 'danger' : 'neutral'}>
               {preflight?.host.ok ? 'readable' : preflight ? 'needs attention' : 'unchecked'}
-            </Badge>
+            </StatusBadge>
           </div>
           <label className="field-block">
             <span>Files on this machine</span>
@@ -120,9 +121,9 @@ export function SettingsView({
               <h2>Engine</h2>
               <p className="muted">MCP, events, and the workspace runs actually use.</p>
             </div>
-            <Badge tone={snapshot.connected ? 'ok' : 'bad'}>
+            <StatusBadge tone={snapshot.connected ? 'success' : 'danger'}>
               {snapshot.connected ? 'connected' : 'offline'}
-            </Badge>
+            </StatusBadge>
           </div>
           <dl className="detail-list">
             <div>
@@ -163,17 +164,17 @@ export function SettingsView({
                 Strict pipelines need a live <code>clara-lab</code> adapter for this workspace.
               </p>
             </div>
-            <Badge
+            <StatusBadge
               tone={
                 snapshot.adapters.length
-                  ? 'ok'
+                  ? 'success'
                   : preflight?.adapter.required && !preflight.adapter.ok
-                    ? 'warn'
-                    : 'idle'
+                    ? 'warning'
+                    : 'neutral'
               }
             >
               {snapshot.adapters.length ? `${snapshot.adapters.length} live` : 'not registered'}
-            </Badge>
+            </StatusBadge>
           </div>
           <div className="adapter-list">
             {snapshot.adapters.map((adapter) => (
@@ -196,10 +197,10 @@ export function SettingsView({
               </div>
             ))}
             {!snapshot.adapters.length ? (
-              <Empty>
+              <EmptyState>
                 No adapter is registered. Starting a strict run registers one automatically; you can
                 also do it here.
-              </Empty>
+              </EmptyState>
             ) : null}
           </div>
           <div className="inline-actions">
@@ -217,7 +218,9 @@ export function SettingsView({
               <p className="muted">Host compile, engine catalog, and strict adapter.</p>
             </div>
             {preflight ? (
-              <Badge tone={ok ? 'ok' : 'warn'}>{ok ? 'all clear' : `${issueCount} blocking`}</Badge>
+              <StatusBadge tone={ok ? 'success' : 'warning'}>
+                {ok ? 'all clear' : `${issueCount} blocking`}
+              </StatusBadge>
             ) : null}
           </div>
           {preflight ? (
@@ -274,10 +277,10 @@ export function SettingsView({
               />
             </div>
           ) : (
-            <Empty>
+            <EmptyState>
               Run the setup check after choosing the local workspace. Results are also mirrored into
               the status bar.
-            </Empty>
+            </EmptyState>
           )}
         </section>
       </div>
@@ -300,7 +303,7 @@ function PreflightRow({
 }) {
   return (
     <div className="preflight-row">
-      <Badge tone={ok ? 'ok' : 'warn'}>{ok ? 'OK' : 'Needs attention'}</Badge>
+      <StatusBadge tone={ok ? 'success' : 'warning'}>{ok ? 'OK' : 'Needs attention'}</StatusBadge>
       <div className="preflight-copy">
         <strong>{label}</strong>
         <span>{detail}</span>

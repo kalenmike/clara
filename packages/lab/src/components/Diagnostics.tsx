@@ -1,6 +1,6 @@
 import type { Diagnostic } from '../types'
 import { Button } from '@clara/ui/components/button'
-import { Badge } from './Badge'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 export function Diagnostics({
   diagnostics,
@@ -23,17 +23,17 @@ export function Diagnostics({
           key={`${diagnostic.code}-${diagnostic.stepPath ?? diagnostic.path ?? index}`}
           className={`diagnostic diagnostic-${diagnostic.severity}`}
         >
-          <Badge
+          <StatusBadge
             tone={
               diagnostic.severity === 'error'
-                ? 'bad'
+                ? 'danger'
                 : diagnostic.severity === 'warning'
-                  ? 'warn'
-                  : 'idle'
+                  ? 'warning'
+                  : 'neutral'
             }
           >
             {diagnostic.severity}
-          </Badge>
+          </StatusBadge>
           <span className="diagnostic-code">{diagnostic.code}</span>
           <span className="diagnostic-message">{diagnostic.message}</span>
           {diagnostic.path && onOpenSource ? (
