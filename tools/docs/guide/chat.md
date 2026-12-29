@@ -373,9 +373,11 @@ press **Changes only** again to see every file.
 **Notes**, the first section on the **Cases** tab, is a plain-text scratch pad
 for the current thread. Type in the editor
 and Clara saves after a short pause; moving focus away or switching tabs or
-threads saves any pending edit right away. The section header shows when it is
-saving, how long ago it saved, or that a save failed with **Retry**, and it folds
-the note away. Clearing the editor saves an empty note.
+threads saves any pending edit right away. The editor starts at five lines and
+grows with the note until it reaches the height of the side panel, then scrolls
+inside itself. The section header shows when it is saving, how long ago it saved,
+or that a save failed with **Retry**, and it folds the note away. Clearing the
+editor saves an empty note.
 
 Notes are only for you and aren't sent to the agent. To use one in a prompt, press
 **Add to message** in the header: Clara puts the note, or just the text you have
