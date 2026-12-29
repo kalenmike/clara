@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Badge } from '@clara/ui/components/badge'
-import { Notice } from '@clara/ui/patterns/notice'
 import { groupByCategory } from './categories'
 import { UI_KIT_GROUPS } from './discover'
 import { filterEntries, type KitFilter } from './filter'
-import { KitCard } from './kit-card'
+import { KitContent } from './kit-content'
 import { KitHeader } from './kit-header'
 import { KitToc } from './kit-toc'
 import { useKitTheme } from './use-kit-theme'
+import { viewLabel } from './views'
 
 const ALL_ENTRIES = UI_KIT_GROUPS.flatMap((group) => group.entries)
 const ALL_CATEGORIES = groupByCategory(ALL_ENTRIES)
@@ -18,6 +17,8 @@ export function DevUiApp() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<KitFilter>({ kind: 'all' })
 
+  const activeView = filter.kind === 'view' ? filter.id : null
+  const activeTheme = themes.find((theme) => theme.id === themeId) ?? themes[0]
   const visibleEntries = useMemo(() => filterEntries(ALL_ENTRIES, filter, query), [filter, query])
   const visibleGroups = useMemo(() => groupByCategory(visibleEntries), [visibleEntries])
 
@@ -39,6 +40,7 @@ export function DevUiApp() {
         missingDemos={MISSING_DEMOS}
         query={query}
         onQueryChange={changeQuery}
+        view={activeView ? viewLabel(activeView) : undefined}
         themeId={themeId}
         themes={themes}
         onThemeChange={chooseTheme}
@@ -55,25 +57,13 @@ export function DevUiApp() {
         />
         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-7xl space-y-10 px-6 py-8">
-            {visibleGroups.length === 0 ? (
-              <Notice tone="info">No components match “{query.trim()}”.</Notice>
-            ) : (
-              visibleGroups.map((group) => (
-                <section key={group.id} aria-labelledby={`kit-group-${group.id}`}>
-                  <div className="mb-3 flex items-center gap-2">
-                    <h2 id={`kit-group-${group.id}`} className="text-lg font-semibold">
-                      {group.label}
-                    </h2>
-                    <Badge variant="outline">{group.entries.length}</Badge>
-                  </div>
-                  <div className="grid items-start gap-4 lg:grid-cols-2">
-                    {group.entries.map((entry) => (
-                      <KitCard key={entry.id} entry={entry} />
-                    ))}
-                  </div>
-                </section>
-              ))
-            )}
+            <KitContent
+              activeView={activeView}
+              visibleGroups={visibleGroups}
+              query={query}
+              activeTheme={activeTheme}
+              dark={dark}
+            />
           </div>
         </main>
       </div>

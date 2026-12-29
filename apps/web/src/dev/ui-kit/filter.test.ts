@@ -33,6 +33,11 @@ describe('UI kit filtering', () => {
     expect(filterEntries(entries, { kind: 'all' }, 'DialogTitle').length).toBeGreaterThan(0)
   })
 
+  it('shows no component cards for a view filter', () => {
+    expect(filterEntries(entries, { kind: 'view', id: 'typography' }, '')).toEqual([])
+    expect(filterEntries(entries, { kind: 'view', id: 'colors' }, '')).toEqual([])
+  })
+
   it('combines a category filter with search text', () => {
     expect(
       filterEntries(entries, { kind: 'category', id: 'overlays' }, 'tooltip').map(
