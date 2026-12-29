@@ -139,7 +139,7 @@ function AddToCaseDialog({
           placeholder="Search Cases by name or description"
         />
 
-        <ScrollArea className="max-h-64 rounded-md border">
+        <ScrollArea className="max-h-64 rounded-popover border">
           {query.isLoading ? (
             <Text as="p" variant="caption" tone="muted" className="flex items-center gap-1.5 p-4">
               <SpinnerIcon className="size-3.5 animate-spin" />

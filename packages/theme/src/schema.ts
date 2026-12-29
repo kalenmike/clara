@@ -31,6 +31,8 @@ export type ThemeVariant = 'light' | 'dark'
 
 export type ThemeDefinition = {
   name: string
+  /** Optional radius preset or base length in pixels (0px-24px). */
+  radius?: string
   light: ThemeTokenMap
   dark: ThemeTokenMap
 }
@@ -59,6 +61,33 @@ export const MAX_CUSTOM_THEMES = 20
 export const MAX_THEME_BYTES = 16 * 1024
 export const MAX_THEME_IMPORT_BYTES = 64 * 1024
 export const MAX_THEME_CATALOG_BYTES = 60 * 1024
+export const MAX_THEME_RADIUS_PX = 24
+
+export const THEME_RADIUS_PRESETS = {
+  sharp: '0px',
+  harness: '4px',
+  soft: '8px',
+} as const
+
+export type ThemeRadiusPreset = keyof typeof THEME_RADIUS_PRESETS
+
+const THEME_RADIUS_PATTERN = /^(?:0|[0-9]+(?:\.[0-9]+)?)px$/
+
+/** Resolve a validated radius token to the CSS base used by the radius roles. */
+export function resolveThemeRadius(radius: string): string {
+  return Object.hasOwn(THEME_RADIUS_PRESETS, radius)
+    ? THEME_RADIUS_PRESETS[radius as ThemeRadiusPreset]
+    : radius
+}
+
+/** The named preset for a radius value, or null for a custom base. */
+export function themeRadiusPreset(radius: string): ThemeRadiusPreset | null {
+  const resolved = resolveThemeRadius(radius)
+  for (const [name, value] of Object.entries(THEME_RADIUS_PRESETS)) {
+    if (value === resolved) return name as ThemeRadiusPreset
+  }
+  return null
+}
 
 const TOKEN_SET: ReadonlySet<string> = new Set(ALL_THEME_TOKEN_NAMES)
 const THEME_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/
@@ -209,13 +238,40 @@ function parseDefinition(
 ): ThemeParseResult<ThemeDefinition> {
   const errors: ThemeParseError[] = []
   const name = parseName(input.name, `${path}.name`, errors)
+  const radius = parseRadius(input.radius, `${path}.radius`, errors)
   const light = parseVariant(input.light, `${path}.light`, errors, checkBrowserSupport)
   const dark = parseVariant(input.dark, `${path}.dark`, errors, checkBrowserSupport)
 
   if (errors.length > 0 || name === null || light === null || dark === null) {
     return { ok: false, errors }
   }
-  return { ok: true, value: { name, light, dark } }
+  return {
+    ok: true,
+    value: { name, ...(radius === undefined ? {} : { radius }), light, dark },
+  }
+}
+
+function parseRadius(input: unknown, path: string, errors: ThemeParseError[]): string | undefined {
+  if (input === undefined) return undefined
+  if (typeof input !== 'string') {
+    errors.push({ path, message: 'must be a radius preset or pixel length' })
+    return undefined
+  }
+  const radius = input.trim()
+  if (Object.hasOwn(THEME_RADIUS_PRESETS, radius)) return radius
+  if (!THEME_RADIUS_PATTERN.test(radius)) {
+    errors.push({
+      path,
+      message: 'must be sharp, harness, soft, or a pixel length from 0px to 24px',
+    })
+    return undefined
+  }
+  const px = Number.parseFloat(radius)
+  if (!Number.isFinite(px) || px < 0 || px > MAX_THEME_RADIUS_PX) {
+    errors.push({ path, message: `must be between 0px and ${MAX_THEME_RADIUS_PX}px` })
+    return undefined
+  }
+  return radius
 }
 
 function parseName(input: unknown, path: string, errors: ThemeParseError[]): string | null {

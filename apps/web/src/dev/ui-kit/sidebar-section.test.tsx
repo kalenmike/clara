@@ -34,7 +34,13 @@ describe('SidebarSection', () => {
 
   it('supports the left sidebar variant and a plain div wrapper', () => {
     const html = renderToStaticMarkup(
-      <SidebarSection as="div" variant="sidebar" title="Spaces" defaultOpen className="rounded-md">
+      <SidebarSection
+        as="div"
+        variant="sidebar"
+        title="Spaces"
+        defaultOpen
+        className="rounded-popover"
+      >
         Sidebar body
       </SidebarSection>
     )

@@ -31,7 +31,7 @@ export function PairForm({
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
 }) {
   return (
-    <form onSubmit={onSubmit} className="space-y-4 rounded-xl border bg-card p-5">
+    <form onSubmit={onSubmit} className="space-y-4 rounded-popover border bg-card p-5">
       {canScan && (
         <>
           <Button
@@ -74,7 +74,12 @@ export function PairForm({
       </div>
 
       {pairing && (
-        <Text as="div" variant="caption" tone="muted" className="rounded-lg bg-muted px-3 py-2">
+        <Text
+          as="div"
+          variant="caption"
+          tone="muted"
+          className="rounded-popover bg-muted px-3 py-2"
+        >
           Key fingerprint{' '}
           <Text as="span" variant="inherit" font="mono" className="text-foreground">
             {pairing.fingerprint}

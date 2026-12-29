@@ -42,7 +42,7 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
+      <div className="rounded-popover border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
         <div className="flex flex-wrap items-center gap-2">
           <Heading level={3} variant="body" className="leading-normal">
             Setup complete
@@ -94,7 +94,7 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
         </Text>
       </div>
 
-      <div className="rounded-lg border border-border bg-muted p-3">
+      <div className="rounded-popover border border-border bg-muted p-3">
         <Text
           as="div"
           variant="caption"
@@ -145,7 +145,7 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
         </Heading>
         <DescriptionList
           variant="caption"
-          className="mt-1.5 divide-y divide-border rounded-lg border border-border leading-4"
+          className="mt-1.5 divide-y divide-border rounded-popover border border-border leading-4"
         >
           {TAB_GUIDE.map(([label, body]) => (
             <div key={label} className="flex gap-3 px-3 py-1.5">
@@ -166,7 +166,7 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
 
 function DiagramNode({ icon, label }: { icon: ReactNode; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 ">
+    <span className="inline-flex items-center gap-1 rounded-trace border border-border bg-card px-2 py-1 ">
       <span className="text-muted-foreground">{icon}</span>
       {label}
     </span>
@@ -175,7 +175,7 @@ function DiagramNode({ icon, label }: { icon: ReactNode; label: string }) {
 
 function Concept({ title, body }: { title: string; body: string }) {
   return (
-    <div className="rounded-lg border border-border p-2.5">
+    <div className="rounded-popover border border-border p-2.5">
       <Text variant="caption" weight="semibold">
         {title}
       </Text>

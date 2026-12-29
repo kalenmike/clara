@@ -15,7 +15,7 @@ function SuggestionRow({ target, from }: { target: ClaraProject; from: ClaraProj
   const failed = () => toast.error('Could not save your choice. Try again.')
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed px-3 py-2">
+    <div className="flex items-center justify-between gap-3 rounded-popover border border-dashed px-3 py-2">
       <Text variant="caption" tone="muted" className="min-w-0">
         <Text as="span" variant="inherit" weight="medium" className="text-foreground">
           {projectLabel(target)}

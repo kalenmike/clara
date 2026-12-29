@@ -11,7 +11,7 @@ export default function CollapsibleDemo() {
           <CaretDownIcon className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
         </Button>
       </CollapsibleTrigger>
-      <CollapsibleContent className="rounded-lg border border-border bg-muted/40 p-3 text-body text-muted-foreground">
+      <CollapsibleContent className="rounded-popover border border-border bg-muted/40 p-3 text-body text-muted-foreground">
         Keep the panel open across replies and show tool details inline.
       </CollapsibleContent>
     </Collapsible>

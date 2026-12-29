@@ -31,7 +31,7 @@ export function ThemeCard() {
                 variant="ghost"
                 onClick={() => setMode(option.value)}
                 aria-pressed={selected}
-                className={`flex h-auto items-center justify-start gap-2 rounded-md border px-2.5 py-2 text-left font-normal whitespace-normal transition active:translate-y-0 ${
+                className={`flex h-auto items-center justify-start gap-2 rounded-control border px-2.5 py-2 text-left font-normal whitespace-normal transition active:translate-y-0 ${
                   selected
                     ? 'border-primary bg-primary/10'
                     : 'border-border bg-card hover:border-ring hover:state-hover'

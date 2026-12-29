@@ -33,7 +33,7 @@ export function ActivityDisclosure({
           variant="ghost"
           size="sm"
           className={cn(
-            'thread-message-small flex h-auto items-center justify-start gap-1.5 rounded-md px-1.5 py-1 text-left font-normal text-muted-foreground transition-colors hover:bg-none! hover:text-foreground aria-expanded:bg-none!',
+            'thread-message-small flex h-auto items-center justify-start gap-1.5 rounded-control px-1.5 py-1 text-left font-normal text-muted-foreground transition-colors hover:bg-none! hover:text-foreground aria-expanded:bg-none!',
             className
           )}
           {...trigger}

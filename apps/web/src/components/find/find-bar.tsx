@@ -86,7 +86,7 @@ export function FindBar({
       onKeyDown={handleKeyDown}
       className={cn(
         'relative z-20 flex shrink-0 flex-col gap-1 border-b border-border/60 bg-background/95 px-2 py-2 shadow-sm backdrop-blur',
-        'md:absolute md:right-3 md:w-[min(22rem,calc(100%-1.5rem))] md:rounded-lg md:border md:border-border md:p-1.5 md:shadow-md',
+        'md:absolute md:right-3 md:w-[min(22rem,calc(100%-1.5rem))] md:rounded-popover md:border md:border-border md:p-1.5 md:shadow-md',
         // Status opens above the input at the bottom, so the input never moves.
         placement === 'bottom' ? 'md:bottom-2 md:flex-col-reverse' : 'md:top-2'
       )}

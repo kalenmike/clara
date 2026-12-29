@@ -64,7 +64,7 @@ function LinkRow({ link }: { link: ThreadLink }) {
   const title = link.label ?? host
 
   return (
-    <ListItem className="flex items-center rounded-md hover:state-hover">
+    <ListItem className="flex items-center rounded-control hover:state-hover">
       <TextLink
         href={link.url}
         target="_blank"

@@ -168,7 +168,7 @@ export function ModelPicker({
         onClick={() => onOpenChange(true)}
         title={title || undefined}
         className={cn(
-          'relative h-full w-10 shrink-0 justify-center gap-0 rounded-none rounded-l-[inherit] px-0 focus-visible:z-10 md:w-auto md:max-w-56 md:min-w-0 md:shrink md:justify-start md:gap-1.5 md:px-2.5',
+          'relative h-full w-10 shrink-0 justify-center gap-0 rounded-none rounded-l-control px-0 focus-visible:z-10 md:w-auto md:max-w-56 md:min-w-0 md:shrink md:justify-start md:gap-1.5 md:px-2.5',
           needsModel && 'text-destructive hover:text-destructive'
         )}
       >

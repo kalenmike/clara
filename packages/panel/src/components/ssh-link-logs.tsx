@@ -81,7 +81,7 @@ export function SshLinkLogs({ link }: { link: PanelSshLink }) {
   const entries = data ? data.entries.slice(-LOG_LIMIT) : []
 
   return (
-    <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2.5">
+    <div className="space-y-2 rounded-popover border border-border bg-muted/30 p-2.5">
       <div className="flex flex-wrap items-end gap-2">
         <Label variant="micro" className="grid gap-1 leading-4 text-muted-foreground uppercase">
           Source
@@ -156,7 +156,7 @@ export function SshLinkLogs({ link }: { link: PanelSshLink }) {
           <List
             ordered
             plain
-            className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-border bg-card p-2"
+            className="max-h-64 space-y-1 overflow-y-auto rounded-popover border border-border bg-card p-2"
             aria-label={`${source === 'adapter' && adapterSelected ? 'Adapter' : 'Link'} logs for ${link.name}`}
           >
             {entries.map((entry, index) => (

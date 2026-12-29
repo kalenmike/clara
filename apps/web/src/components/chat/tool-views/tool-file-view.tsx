@@ -32,7 +32,7 @@ export function ToolFileView({
     <div className="space-y-1">
       {/* Lines do not wrap, so the numbers beside them stay aligned. */}
       <CodeBlock
-        className="thread-message-small max-h-72 overflow-auto rounded-md border-0 bg-muted/50"
+        className="thread-message-small max-h-72 overflow-auto rounded-popover border-0 bg-muted/50"
         preClassName="h-fit overflow-visible p-0 font-mono leading-relaxed"
       >
         <span className="flex">

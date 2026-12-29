@@ -42,7 +42,7 @@ export function CaseDetailSkeleton() {
 
 export function CaseErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-popover border border-dashed p-12 text-center">
       <WarningIcon className="size-8 text-muted-foreground" />
       <Text as="p" weight="medium" className="mt-3">
         Could not load Cases
@@ -67,7 +67,7 @@ export function CaseEmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-popover border border-dashed p-12 text-center">
       <StackIcon className="size-8 text-muted-foreground" />
       <Text as="p" weight="medium" className="mt-3">
         {title}

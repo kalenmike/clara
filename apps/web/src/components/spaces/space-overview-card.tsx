@@ -141,7 +141,7 @@ export function SpaceOverviewCard({
             <MergeSuggestions space={space} />
 
             {groups.length === 0 ? (
-              <div className="rounded-lg border border-dashed p-4 text-center">
+              <div className="rounded-popover border border-dashed p-4 text-center">
                 <Text>This Space has no devices yet.</Text>
                 <Text variant="caption" tone="muted" className="mt-1">
                   Add the device your code is on, then choose its projects.

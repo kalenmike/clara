@@ -126,7 +126,7 @@ export function SidebarThreadRow({
       data-sidebar-thread-id={thread.id}
       aria-keyshortcuts="Shift+Enter"
       className={cn(
-        'flex items-start gap-2.5 rounded-md py-2 pr-11 pl-2.5 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:gap-2 md:py-1.5 md:pr-7 md:pl-2',
+        'flex items-start gap-2.5 rounded-control py-2 pr-11 pl-2.5 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:gap-2 md:py-1.5 md:pr-7 md:pl-2',
         !selected && !bulkSelected && 'group-hover/thread:state-hover',
         selected && 'state-selected',
         bulkSelected && 'state-selected bg-primary/10 ring-1 ring-inset ring-primary/40'
@@ -187,7 +187,7 @@ export function SidebarThreadRow({
           size="icon-sm"
           aria-label="Thread details"
           className={cn(
-            'absolute top-2 right-1 z-20 inline-flex size-5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:top-1 md:right-0.5',
+            'absolute top-2 right-1 z-20 inline-flex size-5 items-center justify-center rounded-control text-muted-foreground transition-colors hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:top-1 md:right-0.5',
             !supportsHover && "after:absolute after:-inset-3 after:content-['']",
             infoOpen && 'state-selected hover:state-selected text-foreground'
           )}

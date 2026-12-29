@@ -23,7 +23,7 @@ export function ImagePreview({ src, path }: { src: string; path: string }) {
           src={src}
           alt={`Preview of ${path}`}
           onError={() => setFailed(true)}
-          className="h-fit max-w-full rounded-lg border"
+          className="h-fit max-w-full rounded-popover border"
         />
       </div>
     </div>

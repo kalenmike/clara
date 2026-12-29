@@ -20,7 +20,7 @@ export function ThemeOptionGrid({ themes, selected, onSelect, onRemove }: ThemeO
           <div
             key={option.value}
             className={cn(
-              'flex items-stretch rounded-lg border transition-colors',
+              'flex items-stretch rounded-popover border transition-colors',
               active
                 ? 'border-foreground/40 state-selected'
                 : 'border-border bg-background hover:state-hover'
@@ -32,13 +32,13 @@ export function ThemeOptionGrid({ themes, selected, onSelect, onRemove }: ThemeO
               size="sm"
               onClick={() => onSelect(option.value)}
               aria-pressed={active}
-              className="flex h-auto min-w-0 flex-1 items-center justify-start gap-3 rounded-lg p-2 text-left hover:bg-none!"
+              className="flex h-auto min-w-0 flex-1 items-center justify-start gap-3 rounded-popover p-2 text-left hover:bg-none!"
             >
               <span className="flex shrink-0 gap-1" aria-hidden>
                 {[option.preview.light, option.preview.dark].map(([background, primary], index) => (
                   <span
                     key={index}
-                    className="size-6 rounded-md ring-1 ring-foreground/10"
+                    className="size-6 rounded-control ring-1 ring-foreground/10"
                     style={{ backgroundColor: background }}
                   >
                     <span
@@ -61,7 +61,7 @@ export function ThemeOptionGrid({ themes, selected, onSelect, onRemove }: ThemeO
                 onClick={() => onRemove(option)}
                 aria-label={`Remove ${option.label}`}
                 title={`Remove ${option.label}`}
-                className="flex h-auto w-8 items-center justify-center rounded-l-none rounded-r-lg text-muted-foreground hover:bg-none! hover:bg-destructive/10 hover:text-destructive"
+                className="flex h-auto w-8 items-center justify-center rounded-l-none rounded-r-popover text-muted-foreground hover:bg-none! hover:bg-destructive/10 hover:text-destructive"
               >
                 <TrashIcon className="size-3.5" />
               </Button>

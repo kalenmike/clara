@@ -72,13 +72,11 @@
   --color-status-info: var(--status-info);
   --color-status-danger: var(--status-danger);
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-*: initial;
+  --radius-pane: var(--r-pane);
+  --radius-trace: var(--r-trace);
+  --radius-control: var(--r-control);
+  --radius-popover: var(--r-popover);
 }
 
 /*

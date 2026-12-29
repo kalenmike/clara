@@ -58,7 +58,7 @@ export function DraftProjectPicker({
           aria-label={notice ? `Project: ${label}. ${notice}` : `Project: ${label}`}
           title={notice ?? `This draft starts in ${label}`}
           className={cn(
-            'relative h-full w-10 shrink-0 justify-center gap-0 rounded-none rounded-l-[inherit] px-0 focus-visible:z-10 md:w-auto md:max-w-48 md:min-w-0 md:shrink md:justify-start md:gap-1.5 md:px-2.5',
+            'relative h-full w-10 shrink-0 justify-center gap-0 rounded-none rounded-l-control px-0 focus-visible:z-10 md:w-auto md:max-w-48 md:min-w-0 md:shrink md:justify-start md:gap-1.5 md:px-2.5',
             fallback &&
               'bg-amber-500/10 text-amber-700 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-400'
           )}

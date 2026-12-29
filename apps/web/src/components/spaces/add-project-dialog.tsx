@@ -202,14 +202,14 @@ export function AddProjectDialog({
                 <Text variant="caption" weight="medium">
                   Folders already used on this device
                 </Text>
-                <div className="max-h-44 min-w-0 space-y-1 overflow-x-hidden overflow-y-auto rounded-lg border p-1">
+                <div className="max-h-44 min-w-0 space-y-1 overflow-x-hidden overflow-y-auto rounded-popover border p-1">
                   {available.map((candidate) => (
                     <Button
                       key={candidate.canonical}
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="flex h-auto w-full min-w-0 items-start justify-start gap-2 rounded-md px-2 py-1.5 text-left font-normal transition-colors hover:state-hover"
+                      className="flex h-auto w-full min-w-0 items-start justify-start gap-2 rounded-control px-2 py-1.5 text-left font-normal transition-colors hover:state-hover"
                       onClick={() => setDirectory(candidate.canonical)}
                     >
                       <HardDrivesIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />

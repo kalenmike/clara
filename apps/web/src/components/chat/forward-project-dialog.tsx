@@ -83,7 +83,7 @@ export function ForwardProjectDialog({
                 disabled={pending}
                 onClick={() => setSelectedID(project.id)}
                 className={cn(
-                  'flex h-auto w-full items-center justify-start gap-3 rounded-md px-2 py-2 text-left font-normal transition-colors disabled:opacity-60',
+                  'flex h-auto w-full items-center justify-start gap-3 rounded-control px-2 py-2 text-left font-normal transition-colors disabled:opacity-60',
                   active ? 'state-selected text-foreground hover:bg-none!' : 'hover:state-hover'
                 )}
               >

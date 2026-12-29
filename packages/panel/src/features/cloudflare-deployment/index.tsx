@@ -68,8 +68,8 @@ export default function CloudflareRelaySlot({ relay, now, onChanged }: Cloudflar
                   weight="medium"
                   className={
                     cloudflare.customDomain.ready
-                      ? 'rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                      : 'rounded bg-amber-100 px-1.5 py-0.5 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                      ? 'rounded-control bg-emerald-100 px-1.5 py-0.5 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      : 'rounded-control bg-amber-100 px-1.5 py-0.5 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
                   }
                 >
                   {cloudflare.customDomain.ready ? 'Ready' : 'Certificate pending'}

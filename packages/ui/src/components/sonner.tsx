@@ -175,7 +175,7 @@ const Toaster = ({
             '--normal-bg': 'var(--popover)',
             '--normal-text': 'var(--popover-foreground)',
             '--normal-border': 'var(--border)',
-            '--border-radius': 'var(--radius)',
+            '--border-radius': 'var(--r-popover)',
             fontFamily: 'var(--font-sans)',
             ...style,
           } as CSSProperties

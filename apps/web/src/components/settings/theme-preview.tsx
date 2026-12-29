@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import {
   ALL_THEME_TOKEN_NAMES,
   baseThemeTokens,
+  resolveThemeRadius,
+  THEME_RADIUS_PRESETS,
   type ThemeDefinition,
   type ThemeVariant,
 } from '@clara/theme'
@@ -37,16 +39,21 @@ export function ThemePreview({ theme, mode }: ThemePreviewProps) {
       const value = tokens[name]
       if (value) element.style.setProperty(`--${name}`, value)
     }
+    element.style.setProperty(
+      '--radius-base',
+      theme.radius ? resolveThemeRadius(theme.radius) : THEME_RADIUS_PRESETS.harness
+    )
 
     return () => {
       for (const name of ALL_THEME_TOKEN_NAMES) element.style.removeProperty(`--${name}`)
+      element.style.removeProperty('--radius-base')
     }
   }, [theme, mode])
 
   return (
     <div
       ref={ref}
-      className="overflow-hidden rounded-lg border border-border bg-background text-foreground"
+      className="overflow-hidden rounded-popover border border-border bg-background text-foreground"
     >
       <div className="flex items-center gap-1.5 border-b border-border bg-sidebar px-2 py-1.5 text-sidebar-foreground">
         <span className="size-1.5 rounded-full bg-primary" />
@@ -55,20 +62,20 @@ export function ThemePreview({ theme, mode }: ThemePreviewProps) {
         </Text>
       </div>
       <div className="space-y-2 p-2">
-        <div className="rounded-md border border-border bg-card p-2 text-card-foreground">
+        <div className="rounded-popover border border-border bg-card p-2 text-card-foreground">
           <Text as="div" variant="micro" weight="medium">
             Thread
           </Text>
           <Text as="div" variant="micro" tone="muted" className="mt-1">
             Working on the plan
           </Text>
-          <div className="mt-2 h-1.5 w-3/4 rounded-full bg-muted" />
-          <div className="mt-1 h-1.5 w-1/2 rounded-full bg-muted" />
+          <div className="mt-2 h-1.5 w-3/4 rounded-control bg-muted" />
+          <div className="mt-1 h-1.5 w-1/2 rounded-control bg-muted" />
         </div>
         <Text
           as="div"
           variant="inherit"
-          className="markdown theme-preview-markdown rounded-md border border-border p-2"
+          className="markdown theme-preview-markdown rounded-popover border border-border p-2"
         >
           <Heading level={4}>Heading</Heading>
           <Text as="p" variant="inherit">
@@ -80,12 +87,12 @@ export function ThemePreview({ theme, mode }: ThemePreviewProps) {
           <Blockquote>Quoted note</Blockquote>
         </Text>
         <div className="flex items-center gap-1.5">
-          <span className="rounded-md bg-primary px-2 py-1 text-primary-foreground">
+          <span className="rounded-control bg-primary px-2 py-1 text-primary-foreground">
             <Text as="span" variant="micro" weight="medium">
               Continue
             </Text>
           </span>
-          <span className="rounded-md border border-border px-2 py-1">
+          <span className="rounded-control border border-border px-2 py-1">
             <Text as="span" variant="micro">
               Review
             </Text>

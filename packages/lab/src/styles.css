@@ -179,7 +179,7 @@
   place-items: center;
   width: 25px;
   height: 25px;
-  border-radius: 5px;
+  border-radius: var(--r-control);
   background: var(--lab-accent);
   color: var(--primary-foreground);
   font-size: 0.875rem;
@@ -193,7 +193,7 @@
 
 .lab-root .titlebar-tag {
   border: 1px solid var(--lab-border);
-  border-radius: 3px;
+  border-radius: var(--r-control);
   padding: 0 5px;
   color: var(--lab-faint);
   font-size: 0.625rem;
@@ -247,7 +247,7 @@
   height: 28px;
   margin-bottom: 10px;
   border: 1px solid var(--lab-border);
-  border-radius: 5px;
+  border-radius: var(--r-control);
   color: var(--lab-faint);
   font-family: var(--lab-mono);
   font-size: 0.75rem;
@@ -283,7 +283,7 @@
   min-height: 48px;
   padding: 5px 2px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--r-control);
   background: transparent;
   color: var(--lab-muted);
   font: inherit;
@@ -308,7 +308,7 @@
   top: 9px;
   bottom: 9px;
   width: 2px;
-  border-radius: 1px;
+  border-radius: var(--r-trace);
   background: var(--lab-accent);
 }
 
@@ -337,7 +337,7 @@
   min-width: 15px;
   padding: 0 3px;
   border: 1px solid var(--lab-border-strong);
-  border-radius: 8px;
+  border-radius: var(--r-control);
   background: var(--lab-surface);
   color: var(--lab-muted);
   font-family: var(--lab-mono);
@@ -528,7 +528,7 @@
 
 .lab-root .chip {
   border: 1px solid var(--lab-border);
-  border-radius: 3px;
+  border-radius: var(--r-control);
   padding: 0 6px;
   font-size: 0.625rem;
   color: var(--lab-muted);
@@ -626,7 +626,7 @@
   gap: 6px;
   padding: 0 8px;
   border: 1px solid var(--lab-border);
-  border-radius: 4px;
+  border-radius: var(--r-control);
   background: var(--lab-surface-2);
   color: var(--lab-muted);
 }
@@ -645,7 +645,7 @@
 .lab-root .segmented {
   display: inline-flex;
   border: 1px solid var(--lab-border);
-  border-radius: 4px;
+  border-radius: var(--r-control);
   background: var(--lab-surface-2);
   overflow: hidden;
 }
@@ -748,7 +748,7 @@
   align-items: baseline;
   gap: 6px;
   padding: 5px 8px;
-  border-radius: 3px;
+  border-radius: var(--r-trace);
   background: var(--lab-surface-2);
   border-left: 3px solid var(--lab-border);
   font-size: 0.75rem;
@@ -784,7 +784,7 @@
 
 .lab-root .route-item {
   border: 1px solid var(--lab-border);
-  border-radius: 4px;
+  border-radius: var(--r-trace);
   padding: 8px;
 }
 
@@ -811,7 +811,7 @@
   overflow: auto;
   background: var(--lab-surface-2);
   border: 1px solid var(--lab-border);
-  border-radius: 4px;
+  border-radius: var(--r-popover);
   padding: 8px 0;
   margin: 0;
 }
@@ -840,7 +840,7 @@
   overflow-wrap: anywhere;
   background: var(--lab-surface-2);
   border: 1px solid var(--lab-border);
-  border-radius: 4px;
+  border-radius: var(--r-popover);
   padding: 8px;
   max-height: 420px;
   overflow: auto;
@@ -999,7 +999,7 @@
 .lab-root .markdown li code {
   background: var(--markdown-code-background, var(--lab-surface-2));
   border: 1px solid var(--lab-border);
-  border-radius: 3px;
+  border-radius: var(--r-trace);
   padding: 0 3px;
 }
 
@@ -1008,7 +1008,7 @@
   overflow-wrap: anywhere;
   background: var(--markdown-code-block-background, var(--lab-surface-2));
   border: 1px solid var(--markdown-code-block-border, var(--lab-border));
-  border-radius: 4px;
+  border-radius: var(--r-popover);
   padding: 8px;
   max-height: 420px;
   overflow: auto;
@@ -1026,7 +1026,7 @@
   overflow-wrap: anywhere;
   background: var(--lab-surface-2);
   border: 1px solid var(--lab-border);
-  border-radius: 4px;
+  border-radius: var(--r-popover);
   padding: 8px;
   margin: 4px 0;
   overflow: auto;
@@ -1068,7 +1068,7 @@
 .lab-root .diff-item {
   border: 1px solid var(--lab-border);
   border-left-width: 3px;
-  border-radius: 4px;
+  border-radius: var(--r-trace);
   padding: 6px 8px;
 }
 
@@ -1329,7 +1329,7 @@
   height: auto;
   appearance: none;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--r-control);
   background: transparent;
   color: inherit;
   padding: 7px 8px;
@@ -1381,7 +1381,7 @@
   gap: 6px;
   padding: 8px;
   border: 1px solid var(--lab-border);
-  border-radius: 5px;
+  border-radius: var(--r-popover);
   background: var(--lab-surface-2);
   font-size: 0.75rem;
 }
@@ -1441,7 +1441,7 @@
   flex-direction: column;
   gap: 1px;
   border: 1px solid var(--lab-border);
-  border-radius: 5px;
+  border-radius: var(--r-popover);
   padding: 4px;
 }
 
@@ -1459,7 +1459,7 @@
   padding: 4px 6px;
   text-align: left;
   cursor: pointer;
-  border-radius: 3px;
+  border-radius: var(--r-control);
   font: inherit;
   font-size: 0.75rem;
   white-space: normal;
@@ -1540,7 +1540,7 @@
 
 .lab-root .input-item {
   border: 1px solid var(--lab-border);
-  border-radius: 4px;
+  border-radius: var(--r-trace);
   padding: 7px 8px;
 }
 
@@ -1591,14 +1591,14 @@
 
 .lab-root .alert {
   border: 1px solid var(--lab-border);
-  border-radius: 4px;
+  border-radius: var(--r-popover);
   padding: 7px 8px;
   font-size: 0.75rem;
 }
 
 .lab-root .work-card {
   border: 1px solid var(--lab-border);
-  border-radius: 5px;
+  border-radius: var(--r-popover);
   padding: 10px;
   margin-bottom: 10px;
   background: color-mix(in srgb, var(--lab-accent) 3%, var(--lab-surface));
@@ -1718,7 +1718,7 @@
 
 .lab-root .call-row {
   border: 1px solid var(--lab-border);
-  border-radius: 4px;
+  border-radius: var(--r-trace);
   padding: 5px 8px;
 }
 
@@ -1758,7 +1758,7 @@
 
 .lab-root .event-row {
   border: 1px solid var(--lab-border);
-  border-radius: 4px;
+  border-radius: var(--r-trace);
   padding: 4px 8px;
   font-size: 0.625rem;
 }
@@ -1811,7 +1811,7 @@
   gap: 2px;
   height: auto;
   border: 1px solid transparent;
-  border-radius: 3px;
+  border-radius: var(--r-control);
   background: transparent;
   color: inherit;
   padding: 5px 7px;
@@ -1854,7 +1854,7 @@
   gap: 7px;
   height: auto;
   border: 1px solid transparent;
-  border-radius: 3px;
+  border-radius: var(--r-control);
   background: transparent;
   color: inherit;
   padding: 4px 6px;
@@ -1970,7 +1970,7 @@
   margin: 0;
   padding: 8px 10px;
   border: 1px solid var(--lab-border);
-  border-radius: 4px;
+  border-radius: var(--r-trace);
   background: color-mix(in srgb, var(--lab-surface-2) 50%, transparent);
 }
 
@@ -2031,7 +2031,7 @@
 .lab-root .settings-section {
   background: var(--lab-surface);
   border: 1px solid var(--lab-border);
-  border-radius: 6px;
+  border-radius: var(--r-popover);
   padding: 12px;
   min-width: 0;
 }
@@ -2066,7 +2066,7 @@
   justify-content: space-between;
   gap: 10px;
   border: 1px solid var(--lab-border);
-  border-radius: 4px;
+  border-radius: var(--r-trace);
   padding: 7px 8px;
   font-size: 0.75rem;
 }
@@ -2089,7 +2089,7 @@
   gap: 8px;
   padding: 6px 8px;
   border: 1px solid var(--lab-border);
-  border-radius: 4px;
+  border-radius: var(--r-trace);
   background: var(--lab-surface-2);
 }
 

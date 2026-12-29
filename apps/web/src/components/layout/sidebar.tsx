@@ -1352,7 +1352,7 @@ export function SidebarContent({
                   aria-label={needsAttention ? `${label}, needs attention` : label}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex h-11 min-w-11 flex-1 items-center justify-center rounded-md transition-colors md:h-8 md:min-w-0',
+                    'flex h-11 min-w-11 flex-1 items-center justify-center rounded-control transition-colors md:h-8 md:min-w-0',
                     'outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     active
                       ? 'state-selected text-foreground'

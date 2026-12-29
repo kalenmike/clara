@@ -152,6 +152,25 @@ stroke.
 share the same surface, radius, and spacing. It supports `as="section"` and
 `as="aside"` for semantic wrappers and `collapsible` for disclosure sections.
 
+## Radius
+
+Corner shape comes from one themeable base and four semantic roles, exposed as
+Tailwind utilities and CSS variables:
+
+| Role    | Utility / variable                     | Value        | Use                                                        |
+| ------- | -------------------------------------- | ------------ | ---------------------------------------------------------- |
+| pane    | `rounded-pane` / `var(--r-pane)`       | `0px`        | Full-bleed panes and deliberate square splits              |
+| trace   | `rounded-trace` / `var(--r-trace)`     | `0.5 ×` base | Small nested elements: kbd, checkbox, chips, tooltip arrow |
+| control | `rounded-control` / `var(--r-control)` | `1 ×` base   | Buttons, inputs, selects, tabs, badges                     |
+| popover | `rounded-popover` / `var(--r-popover)` | `1.5 ×` base | Cards, dialogs, menus, popovers, toasts, notices           |
+
+The base defaults to `4px` (`harness`); `data-radius="sharp"` is `0px` and
+`"soft"` is `8px`. Themes may set radius to a preset or a `0px`–`24px` base.
+True circles keep `rounded-full`; deliberate squares keep `rounded-none`.
+Components consume roles instead of raw Tailwind radius scales or CSS lengths,
+and `pnpm check:radius` rejects legacy classes, arbitrary radius values, and
+raw `border-radius` declarations in the shared UI surfaces.
+
 ## Brand assets
 
 The Clara wordmark and mark live with the web client:

@@ -165,7 +165,7 @@ export function MoveThreadDialog({
         </DialogHeader>
 
         {options.current && (
-          <div className="rounded-lg border bg-muted/40 p-2.5">
+          <div className="rounded-popover border bg-muted/40 p-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Text as="span" variant="caption" weight="medium" tone="muted">
                 Current location
@@ -207,7 +207,7 @@ export function MoveThreadDialog({
               as="p"
               variant="caption"
               tone="muted"
-              className="rounded-lg border border-dashed p-3"
+              className="rounded-popover border border-dashed p-3"
             >
               No project location on this thread’s harness is available. Add another location to
               this project or reconnect its harness.
@@ -235,7 +235,7 @@ export function MoveThreadDialog({
                         if (candidate.selectable) setSelectedID(candidate.id)
                       }}
                       className={cn(
-                        'flex h-auto w-full items-center justify-start gap-3 rounded-md px-2 py-2 text-left font-normal transition-colors disabled:opacity-60 max-md:min-h-11',
+                        'flex h-auto w-full items-center justify-start gap-3 rounded-control px-2 py-2 text-left font-normal transition-colors disabled:opacity-60 max-md:min-h-11',
                         active
                           ? 'state-selected text-foreground hover:bg-none!'
                           : 'enabled:hover:state-hover'

@@ -127,7 +127,7 @@ function AdapterDialogContent({
     <DialogContent className="sm:max-w-lg">
       <DialogHeader>
         <div className="flex items-start gap-3 pr-6">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/30">
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-control border border-border bg-muted/30">
             <HarnessLogo kind={harness.kind} className="size-5" />
           </span>
           <div className="min-w-0 flex-1 space-y-1">
@@ -189,7 +189,7 @@ function AdapterDialogContent({
         </Notice>
       ) : null}
 
-      <Label className="flex items-start gap-2 rounded-lg border border-border px-3 py-2 leading-normal font-normal">
+      <Label className="flex items-start gap-2 rounded-control border border-border px-3 py-2 leading-normal font-normal">
         <Checkbox
           checked={forgotten ? false : alerts}
           onCheckedChange={(checked) => setAlerts(checked === true)}

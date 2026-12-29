@@ -77,9 +77,9 @@ function ChoiceRow({
       size="sm"
       aria-pressed={selected}
       onClick={onSelect}
-      className="flex h-auto w-full items-center justify-start gap-2.5 rounded-lg px-2 py-1.5 text-left font-normal outline-none hover:state-hover focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:state-selected max-md:min-h-11"
+      className="flex h-auto w-full items-center justify-start gap-2.5 rounded-control px-2 py-1.5 text-left font-normal outline-none hover:state-hover focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:state-selected max-md:min-h-11"
     >
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-background">
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-control border bg-background">
         {icon}
       </span>
       <span className="min-w-0 flex-1">
@@ -217,7 +217,7 @@ export function ModelSettingsPanel({
                   size="sm"
                   aria-pressed={selected}
                   onClick={() => onSelectVariant(variant.id)}
-                  className="flex h-8 min-w-0 items-center justify-start gap-2 rounded-lg border border-border px-2.5 font-medium outline-none hover:state-hover focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary/10 max-md:h-11"
+                  className="flex h-8 min-w-0 items-center justify-start gap-2 rounded-control border border-border px-2.5 font-medium outline-none hover:state-hover focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary/10 max-md:h-11"
                 >
                   <VariantIcon id={variant.id} selected={selected} />
                   <Text as="span" variant="inherit" weight="medium" className="truncate capitalize">
@@ -237,7 +237,7 @@ export function ModelSettingsPanel({
 function Subagents({ agents }: { agents: readonly ClaraAgent[] }) {
   return (
     <Collapsible>
-      <CollapsibleTrigger className="group/subagents flex min-h-7 w-full items-center gap-1.5 rounded-md px-2 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 max-md:min-h-11">
+      <CollapsibleTrigger className="group/subagents flex min-h-7 w-full items-center gap-1.5 rounded-control px-2 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 max-md:min-h-11">
         <CaretRightIcon className="size-3 transition-transform group-data-[state=open]/subagents:rotate-90" />
         <Text as="span" variant="caption" weight="medium">
           {agents.length} {agents.length === 1 ? 'subagent' : 'subagents'}

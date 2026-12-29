@@ -183,7 +183,7 @@ function DirectoryPathBar({
         </Button>
       )}
       <div
-        className="min-w-0 flex-1 rounded-md border bg-muted/40 px-2.5 py-1.5"
+        className="min-w-0 flex-1 rounded-control border bg-muted/40 px-2.5 py-1.5"
         title={currentPath}
       >
         <Text
@@ -209,7 +209,7 @@ function DirectoryContents({
 }) {
   if (list.isPending) {
     return (
-      <div className="space-y-1.5 rounded-lg border p-2">
+      <div className="space-y-1.5 rounded-popover border p-2">
         <span className="sr-only">Loading folders…</span>
         <Skeleton className="h-6 w-3/4" />
         <Skeleton className="h-6 w-1/2" />
@@ -225,7 +225,7 @@ function DirectoryContents({
         as="div"
         role="alert"
         variant="caption"
-        className="rounded-lg border border-destructive/30 bg-destructive/5 p-3"
+        className="rounded-popover border border-destructive/30 bg-destructive/5 p-3"
       >
         <Text as="div" tone="destructive" className="flex items-start gap-2">
           <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
@@ -252,14 +252,14 @@ function DirectoryContents({
 
   if (data.data.length === 0) {
     return (
-      <Text variant="caption" tone="muted" className="rounded-lg border p-4 text-center">
+      <Text variant="caption" tone="muted" className="rounded-popover border p-4 text-center">
         No folders in this directory.
       </Text>
     )
   }
 
   return (
-    <div className="max-h-72 overflow-y-auto rounded-lg border p-1">
+    <div className="max-h-72 overflow-y-auto rounded-popover border p-1">
       <List plain className="space-y-0.5" aria-label="Folders">
         {data.data.map((entry) => (
           <ListItem key={entry.path}>
@@ -269,7 +269,7 @@ function DirectoryContents({
               size="sm"
               onClick={() => onNavigate(entry.path)}
               title={entry.path}
-              className="flex h-auto w-full items-center justify-start gap-2 rounded-md px-2 py-1.5 text-left font-normal transition-colors hover:state-hover"
+              className="flex h-auto w-full items-center justify-start gap-2 rounded-control px-2 py-1.5 text-left font-normal transition-colors hover:state-hover"
             >
               <FolderIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
               <span className="truncate">{entry.name}</span>

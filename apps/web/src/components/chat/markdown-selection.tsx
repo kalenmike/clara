@@ -388,7 +388,7 @@ export function MarkdownSelectionProvider({
                 as="div"
                 variant="caption"
                 weight="medium"
-                className="pointer-events-none fixed z-50 max-w-56 truncate rounded-md border bg-popover px-2 py-1 text-popover-foreground shadow-md"
+                className="pointer-events-none fixed z-50 max-w-56 truncate rounded-popover border bg-popover px-2 py-1 text-popover-foreground shadow-md"
                 style={{ top: hover.top, left: hover.left }}
               >
                 {hover.label}
@@ -406,7 +406,7 @@ export function MarkdownSelectionProvider({
               aria-label="Select part"
               className={cn(
                 THREAD_COLUMN,
-                'flex flex-col gap-1.5 rounded-xl border border-primary/30 bg-card p-2'
+                'flex flex-col gap-1.5 rounded-popover border border-primary/30 bg-card p-2'
               )}
             >
               <div className="flex min-w-0 items-center gap-2">
@@ -444,7 +444,7 @@ export function MarkdownSelectionProvider({
                             resetExpandHistory()
                           }}
                           className={cn(
-                            'h-auto max-w-40 truncate rounded px-1.5 py-0.5 font-normal text-muted-foreground transition-colors',
+                            'h-auto max-w-40 truncate rounded-control px-1.5 py-0.5 font-normal text-muted-foreground transition-colors',
                             sameRange(node, selection)
                               ? 'state-selected text-foreground hover:bg-none!'
                               : 'hover:state-hover hover:text-foreground'

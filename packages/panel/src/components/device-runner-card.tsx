@@ -145,7 +145,7 @@ export function DeviceRunnerCardView({
 
   return (
     <ListItem
-      className="flex w-full shrink-0 flex-col gap-2 rounded-md border border-border bg-muted/20 p-2.5 sm:w-[17rem]"
+      className="flex w-full shrink-0 flex-col gap-2 rounded-popover border border-border bg-muted/20 p-2.5 sm:w-[17rem]"
       aria-label={`Runner on ${device.hostname}`}
     >
       <div className="flex items-start gap-2">
@@ -182,7 +182,7 @@ export function DeviceRunnerCardView({
         as="div"
         variant="caption"
         tone="muted"
-        className="flex h-[2.125rem] items-center rounded bg-muted/40 px-2"
+        className="flex h-[2.125rem] items-center rounded-control bg-muted/40 px-2"
         title={workspaces.length > 0 ? redact(workspaces.join('\n')) : view.hint}
       >
         <span className="line-clamp-2">

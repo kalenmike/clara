@@ -156,7 +156,7 @@ export function DevTools() {
             dragged.current = false
           }}
           className={cn(
-            'fixed z-50 flex h-auto touch-none select-none max-w-60 items-center gap-1.5 rounded-full border border-border bg-popover px-2.5 py-1 font-mono text-popover-foreground opacity-80 shadow-md transition-opacity hover:bg-none! hover:opacity-100 aria-expanded:bg-none! focus-visible:opacity-100',
+            'fixed z-50 flex h-auto touch-none select-none max-w-60 items-center gap-1.5 rounded-control border border-border bg-popover px-2.5 py-1 font-mono text-popover-foreground opacity-80 shadow-md transition-opacity hover:bg-none! hover:opacity-100 aria-expanded:bg-none! focus-visible:opacity-100',
             info?.primary && 'border-amber-500 text-amber-600 dark:text-amber-400',
             POSITIONS[position].className,
             offset && 'cursor-grabbing opacity-100'
@@ -222,7 +222,7 @@ export function DevInfoDetails({ info }: { info: DevInfo }) {
   return (
     <>
       <div className="flex items-start gap-1.5">
-        <InlineCode className="min-w-0 flex-1 rounded-md bg-muted px-2 py-1 break-all">
+        <InlineCode className="min-w-0 flex-1 rounded-trace bg-muted px-2 py-1 break-all">
           {info.root}
         </InlineCode>
         <Button

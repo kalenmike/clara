@@ -20,7 +20,7 @@ export function SourceTag({ source }: { source: string }) {
     <Badge
       variant="outline"
       size="micro"
-      className="rounded px-1.5 py-0.5 font-medium tracking-wide uppercase"
+      className="rounded-control px-1.5 py-0.5 font-medium tracking-wide uppercase"
     >
       {source}
     </Badge>

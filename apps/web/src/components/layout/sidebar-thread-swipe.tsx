@@ -206,7 +206,7 @@ export function SidebarThreadSwipe({
 
   return (
     <div
-      className="relative isolate overflow-clip rounded-md"
+      className="relative isolate overflow-clip rounded-control"
       style={{ overflowClipMargin: '2px' }}
     >
       <div
@@ -240,7 +240,7 @@ export function SidebarThreadSwipe({
           disabled={actionDisabledNow}
           onClick={handleAction}
           className={cn(
-            'h-full w-full rounded-none rounded-r-md bg-sidebar-accent px-2 font-medium text-sidebar-accent-foreground hover:state-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+            'h-full w-full rounded-none rounded-r-control bg-sidebar-accent px-2 font-medium text-sidebar-accent-foreground hover:state-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
             actionHidden && 'pointer-events-none'
           )}
         >

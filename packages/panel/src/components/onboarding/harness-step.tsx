@@ -45,7 +45,7 @@ export function HarnessStep({
       ) : null}
 
       {activeHarnesses.length > 0 ? (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
+        <div className="rounded-popover border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
           <div className="flex flex-wrap items-center gap-2">
             <Text variant="caption" weight="semibold">
               Paired harnesses
@@ -83,7 +83,7 @@ export function HarnessStep({
         </div>
       ) : null}
 
-      <div className="overflow-hidden rounded-lg border border-border">
+      <div className="overflow-hidden rounded-popover border border-border">
         <div className="panel-setup-body">
           <HarnessPairContent flow={flow} now={now} />
         </div>

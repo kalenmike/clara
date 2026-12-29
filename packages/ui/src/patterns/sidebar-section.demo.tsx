@@ -14,7 +14,7 @@ import { SidebarSection } from './sidebar-section'
 export default function SidebarSectionDemo() {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <div className="overflow-hidden rounded-lg border border-border">
+      <div className="overflow-hidden rounded-popover border border-border">
         <SidebarSection
           title="Git"
           icon={<GitBranchIcon />}
@@ -57,7 +57,7 @@ export default function SidebarSectionDemo() {
       </div>
 
       <div className="grid content-start gap-4">
-        <div className="rounded-lg border border-border bg-sidebar/40 p-2">
+        <div className="rounded-popover border border-border bg-sidebar/40 p-2">
           <SidebarSection
             variant="sidebar"
             title="Spaces"

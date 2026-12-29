@@ -14,7 +14,7 @@ export function CaseListCard({ item }: { item: ClaraCaseSummary }) {
     <TextLink
       asChild
       variant="quiet"
-      className="group block h-full rounded-xl text-foreground no-underline hover:no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group block h-full rounded-popover text-foreground no-underline hover:no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Link to={caseDetailPath(item.id)}>
         <Card className="h-full gap-3 py-4 transition-colors group-hover:border-primary/40 group-hover:bg-accent/20">

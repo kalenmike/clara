@@ -50,7 +50,7 @@ export function HarnessTargetPicker({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border">
+    <div className="overflow-hidden rounded-popover border border-border">
       <div className="relative border-b border-border p-2">
         <MagnifyingGlassIcon
           className="pointer-events-none absolute top-1/2 left-5 size-3.5 -translate-y-1/2 text-muted-foreground"
@@ -93,7 +93,7 @@ export function HarnessTargetPicker({
                 onClick={() => toggle(group.id)}
                 aria-expanded={open}
                 disabled={filtering}
-                className="flex h-auto w-full cursor-pointer items-center justify-start gap-1.5 rounded-md px-2 py-1.5 text-left font-semibold tracking-wide text-muted-foreground uppercase hover:state-hover active:translate-y-0 disabled:pointer-events-auto disabled:cursor-default disabled:opacity-100"
+                className="flex h-auto w-full cursor-pointer items-center justify-start gap-1.5 rounded-control px-2 py-1.5 text-left font-semibold tracking-wide text-muted-foreground uppercase hover:state-hover active:translate-y-0 disabled:pointer-events-auto disabled:cursor-default disabled:opacity-100"
               >
                 {open ? (
                   <CaretDownIcon className="size-3" aria-hidden="true" />
@@ -119,7 +119,7 @@ export function HarnessTargetPicker({
                         aria-checked={active}
                         disabled={disabled}
                         onClick={() => onChange(option.id)}
-                        className={`flex h-auto w-full cursor-pointer items-center justify-start gap-2 rounded-md px-2 py-2 text-left font-normal transition active:translate-y-0 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-100 ${
+                        className={`flex h-auto w-full cursor-pointer items-center justify-start gap-2 rounded-control px-2 py-2 text-left font-normal transition active:translate-y-0 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-100 ${
                           active ? 'state-selected text-foreground' : 'hover:state-hover'
                         }`}
                       >

@@ -8,8 +8,11 @@ import {
   MAX_CUSTOM_THEMES,
   MAX_THEME_CATALOG_BYTES,
   MAX_THEME_NAME_LENGTH,
+  THEME_RADIUS_PRESETS,
   THEME_TOKEN_NAMES,
   byteLength,
+  resolveThemeRadius,
+  themeRadiusPreset,
   createCustomThemeId,
   parseBuiltInThemeCatalog,
   parseCustomThemeCatalog,
@@ -156,6 +159,36 @@ describe('parseThemeFile', () => {
     expect(parseThemeFile(themeFile()).ok).toBe(true)
   })
 
+  it('accepts a radius preset or custom pixel base', () => {
+    const preset = parseThemeFile(themeFile({ radius: 'soft' }))
+    expect(preset.ok).toBe(true)
+    if (preset.ok) expect(preset.value.radius).toBe('soft')
+
+    const custom = parseThemeFile(themeFile({ radius: ' 6.5px ' }))
+    expect(custom.ok).toBe(true)
+    if (custom.ok) expect(custom.value.radius).toBe('6.5px')
+    expect(resolveThemeRadius('sharp')).toBe(THEME_RADIUS_PRESETS.sharp)
+    expect(resolveThemeRadius('6px')).toBe('6px')
+    expect(themeRadiusPreset('8px')).toBe('soft')
+    expect(themeRadiusPreset('6px')).toBeNull()
+  })
+
+  it('rejects invalid or unsafe radius values', () => {
+    for (const radius of [
+      '4',
+      '4rem',
+      '-1px',
+      '25px',
+      'calc(1px)',
+      '4px; color: red',
+      4,
+      '',
+      'toString',
+    ]) {
+      expect(parseThemeFile(themeFile({ radius })).ok, String(radius)).toBe(false)
+    }
+  })
+
   it('rejects Markdown token injection and cycles through Markdown tokens', () => {
     for (const value of ['red; body { display: none }', 'url(x)', 'var(--markdown-missing)']) {
       expect(
@@ -268,6 +301,23 @@ describe('built-in catalog', () => {
     }
     catalog.themes[0] = { ...catalog.themes[0], light: { background: 'url(x)' } }
     expect(parseBuiltInThemeCatalog(catalog).ok).toBe(false)
+  })
+
+  it('defines the radius base, roles, and presets in the shared stylesheets', () => {
+    const tokens = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8')
+    const theme = readFileSync(new URL('./theme.css', import.meta.url), 'utf8')
+
+    expect(tokens).toMatch(/--radius-base:\s*4px;/)
+    expect(tokens).toMatch(/--r-pane:\s*0px;/)
+    expect(tokens).toMatch(/--r-control:\s*var\(--radius-base\);/)
+    expect(tokens).toMatch(/--r-popover:\s*calc\(var\(--radius-base\) \* 1\.5\);/)
+    expect(tokens).toMatch(/:root\[data-radius='sharp'\]\s*\{\s*--radius-base:\s*0px;/)
+    expect(tokens).toMatch(/:root\[data-radius='soft'\]\s*\{\s*--radius-base:\s*8px;/)
+    expect(tokens).not.toMatch(/^\s*--radius:/m)
+    for (const role of ['pane', 'trace', 'control', 'popover']) {
+      expect(theme).toContain(`--radius-${role}: var(--r-${role});`)
+    }
+    expect(theme).not.toMatch(/--radius-(?:sm|md|lg|xl|2xl|3xl|4xl):/)
   })
 })
 

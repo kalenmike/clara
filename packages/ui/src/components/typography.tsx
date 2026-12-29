@@ -142,7 +142,7 @@ function Heading({
 }
 
 const textLinkVariants = cva(
-  'rounded-sm text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50',
+  'rounded-trace text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50',
   {
     variants: {
       variant: {
@@ -187,7 +187,7 @@ function Mark({ className, ...props }: ComponentProps<'mark'>) {
   return (
     <mark
       data-slot="typography-mark"
-      className={cn('rounded-sm bg-muted px-0.5 text-foreground', className)}
+      className={cn('rounded-trace bg-muted px-0.5 text-foreground', className)}
       {...props}
     />
   )
@@ -201,7 +201,7 @@ function InlineCode({ className, ...props }: ComponentProps<'code'>) {
   return (
     <code
       data-slot="typography-inline-code"
-      className={cn('rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]', className)}
+      className={cn('rounded-trace bg-muted px-1 py-0.5 font-mono text-[0.85em]', className)}
       {...props}
     />
   )
@@ -212,7 +212,7 @@ function Kbd({ className, ...props }: ComponentProps<'kbd'>) {
     <kbd
       data-slot="typography-kbd"
       className={cn(
-        'rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-micro text-muted-foreground',
+        'rounded-trace border border-border bg-muted px-1.5 py-0.5 font-mono text-micro text-muted-foreground',
         className
       )}
       {...props}
@@ -298,7 +298,7 @@ function CodeBlock({
   return (
     <div
       data-slot="code-block"
-      className={cn('overflow-hidden rounded-lg border border-border bg-muted/40', className)}
+      className={cn('overflow-hidden rounded-popover border border-border bg-muted/40', className)}
       {...props}
     >
       {label || actions ? (

@@ -12,11 +12,12 @@ export function revealSetting(anchor: string): boolean {
     element.style.outline = 'none'
   }
   element.focus({ preventScroll: true })
+  const radius = getComputedStyle(element).getPropertyValue('--r-popover').trim() || '0px'
   element.animate(
     [
-      { boxShadow: '0 0 0 2px var(--ring)', borderRadius: '8px' },
-      { boxShadow: '0 0 0 2px var(--ring)', borderRadius: '8px', offset: 0.6 },
-      { boxShadow: '0 0 0 2px transparent', borderRadius: '8px' },
+      { boxShadow: '0 0 0 2px var(--ring)', borderRadius: radius },
+      { boxShadow: '0 0 0 2px var(--ring)', borderRadius: radius, offset: 0.6 },
+      { boxShadow: '0 0 0 2px transparent', borderRadius: radius },
     ],
     { duration: 1_800 }
   )

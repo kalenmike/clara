@@ -95,7 +95,7 @@ export function DetailPanel({
           type="button"
           variant="ghost"
           size="icon-xs"
-          className="grid place-items-center rounded-md text-muted-foreground hover:state-hover hover:text-foreground"
+          className="grid place-items-center rounded-control text-muted-foreground hover:state-hover hover:text-foreground"
           onClick={onToggle}
           aria-label={collapsed ? 'Expand detail panel' : 'Collapse detail panel'}
           title={collapsed ? 'Expand details' : 'Collapse details'}
@@ -127,7 +127,7 @@ export function DetailPanel({
                 as="span"
                 variant="micro"
                 tone="muted"
-                className="hidden rounded-full border px-1.5 py-0.5 lg:inline"
+                className="hidden rounded-control border px-1.5 py-0.5 lg:inline"
               >
                 {node.packageId}
               </Text>
@@ -173,7 +173,7 @@ export function DetailPanel({
                   as="span"
                   variant="micro"
                   tone="muted"
-                  className="rounded-full border bg-muted/50 px-1.5 py-0.5"
+                  className="rounded-control border bg-muted/50 px-1.5 py-0.5"
                 >
                   {field}
                 </Text>

@@ -136,7 +136,7 @@ export function CaseLogsSection({
           as="p"
           variant="caption"
           tone="muted"
-          className="rounded-xl border border-dashed p-6 text-center"
+          className="rounded-popover border border-dashed p-6 text-center"
         >
           {readOnly ? 'No log entries were recorded.' : 'No log entries yet.'}
         </Text>
@@ -199,7 +199,7 @@ function CaseLogItem({
   const sourcePath = log.sourceThread ? caseThreadPath(spaceID, log.sourceThread.threadID) : null
 
   return (
-    <ListItem className="rounded-lg border p-3">
+    <ListItem className="rounded-popover border p-3">
       {editing && canManage ? (
         <CaseLogEditor
           key={`${log.id}:${log.updatedAt}`}

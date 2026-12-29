@@ -36,8 +36,8 @@ export function CustomThemeDialog({ open, onOpenChange }: CustomThemeDialogProps
         <DialogHeader>
           <DialogTitle>Import a theme</DialogTitle>
           <DialogDescription>
-            Upload or paste a Clara theme JSON. Only the known colour tokens are accepted; extra CSS
-            is rejected and never injected.
+            Upload or paste a Clara theme JSON. Only the known colour tokens and an optional radius
+            preset or pixel length are accepted; extra CSS is rejected and never injected.
           </DialogDescription>
         </DialogHeader>
 

@@ -40,7 +40,7 @@ export function GitCommitRow({ commit }: { commit: GitCommit }) {
             type="button"
             variant="ghost"
             size="sm"
-            className="flex h-auto w-full items-baseline justify-start gap-1.5 rounded-md py-1 text-left font-normal outline-none transition-colors hover:state-hover aria-expanded:bg-none! focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
+            className="flex h-auto w-full items-baseline justify-start gap-1.5 rounded-control py-1 text-left font-normal outline-none transition-colors hover:state-hover aria-expanded:bg-none! focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
           >
             <CaretRightIcon
               className={cn(
@@ -93,7 +93,7 @@ export function GitCommitRow({ commit }: { commit: GitCommit }) {
                 </Text>
                 <Text
                   variant="inherit"
-                  className="max-h-56 overflow-auto whitespace-pre-wrap break-words rounded bg-muted/50 p-1.5 leading-relaxed"
+                  className="max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-popover bg-muted/50 p-1.5 leading-relaxed"
                 >
                   {message}
                 </Text>

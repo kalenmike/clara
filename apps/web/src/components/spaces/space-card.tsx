@@ -23,7 +23,7 @@ export function SpaceCard({ space }: { space: ClaraSpace }) {
       <Link
         to={settingsSpacePath(space.id)}
         aria-label={`Open ${label}`}
-        className="absolute inset-0 z-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute inset-0 z-0 rounded-popover outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
       <CardHeader className="pointer-events-none relative z-10 px-4">
         <div className="flex min-w-0 items-start gap-3">

@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { HighlightedText, type HighlightRange } from './highlighted-text'
 
-const MARK_ATTRS = 'data-slot="typography-mark" class="rounded-sm bg-muted px-0.5 text-foreground"'
+const MARK_ATTRS =
+  'data-slot="typography-mark" class="rounded-trace bg-muted px-0.5 text-foreground"'
 
 describe('HighlightedText', () => {
   it('renders plain escaped text when there are no ranges', () => {

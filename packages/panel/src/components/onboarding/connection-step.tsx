@@ -67,7 +67,7 @@ export function ConnectionStep({
         <Text
           as="div"
           variant="caption"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-popover border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300"
         >
           <span className="flex items-start gap-2">
             <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
@@ -124,7 +124,7 @@ export function ConnectionStep({
           <Text
             as="div"
             variant="caption"
-            className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2"
+            className="flex flex-wrap items-center gap-2 rounded-popover border border-border bg-muted px-3 py-2"
           >
             <RadioIcon
               className="size-3.5 shrink-0 text-sky-600 dark:text-sky-400"
@@ -149,7 +149,7 @@ export function ConnectionStep({
         </div>
       ) : null}
 
-      <div className="rounded-lg border border-border p-3">
+      <div className="rounded-popover border border-border p-3">
         <div className="flex items-start gap-2">
           <GlobeIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div className="min-w-0 flex-1">
@@ -221,7 +221,7 @@ function PathChoice({
       role="radio"
       aria-checked={active}
       onClick={onSelect}
-      className={`block h-auto w-full rounded-lg border p-3 text-left font-normal whitespace-normal transition active:translate-y-0 ${
+      className={`block h-auto w-full rounded-control border p-3 text-left font-normal whitespace-normal transition active:translate-y-0 ${
         active ? 'border-primary bg-primary/10' : 'border-border hover:border-border'
       }`}
     >

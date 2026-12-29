@@ -109,7 +109,7 @@ export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () =
       size="sm"
       onClick={onSelect}
       title="Click to open in messages"
-      className="block h-auto w-full rounded-md px-1.5 py-1 text-left font-normal outline-none transition-colors hover:state-hover focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
+      className="block h-auto w-full rounded-control px-1.5 py-1 text-left font-normal outline-none transition-colors hover:state-hover focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
     >
       <span className="flex items-center gap-1.5">
         <span className={cn('flex shrink-0', statusTone(call.status))}>

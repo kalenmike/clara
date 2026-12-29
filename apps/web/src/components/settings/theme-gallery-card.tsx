@@ -27,7 +27,7 @@ export function ThemeGalleryCard({
   const unavailable = preview?.state === 'error'
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border p-2.5">
+    <div className="flex flex-col gap-2 rounded-popover border border-border p-2.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <Text variant="caption" weight="medium" className="truncate">
@@ -67,7 +67,7 @@ export function ThemeGalleryCard({
           as="div"
           variant="micro"
           tone="muted"
-          className="flex h-16 items-center justify-center rounded-lg border border-border"
+          className="flex h-16 items-center justify-center rounded-popover border border-border"
         >
           Loading preview…
         </Text>

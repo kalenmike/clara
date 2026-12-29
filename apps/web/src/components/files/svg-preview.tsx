@@ -20,7 +20,7 @@ export function SvgPreview({ path, content }: { path: string; content: string })
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-4">
       {/* Drawings often assume a white page, and black ones vanish on a dark theme. */}
-      <div className={cn(THREAD_COLUMN, 'flex justify-center rounded-lg border bg-white p-4')}>
+      <div className={cn(THREAD_COLUMN, 'flex justify-center rounded-popover border bg-white p-4')}>
         <img
           src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(content)}`}
           alt={`Preview of ${path}`}

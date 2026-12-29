@@ -37,7 +37,7 @@ function ProjectFilterRow({
     <Label
       htmlFor={optionID}
       className={cn(
-        'flex items-start gap-3 rounded-md px-2 py-2 font-normal',
+        'flex items-start gap-3 rounded-control px-2 py-2 font-normal',
         locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:state-hover'
       )}
     >

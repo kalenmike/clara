@@ -26,7 +26,7 @@ export function EventsCard({ events, now }: { events: PanelEvent[]; now: number 
             {newestFirst.map((event, index) => (
               <ListItem
                 key={`${event.at}:${index}`}
-                className="flex items-start gap-2 rounded-md border border-border px-2.5 py-2"
+                className="flex items-start gap-2 rounded-popover border border-border px-2.5 py-2"
               >
                 <StatusBadge tone={toneFor(event.level)}>{event.level}</StatusBadge>
                 <Text as="span" variant="caption" className="min-w-0 flex-1 break-words">

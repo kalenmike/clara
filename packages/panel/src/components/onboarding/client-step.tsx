@@ -56,7 +56,7 @@ export function ClientStep({
         </Notice>
       ) : null}
 
-      <div className="overflow-hidden rounded-lg border border-border">
+      <div className="overflow-hidden rounded-popover border border-border">
         <div className="panel-setup-body">
           <PairClientContent flow={flow} now={now} />
         </div>
@@ -69,7 +69,7 @@ export function ClientStep({
 function PairedClients({ devices, webUrl }: { devices: PanelSnapshot['devices']; webUrl: string }) {
   if (devices.length === 0) {
     return (
-      <div className="flex items-start gap-2 rounded-lg border border-border bg-muted p-3">
+      <div className="flex items-start gap-2 rounded-popover border border-border bg-muted p-3">
         <QrCodeIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <Text as="span" variant="caption">
           No client is paired yet. Create a code below, or dismiss this setup and use Clients → Pair
@@ -80,7 +80,7 @@ function PairedClients({ devices, webUrl }: { devices: PanelSnapshot['devices'];
   }
 
   return (
-    <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
+    <div className="rounded-popover border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
       <div className="flex flex-wrap items-center gap-2">
         <Text variant="caption" weight="semibold">
           Paired clients

@@ -632,7 +632,7 @@ function ShellMessage({
       star={star}
       onToggle={onToggle}
     >
-      <div className="overflow-hidden rounded-lg border bg-card">
+      <div className="overflow-hidden rounded-popover border bg-card">
         <Text as="div" variant="caption" className="flex items-start gap-2 border-b px-3 py-1.5">
           <TerminalIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
           <Text

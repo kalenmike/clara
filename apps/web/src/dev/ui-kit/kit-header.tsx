@@ -9,6 +9,7 @@ import {
   SelectValue,
 } from '@clara/ui/components/select'
 import { Heading, Text } from '@clara/ui/components/typography'
+import type { KitRadius } from './use-kit-theme'
 
 type KitHeaderProps = {
   total: number
@@ -20,6 +21,9 @@ type KitHeaderProps = {
   themeId: string
   themes: readonly { id: string; name: string }[]
   onThemeChange: (themeId: string) => void
+  radius: KitRadius
+  radii: readonly { id: KitRadius; label: string }[]
+  onRadiusChange: (radius: string) => void
   dark: boolean
   onToggleTheme: () => void
 }
@@ -30,6 +34,9 @@ function KitHeaderControls({
   themeId,
   themes,
   onThemeChange,
+  radius,
+  radii,
+  onRadiusChange,
   dark,
   onToggleTheme,
   showSearch,
@@ -61,6 +68,18 @@ function KitHeaderControls({
           {themes.map((theme) => (
             <SelectItem key={theme.id} value={theme.id}>
               {theme.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Select value={radius} onValueChange={onRadiusChange}>
+        <SelectTrigger size="sm" aria-label="Corner radius" className="w-28">
+          <SelectValue placeholder="Radius" />
+        </SelectTrigger>
+        <SelectContent>
+          {radii.map((option) => (
+            <SelectItem key={option.id} value={option.id}>
+              {option.label}
             </SelectItem>
           ))}
         </SelectContent>

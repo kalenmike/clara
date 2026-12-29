@@ -179,7 +179,7 @@ function RunningScreen() {
               as="div"
               variant="caption"
               tone="muted"
-              className="rounded-lg border border-dashed px-4 py-3"
+              className="rounded-popover border border-dashed px-4 py-3"
             >
               {runningRefreshErrorText(view)}{' '}
               <Button
@@ -199,7 +199,7 @@ function RunningScreen() {
               as="div"
               variant="caption"
               tone="muted"
-              className="rounded-lg border border-dashed px-4 py-3"
+              className="rounded-popover border border-dashed px-4 py-3"
             >
               {runningPartialHarnessWarning(
                 view,
@@ -296,7 +296,11 @@ function ScopeToggle({
     { value: 'all', label: 'All' },
   ]
   return (
-    <div role="group" aria-label="Running scope" className="inline-flex rounded-md border p-0.5">
+    <div
+      role="group"
+      aria-label="Running scope"
+      className="inline-flex rounded-control border p-0.5"
+    >
       {options.map((option) => (
         <Button
           key={option.value}
@@ -321,7 +325,11 @@ function ViewToggle({ view, onView }: { view: RunningView; onView: (view: Runnin
     { value: 'threads', label: 'Threads' },
   ]
   return (
-    <div role="group" aria-label="Running view" className="inline-flex rounded-md border p-0.5">
+    <div
+      role="group"
+      aria-label="Running view"
+      className="inline-flex rounded-control border p-0.5"
+    >
       {options.map((option) => (
         <Button
           key={option.value}
@@ -404,7 +412,7 @@ function RunningEmpty({
       ? runningNoDevicesCopy(scope)
       : runningEmptyCopy(view, scope, hasHiddenTools)
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-popover border border-dashed p-12 text-center">
       <TerminalWindowIcon className="size-6 text-muted-foreground" />
       <Heading level={2} variant="body" className="mt-3 font-semibold tracking-normal">
         {copy.title}
@@ -428,7 +436,7 @@ function RunningLoading({ label }: { label: string }) {
       role="status"
       variant="caption"
       tone="muted"
-      className="flex items-center gap-2 rounded-xl border border-dashed px-4 py-3"
+      className="flex items-center gap-2 rounded-popover border border-dashed px-4 py-3"
     >
       <SpinnerIcon className="size-3.5 shrink-0 animate-spin" />
       {label}
@@ -438,7 +446,7 @@ function RunningLoading({ label }: { label: string }) {
 
 function NoSpaces() {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-popover border border-dashed p-12 text-center">
       <TerminalWindowIcon className="size-6 text-muted-foreground" />
       <Heading level={2} variant="body" className="mt-3 font-semibold tracking-normal">
         No Spaces yet
@@ -478,7 +486,7 @@ function RunningError({
   onRetry: () => void
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-popover border border-dashed p-12 text-center">
       <Heading level={2} variant="body" className="font-semibold tracking-normal">
         {title}
       </Heading>

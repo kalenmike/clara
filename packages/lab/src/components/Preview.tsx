@@ -199,7 +199,7 @@ export function Preview({
             <Text
               as="span"
               variant="micro"
-              className="rounded-full border border-status-success/40 bg-status-success/10 px-2 py-1 text-status-success"
+              className="rounded-control border border-status-success/40 bg-status-success/10 px-2 py-1 text-status-success"
             >
               files changed · reloaded
             </Text>
@@ -272,7 +272,7 @@ export function Preview({
         </Notice>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 overflow-hidden rounded-xl border bg-card">
+      <div className="flex min-h-0 flex-1 overflow-hidden rounded-popover border bg-card">
         <PipelineTree
           packages={result?.catalog?.packages ?? []}
           targets={result?.targets ?? []}
@@ -328,7 +328,7 @@ export function Preview({
                   type="button"
                   variant="ghost"
                   size="xs"
-                  className="h-auto rounded-full border px-2 py-0.5 font-normal text-muted-foreground hover:state-hover hover:text-foreground"
+                  className="h-auto rounded-control border px-2 py-0.5 font-normal text-muted-foreground hover:state-hover hover:text-foreground"
                   onClick={() => setDiagnosticsOpen((value) => !value)}
                   aria-expanded={diagnosticsOpen}
                 >
@@ -340,7 +340,7 @@ export function Preview({
                   type="button"
                   variant="ghost"
                   size="xs"
-                  className="h-auto rounded-full border border-status-danger/40 bg-status-danger/10 px-2 py-0.5 font-normal text-status-danger hover:bg-status-danger/15 hover:text-status-danger"
+                  className="h-auto rounded-control border border-status-danger/40 bg-status-danger/10 px-2 py-0.5 font-normal text-status-danger hover:bg-status-danger/15 hover:text-status-danger"
                   onClick={() => setDiagnosticsOpen(true)}
                 >
                   {errorCount} error{errorCount === 1 ? '' : 's'}
@@ -351,7 +351,7 @@ export function Preview({
                   type="button"
                   variant="ghost"
                   size="xs"
-                  className="h-auto rounded-full border border-status-warning/40 bg-status-warning/10 px-2 py-0.5 font-normal text-status-warning hover:bg-status-warning/15 hover:text-status-warning"
+                  className="h-auto rounded-control border border-status-warning/40 bg-status-warning/10 px-2 py-0.5 font-normal text-status-warning hover:bg-status-warning/15 hover:text-status-warning"
                   onClick={() => setDiagnosticsOpen(true)}
                 >
                   {warningCount} warning{warningCount === 1 ? '' : 's'}
@@ -362,7 +362,7 @@ export function Preview({
                   as="span"
                   variant="micro"
                   tone="muted"
-                  className="rounded-full border px-2 py-0.5"
+                  className="rounded-control border px-2 py-0.5"
                 >
                   {compiled.root.enforcement}
                 </Text>
@@ -501,7 +501,7 @@ export function Preview({
                         <Text
                           as="span"
                           variant="micro"
-                          className={`rounded-full border px-2 py-0.5 ${
+                          className={`rounded-control border px-2 py-0.5 ${
                             change.kind === 'added'
                               ? 'border-status-success/40 text-status-success'
                               : change.kind === 'removed'

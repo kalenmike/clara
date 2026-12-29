@@ -168,7 +168,7 @@ export function ModelsCard() {
             </SelectContent>
           </Select>
           <div
-            className="flex rounded-lg border p-1"
+            className="flex rounded-control border p-1"
             role="group"
             aria-label="Filter models by price"
           >
@@ -208,7 +208,7 @@ export function ModelsCard() {
             as="div"
             variant="caption"
             tone="destructive"
-            className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2"
+            className="flex items-start gap-2 rounded-popover border border-destructive/30 bg-destructive/5 px-3 py-2"
           >
             <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
             <div className="min-w-0 flex-1">
@@ -232,7 +232,7 @@ export function ModelsCard() {
           <Text
             variant="caption"
             tone="muted"
-            className="rounded-lg border border-dashed px-3 py-6 text-center"
+            className="rounded-popover border border-dashed px-3 py-6 text-center"
           >
             Loading harnesses…
           </Text>
@@ -242,7 +242,7 @@ export function ModelsCard() {
           <Text
             variant="caption"
             tone="muted"
-            className="rounded-lg border border-dashed px-3 py-6 text-center"
+            className="rounded-popover border border-dashed px-3 py-6 text-center"
           >
             No harness is paired yet. Pair one in the hub panel.
           </Text>
@@ -252,7 +252,7 @@ export function ModelsCard() {
           const { harness, modelsResult, groups } = section
           const allHidden = section.enabledModels.length > 0 && section.visibleCount === 0
           return (
-            <section key={harness.harnessID} className="space-y-3 rounded-lg border p-3">
+            <section key={harness.harnessID} className="space-y-3 rounded-popover border p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Heading level={3} variant="body" className="leading-5">
                   {harness.label}
@@ -299,7 +299,7 @@ export function ModelsCard() {
                 <Text
                   variant="caption"
                   tone="muted"
-                  className="rounded-lg border border-dashed px-3 py-4 text-center"
+                  className="rounded-popover border border-dashed px-3 py-4 text-center"
                 >
                   Loading {harness.label} models…
                 </Text>
@@ -310,7 +310,7 @@ export function ModelsCard() {
                   as="div"
                   variant="caption"
                   tone="destructive"
-                  className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2"
+                  className="flex items-start gap-2 rounded-popover border border-destructive/30 bg-destructive/5 px-3 py-2"
                 >
                   <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
                   <div className="min-w-0 flex-1">
@@ -334,7 +334,7 @@ export function ModelsCard() {
                 <Text
                   variant="caption"
                   tone="muted"
-                  className="rounded-lg border border-dashed px-3 py-4 text-center"
+                  className="rounded-popover border border-dashed px-3 py-4 text-center"
                 >
                   {filter === 'all'
                     ? `No models are available from ${harness.label}.`
@@ -346,7 +346,7 @@ export function ModelsCard() {
                 <Text
                   variant="caption"
                   tone="muted"
-                  className="rounded-lg border border-dashed px-3 py-3 text-center"
+                  className="rounded-popover border border-dashed px-3 py-3 text-center"
                 >
                   Every model from {harness.label} is hidden.{' '}
                   <Button
@@ -362,7 +362,7 @@ export function ModelsCard() {
               )}
 
               {groups.length > 0 && (
-                <div className="divide-y rounded-lg border">
+                <div className="divide-y rounded-popover border">
                   {groups.map((group) => (
                     <ModelProviderRow
                       key={`${harness.harnessID}:${group.id}`}
@@ -388,7 +388,7 @@ export function ModelsCard() {
                 <Text
                   variant="caption"
                   tone="muted"
-                  className="rounded-lg border border-dashed px-3 py-4 text-center"
+                  className="rounded-popover border border-dashed px-3 py-4 text-center"
                 >
                   No {filter} models are available from {harness.label}.
                 </Text>

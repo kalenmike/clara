@@ -80,7 +80,7 @@ export function InfoTip({
           {children}
           <PopoverTrigger
             aria-label={label}
-            className="absolute -inset-x-1.5 -inset-y-1 rounded-md outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-1 focus-visible:ring-ring data-open:bg-foreground/5"
+            className="absolute -inset-x-1.5 -inset-y-1 rounded-control outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-1 focus-visible:ring-ring data-open:bg-foreground/5"
             onClick={(event) => {
               // A click on a hovered tip keeps it open instead of toggling it shut.
               if (open && hovered.current && event.detail > 0) event.preventDefault()

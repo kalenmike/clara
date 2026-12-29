@@ -11,7 +11,7 @@ import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { formatDateTime, formatRelativeTime } from '@/lib/format'
 
 const ROW_CLASS =
-  '-mx-1.5 flex h-auto w-[calc(100%+0.75rem)] items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left font-normal text-muted-foreground outline-none transition-colors hover:state-hover hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11'
+  '-mx-1.5 flex h-auto w-[calc(100%+0.75rem)] items-center justify-between gap-2 rounded-control px-1.5 py-1 text-left font-normal text-muted-foreground outline-none transition-colors hover:state-hover hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11'
 
 /** Identifiers to copy, thread dates, and rare actions, folded away until needed. */
 export function ThreadDetailsSection({

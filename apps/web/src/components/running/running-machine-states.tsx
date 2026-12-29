@@ -4,7 +4,7 @@ import { TerminalWindowIcon } from '@phosphor-icons/react'
 
 export function RunningLocalUnavailable({ onShowRemote }: { onShowRemote?: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-popover border border-dashed p-12 text-center">
       <TerminalWindowIcon className="size-6 text-muted-foreground" />
       <Heading level={2} variant="body" className="mt-3 font-semibold tracking-normal">
         Local machine unavailable
@@ -29,7 +29,7 @@ export function RunningLocalUnavailableNotice() {
       role="status"
       variant="caption"
       tone="muted"
-      className="rounded-lg border border-dashed px-4 py-3"
+      className="rounded-popover border border-dashed px-4 py-3"
     >
       <Text as="span" variant="inherit" weight="medium" className="text-foreground">
         Local machine unavailable.
@@ -42,7 +42,7 @@ export function RunningLocalUnavailableNotice() {
 
 export function RunningThreadsUnavailable() {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-popover border border-dashed p-12 text-center">
       <TerminalWindowIcon className="size-6 text-muted-foreground" />
       <Heading level={2} variant="body" className="mt-3 font-semibold tracking-normal">
         Running Threads unavailable
@@ -62,7 +62,7 @@ export function RunningLocalNoDevice({
   onShowRemote?: () => void
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-popover border border-dashed p-12 text-center">
       <TerminalWindowIcon className="size-6 text-muted-foreground" />
       <Heading level={2} variant="body" className="mt-3 font-semibold tracking-normal">
         No local adapter is online

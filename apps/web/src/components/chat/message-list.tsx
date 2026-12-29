@@ -769,7 +769,7 @@ export function MessageList({
           as="div"
           variant="caption"
           tone="muted"
-          className="pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-full border bg-background/90 px-3 py-1 shadow-sm"
+          className="pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-popover border bg-background/90 px-3 py-1 shadow-sm"
         >
           Loading earlier messages…
         </Text>

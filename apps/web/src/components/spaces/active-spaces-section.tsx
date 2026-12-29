@@ -210,7 +210,7 @@ function ActiveSpaceRow({
       ref={rowRef}
       data-space-row
       className={cn(
-        'group flex select-none items-center gap-0.5 rounded-md transition-colors',
+        'group flex select-none items-center gap-0.5 rounded-control transition-colors',
         active
           ? 'state-selected text-foreground'
           : 'text-muted-foreground hover:state-hover hover:text-foreground',
@@ -233,10 +233,10 @@ function ActiveSpaceRow({
         onKeyDown={onDragKeyDown}
         aria-current={active ? 'page' : undefined}
         aria-keyshortcuts={`Alt+${slot} Alt+ArrowUp Alt+ArrowDown`}
-        className="flex h-auto min-w-0 flex-1 items-center justify-start gap-2 rounded-md px-2 py-1.5 text-left outline-none hover:bg-none! focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex h-auto min-w-0 flex-1 items-center justify-start gap-2 rounded-control px-2 py-1.5 text-left outline-none hover:bg-none! focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span
-          className="-m-1 flex shrink-0 cursor-grab touch-none rounded p-1 active:cursor-grabbing"
+          className="-m-1 flex shrink-0 cursor-grab touch-none rounded-control p-1 active:cursor-grabbing"
           onPointerDown={(event) => {
             pointerStartY.current = event.clientY
             dragMoved.current = false

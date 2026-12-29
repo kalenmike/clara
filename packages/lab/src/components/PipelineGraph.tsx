@@ -214,7 +214,7 @@ export function PipelineGraph({
 
   return (
     <div className="relative flex h-full min-h-0 flex-col">
-      <div className="pointer-events-auto absolute top-2 right-2 z-20 flex items-center gap-1 rounded-lg border bg-background/95 p-1 shadow-sm backdrop-blur">
+      <div className="pointer-events-auto absolute top-2 right-2 z-20 flex items-center gap-1 rounded-popover border bg-background/95 p-1 shadow-sm backdrop-blur">
         <Button
           type="button"
           size="icon-xs"
@@ -368,7 +368,7 @@ export function PipelineGraph({
                     variant="micro"
                     font="mono"
                     className={cn(
-                      'absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border bg-background px-1.5 py-0.5 whitespace-nowrap',
+                      'absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-control border bg-background px-1.5 py-0.5 whitespace-nowrap',
                       edge.kind === 'route'
                         ? 'border-orange-500/35 text-orange-600 dark:text-orange-300'
                         : 'border-rose-500/35 text-rose-600 dark:text-rose-300'
@@ -445,7 +445,7 @@ function GraphNodeCard({
         }
       }}
       className={cn(
-        'group/node absolute flex cursor-pointer flex-col overflow-hidden rounded-xl border p-3 text-left shadow-sm transition-shadow outline-none',
+        'group/node absolute flex cursor-pointer flex-col overflow-hidden rounded-popover border p-3 text-left shadow-sm transition-shadow outline-none',
         style.border,
         style.glow,
         selected && 'ring-2 ring-primary ring-offset-2 ring-offset-background',
@@ -474,7 +474,7 @@ function GraphNodeCard({
             tone="primary"
             weight="semibold"
             overline
-            className="rounded-full border border-primary/35 bg-primary/10 px-1.5 py-0.5 tracking-wide"
+            className="rounded-control border border-primary/35 bg-primary/10 px-1.5 py-0.5 tracking-wide"
           >
             {rootBadge}
           </Text>
@@ -494,7 +494,7 @@ function GraphNodeCard({
             as="span"
             variant="micro"
             tone="muted"
-            className="ml-auto rounded-full border px-1.5 py-0.5"
+            className="ml-auto rounded-control border px-1.5 py-0.5"
           >
             {node.enforcement}
           </Text>
@@ -514,7 +514,7 @@ function GraphNodeCard({
         <Text
           as="div"
           variant="micro"
-          className="mt-1.5 flex items-center gap-1.5 rounded-md border border-dashed border-indigo-500/40 bg-indigo-500/5 px-2 py-1 text-indigo-600 dark:text-indigo-300"
+          className="mt-1.5 flex items-center gap-1.5 rounded-trace border border-dashed border-indigo-500/40 bg-indigo-500/5 px-2 py-1 text-indigo-600 dark:text-indigo-300"
         >
           <CircleDashedIcon className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">Runtime pipeline runs here</span>
@@ -539,7 +539,7 @@ function GraphNodeCard({
                   as="div"
                   variant="micro"
                   className={cn(
-                    'flex items-center gap-1 rounded px-1 py-0.5',
+                    'flex items-center gap-1 rounded-trace px-1 py-0.5',
                     active ? 'bg-status-info/15 text-status-info' : 'text-muted-foreground'
                   )}
                   onMouseEnter={() => onHoverInput({ from: path, to: node.path, label })}
@@ -588,7 +588,12 @@ function ModelLine({ model, script }: { model: NodeModelInfo; script: boolean })
   if (script) {
     return (
       <div className="mt-1 flex items-center gap-1.5">
-        <Text as="span" variant="micro" tone="muted" className="rounded-full border px-1.5 py-0.5">
+        <Text
+          as="span"
+          variant="micro"
+          tone="muted"
+          className="rounded-control border px-1.5 py-0.5"
+        >
           no model
         </Text>
         {model.inherited && model.origin ? (
@@ -603,7 +608,12 @@ function ModelLine({ model, script }: { model: NodeModelInfo; script: boolean })
   if (!model.required && model.missing === 'both') {
     return (
       <div className="mt-1 flex items-center gap-1.5">
-        <Text as="span" variant="micro" tone="muted" className="rounded-full border px-1.5 py-0.5">
+        <Text
+          as="span"
+          variant="micro"
+          tone="muted"
+          className="rounded-control border px-1.5 py-0.5"
+        >
           no model
         </Text>
       </div>
@@ -618,7 +628,7 @@ function ModelLine({ model, script }: { model: NodeModelInfo; script: boolean })
           variant="micro"
           weight="medium"
           className={cn(
-            'shrink-0 rounded-full border px-1.5 py-0.5',
+            'shrink-0 rounded-control border px-1.5 py-0.5',
             model.missing === 'provider'
               ? 'border-status-warning/40 bg-status-warning/10 text-status-warning'
               : 'border-status-danger/40 bg-status-danger/10 text-status-danger'
@@ -647,7 +657,7 @@ function ModelLine({ model, script }: { model: NodeModelInfo; script: boolean })
           as="span"
           variant="micro"
           tone="primary"
-          className="shrink-0 rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5"
+          className="shrink-0 rounded-control border border-primary/30 bg-primary/10 px-1.5 py-0.5"
           title={`Runs on the ${model.adapter} adapter`}
         >
           {model.adapter}
@@ -661,7 +671,7 @@ function ModelLine({ model, script }: { model: NodeModelInfo; script: boolean })
           as="span"
           variant="micro"
           tone="muted"
-          className="shrink-0 rounded-full border border-border/80 bg-muted/60 px-1.5 py-0.5"
+          className="shrink-0 rounded-control border border-border/80 bg-muted/60 px-1.5 py-0.5"
           title={model.origin}
         >
           inherited

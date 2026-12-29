@@ -155,7 +155,7 @@ export function RetainedRecordsList({
             ))}
           </div>
         ) : error && records.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-8 text-center">
+          <div className="flex flex-col items-center gap-2 rounded-popover border border-dashed p-8 text-center">
             <WarningIcon className="size-7 text-muted-foreground" />
             <Text as="p" weight="medium">
               Could not load retained records
@@ -170,7 +170,7 @@ export function RetainedRecordsList({
         ) : records.length === 0 ? (
           notice ? (
             <div
-              className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-8 text-center"
+              className="flex flex-col items-center gap-2 rounded-popover border border-dashed p-8 text-center"
               data-history-state={notice.kind}
             >
               {notice.kind === 'pending' ? (
@@ -200,7 +200,7 @@ export function RetainedRecordsList({
               ) : null}
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-8 text-center">
+            <div className="flex flex-col items-center gap-2 rounded-popover border border-dashed p-8 text-center">
               <Text as="p" weight="medium">
                 No retained records yet
               </Text>
@@ -246,7 +246,10 @@ function RetainedRecordRow({ message }: { message: ClaraThreadMessage }) {
 
   return (
     <article
-      className={cn('rounded-lg border p-3', superseded && 'border-amber-500/40 bg-amber-500/5')}
+      className={cn(
+        'rounded-popover border p-3',
+        superseded && 'border-amber-500/40 bg-amber-500/5'
+      )}
       data-superseded={superseded ? 'true' : undefined}
     >
       <div className="flex flex-wrap items-center gap-2">

@@ -567,7 +567,7 @@ export function Runs({
                     </>
                   ) : (
                     <>
-                      <div className="rounded-xl border bg-card">
+                      <div className="rounded-popover border bg-card">
                         <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
                           <Heading level={3}>Pipeline graph</Heading>
                           <Text as="span" variant="inherit" tone="muted">

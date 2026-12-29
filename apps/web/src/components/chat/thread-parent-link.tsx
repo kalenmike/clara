@@ -21,7 +21,7 @@ export function ThreadParentLink({
     <TextLink
       asChild
       variant="quiet"
-      className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:no-underline hover:state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-flex size-6 shrink-0 items-center justify-center rounded-control text-muted-foreground hover:no-underline hover:state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Link to={path} aria-label="Open parent thread" title="Open parent thread">
         <ArrowBendUpLeftIcon className="size-3.5" />

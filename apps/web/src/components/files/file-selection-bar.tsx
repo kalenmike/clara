@@ -25,7 +25,7 @@ export function FileSelectionBar({
   return (
     <section
       aria-label="Selected lines"
-      className="absolute inset-x-2 bottom-2 z-10 mx-auto flex w-fit max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-xl border bg-popover p-1.5 pl-3 text-popover-foreground shadow-md"
+      className="absolute inset-x-2 bottom-2 z-10 mx-auto flex w-fit max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-popover border bg-popover p-1.5 pl-3 text-popover-foreground shadow-md"
     >
       <Text
         as="span"

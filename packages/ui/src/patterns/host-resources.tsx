@@ -160,7 +160,7 @@ function HostResourceStats({
 
   return (
     <div
-      className="mt-2 w-full max-w-[34.5rem] space-y-1.5 rounded-md border border-border bg-muted/20 p-2.5"
+      className="mt-2 w-full max-w-[34.5rem] space-y-1.5 rounded-popover border border-border bg-muted/20 p-2.5"
       aria-label="Resources"
     >
       <UsageRow

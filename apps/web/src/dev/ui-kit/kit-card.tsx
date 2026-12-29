@@ -28,7 +28,7 @@ export function KitCard({ entry }: { entry: KitEntry }) {
           ))}
         </div>
       </div>
-      <div className="min-h-24 rounded-lg border border-border bg-background/40 p-4">
+      <div className="min-h-24 rounded-popover border border-border bg-background/40 p-4">
         {Demo ? (
           <DemoErrorBoundary name={entry.name}>
             <Demo />

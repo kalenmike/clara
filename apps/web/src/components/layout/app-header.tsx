@@ -82,7 +82,7 @@ export function AppHeader({
                 to="/"
                 aria-label="Clara home"
                 className={cn(
-                  'flex min-w-0 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'flex min-w-0 shrink-0 items-center gap-2 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   hideMobileBrand && 'max-md:hidden'
                 )}
               >

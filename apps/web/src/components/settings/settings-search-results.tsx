@@ -33,14 +33,14 @@ export function SettingsSearchResults({
             variant="ghost"
             size="sm"
             onClick={() => onOpenSection(section.value)}
-            className="flex h-auto items-center justify-start gap-2 rounded-md px-1 font-medium outline-none hover:bg-none! hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex h-auto items-center justify-start gap-2 rounded-control px-1 font-medium outline-none hover:bg-none! hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <section.icon className="size-4 text-muted-foreground" />
             {section.label}
           </Button>
           <List
             plain
-            className="divide-y overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10"
+            className="divide-y overflow-hidden rounded-popover bg-card ring-1 ring-foreground/10"
           >
             {entries.map((entry) => (
               <ListItem key={entry.id}>

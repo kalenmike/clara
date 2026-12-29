@@ -12,7 +12,7 @@ export default function ContextMenuDemo() {
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
-        <div className="flex h-28 w-full max-w-xs items-center justify-center rounded-lg border border-dashed border-border bg-muted/40 text-body text-muted-foreground">
+        <div className="flex h-28 w-full max-w-xs items-center justify-center rounded-popover border border-dashed border-border bg-muted/40 text-body text-muted-foreground">
           Right-click here
         </div>
       </ContextMenuTrigger>

@@ -57,10 +57,13 @@ signature. If the gallery is empty, add a registry source in the panel's
 
 To add your own, choose **Import theme**, then upload a theme file or paste its
 JSON. Clara checks the document, shows the problems it finds, and previews the
-light and dark result before you add it. Only the known color tokens are
+light and dark result before you add it. Only the known color tokens and an optional radius are
 accepted; stylesheets, selectors, remote resources, and unknown tokens are
 rejected. A theme may set only a few colors; anything it leaves out follows
-Clara. Markdown colors are optional too: keys beginning with `markdown-`
+Clara. Set `"radius"` to `sharp` (square, 0px), `harness` (4px, the default),
+`soft` (8px), or a pixel base from `0px` to `24px` to round controls, cards,
+popovers, and containers together; circular dots and avatars stay round.
+Markdown colors are optional too: keys beginning with `markdown-`
 recolor headings, bold and italic text, links, code, quotes, tables, and rules
 in messages, Markdown files, and Clara Lab without changing the rest of the
 app. Hover and selected rows and controls shade themselves with the active
@@ -72,6 +75,7 @@ to remove it.
 {
   "schemaVersion": 1,
   "name": "Mine",
+  "radius": "soft",
   "light": {
     "background": "#ffffff",
     "foreground": "#111111",
@@ -109,10 +113,11 @@ your hub for your other paired devices. Remove a theme on one device and it
 disappears from the others. Press `ctrl+x` then `t` to toggle light and dark
 without changing the palette.
 
-The hub panel opened from Clara at `/hub` uses this theme and mode. The
+The hub panel opened from Clara at `/hub` uses this theme, radius, and mode. The
 server-served panel keeps its own Light, Dark, and System switch. Clara Lab at
-`/lab` uses the same theme and mode. The standalone lab service has no client to
-follow, so it follows your system's light or dark setting.
+`/lab` uses the same theme, radius, and mode. The standalone lab service has no
+client to follow, so it follows your system's light or dark setting with
+Clara's palette and default radius.
 
 The panel and lab use the same controls as the main client, so buttons, fields,
 cards, and dialogs look and behave the same across surfaces.
