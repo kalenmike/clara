@@ -126,6 +126,16 @@ export const claraInterfaceMutationResponseSchema = z
 
 export type ClaraInterfaceMutationResponse = z.infer<typeof claraInterfaceMutationResponseSchema>
 
+export const claraHostAdapterActionSchema = z.enum(['start', 'stop'])
+
+export type ClaraHostAdapterAction = z.infer<typeof claraHostAdapterActionSchema>
+
+export const claraHostAdapterActionResponseSchema = z
+  .object({ ok: z.literal(true) })
+  .meta({ id: 'ClaraHostAdapterActionResponse' })
+
+export type ClaraHostAdapterActionResponse = z.infer<typeof claraHostAdapterActionResponseSchema>
+
 const runnerWorkspaceSchema = z
   .object({
     path: z.string(),

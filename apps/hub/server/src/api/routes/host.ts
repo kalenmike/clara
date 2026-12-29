@@ -2,6 +2,8 @@ import type { Hono } from 'hono'
 import { describeRoute, resolver, validator } from 'hono-openapi'
 import { z } from 'zod'
 import {
+  claraHostAdapterActionResponseSchema,
+  claraHostAdapterActionSchema,
   claraInterfaceMutationRequestSchema,
   claraInterfaceMutationResponseSchema,
   claraInterfacesResponseSchema,
@@ -11,7 +13,11 @@ import {
   claraServiceLogsResponseSchema,
   claraServicesResponseSchema,
 } from '@clara/api-contract'
-import { isHostActionFailure, type HostActionService } from '../../host/actions.ts'
+import {
+  isHostActionFailure,
+  isHostAdapterKind,
+  type HostActionService,
+} from '../../host/actions.ts'
 import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
 import { jsonResponse, responses } from '../schemas.ts'
 
@@ -167,6 +173,29 @@ export function registerHostRoutes(
       if (!parsed.success)
         throw new ApiRequestError(400, 'invalid_body', 'The request body is invalid')
       return c.json(await mapHost(() => host().runnerAction(action, parsed.data.workspace)))
+    }
+  )
+
+  app.post(
+    '/v1/adapters/:kind/:action',
+    describeRoute({
+      tags: [HOST_TAG],
+      operationId: 'controlHostAdapter',
+      summary: 'Start or stop one adapter on the hub host',
+      responses: responses(
+        jsonResponse(resolver(claraHostAdapterActionResponseSchema), 'Host adapter action result')
+      ),
+    }),
+    async (c) => {
+      const kind = c.req.param('kind')
+      if (!isHostAdapterKind(kind)) {
+        throw new ApiRequestError(400, 'invalid_kind', 'The adapter kind is invalid')
+      }
+      const action = claraHostAdapterActionSchema.safeParse(c.req.param('action'))
+      if (!action.success) {
+        throw new ApiRequestError(400, 'bad_request', 'The adapter action must be start or stop')
+      }
+      return c.json(await mapHost(() => host().adapterAction(kind, action.data)))
     }
   )
 }

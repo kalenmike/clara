@@ -137,6 +137,8 @@ import type {
   ClaraInstallInfo,
   ClaraInstallHarnesses,
   ClaraInstallTargets,
+  ClaraHostAdapterAction,
+  ClaraHostAdapterActionResponse,
   ClaraInterfaceAction,
   ClaraInterfaceKind,
   ClaraInterfaceMutationRequest,
@@ -1020,6 +1022,15 @@ export type ClaraClient = {
       input: { readonly name: ClaraServiceSnapshot['name']; readonly tail?: number },
       options?: RequestOptions
     ) => Promise<ClaraServiceLogsResponse>
+  }
+  adapters: {
+    action: (
+      input: {
+        readonly kind: string
+        readonly action: ClaraHostAdapterAction
+      },
+      options?: RequestOptions
+    ) => Promise<ClaraHostAdapterActionResponse>
   }
   interfaces: {
     list: (options?: RequestOptions) => Promise<ClaraInterfacesResponse>

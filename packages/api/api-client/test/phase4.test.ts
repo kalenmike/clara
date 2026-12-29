@@ -182,7 +182,7 @@ describe('Clara API client Phase 4 host and harness calls', () => {
     expect(JSON.parse(fake.requests[10]?.body ?? '{}')).toEqual({ name: 'Renamed' })
   })
 
-  it('calls orchestration, services, interfaces, and runners', async () => {
+  it('calls orchestration, services, adapters, interfaces, and runners', async () => {
     const fake = fakeFetch((request) => {
       if (request.url.includes('/orchestration')) {
         return json({
@@ -193,6 +193,9 @@ describe('Clara API client Phase 4 host and harness calls', () => {
             url: 'http://127.0.0.1:8789',
           },
         })
+      }
+      if (request.url.includes('/adapters/')) {
+        return json({ ok: true })
       }
       if (request.url.includes('/services/engine/logs')) {
         return json({ name: 'engine', path: '/tmp/engine.log', lines: [], truncated: false })
@@ -261,6 +264,7 @@ describe('Clara API client Phase 4 host and harness calls', () => {
     await client.services.logs({ name: 'engine', tail: 40 })
     await client.interfaces.list()
     await client.interfaces.mutate({ kind: 'tui', action: 'install', registryId: 'official' })
+    await client.adapters.action({ kind: 'opencode', action: 'stop' })
     await client.runners.status({ workspace: '/tmp/work' })
     await client.runners.action({ action: 'stop', workspace: '/tmp/work' })
     await client.runners.logs({ tail: 10 })
@@ -273,12 +277,13 @@ describe('Clara API client Phase 4 host and harness calls', () => {
       'GET http://clara.api/v1/services/engine/logs?tail=40',
       'GET http://clara.api/v1/interfaces',
       'POST http://clara.api/v1/interfaces/tui/install',
+      'POST http://clara.api/v1/adapters/opencode/stop',
       'GET http://clara.api/v1/runners?workspace=%2Ftmp%2Fwork',
       'POST http://clara.api/v1/runners/stop',
       'GET http://clara.api/v1/runners/logs?tail=10',
     ])
     expect(JSON.parse(fake.requests[1]?.body ?? '{}')).toEqual({ enabled: true })
     expect(JSON.parse(fake.requests[6]?.body ?? '{}')).toEqual({ registryId: 'official' })
-    expect(JSON.parse(fake.requests[8]?.body ?? '{}')).toEqual({ workspace: '/tmp/work' })
+    expect(JSON.parse(fake.requests[9]?.body ?? '{}')).toEqual({ workspace: '/tmp/work' })
   })
 })

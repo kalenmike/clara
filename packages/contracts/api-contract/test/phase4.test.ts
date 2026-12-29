@@ -6,6 +6,8 @@ import {
   claraHarnessMutationResponseSchema,
   claraHarnessOfflineAlertsRequestSchema,
   claraHarnessTestResultSchema,
+  claraHostAdapterActionResponseSchema,
+  claraHostAdapterActionSchema,
   claraInstallInfoSchema,
   claraInstallTargetsSchema,
   claraInterfaceMutationRequestSchema,
@@ -218,5 +220,13 @@ describe('Phase 4 install, SSH link, harness, and host contracts', () => {
         ],
       })
     ).toMatchObject({ hub: { enabled: true } })
+  })
+
+  it('validates host adapter actions and responses', () => {
+    expect(claraHostAdapterActionSchema.parse('start')).toBe('start')
+    expect(claraHostAdapterActionSchema.parse('stop')).toBe('stop')
+    expect(claraHostAdapterActionSchema.safeParse('restart').success).toBe(false)
+    expect(claraHostAdapterActionResponseSchema.parse({ ok: true })).toEqual({ ok: true })
+    expect(claraHostAdapterActionResponseSchema.safeParse({ ok: false }).success).toBe(false)
   })
 })
