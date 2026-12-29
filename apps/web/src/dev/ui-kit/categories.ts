@@ -42,6 +42,7 @@ const CATEGORY_BY_MODULE: Record<string, CategoryId> = {
   'key-value': 'layout',
   'scroll-area': 'layout',
   'section-card': 'layout',
+  'sidebar-section': 'layout',
   separator: 'layout',
   skeleton: 'layout',
   tabs: 'layout',
