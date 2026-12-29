@@ -208,11 +208,15 @@ known yet keep just the time.
 Delegated sub-agent runs do not appear as separate mailbox rows. Open the thread
 that started them to see its **Sub-agents** section on the right panel's **Info** tab.
 
-The search box filters by title and expands every collapsible section while it
-is active. Threads already in the sidebar filter as you type, and older matches
-from the server join them a moment later; the search icon spins until they
-arrive. Archived loads 20 threads at a time; **Load more** at the bottom of
-the section fetches older ones.
+Choose the search icon beside the project filter to expand the search box. It
+filters by title and expands every collapsible section while it is active.
+Threads already in the sidebar filter as you type, and older matches from the
+server join them a moment later; the search icon spins until they arrive.
+Clearing with its close button or Escape closes the search, while deleting the
+text with Backspace leaves it open. Clicking or tapping outside an empty search
+closes it too; a search with text stays visible until you clear it. Archived
+loads 20 threads at a time; **Load more** at the bottom of the section fetches
+older ones.
 
 ## Start a thread
 
