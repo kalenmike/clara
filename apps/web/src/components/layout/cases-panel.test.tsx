@@ -1,0 +1,114 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ClaraCaseSummary, ClaraSpace, ClaraThread } from '@clara/api-contract'
+import { CasesPanel } from '@/components/layout/cases-panel'
+
+const state = vi.hoisted(() => ({
+  data: [] as ClaraCaseSummary[],
+  isLoading: false,
+  isError: false,
+  space: undefined as ClaraSpace | undefined,
+}))
+
+vi.mock('@/features/cases/use-cases', () => ({
+  useThreadCases: () => ({
+    data: state.data,
+    isLoading: state.isLoading,
+    isError: state.isError,
+  }),
+}))
+
+vi.mock('@/features/spaces/use-spaces', () => ({
+  useSpace: () => ({ space: state.space, isLoading: false }),
+}))
+
+const thread = {
+  id: 'thread-1',
+  harnessID: 'harness-1',
+  spaceID: 'space-1',
+} as ClaraThread
+
+function summary(overrides: Partial<ClaraCaseSummary> = {}): ClaraCaseSummary {
+  return {
+    id: 'case-1',
+    spaceID: 'space-1',
+    name: 'Research options',
+    description: 'Compare the viable approaches.',
+    createdBy: { kind: 'human', id: 'owner', name: 'Owner' },
+    createdAt: 1,
+    updatedAt: 2,
+    explicitThreadCount: 1,
+    threadCount: 2,
+    logCount: 3,
+    ...overrides,
+  }
+}
+
+function render() {
+  return renderToStaticMarkup(
+    <MemoryRouter>
+      <CasesPanel thread={thread} spaceID="space-1" />
+    </MemoryRouter>
+  )
+}
+
+describe('CasesPanel', () => {
+  beforeEach(() => {
+    state.data = []
+    state.isLoading = false
+    state.isError = false
+    state.space = { id: 'space-1', name: 'Work', projects: [] } as unknown as ClaraSpace
+  })
+
+  it('lists every containing Case with its details and archive state', () => {
+    state.data = [
+      summary(),
+      summary({
+        id: 'case/2',
+        name: 'Archived research',
+        archivedAt: 4,
+        description: '',
+        logCount: 1,
+      }),
+    ]
+    const html = render()
+
+    expect(html).toContain('In 2 Cases')
+    expect(html).toContain('href="/activity/cases/case-1"')
+    expect(html).toContain('Research options')
+    expect(html).toContain('Compare the viable approaches.')
+    expect(html).toContain('href="/activity/cases/case%2F2"')
+    expect(html).toContain('Archived research')
+    expect(html).toContain('No description.')
+    expect(html).toContain('Archived')
+    expect(html).toContain('1 log entry')
+    expect(html).toContain('2 linked threads')
+    expect(html).toContain('Add to case')
+  })
+
+  it('offers the add action when the thread is in no Cases', () => {
+    const html = render()
+
+    expect(html).toContain('No Cases yet')
+    expect(html).toContain('Add this thread to a Case to group it with related work.')
+    expect(html).toContain('Add to case')
+  })
+
+  it('explains drafts and reports loading and errors', () => {
+    expect(
+      renderToStaticMarkup(
+        <MemoryRouter>
+          <CasesPanel thread={undefined} spaceID="space-1" />
+        </MemoryRouter>
+      )
+    ).toContain('Cases are available once this thread exists.')
+
+    state.isLoading = true
+    expect(render()).toContain('Loading Cases…')
+
+    state.isLoading = false
+    state.isError = true
+    expect(render()).toContain('Could not load Cases for this thread.')
+  })
+})

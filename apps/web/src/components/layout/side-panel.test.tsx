@@ -140,13 +140,14 @@ describe('SidePanel', () => {
     toolCallsProps.current = undefined
   })
 
-  it('shows only the Info, Files, and Notes tabs', () => {
+  it('shows only the Info, Cases, Files, and Notes tabs', () => {
     const html = render('info')
 
     expect(html).toMatch(/role="tab"[^>]*aria-label="Info"/)
+    expect(html).toMatch(/role="tab"[^>]*aria-label="Cases"/)
     expect(html).toMatch(/role="tab"[^>]*aria-label="Files"/)
     expect(html).toMatch(/role="tab"[^>]*aria-label="Notes"/)
-    expect(html.match(/role="tab"/g)).toHaveLength(3)
+    expect(html.match(/role="tab"/g)).toHaveLength(4)
     expect(html).not.toContain('Files content')
     expect(html).not.toContain('Notes content')
   })
@@ -176,6 +177,7 @@ describe('SidePanel', () => {
     const html = render('info')
     const portal = html.match(/data-portal="panel-tabs">(.*?)<\/section>/)?.[1] ?? ''
 
+    expect(portal).toContain('aria-label="Cases"')
     expect(portal).toContain('aria-label="Notes"')
     expect(html.match(/role="tablist"/g)).toHaveLength(1)
     expect(html).not.toContain('h-12 shrink-0')

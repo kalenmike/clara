@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { createPortal } from 'react-dom'
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { useAppHeaderSlot } from '@/components/layout/app-header-slot'
@@ -23,6 +24,10 @@ import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
 import { SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, type SidePanelTab } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
 import { XIcon } from '@phosphor-icons/react'
+
+const CasesPanel = lazy(() =>
+  import('@/components/layout/cases-panel.tsx').then((module) => ({ default: module.CasesPanel }))
+)
 
 export function SidePanel({
   thread,
@@ -185,6 +190,15 @@ export function SidePanel({
               busy={snapshot.status.type !== 'idle'}
             />
           </div>
+        </TabsContent>
+        <TabsContent value="cases" className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {tab === 'cases' && (
+            <Suspense
+              fallback={<p className="px-3 py-3 text-xs text-muted-foreground">Loading Cases…</p>}
+            >
+              <CasesPanel thread={thread} spaceID={spaceID} />
+            </Suspense>
+          )}
         </TabsContent>
         <TabsContent
           value="files"
