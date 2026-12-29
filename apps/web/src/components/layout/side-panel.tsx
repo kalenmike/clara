@@ -149,7 +149,10 @@ export function SidePanel({
             )}
           </div>
         )}
-        <TabsContent value="info" className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+        <TabsContent
+          value="info"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-none [scrollbar-width:thin]"
+        >
           <div className="flex flex-col [&>section:first-child]:border-t-0">
             <ThreadInfoDock
               thread={thread}
@@ -185,7 +188,7 @@ export function SidePanel({
         </TabsContent>
         <TabsContent
           value="files"
-          className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-none [scrollbar-width:thin]"
         >
           {/* Further Files sections stack here, as they do on Info. */}
           <div className="flex flex-col [&>section:first-child]:border-t-0">
@@ -200,7 +203,7 @@ export function SidePanel({
         </TabsContent>
         <TabsContent
           value="notes"
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:thin]"
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none [scrollbar-width:thin]"
         >
           {/* Further Notes sections stack here; the open note takes the spare height. */}
           <div className="flex shrink-0 grow flex-col [&>section:first-child]:border-t-0">

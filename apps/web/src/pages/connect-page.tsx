@@ -31,7 +31,7 @@ export function ConnectPage() {
   }
 
   return (
-    <div className="h-full overflow-y-auto bg-background text-foreground">
+    <div className="h-full overflow-y-auto overscroll-none bg-background text-foreground">
       <div className="flex min-h-full flex-col">
         <div className="flex flex-1 items-center justify-center px-4 py-10">
           <div className="w-full max-w-lg space-y-6">

@@ -20,7 +20,7 @@ export function PageShell({
   children,
 }: PageShellProps) {
   return (
-    <div className="h-full overflow-auto">
+    <div className="h-full overflow-auto overscroll-none">
       <div className={cn('mx-auto max-w-5xl space-y-6 p-6', contentClassName)}>
         <header>
           <div className="flex items-start justify-between gap-4">

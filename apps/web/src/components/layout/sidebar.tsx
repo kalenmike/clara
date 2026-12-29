@@ -1150,7 +1150,7 @@ export function SidebarContent({
 
       <div
         className={cn(
-          'flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 md:px-2',
+          'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none px-2.5 md:px-2',
           '[scrollbar-gutter:stable] [scrollbar-width:thin]'
         )}
       >
