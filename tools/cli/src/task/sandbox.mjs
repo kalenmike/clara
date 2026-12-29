@@ -132,9 +132,7 @@ async function resolveDevRegistry() {
   if (!source.loopback) {
     const probe = await probeDevRegistry({ host: source.probeHost, port: source.port })
     if (probe.state !== 'serving') {
-      fail(
-        `Nothing is serving ${source.baseUrl}. Run \`pnpm task release test --serve\` in another terminal.`
-      )
+      fail(`Nothing is serving ${source.baseUrl}. Run \`pnpm task registry\` in another terminal.`)
     }
   }
   return {

@@ -172,6 +172,7 @@ export function statusIsPending(report) {
 
 export const releaseStatusCommand = {
   name: 'status',
+  group: 'Inspect',
   summary: 'Compare published releases with main and report pending releases',
   usage:
     '[--json] [--offline] [--verbose] [--check] [--ref <ref>] [--repo <owner/repo>] [--registry <url>|--no-registry]',

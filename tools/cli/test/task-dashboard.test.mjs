@@ -15,11 +15,12 @@ it('pnpm task with no arguments prints the workflow dashboard', () => {
   const result = run([])
   expect(result.status, result.stderr).toBe(0)
   expect(result.stdout).toMatch(
-    /^Repository tasks: checkout, deploy, release, and artifact workflows\./m
+    /^Repository tasks: develop locally, then deploy and release to production\./m
   )
   expect(result.stdout).not.toMatch(/ {2}session\s+Manage task worktrees/)
   for (const name of [
     'checkout',
+    'registry',
     'deploy',
     'release',
     'desktop',
@@ -30,11 +31,16 @@ it('pnpm task with no arguments prints the workflow dashboard', () => {
   ]) {
     expect(result.stdout, name).toMatch(new RegExp(`^ {2}${name}\\s+\\S`, 'm'))
   }
+  expect(result.stdout).toMatch(/Develop:\n {2}checkout\s+/m)
+  expect(result.stdout).toMatch(/Production:\n {2}deploy\s+/m)
   expect(result.stdout).toMatch(/Reference:\n {2}scripts\s+Show grouped direct pnpm scripts$/m)
+  expect(result.stdout).not.toMatch(/Workflows:/)
   expect(result.stdout).not.toMatch(/Dev servers:|^Build:|^Quality:|^Task:|^Options:/m)
   expect(result.stdout).toMatch(
     /Remember:\n {2}- The packaged `clara` command owns the installed stack\./
   )
+  expect(result.stdout).toMatch(/Develop commands stay local/)
+  expect(result.stdout).toMatch(/pnpm task registry --build/)
   expect(result.stdout).toMatch(/pnpm task deploy web/)
   expect(result.stdout).toMatch(/pnpm task desktop reinstall --dry-run/)
 })
@@ -45,7 +51,10 @@ it('the root dashboard does not render the direct-script inventory', () => {
   for (const name of ['dev:web', 'typecheck', 'build:adapters']) {
     expect(result.stdout, name).not.toMatch(new RegExp(`^ {2}${name}\\b`, 'm'))
   }
+  expect(result.stdout).toMatch(/Develop:\n {2}checkout\s+/m)
+  expect(result.stdout).toMatch(/Production:\n {2}deploy\s+/m)
   expect(result.stdout).toMatch(/Reference:\n {2}scripts\s+Show grouped direct pnpm scripts$/m)
+  expect(result.stdout).not.toMatch(/Workflows:/)
 })
 
 it('the dashboard matches --help', () => {

@@ -86,7 +86,7 @@ it('parses defaults to all channels and no host or port flags', () => {
     'antigravity',
     'codex',
   ])
-  expect(parsed.serve).toBe(false)
+  expect(parsed).not.toHaveProperty('serve')
   expect(parsed.host).toBeUndefined()
   expect(parsed.port).toBeUndefined()
   expect(parsed.explicitDesktop).toBe(false)
@@ -129,9 +129,12 @@ it('rejects unknown channels even when all is present', () => {
   expect(() => normalizeTestChannels(['cli', 'nope'])).toThrow(/unknown channel "nope"/)
 })
 
-it('parses --serve and rejects host, port, and unknown options', () => {
-  const parsed = parseTestReleaseArgs(['cli', '--serve'])
-  expect(parsed).toMatchObject({ channels: ['cli'], serve: true })
+it('parses channels and rejects host, port, serve, and unknown options', () => {
+  const parsed = parseTestReleaseArgs(['cli'])
+  expect(parsed).toMatchObject({ channels: ['cli'] })
+  expect(() => parseTestReleaseArgs(['cli', '--serve'])).toThrow(
+    /--serve was moved to `pnpm task registry`/
+  )
   expect(() => parseTestReleaseArgs(['--host', '0.0.0.0'])).toThrow(/release test:/)
   expect(() => parseTestReleaseArgs(['--port', '9000'])).toThrow(/release test:/)
   expect(() => parseTestReleaseArgs(['--bogus'])).toThrow(/release test:/)
@@ -912,7 +915,6 @@ it('renders a summary with target, versions, store, URL, and dev-source hints', 
     entries,
     storeDir: join(ROOT, 'dist/dev-registry'),
     baseUrl: 'http://127.0.0.1:8799/v1',
-    serve: false,
   })
   expect(summary).toMatch(/Test release target: linux-x64/)
   expect(summary).toContain(VERSIONS.cli)
@@ -922,6 +924,6 @@ it('renders a summary with target, versions, store, URL, and dev-source hints', 
   expect(summary).toContain('http://127.0.0.1:8799/v1')
   expect(summary).toContain('configured in the shared CLI config')
   expect(summary).toContain('clara update --registry dev')
-  expect(summary).toContain('--serve')
+  expect(summary).toContain('pnpm task registry')
   expect(summary).toContain('Warning: Desktop test releases are not supported')
 })

@@ -155,7 +155,7 @@ export function devRegistryConfig(devSource) {
   const { publicKey, priority, trusted } = devSource.source
   if (!publicKey) {
     throw new SandboxUsageError(
-      'The dev registry source has no public key. Run `pnpm task release test` first.',
+      'The dev registry source has no public key. Run `pnpm task registry --build` or `pnpm task release test` first.',
       1
     )
   }
@@ -183,7 +183,8 @@ export function registryListenAddress(devSource) {
 
 /** Explain why a dev store cannot onboard a machine, or return undefined. */
 export function devStoreProblem({ install, hasDesktop, baseUrl }) {
-  const rebuild = 'Run `pnpm task release test` to build it, or use `--official`.'
+  const rebuild =
+    'Run `pnpm task registry --build` or `pnpm task release test` to build it, or use `--official`.'
   if (!install) return `The dev registry has no Clara command. ${rebuild}`
   if (!hasDesktop) {
     return `The dev registry has no desktop app. ${rebuild}`

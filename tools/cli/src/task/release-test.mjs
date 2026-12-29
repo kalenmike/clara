@@ -1,18 +1,16 @@
 // `pnpm task release test`: host-platform builds into the unsigned local dev store.
 
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { readChannelVersion } from '../lib/release-sources.mjs'
 import {
   TestReleaseUsageError,
   createDevStoreArgs,
-  createServeArgs,
   createTestReleasePlan,
   createTestStoreInput,
   detectHostTarget,
   devStorePaths,
   parseTestReleaseArgs,
-  probeDevRegistry,
   renderTestReleaseSummary,
   resolveConfiguredDevSource,
   resolveOfficialPublicKey,
@@ -25,10 +23,10 @@ import {
 import { fail, root, run, runPnpm } from '../lib/router.mjs'
 import { git } from '../lib/worktree.mjs'
 
-async function runReleaseTest(args) {
+export async function buildTestRelease(args, { command = 'release test' } = {}) {
   let options
   try {
-    options = parseTestReleaseArgs(args)
+    options = parseTestReleaseArgs(args, { command })
   } catch (error) {
     failTestError(error)
   }
@@ -157,40 +155,9 @@ async function runReleaseTest(args) {
       entries: resolved.entries,
       storeDir: paths.storeDir,
       baseUrl: paths.baseUrl,
-      serve: options.serve,
     })
   )
-
-  if (!options.serve) return 0
-
-  const probe = await probeDevRegistry({
-    host: devSource.probeHost,
-    port: devSource.port,
-    expectedIndex: readFileSync(join(paths.storeDir, 'v1', 'index.json'), 'utf8'),
-  })
-  if (probe.state === 'serving') {
-    console.log('')
-    console.log(`Dev registry already serving at ${paths.baseUrl}; reused the running server.`)
-    return 0
-  }
-  if (probe.state === 'occupied') {
-    fail(
-      `Port ${devSource.bindHost}:${devSource.port} is already serving a different or unusable registry ` +
-        `(${probe.detail}). Stop that process or update the dev registry URL.`
-    )
-  }
-
-  console.log('')
-  console.log(`Starting dev registry at ${paths.baseUrl}...`)
-  return runPnpm(
-    createServeArgs({
-      storeDir: paths.storeDir,
-      host: devSource.bindHost,
-      port: devSource.port,
-      publicUrl: paths.baseUrl,
-    }),
-    { cwd: root }
-  )
+  return 0
 }
 
 function executePlanSteps(plan) {
@@ -253,19 +220,13 @@ function failTestError(error) {
 
 export const releaseTestCommand = {
   name: 'test',
+  group: 'Develop',
   summary: 'Build host-platform test releases into the signed local dev store',
-  usage: '[channels...] [--serve]',
-  options: [
-    {
-      flags: '--serve',
-      description:
-        'Serve the refreshed dev store at the configured dev source URL, reusing a running server or starting one',
-    },
-  ],
+  usage: '[channels...]',
   examples: [
     'pnpm task release test',
     'pnpm task release test cli adapters',
-    'pnpm task release test tui --serve',
+    'pnpm task release test tui',
   ],
   notes: [
     'Channels are cli, desktop, tui, adapters (all three kinds), or all (default); duplicates are ignored.',
@@ -274,7 +235,7 @@ export const releaseTestCommand = {
     'On Linux, the desktop build uses Docker when the host Tauri packages are unavailable.',
     'The shared registry config must already contain a source named dev; its URL sets the store base URL and serve port. A loopback URL binds loopback and a non-loopback URL binds 0.0.0.0.',
     'The dev store is signed with a local dev key and the existing dev source is updated to trust it; `clara update --registry dev` installs the test command.',
-    'The dev store is local-only; never deploy it. `--serve` reuses an existing registry at the configured address or starts one.',
+    'This command only builds the store. Serve it with `pnpm task registry`; the dev store is local-only and never deployed.',
   ],
-  run: (args) => runReleaseTest(args),
+  run: (args) => buildTestRelease(args),
 }
