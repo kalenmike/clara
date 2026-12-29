@@ -171,10 +171,13 @@ demo is orphaned, so adding a component includes adding its demo.
 
 Run `pnpm dev:web` and open `/__ui` for the standalone dev-only UI root. It
 auto-discovers the component and pattern modules, renders each demo inside an
-error boundary, lists exports, and supports search plus light/dark toggle. It
-has no hub or auth providers. The Vite dev server serves it from `ui.html`; the
-production build never reads `ui.html` and `check-bundle.mjs` rejects the
-`data-clara-ui-kit` marker if it ever leaks into an artifact.
+error boundary, lists exports, and supports search plus light/dark toggle. Its
+left table of contents groups modules into the curated categories in
+`categories.ts` (with an All filter) and filters the scrollable main pane by
+category or individual module; search searches everything. It has no hub or auth
+providers. The Vite dev server serves it from `ui.html`; the production build
+never reads `ui.html` and `check-bundle.mjs` rejects the `data-clara-ui-kit`
+marker if it ever leaks into an artifact.
 
 ## Rules
 
