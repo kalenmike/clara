@@ -41,13 +41,26 @@ fn is_dev_server(url: &Url) -> bool {
     url.scheme() == "http" && matches!(url.host_str(), Some("localhost") | Some("127.0.0.1"))
 }
 
-/// Links leave the app; internal navigations stay in the webview. Only web and
-/// mail links are handed to the system, so a model cannot launch local files or
-/// other app protocols from a message.
-fn open_externally(url: &Url) {
-    if matches!(url.scheme(), "http" | "https" | "mailto") {
-        let _ = tauri_plugin_opener::open_url(url.as_str(), None::<&str>);
+/// Only web and mail links leave the app, so a model cannot launch local files
+/// or other app protocols from a message.
+fn allowed_external_url(url: &Url) -> bool {
+    matches!(url.scheme(), "http" | "https" | "mailto")
+}
+
+fn open_externally(url: &Url) -> Result<(), String> {
+    if !allowed_external_url(url) {
+        return Err(format!("unsupported URL scheme: {}", url.scheme()));
     }
+    tauri_plugin_opener::open_url(url.as_str(), None::<&str>).map_err(|error| error.to_string())
+}
+
+/// Open a link from the web client in the system browser. The client routes
+/// external anchors here because some WebViews drop target="_blank" requests
+/// without invoking the new-window handler.
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    let parsed = Url::parse(&url).map_err(|error| error.to_string())?;
+    open_externally(&parsed)
 }
 
 /**
@@ -159,6 +172,7 @@ pub fn run() {
             hub_runtime,
             adapter_take_link,
             focus_main_window,
+            open_external_url,
             notification::show_desktop_notification,
             artifacts::artifact_save_pick,
             artifacts::artifact_save_write,
@@ -216,7 +230,7 @@ pub fn run() {
                 if is_app_url(url) || (tauri::is_dev() && is_dev_server(url)) {
                     return true;
                 }
-                open_externally(url);
+                let _ = open_externally(url);
                 false
             })
             // Without a handler, macOS drops downloads such as a thread's artifacts.
@@ -229,7 +243,7 @@ pub fn run() {
                 }
             })
             .on_new_window(|url, _features| {
-                open_externally(&url);
+                let _ = open_externally(&url);
                 NewWindowResponse::Deny
             })
             .build()?;
@@ -251,4 +265,41 @@ pub fn run() {
                 release_media(app);
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn allows_web_and_mail_links_only() {
+        for url in [
+            "https://example.com",
+            "http://localhost:8788",
+            "mailto:user@example.com",
+        ] {
+            assert!(
+                allowed_external_url(&Url::parse(url).unwrap()),
+                "expected {url} to be allowed"
+            );
+        }
+
+        for url in [
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "data:text/plain,hello",
+            "clara://adapter?code=test",
+        ] {
+            assert!(
+                !allowed_external_url(&Url::parse(url).unwrap()),
+                "expected {url} to be rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn open_external_url_rejects_unsupported_links() {
+        assert!(open_external_url("file:///etc/passwd".into()).is_err());
+        assert!(open_external_url("not a url".into()).is_err());
+    }
 }

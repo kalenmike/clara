@@ -225,7 +225,8 @@ and the audio never goes to your hub. See [Voice output](voice-output.md).
 - Build and version details, including the `Clara Desktop` label, live in
   **Settings → Advanced**; hover the header's Clara mark to see the surface,
   version, and build time in place.
-- Links in messages open in your default browser instead of replacing Clara.
+- Links in messages and other external links open in your default browser
+  instead of replacing Clara.
 - There is no install prompt, service worker, offline shell, or update banner.
   To update, install a newer build or run `clara interfaces desktop upgrade`
   (it resolves the newest release for this platform and only installs when it is
