@@ -15,8 +15,8 @@ same threads, descriptions, and logs.
 
 ## Create a Case
 
-Choose **Activity** from the sidebar and open **Cases**, or use **Add to case**
-in a thread header.
+Choose **Activity** from the sidebar and open **Cases**, or open the **Cases**
+tab in a thread's right sidebar and choose **Add to case → Create new Case**.
 
 1. Choose **New case**.
 2. Enter a name and an optional description.
@@ -32,8 +32,8 @@ they can come from different Projects and harnesses. Select one or more and
 confirm.
 
 A thread can belong to several Cases. The same **Add to case** action is
-available from a thread header. That action can link the thread to an existing
-Case or create a new Case containing it.
+available in the thread's **Cases** sidebar tab. That action can link the thread
+to an existing Case or create a new Case containing it.
 
 Linking a thread automatically includes all of its subthreads, including
 subthreads created later. The Case page shows those subthreads under the thread
@@ -90,9 +90,10 @@ or change links and Case records. Revoke the credential with
 **Archived** shows Cases you put away. Cases are ordered by recent activity.
 
 Each card shows the Case name, description, and how many threads it includes.
-Open a card to see its threads, logs, and full description. A thread header
-shows every Case that contains that thread, so you can jump back from the
-conversation.
+Open a card to see its threads, logs, and full description. The **Cases** tab
+in a thread's right sidebar shows every Case containing that thread, with its
+description, counts, and a link to open it. **Add to case** in that tab links
+the thread to another Case or creates one containing it.
 
 ## What Cases do not do
 
