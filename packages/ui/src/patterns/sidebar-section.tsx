@@ -25,7 +25,7 @@ const TRIGGER_STYLES: Record<SidebarSectionVariant, string> = {
   panel:
     'group/section-trigger flex min-w-0 flex-1 items-center gap-1.5 rounded-sm px-3 py-2 text-left text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
   sidebar:
-    'group/section-trigger flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2.5 py-2.5 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 md:px-2 md:py-1.5 md:text-[10px]',
+    'group/section-trigger flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2.5 py-2.5 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground outline-none transition-colors hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 md:px-2 md:py-1.5 md:text-[10px]',
   group:
     'group/section-trigger flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-2 pl-2.5 pr-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:py-1.5 md:pl-2',
   nested:
@@ -74,6 +74,8 @@ export type SidebarSectionProps = Omit<
   headerClassName?: string
   triggerClassName?: string
   titleClassName?: string
+  metaClassName?: string
+  actionsClassName?: string
   contentClassName?: string
   children: ReactNode
 }
@@ -98,6 +100,8 @@ export function SidebarSection({
   headerClassName,
   triggerClassName,
   titleClassName,
+  metaClassName,
+  actionsClassName,
   contentClassName,
   children,
   ...props
@@ -125,13 +129,18 @@ export function SidebarSection({
           >
             {title}
           </Text>
-          {meta ? <span className="ml-auto flex shrink-0 items-center gap-1.5">{meta}</span> : null}
+          {meta ? (
+            <span className={cn('ml-auto flex shrink-0 items-center gap-1.5', metaClassName)}>
+              {meta}
+            </span>
+          ) : null}
         </CollapsibleTrigger>
         {actions ? (
           <div
             className={cn(
               'flex shrink-0 items-center',
-              variant !== 'group' && variant !== 'nested' && 'mr-1.5'
+              variant !== 'group' && variant !== 'nested' && 'mr-1.5',
+              actionsClassName
             )}
           >
             {actions}
