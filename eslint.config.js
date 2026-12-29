@@ -54,6 +54,7 @@ export default defineConfig([
       'apps/web/**/*.{ts,tsx}',
       'apps/hub/panel/**/*.{ts,tsx}',
       'packages/panel/**/*.{ts,tsx}',
+      'packages/lab/**/*.{ts,tsx}',
       'packages/ui/src/patterns/**/*.{ts,tsx}',
       'packages/client/sdk-react/**/*.{ts,tsx}',
       'packages/client/sdk-onboarding/src/react.ts',
@@ -70,6 +71,75 @@ export default defineConfig([
       'react-hooks/set-state-in-effect': 'off',
       'react-hooks/refs': 'off',
       'react-hooks/static-components': 'off',
+    },
+  },
+  {
+    files: [
+      'apps/web/**/*.{ts,tsx}',
+      'apps/hub/panel/**/*.{ts,tsx}',
+      'packages/panel/**/*.{ts,tsx}',
+      'packages/lab/**/*.{ts,tsx}',
+      'tools/lab/**/*.{ts,tsx}',
+    ],
+    rules: {
+      // Controls come from the shared UI kit; surfaces never import a
+      // primitive library directly or reach into the kit's source tree.
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'sonner',
+              message: 'Import toast from @clara/ui/components/sonner.',
+            },
+            {
+              name: 'cmdk',
+              message: 'Use Command from @clara/ui/components/command.',
+            },
+            {
+              name: 'radix-ui',
+              message: 'Use the shared primitives from @clara/ui/components/*.',
+            },
+            {
+              name: 'class-variance-authority',
+              message: 'Keep component variants inside the shared UI kit.',
+            },
+          ],
+          patterns: [
+            {
+              group: ['@radix-ui/*'],
+              message: 'Use the shared primitives from @clara/ui/components/*.',
+            },
+            {
+              group: ['@clara/ui/src/*', '**/packages/ui/src/**'],
+              message:
+                'Import from @clara/ui/components/*, @clara/ui/patterns/*, or @clara/ui/lib/*.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: [
+      'apps/web/**/*.{ts,tsx}',
+      'apps/hub/panel/**/*.{ts,tsx}',
+      'packages/panel/**/*.{ts,tsx}',
+      'packages/lab/**/*.{ts,tsx}',
+      'tools/lab/**/*.{ts,tsx}',
+    ],
+    ignores: ['**/*.test.{ts,tsx}', '**/*.test-utils.{ts,tsx}', '**/*.spec.{ts,tsx}'],
+    rules: {
+      // A surface never implements its own button, input, select, textarea, or
+      // dialog. Add a shared component/pattern to packages/ui instead.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXOpeningElement[name.name=/^(button|input|select|textarea|dialog)$/]',
+          message:
+            'Use a shared control from @clara/ui/components/*; add a kit component if none fits.',
+        },
+      ],
     },
   },
   {
