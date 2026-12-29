@@ -25,6 +25,7 @@ import type {
   ClaraInstallInfo,
   ClaraInstallHarnesses,
   ClaraInstallTargets,
+  ClaraHostAdapterActionResponse,
   ClaraInterfaceMutationResponse,
   ClaraInterfacesResponse,
   ClaraOrchestrationResponse,
@@ -715,6 +716,14 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
             ...(input.tail !== undefined ? { query: { tail: input.tail } } : {}),
             options: requestOptions,
           }
+        ),
+    },
+    adapters: {
+      action: (input, requestOptions) =>
+        request<ClaraHostAdapterActionResponse>(
+          'POST',
+          `/v1/adapters/${encodeURIComponent(input.kind)}/${encodeURIComponent(input.action)}`,
+          { options: requestOptions }
         ),
     },
     interfaces: {

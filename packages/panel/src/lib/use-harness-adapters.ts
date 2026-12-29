@@ -31,10 +31,21 @@ export type HarnessAdapterUpdateFailure = {
 /** How long an adapter update may take before the panel calls it failed. */
 const UPDATE_TIMEOUT_MS = 3 * 60_000
 
+export type AdapterLifecycleAction = 'start' | 'stop'
+
+/** Ask the hub to start or stop an adapter installed on its own machine. */
+export async function sendAdapterLifecycleAction(
+  connection: Pick<PanelHarness, 'kind'>,
+  action: AdapterLifecycleAction
+): Promise<{ ok: true }> {
+  return getPanelHubClient().adapters.action({ kind: connection.kind, action })
+}
+
 /**
  * Owns the registry lookup and the async actions behind the adapter mini
- * cards: test (reported as a toast), remote update, forget, and permanent delete. Keeping it in a
- * hook leaves the cards about presentation.
+ * cards: test (reported as a toast), local start/stop, remote update, forget,
+ * and permanent delete. Keeping it in a hook leaves the cards about
+ * presentation.
  */
 export function useHarnessAdapters({
   harnesses,
@@ -135,6 +146,19 @@ export function useHarnessAdapters({
     }
   }
 
+  const runLifecycle = async (connection: PanelHarness, action: AdapterLifecycleAction) => {
+    setPending(`adapter:${action}:${connection.id}`)
+    setError(undefined)
+    try {
+      await sendAdapterLifecycleAction(connection, action)
+      onChanged()
+    } catch (cause) {
+      setError(errorMessage(cause))
+    } finally {
+      setPending(undefined)
+    }
+  }
+
   const forget = async (connection: PanelHarness) => {
     setPending(`forget:${connection.id}`)
     setError(undefined)
@@ -175,6 +199,7 @@ export function useHarnessAdapters({
     repair,
     runTest,
     runUpdate,
+    runLifecycle,
     forget,
     purge,
   }

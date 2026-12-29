@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   claraAdapterInstallJobInputSchema,
   claraHarnessMutationResponseSchema,
+  claraHostAdapterActionResponseSchema,
   claraInstallHarnessesSchema,
   claraInstallInfoSchema,
   claraInterfacesResponseSchema,
@@ -639,6 +640,17 @@ function hostService(dirs: { configDir: string; dataDir: string }, calls: string
     if (args[0] === 'interfaces') {
       return { code: 0, signal: null, stdout: '', stderr: '' }
     }
+    if (args[0] === 'adapters') {
+      if (args[1] === 'missing') {
+        return {
+          code: 1,
+          signal: null,
+          stdout: '',
+          stderr: 'first line\nerror: missing adapter is not installed\n',
+        }
+      }
+      return { code: 0, signal: null, stdout: '', stderr: '' }
+    }
     return { code: 1, signal: null, stdout: '', stderr: 'unexpected command' }
   }
   return new HostActionService({ ...dirs, runner, command: 'clara' })
@@ -778,6 +790,40 @@ describe('Phase 4 host service, interface, and runner APIs', () => {
     })
   })
 
+  it('starts and stops host adapters through the allowlisted CLI', async () => {
+    const dir = tempDir()
+    const dirs = { configDir: join(dir, 'config'), dataDir: join(dir, 'data') }
+    const calls: string[] = []
+    const host = hostService(dirs, calls)
+    const app = createTestApi({ hostActions: () => host })
+
+    const started = await app.fetch(request('/v1/adapters/opencode/start', { method: 'POST' }))
+    expect(started.status).toBe(200)
+    expect(claraHostAdapterActionResponseSchema.parse(await started.json())).toEqual({ ok: true })
+    expect(calls.at(-1)).toBe('adapters opencode start')
+
+    const stopped = await app.fetch(request('/v1/adapters/claude/stop', { method: 'POST' }))
+    expect(stopped.status).toBe(200)
+    expect(await stopped.json()).toEqual({ ok: true })
+    expect(calls.at(-1)).toBe('adapters claude stop')
+
+    const invalidKind = await app.fetch(request('/v1/adapters/bad.kind/start', { method: 'POST' }))
+    expect(invalidKind.status).toBe(400)
+    expect(await invalidKind.json()).toMatchObject({ error: { code: 'invalid_kind' } })
+
+    const invalidAction = await app.fetch(
+      request('/v1/adapters/opencode/restart', { method: 'POST' })
+    )
+    expect(invalidAction.status).toBe(400)
+    expect(await invalidAction.json()).toMatchObject({ error: { code: 'bad_request' } })
+
+    const failed = await app.fetch(request('/v1/adapters/missing/start', { method: 'POST' }))
+    expect(failed.status).toBe(502)
+    expect(await failed.json()).toEqual({
+      error: { code: 'host_action_failed', message: 'missing adapter is not installed' },
+    })
+  })
+
   it('maps unavailable host commands to 503', async () => {
     const dir = tempDir()
     const runner: HostCommandRunner = async () => ({
@@ -797,5 +843,8 @@ describe('Phase 4 host service, interface, and runner APIs', () => {
     const response = await app.fetch(request('/v1/services'))
     expect(response.status).toBe(503)
     expect(await response.json()).toMatchObject({ error: { code: 'host_command_unavailable' } })
+    const adapter = await app.fetch(request('/v1/adapters/opencode/start', { method: 'POST' }))
+    expect(adapter.status).toBe(503)
+    expect(await adapter.json()).toMatchObject({ error: { code: 'host_command_unavailable' } })
   })
 })

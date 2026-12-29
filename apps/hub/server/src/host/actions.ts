@@ -2,9 +2,12 @@ import { spawn } from 'node:child_process'
 import { closeSync, existsSync, openSync, readSync, statSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import {
+  claraHostAdapterActionSchema,
   claraInterfaceMutationRequestSchema,
   claraRunnerReportSchema,
   claraServicesResponseSchema,
+  type ClaraHostAdapterAction,
+  type ClaraHostAdapterActionResponse,
   type ClaraInterfaceAction,
   type ClaraInterfaceKind,
   type ClaraInterfaceMutationRequest,
@@ -27,6 +30,7 @@ const MAX_OUTPUT_BYTES = 256 * 1024
 const ANSI_ESCAPE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
 const DEFAULT_LOG_LINES = 200
 const MAX_LOG_LINES = 500
+const ADAPTER_KIND_PATTERN = /^[a-z0-9][a-z0-9_-]{0,31}$/
 
 export type HostCommandResult = {
   code: number | null
@@ -150,6 +154,25 @@ export class HostActionService {
     return { kind, action, interfaces: this.interfaces().interfaces }
   }
 
+  async adapterAction(
+    kind: string,
+    action: ClaraHostAdapterAction
+  ): Promise<ClaraHostAdapterActionResponse> {
+    if (!isHostAdapterKind(kind)) {
+      throw new HostActionFailure(400, 'invalid_kind', 'The adapter kind is invalid.')
+    }
+    const parsedAction = claraHostAdapterActionSchema.safeParse(action)
+    if (!parsedAction.success) {
+      throw new HostActionFailure(400, 'bad_request', 'The adapter action must be start or stop.')
+    }
+    await this.runMutation(
+      ['adapters', kind, parsedAction.data],
+      MUTATION_TIMEOUT_MS,
+      `${parsedAction.data} ${kind}`
+    )
+    return { ok: true }
+  }
+
   async runner(workspace?: string): Promise<ClaraRunnerReport> {
     const args = ['runners', 'status', '--json']
     if (workspace) args.push('--workspace', workspace)
@@ -239,6 +262,10 @@ export class HostActionService {
 
 export function isHostActionFailure(cause: unknown): cause is HostActionFailure {
   return cause instanceof HostActionFailure
+}
+
+export function isHostAdapterKind(value: string): boolean {
+  return ADAPTER_KIND_PATTERN.test(value)
 }
 
 function commandFailure(label: string, result: HostCommandResult): HostActionFailure {

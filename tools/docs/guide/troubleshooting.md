@@ -66,8 +66,9 @@ harness.
   least one adapter card in **Devices** shows traffic counters. A Space whose
   Project has a Location on an offline harness keeps working on the other
   harnesses.
-- If the adapter row reads **Offline**, start the adapter service on the harness
-  machine.
+- If the adapter row reads **Offline**, use **Start** on its card in **Devices**
+  when it runs on the hub machine; otherwise start the adapter service on the
+  harness machine.
 - If the hub returns `harness_unconfigured`, no adapter is paired.
 - If the page says **Off**, harness access is disabled in the hub's settings.
 - A containerized adapter connects to the hub on the `clara` network, not to
@@ -334,12 +335,15 @@ are started and stopped where they were installed.
 
 ## The panel cannot run a host action
 
-If **Network → Services**, a runner's details on the hub machine, or **Interfaces** reports
+If **Network → Services**, a runner's details or an adapter card's
+**Start**/**Stop** on the hub machine in **Devices**, or **Interfaces** reports
 that the `clara` command is unavailable, the hub host has no `clara` executable
-the hub can call. Run the matching `clara services`, `clara interfaces`, or
-`clara runners` command on the hub host, or install the packaged command there.
-A standalone `clara-server` can use `CLARA_CLI_COMMAND` or the `clara` command
-on `PATH`; when that command is missing, run the matching command on the host.
+the hub can call. Run the matching `clara services`, `clara adapters`,
+`clara interfaces`, or `clara runners` command on the hub host, or install the
+packaged command there. A standalone `clara-server` can use `CLARA_CLI_COMMAND`
+or the `clara` command on `PATH`; when that command is missing, run the matching
+command on the host. An adapter card for another machine without a reverse
+forward keeps **Start**/**Stop** disabled and shows the command to run there.
 
 ## A service keeps restarting
 

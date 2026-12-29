@@ -28,6 +28,8 @@ export type AdapterMiniCardActions = {
   onUpdate: (connection: PanelHarness, to: string) => void
   onStart: (forward: AdapterForward) => void
   onStop: (forward: AdapterForward) => void
+  onLocalStart: (connection: PanelHarness) => void
+  onLocalStop: (connection: PanelHarness) => void
 }
 
 /**
@@ -39,6 +41,7 @@ export type AdapterMiniCardActions = {
 export function AdapterMiniCard({
   row,
   forward,
+  local = false,
   enabled,
   installInfo,
   pending,
@@ -50,9 +53,13 @@ export function AdapterMiniCard({
   onUpdate,
   onStart,
   onStop,
+  onLocalStart,
+  onLocalStop,
 }: {
   row: HarnessAdapterRow
   forward?: AdapterForward
+  /** Whether this adapter runs on the hub machine. */
+  local?: boolean
   enabled: boolean
   installInfo?: PanelInstallInfo
   /** Pending action from the adapter hook (`test:<id>`, `update:<id>`, …). */
@@ -223,9 +230,13 @@ export function AdapterMiniCard({
           harness={harness}
           name={name}
           forward={forward}
+          local={local}
           pending={forwardPending}
+          localPending={pending}
           onStart={onStart}
           onStop={onStop}
+          onLocalStart={() => onLocalStart(harness)}
+          onLocalStop={() => onLocalStop(harness)}
         />
       ) : null}
     </li>

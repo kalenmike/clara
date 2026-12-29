@@ -515,6 +515,15 @@ When an adapter on that host was paired over Forward, the shared reverse forward
 comes next, with its state, target, remote port, a **Start forward** / **Stop
 forward** button, a **Logs** heading you can expand, and a **⋯** menu. CPU,
 memory, and disk bars follow in a compact card, then the adapters on that host.
+Each adapter card has a **Start**/**Stop** button. On the **Hub** machine it
+starts or stops the adapter through the hub, which runs the same lifecycle as
+`clara adapters <kind> start` and `clara adapters <kind> stop` on the hub
+machine with the hub's configuration; the adapter still runs as its own
+service, not inside the hub. The hub machine needs the `clara` command for this
+button, and if it is unavailable the panel reports the error. An adapter paired
+over Forward uses its forward link, where **Start** opens the forward first
+when it is down; an adapter on another machine without a forward keeps the
+button disabled and shows the command to run there.
 The last card on each device is its **Runner**: whether the device's script
 runner is **Running**, **Idle** (on, waiting for a workspace), **Shared** (another
 service such as the hub keeps it up), or **Stopped**, with its workspaces, start
@@ -533,9 +542,9 @@ Details load when you open the modal and stay for five minutes, with their age
 next to a refresh button. Logs load when you expand them. If an adapter is too old
 to send details, the modal shows its basic status and asks you to update it.
 
-On the hub machine, **Start** and **Stop** are off in the panel because the hub
-and the adapters there share one runner. Use `clara runners start` and
-`clara runners stop` on that machine.
+For the **Runner** card, **Start** and **Stop** are off on the hub machine
+because the hub and the adapters there share one runner. Use
+`clara runners start` and `clara runners stop` on that machine.
 
 A host with no online adapter shows a red dot and no resource bars, except the hub
 machine, which stays green. If an
@@ -663,8 +672,9 @@ and offers only **Delete**, which removes it and its metadata permanently.
 - **The adapter is offline** — **Harness Adapters** replaces the **Requests**
   and **Data transfer** columns with **Offline**.
   A hub restart marks it offline for that moment only; a running adapter retries
-  and registers again by itself. If it stays offline, start the adapter service
-  and use the refresh icon under **Last seen** to run a health check. Clara shows
+  and registers again by itself. If it stays offline, start the adapter service;
+  on the hub machine, use **Start** on its card in **Devices**. Use the refresh
+  icon under **Last seen** to run a health check. Clara shows
   a short **Harness unavailable** error toast. It names the offline device when
   every adapter on that machine is offline, or names the affected adapter when
   its machine is still online; use **Open panel** to manage adapters in **Devices**.

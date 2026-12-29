@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { HostResourceMetrics, PanelHarness, PanelSshLink } from '@clara/shared-types'
 import { HostResourceDevice } from '@clara/ui/patterns/host-resources'
+import type { HubHost } from '../lib/harness-devices.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { PeekProvider } from '../lib/peek-context.tsx'
 import type { SshLinksState } from '../lib/use-ssh-links.ts'
@@ -73,7 +74,7 @@ function sample(overrides: Partial<HostResourceMetrics> = {}): HostResourceMetri
   }
 }
 
-function renderCard(harnesses: PanelHarness[], links: PanelSshLink[] = []): string {
+function renderCard(harnesses: PanelHarness[], links: PanelSshLink[] = [], hub?: HubHost): string {
   return renderToStaticMarkup(
     <PeekProvider secrets={[]}>
       <HarnessDevicesList
@@ -81,11 +82,20 @@ function renderCard(harnesses: PanelHarness[], links: PanelSshLink[] = []): stri
         clients={[]}
         enabled
         sshLinks={{ ...sshLinks, links }}
+        hub={hub}
         now={NOW}
         onChanged={() => undefined}
       />
     </PeekProvider>
   )
+}
+
+function buttonTag(html: string, label: string): string {
+  return html.match(new RegExp(`<button[^>]*aria-label="${label}"[^>]*>`))?.[0] ?? ''
+}
+
+function isDisabled(tag: string): boolean {
+  return /\sdisabled(?:=""|\s|>)/.test(tag)
 }
 
 function sshLink(overrides: Partial<PanelSshLink> = {}): PanelSshLink {
@@ -328,6 +338,104 @@ describe('HarnessDevicesList', () => {
     ])
     expect(html).toContain('Forgotten')
     expect(html).not.toContain('No harness adapter is paired yet')
+  })
+
+  it('enables local lifecycle control for adapters on the hub machine', () => {
+    const online = renderCard(
+      [
+        harness({
+          harnessId: 'local',
+          online: true,
+          host: { hostname: 'goose', installMethod: 'local' },
+        }),
+      ],
+      [],
+      { hostname: 'goose' }
+    )
+    const stopButton = buttonTag(online, 'Stop OpenCode')
+    expect(stopButton).toContain('title="Stop this adapter on the hub machine."')
+    expect(isDisabled(stopButton)).toBe(false)
+    expect(online).not.toContain('clara adapters stop opencode')
+    expect(online).not.toContain('clara adapters start opencode')
+
+    const offline = renderCard(
+      [
+        harness({
+          harnessId: 'local',
+          online: false,
+          host: { hostname: 'goose', installMethod: 'local' },
+        }),
+      ],
+      [],
+      { hostname: 'goose' }
+    )
+    const startButton = buttonTag(offline, 'Start OpenCode')
+    expect(startButton).toContain('title="Start this adapter on the hub machine."')
+    expect(isDisabled(startButton)).toBe(false)
+    expect(offline).not.toContain('clara adapters start opencode')
+    expect(offline).not.toContain('clara adapters stop opencode')
+  })
+
+  it('keeps the disabled CLI hint for remote adapters without a forward', () => {
+    const html = renderCard([
+      harness({
+        harnessId: 'remote',
+        online: true,
+        transport: 'relay',
+        host: { hostname: 'build-box', installMethod: 'ssh' },
+      }),
+    ])
+    expect(html).toContain('clara adapters stop opencode')
+    const stopButton = html.match(/<button[^>]*>Stop<\/button>/)?.[0] ?? ''
+    expect(isDisabled(stopButton)).toBe(true)
+  })
+
+  it('does not give a forgotten adapter on the hub machine a lifecycle button', () => {
+    const html = renderCard(
+      [
+        harness({
+          harnessId: 'gone',
+          online: true,
+          forgottenAt: '2026-12-06T09:00:00.000Z',
+          host: { hostname: 'goose', installMethod: 'local' },
+        }),
+      ],
+      [],
+      { hostname: 'goose' }
+    )
+    expect(html).not.toContain('aria-label="Stop OpenCode"')
+    expect(html).not.toContain('aria-label="Start OpenCode"')
+    expect(html).not.toContain('clara adapters')
+  })
+
+  it('keeps forward lifecycle control on a hub device when a forward exists', () => {
+    const html = renderCard(
+      [
+        harness({
+          harnessId: 'one',
+          online: false,
+          transport: 'forward',
+          host: { hostname: 'goose', installMethod: 'local' },
+        }),
+      ],
+      [
+        sshLink({
+          adapters: [
+            {
+              harnessId: 'one',
+              kind: 'opencode',
+              label: 'OpenCode',
+              state: 'stopped',
+              online: false,
+            },
+          ],
+        }),
+      ],
+      { hostname: 'goose' }
+    )
+    expect(html).toContain('aria-label="Start OpenCode"')
+    expect(html).toContain('Start the reverse forward, then start this adapter.')
+    expect(html).not.toContain('Start this adapter on the hub machine.')
   })
 })
 
