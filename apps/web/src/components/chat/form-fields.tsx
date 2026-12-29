@@ -1,4 +1,5 @@
 import type { ClaraFormField } from '@clara/api-contract'
+import { ExternalLink } from '@/components/external-link'
 import { Checkbox } from '@clara/ui/components/checkbox'
 import { Input } from '@clara/ui/components/input'
 import {
@@ -58,9 +59,9 @@ function Field({
   if (field.type === 'external') {
     return (
       <div className="text-xs">
-        <a href={field.url} target="_blank" rel="noreferrer" className="underline">
+        <ExternalLink href={field.url} className="underline">
           {field.title ?? field.url}
-        </a>
+        </ExternalLink>
         {field.description && (
           <p className="mt-1 text-[11px] text-muted-foreground">{field.description}</p>
         )}

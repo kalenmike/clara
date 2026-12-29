@@ -32,7 +32,7 @@ colors as the expanded calls. When a reply has both text and tool calls, the
 counts sit on a second line under the text. Prompts and replies
 render as Markdown, and single line breaks in prompts are preserved.
 Links open in a new tab in your browser, and in your default browser in Clara
-Desktop.
+Desktop. Hover a link to see its full destination in a tooltip.
 Wide tables scroll horizontally inside the message instead of squeezing their
 columns.
 Older messages start collapsed so the newest reply is visible. A chat opens at
@@ -45,8 +45,8 @@ The header shows the thread title and thread controls. When the right panel is
 open beside the thread on a wide screen, a divider continues its edge up through
 the header so the title stays with the thread column while the panel's
 **Info**, **Cases**, and **Files** tabs sit in the header row beside
-the panel toggle. The **Cases** tab stacks collapsible **Notes**, **Cases**, and
-**Artifacts** sections in that order. **Cases** lists every Case containing the
+the panel toggle. The **Cases** tab stacks collapsible **Notes**, **Cases**,
+**Artifacts**, and **Links** sections in that order. **Cases** lists every Case containing the
 thread, with its description, counts, archived state, and a link to open the
 Case, below **Add to case** to link it to another Case or create one.
 On a narrower screen the panel opens as a full-width sheet with a close
@@ -409,6 +409,17 @@ For files outside the project, Clara uses the full path mentioned by the agent. 
 copy, so a file that is deleted, such as one in a temporary folder, leaves the
 list. Files a sub-agent made are in the sub-agent's own thread. If you do not see
 the section, update the harness adapter.
+
+### Links in the thread
+
+**Links**, below **Artifacts** on the **Cases** tab, collects the external web
+links a thread has shown: links written in your messages or the agent's replies,
+web addresses passed to tools, and HTTP link results. Local files, project
+paths, code blocks, and files already listed under **Artifacts** stay out.
+Repeated links appear once, newest first, with the link text and address; select
+one to open it, or open its **⋯** menu to copy the address. The list follows the
+loaded thread and updates while the agent works; it hides older links past the
+newest 100 and marks the count with `+`.
 
 ## The Info tab
 

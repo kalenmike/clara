@@ -7,6 +7,7 @@ import { PlanTodoList } from '@/components/chat/plan-todo-list'
 import { ToolDiffView } from '@/components/chat/tool-views/tool-diff-view'
 import { ToolFileView } from '@/components/chat/tool-views/tool-file-view'
 import { useCodeTokens } from '@/components/code/use-code-tokens'
+import { ExternalLink } from '@/components/external-link'
 import {
   toolView,
   type ToolBody,
@@ -164,14 +165,12 @@ function Output({
     )
   }
   return (
-    <a
+    <ExternalLink
       href={output.uri}
-      target="_blank"
-      rel="noreferrer"
       className="thread-message-small block truncate rounded-md border px-2 py-1 underline"
     >
       <FindText text={output.text} segmentID={segmentID} />
-    </a>
+    </ExternalLink>
   )
 }
 
