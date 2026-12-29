@@ -46,6 +46,7 @@ describe('service plans', () => {
     expect(plan.writes[0]?.content).toContain('ExecStart=')
     expect(plan.writes[0]?.content).toContain('__supervise')
     expect(plan.writes[0]?.content).toContain('CLARA_DATA_DIR')
+    expect(plan.writes[0]?.content).toContain('PassEnvironment=SSH_AUTH_SOCK')
     expect(plan.writes[0]?.content).toContain('Restart=on-failure')
     expect(plan.actions.map((action) => action.command)).toContain('systemctl')
   })
