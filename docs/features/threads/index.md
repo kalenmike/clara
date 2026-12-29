@@ -49,7 +49,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    harness's no-reply mode. A thread without a summary stays in Inbox until opened.
    **Snoozed** holds `metadata.snoozed` threads until their snooze time ends, and **Archived** holds threads with
    a server `archived` timestamp; archived wins. Title text, including legacy
-   `[DONE]`, never moves a thread; archiving also archives non-fork descendants. Inbox orders by `time.inboxed`, when the thread last became a new Inbox item: newer thread activity advances it, and a snooze return or archive reopen sets it to the return time. The age under the title still shows the last message time (`time.updated`).
+   `[DONE]`, never moves a thread; archiving also archives non-fork descendants. Inbox orders by `time.inboxed`, when the thread last became a new Inbox item: newer thread activity advances it, and a snooze return or archive reopen sets it to the return time. Archived orders by `time.archived`, falling back to `time.updated`; a centered divider a quarter of the sidebar width separates threads archived since local midnight from older rows, with no lines between older days and no divider when one side is empty. The age under the title still shows the last message time (`time.updated`).
 3. Search filters loaded active and archived threads by title on each keystroke, then asks the server after a 200 ms pause, cancelling older requests, and adds what it finds. The list never returns to placeholders; the search icon spins until the server answers.
    It opens every collapsible section without overwriting saved collapse state, while Inbox stays expanded.
    Counts stay visible, except an empty Inbox hides its count and shows a muted
@@ -128,7 +128,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 
 - Routes: see the [routing table](../../architecture/overview.md#routing).
 - List: `client.thread.list({ space, project, search, archived, limit })`; active
-  reads 50 and archived pages read 20 with a cursor and **Load more**. Search merges both sources in `src/features/threads/thread-search.ts`.
+  reads 50 and archived pages read 20 with a cursor and **Load more**. Search merges both sources in `src/features/threads/thread-search.ts`. `groupThreadsByMailbox` orders Archived by `time.archived ?? time.updated`, `splitArchivedThreadsByDay` splits the loaded rows at the local day boundary, and `useLocalDayStart` rolls that boundary over at midnight or when the tab returns.
 - Mailbox signals arrive inline as optional `signals`, persisted and updated from
   turn/form events, prompts, and the newest opened message page. Grouping makes no
   message request; missing signals keep the Inbox fallback. `GET /v1/threads/signals`

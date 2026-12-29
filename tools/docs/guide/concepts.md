@@ -61,7 +61,10 @@ first, then unread work, then a running agent, then work you have already seen. 
 Space with nothing to report shows no mark.
 
 On a computer, hover a row to archive it with the icon beside its status mark.
-On an archived thread, the same icon reopens it. A card also opens from the mark
+On an archived thread, the same icon reopens it. Archived threads are ordered by
+when they were archived, and a short centered line a quarter of the sidebar wide
+separates threads archived today from older ones; no lines mark earlier days. The
+age on each row still shows the last message time. A card also opens from the mark
 with the thread's state, mode, project, branch, provider, model, agent, harness,
 and host. The mode is the small icon after the state: muted for Plan, highlighted
 for Act and custom modes.
