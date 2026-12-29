@@ -43,7 +43,6 @@
    */
   --state-hover: transparent;
   --state-selected: transparent;
-  --state-indicator: var(--foreground);
   --destructive: oklch(0.577 0.245 27.325);
   /* Notification accents follow the palette; danger reuses destructive. */
   --status-success: #059669;
@@ -71,8 +70,8 @@
 
 @supports (color: color-mix(in oklab, red, blue)) {
   :root {
-    --state-hover: color-mix(in oklab, var(--foreground) 10%, transparent);
-    --state-selected: color-mix(in oklab, var(--foreground) 14%, transparent);
+    --state-hover: color-mix(in oklab, var(--foreground) 15%, transparent);
+    --state-selected: color-mix(in oklab, var(--foreground) 22%, transparent);
   }
 }
 
