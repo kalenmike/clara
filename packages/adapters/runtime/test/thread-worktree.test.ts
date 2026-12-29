@@ -53,6 +53,19 @@ describe('threadWorktree', () => {
     expect(threadWorktree(two, 'thread-1')).toBeUndefined()
   })
 
+  it('keeps the link across a thread moving into the worktree and back to main', () => {
+    const { repo, git, add } = fixture()
+    const path = add('one')
+    linkThreadWorktree(path, 'thread-1')
+
+    expect(threadWorktree(repo, 'thread-1')).toBe(path)
+    expect(threadWorktree(path, 'thread-1')).toBeUndefined()
+    expect(threadWorktree(repo, 'thread-1')).toBe(path)
+
+    git('worktree', 'remove', path)
+    expect(threadWorktree(repo, 'thread-1')).toBeUndefined()
+  })
+
   it('uses the newest link', () => {
     const { repo, add } = fixture()
     const older = add('older')

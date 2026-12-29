@@ -1,9 +1,11 @@
-import { existsSync, renameSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync } from 'node:fs'
 import { isAbsolute, join, relative, sep } from 'node:path'
 import {
+  linkThreadWorktree,
   readJsonFile,
   repositoryDirectories,
   threadWorktree,
+  unlinkThreadWorktree,
   writeJsonFile,
 } from '@clara/adapter-runtime'
 import type { ClaraThreadContextUsage, ClaraTokenUsage } from '@clara/api-contract'
@@ -82,31 +84,37 @@ export class Telemetry {
   worktree(threadID: string, cwd: string): string | undefined {
     const linked = threadWorktree(cwd, threadID)
     if (linked) return linked
-    const observed = this.read(threadID).worktree
-    return observed &&
-      existsSync(observed) &&
-      repositoryDirectories(cwd).some((path) => canonical(path) === observed)
-      ? observed
-      : undefined
+    return this.legacyWorktree(threadID, cwd)
   }
 
-  observeDirectory(threadID: string, cwd: string, toolDirectory: string): string | undefined {
-    const before = this.worktree(threadID, cwd)
+  /** Persist the linked worktree a command runs in; main-checkout commands never clear a link. */
+  observeDirectory(threadID: string, cwd: string, toolDirectory: string): void {
     const toolPath = canonical(toolDirectory)
-    const paths = repositoryDirectories(cwd)
+    const observed = repositoryDirectories(cwd)
       .map(canonical)
       .sort((a, b) => b.length - a.length)
-    const original = paths.find((path) => contains(path, canonical(cwd)))
-    const observed = paths.find((path) => contains(path, toolPath))
-    if (observed) {
-      const current = this.read(threadID)
-      const worktree = observed === original ? undefined : observed
-      if (worktree !== current.worktree) {
-        this.write(threadID, { ...current, worktree })
-      }
+      .find((path) => contains(path, toolPath))
+    if (!observed) return
+    const previous = this.worktree(threadID, cwd)
+    if (!linkThreadWorktree(observed, threadID)) return
+    if (previous && canonical(previous) !== observed) {
+      unlinkThreadWorktree(previous, threadID)
     }
-    const after = this.worktree(threadID, cwd)
-    return after === before ? undefined : (after ?? '')
+    const current = this.read(threadID)
+    if (current.worktree !== undefined) {
+      const rest = { ...current }
+      delete rest.worktree
+      this.write(threadID, rest)
+    }
+  }
+
+  private legacyWorktree(threadID: string, cwd: string): string | undefined {
+    const observed = this.read(threadID).worktree
+    if (!observed || !existsSync(observed) || !isLinkedWorktree(observed)) return undefined
+    const target = canonical(observed)
+    return repositoryDirectories(cwd).some((path) => canonical(path) === target)
+      ? observed
+      : undefined
   }
 
   private write(threadID: string, value: ThreadTelemetry): void {
@@ -144,4 +152,12 @@ function contains(directory: string, path: string): boolean {
   return (
     subpath === '' || (subpath !== '..' && !subpath.startsWith(`..${sep}`) && !isAbsolute(subpath))
   )
+}
+
+function isLinkedWorktree(path: string): boolean {
+  try {
+    return /^gitdir:\s*(.+)$/m.test(readFileSync(join(path, '.git'), 'utf8'))
+  } catch {
+    return false
+  }
 }

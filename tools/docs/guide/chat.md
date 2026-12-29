@@ -454,8 +454,10 @@ already in the base branch, then the base, commits behind, worktree, and remote.
 Hover or tap it for the full names and remote URLs. When Git is closed, its
 header shows the branch state. It follows the worktree
 a thread is working in and returns to the thread's directory when that worktree
-is removed. Claude Code, Pi, and Antigravity threads need the worktree to be linked to the
-thread, which Claude Code's own worktree tool does for you. **Changes** compares the
+is removed. OpenCode, Codex, Claude Code, Pi, and Antigravity threads follow the
+worktree linked to the thread, even after returning to the main checkout;
+Claude Code's own worktree tool and rig's worktree flow do that linking for
+you. **Changes** compares the
 base branch with your working tree, and **Commits** lists up to ten commits
 since the base branch. Files are read-only: Clara opens text files up to a size
 limit, shows a note when a file is truncated, and refuses binary files. Nothing

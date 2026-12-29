@@ -15,6 +15,8 @@ import {
   numberQuery,
   readTextFile,
   registerArtifactRoutes,
+  threadWorktree,
+  ThreadWorktreeTracker,
   type AdapterInfo,
 } from '@clara/adapter-runtime'
 import type {
@@ -935,6 +937,16 @@ function eventStream(
           return false
         }
       }
+      const worktrees = new ThreadWorktreeTracker((threadID, directory) => {
+        if (closed) return
+        send(
+          `data: ${JSON.stringify({
+            type: 'thread.worktree.changed',
+            created: Date.now(),
+            data: { threadID, worktree: directory ? { directory } : null },
+          })}\n\n`
+        )
+      })
       // Comments are only proof of a live subscription once upstream reports
       // activity. Sending one at start would tell the hub a dead harness is up.
       const markStarted = () => {
@@ -993,6 +1005,11 @@ function eventStream(
               })}\n\n`
             )
             if (!reported) break
+          }
+          const worktree = eventWorktreeTarget(event)
+          if (worktree && mapped.type !== 'thread.worktree.changed') {
+            worktrees.check(worktree.threadID, worktree.directory)
+            if (closed) break
           }
         }
         if (!terminal) closeDownstream()
@@ -1188,6 +1205,7 @@ type HarnessThreadForkShape = {
 }
 
 type HarnessThreadShape = {
+  id?: string
   projectID?: string
   location?: { directory: string }
   fork?: HarnessThreadForkShape
@@ -1205,12 +1223,17 @@ function toHarnessThreadFork<T extends HarnessThreadForkShape>(fork: T) {
 
 function toHarnessThread<T extends HarnessThreadShape>(thread: T, mode?: ClaraThreadMode) {
   const { projectID, location, fork, ...rest } = thread
+  const worktree =
+    typeof thread.id === 'string' && location?.directory
+      ? threadWorktree(location.directory, thread.id)
+      : undefined
   return {
     ...rest,
     ...(mode ? { mode } : {}),
     ...(projectID ? { harnessProjectID: projectID } : {}),
     ...(fork ? { fork: toHarnessThreadFork(fork) } : {}),
     ...(location ? { location: { directory: location.directory } } : {}),
+    ...(worktree ? { worktree: { directory: worktree } } : {}),
   }
 }
 
@@ -1230,6 +1253,42 @@ type HarnessEventShape = {
   type?: string
   location?: { directory: string }
   data?: Record<string, unknown>
+}
+
+/**
+ * The thread and its directory on a session-scoped OpenCode event. A moved or
+ * created session carries the new directory in `data.location`; other session
+ * events carry the session's location on the event envelope.
+ */
+function eventWorktreeTarget(
+  event: HarnessEventShape
+): { threadID: string; directory: string } | undefined {
+  if (
+    typeof event.type !== 'string' ||
+    (!event.type.startsWith('session.') && !event.type.startsWith('thread.'))
+  ) {
+    return undefined
+  }
+  const data = event.data
+  const sessionID =
+    data && typeof data.sessionID === 'string'
+      ? data.sessionID
+      : data && typeof data.threadID === 'string'
+        ? data.threadID
+        : undefined
+  if (!sessionID) return undefined
+  const location = data?.location
+  const dataDirectory =
+    location &&
+    typeof location === 'object' &&
+    typeof (location as { directory?: unknown }).directory === 'string'
+      ? (location as { directory: string }).directory
+      : undefined
+  const directory =
+    dataDirectory ??
+    (typeof event.location?.directory === 'string' ? event.location.directory : undefined)
+  if (!directory) return undefined
+  return { threadID: sessionID, directory }
 }
 
 function toHarnessEvent<T extends HarnessEventShape>(event: T, mode?: ClaraThreadMode) {

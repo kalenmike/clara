@@ -34,10 +34,15 @@ Move the OpenCode session (the harness session) into the printed directory, or `
 edits, tests, and commits in the worktree. Do not reuse a worktree for a
 different task.
 
-Claude Code, Pi, and Antigravity cannot move into a worktree, so `start` links it to the
-Clara thread that ran the command and the thread's Git panel follows it. Their
-adapters set `CLARA_THREAD_ID`; without it, `start` skips the link. Use `attach`
-to link an existing worktree, for example when a new thread continues the work.
+Claude Code, Pi, and Antigravity cannot move into a worktree, and OpenCode
+often returns its session to main before closing, so `start` links the worktree
+to the Clara thread that ran the command and the thread's Git panel follows it.
+Claude Code, Pi, and Antigravity set `CLARA_THREAD_ID`; OpenCode exposes its
+session ID as `OPENCODE_SESSION_ID`, which rig also checks when
+`CLARA_THREAD_ID` is unset. Codex writes the same link when its adapter observes
+a command in a linked worktree. Without a thread ID, `start` skips the link. Use
+`attach` to link an existing worktree, for example when a new thread continues
+the work.
 See [harness-protocol.md](architecture/harness-protocol.md#thread-worktrees) for
 the file another repository's script can write. Existing `task/*` worktrees are
 discovered from Git, so worktrees created before the rig migration can still be
