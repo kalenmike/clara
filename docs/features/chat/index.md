@@ -5,7 +5,7 @@
 The chat view reads and steers one Thread, backed by a harness session: an
 email-style timeline that streams new output, exposes tool activity behind a
 Verbosity menu, and pauses for approval. Prompt and reply text renders as
-GitHub-flavored Markdown with preserved line breaks; wide tables scroll. Links open in a new tab in the browser and in the system browser in Clara Desktop. Each
+GitHub-flavored Markdown with preserved line breaks; wide tables scroll. Links open in a new tab in the browser and in the system browser in Clara Desktop, with the full destination in a custom tooltip on hover. Each
 row sits in a centered, width-limited column above a muted sender and time line.
 
 ## Read when
