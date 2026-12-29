@@ -9,4 +9,14 @@ describe('threadGitDirectory', () => {
     expect(threadGitDirectory({ ...thread, worktree: { directory: '/work/wt' } })).toBe('/work/wt')
     expect(threadGitDirectory(thread)).toBe('/work/repo')
   })
+
+  it('keeps the worktree when the thread location moves to main', () => {
+    expect(
+      threadGitDirectory({
+        ...thread,
+        location: { directory: '/work/main' },
+        worktree: { directory: '/work/wt' },
+      })
+    ).toBe('/work/wt')
+  })
 })
