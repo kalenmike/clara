@@ -52,7 +52,7 @@ function render({
         onSelect={vi.fn()}
         onExtend={vi.fn()}
         onContextTarget={vi.fn()}
-        contextThreads={[thread]}
+        contextTargets={[{ thread }]}
         onRequestAction={vi.fn()}
         onRequestDelete={vi.fn()}
         projectLabel={projectLabel}

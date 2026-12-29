@@ -46,14 +46,40 @@ describe('threadMenuEntries', () => {
       { action: 'delete', label: 'Delete thread', destructive: true },
     ])
   })
+
+  it('hides snooze while the thread is working', () => {
+    expect(threadMenuEntries(thread(), { working: true })).toEqual([
+      { action: 'archive', label: 'Archive thread' },
+      { action: 'delete', label: 'Delete thread', destructive: true },
+    ])
+  })
+
+  it('offers only delete on an empty draft', () => {
+    expect(threadMenuEntries(thread(), { draft: true, canMarkUnread: true })).toEqual([
+      { action: 'delete', label: 'Delete thread', destructive: true },
+    ])
+  })
 })
 
 describe('threadBatchMenuEntries', () => {
   it('offers snooze, archive, and delete for a selection', () => {
-    expect(threadBatchMenuEntries(3)).toEqual([
+    expect(threadBatchMenuEntries([{}, {}, {}])).toEqual([
       { action: 'snooze', label: 'Snooze 3 threads' },
       { action: 'archive', label: 'Archive 3 threads' },
       { action: 'delete', label: 'Delete 3 threads', destructive: true },
+    ])
+  })
+
+  it('hides snooze when any selected thread is working', () => {
+    expect(threadBatchMenuEntries([{}, { working: true }])).toEqual([
+      { action: 'archive', label: 'Archive 2 threads' },
+      { action: 'delete', label: 'Delete 2 threads', destructive: true },
+    ])
+  })
+
+  it('offers only delete when the selection contains a draft', () => {
+    expect(threadBatchMenuEntries([{}, { draft: true }])).toEqual([
+      { action: 'delete', label: 'Delete 2 threads', destructive: true },
     ])
   })
 })

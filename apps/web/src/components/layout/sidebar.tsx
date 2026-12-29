@@ -85,7 +85,11 @@ import {
   mergeThreadLists,
   splitArchivedThreadsByDay,
 } from '@/features/threads/thread-sections'
-import type { ThreadBatchAction } from '@/features/threads/thread-menu'
+import type {
+  ThreadBatchAction,
+  ThreadMenuState,
+  ThreadMenuTarget,
+} from '@/features/threads/thread-menu'
 import { resolveThreadStatus } from '@/features/threads/thread-status'
 import {
   mergeSelectionAfterDelete,
@@ -493,6 +497,13 @@ export function SidebarContent({
     () => groupThreadsByMailbox(renderableThreads, mailboxSignals, activeQuery.data, awaitingInput),
     [renderableThreads, mailboxSignals, activeQuery.data, awaitingInput]
   )
+
+  const threadMenuStates = useMemo(() => {
+    const states = new Map<string, ThreadMenuState>()
+    for (const thread of grouped.drafts) states.set(thread.id, { draft: true })
+    for (const thread of grouped.outbox) states.set(thread.id, { working: true })
+    return states
+  }, [grouped])
 
   const { durationMs: inboxDimDurationMs } = useInboxDimDuration()
   const dimmedInboxIDs = useInboxDimmedIDs(grouped.inbox, inboxDimDurationMs)
@@ -947,6 +958,14 @@ export function SidebarContent({
       openThreadSurface?.threadID === thread.id && openThreadSurface.surface === 'swipe'
     const infoOpen =
       openThreadSurface?.threadID === thread.id && openThreadSurface.surface === 'info'
+    const menuState = threadMenuStates.get(thread.id) ?? {}
+    const contextTargets: ThreadMenuTarget[] =
+      selection.selectedIDs.has(thread.id) && selectedThreads.length > 1
+        ? selectedThreads.map((item) => ({
+            thread: item,
+            state: threadMenuStates.get(item.id) ?? {},
+          }))
+        : [{ thread, state: menuState }]
     return (
       <SidebarThreadRow
         key={thread.id}
@@ -961,11 +980,7 @@ export function SidebarContent({
         onSelect={() => select(thread.id)}
         onExtend={() => extendTo(thread.id)}
         onContextTarget={() => targetRow(thread.id)}
-        contextThreads={
-          selection.selectedIDs.has(thread.id) && selectedThreads.length > 1
-            ? selectedThreads
-            : [thread]
-        }
+        contextTargets={contextTargets}
         onNavigate={() => {
           closeThreadSurface()
           onNavigate?.()
