@@ -55,7 +55,7 @@ describe('toolCallDetail', () => {
   })
 
   it('keeps the start of a long command', () => {
-    const command = `git status --short && ${'pnpm task session start '.repeat(8)}`
+    const command = `git status --short && ${'rig session start '.repeat(8)}`
     const preview = toolCallDetail(tool('shell', { command }))
 
     expect(preview.startsWith('git status --short && ')).toBe(true)

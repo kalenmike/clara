@@ -87,7 +87,7 @@ it('allows browser storage, MCP transport, and the worktree command', (t) => {
     'apps/engine/src/server.ts',
     "const sessionID = req.headers['mcp-session-id']\nif (mcpSessions.has(sessionID)) {}\n"
   )
-  write(root, 'docs/development.md', 'pnpm task session start my-change\n')
+  write(root, 'docs/development.md', 'rig session start my-change\n')
 
   expect(findThreadNamingViolations(root)).toEqual([])
 })

@@ -3,7 +3,7 @@ import { linkThreadWorktree, unlinkThreadWorktree } from '@clara/adapter-runtime
 
 /**
  * Claude Code's own worktree tools do not know about Clara, so write the same
- * link `pnpm task session start` writes. The hook runs before the tool result
+ * link `rig session start` writes. The hook runs before the tool result
  * reaches the runtime, which then finds the link like any other.
  */
 export function worktreeHooks(threadID: string): NonNullable<Options['hooks']> {

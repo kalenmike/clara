@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Clara repository, stack, and worktree CLI.",
+  "description": "Clara repository, stack, and checkout CLI.",
   "bin": {
     "clara-task": "./src/task.mjs"
   },

@@ -23,7 +23,7 @@ apps/adapters/pi                     Pi harness adapter and standalone bin (RPC 
 apps/adapters/antigravity            Antigravity harness adapter and standalone bin (ACP over `agy acp`)
 tools/lab                            Standalone lab CLI and UI entry (clara-lab bin)
 tools/docs                           User guide and internal documentation site
-tools/cli                            Developer CLI for worktrees and checkout maintenance
+tools/cli                            Developer CLI for checkout and maintenance workflows
 packages/contracts/shared-types      Wire frames, actions, states, pairing payloads
 packages/client/sdk                 Framework-agnostic client runtime
 packages/client/sdk-react           React providers, hooks, and query wiring
@@ -68,17 +68,19 @@ infra/docker                         Desktop build image, OpenCode adapter conta
 - Antigravity 1.6.x — driven as the user's installed `agy` binary over `agy acp`; no Google SDK is a dependency
 - Tauri 2 and Rust for the web desktop app; `@tauri-apps/cli` and the `tauri` crates live only in `apps/desktop`
 - Bun 1.4+ for the hub executable; `@clara/sqlite` selects `better-sqlite3` on Node and `bun:sqlite` under Bun
+- `rig` CLI for developer worktrees, configured per project in `~/.config/rig/config.json`
 - `ws`, WebCrypto, Cloudflare Workers/Durable Objects, Wrangler
 
 ## Commands
 
 ```bash
-pnpm task                     # Workflow index: worktrees, deploy, release, and artifacts
+pnpm task                     # Workflow index: checkout, deploy, release, and artifacts
 pnpm task scripts             # Show grouped direct pnpm scripts
-pnpm task session start <name> # Create a worktree under ../clara-worktrees
-pnpm task session list         # List task worktrees
-pnpm task session attach <name> # Link an existing task worktree to the current Clara thread
-pnpm task session close <name> # Check, merge, and remove a task worktree
+rig session start <name>      # Create a task worktree under ../clara-worktrees
+rig session list              # List task worktrees
+rig session attach <name>     # Link an existing task worktree to the current Clara thread
+rig session close <name>      # Run gates, merge, and remove a task worktree
+rig project show              # Show the resolved rig config for this repository
 pnpm dev            # Web on :5173 and the hub service on :8788
 pnpm dev:web        # Web only
 pnpm tui            # Full-screen terminal client
@@ -187,25 +189,33 @@ pnpm task hub headless # Headless hub archive with install helpers, under dist/h
 
 ## Worktrees
 
-Every new unit of work starts in a task worktree. Do not edit the primary
-checkout or commit on `main`.
+Every new unit of work starts in a rig session worktree. Do not edit the
+primary checkout or commit on `main`.
 
-1. From the primary checkout, run `pnpm task session start <name>`. This creates
-   `../clara-worktrees/<name>` on branch `task/<name>` and installs
-   dependencies. A name is optional, but name parallel work explicitly.
+1. From the primary checkout, run `rig session start <name>`. This creates
+   `../clara-worktrees/<name>` on branch `task/<name>`, installs dependencies,
+   and prunes stale worktree metadata. A name is optional and slugified, but
+   name parallel work explicitly.
 2. Move the OpenCode agent session (the harness session) into the printed directory (or `cd` there) and do
    all edits, tests, and commits there. In a Claude Code, Pi, or Antigravity thread, `start`
    links the worktree to the thread so Clara's Git panel follows it. When you
    continue an existing worktree from another thread, run
-   `pnpm task session attach <name>` first.
-3. Run `pnpm check` and `pnpm build` before finishing.
-4. From the primary checkout, run `pnpm task session close <name>`. It refuses
-   dirty trees, re-runs both gates, merges into the primary `HEAD`, removes the
-   worktree, and deletes the branch.
+   `rig session attach <name>` first.
+3. Run `pnpm check` and `pnpm build` before finishing. `rig session close` also
+   runs the configured session gates (`pnpm check` and `pnpm build`) in the
+   worktree.
+4. Move back to the primary checkout and run `rig session close <name>`. It
+   refuses dirty trees, runs the gates if they have not already passed for the
+   current commit, merges into `main` with a no-ff commit, and removes the
+   worktree and deletes the branch. It does not push. If it is run from inside
+   the worktree, cleanup is left pending; run `rig session cleanup <name>` from
+   the primary checkout afterwards.
 
 Never merge by hand, never reuse a task worktree for unrelated work, and never
-create a task worktree outside `../clara-worktrees` (override with
-`CLARA_WORKTREES_DIR`). See [docs/development.md](docs/development.md).
+create a task worktree outside `../clara-worktrees` (override through the rig
+project config `worktreesDir` or `RIG_WORKTREES_DIR`). See
+[docs/development.md](docs/development.md) and run `rig project show` for the
+resolved project settings.
 
 ## Harness contract
 
@@ -272,9 +282,8 @@ transport, Worker, Durable Object, or crypto.
   [vocabulary](docs/architecture/overview.md#vocabulary).
 - Use **Thread** for the Clara conversation object, and **harness session** for
   the harness's native record. Use **connection** for auth and transport and
-  **panel login** for panel auth. The `pnpm task session` command is the
-  developer worktree session; never use "session" or "Brief" for a Clara
-  conversation.
+  **panel login** for panel auth. The `rig session` command is the developer
+  worktree command; never use "session" or "Brief" for a Clara conversation.
 - Use **engine** for the deterministic pipeline service (`@clara/engine`,
   `clara-engine`, the `clara-engine` container) and **orchestration** for the
   feature, packages, and pipelines. The engine is never an LLM or an agent.
@@ -312,7 +321,7 @@ transport, Worker, Durable Object, or crypto.
   keep the plan in the conversation.
 - Once the user confirms the plan, record it in the agent todo list and keep
   that list current: mark the active task `in_progress` when work starts and
-  `completed` as soon as it is finished. Create the task worktree before making
+  `completed` as soon as it is finished. Create the rig worktree before making
   changes (see [Worktrees](#worktrees)).
 - Update the todo list after every commit so it always shows what is done and
   what is next. Add follow-ups the user accepts and drop work they cut.
@@ -450,5 +459,5 @@ is never published.
 6. Work is committed as coherent Conventional Commits, each carrying the
    OpenCode and model co-author trailers; `git status` shows only intentionally
    uncommitted follow-up work.
-7. The work was done in a task worktree and landed with
-   `pnpm task session close`; no task worktree or `task/*` branch remains.
+7. The work was done in a rig session worktree and landed with
+   `rig session close`; no task worktree or `task/*` branch remains.

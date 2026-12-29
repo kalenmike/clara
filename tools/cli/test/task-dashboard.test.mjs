@@ -15,9 +15,9 @@ it('pnpm task with no arguments prints the workflow dashboard', () => {
   const result = run([])
   expect(result.status, result.stderr).toBe(0)
   expect(result.stdout).toMatch(
-    /^Repository tasks: worktrees, deploy, release, and artifact workflows\./m
+    /^Repository tasks: checkout, deploy, release, and artifact workflows\./m
   )
-  expect(result.stdout).toMatch(/Workflows:\n {2}session\s+Manage task worktrees/)
+  expect(result.stdout).not.toMatch(/ {2}session\s+Manage task worktrees/)
   for (const name of [
     'checkout',
     'deploy',

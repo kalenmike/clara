@@ -2,31 +2,33 @@
 
 ## Summary
 
-All new work starts in a task worktree. The primary checkout is the place to
-create worktrees, run repository-wide commands, and land finished work; it is
-not the place to edit or commit.
+All new work starts in a rig session worktree. The primary checkout is the
+place to create worktrees, run repository-wide commands, and land finished
+work; it is not the place to edit or commit.
 
-Task worktrees live under `../clara-worktrees` next to the repository. Set
-`CLARA_WORKTREES_DIR` to use another directory. Each task gets one branch named
-`task/<name>` and one directory named after the task.
+Task worktrees live under `../clara-worktrees` next to the repository. The rig
+project config in `~/.config/rig/config.json` holds this repository's settings;
+`rig project show` prints the resolved effective config. Each task gets one
+branch named `task/<name>` and one directory named after the task.
 
 ## Task worktrees
 
-The `session` in these commands is the developer worktree session; it is
+The `session` in these commands is the developer worktree command; it is
 unrelated to a Clara Thread.
 
 ```bash
-pnpm task session start my-change   # create and install
-pnpm task session list              # name, branch, state, path
-pnpm task session attach my-change  # link to the current Clara thread
-pnpm task session close my-change   # check, merge, remove
+rig session start my-change   # create, install, and link the thread
+rig session list              # name, state, git state, branch, path
+rig session attach my-change  # link to the current Clara thread
+rig session close my-change   # run gates, merge, and remove
 ```
 
 `start` must run from the primary checkout. It refuses a dirty primary tree,
 creates the worktree from `HEAD` (or `--base <ref>`), installs dependencies with
-`pnpm install --frozen-lockfile --prefer-offline`, and prints the path. Pass
-`--no-install` to skip the install. A task name is optional; without one the
-command generates a timestamped name.
+`pnpm install --frozen-lockfile --prefer-offline`, links the worktree to the
+Clara thread that ran the command, prunes stale worktree metadata, and prints
+the path. Pass `--no-install` to skip the install. A task name is optional; it
+is slugified, and without one rig generates a timestamped name.
 
 Move the OpenCode session (the harness session) into the printed directory, or `cd` there. Do all
 edits, tests, and commits in the worktree. Do not reuse a worktree for a
@@ -37,23 +39,26 @@ Clara thread that ran the command and the thread's Git panel follows it. Their
 adapters set `CLARA_THREAD_ID`; without it, `start` skips the link. Use `attach`
 to link an existing worktree, for example when a new thread continues the work.
 See [harness-protocol.md](architecture/harness-protocol.md#thread-worktrees) for
-the file another repository's script can write.
+the file another repository's script can write. Existing `task/*` worktrees are
+discovered from Git, so worktrees created before the rig migration can still be
+listed and closed.
 
-`close` must also run from the primary checkout. It:
+Move back to the primary checkout and run `rig session close <name>`. It:
 
 1. refuses a worktree or primary checkout with uncommitted changes;
-2. installs dependencies in the worktree;
-3. runs `pnpm check` and `pnpm build` in the worktree;
-4. merges `task/<name>` into the primary checkout's current `HEAD` with a
-   merge commit;
-5. removes the worktree and deletes the branch.
+2. runs the configured session gates, `pnpm check` and `pnpm build`, in the
+   worktree unless the same commands already passed for the current commit;
+3. merges `task/<name>` into the recorded base branch (normally `main`) with a
+   no-ff merge commit by default;
+4. removes the worktree and deletes the branch. It does not push.
 
-If the merge conflicts, it aborts the merge and leaves the worktree and branch
-in place. If a check or build fails, it leaves the worktree in place. A task
-worktree with no commits is removed without merging.
+If the merge conflicts, rig pre-checks and aborts it, leaving the worktree and
+branch in place. If a check or build fails, it leaves the worktree in place. A
+task worktree with no commits is removed without merging. If close is run from
+inside the worktree, cleanup is left pending; run
+`rig session cleanup <name>` from the primary checkout afterwards.
 
-The primary checkout's current branch is the merge target. Normally that is
-`main`.
+The recorded base branch is the merge target. Normally that is `main`.
 
 ## Incremental builds
 
