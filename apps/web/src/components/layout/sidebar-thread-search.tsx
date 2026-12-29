@@ -119,6 +119,7 @@ export function SidebarThreadSearch({
   return (
     <div
       ref={rootRef}
+      data-search-open={open}
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}
       className="relative min-w-0 flex-1 overflow-hidden"

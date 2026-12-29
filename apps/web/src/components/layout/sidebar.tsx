@@ -28,6 +28,7 @@ import { isSidebarNavItemActive, visibleSidebarNavItems } from '@/components/lay
 import {
   isSidebarSectionAlwaysExpanded,
   sidebarSectionCountLabel,
+  sidebarSectionLabel,
   splitSidebarSections,
   visibleSidebarSections,
 } from '@/components/layout/sidebar-sections'
@@ -497,13 +498,13 @@ export function SidebarContent({
 
   const sections = useMemo<SidebarSectionView[]>(
     () => [
-      { id: 'inbox', label: 'Inbox', threads: grouped.inbox },
-      { id: 'drafts', label: 'Drafts', threads: grouped.drafts },
-      { id: 'outbox', label: 'Outbox', threads: grouped.outbox },
-      { id: 'snoozed', label: 'Snoozed', threads: grouped.snoozed },
+      { id: 'inbox', label: sidebarSectionLabel('inbox'), threads: grouped.inbox },
+      { id: 'drafts', label: sidebarSectionLabel('drafts'), threads: grouped.drafts },
+      { id: 'outbox', label: sidebarSectionLabel('outbox'), threads: grouped.outbox },
+      { id: 'snoozed', label: sidebarSectionLabel('snoozed'), threads: grouped.snoozed },
       {
         id: 'archived',
-        label: 'Archived',
+        label: sidebarSectionLabel('archived'),
         threads: grouped.archived,
         hasMore: archivedHasMore,
       },
@@ -1143,7 +1144,10 @@ export function SidebarContent({
 
       <div className="mx-2.5 shrink-0 border-t md:mx-2" aria-hidden="true" />
 
-      <div className="flex items-center gap-1.5 px-3 pb-2 pt-2 md:pt-3">
+      <div className="group/threads-row flex items-center gap-1.5 px-3 pb-2 pt-2 md:pt-3">
+        <span className="shrink-0 pl-2 text-xs font-medium uppercase tracking-wider text-muted-foreground group-has-data-[search-open=true]/threads-row:hidden md:pl-1 md:text-[10px]">
+          Threads
+        </span>
         <SidebarThreadSearch
           ref={searchControlRef}
           value={search}
