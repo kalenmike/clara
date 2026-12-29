@@ -26,7 +26,7 @@ import { query } from '../api/harness.ts'
 import type { HarnessEvent } from '../harness/events.ts'
 import { HostMetricsCache } from '../harness/host-metrics.ts'
 import type { HarnessConnection } from '../harness/types.ts'
-import { isAutomationThread } from '../cases/hygiene.ts'
+import { isAutomationThread } from '../threads/automation.ts'
 
 /** The snapshot catches missed events; live tool events keep the view current between syncs. */
 const SNAPSHOT_TTL_MS = 10_000

@@ -1,4 +1,4 @@
-import type { ClaraCaseStatus } from '@clara/api-contract'
+import type { ClaraCaseView } from '@clara/api-contract'
 
 /** A stable key segment for a harness. Nothing is fetched without one. */
 export function harnessKey(harnessID?: string): string {
@@ -34,8 +34,8 @@ export const queryKeys = {
     ['activity', 'running-tools', [...new Set(spaceIDs)].sort().join(',') || 'all'] as const,
   /** Prefix for invalidating every loaded Case list. */
   casesRoot: ['cases'] as const,
-  cases: (spaceID: string | null, status?: ClaraCaseStatus) =>
-    ['cases', spaceID ?? 'all', status ?? 'all'] as const,
+  cases: (spaceID: string | null, view: ClaraCaseView = 'open') =>
+    ['cases', spaceID ?? 'all', view] as const,
   case: (caseID: string) => ['case', caseID] as const,
   thread: (threadID: string) => ['thread', threadID] as const,
   messages: (threadID: string) => ['messages', threadID] as const,

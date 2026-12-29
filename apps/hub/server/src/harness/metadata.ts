@@ -658,27 +658,14 @@ export class HarnessMetadataStore {
    * create-time metadata, so the hub records its own automation threads here;
    * `overlayThread` merges this over whatever the adapter reports.
    */
-  setAutomation(
-    harnessId: string,
-    threadId: string,
-    automation: boolean,
-    summary?: { caseID: string; revisionKind: 'intent' | 'current' | 'outcome' }
-  ): void {
+  setAutomation(harnessId: string, threadId: string, automation: boolean): void {
     this.updateMetadata(harnessId, threadId, (metadata) => {
-      if (automation) {
-        metadata.automation = true
-        if (summary) metadata.clara = summary
-      } else {
-        delete metadata.automation
-        delete metadata.clara
-      }
+      if (automation) metadata.automation = true
+      else delete metadata.automation
     })
   }
 
-  /**
-   * The last mode the hub observed for a thread. The case tracker reads it
-   * after a restart so a Plan→Act selection still promotes a draft.
-   */
+  /** The last observed thread mode, used to label plan-mode replies. */
   setMode(harnessId: string, threadId: string, mode: ClaraThreadModeKind | undefined): void {
     this.updateMetadata(harnessId, threadId, (metadata) => {
       if (mode) metadata.claraMode = mode

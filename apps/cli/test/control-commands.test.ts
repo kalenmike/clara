@@ -161,16 +161,17 @@ describe('Phase 5 CLI hub controls', () => {
     expect(hub.requests[4]?.body).toEqual({ enabled: false, intervalMs: 60_000 })
   })
 
-  it('covers history, Case settings, and thread monitoring', async () => {
+  it('covers history, agent Case credentials, and thread monitoring', async () => {
     const hub = await startHub((entry, response) => {
       if (entry.url === '/v1/history/settings' && entry.method === 'GET') {
         json(response, { controls })
       } else if (entry.url === '/v1/history/settings') json(response, { controls })
       else if (entry.url === '/v1/history') json(response, { cleared: 2 })
-      else if (entry.url === '/v1/cases/settings' && entry.method === 'GET') {
-        json(response, { cases: controls.cases })
-      } else if (entry.url === '/v1/cases/settings') json(response, { cases: controls.cases })
-      else if (entry.url?.startsWith('/v1/threads/monitor')) {
+      else if (entry.url === '/v1/cases/agent-tokens' && entry.method === 'POST') {
+        json(response, { id: 'agent-1', token: 'printed-once' })
+      } else if (entry.url === '/v1/cases/agent-tokens/agent-1') {
+        response.writeHead(204).end()
+      } else if (entry.url?.startsWith('/v1/threads/monitor')) {
         json(response, {
           generatedAt: '2026-12-20T00:00:00.000Z',
           threads: [],
@@ -184,8 +185,18 @@ describe('Phase 5 CLI hub controls', () => {
       expect(await runHistoryCommand(['set', 'on', '--retention-days', '90'])).toBe(0)
       expect(await runHistoryCommand(['clear', '--yes'])).toBe(0)
       expect(
-        await runCasesCommand(['settings', 'set', '--user-turns', '3', '--assistant-messages', '5'])
+        await runCasesCommand([
+          'agent-token',
+          'create',
+          '--harness',
+          'h1',
+          '--thread',
+          't1',
+          '--name',
+          'Build',
+        ])
       ).toBe(0)
+      expect(await runCasesCommand(['agent-token', 'revoke', 'agent-1'])).toBe(0)
       expect(await runThreadsCommand(['--running', '--limit', '25'])).toBe(0)
     } finally {
       await hub.close()
@@ -193,14 +204,12 @@ describe('Phase 5 CLI hub controls', () => {
     expect(hub.requests.map((entry) => `${entry.method} ${entry.url}`)).toEqual([
       'PATCH /v1/history/settings',
       'DELETE /v1/history',
-      'PATCH /v1/cases/settings',
+      'POST /v1/cases/agent-tokens',
+      'DELETE /v1/cases/agent-tokens/agent-1',
       'GET /v1/threads/monitor?running=true&limit=25',
     ])
     expect(hub.requests[0]?.body).toEqual({ enabled: true, retentionDays: 90 })
-    expect(hub.requests[2]?.body).toEqual({
-      userTurnThreshold: 3,
-      assistantMessageInterval: 5,
-    })
+    expect(hub.requests[2]?.body).toEqual({ harnessID: 'h1', threadID: 't1', name: 'Build' })
   })
 
   it('explains when the hub build lacks Cloudflare deployment', async () => {
@@ -232,7 +241,9 @@ describe('Phase 5 CLI hub controls', () => {
         runNetworkCommand(['config', 'set', '--web-url', 'https://x', '--clear-web-url'])
       ).rejects.toThrow(/mutually exclusive/)
       await expect(runThreadsCommand(['--limit', '0'])).rejects.toThrow(/between 1 and 500/)
-      await expect(runCasesCommand(['catalog'])).rejects.toThrow(/--adapter is required/)
+      await expect(runCasesCommand(['agent-token', 'create'])).rejects.toThrow(
+        /--harness <id> --thread <id> --name <name>/
+      )
     } finally {
       await hub.close()
     }

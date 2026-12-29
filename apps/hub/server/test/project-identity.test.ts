@@ -267,7 +267,7 @@ describe('merging projects', () => {
     expect(after.projects).toHaveLength(2)
   })
 
-  it('moves threads, history, Cases, and the space default', async () => {
+  it('moves threads, history, and the space default', async () => {
     const { first, second } = await twoCopies()
     const moved = spaces.locations(second)[0]!
     spaces.update(space.id, { defaultProjectID: second })
@@ -277,11 +277,6 @@ describe('merging projects', () => {
          (id, harness_id, thread_id, space_id, project_id, location_id, first_seen_at, last_seen_at)
        VALUES ('t1', 'claude-laptop', 'n1', ?, ?, ?, 1, 1)`
     ).run(space.id, second, moved.id)
-    db.prepare(
-      `INSERT INTO clara_cases
-         (id, harness_id, thread_id, space_id, project_id, created_at, updated_at)
-       VALUES ('c1', 'claude-laptop', 'n1', ?, ?, 1, 1)`
-    ).run(space.id, second)
 
     const { status, body } = await call('POST', `/${space.id}/projects/${first}/merge`, {
       from: second,
@@ -290,16 +285,14 @@ describe('merging projects', () => {
     expect(body.projects.map((item) => item.id)).toEqual([first])
     expect(body.projects[0]?.name).toBe('Laptop copy')
     expect(body.defaultProjectID).toBe(first)
-    for (const table of ['clara_threads', 'clara_cases']) {
-      expect(db.prepare(`SELECT project_id FROM ${table}`).all(), table).toEqual([
-        { project_id: first },
-      ])
-    }
+    expect(db.prepare('SELECT project_id FROM clara_threads').all()).toEqual([
+      { project_id: first },
+    ])
   })
 })
 
 describe('moving a project to another space', () => {
-  const TABLES = ['clara_threads', 'history_threads', 'clara_cases', 'harness_project_links']
+  const TABLES = ['clara_threads', 'history_threads', 'harness_project_links']
   let target: ClaraSpace
 
   type Moved = { projectID: string; merged: boolean; cases: number; space: ClaraSpace }
@@ -318,7 +311,7 @@ describe('moving a project to another space', () => {
   const homes = (table: string) =>
     db.prepare(`SELECT DISTINCT space_id, project_id FROM ${table}`).all()
 
-  /** One thread with history, its Case, and a draft Case with no thread. */
+  /** One thread with history. */
   function seed(projectID: string) {
     const location = spaces.locations(projectID)[0]!
     db.prepare(
@@ -331,18 +324,6 @@ describe('moving a project to another space', () => {
          (thread_id, harness_id, space_id, project_id, location_id, created_at, updated_at)
        VALUES ('t1', ?, ?, ?, ?, 1, 1)`
     ).run(location.harnessID, space.id, projectID, location.id)
-    const insertCase = db.prepare(
-      `INSERT INTO clara_cases
-         (id, harness_id, thread_id, space_id, project_id, notes, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, 'keep me', 1, 1)`
-    )
-    insertCase.run('c1', location.harnessID, 'n1', space.id, projectID)
-    insertCase.run('draft', null, null, space.id, projectID)
-    db.prepare(
-      `INSERT INTO clara_case_threads
-         (case_id, harness_id, thread_id, role, created_at, updated_at)
-       VALUES ('c1', ?, 'n1', 'root', 1, 1)`
-    ).run(location.harnessID)
   }
 
   beforeEach(async () => {
@@ -359,19 +340,14 @@ describe('moving a project to another space', () => {
     for (const item of harnesses) item.online = false
     const { status, body } = await move(projectID)
     expect(status).toBe(200)
-    expect(body).toMatchObject({ projectID, merged: false, cases: 2 })
+    expect(body).toMatchObject({ projectID, merged: false, cases: 0 })
     expect(body.space).toMatchObject({ id: target.id, defaultProjectID: projectID })
     expect(body.space.devices?.map((item) => item.hostID)).toEqual([host('desktop')])
     expect(spaces.projects(space.id).map((item) => item.project.id)).toEqual([other])
     expect(spaces.space(space.id)?.defaultProjectID).toBe(other)
-    for (const table of TABLES.slice(0, 3)) {
+    for (const table of TABLES.slice(0, 2)) {
       expect(homes(table), table).toEqual([{ space_id: target.id, project_id: projectID }])
     }
-    expect(db.prepare('SELECT id, notes FROM clara_cases ORDER BY id').all()).toEqual([
-      { id: 'c1', notes: 'keep me' },
-      { id: 'draft', notes: 'keep me' },
-    ])
-    expect(db.prepare('SELECT case_id FROM clara_case_threads').all()).toEqual([{ case_id: 'c1' }])
   })
 
   it('combines with the project that already has the folder on every harness', async () => {
@@ -384,7 +360,7 @@ describe('moving a project to another space', () => {
 
     const { status, body } = await move(projectID)
     expect(status).toBe(200)
-    expect(body).toMatchObject({ projectID: existing, merged: true, cases: 2 })
+    expect(body).toMatchObject({ projectID: existing, merged: true, cases: 0 })
     expect(body.space.projects).toHaveLength(1)
     expect(body.space.projects[0]).toMatchObject({ id: existing, name: 'Existing' })
     expect(body.space.projects[0]?.locations.every((item) => item.linked)).toBe(true)
@@ -405,7 +381,7 @@ describe('moving a project to another space', () => {
     expect(db.pragma('foreign_key_check')).toEqual([])
   })
 
-  it('lets the folder be added to the first space again without its Cases', async () => {
+  it('lets the folder be added to the first space again after a move', async () => {
     const projectID = (await add('desktop', '/code/demo')).body.projects[0]!.id
     seed(projectID)
     await move(projectID)
@@ -413,7 +389,7 @@ describe('moving a project to another space', () => {
     expect(status).toBe(200)
     expect(body.projects).toHaveLength(1)
     expect(body.projects[0]?.id).not.toBe(projectID)
-    expect(homes('clara_cases')).toEqual([{ space_id: target.id, project_id: projectID }])
+    expect(homes('clara_threads')).toEqual([{ space_id: target.id, project_id: projectID }])
   })
 
   it('suggests, but does not make, a merge with another clone', async () => {

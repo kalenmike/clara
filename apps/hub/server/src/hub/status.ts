@@ -8,7 +8,6 @@ import {
   PROTOCOL_VERSION,
   type HostResourceMetrics,
   type PanelAuthInfo,
-  type PanelCasesControl,
   type PanelClientInfo,
   type PanelConfigInfo,
   type PanelConnectionTransport,
@@ -75,8 +74,6 @@ export type HubStatusOptions = {
   pairedDevices: () => number
   startedAt: number
   controls?: () => PanelControls
-  /** Hub-owned Case settings, when this build implements Case management. */
-  cases?: () => PanelCasesControl
   /** Engine routing defaults, when this build can reach the engine. */
   routing?: () => Promise<PanelRoutingControl>
   probeEnabled?: () => boolean
@@ -342,7 +339,7 @@ export class HubStatusService {
 
   private async controlsSnapshot(): Promise<PanelControls> {
     const provided = this.options.controls?.()
-    if (provided) return this.withRouting(this.withCases(provided))
+    if (provided) return this.withRouting(provided)
 
     const relayConfigured = Boolean(this.options.config.relay)
     const controls: PanelControls = {
@@ -373,17 +370,7 @@ export class HubStatusService {
         url: '',
       },
     }
-    return this.withRouting(this.withCases(controls))
-  }
-
-  /** Attach hub-owned Case settings without making them part of the controller. */
-  private withCases(controls: PanelControls): PanelControls {
-    const cases = this.options.cases?.()
-    if (!cases) return controls
-    return {
-      ...controls,
-      cases: cases.warning ? { ...cases, warning: this.redact(cases.warning) } : cases,
-    }
+    return this.withRouting(controls)
   }
 
   /**

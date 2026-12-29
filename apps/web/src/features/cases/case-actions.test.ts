@@ -1,16 +1,25 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ClaraCaseDetail } from '@clara/api-contract'
-import { ClaraApiError, queryKeys } from '@clara/sdk'
+import { queryKeys } from '@clara/sdk'
 import {
+  addCaseThreads,
+  archiveCase,
   caseCreateInput,
-  closeCase,
+  caseLogCreateInput,
+  caseLogUpdateInput,
+  caseUpdateInput,
   createCase,
+  createCaseLog,
+  fetchCase,
   fetchCaseList,
   forgetCase,
-  recoverCaseFromError,
-  requestCasePlanUpdate,
+  removeCase,
+  removeCaseLog,
+  removeCaseThread,
   storeCaseDetail,
-  updateCaseNotes,
+  unarchiveCase,
+  updateCase,
+  updateCaseLog,
   type CaseCache,
   type CaseClient,
 } from './case-actions'
@@ -19,21 +28,18 @@ function makeDetail(): ClaraCaseDetail {
   return {
     case: {
       id: 'case-1',
-      threadID: 'thread-1',
-      harnessID: 'harness-1',
-      title: 'Case one',
-      status: 'active',
-      stage: 'tracking',
-      completion: { completed: 1, total: 2, rate: 0.5 },
-      subthreadCount: 0,
+      spaceID: 'space-1',
+      name: 'Case one',
+      description: '',
+      createdBy: { kind: 'human', id: 'owner', name: 'Owner' },
       createdAt: 1,
       updatedAt: 2,
+      explicitThreadCount: 0,
+      threadCount: 0,
+      logCount: 0,
     },
-    request: 'Do the work',
-    notes: '',
-    revisions: [],
     threads: [],
-    steps: [],
+    logs: [],
   }
 }
 
@@ -42,13 +48,15 @@ function makeClient() {
   const list = vi.fn(async () => ({ data: [] }))
   const get = vi.fn(async () => detail)
   const create = vi.fn(async () => detail)
-  const updateNotes = vi.fn(async () => detail)
-  const refreshPlans = vi.fn(async () => detail)
-  const requestPlanUpdate = vi.fn(async () => detail)
-  const close = vi.fn(async () => detail)
-  const reopen = vi.fn(async () => detail)
-  const retry = vi.fn(async () => detail)
+  const update = vi.fn(async () => detail)
+  const archive = vi.fn(async () => detail)
+  const unarchive = vi.fn(async () => detail)
   const remove = vi.fn(async () => undefined)
+  const addThreads = vi.fn(async () => detail)
+  const removeThread = vi.fn(async () => detail)
+  const addLog = vi.fn(async () => detail)
+  const updateLog = vi.fn(async () => detail)
+  const removeLog = vi.fn(async () => detail)
 
   return {
     client: {
@@ -56,23 +64,29 @@ function makeClient() {
         list,
         get,
         create,
-        updateNotes,
-        refreshPlans,
-        requestPlanUpdate,
-        close,
-        reopen,
-        retry,
+        update,
+        archive,
+        unarchive,
         remove,
+        addThreads,
+        removeThread,
+        addLog,
+        updateLog,
+        removeLog,
       },
     } as unknown as CaseClient,
     list,
     get,
     create,
-    updateNotes,
-    refreshPlans,
-    requestPlanUpdate,
-    close,
+    update,
+    archive,
+    unarchive,
     remove,
+    addThreads,
+    removeThread,
+    addLog,
+    updateLog,
+    removeLog,
   }
 }
 
@@ -89,71 +103,100 @@ function makeCache() {
 }
 
 describe('case client actions', () => {
-  it('passes the space and status filter through the list call', async () => {
+  it('passes the space and view through the list call', async () => {
     const { client, list } = makeClient()
 
-    await fetchCaseList(client, { space: 'space-1', status: 'active' })
+    await fetchCaseList(client, { space: 'space-1', view: 'archived' })
 
-    expect(list).toHaveBeenCalledWith({ space: 'space-1', status: 'active' })
+    expect(list).toHaveBeenCalledWith({ space: 'space-1', view: 'archived' })
   })
 
-  it('creates a draft Case with the required Space and Project', async () => {
-    const { client, create } = makeClient()
-
-    await createCase(client, { spaceID: 'space-1', projectID: 'project-1' })
-
-    expect(create).toHaveBeenCalledWith({ spaceID: 'space-1', projectID: 'project-1' })
-  })
-
-  it('trims optional create fields and omits blanks', () => {
-    expect(caseCreateInput('space-1', 'project-1', '  My case  ', '  Remember this  ')).toEqual({
+  it('trims create fields and omits blank description and empty threads', () => {
+    expect(caseCreateInput('space-1', '  My case  ', '  Context  ', [])).toEqual({
       spaceID: 'space-1',
-      projectID: 'project-1',
-      title: 'My case',
-      notes: 'Remember this',
+      name: 'My case',
+      description: 'Context',
     })
-    expect(caseCreateInput('space-1', 'project-1', '   ', '   ')).toEqual({
+    expect(caseCreateInput('space-1', '  My case  ', '   ')).toEqual({
       spaceID: 'space-1',
-      projectID: 'project-1',
+      name: 'My case',
+    })
+    expect(
+      caseCreateInput('space-1', 'My case', '', [{ harnessID: 'h1', threadID: 't1' }])
+    ).toEqual({
+      spaceID: 'space-1',
+      name: 'My case',
+      threads: [{ harnessID: 'h1', threadID: 't1' }],
     })
   })
 
-  it('updates notes with the Case ID and body', async () => {
-    const { client, updateNotes } = makeClient()
+  it('calls create, get, update, archive, and unarchive with the Case ID', async () => {
+    const { client, create, get, update, archive, unarchive } = makeClient()
 
-    await updateCaseNotes(client, 'case-1', 'Remember the follow-up')
+    await createCase(client, { spaceID: 'space-1', name: 'Case' })
+    await fetchCase(client, 'case-1')
+    await updateCase(client, 'case-1', caseUpdateInput(' Renamed ', ' Updated '))
+    await archiveCase(client, 'case-1')
+    await unarchiveCase(client, 'case-1')
 
-    expect(updateNotes).toHaveBeenCalledWith({ caseID: 'case-1', notes: 'Remember the follow-up' })
-  })
-
-  it('trims a plan instruction and omits an empty one', async () => {
-    const { client, requestPlanUpdate } = makeClient()
-
-    await requestCasePlanUpdate(client, 'case-1', 'thread-1', '  add a test step  ')
-    await requestCasePlanUpdate(client, 'case-1', 'thread-1', '   ')
-
-    expect(requestPlanUpdate).toHaveBeenNthCalledWith(1, {
+    expect(create).toHaveBeenCalledWith({ spaceID: 'space-1', name: 'Case' })
+    expect(get).toHaveBeenCalledWith({ caseID: 'case-1' })
+    expect(update).toHaveBeenCalledWith({
       caseID: 'case-1',
-      threadID: 'thread-1',
-      instruction: 'add a test step',
+      name: 'Renamed',
+      description: 'Updated',
     })
-    expect(requestPlanUpdate).toHaveBeenNthCalledWith(2, {
+    expect(archive).toHaveBeenCalledWith({ caseID: 'case-1' })
+    expect(unarchive).toHaveBeenCalledWith({ caseID: 'case-1' })
+  })
+
+  it('adds and removes linked threads with harness and thread IDs', async () => {
+    const { client, addThreads, removeThread } = makeClient()
+    const thread = { harnessID: 'h/1', threadID: 't/1' }
+
+    await addCaseThreads(client, 'case-1', [thread])
+    await removeCaseThread(client, 'case-1', thread)
+
+    expect(addThreads).toHaveBeenCalledWith({ caseID: 'case-1', threads: [thread] })
+    expect(removeThread).toHaveBeenCalledWith({
       caseID: 'case-1',
-      threadID: 'thread-1',
+      harnessID: 'h/1',
+      threadID: 't/1',
     })
   })
 
-  it('closes a Case by ID', async () => {
-    const { client, close } = makeClient()
+  it('creates, edits, and deletes log entries with trimmed text', async () => {
+    const { client, addLog, updateLog, removeLog } = makeClient()
 
-    await closeCase(client, 'case-1')
+    await createCaseLog(client, 'case-1', caseLogCreateInput(' Update ', ' Progress '))
+    await updateCaseLog(client, 'case-1', 'log-1', caseLogUpdateInput('Decision', ' Chosen '))
+    await removeCaseLog(client, 'case-1', 'log-1')
 
-    expect(close).toHaveBeenCalledWith({ caseID: 'case-1' })
+    expect(addLog).toHaveBeenCalledWith({
+      caseID: 'case-1',
+      category: 'Update',
+      body: 'Progress',
+    })
+    expect(updateLog).toHaveBeenCalledWith({
+      caseID: 'case-1',
+      logID: 'log-1',
+      category: 'Decision',
+      body: 'Chosen',
+    })
+    expect(removeLog).toHaveBeenCalledWith({ caseID: 'case-1', logID: 'log-1' })
+  })
+
+  it('deletes a Case by ID', async () => {
+    const { client, remove } = makeClient()
+
+    await removeCase(client, 'case-1')
+
+    expect(remove).toHaveBeenCalledWith({ caseID: 'case-1' })
   })
 })
 
 describe('case cache updates', () => {
-  it('stores the fresh detail and refreshes every list', async () => {
+  it('stores the fresh detail and refreshes the detail and every list', async () => {
     const { cache, setQueryData, invalidateQueries } = makeCache()
     const detail = makeDetail()
 
@@ -170,36 +213,6 @@ describe('case cache updates', () => {
     await forgetCase(cache, 'case-1')
 
     expect(removeQueries).toHaveBeenCalledWith({ queryKey: queryKeys.case('case-1') })
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.casesRoot })
-  })
-})
-
-describe('case error recovery', () => {
-  it('seeds the partial delete detail from the hub error before refreshing lists', async () => {
-    const { cache, setQueryData, invalidateQueries } = makeCache()
-    const detail = makeDetail()
-    const error = new ClaraApiError(
-      502,
-      'case_partial_failure',
-      '1 of 2 linked threads could not be deleted',
-      detail
-    )
-
-    const recovered = await recoverCaseFromError(cache, 'case-1', error)
-
-    expect(recovered).toEqual(detail)
-    expect(setQueryData).toHaveBeenCalledWith(queryKeys.case('case-1'), detail)
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.case('case-1') })
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.casesRoot })
-  })
-
-  it('still refreshes the lists when the error has no Case detail', async () => {
-    const { cache, setQueryData, invalidateQueries } = makeCache()
-
-    const recovered = await recoverCaseFromError(cache, 'case-1', new Error('network'))
-
-    expect(recovered).toBeUndefined()
-    expect(setQueryData).not.toHaveBeenCalled()
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.casesRoot })
   })
 })

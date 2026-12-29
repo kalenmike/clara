@@ -10,12 +10,10 @@ import {
   migrateThreadIdKeys,
   nextComposerHeightOnToggle,
   normalizeActiveSpaceIDs,
-  readCasesStatusFilter,
   readGroupThreadsByProject,
   readProjectFilter,
   readSidePanelAccordions,
   readSidePanelTab,
-  saveCasesStatusFilter,
   saveGroupThreadsByProject,
   saveProjectFilter,
   saveSidePanelAccordions,
@@ -108,83 +106,6 @@ describe('composer height double-click toggle', () => {
     expect(
       nextComposerHeightOnToggle(COMPOSER_HEIGHT_MIN, COMPOSER_HEIGHT_MIN, COMPOSER_HEIGHT_MIN)
     ).toBeNull()
-  })
-})
-
-describe('cases status filter storage', () => {
-  const store = new Map<string, string>()
-
-  beforeEach(() => {
-    store.clear()
-    vi.stubGlobal('window', {
-      localStorage: {
-        getItem: (name: string) => store.get(name) ?? null,
-        setItem: (name: string, value: string) => {
-          store.set(name, value)
-        },
-        removeItem: (name: string) => {
-          store.delete(name)
-        },
-      },
-    })
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
-  it('defaults to all when the key is missing', () => {
-    expect(readCasesStatusFilter()).toEqual([])
-  })
-
-  it('round-trips an array of statuses in canonical order', () => {
-    saveCasesStatusFilter(['closed', 'active'])
-
-    expect(store.get('clara.casesStatusFilter')).toBe('["active","closed"]')
-    expect(readCasesStatusFilter()).toEqual(['active', 'closed'])
-  })
-
-  it('stores the filter as a JSON array under the device-local key', () => {
-    saveCasesStatusFilter(['draft'])
-
-    expect(store.get('clara.casesStatusFilter')).toBe('["draft"]')
-    expect(readCasesStatusFilter()).toEqual(['draft'])
-  })
-
-  it('reads legacy single-status and all strings', () => {
-    store.set('clara.casesStatusFilter', 'draft')
-    expect(readCasesStatusFilter()).toEqual(['draft'])
-
-    store.set('clara.casesStatusFilter', 'closed')
-    expect(readCasesStatusFilter()).toEqual(['closed'])
-
-    store.set('clara.casesStatusFilter', 'all')
-    expect(readCasesStatusFilter()).toEqual([])
-  })
-
-  it('normalizes a full selection to all', () => {
-    saveCasesStatusFilter(['active', 'draft', 'closed'])
-    expect(store.get('clara.casesStatusFilter')).toBe('[]')
-    expect(readCasesStatusFilter()).toEqual([])
-
-    store.set('clara.casesStatusFilter', '["active","draft","closed"]')
-    expect(readCasesStatusFilter()).toEqual([])
-  })
-
-  it('drops unknown and repeated statuses', () => {
-    store.set('clara.casesStatusFilter', '["draft","archived","draft",3,null]')
-    expect(readCasesStatusFilter()).toEqual(['draft'])
-  })
-
-  it('reads an invalid value as all', () => {
-    store.set('clara.casesStatusFilter', 'archived')
-    expect(readCasesStatusFilter()).toEqual([])
-
-    store.set('clara.casesStatusFilter', '')
-    expect(readCasesStatusFilter()).toEqual([])
-
-    store.set('clara.casesStatusFilter', 'not json')
-    expect(readCasesStatusFilter()).toEqual([])
   })
 })
 

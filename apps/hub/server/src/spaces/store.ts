@@ -578,9 +578,10 @@ export class SpaceStore {
   }
 
   /**
-   * Remove one project with its locations, links, and Cases. Threads named in
-   * `deleteThreads` lose their hub record and any Case they lead; every other
-   * thread is only detached, because the foreign key would otherwise drop it.
+   * Remove one project with its locations and links. Threads named in
+   * `deleteThreads` lose their hub record and any explicit Case links; every
+   * other thread is only detached, because the foreign key would otherwise drop
+   * it.
    */
   removeProject(
     spaceID: string,
@@ -593,7 +594,7 @@ export class SpaceStore {
       for (const thread of deleteThreads) {
         if (thread.harnessID && thread.threadID) {
           this.db
-            .prepare('DELETE FROM clara_cases WHERE harness_id = ? AND thread_id = ?')
+            .prepare('DELETE FROM clara_case_threads WHERE harness_id = ? AND thread_id = ?')
             .run(thread.harnessID, thread.threadID)
         }
         this.db.prepare('DELETE FROM clara_threads WHERE id = ?').run(thread.publicID)
@@ -844,7 +845,7 @@ export class SpaceStore {
 
   /**
    * Move everything one project owns into another, then drop it. Every table
-   * that names a project must move first: Cases cascade with the project row.
+   * that names a project must move first.
    */
   mergeProjects(targetID: string, sourceID: string): void {
     const write = this.db.transaction(() => {
@@ -862,10 +863,10 @@ export class SpaceStore {
   }
 
   /**
-   * Move a project with its locations, threads, retained history, and Cases to
-   * another space. A project there that already holds one of its folders on the
-   * same device absorbs it; another clone of the repository does not, because
-   * only the person can answer that merge prompt.
+   * Move a project with its locations, threads, and retained history to another
+   * space. A project there that already holds one of its folders on the same
+   * device absorbs it; another clone of the repository does not, because only
+   * the person can answer that merge prompt.
    */
   moveProject(
     projectID: string,
@@ -889,15 +890,7 @@ export class SpaceStore {
       const owners = this.recordOwnersInSpace(projectID, targetSpaceID, matchID)
       if (owners.length > 0) return { status: 'conflict', projectIDs: owners }
 
-      const { cases } = this.db
-        .prepare('SELECT COUNT(*) AS cases FROM clara_cases WHERE project_id = ?')
-        .get(projectID) as { cases: number }
-      for (const table of [
-        'harness_project_links',
-        'clara_threads',
-        'history_threads',
-        'clara_cases',
-      ]) {
+      for (const table of ['harness_project_links', 'clara_threads', 'history_threads']) {
         this.db
           .prepare(`UPDATE ${table} SET space_id = ? WHERE project_id = ?`)
           .run(targetSpaceID, projectID)
@@ -918,7 +911,7 @@ export class SpaceStore {
       if (this.space(source.spaceID)?.defaultProjectID === projectID) {
         this.setDefaultProject(source.spaceID, this.projects(source.spaceID)[0]?.project.id ?? null)
       }
-      return { status: 'moved', projectID: movedID, merged: Boolean(match), cases }
+      return { status: 'moved', projectID: movedID, merged: Boolean(match), cases: 0 }
     })
     return write()
   }
@@ -1002,7 +995,6 @@ export class SpaceStore {
       'harness_project_links',
       'clara_threads',
       'history_threads',
-      'clara_cases',
     ]) {
       this.db
         .prepare(`UPDATE ${table} SET project_id = ? WHERE project_id = ?`)

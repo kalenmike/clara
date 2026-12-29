@@ -27,8 +27,6 @@ import {
   claraThreadsResponseSchema,
 } from '@clara/api-contract'
 import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
-import { getCaseService } from '../../cases/registry.ts'
-import { CaseOperationError } from '../../cases/service.ts'
 import {
   markNewThread,
   markUserPrompt,
@@ -117,8 +115,6 @@ const createBody = z
     projectID: z.string().min(1).optional(),
     /** Hub-owned Clara Location hint; stripped before the request reaches the adapter. */
     locationID: z.string().min(1).optional(),
-    /** Hub-owned Case link; validated here and never sent to the harness. */
-    caseID: z.string().min(1).optional(),
     parentID: z.string().optional(),
     title: z.string().optional(),
     agent: z.string().optional(),
@@ -360,7 +356,6 @@ export function registerThreadRoutes(
         spaceID,
         projectID,
         locationID,
-        caseID,
         id: _publicID,
         parentID,
         ...rest
@@ -403,7 +398,6 @@ export function registerThreadRoutes(
           spaceID,
         })
       }
-      const effectiveSpaceID = hintProject?.spaceID ?? spaceID
       const harnessID = requestedHarnessID
         ? requireHarness(deps, requestedHarnessID)
         : body.location?.directory
@@ -425,12 +419,6 @@ export function registerThreadRoutes(
         )
       }
       const forward = parent ? { ...rest, parentID: parent.harnessThreadID } : rest
-      // Validate the Case before the harness creates a thread so an invalid Case
-      // never leaves an orphan thread behind.
-      if (caseID) {
-        const cases = requireCaseService()
-        await runCaseOperation(() => cases.assertAttachable(caseID, effectiveSpaceID))
-      }
       const thread = await forwardScopedDto(
         deps,
         harnessID,
@@ -444,17 +432,6 @@ export function registerThreadRoutes(
         parseClaraThread,
         true
       )
-      if (caseID) {
-        const cases = requireCaseService()
-        await runCaseOperation(() =>
-          cases.attachThread({
-            caseID,
-            harnessID,
-            threadID: thread.id,
-            ...(effectiveSpaceID ? { spaceID: effectiveSpaceID } : {}),
-          })
-        )
-      }
       const hint =
         hintProject === undefined
           ? undefined
@@ -577,8 +554,8 @@ export function registerThreadRoutes(
       description:
         'Archives each thread independently and returns the IDs that failed, with the ' +
         'request `jobID`. A partial failure is still a 200 response. Threads not finished ' +
-        'within 20 seconds are reported as failed. Sub-agent threads and Cases follow ' +
-        'after the response.',
+        'within 20 seconds are reported as failed. Sub-agent threads follow after the ' +
+        'response.',
       responses: responses(
         jsonResponse(resolver(claraThreadArchiveResponseSchema), 'Archive result')
       ),
@@ -611,9 +588,7 @@ export function registerThreadRoutes(
         AbortSignal.timeout(ARCHIVE_JOB_TIMEOUT_MS)
       )
       for (const tree of trees) deps.history?.()?.recordThreadDisplay(tree.publicID)
-      void finishThreadArchive(archiveDeps, trees, async (target) => {
-        await getCaseService()?.notifyThreadArchived(target.harnessID, target.harnessThreadID, true)
-      })
+      void finishThreadArchive(archiveDeps, trees)
 
       const archived = new Set(trees.map((tree) => tree.publicID))
       return c.json({ jobID, failed: requested.filter((threadID) => !archived.has(threadID)) })
@@ -745,19 +720,6 @@ export function registerThreadRoutes(
           c.req.raw.signal
         )
       }
-      // A Case follows its primary thread's archive state. The service only
-      // acts when this thread owns a Case; subthreads just update their card.
-      if (typeof body.archived === 'boolean') {
-        try {
-          await getCaseService()?.notifyThreadArchived(
-            target.harnessID,
-            target.harnessThreadID,
-            body.archived
-          )
-        } catch (cause) {
-          deps.log(`case archive hook failed for ${threadID}`, cause)
-        }
-      }
       return c.body(null, 204)
     }
   )
@@ -774,25 +736,6 @@ export function registerThreadRoutes(
     async (c) => {
       const { threadID } = c.req.valid('param')
       const target = resolveThreadTarget(deps, threadID)
-      // A primary thread with a Case owns its whole tree. The service deletes
-      // every linked thread once and reports partial failures instead of the
-      // route issuing a second recursive delete.
-      const removal = await getCaseService()?.deleteForPrimaryThread(
-        target.harnessID,
-        target.harnessThreadID
-      )
-      if (removal?.handled) {
-        if (!removal.removed) {
-          const busy = removal.code === 'case_busy'
-          throw new ApiRequestError(
-            busy ? 409 : 502,
-            removal.code ?? 'case_delete_partial',
-            removal.error ?? 'The Case and its linked threads could not all be deleted.'
-          )
-        }
-        await deleteThreadHistory(deps, target)
-        return c.body(null, 204)
-      }
       try {
         await forwardScopedResult(
           deps,
@@ -1983,29 +1926,6 @@ function asApiError(cause: unknown): ApiRequestError {
   )
 }
 
-function requireCaseService() {
-  const cases = getCaseService()
-  if (!cases) {
-    throw new ApiRequestError(
-      503,
-      'cases_unavailable',
-      'Case management is not available on this hub.'
-    )
-  }
-  return cases
-}
-
-async function runCaseOperation<T>(operation: () => T | Promise<T>): Promise<T> {
-  try {
-    return await operation()
-  } catch (cause) {
-    if (cause instanceof CaseOperationError) {
-      throw new ApiRequestError(cause.status, cause.code, cause.message, cause.details)
-    }
-    throw cause
-  }
-}
-
 /** One sidebar's worth of threads; the query string stays well under a frame. */
 const MAX_SIGNAL_THREADS = 100
 
@@ -2067,10 +1987,8 @@ function overlayThread(
   scope?: { spaceID?: string; projectID?: string },
   hint?: { spaceID?: string; projectID: string; locationID?: string }
 ): ClaraThread {
-  // The Case link and every hub-side lookup use the adapter's thread ID. Only
-  // after that do we rewrite the response identity to the public ID.
-  const linked = withCaseLink(harnessID, deps.harness.overlayThread(harnessID, thread, scope, hint))
-  const publicThread = deps.harness.publicThread(harnessID, linked)
+  const overlaid = deps.harness.overlayThread(harnessID, thread, scope, hint)
+  const publicThread = deps.harness.publicThread(harnessID, overlaid)
   // Keep the saved-history copy of display/routing metadata current alongside
   // the hub registry, including title overrides and adapter titles.
   deps.history?.()?.recordThreadDisplay(publicThread.id)
@@ -2113,16 +2031,6 @@ function isSavedFallbackError(cause: unknown): boolean {
     cause.code === 'harness_unconfigured' ||
     cause.code === 'upstream_error'
   )
-}
-
-/**
- * Case links are hub-owned. Strip any value the adapter reported so a harness
- * cannot claim a link, then add the live Case record when one exists.
- */
-function withCaseLink(harnessID: string, thread: ClaraThread): ClaraThread {
-  const { caseID: _adapterCaseID, ...rest } = thread
-  const caseID = getCaseService()?.caseIDForThread(harnessID, thread.id)
-  return caseID ? { ...rest, caseID } : rest
 }
 
 /** Overlay a thread page with the harness that served it. */
@@ -2188,6 +2096,7 @@ function readHistoryThread(deps: ApiDependencies, threadID: string): LogHistoryR
 
 /** A parent filter and an explicit harness must agree, or the request is ambiguous. */
 async function deleteThreadHistory(deps: ApiDependencies, target: ThreadTarget): Promise<void> {
+  deps.cases?.()?.removeThreadLinks(target.harnessID, target.harnessThreadID)
   deps.threadNotes?.()?.remove(target.publicID)
   deps.threadStars?.()?.removeThread(target.publicID)
   const history = deps.history?.()

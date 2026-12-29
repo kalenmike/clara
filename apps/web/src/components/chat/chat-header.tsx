@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import type { ClaraThread } from '@clara/api-contract'
@@ -23,17 +23,19 @@ import {
 import { Input } from '@clara/ui/components/input'
 import { Separator } from '@clara/ui/components/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
-import { ThreadCaseLink } from '@/components/chat/thread-case-link'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { ThreadParentLink } from '@/components/chat/thread-parent-link'
 import { ThreadRunControl } from '@/components/chat/thread-run-control'
 import { useChatToolsSlot } from '@/features/chat/composer-header-slot'
-import { useCasesEnabled } from '@/features/cases/use-cases'
 import { useRenameThread } from '@/features/threads/use-threads'
 import { VERBOSITY_OPTIONS, type Verbosity, type VerbosityLevel } from '@/features/chat/verbosity'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { primaryShortcutLabel } from '@/lib/keyboard'
 import { cn } from '@clara/ui/lib/utils'
+
+const ThreadCases = lazy(() =>
+  import('@/components/chat/thread-cases').then((module) => ({ default: module.ThreadCases }))
+)
 import {
   CaretUpDownIcon,
   MagnifyingGlassIcon,
@@ -81,7 +83,6 @@ export function ChatHeader({
   const headerSlot = useAppHeaderSlot()
   const sidePanel = useSidePanelWidthState()
   const chatToolsSlot = useChatToolsSlot()
-  const casesEnabled = useCasesEnabled()
 
   const findShortcut = primaryShortcutLabel('F')
 
@@ -213,7 +214,9 @@ export function ChatHeader({
                 />
               )}
               <ThreadParentLink thread={thread} spaceID={spaceID} />
-              {casesEnabled && thread?.caseID && <ThreadCaseLink caseID={thread.caseID} />}
+              <Suspense fallback={null}>
+                <ThreadCases thread={thread} spaceID={spaceID} />
+              </Suspense>
             </div>
           </div>
           <div className="flex flex-1 basis-0 justify-end max-md:hidden">

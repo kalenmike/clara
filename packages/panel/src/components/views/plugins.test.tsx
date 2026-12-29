@@ -4,7 +4,7 @@ import type { PanelControls, PanelSnapshot } from '@clara/shared-types'
 import { PeekProvider } from '../../lib/peek-context.tsx'
 import { PluginsView } from './plugins.tsx'
 
-function controls(withCases = true): PanelControls {
+function controls(withLegacyCases = false): PanelControls {
   return {
     stopped: false,
     features: [],
@@ -18,7 +18,7 @@ function controls(withCases = true): PanelControls {
     },
     history: { enabled: true, archiveSealDays: 14, retentionDays: 30 },
     routing: { workspace: '/tmp/workspace', scopes: [] },
-    ...(withCases
+    ...(withLegacyCases
       ? {
           cases: {
             enabled: false,
@@ -34,18 +34,18 @@ function controls(withCases = true): PanelControls {
   }
 }
 
-function snapshot(withCases = true): PanelSnapshot {
+function snapshot(withLegacyCases = false): PanelSnapshot {
   return {
     harnesses: [],
-    controls: controls(withCases),
+    controls: controls(withLegacyCases),
   } as unknown as PanelSnapshot
 }
 
-function render(withCases = true): string {
+function render(withLegacyCases = false): string {
   return renderToStaticMarkup(
     <PeekProvider secrets={[]}>
       <PluginsView
-        snapshot={snapshot(withCases)}
+        snapshot={snapshot(withLegacyCases)}
         now={Date.parse('2026-12-31T00:00:00.000Z')}
         onChanged={() => undefined}
       />
@@ -54,7 +54,7 @@ function render(withCases = true): string {
 }
 
 describe('PluginsView', () => {
-  it('renders orchestration with embedded routing, cases, and retained history', () => {
+  it('renders orchestration with embedded routing and retained history', () => {
     const html = render()
 
     expect(html).toContain('id="plugins-title"')
@@ -62,15 +62,16 @@ describe('PluginsView', () => {
     expect(html).toContain('Plugins')
     expect(html).toContain('Orchestration')
     expect(html).toContain('Engine routing')
-    expect(html).toContain('Case management')
+    expect(html).not.toContain('Case management')
     expect(html).toContain('Retained thread history')
   })
 
-  it('omits case management when the hub does not expose it', () => {
-    const html = render(false)
+  it('omits Case settings even when the hub snapshot still carries legacy controls', () => {
+    const html = render(true)
 
     expect(html).toContain('Orchestration')
     expect(html).not.toContain('Case management')
+    expect(html).not.toContain('Summarizer target')
     expect(html).toContain('Retained thread history')
   })
 })

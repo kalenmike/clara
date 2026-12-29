@@ -4,9 +4,6 @@ import type {
   ClaraDevicePairingRequest,
   ClaraDevicePairingResponse,
   ClaraDevicesRevokeAllResponse,
-  ClaraHubCasesCatalog,
-  ClaraHubCasesControl,
-  ClaraHubCasesUpdate,
   ClaraHubConfigInfo,
   ClaraHubConfigUpdate,
   ClaraHubControls,
@@ -49,7 +46,7 @@ import type { RegistryService } from '../registry/registry-service.ts'
 import type { RoutingService } from '../routing/service.ts'
 import type { HarnessManager } from '../harness/manager.ts'
 import type { PanelAuth } from '../panel/auth.ts'
-import type { CaseRouteService } from './routes/cases.ts'
+import type { CaseService } from '../cases/service.ts'
 import type { InstallService } from '../panel/install-service.ts'
 import type { SshLinkService } from '../ssh/service.ts'
 import type { HostActionService } from '../host/actions.ts'
@@ -172,13 +169,6 @@ type HubSnoozeSource = {
   update: (settings: ClaraHubSnoozeSettings) => ClaraHubSnoozeSettings
 }
 
-/** Hub-owned Case settings and on-demand adapter catalog. */
-export type HubCaseSettingsSource = {
-  read: () => ClaraHubCasesControl
-  update: (update: ClaraHubCasesUpdate) => Promise<ClaraHubCasesControl>
-  catalog: (adapterId: string) => Promise<ClaraHubCasesCatalog>
-}
-
 /** Cross-harness read-only thread monitor. */
 export type HubThreadMonitorSource = {
   load: (
@@ -216,8 +206,6 @@ export type ApiDependencies = {
   hubControls?: () => HubControlsSource | undefined
   /** How long a snoozed thread stays snoozed. */
   snooze?: () => HubSnoozeSource | undefined
-  /** Hub-owned Case settings and catalog, supplied when Case management is available. */
-  caseSettings?: () => HubCaseSettingsSource | undefined
   /** Cross-harness thread monitor read source. */
   threadMonitor?: () => HubThreadMonitorSource | undefined
   /** Optional Cloudflare deployment API routes, present only when the feature is built. */
@@ -233,8 +221,8 @@ export type ApiDependencies = {
   lab?: () => LabEndpoint | undefined
   /** Local supervisor control and composition paths shared by Lab and orchestration. */
   labService?: () => LocalServiceControl | undefined
-  /** Resolved lazily; the runtime controller builds the Case service after the API. */
-  cases?: () => CaseRouteService | undefined
+  /** Hub-owned Cases, built from the same database as the rest of the hub. */
+  cases?: () => CaseService | undefined
   /** Resolved lazily; the runtime builds the shared event hub after the API app. */
   events?: () => HarnessEventHub | undefined
   /** Resolved lazily; the runtime tracks running tools after the API app is built. */

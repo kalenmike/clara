@@ -105,7 +105,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     kicker: 'Extensions',
     title: 'Plugins',
     description:
-      'Optional orchestration, engine routing, case management, and retained thread history. Each feature saves immediately.',
+      'Optional orchestration, engine routing, and retained thread history. Each feature saves immediately.',
     primary: true,
     group: 'workspace',
   },

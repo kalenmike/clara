@@ -450,7 +450,7 @@ describe('space, project, and location migration', () => {
 })
 
 describe('repository identity migration', () => {
-  it('keeps projects, threads, and Cases, and adds devices already in use', () => {
+  it('keeps projects and threads, clears legacy Cases, and adds devices already in use', () => {
     closeDatabase(openDatabase(path))
     const old = new Database(path)
     old.pragma('foreign_keys = OFF')
@@ -472,6 +472,19 @@ describe('repository identity migration', () => {
         UNIQUE(space_id, canonical)
       );
       CREATE INDEX clara_projects_space ON clara_projects(space_id);
+      DROP TABLE clara_cases;
+      CREATE TABLE clara_cases (
+        id TEXT PRIMARY KEY,
+        harness_id TEXT NOT NULL,
+        thread_id TEXT NOT NULL,
+        space_id TEXT,
+        project_id TEXT,
+        title TEXT,
+        status TEXT NOT NULL DEFAULT 'draft',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
       INSERT INTO harness_identities (harness_id, kind, first_seen_at, last_seen_at)
         VALUES ('h1', 'claude', 1, 1);
       INSERT INTO clara_spaces (id, name, created_at, updated_at) VALUES ('s1', 'Demo', 1, 1);
@@ -497,7 +510,11 @@ describe('repository identity migration', () => {
       expect(db.prepare('SELECT project_id FROM clara_threads').all()).toEqual([
         { project_id: 'p1' },
       ])
-      expect(db.prepare('SELECT project_id FROM clara_cases').all()).toEqual([{ project_id: 'p1' }])
+      expect(db.prepare('SELECT COUNT(*) AS n FROM clara_cases').get()).toEqual({ n: 0 })
+      const caseColumns = db.prepare('PRAGMA table_info(clara_cases)').all() as Array<{
+        name: string
+      }>
+      expect(caseColumns.map((column) => column.name)).not.toContain('project_id')
       expect(db.prepare('SELECT space_id, harness_id FROM clara_space_devices').all()).toEqual([
         { space_id: 's1', harness_id: 'h1' },
       ])

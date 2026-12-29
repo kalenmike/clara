@@ -8,14 +8,13 @@ export function CaseListSkeleton() {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {Array.from({ length: 4 }).map((_, index) => (
-        <Card key={index} className="h-56 py-4">
+        <Card key={index} className="h-44 py-4">
           <CardHeader className="space-y-3 px-4">
-            <Skeleton className="h-4 w-16" />
             <Skeleton className="h-5 w-3/4" />
-            <Skeleton className="h-3 w-1/2" />
+            <Skeleton className="h-3 w-1/3" />
           </CardHeader>
           <CardContent className="space-y-3 px-4">
-            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-10 w-full" />
             <Skeleton className="h-3 w-2/3" />
           </CardContent>
         </Card>
@@ -29,19 +28,12 @@ export function CaseDetailSkeleton() {
     <div className="space-y-4">
       <Card className="py-4">
         <CardHeader className="space-y-3 px-4">
-          <Skeleton className="h-4 w-20" />
-          <Skeleton className="h-7 w-2/3" />
+          <Skeleton className="h-5 w-2/3" />
           <Skeleton className="h-3 w-1/2" />
-        </CardHeader>
-        <CardContent className="px-4">
           <Skeleton className="h-4 w-40" />
-        </CardContent>
+        </CardHeader>
       </Card>
-      <div className="grid gap-4 lg:grid-cols-3">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <Skeleton key={index} className="h-40 w-full" />
-        ))}
-      </div>
+      <Skeleton className="h-24 w-full" />
       <Skeleton className="h-56 w-full" />
     </div>
   )

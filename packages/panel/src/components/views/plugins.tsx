@@ -1,5 +1,4 @@
 import type { PanelSnapshot } from '@clara/shared-types'
-import { CaseSettingsCard } from '../case-settings-card.tsx'
 import { HistoryCard } from '../history-card.tsx'
 import { OrchestrationCard } from '../orchestration-card.tsx'
 import { View } from '../shell/view.tsx'
@@ -18,7 +17,7 @@ export function PluginsView({
       id="plugins"
       kicker="Extensions"
       title="Plugins"
-      description="Optional orchestration, engine routing, case management, and retained thread history. Each feature saves immediately."
+      description="Optional orchestration, engine routing, and retained thread history. Each feature saves immediately."
     >
       <div className="grid items-start gap-3">
         <OrchestrationCard
@@ -27,13 +26,6 @@ export function PluginsView({
           harnesses={snapshot.harnesses}
           onChanged={onChanged}
         />
-        {snapshot.controls.cases ? (
-          <CaseSettingsCard
-            cases={snapshot.controls.cases}
-            harnesses={snapshot.harnesses}
-            onChanged={onChanged}
-          />
-        ) : null}
         <HistoryCard
           history={readHistorySetting(snapshot.controls)}
           policy={readHistoryPolicy(snapshot.controls)}

@@ -8,37 +8,25 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@clara/ui/components/dialog'
-import { Textarea } from '@clara/ui/components/textarea'
 
-export type CaseActionKind = 'close' | 'reopen' | 'delete' | 'request-plan'
-
-const CONFIRM_LABEL: Record<CaseActionKind, string> = {
-  close: 'Close Case',
-  reopen: 'Reopen Case',
-  delete: 'Delete Case',
-  'request-plan': 'Request update',
-}
-
-export function CaseActionDialog({
-  kind,
+export function CaseConfirmDialog({
   open,
   title,
   description,
-  pending,
+  confirmLabel,
+  destructive = false,
+  pending = false,
   error,
-  instruction,
-  onInstructionChange,
   onOpenChange,
   onConfirm,
 }: {
-  kind: CaseActionKind | null
   open: boolean
   title: string
   description: string
-  pending: boolean
+  confirmLabel: string
+  destructive?: boolean
+  pending?: boolean
   error?: string
-  instruction: string
-  onInstructionChange: (value: string) => void
   onOpenChange: (open: boolean) => void
   onConfirm: () => void
 }) {
@@ -64,17 +52,6 @@ export function CaseActionDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        {kind === 'request-plan' && (
-          <Textarea
-            aria-label="Plan update instruction"
-            value={instruction}
-            onChange={(event) => onInstructionChange(event.target.value)}
-            placeholder="Optional instruction for the plan update"
-            className="min-h-20 text-xs"
-            disabled={pending}
-          />
-        )}
-
         {error && <p className="break-words text-xs text-destructive">{error}</p>}
 
         <DialogFooter>
@@ -82,12 +59,12 @@ export function CaseActionDialog({
             Cancel
           </Button>
           <Button
-            variant={kind === 'delete' ? 'destructive' : 'default'}
+            variant={destructive ? 'destructive' : 'default'}
             onClick={onConfirm}
             disabled={pending}
           >
             {pending && <CircleNotchIcon className="size-3.5 animate-spin" />}
-            {kind ? CONFIRM_LABEL[kind] : 'Confirm'}
+            {confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

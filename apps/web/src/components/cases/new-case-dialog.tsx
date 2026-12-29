@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { FolderPlusIcon, SpinnerIcon } from '@phosphor-icons/react'
-import type { ClaraSpace } from '@clara/api-contract'
+import type { ClaraCaseDetail, ClaraCaseThreadRef, ClaraSpace } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
   Dialog,
@@ -14,18 +13,9 @@ import {
 } from '@clara/ui/components/dialog'
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@clara/ui/components/select'
 import { Textarea } from '@clara/ui/components/textarea'
 import { caseCreateInput } from '@/features/cases/case-actions'
-import { caseDetailPath } from '@/features/cases/case-presentation'
 import { useCreateCase } from '@/features/cases/use-cases'
-import { projectLabel } from '@/features/projects/project-locations'
 import { spaceLabel } from '@/features/spaces/space-list'
 import { errorMessage } from '@/lib/errors'
 
@@ -33,38 +23,38 @@ export function NewCaseDialog({
   open,
   onOpenChange,
   space,
+  initialThreads,
+  onCreated,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   space: ClaraSpace | null
+  initialThreads?: readonly ClaraCaseThreadRef[]
+  onCreated?: (detail: ClaraCaseDetail) => void
 }) {
-  const navigate = useNavigate()
   const create = useCreateCase()
-  const [projectID, setProjectID] = useState('')
-  const [title, setTitle] = useState('')
-  const [notes, setNotes] = useState('')
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
 
   useEffect(() => {
     if (open) {
-      setProjectID('')
-      setTitle('')
-      setNotes('')
+      setName('')
+      setDescription('')
       create.reset()
     }
     // `create` is recreated each render; reset only when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  const projects = space?.projects ?? []
-  const canSubmit = Boolean(space && projectID) && !create.isPending
+  const canSubmit = Boolean(space && name.trim()) && !create.isPending
 
   const submit = () => {
-    if (!space || !projectID) return
-    create.mutate(caseCreateInput(space.id, projectID, title, notes), {
+    if (!space || !name.trim()) return
+    create.mutate(caseCreateInput(space.id, name, description, initialThreads), {
       onSuccess: (detail) => {
         toast.success('Case created')
         onOpenChange(false)
-        navigate(caseDetailPath(detail.case.id))
+        onCreated?.(detail)
       },
       onError: (cause) =>
         toast.error('Could not create the Case', { description: errorMessage(cause) }),
@@ -79,8 +69,8 @@ export function NewCaseDialog({
             <FolderPlusIcon className="size-4" /> New case
           </DialogTitle>
           <DialogDescription>
-            Create a draft Case for the active Space. Starting a thread later turns it into tracked
-            work.
+            Create a Case for the active Space. A Case can start empty or collect linked threads and
+            logs.
           </DialogDescription>
         </DialogHeader>
 
@@ -93,50 +83,34 @@ export function NewCaseDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="new-case-project">Project</Label>
-            <Select value={projectID} onValueChange={setProjectID} disabled={projects.length === 0}>
-              <SelectTrigger id="new-case-project" className="w-full">
-                <SelectValue placeholder="Choose a project" />
-              </SelectTrigger>
-              <SelectContent>
-                {projects.map((project) => (
-                  <SelectItem key={project.id} value={project.id}>
-                    {projectLabel(project)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {projects.length === 0 && (
-              <p className="text-xs text-muted-foreground">
-                Add a project to this Space before creating a Case.
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="new-case-title">Title</Label>
+            <Label htmlFor="new-case-name">Name</Label>
             <Input
-              id="new-case-title"
-              value={title}
+              id="new-case-name"
+              value={name}
               autoFocus
-              placeholder="Untitled case"
-              onChange={(event) => setTitle(event.target.value)}
+              placeholder="Name this Case"
+              onChange={(event) => setName(event.target.value)}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="new-case-notes">Notes</Label>
+            <Label htmlFor="new-case-description">Description</Label>
             <Textarea
-              id="new-case-notes"
-              value={notes}
-              rows={4}
-              placeholder="What should the first thread know?"
-              onChange={(event) => setNotes(event.target.value)}
+              id="new-case-description"
+              value={description}
+              rows={3}
+              placeholder="Optional context for this Case"
+              onChange={(event) => setDescription(event.target.value)}
             />
-            <p className="text-xs text-muted-foreground">
-              Notes start as unsent composer text when you start the thread.
-            </p>
           </div>
+
+          {initialThreads && initialThreads.length > 0 && (
+            <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
+              {initialThreads.length === 1
+                ? 'This thread will be added to the new Case.'
+                : `These ${initialThreads.length} threads will be added to the new Case.`}
+            </p>
+          )}
         </div>
 
         <DialogFooter>

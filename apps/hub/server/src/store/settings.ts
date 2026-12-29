@@ -25,15 +25,6 @@ const HISTORY_ARCHIVE_SEAL_DAYS_SETTING = 'history.archiveSealDays'
 const HISTORY_RETENTION_DAYS_SETTING = 'history.retentionDays'
 const SNOOZE_DURATION_SETTING = 'snooze.durationMs'
 
-const CASES_ENABLED_SETTING = 'cases.enabled'
-const CASES_TARGET_SETTING = 'cases.target'
-const CASES_ADAPTER_SETTING = 'cases.adapterId'
-const CASES_PROVIDER_SETTING = 'cases.provider'
-const CASES_MODEL_SETTING = 'cases.model'
-const CASES_USER_TURN_THRESHOLD_SETTING = 'cases.userTurnThreshold'
-const CASES_ASSISTANT_INTERVAL_SETTING = 'cases.assistantMessageInterval'
-const CASES_MIN_SUMMARY_INTERVAL_SETTING = 'cases.minSummaryIntervalMs'
-
 export type FeatureName = keyof typeof FEATURE_SETTINGS
 
 export type SettingKey =
@@ -47,42 +38,8 @@ export type SettingKey =
   | typeof HISTORY_ARCHIVE_SEAL_DAYS_SETTING
   | typeof HISTORY_RETENTION_DAYS_SETTING
   | typeof SNOOZE_DURATION_SETTING
-  | typeof CASES_ENABLED_SETTING
-  | typeof CASES_TARGET_SETTING
-  | typeof CASES_ADAPTER_SETTING
-  | typeof CASES_PROVIDER_SETTING
-  | typeof CASES_MODEL_SETTING
-  | typeof CASES_USER_TURN_THRESHOLD_SETTING
-  | typeof CASES_ASSISTANT_INTERVAL_SETTING
-  | typeof CASES_MIN_SUMMARY_INTERVAL_SETTING
 
 type FeatureSettings = Record<FeatureName, boolean>
-
-/** How Case summarization chooses its model. */
-export type CasesTarget = 'thread' | 'fixed'
-
-export type CasesSettings = {
-  enabled: boolean
-  target: CasesTarget
-  /** Adapter identity when `target` is `fixed`. */
-  adapterId: string
-  provider: string
-  model: string
-  userTurnThreshold: number
-  assistantMessageInterval: number
-  minSummaryIntervalMs: number
-}
-
-export const DEFAULT_CASES_SETTINGS: CasesSettings = {
-  enabled: false,
-  target: 'thread',
-  adapterId: '',
-  provider: '',
-  model: '',
-  userTurnThreshold: 3,
-  assistantMessageInterval: 10,
-  minSummaryIntervalMs: 120_000,
-}
 
 export type SyncSettings = {
   enabled: boolean
@@ -112,8 +69,6 @@ export type AgentSettings = {
   orchestration: boolean
   /** Captures settled thread transcripts into the hub's append-only log. */
   history: boolean
-  /** Optional hub-owned Cases and their summarizer target. */
-  cases: CasesSettings
 }
 
 export const FEATURE_NAMES = Object.keys(FEATURE_SETTINGS) as FeatureName[]
@@ -129,14 +84,6 @@ const SETTING_KEYS = new Set<string>([
   HISTORY_ARCHIVE_SEAL_DAYS_SETTING,
   HISTORY_RETENTION_DAYS_SETTING,
   SNOOZE_DURATION_SETTING,
-  CASES_ENABLED_SETTING,
-  CASES_TARGET_SETTING,
-  CASES_ADAPTER_SETTING,
-  CASES_PROVIDER_SETTING,
-  CASES_MODEL_SETTING,
-  CASES_USER_TURN_THRESHOLD_SETTING,
-  CASES_ASSISTANT_INTERVAL_SETTING,
-  CASES_MIN_SUMMARY_INTERVAL_SETTING,
 ])
 
 /**
@@ -171,7 +118,6 @@ export class SettingsStore {
       sync: this.getSync(),
       orchestration: this.readBoolean(ORCHESTRATION_SETTING),
       history: this.getHistoryEnabled(),
-      cases: this.getCases(),
     }
   }
 
@@ -250,71 +196,6 @@ export class SettingsStore {
     this.writeValue(SNOOZE_DURATION_SETTING, durationMs)
   }
 
-  /**
-   * Case settings are optional and additive. A database that predates them, or
-   * a value an older build could not parse, reads as the safe default instead
-   * of wedging the panel or the Case tracker.
-   */
-  getCases(): CasesSettings {
-    return {
-      enabled: this.readCasesBoolean(CASES_ENABLED_SETTING, DEFAULT_CASES_SETTINGS.enabled),
-      target: this.readCasesTarget(),
-      adapterId: this.readCasesString(CASES_ADAPTER_SETTING, DEFAULT_CASES_SETTINGS.adapterId),
-      provider: this.readCasesString(CASES_PROVIDER_SETTING, DEFAULT_CASES_SETTINGS.provider),
-      model: this.readCasesString(CASES_MODEL_SETTING, DEFAULT_CASES_SETTINGS.model),
-      userTurnThreshold: this.readCasesInteger(
-        CASES_USER_TURN_THRESHOLD_SETTING,
-        DEFAULT_CASES_SETTINGS.userTurnThreshold,
-        1
-      ),
-      assistantMessageInterval: this.readCasesInteger(
-        CASES_ASSISTANT_INTERVAL_SETTING,
-        DEFAULT_CASES_SETTINGS.assistantMessageInterval,
-        1
-      ),
-      minSummaryIntervalMs: this.readCasesInteger(
-        CASES_MIN_SUMMARY_INTERVAL_SETTING,
-        DEFAULT_CASES_SETTINGS.minSummaryIntervalMs,
-        0
-      ),
-    }
-  }
-
-  setCases(settings: CasesSettings): AgentSettings {
-    assertBoolean(settings.enabled, CASES_ENABLED_SETTING)
-    assertCasesTarget(settings.target)
-    assertString(settings.adapterId, CASES_ADAPTER_SETTING)
-    assertString(settings.provider, CASES_PROVIDER_SETTING)
-    assertString(settings.model, CASES_MODEL_SETTING)
-    assertInteger(settings.userTurnThreshold, CASES_USER_TURN_THRESHOLD_SETTING, 1)
-    assertInteger(settings.assistantMessageInterval, CASES_ASSISTANT_INTERVAL_SETTING, 1)
-    assertInteger(settings.minSummaryIntervalMs, CASES_MIN_SUMMARY_INTERVAL_SETTING, 0)
-
-    this.writeValue(CASES_ENABLED_SETTING, settings.enabled)
-    this.writeValue(CASES_TARGET_SETTING, settings.target)
-    this.writeValue(CASES_ADAPTER_SETTING, settings.adapterId)
-    this.writeValue(CASES_PROVIDER_SETTING, settings.provider)
-    this.writeValue(CASES_MODEL_SETTING, settings.model)
-    this.writeValue(CASES_USER_TURN_THRESHOLD_SETTING, settings.userTurnThreshold)
-    this.writeValue(CASES_ASSISTANT_INTERVAL_SETTING, settings.assistantMessageInterval)
-    this.writeValue(CASES_MIN_SUMMARY_INTERVAL_SETTING, settings.minSummaryIntervalMs)
-    return this.get()
-  }
-
-  updateCases(patch: Partial<CasesSettings>): AgentSettings {
-    const current = this.getCases()
-    return this.setCases({
-      enabled: patch.enabled ?? current.enabled,
-      target: patch.target ?? current.target,
-      adapterId: patch.adapterId ?? current.adapterId,
-      provider: patch.provider ?? current.provider,
-      model: patch.model ?? current.model,
-      userTurnThreshold: patch.userTurnThreshold ?? current.userTurnThreshold,
-      assistantMessageInterval: patch.assistantMessageInterval ?? current.assistantMessageInterval,
-      minSummaryIntervalMs: patch.minSummaryIntervalMs ?? current.minSummaryIntervalMs,
-    })
-  }
-
   getSync(): SyncSettings {
     return {
       enabled: this.readBoolean(SYNC_ENABLED_SETTING),
@@ -379,7 +260,7 @@ export class SettingsStore {
     return parsed
   }
 
-  /** Cases settings fall back to their defaults instead of failing the panel. */
+  /** Optional settings fall back to their defaults instead of failing the panel. */
   private readOptionalValue(key: SettingKey): unknown {
     const row = this.selectStatement.get(key) as { value?: unknown } | undefined
     if (!row || typeof row.value !== 'string') return undefined
@@ -388,26 +269,6 @@ export class SettingsStore {
     } catch {
       return undefined
     }
-  }
-
-  private readCasesBoolean(key: SettingKey, fallback: boolean): boolean {
-    const value = this.readOptionalValue(key)
-    return typeof value === 'boolean' ? value : fallback
-  }
-
-  private readCasesString(key: SettingKey, fallback: string): string {
-    const value = this.readOptionalValue(key)
-    return typeof value === 'string' ? value : fallback
-  }
-
-  private readCasesTarget(): CasesTarget {
-    const value = this.readOptionalValue(CASES_TARGET_SETTING)
-    return value === 'thread' || value === 'fixed' ? value : DEFAULT_CASES_SETTINGS.target
-  }
-
-  private readCasesInteger(key: SettingKey, fallback: number, min: number): number {
-    const value = this.readOptionalValue(key)
-    return typeof value === 'number' && Number.isInteger(value) && value >= min ? value : fallback
   }
 
   private readOptionalInteger(key: SettingKey, fallback: number, min: number): number {
@@ -469,18 +330,6 @@ function assertSyncInterval(value: number): void {
     throw new Error(
       `The Clara setting "${SYNC_INTERVAL_SETTING}" must be an integer between ${MIN_SYNC_INTERVAL_MS} and ${MAX_SYNC_INTERVAL_MS} milliseconds`
     )
-  }
-}
-
-function assertCasesTarget(value: unknown): asserts value is CasesTarget {
-  if (value !== 'thread' && value !== 'fixed') {
-    throw new Error(`The Clara setting "${CASES_TARGET_SETTING}" must be "thread" or "fixed"`)
-  }
-}
-
-function assertString(value: unknown, key: SettingKey): asserts value is string {
-  if (typeof value !== 'string') {
-    throw new Error(`The Clara setting "${key}" must be a string`)
   }
 }
 

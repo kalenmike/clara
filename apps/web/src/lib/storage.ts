@@ -1,8 +1,3 @@
-import {
-  isCaseStatus,
-  normalizeCaseStatusFilter,
-  type CaseStatusFilter,
-} from '@/lib/case-status-filter'
 import { normalizeProjectFilter, type ProjectFilter } from '@/lib/project-filter'
 import { notifySettingChanged } from '@/lib/setting-events'
 
@@ -49,43 +44,6 @@ export function normalizeActiveSpaceIDs(value: unknown): string[] {
     if (next.length === ACTIVE_SPACE_LIMIT) break
   }
   return next
-}
-
-const CASES_STATUS_FILTER_KEY = 'clara.casesStatusFilter'
-
-/**
- * Device-local: the last Cases status filter. An empty array means every status,
- * and is also the normalized form of a full selection.
- */
-export function readCasesStatusFilter(): CaseStatusFilter {
-  if (typeof window === 'undefined') return []
-  const raw = window.localStorage.getItem(CASES_STATUS_FILTER_KEY)
-  if (raw === null) return []
-  return parseCasesStatusFilter(raw)
-}
-
-export function saveCasesStatusFilter(value: CaseStatusFilter): void {
-  if (typeof window === 'undefined') return
-  window.localStorage.setItem(
-    CASES_STATUS_FILTER_KEY,
-    JSON.stringify(normalizeCaseStatusFilter(value))
-  )
-}
-
-/** Accept the legacy `all`/single-status strings as well as JSON arrays. */
-function parseCasesStatusFilter(raw: string): CaseStatusFilter {
-  if (raw === 'all') return []
-  if (isCaseStatus(raw)) return [raw]
-  try {
-    const value = JSON.parse(raw) as unknown
-    if (typeof value === 'string') {
-      if (value === 'all') return []
-      return isCaseStatus(value) ? [value] : []
-    }
-    return normalizeCaseStatusFilter(value)
-  } catch {
-    return []
-  }
 }
 
 const LAST_PROJECT_PREFIX = 'clara.lastProject:'

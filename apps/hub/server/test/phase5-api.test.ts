@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import type {
-  ClaraHubCasesControl,
   ClaraHubConfigInfo,
   ClaraHubControls,
   ClaraHubRelayMutationResponse,
@@ -10,7 +9,6 @@ import type {
 import { createApiApp } from '../src/api/app.ts'
 import type {
   ApiDependencies,
-  HubCaseSettingsSource,
   HubControlsSource,
   HubThreadMonitorSource,
 } from '../src/api/context.ts'
@@ -28,15 +26,6 @@ function baseControls(): ClaraHubControls {
     sync: { enabled: true, intervalMs: 30_000 },
     orchestration: { desired: false, effective: false, state: 'stopped', url: '' },
     history: { enabled: false, archiveSealDays: 30, retentionDays: 0 },
-    cases: {
-      enabled: false,
-      target: 'thread',
-      adapterId: '',
-      provider: '',
-      model: '',
-      userTurnThreshold: 2,
-      assistantMessageInterval: 4,
-    },
   }
 }
 
@@ -143,67 +132,6 @@ function fakeControls(initial = baseControls()): {
         },
       }
       return controls
-    },
-  }
-  return state
-}
-
-function fakeCases(): {
-  source: HubCaseSettingsSource
-  calls: Array<{ method: string; value?: unknown }>
-  failCatalog?: Error
-  cases: ClaraHubCasesControl
-} {
-  const state = {
-    calls: [] as Array<{ method: string; value?: unknown }>,
-    failCatalog: undefined as Error | undefined,
-    cases: baseControls().cases ?? {
-      enabled: false,
-      target: 'thread' as const,
-      adapterId: '',
-      provider: '',
-      model: '',
-      userTurnThreshold: 2,
-      assistantMessageInterval: 4,
-    },
-    source: undefined as unknown as HubCaseSettingsSource,
-  }
-  state.source = {
-    read: () => state.cases,
-    update: async (update) => {
-      state.calls.push({ method: 'update', value: update })
-      state.cases = {
-        ...state.cases,
-        ...(update.enabled !== undefined ? { enabled: update.enabled } : {}),
-        ...(update.target !== undefined ? { target: update.target } : {}),
-        ...(update.adapterId !== undefined ? { adapterId: update.adapterId } : {}),
-        ...(update.provider !== undefined ? { provider: update.provider } : {}),
-        ...(update.model !== undefined ? { model: update.model } : {}),
-        ...(update.userTurnThreshold !== undefined
-          ? { userTurnThreshold: update.userTurnThreshold }
-          : {}),
-        ...(update.assistantMessageInterval !== undefined
-          ? { assistantMessageInterval: update.assistantMessageInterval }
-          : {}),
-        ...(update.minSummaryIntervalMs !== undefined
-          ? { minSummaryIntervalMs: update.minSummaryIntervalMs }
-          : {}),
-      }
-      return state.cases
-    },
-    catalog: async (adapterId) => {
-      state.calls.push({ method: 'catalog', value: adapterId })
-      if (state.failCatalog) throw state.failCatalog
-      return {
-        adapterId,
-        providers: [
-          {
-            id: 'provider',
-            name: 'Provider',
-            models: [{ id: 'model', name: 'Model', providerID: 'provider', enabled: true }],
-          },
-        ],
-      }
     },
   }
   return state
@@ -412,66 +340,10 @@ describe('Phase 5 hub control API', () => {
     )
   })
 
-  it('reads, merges, and validates Case settings and catalogs', async () => {
-    const cases = fakeCases()
-    const api = createTestApi({ caseSettings: () => cases.source })
-
-    const current = await api.fetch(request('/v1/cases/settings'))
-    expect(await current.json()).toMatchObject({ cases: { target: 'thread', enabled: false } })
-
-    const fixed = await api.fetch(
-      jsonRequest('/v1/cases/settings', 'PATCH', {
-        enabled: true,
-        target: 'fixed',
-        adapterId: ' adapter-1 ',
-        provider: 'provider',
-        model: 'model',
-        userTurnThreshold: 3,
-      })
-    )
-    expect(fixed.status).toBe(200)
-    expect(await fixed.json()).toMatchObject({
-      cases: {
-        enabled: true,
-        target: 'fixed',
-        adapterId: 'adapter-1',
-        provider: 'provider',
-        model: 'model',
-        userTurnThreshold: 3,
-      },
-    })
-
-    const thread = await api.fetch(jsonRequest('/v1/cases/settings', 'PATCH', { target: 'thread' }))
-    expect(thread.status).toBe(200)
-    expect(await thread.json()).toMatchObject({
-      cases: { target: 'thread', adapterId: '', provider: '', model: '' },
-    })
-
-    const missing = await api.fetch(jsonRequest('/v1/cases/settings', 'PATCH', { target: 'fixed' }))
-    const error = await expectError(missing, 400, 'invalid_body')
-    expect(error.message).toContain('adapterId')
-
-    const catalog = await api.fetch(request('/v1/cases/catalog?adapterId=adapter-1'))
-    expect(catalog.status).toBe(200)
-    expect(await catalog.json()).toMatchObject({
-      adapterId: 'adapter-1',
-      providers: [{ id: 'provider', models: [{ id: 'model' }] }],
-    })
-    await expectError(await api.fetch(request('/v1/cases/catalog')), 400, 'invalid_query')
-
-    cases.failCatalog = new PanelControlError(503, 'adapter_offline', 'offline')
-    await expectError(
-      await api.fetch(request('/v1/cases/catalog?adapterId=adapter-1')),
-      503,
-      'adapter_offline'
-    )
-  })
-
   it('reports missing optional controls with their legacy unavailable codes', async () => {
     const api = createTestApi()
     await expectError(await api.fetch(request('/v1/controls')), 503, 'controls_unavailable')
     await expectError(await api.fetch(request('/v1/config')), 503, 'controls_unavailable')
-    await expectError(await api.fetch(request('/v1/cases/settings')), 503, 'cases_unavailable')
     await expectError(await api.fetch(request('/v1/threads/monitor')), 503, 'threads_unavailable')
   })
 

@@ -15,7 +15,7 @@ import {
   parseClaraThreadActive,
 } from '../api/dto.ts'
 import { query } from '../api/harness.ts'
-import { isAutomationThread } from '../cases/hygiene.ts'
+import { isAutomationThread } from '../threads/automation.ts'
 import type { HarnessConnection } from '../harness/types.ts'
 import { ThreadPlanService } from './thread-plan.ts'
 

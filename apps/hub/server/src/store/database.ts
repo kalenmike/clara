@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 43
+export const SCHEMA_VERSION = 45
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1189,217 +1189,17 @@ const MIGRATIONS: Migration[] = [
     `)
   },
   /**
-   * Optional hub-owned Cases. A primary thread has at most one Case, keyed
-   * deterministically by (harness_id, thread_id). Linked threads, summary
-   * revisions, and retryable steps cascade from the Case.
+   * Superseded Case tracker schema. The explicit Cases migration below drops
+   * any legacy Case tables and creates the current schema, so fresh databases
+   * and databases at this version converge on the same shape.
    */
-  (db) => {
-    db.exec(`
-      CREATE TABLE clara_cases (
-        id TEXT PRIMARY KEY,
-        harness_id TEXT NOT NULL REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
-        thread_id TEXT NOT NULL,
-        space_id TEXT REFERENCES clara_spaces(id) ON DELETE CASCADE,
-        project_id TEXT REFERENCES clara_projects(id) ON DELETE CASCADE,
-        title TEXT,
-        status TEXT NOT NULL DEFAULT 'draft',
-        stage TEXT NOT NULL DEFAULT 'created',
-        request TEXT NOT NULL DEFAULT '',
-        notes TEXT NOT NULL DEFAULT '',
-        summary TEXT,
-        summary_error TEXT,
-        intent_summary TEXT,
-        outcome_summary TEXT,
-        completion_json TEXT NOT NULL DEFAULT '{"completed":0,"total":0}',
-        plan_json TEXT,
-        plan_updated_at INTEGER,
-        subthread_count INTEGER NOT NULL DEFAULT 0,
-        created_at INTEGER NOT NULL,
-        updated_at INTEGER NOT NULL,
-        closed_at INTEGER,
-        UNIQUE(harness_id, thread_id)
-      );
-
-      CREATE INDEX clara_cases_space_status_updated
-        ON clara_cases(space_id, status, updated_at);
-      CREATE INDEX clara_cases_status_updated
-        ON clara_cases(status, updated_at);
-      CREATE INDEX clara_cases_updated
-        ON clara_cases(updated_at);
-
-      CREATE TABLE clara_case_threads (
-        case_id TEXT NOT NULL REFERENCES clara_cases(id) ON DELETE CASCADE,
-        harness_id TEXT NOT NULL,
-        thread_id TEXT NOT NULL,
-        role TEXT NOT NULL,
-        title TEXT,
-        agent TEXT,
-        status TEXT,
-        completion_json TEXT NOT NULL DEFAULT '{"completed":0,"total":0}',
-        todos_json TEXT,
-        todos_unavailable INTEGER NOT NULL DEFAULT 0,
-        archived INTEGER NOT NULL DEFAULT 0,
-        created_at INTEGER NOT NULL,
-        updated_at INTEGER NOT NULL,
-        PRIMARY KEY (case_id, harness_id, thread_id)
-      ) WITHOUT ROWID;
-
-      CREATE INDEX clara_case_threads_thread
-        ON clara_case_threads(harness_id, thread_id);
-
-      CREATE TABLE clara_case_revisions (
-        id TEXT PRIMARY KEY,
-        case_id TEXT NOT NULL REFERENCES clara_cases(id) ON DELETE CASCADE,
-        kind TEXT NOT NULL,
-        schema_version INTEGER NOT NULL,
-        summary TEXT NOT NULL,
-        intent TEXT,
-        outcome TEXT,
-        comparison TEXT,
-        scope_json TEXT,
-        non_goals_json TEXT,
-        completed_json TEXT,
-        incomplete_json TEXT,
-        model TEXT,
-        provider TEXT,
-        run_id TEXT,
-        state TEXT NOT NULL,
-        error TEXT,
-        created_at INTEGER NOT NULL
-      );
-
-      CREATE INDEX clara_case_revisions_case
-        ON clara_case_revisions(case_id, created_at);
-
-      CREATE TABLE clara_case_steps (
-        case_id TEXT NOT NULL REFERENCES clara_cases(id) ON DELETE CASCADE,
-        step TEXT NOT NULL,
-        status TEXT NOT NULL,
-        error TEXT,
-        started_at INTEGER,
-        finished_at INTEGER,
-        PRIMARY KEY (case_id, step)
-      ) WITHOUT ROWID;
-    `)
-
-    const hasSettings = db
-      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'settings'")
-      .get()
-    if (!hasSettings) return
-    const insert = db.prepare(
-      'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO NOTHING'
-    )
-    const now = Date.now()
-    for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
-      if (key.startsWith('cases.')) insert.run(key, JSON.stringify(value), now)
-    }
-  },
-  /**
-   * A reopened Case restores the status it had before it closed. Persisting it
-   * keeps a draft a draft across a hub restart; additive for existing hubs.
-   */
-  (db) => {
-    const columns = db.prepare('PRAGMA table_info(clara_cases)').all() as Array<{
-      name: string
-    }>
-    if (!columns.some((column) => column.name === 'pre_close_status')) {
-      db.exec('ALTER TABLE clara_cases ADD COLUMN pre_close_status TEXT')
-    }
-  },
-  /**
-   * A manually created draft Case has no primary thread until the user attaches
-   * one, so harness_id and thread_id become nullable. Rebuild the table to keep
-   * the cascade from harness_identities and the (harness_id, thread_id) lookup.
-   * The migration runner turns foreign keys off around this rewrite.
-   */
-  (db) => {
-    db.exec(`
-      CREATE TABLE clara_cases_next (
-        id TEXT PRIMARY KEY,
-        harness_id TEXT REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
-        thread_id TEXT,
-        space_id TEXT REFERENCES clara_spaces(id) ON DELETE CASCADE,
-        project_id TEXT REFERENCES clara_projects(id) ON DELETE CASCADE,
-        title TEXT,
-        status TEXT NOT NULL DEFAULT 'draft',
-        stage TEXT NOT NULL DEFAULT 'created',
-        request TEXT NOT NULL DEFAULT '',
-        notes TEXT NOT NULL DEFAULT '',
-        summary TEXT,
-        summary_error TEXT,
-        intent_summary TEXT,
-        outcome_summary TEXT,
-        completion_json TEXT NOT NULL DEFAULT '{"completed":0,"total":0}',
-        plan_json TEXT,
-        plan_updated_at INTEGER,
-        subthread_count INTEGER NOT NULL DEFAULT 0,
-        created_at INTEGER NOT NULL,
-        updated_at INTEGER NOT NULL,
-        closed_at INTEGER,
-        pre_close_status TEXT,
-        UNIQUE(harness_id, thread_id)
-      );
-
-      INSERT INTO clara_cases_next
-        (id, harness_id, thread_id, space_id, project_id, title, status, stage,
-         request, notes, summary, summary_error, intent_summary, outcome_summary,
-         completion_json, plan_json, plan_updated_at, subthread_count,
-         created_at, updated_at, closed_at, pre_close_status)
-      SELECT id, harness_id, thread_id, space_id, project_id, title, status, stage,
-             request, notes, summary, summary_error, intent_summary, outcome_summary,
-             completion_json, plan_json, plan_updated_at, subthread_count,
-             created_at, updated_at, closed_at, pre_close_status
-        FROM clara_cases;
-
-      DROP TABLE clara_cases;
-      ALTER TABLE clara_cases_next RENAME TO clara_cases;
-
-      CREATE INDEX clara_cases_space_status_updated
-        ON clara_cases(space_id, status, updated_at);
-      CREATE INDEX clara_cases_status_updated
-        ON clara_cases(status, updated_at);
-      CREATE INDEX clara_cases_updated
-        ON clara_cases(updated_at);
-    `)
-  },
-  /**
-   * Earlier activations copied the first intent summary into both slots, so a
-   * Case showed its intent as its current state. Seed a deterministic current
-   * summary for active Cases and clear the stale copy on other statuses;
-   * Cases with an applied current revision already have a real current state.
-   */
-  (db) => {
-    const tables = db
-      .prepare(
-        `SELECT name FROM sqlite_master
-          WHERE type = 'table' AND name IN ('clara_cases', 'clara_case_revisions')`
-      )
-      .all() as Array<{ name: string }>
-    const names = new Set(tables.map((table) => table.name))
-    if (!names.has('clara_cases') || !names.has('clara_case_revisions')) return
-
-    db.exec(`
-      UPDATE clara_cases
-         SET summary = CASE
-           WHEN status = 'active'
-             AND plan_json IS NOT NULL
-             AND plan_json NOT IN ('[]', 'null')
-           THEN 'Work is underway; a plan is already in place.'
-           WHEN status = 'active'
-           THEN 'The conversation is in progress; no plan has been confirmed yet.'
-           ELSE NULL
-         END
-       WHERE summary IS NOT NULL
-         AND intent_summary IS NOT NULL
-         AND summary = intent_summary
-         AND NOT EXISTS (
-           SELECT 1 FROM clara_case_revisions
-            WHERE clara_case_revisions.case_id = clara_cases.id
-              AND clara_case_revisions.kind = 'current'
-              AND clara_case_revisions.state = 'applied'
-         );
-    `)
-  },
+  () => undefined,
+  /** Superseded by the explicit Cases migration below. */
+  () => undefined,
+  /** Superseded by the explicit Cases migration below. */
+  () => undefined,
+  /** Superseded by the explicit Cases migration below. */
+  () => undefined,
   /**
    * Clara threads get a hub-owned public ID. The adapter's thread ID stays in
    * `thread_id` as the routing key; `id` is what clients, URLs, events, and
@@ -1807,6 +1607,99 @@ const MIGRATIONS: Migration[] = [
       );
     `)
   },
+  /**
+   * Explicit, Space-scoped Cases replace the old automatic thread tracker.
+   * Prior Case data and settings are intentionally cleared; threads, messages,
+   * Spaces, and Projects are left untouched. The new schema stores only Cases,
+   * explicit thread links, and attributed logs; descendant membership is
+   * computed from the harness parent graph on read.
+   */
+  (db) => {
+    db.exec(`
+      DROP TABLE IF EXISTS clara_case_logs;
+      DROP TABLE IF EXISTS clara_case_threads;
+      DROP TABLE IF EXISTS clara_case_revisions;
+      DROP TABLE IF EXISTS clara_case_steps;
+      DROP TABLE IF EXISTS clara_cases;
+    `)
+
+    const hasSettings = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'settings'")
+      .get()
+    if (hasSettings) {
+      db.prepare("DELETE FROM settings WHERE key LIKE 'cases.%'").run()
+    }
+
+    db.exec(`
+      CREATE TABLE clara_cases (
+        id TEXT PRIMARY KEY,
+        space_id TEXT NOT NULL REFERENCES clara_spaces(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        created_by_kind TEXT NOT NULL,
+        created_by_id TEXT NOT NULL,
+        created_by_name TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        archived_at INTEGER
+      );
+
+      CREATE INDEX clara_cases_space_archived_updated
+        ON clara_cases(space_id, archived_at, updated_at);
+      CREATE INDEX clara_cases_archived_updated
+        ON clara_cases(archived_at, updated_at);
+
+      CREATE TABLE clara_case_threads (
+        case_id TEXT NOT NULL REFERENCES clara_cases(id) ON DELETE CASCADE,
+        harness_id TEXT NOT NULL,
+        thread_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (case_id, harness_id, thread_id)
+      ) WITHOUT ROWID;
+
+      CREATE INDEX clara_case_threads_thread
+        ON clara_case_threads(harness_id, thread_id);
+
+      CREATE TABLE clara_case_logs (
+        id TEXT PRIMARY KEY,
+        case_id TEXT NOT NULL REFERENCES clara_cases(id) ON DELETE CASCADE,
+        body TEXT NOT NULL,
+        category TEXT NOT NULL,
+        author_kind TEXT NOT NULL,
+        author_id TEXT NOT NULL,
+        author_name TEXT NOT NULL,
+        source_harness_id TEXT,
+        source_thread_id TEXT,
+        source_thread_title TEXT,
+        source_thread_archived INTEGER,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX clara_case_logs_case
+        ON clara_case_logs(case_id, created_at);
+    `)
+  },
+  /**
+   * Thread-scoped credentials for agents that append Case logs. Only a hash is
+   * stored; the token is shown once when the owner creates it.
+   */
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS clara_case_agent_tokens (
+        id TEXT PRIMARY KEY,
+        token_hash TEXT NOT NULL UNIQUE,
+        harness_id TEXT NOT NULL,
+        thread_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        revoked_at INTEGER
+      );
+
+      CREATE INDEX IF NOT EXISTS clara_case_agent_tokens_thread
+        ON clara_case_agent_tokens(harness_id, thread_id);
+    `)
+  },
 ]
 
 /** The settings seeded into every new database. */
@@ -1825,14 +1718,6 @@ export const DEFAULT_SETTINGS = {
   'history.enabled': false,
   'history.archiveSealDays': 30,
   'history.retentionDays': 0,
-  'cases.enabled': false,
-  'cases.target': 'thread',
-  'cases.adapterId': '',
-  'cases.provider': '',
-  'cases.model': '',
-  'cases.userTurnThreshold': 3,
-  'cases.assistantMessageInterval': 10,
-  'cases.minSummaryIntervalMs': 120_000,
 } as const
 
 export function openDatabase(path: string): ClaraDatabase {

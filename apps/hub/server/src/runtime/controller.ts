@@ -65,14 +65,12 @@ import type {
   ApiApp,
   ApiDependencies,
   CloudflareRouteRegistrar,
-  HubCaseSettingsSource,
   HubStatusSource,
   HubThreadMonitorSource,
   LabEndpoint,
   LocalServiceControl,
 } from '../api/context.ts'
 import { CaseService } from '../cases/service.ts'
-import { setCaseService } from '../cases/registry.ts'
 import type { ClaraDatabase } from '../store/database.ts'
 import {
   createRelayRoom,
@@ -182,8 +180,6 @@ export type ControllerOptions = {
   voice?: VoiceService
   /** Shared panel owner/session store for the hub panel auth API. */
   panelAuth?: () => PanelAuth | undefined
-  /** Hub-owned Case settings and catalog. */
-  caseSettings?: () => HubCaseSettingsSource | undefined
   /** Cross-harness read-only thread monitor. */
   threadMonitor?: () => HubThreadMonitorSource | undefined
   /** Optional Cloudflare deployment routes, present only when built in. */
@@ -317,7 +313,6 @@ export class RuntimeController {
     options.info.syncEnabled = sync.enabled
     options.info.syncIntervalMs = sync.intervalMs
     options.info.orchestration = false
-    options.info.casesEnabled = options.settings.getCases().enabled
 
     const apiDeps: ApiDependencies = {
       harness: options.harness,
@@ -403,7 +398,6 @@ export class RuntimeController {
           return { durationMs }
         },
       }),
-      ...(options.caseSettings ? { caseSettings: options.caseSettings } : {}),
       ...(options.threadMonitor ? { threadMonitor: options.threadMonitor } : {}),
       ...(options.cloudflare ? { cloudflare: options.cloudflare } : {}),
       ...(options.hostActions ? { hostActions: () => options.hostActions } : {}),
@@ -426,6 +420,7 @@ export class RuntimeController {
       events: () => this.harnessEvents,
       running: () => this.runningActivity,
       history: () => this.historyService,
+      cases: () => this.caseService,
       threadNotes: () => this.threadNotes,
       threadStars: () => this.threadStars,
       modelFavorites: () => this.modelFavorites,
@@ -509,14 +504,8 @@ export class RuntimeController {
       this.caseService = new CaseService({
         db: options.database,
         harness: options.harness,
-        settings: options.settings,
-        events: this.harnessEvents,
-        canAccess: () => this.canProxy(),
-        onThreadRemoved: (harnessID, threadID) =>
-          this.historyService?.deleteHarnessThread(harnessID, threadID) ?? Promise.resolve(),
         log: options.log,
       })
-      setCaseService(this.caseService)
     }
     this.snoozeExpiry = new SnoozeExpiry({
       metadata: options.harness.metadata,
@@ -635,11 +624,6 @@ export class RuntimeController {
 
   get cases(): CaseService | undefined {
     return this.caseService
-  }
-
-  /** The active summarizer warning, for the panel's Cases card. */
-  get casesWarning(): string | undefined {
-    return this.caseService?.warning
   }
 
   /** True while the shared harness event hub is streaming. */
@@ -1859,7 +1843,6 @@ export class RuntimeController {
       await this.stopLocal()
       this.relayClient?.close()
       this.stopPushMonitor()
-      this.caseService?.stop()
       await this.historyService?.stop()
       this.stopEventHub()
       this.localAgent.reset()
@@ -1883,12 +1866,10 @@ export class RuntimeController {
     this.options.voice?.close()
     this.relayClient?.close()
     this.stopPushMonitor()
-    this.caseService?.stop()
     await this.historyService?.stop()
     this.stopEventHub()
     await this.sshLinks?.closeAll()
     this.options.harness.close()
-    if (this.caseService) setCaseService(undefined)
     this.localAgent.close()
     this.relayAgent?.close()
   }
@@ -1922,31 +1903,10 @@ export class RuntimeController {
         this.options.log(`could not ${enabled ? 'enable' : 'disable'} ${feature}`, cause)
       }
     }
-    // The harness event stream is a hub concern: Cases, push, and future
+    // The harness event stream is a hub concern: push and future
     // consumers share it, so it starts even when push is off.
     this.startEventHub()
-    this.refreshCases()
     this.refreshHistory()
-  }
-
-  /**
-   * Start or stop the Case service with the transport, independent of push.
-   * The service itself gates new Cases and summary jobs on `cases.enabled`, so
-   * the panel can toggle the feature without restarting it.
-   */
-  refreshCases(): void {
-    const settings = this.options.settings.get()
-    if (this.options.info.casesEnabled !== settings.cases.enabled) {
-      this.options.info.casesEnabled = settings.cases.enabled
-      this.localAgent.broadcastAgentInfo()
-      this.relayAgent?.broadcastAgentInfo()
-    }
-    if (!this.caseService) return
-    if (settings.stopped || !this.options.harness.configured) {
-      this.caseService.stop()
-      return
-    }
-    this.caseService.start()
   }
 
   /** Start or stop log-backed history capture with the transport. */
@@ -1977,7 +1937,6 @@ export class RuntimeController {
     switch (feature) {
       case 'opencode':
         this.syncPushMonitor()
-        this.refreshCases()
         this.refreshHistory()
         return
       case 'local':
@@ -2106,9 +2065,7 @@ export class RuntimeController {
     // the enrollment session before the hub can answer it, and would tear down
     // the credential session the moment it registers.
     this.harnessEvents.sync()
-    this.refreshCases()
     this.refreshHistory()
-    this.caseService?.sync()
     this.historyService?.sync()
     this.pushMonitor?.sync()
     await this.refreshHarnessInfo()

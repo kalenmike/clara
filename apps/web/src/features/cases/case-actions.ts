@@ -1,7 +1,13 @@
 import type { QueryClient } from '@tanstack/react-query'
-import type { ClaraCaseDetail } from '@clara/api-contract'
+import type {
+  ClaraCaseDetail,
+  ClaraCaseLogCreateBody,
+  ClaraCaseLogUpdateBody,
+  ClaraCaseThreadRef,
+  ClaraCaseUpdateBody,
+} from '@clara/api-contract'
 import type { ClaraCaseListInput } from '@clara/api-client'
-import { ClaraApiError, queryKeys, type ClaraClient } from '@clara/sdk'
+import { queryKeys, type ClaraClient } from '@clara/sdk'
 
 /** The Case calls the web uses; tests can provide only this slice. */
 export type CaseClient = Pick<ClaraClient, 'cases'>
@@ -17,67 +23,95 @@ export function fetchCase(client: CaseClient, caseID: string) {
   return client.cases.get({ caseID })
 }
 
-/** The body the hub accepts for a manually created draft Case. */
-export type CreateCaseInput = {
-  title?: string
-  notes?: string
-  spaceID: string
-  projectID: string
-}
-
-export function createCase(client: CaseClient, input: CreateCaseInput) {
-  return client.cases.create(input)
-}
-
-/** Build a create body, omitting blank title and notes so the hub supplies defaults. */
+/** Build a create body, omitting blank description and empty initial threads. */
 export function caseCreateInput(
   spaceID: string,
-  projectID: string,
-  title: string,
-  notes: string
-): CreateCaseInput {
-  const trimmedTitle = title.trim()
-  const trimmedNotes = notes.trim()
+  name: string,
+  description?: string,
+  threads?: readonly ClaraCaseThreadRef[]
+): {
+  spaceID: string
+  name: string
+  description?: string
+  threads?: ClaraCaseThreadRef[]
+} {
+  const trimmedName = name.trim()
+  const trimmedDescription = description?.trim()
+  const initialThreads = threads?.filter((thread) => Boolean(thread.harnessID && thread.threadID))
   return {
     spaceID,
-    projectID,
-    ...(trimmedTitle ? { title: trimmedTitle } : {}),
-    ...(trimmedNotes ? { notes: trimmedNotes } : {}),
+    name: trimmedName,
+    ...(trimmedDescription ? { description: trimmedDescription } : {}),
+    ...(initialThreads && initialThreads.length > 0 ? { threads: [...initialThreads] } : {}),
   }
 }
 
-export function updateCaseNotes(client: CaseClient, caseID: string, notes: string) {
-  return client.cases.updateNotes({ caseID, notes })
+export function caseUpdateInput(name: string, description: string): ClaraCaseUpdateBody {
+  return { name: name.trim(), description: description.trim() }
 }
 
-export function refreshCasePlans(client: CaseClient, caseID: string, threadID?: string) {
-  return client.cases.refreshPlans({ caseID, ...(threadID ? { threadID } : {}) })
+export function caseLogCreateInput(category: string, body: string): ClaraCaseLogCreateBody {
+  return { category: category.trim(), body: body.trim() }
 }
 
-export function requestCasePlanUpdate(
+export function caseLogUpdateInput(category: string, body: string): ClaraCaseLogUpdateBody {
+  return { category: category.trim(), body: body.trim() }
+}
+
+export function createCase(
   client: CaseClient,
-  caseID: string,
-  threadID: string,
-  instruction?: string
+  input: Parameters<CaseClient['cases']['create']>[0]
 ) {
-  const trimmed = instruction?.trim()
-  return client.cases.requestPlanUpdate({
-    caseID,
-    threadID,
-    ...(trimmed ? { instruction: trimmed } : {}),
-  })
+  return client.cases.create(input)
 }
 
-export function closeCase(client: CaseClient, caseID: string) {
-  return client.cases.close({ caseID })
+export function updateCase(client: CaseClient, caseID: string, input: ClaraCaseUpdateBody) {
+  return client.cases.update({ caseID, ...input })
 }
 
-export function reopenCase(client: CaseClient, caseID: string) {
-  return client.cases.reopen({ caseID })
+export function archiveCase(client: CaseClient, caseID: string) {
+  return client.cases.archive({ caseID })
+}
+
+export function unarchiveCase(client: CaseClient, caseID: string) {
+  return client.cases.unarchive({ caseID })
 }
 
 export function removeCase(client: CaseClient, caseID: string) {
   return client.cases.remove({ caseID })
+}
+
+export function addCaseThreads(
+  client: CaseClient,
+  caseID: string,
+  threads: readonly ClaraCaseThreadRef[]
+) {
+  return client.cases.addThreads({ caseID, threads: [...threads] })
+}
+
+export function removeCaseThread(client: CaseClient, caseID: string, thread: ClaraCaseThreadRef) {
+  return client.cases.removeThread({
+    caseID,
+    harnessID: thread.harnessID,
+    threadID: thread.threadID,
+  })
+}
+
+export function createCaseLog(client: CaseClient, caseID: string, input: ClaraCaseLogCreateBody) {
+  return client.cases.addLog({ caseID, ...input })
+}
+
+export function updateCaseLog(
+  client: CaseClient,
+  caseID: string,
+  logID: string,
+  input: ClaraCaseLogUpdateBody
+) {
+  return client.cases.updateLog({ caseID, logID, ...input })
+}
+
+export function removeCaseLog(client: CaseClient, caseID: string, logID: string) {
+  return client.cases.removeLog({ caseID, logID })
 }
 
 /**
@@ -96,48 +130,4 @@ export async function storeCaseDetail(cache: CaseCache, detail: ClaraCaseDetail)
 export async function forgetCase(cache: CaseCache, caseID: string): Promise<void> {
   cache.removeQueries({ queryKey: queryKeys.case(caseID) })
   await cache.invalidateQueries({ queryKey: queryKeys.casesRoot })
-}
-
-/**
- * A partial delete still has a Case and a set of failed threads. The hub sends
- * the fresh detail in the API error, so recover it before the caller's toast.
- */
-export async function recoverCaseFromError(
-  cache: CaseCache,
-  caseID: string,
-  cause: unknown
-): Promise<ClaraCaseDetail | undefined> {
-  const detail = caseDetailFromError(cause)
-  if (detail) {
-    cache.setQueryData(queryKeys.case(caseID), detail)
-    await cache.invalidateQueries({ queryKey: queryKeys.case(caseID) })
-  }
-  await cache.invalidateQueries({ queryKey: queryKeys.casesRoot })
-  return detail
-}
-
-function caseDetailFromError(cause: unknown): ClaraCaseDetail | undefined {
-  if (!(cause instanceof ClaraApiError)) return undefined
-  const details = cause.details
-  if (isCaseDetail(details)) return details
-  if (isRecord(details) && isCaseDetail(details.detail)) return details.detail
-  return undefined
-}
-
-function isCaseDetail(value: unknown): value is ClaraCaseDetail {
-  if (!isRecord(value) || !isRecord(value.case)) return false
-  return (
-    typeof value.case.id === 'string' &&
-    typeof value.case.threadID === 'string' &&
-    typeof value.case.status === 'string' &&
-    typeof value.request === 'string' &&
-    typeof value.notes === 'string' &&
-    Array.isArray(value.revisions) &&
-    Array.isArray(value.threads) &&
-    Array.isArray(value.steps)
-  )
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

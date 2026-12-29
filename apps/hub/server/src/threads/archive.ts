@@ -1,8 +1,7 @@
 import type { ClaraThread, ClaraThreadsResponse } from '@clara/api-contract'
 import { collectThreadDescendants, THREAD_CHILD_PAGE_SIZE } from '@clara/shared-types'
-import { readJson, query, upstreamError } from '../api/harness.ts'
+import { query, readJson, upstreamError } from '../api/harness.ts'
 import { parseClaraThreads } from '../api/dto.ts'
-import { patchThreadArchived } from '../cases/harness.ts'
 import type { HarnessManager } from '../harness/manager.ts'
 
 export type ThreadArchiveDeps = {
@@ -72,7 +71,7 @@ export async function cascadeThreadArchive(
 
 /** Threads one archive job works on at a time. */
 const ARCHIVE_CONCURRENCY = 8
-/** Sub-agent and Case work after the response covers a whole job. */
+/** Sub-agent work after the response covers a whole job. */
 const ARCHIVE_FOLLOW_UP_TIMEOUT_MS = 5 * 60_000
 
 export type ArchiveTarget = {
@@ -119,14 +118,13 @@ export async function archiveThreads(
 }
 
 /**
- * Mirror an archive job onto the harness sub-agents, then let each Case follow
- * its thread. This runs after the response, so every step checks that the
- * thread was not reopened in the meantime. Failures are logged.
+ * Mirror an archive job onto the harness sub-agents. This runs after the
+ * response, so every step checks that the thread was not reopened in the
+ * meantime. Failures are logged.
  */
 export async function finishThreadArchive(
   deps: ThreadArchiveDeps,
-  trees: readonly ArchivedThreadTree[],
-  notify: (target: ArchiveTarget) => Promise<void>
+  trees: readonly ArchivedThreadTree[]
 ): Promise<void> {
   const signal = AbortSignal.timeout(ARCHIVE_FOLLOW_UP_TIMEOUT_MS)
   const stillArchived = (harnessID: string, threadID: string) =>
@@ -140,11 +138,6 @@ export async function finishThreadArchive(
       } catch (cause) {
         deps.log(`could not archive sub-agent thread ${thread.id}; Clara state was saved`, cause)
       }
-    }
-    try {
-      if (stillArchived(tree.harnessID, tree.harnessThreadID)) await notify(tree)
-    } catch (cause) {
-      deps.log(`case archive hook failed for ${tree.publicID}`, cause)
     }
   })
 }
@@ -204,4 +197,25 @@ async function patchThread(
     signal
   )
   if (!response.ok) throw await upstreamError(response)
+}
+async function patchThreadArchived(
+  harness: HarnessManager,
+  harnessID: string,
+  threadID: string,
+  archived: boolean,
+  signal: AbortSignal
+): Promise<'ok' | 'missing'> {
+  const response = await harness.requestFor(
+    harnessID,
+    {
+      method: 'PATCH',
+      path: `/threads/${encodeURIComponent(threadID)}`,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ archived }),
+    },
+    signal
+  )
+  if (response.status === 404) return 'missing'
+  if (!response.ok) throw await upstreamError(response)
+  return 'ok'
 }

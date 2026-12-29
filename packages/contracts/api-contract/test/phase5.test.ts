@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  claraHubCasesCatalogSchema,
-  claraHubCasesUpdateSchema,
   claraHubCloudflareDeployRequestSchema,
   claraHubConfigUpdateSchema,
   claraHubHistoryUpdateSchema,
@@ -52,40 +50,13 @@ describe('Phase 5 hub control contracts', () => {
     expect(claraHubConfigUpdateSchema.safeParse({ localAccess: 'public' }).success).toBe(false)
   })
 
-  it('validates relay updates, Case settings, and catalogs', () => {
+  it('validates relay updates', () => {
     expect(
       claraHubRelayUpdateSchema.parse({ url: 'wss://relay.example', agentToken: 'x'.repeat(32) })
     ).toMatchObject({ url: 'wss://relay.example' })
     expect(claraHubRelayUpdateSchema.safeParse({}).success).toBe(false)
     expect(claraHubRelayUpdateSchema.safeParse({ agentToken: '   ' }).success).toBe(false)
     expect(claraHubRelayUpdateSchema.safeParse({ room: 'typed' }).success).toBe(false)
-
-    expect(
-      claraHubCasesUpdateSchema.parse({
-        enabled: true,
-        target: 'fixed',
-        adapterId: 'adapter',
-        provider: 'provider',
-        model: 'model',
-        userTurnThreshold: 1000,
-        assistantMessageInterval: 1,
-        minSummaryIntervalMs: 604_800_000,
-      })
-    ).toMatchObject({ target: 'fixed' })
-    expect(claraHubCasesUpdateSchema.safeParse({}).success).toBe(false)
-    expect(claraHubCasesUpdateSchema.safeParse({ userTurnThreshold: 0 }).success).toBe(false)
-    expect(
-      claraHubCasesCatalogSchema.parse({
-        adapterId: 'adapter',
-        providers: [
-          {
-            id: 'provider',
-            name: 'Provider',
-            models: [{ id: 'model', name: 'Model', providerID: 'provider', enabled: true }],
-          },
-        ],
-      })
-    ).toMatchObject({ adapterId: 'adapter' })
   })
 
   it('validates Cloudflare deployment bodies and thread monitor shapes', () => {

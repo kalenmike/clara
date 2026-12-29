@@ -1,177 +1,164 @@
 import { z } from 'zod'
-import { claraPlanTodoSchema } from './plan.ts'
 import { passthroughObject } from './schema.ts'
 
-/** Hub-owned Case lifecycle. A draft becomes active on the primary thread's work trigger. */
-export const claraCaseStatusSchema = z
-  .enum(['draft', 'active', 'closed'])
-  .meta({ id: 'ClaraCaseStatus' })
+/** Who authored a Case or one of its log entries. */
+export const claraCaseActorKindSchema = z.enum(['human', 'agent']).meta({
+  id: 'ClaraCaseActorKind',
+})
 
-/** Where the primary thread is in the Case update lifecycle. */
-export const claraCaseStageSchema = z
-  .enum(['created', 'tracking', 'summarizing', 'closed'])
-  .meta({ id: 'ClaraCaseStage' })
+/** A durable attribution capture. Agent identities may not exist after the run ends. */
+export const claraCaseActorSchema = z
+  .object({
+    kind: claraCaseActorKindSchema,
+    id: z.string(),
+    name: z.string(),
+  })
+  .meta({ id: 'ClaraCaseActor' })
 
-/** A summary revision kind: what the work is, where it stands, or how it ended. */
-export const claraCaseRevisionKindSchema = z
-  .enum(['intent', 'current', 'outcome'])
-  .meta({ id: 'ClaraCaseRevisionKind' })
+/** A Clara thread in a Space, identified through its owning harness. */
+export const claraCaseThreadRefSchema = z
+  .object({
+    harnessID: z.string().min(1),
+    threadID: z.string().min(1),
+  })
+  .meta({ id: 'ClaraCaseThreadRef' })
 
-/** How a linked thread relates to the Case's primary thread. */
-export const claraCaseRoleSchema = z
-  .enum(['root', 'subthread', 'related'])
-  .meta({ id: 'ClaraCaseRole' })
-
-/**
- * Plan completion for a Case or one linked thread. `rate` is a 0–1 fraction and
- * is omitted when there is no plan; clients render that as "No plan", never 0%.
- */
-export const claraCaseCompletionSchema = passthroughObject({
-  completed: z.number(),
-  total: z.number(),
-  rate: z.number().optional(),
-}).meta({ id: 'ClaraCaseCompletion' })
+/** Which Cases list to read: open Cases by default, or the archive. */
+export const claraCaseViewSchema = z.enum(['open', 'archived']).meta({
+  id: 'ClaraCaseView',
+})
 
 /** The list row and header record for one Case. */
 export const claraCaseSummarySchema = passthroughObject({
   id: z.string(),
-  /** The primary thread; the Case follows its lifecycle. Absent on a manual draft. */
-  threadID: z.string().optional(),
-  harnessID: z.string().optional(),
-  spaceID: z.string().optional(),
-  projectID: z.string().optional(),
-  title: z.string(),
-  status: claraCaseStatusSchema,
-  stage: claraCaseStageSchema,
-  summary: z.string().optional(),
-  summaryError: z.string().optional(),
-  intentSummary: z.string().optional(),
-  outcomeSummary: z.string().optional(),
-  completion: claraCaseCompletionSchema,
-  subthreadCount: z.number(),
+  spaceID: z.string(),
+  name: z.string(),
+  description: z.string(),
+  createdBy: claraCaseActorSchema,
   createdAt: z.number(),
   updatedAt: z.number(),
-  closedAt: z.number().optional(),
+  archivedAt: z.number().optional(),
+  explicitThreadCount: z.number(),
+  threadCount: z.number(),
+  logCount: z.number(),
 }).meta({ id: 'ClaraCaseSummary' })
 
-/** One linked thread card, with its own plan when the hub could read it. */
+/** One thread included in a Case, either explicitly or through an ancestor. */
 export const claraCaseThreadSchema = passthroughObject({
   harnessID: z.string(),
   threadID: z.string(),
-  role: claraCaseRoleSchema,
+  spaceID: z.string(),
+  projectID: z.string().optional(),
   title: z.string(),
   agent: z.string().optional(),
-  /** The harness's current thread state label, when the hub knows it. */
-  status: z.string().optional(),
-  completion: claraCaseCompletionSchema,
-  todos: z.array(claraPlanTodoSchema).optional(),
-  todosUnavailable: z.boolean().optional(),
   archived: z.boolean().optional(),
   updatedAt: z.number().optional(),
+  /** The user linked this thread directly. */
+  explicit: z.boolean(),
+  /** The nearest explicitly linked ancestor that also includes this thread. */
+  inheritedFrom: claraCaseThreadRefSchema.optional(),
 }).meta({ id: 'ClaraCaseThread' })
 
-/** One stored, validated summary revision and the model/run that produced it. */
-export const claraCaseRevisionSchema = passthroughObject({
+/** The source thread recorded on an agent-authored log entry. */
+export const claraCaseSourceThreadSchema = z
+  .object({
+    harnessID: z.string(),
+    threadID: z.string(),
+    title: z.string().optional(),
+    archived: z.boolean().optional(),
+  })
+  .meta({ id: 'ClaraCaseSourceThread' })
+
+/** One user- or agent-authored note in a Case. */
+export const claraCaseLogSchema = passthroughObject({
   id: z.string(),
-  kind: claraCaseRevisionKindSchema,
-  schemaVersion: z.number(),
-  summary: z.string(),
-  intent: z.string().optional(),
-  outcome: z.string().optional(),
-  comparison: z.string().optional(),
-  scope: z.array(z.string()).optional(),
-  nonGoals: z.array(z.string()).optional(),
-  completed: z.array(z.string()).optional(),
-  incomplete: z.array(z.string()).optional(),
-  model: z.string().optional(),
-  provider: z.string().optional(),
-  runID: z.string().optional(),
-  /** Hub-defined progress state for the stored revision. */
-  state: z.string(),
-  error: z.string().optional(),
+  caseID: z.string(),
+  body: z.string(),
+  category: z.string(),
+  createdBy: claraCaseActorSchema,
+  sourceThread: claraCaseSourceThreadSchema.optional(),
   createdAt: z.number(),
-}).meta({ id: 'ClaraCaseRevision' })
+  updatedAt: z.number(),
+}).meta({ id: 'ClaraCaseLog' })
 
-/** One retryable lifecycle step such as close, reopen, or summary. */
-export const claraCaseStepSchema = passthroughObject({
-  step: z.string(),
-  status: z.string(),
-  error: z.string().optional(),
-  startedAt: z.number().optional(),
-  finishedAt: z.number().optional(),
-}).meta({ id: 'ClaraCaseStep' })
-
-/** A Case with its summary timeline, notes, linked threads, and lifecycle steps. */
+/** A Case with its included threads and log entries. */
 export const claraCaseDetailSchema = passthroughObject({
   case: claraCaseSummarySchema,
-  request: z.string(),
-  notes: z.string(),
-  revisions: z.array(claraCaseRevisionSchema),
   threads: z.array(claraCaseThreadSchema),
-  steps: z.array(claraCaseStepSchema),
+  logs: z.array(claraCaseLogSchema),
 }).meta({ id: 'ClaraCaseDetail' })
 
 export const claraCasesResponseSchema = passthroughObject({
   data: z.array(claraCaseSummarySchema),
 }).meta({ id: 'ClaraCasesResponse' })
 
-/** Query filters for the Cases list; the hub defaults to active Cases. */
+/** Query filters for the Cases list. */
 export const claraCaseListQuerySchema = z
   .object({
-    space: z.string().optional(),
-    status: claraCaseStatusSchema.optional(),
+    space: z.string().min(1).optional(),
+    view: claraCaseViewSchema.optional(),
+    /** Limit to Cases that include this thread; pair both fields. */
+    harnessID: z.string().min(1).optional(),
+    threadID: z.string().min(1).optional(),
     limit: z.number().optional(),
   })
   .meta({ id: 'ClaraCaseListQuery' })
 
 export const claraCaseCreateBodySchema = z
   .object({
-    title: z.string().optional(),
-    notes: z.string().optional(),
     spaceID: z.string().min(1),
-    projectID: z.string().min(1),
+    name: z.string().trim().min(1).max(200),
+    description: z.string().max(10_000).optional(),
+    threads: z.array(claraCaseThreadRefSchema).max(100).optional(),
   })
   .meta({ id: 'ClaraCaseCreateBody' })
 
-export const claraCaseNotesBodySchema = z
+export const claraCaseUpdateBodySchema = z
   .object({
-    notes: z.string(),
+    name: z.string().trim().min(1).max(200).optional(),
+    description: z.string().max(10_000).optional(),
   })
-  .meta({ id: 'ClaraCaseNotesBody' })
+  .refine((value) => value.name !== undefined || value.description !== undefined, {
+    message: 'Provide a name or description',
+  })
+  .meta({ id: 'ClaraCaseUpdateBody' })
 
-export const claraCasePlanRefreshBodySchema = z
+export const claraCaseThreadsBodySchema = z
   .object({
-    threadID: z.string().optional(),
+    threads: z.array(claraCaseThreadRefSchema).min(1).max(100),
   })
-  .meta({ id: 'ClaraCasePlanRefreshBody' })
+  .meta({ id: 'ClaraCaseThreadsBody' })
 
-export const claraCasePlanRequestBodySchema = z
+export const claraCaseLogCreateBodySchema = z
   .object({
-    threadID: z.string(),
-    instruction: z.string().optional(),
+    category: z.string().trim().min(1).max(60),
+    body: z.string().trim().min(1).max(50_000),
   })
-  .meta({ id: 'ClaraCasePlanRequestBody' })
+  .meta({ id: 'ClaraCaseLogCreateBody' })
 
-export const claraCaseRetryBodySchema = z
+export const claraCaseLogUpdateBodySchema = z
   .object({
-    step: z.string(),
+    category: z.string().trim().min(1).max(60).optional(),
+    body: z.string().trim().min(1).max(50_000).optional(),
   })
-  .meta({ id: 'ClaraCaseRetryBody' })
+  .refine((value) => value.category !== undefined || value.body !== undefined, {
+    message: 'Provide a category or body',
+  })
+  .meta({ id: 'ClaraCaseLogUpdateBody' })
 
-export type ClaraCaseStatus = z.infer<typeof claraCaseStatusSchema>
-export type ClaraCaseStage = z.infer<typeof claraCaseStageSchema>
-export type ClaraCaseRevisionKind = z.infer<typeof claraCaseRevisionKindSchema>
-export type ClaraCaseRole = z.infer<typeof claraCaseRoleSchema>
-export type ClaraCaseCompletion = z.infer<typeof claraCaseCompletionSchema>
+export type ClaraCaseActorKind = z.infer<typeof claraCaseActorKindSchema>
+export type ClaraCaseActor = z.infer<typeof claraCaseActorSchema>
+export type ClaraCaseThreadRef = z.infer<typeof claraCaseThreadRefSchema>
+export type ClaraCaseView = z.infer<typeof claraCaseViewSchema>
 export type ClaraCaseSummary = z.infer<typeof claraCaseSummarySchema>
 export type ClaraCaseThread = z.infer<typeof claraCaseThreadSchema>
-export type ClaraCaseRevision = z.infer<typeof claraCaseRevisionSchema>
-export type ClaraCaseStep = z.infer<typeof claraCaseStepSchema>
+export type ClaraCaseSourceThread = z.infer<typeof claraCaseSourceThreadSchema>
+export type ClaraCaseLog = z.infer<typeof claraCaseLogSchema>
 export type ClaraCaseDetail = z.infer<typeof claraCaseDetailSchema>
 export type ClaraCasesResponse = z.infer<typeof claraCasesResponseSchema>
 export type ClaraCaseListQuery = z.infer<typeof claraCaseListQuerySchema>
 export type ClaraCaseCreateBody = z.infer<typeof claraCaseCreateBodySchema>
-export type ClaraCaseNotesBody = z.infer<typeof claraCaseNotesBodySchema>
-export type ClaraCasePlanRefreshBody = z.infer<typeof claraCasePlanRefreshBodySchema>
-export type ClaraCasePlanRequestBody = z.infer<typeof claraCasePlanRequestBodySchema>
-export type ClaraCaseRetryBody = z.infer<typeof claraCaseRetryBodySchema>
+export type ClaraCaseUpdateBody = z.infer<typeof claraCaseUpdateBodySchema>
+export type ClaraCaseThreadsBody = z.infer<typeof claraCaseThreadsBodySchema>
+export type ClaraCaseLogCreateBody = z.infer<typeof claraCaseLogCreateBodySchema>
+export type ClaraCaseLogUpdateBody = z.infer<typeof claraCaseLogUpdateBodySchema>

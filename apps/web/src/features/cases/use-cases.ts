@@ -1,78 +1,37 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQueries,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
-import type { ClaraCaseStatus } from '@clara/api-contract'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { ClaraCaseThreadRef, ClaraCaseUpdateBody, ClaraCaseView } from '@clara/api-contract'
+import type { ClaraCaseCreateInput } from '@clara/api-client'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 import {
-  CASE_STATUS_ORDER,
-  normalizeCaseStatusFilter,
-  type CaseStatusFilter,
-} from '@/lib/case-status-filter'
-import {
-  closeCase,
+  addCaseThreads,
+  archiveCase,
+  caseLogCreateInput,
+  caseLogUpdateInput,
   createCase,
+  createCaseLog,
   fetchCase,
   fetchCaseList,
   forgetCase,
-  recoverCaseFromError,
-  refreshCasePlans,
   removeCase,
-  requestCasePlanUpdate,
-  reopenCase,
+  removeCaseLog,
+  removeCaseThread,
   storeCaseDetail,
-  updateCaseNotes,
-  type CreateCaseInput,
+  unarchiveCase,
+  updateCase,
+  updateCaseLog,
 } from './case-actions'
 
-/** Whether the hub has Case management enabled for this connection. */
-export function useCasesEnabled(): boolean {
-  const { relayStatus } = useClaraConnection()
-  return relayStatus?.agent?.casesEnabled === true
-}
-
-/** The hub accepts one status per request, so an empty (all) filter fans out to every status. */
-export function caseListStatuses(filter: CaseStatusFilter): ClaraCaseStatus[] {
-  const selected = normalizeCaseStatusFilter(filter)
-  return selected.length === 0 ? [...CASE_STATUS_ORDER] : selected
-}
-
-/**
- * Cases for one Space. Each status keeps its own cache entry so a status filter
- * can refresh without refetching the others. Nothing runs without a Space.
- */
-export function useCases(spaceID: string | null, status: CaseStatusFilter, enabled = true) {
+/** Cases for one Space, scoped to the open list or the archive. */
+export function useCases(spaceID: string | null, view: ClaraCaseView = 'open', enabled = true) {
   const { client } = useClaraConnection()
-  const statuses = caseListStatuses(status)
   const ready = Boolean(client && spaceID && enabled)
-  const queries = useQueries({
-    queries: statuses.map((item) => ({
-      queryKey: queryKeys.cases(spaceID, item),
-      queryFn: () => fetchCaseList(client!, { space: spaceID ?? undefined, status: item }),
-      enabled: ready,
-      placeholderData: keepPreviousData,
-      refetchInterval: 15_000,
-    })),
+  return useQuery({
+    queryKey: queryKeys.cases(spaceID, view),
+    queryFn: () => fetchCaseList(client!, { space: spaceID ?? undefined, view }),
+    enabled: ready,
+    refetchInterval: 15_000,
   })
-
-  const data = queries.flatMap((query) => query.data?.data ?? [])
-  const error = queries.find((query) => query.isError)?.error ?? null
-
-  return {
-    data: queries.some((query) => query.data !== undefined) ? data : undefined,
-    isLoading: queries.some((query) => query.isLoading),
-    isFetching: queries.some((query) => query.isFetching),
-    isError: queries.some((query) => query.isError),
-    error,
-    dataUpdatedAt: queries.reduce((latest, query) => Math.max(latest, query.dataUpdatedAt), 0),
-    refetch: async () => {
-      await Promise.all(queries.map((query) => query.refetch()))
-    },
-  }
 }
 
 export function useCase(caseID: string | undefined) {
@@ -85,70 +44,158 @@ export function useCase(caseID: string | undefined) {
   })
 }
 
+/** Every Case, open or archived, that includes one thread. */
+export function useThreadCases(
+  spaceID: string | null,
+  thread: { readonly id: string; readonly harnessID?: string } | undefined
+) {
+  const { client } = useClaraConnection()
+  const ready = Boolean(client && spaceID && thread?.harnessID)
+  const queries = useQueries({
+    queries: (['open', 'archived'] as const).map((view) => ({
+      queryKey: [
+        ...queryKeys.cases(spaceID ?? 'none', view),
+        'thread',
+        thread?.harnessID ?? '',
+        thread?.id ?? '',
+      ],
+      queryFn: () =>
+        fetchCaseList(client!, {
+          space: spaceID ?? undefined,
+          view,
+          harnessID: thread!.harnessID!,
+          threadID: thread!.id,
+        }),
+      enabled: ready,
+      refetchInterval: 15_000,
+    })),
+  })
+
+  return {
+    data: queries.flatMap((query) => query.data?.data ?? []),
+    isLoading: queries.some((query) => query.isLoading),
+    isError: queries.some((query) => query.isError),
+  }
+}
+
 export function useCreateCase() {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: CreateCaseInput) => createCase(client!, input),
-    onSuccess: async (detail) => {
-      queryClient.setQueryData(queryKeys.case(detail.case.id), detail)
-      await queryClient.invalidateQueries({ queryKey: queryKeys.casesRoot })
-    },
-  })
-}
-
-export function useUpdateCaseNotes(caseID: string) {
-  const { client } = useClaraConnection()
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (notes: string) => updateCaseNotes(client!, caseID, notes),
+    mutationFn: (input: ClaraCaseCreateInput) => createCase(client!, input),
     onSuccess: (detail) => storeCaseDetail(queryClient, detail),
   })
 }
 
-export function useRefreshCasePlans(caseID: string) {
+export function useUpdateCase() {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (threadID?: string) => refreshCasePlans(client!, caseID, threadID),
+    mutationFn: ({ caseID, ...input }: { readonly caseID: string } & ClaraCaseUpdateBody) =>
+      updateCase(client!, caseID, input),
     onSuccess: (detail) => storeCaseDetail(queryClient, detail),
   })
 }
 
-export function useRequestCasePlanUpdate(caseID: string) {
+export function useArchiveCase() {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: { threadID: string; instruction?: string }) =>
-      requestCasePlanUpdate(client!, caseID, input.threadID, input.instruction),
+    mutationFn: ({ caseID }: { readonly caseID: string }) => archiveCase(client!, caseID),
     onSuccess: (detail) => storeCaseDetail(queryClient, detail),
   })
 }
 
-export function useCloseCase(caseID: string) {
+export function useUnarchiveCase() {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => closeCase(client!, caseID),
+    mutationFn: ({ caseID }: { readonly caseID: string }) => unarchiveCase(client!, caseID),
     onSuccess: (detail) => storeCaseDetail(queryClient, detail),
   })
 }
 
-export function useReopenCase(caseID: string) {
+export function useDeleteCase() {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => reopenCase(client!, caseID),
+    mutationFn: ({ caseID }: { readonly caseID: string }) => removeCase(client!, caseID),
+    onSuccess: (_result, { caseID }) => forgetCase(queryClient, caseID),
+  })
+}
+
+export function useAddCaseThreads() {
+  const { client } = useClaraConnection()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      caseID,
+      threads,
+    }: {
+      readonly caseID: string
+      readonly threads: readonly ClaraCaseThreadRef[]
+    }) => addCaseThreads(client!, caseID, threads),
     onSuccess: (detail) => storeCaseDetail(queryClient, detail),
   })
 }
 
-export function useDeleteCase(caseID: string) {
+export function useRemoveCaseThread() {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => removeCase(client!, caseID),
-    onSuccess: () => forgetCase(queryClient, caseID),
-    onError: (error) => recoverCaseFromError(queryClient, caseID, error),
+    mutationFn: ({
+      caseID,
+      thread,
+    }: {
+      readonly caseID: string
+      readonly thread: ClaraCaseThreadRef
+    }) => removeCaseThread(client!, caseID, thread),
+    onSuccess: (detail) => storeCaseDetail(queryClient, detail),
+  })
+}
+
+export function useCreateCaseLog() {
+  const { client } = useClaraConnection()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      caseID,
+      category,
+      body,
+    }: {
+      readonly caseID: string
+      readonly category: string
+      readonly body: string
+    }) => createCaseLog(client!, caseID, caseLogCreateInput(category, body)),
+    onSuccess: (detail) => storeCaseDetail(queryClient, detail),
+  })
+}
+
+export function useUpdateCaseLog() {
+  const { client } = useClaraConnection()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      caseID,
+      logID,
+      category,
+      body,
+    }: {
+      readonly caseID: string
+      readonly logID: string
+      readonly category: string
+      readonly body: string
+    }) => updateCaseLog(client!, caseID, logID, caseLogUpdateInput(category, body)),
+    onSuccess: (detail) => storeCaseDetail(queryClient, detail),
+  })
+}
+
+export function useRemoveCaseLog() {
+  const { client } = useClaraConnection()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ caseID, logID }: { readonly caseID: string; readonly logID: string }) =>
+      removeCaseLog(client!, caseID, logID),
+    onSuccess: (detail) => storeCaseDetail(queryClient, detail),
   })
 }

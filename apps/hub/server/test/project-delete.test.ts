@@ -177,7 +177,7 @@ async function remove(projectID: string, mode?: string): Promise<ClaraProjectDel
 }
 
 describe('DELETE project', () => {
-  it('erases retained history, thread records, and Cases for every harness', async () => {
+  it('erases retained history and thread records while preserving Cases and logs', async () => {
     const open = addLocation(OPENCODE, '/repo', 'hp-open')
     const claude = addLocation(CLAUDE, '/repo', 'hp-claude')
     expect(claude.projectID).toBe(open.projectID)
@@ -185,13 +185,22 @@ describe('DELETE project', () => {
     const openThread = await addThread(open, 't-open', 'hp-open')
     const claudeThread = await addThread(claude, 't-claude', 'hp-claude')
     const otherThread = await addThread(other, 't-other', 'hp-other')
-    const linked = cases.ensureForThread({
-      harnessID: CLAUDE,
-      threadID: 't-claude',
-      projectID: open.projectID,
-    }).case
-    const draft = cases.createDraft({ projectID: open.projectID, spaceID, title: 'Draft' })
-    const kept = cases.createDraft({ projectID: other.projectID, spaceID, title: 'Kept' })
+    const linked = cases.create({
+      spaceID,
+      name: 'Project case',
+      description: '',
+      createdBy: { kind: 'human', id: 'owner', name: 'Owner' },
+      threads: [
+        { harnessID: CLAUDE, threadID: 't-claude' },
+        { harnessID: OPENCODE, threadID: 't-other' },
+      ],
+    })
+    cases.createLog({
+      caseID: linked.id,
+      category: 'Note',
+      body: 'Keep across project delete',
+      createdBy: { kind: 'human', id: 'owner', name: 'Owner' },
+    })
 
     const result = await remove(open.projectID, 'propagate')
 
@@ -206,9 +215,9 @@ describe('DELETE project', () => {
       expect(history.threadKnown(id)).toBe(false)
       expect(metadata.threadForPublicId(id)).toBeUndefined()
     }
-    expect(cases.get(linked.id)).toBeUndefined()
-    expect(cases.get(draft.id)).toBeUndefined()
-    expect(cases.get(kept.id)).toBeDefined()
+    expect(cases.get(linked.id)).toBeDefined()
+    expect(cases.listThreadLinks(linked.id).map((link) => link.threadID)).toEqual(['t-other'])
+    expect(cases.listLogs(linked.id).map((log) => log.body)).toEqual(['Keep across project delete'])
     expect(existsSync(logPath(otherThread))).toBe(true)
     expect(spaces.projectState(open.projectID)).toBeUndefined()
     expect(spaces.space(spaceID)?.defaultProjectID).toBe(other.projectID)

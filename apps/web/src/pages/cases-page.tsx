@@ -1,30 +1,29 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
-import { CircleNotchIcon, ArrowsClockwiseIcon, PlusIcon } from '@phosphor-icons/react'
-import type { ClaraProject } from '@clara/api-contract'
+import { Link, useNavigate } from 'react-router'
+import { ArrowsClockwiseIcon, CircleNotchIcon, PlusIcon } from '@phosphor-icons/react'
+import type { ClaraCaseDetail, ClaraCaseView } from '@clara/api-contract'
 import { ActivityHeader } from '@/components/activity/activity-header'
-import { CaseFilters } from '@/components/cases/case-filters'
 import { CaseListCard } from '@/components/cases/case-list-card'
 import { NewCaseDialog } from '@/components/cases/new-case-dialog'
 import { CaseEmptyState, CaseErrorState, CaseListSkeleton } from '@/components/cases/case-states'
 import { FullWindowShell } from '@/components/layout/full-window-shell'
 import { Button } from '@clara/ui/components/button'
+import { Tabs, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import {
+  caseDetailPath,
   caseEmptyDescription,
-  caseStatusLabel,
-  isAllCaseStatuses,
+  caseEmptyTitle,
+  DEFAULT_CASE_VIEW,
   sortCases,
-  type CaseStatusFilter,
 } from '@/features/cases/case-presentation'
 import { useCases } from '@/features/cases/use-cases'
 import { resolveActiveSpace } from '@/features/spaces/active-space'
-import { projectLabel } from '@/features/projects/project-locations'
 import { spaceLabel } from '@/features/spaces/space-list'
 import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
 import { errorMessage } from '@/lib/errors'
 import { formatRelativeTime } from '@/lib/format'
-import { SETTINGS_SPACES_PATH, settingsSpacePath } from '@/lib/routes'
-import { readCasesStatusFilter, readLastSpace, saveCasesStatusFilter } from '@/lib/storage'
+import { SETTINGS_SPACES_PATH } from '@/lib/routes'
+import { readLastSpace } from '@/lib/storage'
 import { ConnectedProviders } from '@/providers/connected-providers'
 
 export function CasesPage() {
@@ -40,6 +39,7 @@ export function CasesPage() {
 }
 
 function CasesScreen() {
+  const navigate = useNavigate()
   const spacesQuery = useSpaces()
   const archivedQuery = useArchivedSpaces()
   const spaces = useMemo(
@@ -47,41 +47,19 @@ function CasesScreen() {
     [archivedQuery.data, spacesQuery.data]
   )
   const space = useMemo(() => resolveActiveSpace(spaces, undefined, readLastSpace()), [spaces])
-  const [status, setStatus] = useState<CaseStatusFilter>(() => readCasesStatusFilter())
+  const [view, setView] = useState<ClaraCaseView>(DEFAULT_CASE_VIEW)
   const [createOpen, setCreateOpen] = useState(false)
 
-  const casesQuery = useCases(space?.id ?? null, status, Boolean(space))
-  const cases = useMemo(() => sortCases(casesQuery.data ?? []), [casesQuery.data])
-  const projectByID = useMemo(
-    () => new Map<string, ClaraProject>((space?.projects ?? []).map((item) => [item.id, item])),
-    [space]
-  )
-
+  const casesQuery = useCases(space?.id ?? null, view, Boolean(space))
+  const cases = useMemo(() => sortCases(casesQuery.data?.data ?? []), [casesQuery.data])
   const pending =
     spacesQuery.isLoading ||
     archivedQuery.isLoading ||
     (casesQuery.isLoading && casesQuery.data === undefined)
   const initialError = casesQuery.isError && cases.length === 0
   const description = space
-    ? `Cases track what each primary thread is, where it stands, and how it ended in ${spaceLabel(space)}.`
+    ? `Cases collect related threads and logs in ${spaceLabel(space)}.`
     : 'Choose a Space from the sidebar to see and create its Cases.'
-  const canCreate = Boolean(space && space.projects.length > 0)
-  const createGuidance = !space
-    ? 'Choose a Space from the sidebar first.'
-    : space.projects.length === 0
-      ? 'Add a project to this Space first.'
-      : undefined
-
-  const updateStatus = (next: CaseStatusFilter) => {
-    setStatus(next)
-    saveCasesStatusFilter(next)
-  }
-
-  const emptyTitle = isAllCaseStatuses(status)
-    ? 'No Cases yet'
-    : status.length === 1
-      ? `No ${caseStatusLabel(status[0])} Cases`
-      : 'No Cases match this filter'
 
   return (
     <ActivityHeader
@@ -92,8 +70,8 @@ function CasesScreen() {
           <Button
             size="sm"
             onClick={() => setCreateOpen(true)}
-            disabled={!canCreate}
-            title={createGuidance}
+            disabled={!space}
+            title={!space ? 'Choose a Space from the sidebar first.' : undefined}
           >
             <PlusIcon className="size-3.5" />
             New case
@@ -115,7 +93,17 @@ function CasesScreen() {
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <CaseFilters status={status} onStatusChange={updateStatus} />
+        <Tabs
+          value={view}
+          onValueChange={(value) => {
+            if (value === 'open' || value === 'archived') setView(value)
+          }}
+        >
+          <TabsList aria-label="Case views">
+            <TabsTrigger value="open">Open</TabsTrigger>
+            <TabsTrigger value="archived">Archived</TabsTrigger>
+          </TabsList>
+        </Tabs>
         <span className="text-[11px] text-muted-foreground">
           {cases.length === 1 ? '1 Case' : `${cases.length} Cases`}
         </span>
@@ -141,41 +129,29 @@ function CasesScreen() {
 
           {cases.length === 0 ? (
             <CaseEmptyState
-              title={emptyTitle}
-              description={caseEmptyDescription(Boolean(space))}
+              title={caseEmptyTitle(Boolean(space), view)}
+              description={caseEmptyDescription(Boolean(space), view)}
               action={
                 !space ? (
                   <Button asChild size="sm" variant="outline">
                     <Link to={SETTINGS_SPACES_PATH}>Browse spaces</Link>
                   </Button>
-                ) : space.projects.length === 0 ? (
-                  <Button asChild size="sm" variant="outline">
-                    <Link to={settingsSpacePath(space.id)}>Add a project</Link>
+                ) : view === 'archived' ? (
+                  <Button size="sm" variant="outline" onClick={() => setView('open')}>
+                    View open Cases
                   </Button>
                 ) : (
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <Button size="sm" onClick={() => setCreateOpen(true)}>
-                      <PlusIcon className="size-3.5" />
-                      New case
-                    </Button>
-                    <Button asChild size="sm" variant="outline">
-                      <Link to="/">Start a thread</Link>
-                    </Button>
-                  </div>
+                  <Button size="sm" onClick={() => setCreateOpen(true)}>
+                    <PlusIcon className="size-3.5" />
+                    New case
+                  </Button>
                 )
               }
             />
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {cases.map((item) => (
-                <CaseListCard
-                  key={item.id}
-                  item={item}
-                  spaceName={space ? spaceLabel(space) : undefined}
-                  projectName={
-                    item.projectID ? labelForProject(projectByID.get(item.projectID)) : undefined
-                  }
-                />
+                <CaseListCard key={item.id} item={item} />
               ))}
             </div>
           )}
@@ -188,11 +164,12 @@ function CasesScreen() {
         </>
       )}
 
-      <NewCaseDialog open={createOpen} onOpenChange={setCreateOpen} space={space} />
+      <NewCaseDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        space={space}
+        onCreated={(detail: ClaraCaseDetail) => navigate(caseDetailPath(detail.case.id))}
+      />
     </ActivityHeader>
   )
-}
-
-function labelForProject(project: ClaraProject | undefined): string | undefined {
-  return project ? projectLabel(project) : undefined
 }

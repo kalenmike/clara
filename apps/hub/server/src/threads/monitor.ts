@@ -16,7 +16,7 @@ import type {
 } from '@clara/shared-types'
 import { HarnessOfflineError, type HarnessConnection } from '../harness/types.ts'
 import type { HarnessManager } from '../harness/manager.ts'
-import { isAutomationThread } from '../cases/hygiene.ts'
+import { isAutomationThread } from '../threads/automation.ts'
 import {
   normalizeHarnessThread,
   normalizeHarnessThreadsResponse,
