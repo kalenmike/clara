@@ -193,10 +193,10 @@ export default defineConfig(({ command, mode }) => {
       rollupOptions: {
         output: {
           // Routes split into their own chunks (see `src/router.tsx`), and the
-          // rest is left to Rolldown's automatic chunking. The one group worth
-          // forcing is the framework: React and the router change far less often
-          // than the app, so keeping them in a stable chunk means an installed
-          // PWA re-downloads app code on update, not the 300 kB runtime.
+          // rest is left to Rolldown's automatic chunking. Framework and
+          // third-party libraries that change far less often than the app stay
+          // in stable cacheable chunks so adding or removing a lazy route cannot
+          // fold them into a route and push it over its size budget.
           manualChunks(id: string) {
             if (!id.includes('node_modules')) return undefined
             if (/\/node_modules\/(\.pnpm\/)?(react|react-dom|scheduler|react-router)@/.test(id)) {
@@ -209,6 +209,9 @@ export default defineConfig(({ command, mode }) => {
               /\/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?((?:@[^/]+\/)?[^/]+)/.exec(
                 id
               )?.[1] ?? ''
+            if (pkg === '@tanstack/virtual-core' || pkg === '@tanstack/react-virtual') {
+              return 'vendor-virtual'
+            }
             if (
               /^(?:@ungap\/structured-clone|bail|ccount|comma-separated-tokens|decode-named-character-reference|escape-string-regexp|estree-util-[^/]+|extend|hast-util-[^/]+|html-url-attributes|inline-style-parser|is-plain-obj|longest-streak|markdown-table|mdast-util-[^/]+|micromark(?:-[^/]+)?|property-information|react-markdown|remark-[^/]+|space-separated-tokens|style-to-[^/]+|trim-lines|trough|unified|unist-util-[^/]+|vfile(?:-[^/]+)?|zwitch)$/.test(
                 pkg

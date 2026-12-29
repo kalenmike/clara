@@ -7,7 +7,7 @@ import { useClaraConnection } from '@clara/sdk-react'
 /**
  * Frame for a destination that replaces the project sidebar instead of sitting
  * inside it. It keeps the fixed header and its section tabs, takes the viewport
- * height, and leaves the remaining slot to the surface: the Activity and
+ * height, and leaves the remaining slot to the surface: the Cases and
  * Settings pages fill it with a scrolling page, while the panel and lab mount
  * their own flex roots.
  */
