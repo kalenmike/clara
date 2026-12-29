@@ -440,7 +440,7 @@ Hover or tap a section for more: the harness version, install method, and
 connection; the model's max output; the token breakdown; or the average turn
 time.
 
-**Details** starts folded. Select Thread ID, Directory, Harness ID, or Parent ID
+**Details** starts folded. Select Thread ID, Directory, Harness thread ID, or Parent ID
 to copy it, or hover to see the value. It also shows when the thread was created
 and updated. When Thread info itself is closed, its header shows the cost and context
 percentage.

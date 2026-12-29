@@ -51,6 +51,7 @@ vi.mock('@/features/cost/use-thread-cost', () => ({
 const THREAD = {
   id: 'thread-1',
   harnessID: 'harness-1',
+  harnessThreadID: 'harness-thread-1',
   agent: 'claude',
   model: { id: 'claude-sonnet-4-5-20250929', providerID: 'anthropic' },
   location: { directory: '/work/repo' },
@@ -332,9 +333,10 @@ describe('ThreadInfoPanel', () => {
     expect(html).toContain('aria-label="Copy Thread ID"')
     expect(html).toContain('aria-label="Move location: Directory"')
     expect(html).not.toContain('aria-label="Copy Directory"')
-    expect(html).toContain('aria-label="Copy Harness ID"')
+    expect(html).toContain('aria-label="Copy Harness thread ID"')
     expect(html).not.toContain('Copy Parent ID')
     expect(text(html)).not.toContain('thread-1')
+    expect(text(html)).not.toContain('harness-thread-1')
     expect(text(html)).not.toContain('/work/repo')
     expect(html).toContain(`title="${formatDateTime(600_000)}"`)
     expect(html).toContain(`title="${formatDateTime(900_000)}"`)
@@ -354,7 +356,7 @@ describe('ThreadInfoPanel', () => {
     openDetails()
     const visible = text(render(SNAPSHOT, undefined, { ...THREAD, parentID: 'parent-1' }))
 
-    expect(visible).toMatch(/Thread ID +Harness ID +Parent ID +Directory/)
+    expect(visible).toMatch(/Thread ID +Harness thread ID +Parent ID +Directory/)
     expect(visible).not.toContain('Move location')
   })
 
@@ -364,5 +366,24 @@ describe('ThreadInfoPanel', () => {
     expect(render(SNAPSHOT, undefined, { ...THREAD, parentID: 'parent-1' })).toContain(
       'aria-label="Copy Parent ID"'
     )
+  })
+
+  it('shows the harness thread ID, never the paired harness ID', () => {
+    openDetails()
+
+    const withHarnessThread = render(SNAPSHOT, undefined, {
+      ...THREAD,
+      harnessID: undefined,
+      harnessThreadID: 'harness-thread-1',
+    })
+    expect(withHarnessThread).toContain('aria-label="Copy Harness thread ID"')
+    expect(withHarnessThread).not.toContain('harness-thread-1')
+
+    const withoutHarnessThread = render(SNAPSHOT, undefined, {
+      ...THREAD,
+      harnessID: 'harness-1',
+      harnessThreadID: undefined,
+    })
+    expect(withoutHarnessThread).not.toContain('Copy Harness thread ID')
   })
 })
