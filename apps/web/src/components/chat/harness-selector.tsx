@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ClaraHarnessConnection } from '@clara/api-contract'
 import { harnessKindLabel } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import {
@@ -167,7 +168,9 @@ export function HarnessTabs({
           )
         })}
       </div>
-      <span className="min-w-0 truncate text-xs text-muted-foreground">{caption}</span>
+      <Text as="span" size="xs" tone="muted" className="min-w-0 truncate">
+        {caption}
+      </Text>
     </div>
   )
 }
@@ -252,7 +255,7 @@ export function HarnessIdentity({
             <Underline />
           </Button>
         </div>
-        <span className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted-foreground">
+        <Text as="span" size="xs" tone="muted" className="flex min-w-0 flex-1 items-center gap-2">
           <span className="min-w-0 truncate">{label}</span>
           {!ready ? (
             <span className="flex shrink-0 items-center gap-1">
@@ -265,13 +268,13 @@ export function HarnessIdentity({
               Set for this thread
             </span>
           ) : null}
-        </span>
+        </Text>
       </div>
     )
   }
 
   return (
-    <div className="flex min-w-0 items-center gap-2 border-b px-4 py-3 text-xs">
+    <Text as="div" size="xs" className="flex min-w-0 items-center gap-2 border-b px-4 py-3">
       <HarnessIcon kind={harness.kind} className={cn('size-4', !ready && 'opacity-40 grayscale')} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {!ready ? (
@@ -285,6 +288,6 @@ export function HarnessIdentity({
           Set for this thread
         </span>
       ) : null}
-    </div>
+    </Text>
   )
 }

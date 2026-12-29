@@ -161,7 +161,7 @@ function RunningScreen() {
               <ViewToggle view={view} onView={setView} />
             </div>
             {showCounts ? (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Text as="div" size="xs" tone="muted" className="flex items-center gap-2">
                 <Badge variant="secondary" className="tabular-nums">
                   {selection.counts.running} running
                 </Badge>
@@ -170,12 +170,17 @@ function RunningScreen() {
                     {selection.counts.waiting} waiting
                   </Badge>
                 ) : null}
-              </div>
+              </Text>
             ) : null}
           </div>
 
           {runningQuery.isError && (
-            <div className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground">
+            <Text
+              as="div"
+              size="xs"
+              tone="muted"
+              className="rounded-lg border border-dashed px-4 py-3"
+            >
               {runningRefreshErrorText(view)}{' '}
               <Button
                 type="button"
@@ -186,16 +191,21 @@ function RunningScreen() {
               >
                 Retry
               </Button>
-            </div>
+            </Text>
           )}
 
           {failingHarnesses.length > 0 && (
-            <div className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground">
+            <Text
+              as="div"
+              size="xs"
+              tone="muted"
+              className="rounded-lg border border-dashed px-4 py-3"
+            >
               {runningPartialHarnessWarning(
                 view,
                 failingHarnesses.map((harness) => harness.label)
               )}
-            </div>
+            </Text>
           )}
 
           {contentLoading ? (
@@ -413,13 +423,16 @@ function RunningEmpty({
 
 function RunningLoading({ label }: { label: string }) {
   return (
-    <div
+    <Text
+      as="div"
       role="status"
-      className="flex items-center gap-2 rounded-xl border border-dashed px-4 py-3 text-xs text-muted-foreground"
+      size="xs"
+      tone="muted"
+      className="flex items-center gap-2 rounded-xl border border-dashed px-4 py-3"
     >
       <SpinnerIcon className="size-3.5 shrink-0 animate-spin" />
       {label}
-    </div>
+    </Text>
   )
 }
 

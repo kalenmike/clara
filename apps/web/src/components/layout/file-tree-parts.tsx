@@ -1,4 +1,5 @@
 import { cn } from '@clara/ui/lib/utils'
+import { Text } from '@clara/ui/components/typography'
 import { INDENT, ROW_PADDING } from '@/components/layout/file-tree-layout'
 import {
   FILE_STATUS_COLOR,
@@ -9,13 +10,16 @@ import {
 
 export function StatusLetter({ status }: { status: FileStatus }) {
   return (
-    <span
-      className={cn('ml-auto shrink-0 font-mono text-[10px]', FILE_STATUS_COLOR[status])}
+    <Text
+      as="span"
+      size="micro"
+      font="mono"
+      className={cn('ml-auto shrink-0', FILE_STATUS_COLOR[status])}
       title={FILE_STATUS_NAME[status]}
     >
       <span aria-hidden>{FILE_STATUS_LABEL[status]}</span>
       <span className="sr-only">{FILE_STATUS_NAME[status]}</span>
-    </span>
+    </Text>
   )
 }
 

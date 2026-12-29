@@ -42,6 +42,9 @@ export default function TypographyDemo() {
         <Text size="micro" tone="muted" weight="semibold" overline>
           Overline label
         </Text>
+        <Text size="nano" tone="muted" weight="medium">
+          9px marker
+        </Text>
       </div>
 
       <Text as="span">

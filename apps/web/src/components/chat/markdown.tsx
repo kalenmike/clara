@@ -212,7 +212,7 @@ export function Markdown({
 }) {
   const selection = useMarkdownSelection()
   const find = useFindHighlight()
-  const rootRef = useRef<HTMLDivElement>(null)
+  const rootRef = useRef<HTMLElement | null>(null)
   const speechPlan = speech?.plan
   const speechBlocks =
     speechPlan && speech ? speechBlocksForPart(speechPlan, speech.contentIndex) : undefined
@@ -247,9 +247,13 @@ export function Markdown({
   }
 
   return (
-    <div
-      ref={rootRef}
-      className={cn('markdown text-sm', selection?.active && 'markdown-selecting', className)}
+    <Text
+      as="div"
+      size="sm"
+      ref={(node) => {
+        rootRef.current = node
+      }}
+      className={cn('markdown', selection?.active && 'markdown-selecting', className)}
       onPointerMove={selection?.active ? (event) => selection.move(partIndex, event) : undefined}
       onPointerLeave={selection?.active ? () => selection.leave(partIndex) : undefined}
       onClickCapture={
@@ -274,7 +278,7 @@ export function Markdown({
       >
         {children}
       </ReactMarkdown>
-    </div>
+    </Text>
   )
 }
 

@@ -218,12 +218,12 @@ function CaseLogItem({
             <Badge variant="outline" className="text-[10px]">
               {log.category}
             </Badge>
-            <span className="text-[11px] text-muted-foreground">
+            <Text as="span" size="tiny" tone="muted">
               {caseActorLabel(log.createdBy)}
-            </span>
-            <span className="text-[10px] text-muted-foreground">
+            </Text>
+            <Text as="span" size="micro" tone="muted">
               {formatDateTime(log.createdAt)}
-            </span>
+            </Text>
             {canManage && (
               <span className="ml-auto flex items-center gap-1">
                 <Button
@@ -253,7 +253,7 @@ function CaseLogItem({
             {log.body}
           </Text>
           {sourceLabel && (
-            <div className="text-[11px] text-muted-foreground">
+            <Text as="div" size="tiny" tone="muted">
               {sourcePath ? (
                 <TextLink
                   asChild
@@ -268,7 +268,7 @@ function CaseLogItem({
               ) : (
                 <span>From {sourceLabel}</span>
               )}
-            </div>
+            </Text>
           )}
         </div>
       )}

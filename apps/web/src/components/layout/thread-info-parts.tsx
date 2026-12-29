@@ -18,7 +18,7 @@ export function InfoHeading({
       <Text as="span" size="inherit" tone="muted" className="shrink-0">
         {label}
       </Text>
-      <span className="flex min-w-0 items-baseline gap-2 tabular-nums">
+      <Text as="span" size="inherit" className="flex min-w-0 items-baseline gap-2 tabular-nums">
         {detail && (
           <Text as="span" size="inherit" tone="muted" className="truncate">
             {detail}
@@ -27,7 +27,7 @@ export function InfoHeading({
         <Text as="span" size="sm" weight="semibold" className="shrink-0">
           {value}
         </Text>
-      </span>
+      </Text>
     </div>
   )
 }

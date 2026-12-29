@@ -444,10 +444,10 @@ function AssistantMessage({
       )}
 
       {thinking && (
-        <div className="flex items-center gap-2 py-1 text-xs text-muted-foreground">
+        <Text as="div" size="xs" tone="muted" className="flex items-center gap-2 py-1">
           <span className="size-1.5 animate-pulse rounded-full bg-foreground/50" />
           <span>Thinking…</span>
-        </div>
+        </Text>
       )}
 
       <MarkdownSelectionProvider
@@ -529,9 +529,9 @@ function ActivityVerbs({ verbs }: { verbs: readonly VerbCount[] }) {
 /** Tool activity in a folded row, kept quieter than the prose around it. */
 function ActivityLine({ children }: { children: React.ReactNode }) {
   return (
-    <span className="block truncate text-[11px] leading-5 text-muted-foreground/60">
+    <Text as="span" size="tiny" className="block truncate leading-5 text-muted-foreground/60">
       {children}
-    </span>
+    </Text>
   )
 }
 
@@ -631,18 +631,23 @@ function ShellMessage({
       onToggle={onToggle}
     >
       <div className="overflow-hidden rounded-lg border bg-card">
-        <div className="flex items-start gap-2 border-b px-3 py-1.5 text-[11px]">
+        <Text as="div" size="tiny" className="flex items-start gap-2 border-b px-3 py-1.5">
           <TerminalIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 font-mono break-words whitespace-pre-wrap">
+          <Text
+            as="span"
+            size="inherit"
+            font="mono"
+            className="min-w-0 break-words whitespace-pre-wrap"
+          >
             <HighlightedText
               text={message.command}
               ranges={commandRanges}
               segmentID={commandSegmentID}
               tokens={commandTokens}
             />
-          </span>
+          </Text>
           <span className="ml-auto text-muted-foreground">{message.status}</span>
-        </div>
+        </Text>
         {output.trim() && (
           <KitCodeBlock
             className="max-h-64 overflow-auto rounded-none border-0 bg-transparent"

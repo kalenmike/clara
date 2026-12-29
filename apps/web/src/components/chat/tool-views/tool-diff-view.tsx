@@ -68,16 +68,19 @@ export function ToolDiffView({
   return (
     <div className={fill ? 'flex min-h-0 flex-1 flex-col gap-1' : 'space-y-1'}>
       {!fill && (
-        <div className="font-mono text-[10px]">
+        <Text as="div" size="micro" font="mono">
           <span className="text-emerald-600 dark:text-emerald-400">
             +{formatCount(diff.additions)}
           </span>{' '}
           <span className="text-rose-600 dark:text-rose-400">−{formatCount(diff.deletions)}</span>
-        </div>
+        </Text>
       )}
-      <div
+      <Text
+        as="div"
+        size="inherit"
+        font="mono"
         className={cn(
-          'overflow-auto font-mono leading-relaxed',
+          'overflow-auto leading-relaxed',
           fill ? 'min-h-0 flex-1 text-xs' : 'thread-message-small max-h-72 rounded-md bg-muted/50'
         )}
         {...(fill ? { tabIndex: 0, role: 'region', 'aria-label': `Changes in ${filename}` } : {})}
@@ -127,7 +130,7 @@ export function ToolDiffView({
             )
           })}
         </div>
-      </div>
+      </Text>
       {hidden > 0 && (
         <Button
           type="button"

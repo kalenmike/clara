@@ -86,6 +86,7 @@ type SizeSpec = {
 }
 
 const TYPE_SIZES: readonly SizeSpec[] = [
+  { size: 'nano', token: 'text-[9px]', px: '9px', note: 'Tiny markers' },
   { size: 'micro', token: 'text-[10px]', px: '10px', note: 'Micro labels and badges' },
   { size: 'tiny', token: 'text-[11px]', px: '11px', note: 'Metadata and paths' },
   { size: 'xs', token: 'text-xs', px: '12px', note: 'Captions and secondary controls' },

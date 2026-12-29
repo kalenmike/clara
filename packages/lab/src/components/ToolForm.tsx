@@ -78,7 +78,9 @@ function SchemaField({
             {field.description}
           </Text>
         ) : null}
-        <div className="schema-hint">{fieldHints(field).join(' · ')}</div>
+        <Text as="div" size="inherit" font="mono" className="schema-hint">
+          {fieldHints(field).join(' · ')}
+        </Text>
         <div className="schema-children">
           {(field.children ?? []).map((child) => (
             <SchemaField
@@ -124,13 +126,13 @@ function SchemaField({
         disabled={disabled}
         onChange={onChange}
       />
-      <div className="schema-hint" id={hintId}>
+      <Text as="div" size="inherit" font="mono" className="schema-hint" id={hintId}>
         {fieldHints(field).join(' · ')}
-      </div>
+      </Text>
       {error ? (
-        <div className="schema-error" id={errorId} role="alert">
+        <Text as="div" size="inherit" className="schema-error" id={errorId} role="alert">
           {error}
-        </div>
+        </Text>
       ) : null}
     </div>
   )

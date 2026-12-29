@@ -223,9 +223,9 @@ function worstTone(...tones: HealthTone[]): RailBadge['tone'] {
 function LoginLoading() {
   return (
     <div className="panel-boot" aria-busy="true" aria-label="Checking panel login">
-      <div className="panel-boot-mark" aria-hidden="true">
+      <Text as="div" size="base" weight="semibold" className="panel-boot-mark" aria-hidden="true">
         C
-      </div>
+      </Text>
       <CircleNotchIcon className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
       <Text>Clara hub panel</Text>
     </div>

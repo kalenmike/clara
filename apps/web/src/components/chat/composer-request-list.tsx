@@ -72,11 +72,13 @@ export function ComposerRequestList({
                   className={cn('size-4 shrink-0', ATTENTION_TONE.question.text)}
                   aria-hidden="true"
                 />
-                <span className="min-w-0 flex-1 truncate text-xs font-medium">{form.title}</span>
+                <Text as="span" size="xs" weight="medium" className="min-w-0 flex-1 truncate">
+                  {form.title}
+                </Text>
                 {!selected && (
-                  <span className="shrink-0 text-[10px] text-muted-foreground">
+                  <Text as="span" size="micro" tone="muted" className="shrink-0">
                     {touchedForms[form.id] ? 'Answered' : 'Needs input'}
-                  </span>
+                  </Text>
                 )}
                 <CaretDownIcon
                   aria-hidden="true"

@@ -47,9 +47,9 @@ export function PairForm({
 
           <div className="flex items-center gap-3">
             <span className="h-px flex-1 bg-border" />
-            <span className="text-[11px] tracking-wide text-muted-foreground uppercase">
+            <Text as="span" size="tiny" tone="muted" overline className="tracking-wide">
               or paste a code
-            </span>
+            </Text>
             <span className="h-px flex-1 bg-border" />
           </div>
         </>
@@ -74,10 +74,13 @@ export function PairForm({
       </div>
 
       {pairing && (
-        <div className="rounded-lg bg-muted px-3 py-2 text-[11px] text-muted-foreground">
-          Key fingerprint <span className="font-mono text-foreground">{pairing.fingerprint}</span>
+        <Text as="div" size="tiny" tone="muted" className="rounded-lg bg-muted px-3 py-2">
+          Key fingerprint{' '}
+          <Text as="span" size="inherit" font="mono" className="text-foreground">
+            {pairing.fingerprint}
+          </Text>
           {relayStatus ? ` · relay ${relayStatus.state}` : null}
-        </div>
+        </Text>
       )}
 
       {error && (

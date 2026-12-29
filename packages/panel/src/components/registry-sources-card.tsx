@@ -223,7 +223,9 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
                     ) : null}
                     {source.fromCache ? <span>from cache</span> : null}
                     {source.stale ? (
-                      <span className="text-amber-700 dark:text-amber-300">stale</span>
+                      <Text as="span" size="inherit" className="text-amber-700 dark:text-amber-300">
+                        stale
+                      </Text>
                     ) : null}
                     {source.publicKeyConfigured ? <span>signing key configured</span> : null}
                   </Text>

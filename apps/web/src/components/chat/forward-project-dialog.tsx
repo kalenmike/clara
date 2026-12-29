@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@clara/ui/components/dialog'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { projectLabel } from '@/features/projects/project-locations'
 import { CheckIcon, SpinnerIcon } from '@phosphor-icons/react'
@@ -87,12 +88,12 @@ export function ForwardProjectDialog({
                 )}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">
+                  <Text as="span" size="sm" weight="medium" className="block truncate">
                     {projectLabel(project)}
-                  </span>
-                  <span className="block truncate text-xs text-muted-foreground">
+                  </Text>
+                  <Text as="span" size="xs" tone="muted" className="block truncate">
                     {project.canonical}
-                  </span>
+                  </Text>
                 </span>
                 {active && <CheckIcon className="size-4 shrink-0" aria-hidden />}
               </Button>

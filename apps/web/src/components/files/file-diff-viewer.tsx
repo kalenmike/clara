@@ -92,19 +92,24 @@ export function FileDiffViewer({
             <span className="sr-only">Back to conversation</span>
           </Button>
           <GitDiffIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span
-            className="min-w-0 flex-1 truncate font-mono text-[11px] max-md:text-sm"
+          <Text
+            as="span"
+            size="tiny"
+            font="mono"
+            className="min-w-0 flex-1 truncate max-md:text-sm"
             title={path}
           >
             {path}
-          </span>
+          </Text>
           {file && (
             <>
-              <span
-                className={cn('shrink-0 text-[10px] max-md:hidden', FILE_STATUS_COLOR[file.status])}
+              <Text
+                as="span"
+                size="micro"
+                className={cn('shrink-0 max-md:hidden', FILE_STATUS_COLOR[file.status])}
               >
                 {FILE_STATUS_NAME[file.status]}
-              </span>
+              </Text>
               <Churn additions={file.additions} deletions={file.deletions} />
             </>
           )}

@@ -21,13 +21,19 @@ export function CaseListCard({ item }: { item: ClaraCaseSummary }) {
           <CardHeader className="px-4">
             <div className="flex items-start justify-between gap-2">
               <CardTitle className="text-sm leading-snug">
-                <span className="inline-flex items-start gap-1 group-hover:underline">
+                <Text
+                  as="span"
+                  size="inherit"
+                  font="heading"
+                  weight="medium"
+                  className="inline-flex items-start gap-1 group-hover:underline"
+                >
                   <span className="line-clamp-2">{name}</span>
                   <ArrowUpRightIcon
                     aria-hidden="true"
                     className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
                   />
-                </span>
+                </Text>
               </CardTitle>
               <Text as="span" size="micro" tone="muted" className="shrink-0">
                 updated {formatRelativeTime(item.updatedAt)}
@@ -51,7 +57,12 @@ export function CaseListCard({ item }: { item: ClaraCaseSummary }) {
               </Text>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-[11px] text-muted-foreground">
+            <Text
+              as="div"
+              size="tiny"
+              tone="muted"
+              className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+            >
               <span className="inline-flex items-center gap-1">
                 <GitBranchIcon className="size-3" />
                 {linkedThreadCountLabel(item.threadCount)}
@@ -59,7 +70,7 @@ export function CaseListCard({ item }: { item: ClaraCaseSummary }) {
               {item.logCount > 0 && (
                 <span>{item.logCount === 1 ? '1 log entry' : `${item.logCount} log entries`}</span>
               )}
-            </div>
+            </Text>
           </CardContent>
         </Card>
       </Link>

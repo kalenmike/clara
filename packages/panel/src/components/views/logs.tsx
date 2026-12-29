@@ -82,19 +82,39 @@ export function LogsView({
                     </span>
                     <span className="panel-notification-copy">
                       <span className="panel-notification-head">
-                        <span className="panel-notification-title">{item.title}</span>
+                        <Text
+                          as="span"
+                          size="compact"
+                          weight="semibold"
+                          className="panel-notification-title"
+                        >
+                          {item.title}
+                        </Text>
                         <StatusBadge tone={item.tone === 'error' ? 'danger' : 'warning'}>
                           {item.tone === 'error' ? 'Error' : 'Warning'}
                         </StatusBadge>
                       </span>
                       {item.detail ? (
-                        <span className="panel-notification-detail">{redact(item.detail)}</span>
+                        <Text
+                          as="span"
+                          size="xs"
+                          tone="muted"
+                          className="panel-notification-detail"
+                        >
+                          {redact(item.detail)}
+                        </Text>
                       ) : null}
                     </span>
-                    <span className="panel-notification-action">
+                    <Text
+                      as="span"
+                      size="tiny"
+                      weight="semibold"
+                      tone="primary"
+                      className="panel-notification-action"
+                    >
                       {item.action}
                       <CaretRightIcon className="size-3.5" aria-hidden="true" />
-                    </span>
+                    </Text>
                   </Button>
                 </ListItem>
               )

@@ -64,7 +64,9 @@ export function SettingsView({
     <div className="view settings-view">
       <header className="view-head">
         <div>
-          <div className="view-kicker">Workspace</div>
+          <Text as="div" size="inherit" weight="semibold" overline className="view-kicker">
+            Workspace
+          </Text>
           <Heading level={1}>Settings</Heading>
           <Text as="p" size="inherit" tone="muted">
             The lab compiles your local files and probes the running engine. Setup lives here; every
@@ -112,7 +114,9 @@ export function SettingsView({
             </StatusBadge>
           </div>
           <Label className="field-block items-stretch font-normal leading-normal">
-            <span>Files on this machine</span>
+            <Text as="span" size="inherit">
+              Files on this machine
+            </Text>
             <div className="path-row">
               <Input
                 value={hostWorkspace}

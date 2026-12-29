@@ -52,7 +52,7 @@ export function CaseDetailHeader({
     <Card className="py-4">
       <CardHeader className="space-y-2 px-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+          <Text as="div" size="tiny" tone="muted" className="flex flex-wrap items-center gap-2">
             {archived && (
               <Badge variant="outline" className="text-[10px]">
                 Archived
@@ -67,7 +67,7 @@ export function CaseDetailHeader({
                 <span>{spaceName}</span>
               </>
             )}
-          </div>
+          </Text>
           {actions}
         </div>
 
@@ -102,7 +102,7 @@ export function CaseDetailHeader({
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="min-w-0 flex-1 break-words text-[11px] text-muted-foreground">
+              <Text as="span" size="tiny" tone="muted" className="min-w-0 flex-1 break-words">
                 {error ? (
                   <span className="text-destructive">{error}</span>
                 ) : pending ? (
@@ -110,7 +110,7 @@ export function CaseDetailHeader({
                 ) : dirty ? (
                   'Unsaved changes'
                 ) : null}
-              </span>
+              </Text>
               <div className="flex items-center gap-2">
                 <Button
                   type="button"

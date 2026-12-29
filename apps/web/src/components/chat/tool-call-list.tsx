@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react
 
 import type { ClaraThreadMessage } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { HighlightedText } from '@/components/chat/highlighted-text'
 import { ToolStatusIcon } from '@/components/chat/tool-status-icon'
 import { useCodeTokens } from '@/components/code/use-code-tokens'
@@ -76,12 +77,14 @@ export function ToolCallList({
         className="max-h-64 overflow-y-auto px-1.5 pb-2 [scrollbar-gutter:stable] [scrollbar-width:thin]"
       >
         {truncated && (
-          <div className="px-1.5 py-1 text-[11px] text-muted-foreground">
+          <Text as="div" size="tiny" tone="muted" className="px-1.5 py-1">
             Earlier tool calls are not shown.
-          </div>
+          </Text>
         )}
         {calls.length === 0 ? (
-          <div className="px-1.5 py-2 text-[11px] text-muted-foreground">No tool calls yet.</div>
+          <Text as="div" size="tiny" tone="muted" className="px-1.5 py-2">
+            No tool calls yet.
+          </Text>
         ) : (
           calls.map((call) => (
             <ToolCallRow
@@ -112,7 +115,7 @@ export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () =
         <span className={cn('flex shrink-0', statusTone(call.status))}>
           <ToolStatusIcon status={iconStatus(call.status)} />
         </span>
-        <span className="min-w-0 flex-1 truncate font-mono">
+        <Text as="span" size="inherit" font="mono" className="min-w-0 flex-1 truncate">
           {call.toolName === undefined ? (
             <>
               <span className="text-muted-foreground select-none">$ </span>
@@ -126,11 +129,15 @@ export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () =
               </span>
             </>
           )}
-        </span>
+        </Text>
         {status && (
-          <span className={cn('shrink-0 text-[10px] tabular-nums', statusTone(call.status))}>
+          <Text
+            as="span"
+            size="micro"
+            className={cn('shrink-0 tabular-nums', statusTone(call.status))}
+          >
             {status}
-          </span>
+          </Text>
         )}
       </span>
       {call.description && (

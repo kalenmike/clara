@@ -105,7 +105,7 @@ export function ThreadGitSection({
             <GitBranchIcon className="size-3.5 shrink-0 text-muted-foreground" />
             <span>Git</span>
             {!open && summary && (
-              <BranchStateLabel summary={summary} className="ml-auto text-[11px] font-normal" />
+              <BranchStateLabel summary={summary} size="tiny" weight="normal" className="ml-auto" />
             )}
           </CollapsibleTrigger>
           {open && (

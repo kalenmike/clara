@@ -170,17 +170,19 @@ function AddToCaseDialog({
                       disabled={alreadyIn || pending}
                       onClick={() => linkCase(item)}
                     >
-                      <span className="font-medium">{name}</span>
+                      <Text as="span" size="inherit" weight="medium">
+                        {name}
+                      </Text>
                       {item.description.trim() && (
-                        <span className="line-clamp-1 text-[10px] text-muted-foreground">
+                        <Text as="span" size="micro" tone="muted" className="line-clamp-1">
                           {item.description}
-                        </span>
+                        </Text>
                       )}
-                      <span className="text-[10px] text-muted-foreground">
+                      <Text as="span" size="micro" tone="muted">
                         {alreadyIn
                           ? 'Already contains this thread'
                           : linkedThreadCountLabel(item.threadCount)}
-                      </span>
+                      </Text>
                     </Button>
                   </ListItem>
                 )

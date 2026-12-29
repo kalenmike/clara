@@ -6,6 +6,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
+import { Text } from '@clara/ui/components/typography'
 import { ThreadInfoPanel, type ThreadHarnessInfo } from '@/components/layout/thread-info-panel'
 import { useContextUsage } from '@/features/chat/use-context-usage'
 import { useThreadCost } from '@/features/cost/use-thread-cost'
@@ -91,11 +92,15 @@ function CollapsedSummary({
     percent === undefined ? undefined : `${percent}%`,
   ]
   return (
-    <span
-      className="ml-auto truncate text-[11px] font-normal text-muted-foreground tabular-nums"
+    <Text
+      as="span"
+      size="tiny"
+      weight="normal"
+      tone="muted"
+      className="ml-auto truncate tabular-nums"
       title="Cost and context used"
     >
       {parts.filter(Boolean).join(' · ')}
-    </span>
+    </Text>
   )
 }

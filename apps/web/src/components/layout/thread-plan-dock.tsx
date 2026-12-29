@@ -75,9 +75,9 @@ function PlanDock({ thread, messages, draft, busy }: ThreadPlanDockProps) {
                     {current}
                   </span>
                 )}
-                <span className="shrink-0 tabular-nums">
+                <Text as="span" size="inherit" className="shrink-0 tabular-nums">
                   {done}/{total}
-                </span>
+                </Text>
               </Text>
             )}
           </CollapsibleTrigger>

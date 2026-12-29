@@ -1,5 +1,6 @@
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { AppFooter } from '@/components/pwa/app-footer'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { SpinnerIcon } from '@phosphor-icons/react'
 
@@ -18,10 +19,10 @@ export function ConnectionSplash({ label, className }: { label: string; classNam
           className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-10"
         >
           <ClaraMark className="size-14" />
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Text as="div" size="sm" tone="muted" className="flex items-center gap-2">
             <SpinnerIcon className="size-4 animate-spin" />
             {label}
-          </div>
+          </Text>
         </div>
         <AppFooter />
       </div>

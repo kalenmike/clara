@@ -1074,7 +1074,9 @@ export function SidebarContent({
             className="flex items-center gap-1.5 px-2.5 py-2.5 md:px-2 md:py-1.5 md:text-[10px]"
           >
             <TrayIcon className="size-3.5 shrink-0 md:size-3" aria-hidden="true" />
-            <span className="tabular-nums">{heading}</span>
+            <Text as="span" size="inherit" weight="medium" className="tabular-nums">
+              {heading}
+            </Text>
           </Text>
           {renderSectionBody(section)}
         </div>
@@ -1097,7 +1099,9 @@ export function SidebarContent({
                 open && 'rotate-90'
               )}
             />
-            <span className="tabular-nums">{heading}</span>
+            <Text as="span" size="inherit" weight="medium" className="tabular-nums">
+              {heading}
+            </Text>
           </CollapsibleTrigger>
           <CollapsibleContent>
             {renderSectionBody(section)}

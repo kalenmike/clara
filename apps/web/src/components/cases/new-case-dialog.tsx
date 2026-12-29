@@ -78,9 +78,9 @@ export function NewCaseDialog({
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>Space</Label>
-            <div className="rounded-lg border bg-muted/40 px-2.5 py-2 text-sm">
+            <Text as="div" size="sm" className="rounded-lg border bg-muted/40 px-2.5 py-2">
               {space ? spaceLabel(space) : 'No active Space'}
-            </div>
+            </Text>
           </div>
 
           <div className="space-y-2">

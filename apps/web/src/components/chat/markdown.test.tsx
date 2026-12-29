@@ -73,7 +73,9 @@ describe('Markdown code blocks', () => {
 
 describe('Markdown scope', () => {
   it('wraps block and inline Markdown in the shared scope', () => {
-    expect(render('Hello')).toMatch(/^<div class="markdown text-sm">/)
+    expect(render('Hello')).toMatch(
+      /^<div data-slot="typography-text" data-size="sm" data-tone="default" class="[^"]*text-sm[^"]*markdown/
+    )
 
     const inline = renderToStaticMarkup(
       <InlineMarkdown>{'Use **bold** and `code`'}</InlineMarkdown>

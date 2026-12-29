@@ -24,14 +24,19 @@ export function RunningLocalUnavailable({ onShowRemote }: { onShowRemote?: () =>
 
 export function RunningLocalUnavailableNotice() {
   return (
-    <div
+    <Text
+      as="div"
       role="status"
-      className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground"
+      size="xs"
+      tone="muted"
+      className="rounded-lg border border-dashed px-4 py-3"
     >
-      <span className="font-medium text-foreground">Local machine unavailable.</span> Showing remote
-      devices only. Open the Clara Desktop app, or connect to the hub from the hub host over its
-      loopback address, to see activity on this machine too.
-    </div>
+      <Text as="span" size="inherit" weight="medium" className="text-foreground">
+        Local machine unavailable.
+      </Text>{' '}
+      Showing remote devices only. Open the Clara Desktop app, or connect to the hub from the hub
+      host over its loopback address, to see activity on this machine too.
+    </Text>
   )
 }
 
@@ -63,8 +68,11 @@ export function RunningLocalNoDevice({
         No local adapter is online
       </Heading>
       <Text as="p" size="xs" tone="muted" className="mt-1 max-w-md">
-        No online adapter reports <span className="font-medium text-foreground">{hostname}</span> as
-        its machine. Start an adapter here, or choose Remote to see other devices.
+        No online adapter reports{' '}
+        <Text as="span" size="inherit" weight="medium" className="text-foreground">
+          {hostname}
+        </Text>{' '}
+        as its machine. Start an adapter here, or choose Remote to see other devices.
       </Text>
       {onShowRemote ? (
         <Button size="sm" variant="outline" className="mt-4" onClick={onShowRemote}>

@@ -19,7 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
-import { Kbd } from '@clara/ui/components/typography'
+import { Kbd, Text } from '@clara/ui/components/typography'
 import { ModeCard } from '@/components/settings/mode-card'
 import { AppCard } from '@/components/settings/app-card'
 import { CostCard } from '@/components/settings/cost-card'
@@ -319,14 +319,16 @@ function SettingsScreen() {
               <CardContent>
                 <div className="grid gap-x-8 gap-y-3.5 sm:grid-cols-2">
                   {SETTINGS_SHORTCUTS.map(([keys, action], index) => (
-                    <div
+                    <Text
+                      as="div"
                       key={keys}
                       id={shortcutAnchor(index)}
-                      className="flex items-center justify-between gap-3 text-xs"
+                      size="xs"
+                      className="flex items-center justify-between gap-3"
                     >
                       <span className="text-muted-foreground">{action}</span>
                       <Kbd className="text-foreground">{keys}</Kbd>
-                    </div>
+                    </Text>
                   ))}
                 </div>
               </CardContent>

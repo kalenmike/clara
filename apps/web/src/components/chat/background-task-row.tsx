@@ -99,9 +99,9 @@ export function BackgroundTaskRow({
               </Text>
             ) : null}
             {task.result ? (
-              <div className="text-sm text-foreground">
+              <Text as="div" size="sm" className="text-foreground">
                 <Markdown>{task.result}</Markdown>
-              </div>
+              </Text>
             ) : null}
           </div>
         </ActivityDisclosure>

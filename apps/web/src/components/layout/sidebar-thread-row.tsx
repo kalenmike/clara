@@ -4,6 +4,7 @@ import { ArchiveIcon } from '@phosphor-icons/react'
 import type { ClaraThread } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { PopoverTrigger } from '@clara/ui/components/popover'
+import { Text } from '@clara/ui/components/typography'
 import { SidebarThreadArchiveButton } from '@/components/layout/sidebar-thread-archive-button'
 import type { SidebarThreadHarness } from '@/components/layout/sidebar-thread-card'
 import { SidebarThreadContextMenu } from '@/components/layout/sidebar-thread-context-menu'
@@ -133,21 +134,24 @@ export function SidebarThreadRow({
     >
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
-          <span
+          <Text
+            as="span"
+            size="sm"
+            weight="medium"
             className={cn(
-              'min-w-0 flex-1 truncate text-sm font-medium md:text-xs',
+              'min-w-0 flex-1 truncate md:text-xs',
               supportsHover && 'group-hover/thread:pr-6 group-has-focus-visible/thread:pr-6',
               dimClass
             )}
           >
             {title}
-          </span>
+          </Text>
         </span>
-        <span
-          className={cn(
-            'mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground md:text-[10px]',
-            dimClass
-          )}
+        <Text
+          as="span"
+          size="xs"
+          tone="muted"
+          className={cn('mt-0.5 flex min-w-0 items-center gap-1.5 md:text-[10px]', dimClass)}
         >
           {projectLabel && (
             <>
@@ -164,7 +168,7 @@ export function SidebarThreadRow({
               </span>
             </>
           )}
-        </span>
+        </Text>
       </span>
       {bulkSelected && <span className="sr-only">Selected</span>}
     </Link>

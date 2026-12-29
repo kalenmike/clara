@@ -276,7 +276,9 @@ export function DebugDock({
     <section className={`debug-dock panel ${open ? 'open' : 'collapsed'}`}>
       <header className="debug-dock-head">
         <div className="debug-dock-title">
-          <span className="view-kicker">Debug</span>
+          <Text as="span" size="inherit" weight="semibold" overline className="view-kicker">
+            Debug
+          </Text>
           <div className="debug-dock-title-row">
             <Heading level={2}>Test run</Heading>
             {selected ? (
@@ -286,13 +288,13 @@ export function DebugDock({
               <StatusBadge tone="warning">debug</StatusBadge>
             ) : null}
             {totalSteps ? (
-              <span className="chip">
+              <Text as="span" size="inherit" className="chip">
                 {doneSteps}/{totalSteps} steps
-              </span>
+              </Text>
             ) : selected ? (
-              <span className="chip">
+              <Text as="span" size="inherit" className="chip">
                 {doneSteps} step{doneSteps === 1 ? '' : 's'} done
-              </span>
+              </Text>
             ) : null}
           </div>
           <Text as="p" size="inherit" tone="muted">
@@ -410,10 +412,16 @@ export function DebugDock({
               </Label>
               {selected ? (
                 <div className="chips">
-                  <span className="chip">{selected.pipeline_ref}</span>
-                  <span className="chip">{dateTime(selected.created_at)}</span>
+                  <Text as="span" size="inherit" className="chip">
+                    {selected.pipeline_ref}
+                  </Text>
+                  <Text as="span" size="inherit" className="chip">
+                    {dateTime(selected.created_at)}
+                  </Text>
                   {selected.hash ? (
-                    <span className="chip">pinned {selected.hash.slice(0, 12)}</span>
+                    <Text as="span" size="inherit" className="chip">
+                      pinned {selected.hash.slice(0, 12)}
+                    </Text>
                   ) : null}
                 </div>
               ) : null}
@@ -436,11 +444,13 @@ export function DebugDock({
                 </div>
                 <div className="debug-run-actions">
                   {currentStep ? (
-                    <span className="chip">
+                    <Text as="span" size="inherit" className="chip">
                       {currentStep.name} · {currentStep.status}
-                    </span>
+                    </Text>
                   ) : (
-                    <span className="chip">no current step</span>
+                    <Text as="span" size="inherit" className="chip">
+                      no current step
+                    </Text>
                   )}
                   {currentActive ? (
                     <Button
@@ -492,7 +502,11 @@ export function DebugDock({
               )}
 
               <details className="advanced-panel debug-advanced">
-                <summary>Harness controls</summary>
+                <summary>
+                  <Text as="span" size="inherit" weight="semibold">
+                    Harness controls
+                  </Text>
+                </summary>
                 <div className="actions">
                   <Button
                     type="button"
@@ -510,14 +524,14 @@ export function DebugDock({
               </details>
             </>
           ) : (
-            <div className="debug-empty">
+            <Text as="div" size="inherit" tone="muted" className="debug-empty">
               <Icon name="runs" size={22} />
-              <span>
+              <Text as="span" size="inherit">
                 {debug.length
                   ? 'Start a debug run above, or pick an earlier run from the dropdown.'
                   : 'Start a debug run above to claim the first work order.'}
-              </span>
-            </div>
+              </Text>
+            </Text>
           )}
         </div>
       ) : null}

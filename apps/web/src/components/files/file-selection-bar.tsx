@@ -1,4 +1,5 @@
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,9 +27,9 @@ export function FileSelectionBar({
       aria-label="Selected lines"
       className="absolute inset-x-2 bottom-2 z-10 mx-auto flex w-fit max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-xl border bg-popover p-1.5 pl-3 text-popover-foreground shadow-md"
     >
-      <span className="min-w-0 truncate text-xs font-medium" title={summary}>
+      <Text as="span" size="xs" weight="medium" className="min-w-0 truncate" title={summary}>
         {summary}
-      </span>
+      </Text>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button size="sm" className="max-md:h-11">

@@ -936,9 +936,14 @@ function ChatPageContent() {
 
   if (status !== 'connected') {
     return (
-      <div className="relative flex h-full items-center justify-center text-sm text-muted-foreground">
+      <Text
+        as="div"
+        size="sm"
+        tone="muted"
+        className="relative flex h-full items-center justify-center"
+      >
         <SpinnerIcon className="mr-2 size-4 animate-spin" /> Connecting…
-      </div>
+      </Text>
     )
   }
 
@@ -981,9 +986,14 @@ function ChatPageContent() {
         <div className="relative flex min-h-0 flex-1 flex-col">
           {threadQuery.isLoading ||
           (threadQuery.isError && !activeThread && !routeHistoryEntry && historyLookup.loading) ? (
-            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+            <Text
+              as="div"
+              size="sm"
+              tone="muted"
+              className="flex h-full items-center justify-center"
+            >
               <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading thread…
-            </div>
+            </Text>
           ) : !activeThread ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
               <Text as="p" weight="medium">
@@ -1079,9 +1089,14 @@ function ChatPageContent() {
                   <div ref={setSelectionBarSlot} data-rain="none" className="shrink-0" />
 
                   {messagesPending ? (
-                    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                    <Text
+                      as="div"
+                      size="sm"
+                      tone="muted"
+                      className="flex h-full items-center justify-center"
+                    >
                       <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading conversation…
-                    </div>
+                    </Text>
                   ) : messagesQuery.isError && allMessages.length === 0 ? (
                     <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
                       <Text as="p" weight="medium">

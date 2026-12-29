@@ -148,7 +148,9 @@ export function App() {
   if (!stream.snapshot) {
     return (
       <div className="boot">
-        <div className="boot-mark">C</div>
+        <Text as="div" size="inherit" weight="semibold" className="boot-mark">
+          C
+        </Text>
         <Heading level={1}>Clara Lab</Heading>
         <Text as="p" size="inherit" tone="muted">
           {stream.error ?? 'Connecting to the lab server…'}
@@ -171,15 +173,27 @@ export function App() {
     <div className="shell">
       <header className="titlebar">
         <div className="titlebar-brand">
-          <span className="titlebar-mark">C</span>
+          <Text as="span" size="inherit" weight="semibold" className="titlebar-mark">
+            C
+          </Text>
           <Strong>Clara Lab</Strong>
-          <span className="titlebar-tag">local tooling</span>
+          <Text as="span" size="inherit" overline className="titlebar-tag">
+            local tooling
+          </Text>
         </div>
-        <div className="titlebar-path" title={hostWorkspace || undefined}>
+        <Text
+          as="div"
+          size="inherit"
+          tone="muted"
+          className="titlebar-path"
+          title={hostWorkspace || undefined}
+        >
           <Icon name="folder" size={13} />
           <InlineCode>{hostWorkspace || 'No workspace selected'}</InlineCode>
-        </div>
-        <div className="titlebar-meta">{snapshot.engine}</div>
+        </Text>
+        <Text as="div" size="inherit" font="mono" className="titlebar-meta">
+          {snapshot.engine}
+        </Text>
       </header>
 
       <Sidebar

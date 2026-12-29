@@ -1,16 +1,24 @@
 import { SignOutIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
-import { Strong } from '@clara/ui/components/typography'
+import { Strong, Text } from '@clara/ui/components/typography'
 
 export function TitleBar({ onLogout }: { onLogout: () => void }) {
   return (
     <header className="panel-titlebar">
       <div className="panel-titlebar-brand">
-        <span className="panel-titlebar-mark" aria-hidden="true">
+        <Text
+          as="span"
+          size="sm"
+          weight="semibold"
+          className="panel-titlebar-mark"
+          aria-hidden="true"
+        >
           C
-        </span>
+        </Text>
         <Strong>Clara hub panel</Strong>
-        <span className="panel-titlebar-tag">hub</span>
+        <Text as="span" size="micro" overline className="panel-titlebar-tag">
+          hub
+        </Text>
       </div>
 
       <div className="panel-titlebar-actions">

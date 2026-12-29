@@ -325,7 +325,9 @@ export function Runs({
     <div className="view runs-view flex h-full min-h-0 max-w-none flex-col overflow-hidden">
       <header className="view-head shrink-0">
         <div>
-          <div className="view-kicker">Operations</div>
+          <Text as="div" size="inherit" weight="semibold" overline className="view-kicker">
+            Operations
+          </Text>
           <Heading level={1}>Runs</Heading>
           <Text as="p" size="inherit" tone="muted">
             Inspect runs and stop runaway work. Debug runs are hidden by default; start and step
@@ -394,9 +396,9 @@ export function Runs({
                   onClick={() => setSelectedID(run.id)}
                 >
                   <div className="row-between">
-                    <span>
+                    <Text as="span" size="inherit">
                       <Strong>#{run.id}</Strong> {run.target}
-                    </span>
+                    </Text>
                     <span className="row">
                       {isDebugRun(run) ? <StatusBadge tone="warning">debug</StatusBadge> : null}
                       <StatusBadge tone={statusTone(run.state)}>{run.state}</StatusBadge>
@@ -438,7 +440,7 @@ export function Runs({
                 </div>
                 <div className="alert-list">
                   {selectedStatus.alerts.map((alert) => (
-                    <div key={alert.id} className="alert">
+                    <Text key={alert.id} as="div" size="inherit" className="alert">
                       <div className="row-between">
                         <StatusBadge tone="warning">{alert.kind}</StatusBadge>
                         <InlineCode>#{alert.id}</InlineCode>
@@ -449,7 +451,7 @@ export function Runs({
                       <Text as="div" size="inherit" tone="muted">
                         {alert.body}
                       </Text>
-                    </div>
+                    </Text>
                   ))}
                 </div>
               </>
@@ -481,9 +483,9 @@ export function Runs({
                     <div className="run-head-actions">
                       <div className="chips">
                         {selectedStatus.stepCount ? (
-                          <span className="chip">
+                          <Text as="span" size="inherit" className="chip">
                             {doneStepCount(selectedStatus.steps)}/{selectedStatus.stepCount} steps
-                          </span>
+                          </Text>
                         ) : null}
                         {summary.running ? (
                           <StatusBadge tone="info">{summary.running} running</StatusBadge>
@@ -494,9 +496,13 @@ export function Runs({
                         {summary.done ? (
                           <StatusBadge tone="success">{summary.done} done</StatusBadge>
                         ) : null}
-                        <span className="chip">{selectedRun.pipeline_ref}</span>
+                        <Text as="span" size="inherit" className="chip">
+                          {selectedRun.pipeline_ref}
+                        </Text>
                         {selectedRun.enforcement === 'strict' ? (
-                          <span className="chip chip-warn">strict</span>
+                          <Text as="span" size="inherit" className="chip chip-warn">
+                            strict
+                          </Text>
                         ) : null}
                       </div>
                       {isDebug ? (

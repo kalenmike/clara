@@ -7,6 +7,7 @@ const textVariants = cva('font-sans', {
   variants: {
     size: {
       inherit: '',
+      nano: 'text-[9px] leading-3',
       micro: 'text-[10px] leading-4',
       tiny: 'text-[11px] leading-4',
       xs: 'text-xs leading-4',

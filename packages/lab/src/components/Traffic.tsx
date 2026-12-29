@@ -64,7 +64,9 @@ export function Traffic({ stream }: { stream: LabStream }) {
     <div className="view traffic-view">
       <header className="view-head">
         <div>
-          <div className="view-kicker">Transport</div>
+          <Text as="div" size="inherit" weight="semibold" overline className="view-kicker">
+            Transport
+          </Text>
           <Heading level={1}>Traffic</Heading>
           <Text as="p" size="inherit" tone="muted">
             Every MCP call and engine event the lab has seen this session.
@@ -87,7 +89,10 @@ export function Traffic({ stream }: { stream: LabStream }) {
             className={`segmented-item ${tab === 'calls' ? 'active' : ''}`}
             onClick={() => setTab('calls')}
           >
-            MCP calls <span>{stream.calls.length}</span>
+            MCP calls{' '}
+            <Text as="span" size="inherit" font="mono">
+              {stream.calls.length}
+            </Text>
           </Button>
           <Button
             type="button"
@@ -96,7 +101,10 @@ export function Traffic({ stream }: { stream: LabStream }) {
             className={`segmented-item ${tab === 'events' ? 'active' : ''}`}
             onClick={() => setTab('events')}
           >
-            Events <span>{stream.events.length}</span>
+            Events{' '}
+            <Text as="span" size="inherit" font="mono">
+              {stream.events.length}
+            </Text>
           </Button>
         </div>
         <Label className="search-box grow font-normal leading-normal">
@@ -141,7 +149,9 @@ export function Traffic({ stream }: { stream: LabStream }) {
                 .map((event) => (
                   <details key={event.id} className="event-row">
                     <summary>
-                      <span className="event-time">{clock(event.created_at)}</span>
+                      <Text as="span" size="inherit" font="mono" className="event-time">
+                        {clock(event.created_at)}
+                      </Text>
                       <InlineCode>{event.type}</InlineCode>
                       <StatusBadge tone="neutral">run #{event.run_id}</StatusBadge>
                       <Text as="span" size="inherit" tone="muted">
@@ -177,7 +187,9 @@ function CallRow({ call }: { call: CallRecord }) {
   return (
     <details className={`call-row ${call.isError ? 'call-error' : ''}`}>
       <summary>
-        <span className="event-time">{clock(call.at)}</span>
+        <Text as="span" size="inherit" font="mono" className="event-time">
+          {clock(call.at)}
+        </Text>
         <StatusBadge
           tone={
             call.source === 'heartbeat' ? 'neutral' : call.source === 'system' ? 'warning' : 'info'

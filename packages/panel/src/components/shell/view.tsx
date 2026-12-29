@@ -26,7 +26,16 @@ export function View({
     <section className="panel-view" aria-labelledby={headingId}>
       <header className="panel-view-head">
         <div>
-          <div className="panel-view-kicker">{kicker}</div>
+          <Text
+            as="div"
+            size="micro"
+            weight="semibold"
+            tone="primary"
+            overline
+            className="panel-view-kicker"
+          >
+            {kicker}
+          </Text>
           {meta ? (
             <div className="panel-view-title-row">
               <Heading level={1} id={headingId}>

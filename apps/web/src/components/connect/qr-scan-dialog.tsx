@@ -73,17 +73,21 @@ export function QrScanDialog({
 
           {status === 'starting' && (
             <div className="absolute inset-0 grid place-items-center bg-black/40">
-              <span className="flex items-center gap-2 text-xs text-white">
+              <Text as="span" size="xs" className="flex items-center gap-2 text-white">
                 <SpinnerIcon className="size-4 animate-spin" />
                 {STARTING_LABEL[stage ?? 'camera']}
-              </span>
+              </Text>
             </div>
           )}
 
           {status === 'error' && (
-            <div className="absolute inset-0 grid place-items-center bg-black/75 p-6 text-center text-xs text-white">
+            <Text
+              as="div"
+              size="xs"
+              className="absolute inset-0 grid place-items-center bg-black/75 p-6 text-center text-white"
+            >
               {error}
-            </div>
+            </Text>
           )}
         </div>
 

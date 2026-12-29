@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
 import { cn } from '@clara/ui/lib/utils'
@@ -53,7 +54,9 @@ export function RequestCard({
         className="flex h-auto w-full items-center justify-start gap-2 rounded-xl p-3 text-left transition-colors hover:state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-none! max-md:min-h-11"
       >
         <Icon className={cn('size-4 shrink-0', styles.icon)} aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate text-xs font-medium">{title}</span>
+        <Text as="span" size="xs" weight="medium" className="min-w-0 flex-1 truncate">
+          {title}
+        </Text>
         {badge ? <span className="shrink-0">{badge}</span> : null}
         <CaretDownIcon
           aria-hidden="true"

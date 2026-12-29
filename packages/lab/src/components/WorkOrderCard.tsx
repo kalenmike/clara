@@ -253,11 +253,19 @@ export function WorkOrderCard({
           </Text>
         </div>
         <div className="chips">
-          <span className="chip">{record.heartbeats} beats</span>
+          <Text as="span" size="inherit" className="chip">
+            {record.heartbeats} beats
+          </Text>
           {record.lastHeartbeatAt ? (
-            <span className="chip">last {record.lastHeartbeatAt.slice(11, 19)}</span>
+            <Text as="span" size="inherit" className="chip">
+              last {record.lastHeartbeatAt.slice(11, 19)}
+            </Text>
           ) : null}
-          {order.background ? <span className="chip">background</span> : null}
+          {order.background ? (
+            <Text as="span" size="inherit" className="chip">
+              background
+            </Text>
+          ) : null}
         </div>
       </header>
 
@@ -299,7 +307,11 @@ export function WorkOrderCard({
           </SectionCard>
           {order.policy ? (
             <details className="context">
-              <summary>Policy and limits</summary>
+              <summary>
+                <Text as="span" size="inherit">
+                  Policy and limits
+                </Text>
+              </summary>
               <JsonView value={{ policy: order.policy, limits: order.limits }} />
             </details>
           ) : null}
@@ -374,7 +386,11 @@ export function WorkOrderCard({
           ) : null}
 
           <details className="advanced">
-            <summary>Usage and advanced actions</summary>
+            <summary>
+              <Text as="span" size="inherit" tone="muted">
+                Usage and advanced actions
+              </Text>
+            </summary>
 
             <Button
               type="button"

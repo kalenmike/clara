@@ -13,7 +13,7 @@ import {
   type ToolOutput,
 } from '@/features/chat/tool-view'
 import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
-import { CodeBlock as KitCodeBlock } from '@clara/ui/components/typography'
+import { CodeBlock as KitCodeBlock, Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { SpinnerIcon } from '@phosphor-icons/react'
 
@@ -57,15 +57,20 @@ export function ToolCallBody({
       )}
 
       {tool.state.status === 'error' && (
-        <div className="thread-message-small max-h-72 overflow-auto rounded-md border border-destructive/30 bg-destructive/5 p-2 break-words whitespace-pre-wrap text-destructive">
+        <Text
+          as="div"
+          size="inherit"
+          tone="destructive"
+          className="thread-message-small max-h-72 overflow-auto rounded-md border border-destructive/30 bg-destructive/5 p-2 break-words whitespace-pre-wrap"
+        >
           <FindText text={tool.state.error.message} segmentID={errorSegmentID} />
-        </div>
+        </Text>
       )}
 
       {tool.state.status === 'running' && (
-        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+        <Text as="div" size="tiny" tone="muted" className="flex items-center gap-2">
           <SpinnerIcon className="size-3 animate-spin" /> Running…
-        </div>
+        </Text>
       )}
     </div>
   )
@@ -118,9 +123,16 @@ function Body({ body, messageID, toolID }: { body: ToolBody; messageID: string; 
     case 'raw':
       return (
         <div>
-          <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+          <Text
+            as="div"
+            size="micro"
+            weight="medium"
+            tone="muted"
+            overline
+            className="mb-1 tracking-wider"
+          >
             Input
-          </div>
+          </Text>
           <KitCodeBlock
             className="thread-message-small max-h-56 overflow-auto rounded-md border-0 bg-muted/50"
             preClassName="p-2 leading-relaxed break-words whitespace-pre-wrap [font-size:inherit]"

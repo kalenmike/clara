@@ -190,7 +190,9 @@ export function Console({ stream }: { stream: LabStream }) {
     <div className="view console-view">
       <header className="view-head">
         <div>
-          <div className="view-kicker">Probe</div>
+          <Text as="div" size="inherit" weight="semibold" overline className="view-kicker">
+            Probe
+          </Text>
           <Heading level={1}>Tool console</Heading>
           <Text as="p" size="inherit" tone="muted">
             Call the engine MCP surface directly. Every request is recorded in Traffic.
@@ -248,7 +250,9 @@ export function Console({ stream }: { stream: LabStream }) {
                   className={`recent-call ${call.isError ? 'bad' : ''}`}
                   onClick={() => load(call)}
                 >
-                  <span className="event-time">{clock(call.at)}</span>
+                  <Text as="span" size="inherit" font="mono" className="event-time">
+                    {clock(call.at)}
+                  </Text>
                   <InlineCode>{call.tool}</InlineCode>
                   <Text as="span" size="inherit" tone="muted">
                     {duration(call.durationMs)}
@@ -325,7 +329,9 @@ export function Console({ stream }: { stream: LabStream }) {
                 />
               ) : (
                 <Label className="field-block grow-block items-stretch font-normal leading-normal">
-                  <span>Arguments (JSON object)</span>
+                  <Text as="span" size="inherit">
+                    Arguments (JSON object)
+                  </Text>
                   <Textarea
                     rows={8}
                     value={raw}
@@ -354,7 +360,11 @@ export function Console({ stream }: { stream: LabStream }) {
 
             {selected?.inputSchema ? (
               <details className="context">
-                <summary>Input schema</summary>
+                <summary>
+                  <Text as="span" size="inherit">
+                    Input schema
+                  </Text>
+                </summary>
                 <JsonView value={selected.inputSchema} maxHeight={320} />
               </details>
             ) : null}

@@ -23,6 +23,7 @@ import {
 import { Input } from '@clara/ui/components/input'
 import { Separator } from '@clara/ui/components/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
+import { Text } from '@clara/ui/components/typography'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { ThreadParentLink } from '@/components/chat/thread-parent-link'
 import { ThreadRunControl } from '@/components/chat/thread-run-control'
@@ -130,7 +131,9 @@ export function ChatHeader({
             >
               <span className="flex min-w-0 flex-col">
                 <span>{option.label}</span>
-                <span className="text-[10px] text-muted-foreground">{option.description}</span>
+                <Text as="span" size="micro" tone="muted">
+                  {option.description}
+                </Text>
               </span>
             </DropdownMenuCheckboxItem>
           ))}
@@ -198,9 +201,9 @@ export function ChatHeader({
                 }}
                 className="flex h-auto min-w-0 items-center justify-start gap-1 rounded-md p-0 text-left hover:bg-none! hover:text-foreground"
               >
-                <span className="truncate text-sm font-medium">
+                <Text as="span" size="sm" weight="medium" className="truncate">
                   {thread?.title || `Untitled thread`}
-                </span>
+                </Text>
                 <PencilIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
               </Button>
               {thread && (

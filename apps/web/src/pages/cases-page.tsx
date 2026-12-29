@@ -125,7 +125,12 @@ function CasesScreen() {
       ) : (
         <>
           {casesQuery.isError && (
-            <div className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground">
+            <Text
+              as="div"
+              size="xs"
+              tone="muted"
+              className="rounded-lg border border-dashed px-4 py-3"
+            >
               Could not refresh Cases. Showing the last result.{' '}
               <Button
                 type="button"
@@ -136,7 +141,7 @@ function CasesScreen() {
               >
                 Retry
               </Button>
-            </div>
+            </Text>
           )}
 
           {cases.length === 0 ? (

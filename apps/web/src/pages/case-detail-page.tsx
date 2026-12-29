@@ -19,6 +19,7 @@ import { CaseDetailSkeleton, CaseErrorState } from '@/components/cases/case-stat
 import { FullWindowShell } from '@/components/layout/full-window-shell'
 import { PageShell } from '@/components/layout/page-shell'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { caseThreadRemoveWarning } from '@/features/cases/case-presentation'
 import {
   useAddCaseThreads,
@@ -89,7 +90,12 @@ function CaseDetailScreen() {
       ) : (
         <div className="space-y-4">
           {query.isError && (
-            <div className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground">
+            <Text
+              as="div"
+              size="xs"
+              tone="muted"
+              className="rounded-lg border border-dashed px-4 py-3"
+            >
               Could not refresh this Case. Showing the last result.{' '}
               <Button
                 type="button"
@@ -100,7 +106,7 @@ function CaseDetailScreen() {
               >
                 Retry
               </Button>
-            </div>
+            </Text>
           )}
           <CaseDetailView
             detail={detail}

@@ -15,10 +15,12 @@ export function UpdateBanner() {
   const applying = status === 'applying'
 
   return (
-    <div
+    <Text
+      as="div"
       role="status"
       aria-live="polite"
-      className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-muted/60 px-3 py-2 text-sm"
+      size="sm"
+      className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-muted/60 px-3 py-2"
     >
       <ArrowsClockwiseIcon className="size-4 shrink-0 text-muted-foreground" />
       <Text as="p" className="min-w-0 flex-1">
@@ -47,6 +49,6 @@ export function UpdateBanner() {
           Later
         </Button>
       </div>
-    </div>
+    </Text>
   )
 }

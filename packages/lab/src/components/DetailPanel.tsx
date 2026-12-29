@@ -193,16 +193,22 @@ export function DetailPanel({
               tone="muted"
               className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-muted/25 px-3 py-1.5"
             >
-              <span>
+              <Text as="span" size="inherit">
                 attempt {step.attempt}/{step.max_attempts}
-              </span>
-              <span>{modelLabel(step.model, step.provider)}</span>
-              <span>
+              </Text>
+              <Text as="span" size="inherit">
+                {modelLabel(step.model, step.provider)}
+              </Text>
+              <Text as="span" size="inherit">
                 {step.turns} turns · {formatTokens(step.tokens)} tokens · {step.tool_calls} tool
                 calls · {step.violations} violations
-              </span>
-              <span>lease {step.lease_owner ?? '—'}</span>
-              <span>heartbeat {step.heartbeat_at ? clock(step.heartbeat_at) : '—'}</span>
+              </Text>
+              <Text as="span" size="inherit">
+                lease {step.lease_owner ?? '—'}
+              </Text>
+              <Text as="span" size="inherit">
+                heartbeat {step.heartbeat_at ? clock(step.heartbeat_at) : '—'}
+              </Text>
             </Text>
           ) : null}
           {step?.error ? (
@@ -221,10 +227,10 @@ export function DetailPanel({
                 className="mt-0.5 size-3.5 shrink-0 text-indigo-500"
                 aria-hidden="true"
               />
-              <span>
+              <Text as="span" size="inherit">
                 This is a runtime slot. The routed pipeline&apos;s steps run here when the wrapper
                 is applied. Select a pipeline target to inspect its steps.
-              </span>
+              </Text>
             </Text>
           ) : null}
           {node ? (

@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { ClaraThread } from '@clara/api-contract'
 import type { ThreadMailboxSignals } from '@clara/shared-types'
 import { Badge } from '@clara/ui/components/badge'
+import { Text } from '@clara/ui/components/typography'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { threadModeOf } from '@/features/chat/thread-mode'
 import { resolveAttentionKind } from '@/features/notifications/attention'
@@ -29,12 +30,12 @@ export function SubagentRow({
   const unread = isThreadUnread(thread)
   const title = thread.title || thread.agent || 'Sub-agent'
   const content = (
-    <span className="min-w-0 flex-1 text-[11px]">
+    <Text as="span" size="tiny" className="min-w-0 flex-1">
       <span className="flex items-center gap-1.5">
         <ThreadStatusIcon status={status} unread={unread} size="sm" />
-        <span className="min-w-0 flex-1 truncate text-xs font-medium" title={title}>
+        <Text as="span" size="xs" weight="medium" className="min-w-0 flex-1 truncate" title={title}>
           {title}
-        </span>
+        </Text>
         <span
           className="shrink-0 text-muted-foreground tabular-nums"
           title={formatFullDateTime(thread.time.updated)}
@@ -49,7 +50,7 @@ export function SubagentRow({
           </Badge>
         </span>
       )}
-    </span>
+    </Text>
   )
 
   if (!spaceID) {

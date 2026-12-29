@@ -183,7 +183,9 @@ export function Preview({
     <div className="view preview-view flex h-full min-h-0 max-w-none flex-col overflow-hidden">
       <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 pb-2">
         <div className="min-w-0">
-          <div className="view-kicker">Review</div>
+          <Text as="div" size="inherit" weight="semibold" overline className="view-kicker">
+            Review
+          </Text>
           <Heading level={1}>Pipeline review</Heading>
           <Text as="p" size="xs" tone="muted">
             {wrapperPreview
@@ -292,23 +294,31 @@ export function Preview({
                 tone="muted"
                 className="flex flex-wrap items-center gap-1.5"
               >
-                {target === '' ? <span>Entry router — chooses a pipeline at runtime.</span> : null}
+                {target === '' ? (
+                  <Text as="span" size="inherit">
+                    Entry router — chooses a pipeline at runtime.
+                  </Text>
+                ) : null}
                 {wrapperPreview ? (
-                  <span>
+                  <Text as="span" size="inherit">
                     Wrapper-only preview — the routed pipeline replaces the slot at runtime.
-                  </span>
+                  </Text>
                 ) : null}
                 {pipelineInfo?.wrappedBy && target ? (
-                  <span title="Explicit targets run directly; preview the entry to see the wrapper.">
+                  <Text
+                    as="span"
+                    size="inherit"
+                    title="Explicit targets run directly; preview the entry to see the wrapper."
+                  >
                     Routed wrap: <InlineCode>{pipelineInfo.wrappedBy}</InlineCode>
-                  </span>
+                  </Text>
                 ) : null}
                 {compiled ? <InlineCode>{compiled.hash}</InlineCode> : null}
                 {result?.stats ? (
-                  <span>
+                  <Text as="span" size="inherit">
                     {result.stats.nodes} nodes · {result.stats.agents} agents ·{' '}
                     {result.stats.scripts} scripts · {result.stats.routes} routes
-                  </span>
+                  </Text>
                 ) : null}
               </Text>
             </div>
@@ -458,14 +468,26 @@ export function Preview({
           {diffError ? <Notice tone="danger">{diffError}</Notice> : null}
           {diff ? (
             <div className="diff">
-              <div className="stats">
-                <span>current {short(diff.currentHash, 22)}</span>
-                <span>run {short(diff.runHash ?? '—', 22)}</span>
-                <span>{diff.diff.summary.added} added</span>
-                <span>{diff.diff.summary.removed} removed</span>
-                <span>{diff.diff.summary.changed} changed</span>
-                <span>{diff.diff.summary.unchanged} unchanged</span>
-              </div>
+              <Text as="div" size="inherit" font="mono" tone="muted" className="stats">
+                <Text as="span" size="inherit" font="mono">
+                  current {short(diff.currentHash, 22)}
+                </Text>
+                <Text as="span" size="inherit" font="mono">
+                  run {short(diff.runHash ?? '—', 22)}
+                </Text>
+                <Text as="span" size="inherit" font="mono">
+                  {diff.diff.summary.added} added
+                </Text>
+                <Text as="span" size="inherit" font="mono">
+                  {diff.diff.summary.removed} removed
+                </Text>
+                <Text as="span" size="inherit" font="mono">
+                  {diff.diff.summary.changed} changed
+                </Text>
+                <Text as="span" size="inherit" font="mono">
+                  {diff.diff.summary.unchanged} unchanged
+                </Text>
+              </Text>
               {diff.diff.changes.length ? (
                 <div className="diff-list">
                   {diff.diff.changes.map((change) => (
@@ -508,18 +530,28 @@ export function Preview({
                           {change.fields.map((field) => (
                             <div key={field.field} className="field-diff-row">
                               <Strong>{field.field}</Strong>
-                              <div className="field-diff-value">
+                              <Text
+                                as="div"
+                                size="inherit"
+                                font="mono"
+                                className="field-diff-value"
+                              >
                                 <Text as="span" size="inherit" tone="muted">
                                   run
                                 </Text>{' '}
                                 {short(field.before, 220)}
-                              </div>
-                              <div className="field-diff-value">
+                              </Text>
+                              <Text
+                                as="div"
+                                size="inherit"
+                                font="mono"
+                                className="field-diff-value"
+                              >
                                 <Text as="span" size="inherit" tone="muted">
                                   now
                                 </Text>{' '}
                                 {short(field.after, 220)}
-                              </div>
+                              </Text>
                             </div>
                           ))}
                         </div>

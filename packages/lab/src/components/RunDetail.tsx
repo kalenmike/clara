@@ -130,7 +130,9 @@ export function RunEvents({ events }: { events: OrcEvent[] }) {
         .map((event) => (
           <details key={event.id} className="event-row">
             <summary>
-              <span className="event-time">{clock(event.created_at)}</span>
+              <Text as="span" size="inherit" font="mono" className="event-time">
+                {clock(event.created_at)}
+              </Text>
               <InlineCode>{event.type}</InlineCode>
               <Text as="span" size="inherit" tone="muted">
                 {short(event.payload)}

@@ -765,9 +765,14 @@ export function MessageList({
         </Button>
       )}
       {loadingOlder && !showLoadOlder && (
-        <div className="pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-full border bg-background/90 px-3 py-1 text-xs text-muted-foreground shadow-sm">
+        <Text
+          as="div"
+          size="xs"
+          tone="muted"
+          className="pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-full border bg-background/90 px-3 py-1 shadow-sm"
+        >
           Loading earlier messages…
-        </div>
+        </Text>
       )}
       {emptyNotice && items.length === 0 && (
         <Text

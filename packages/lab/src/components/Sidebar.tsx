@@ -1,4 +1,5 @@
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import type { LabTab } from '../lib/settings'
 import { Icon, type IconName } from './Icon'
 
@@ -32,9 +33,9 @@ export function Sidebar({
 
   return (
     <nav className="rail" aria-label="Clara Lab views">
-      <div className="rail-brand" aria-hidden="true">
+      <Text as="div" size="inherit" font="mono" className="rail-brand" aria-hidden="true">
         C
-      </div>
+      </Text>
       <div className="rail-items">
         {primary.map((item) => (
           <RailItem key={item.id} item={item} active={tab === item.id} onSelect={onTab} />
@@ -79,8 +80,14 @@ function RailItem({
       <span className="rail-icon">
         <Icon name={item.icon} size={19} />
       </span>
-      <span className="rail-label">{item.label}</span>
-      {item.count ? <span className="rail-count">{item.count}</span> : null}
+      <Text as="span" size="inherit" weight="semibold" overline className="rail-label">
+        {item.label}
+      </Text>
+      {item.count ? (
+        <Text as="span" size="inherit" font="mono" className="rail-count">
+          {item.count}
+        </Text>
+      ) : null}
     </Button>
   )
 }

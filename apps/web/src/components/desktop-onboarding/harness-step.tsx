@@ -111,10 +111,10 @@ function HarnessRow({
           )}
         </div>
         {state === 'connected' ? (
-          <span role="status" className="flex items-center gap-1 text-xs text-muted-foreground">
+          <Text as="span" role="status" size="xs" tone="muted" className="flex items-center gap-1">
             <CheckIcon className="size-4 text-primary" aria-hidden="true" />
             Connected
-          </span>
+          </Text>
         ) : (
           <Button size="sm" disabled={state === 'connecting'} onClick={onConnect}>
             {state === 'connecting' && (
@@ -125,14 +125,19 @@ function HarnessRow({
         )}
       </div>
       {notice && (
-        <div role="status" className="flex items-center gap-3 rounded-md bg-muted/50 p-2 text-xs">
+        <Text
+          as="div"
+          role="status"
+          size="xs"
+          className="flex items-center gap-3 rounded-md bg-muted/50 p-2"
+        >
           <Text as="p" size="inherit" className="min-w-0 flex-1">
             {notice}
           </Text>
           <Button size="sm" variant="outline" disabled={checking} onClick={onCheck}>
             {checking ? 'Checking…' : 'Check again'}
           </Button>
-        </div>
+        </Text>
       )}
       {error && (
         <Text as="p" role="alert" size="xs" tone="destructive">

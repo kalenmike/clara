@@ -1,5 +1,6 @@
 import type { Diagnostic } from '../types'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 export function Diagnostics({
@@ -11,16 +12,18 @@ export function Diagnostics({
 }) {
   if (!diagnostics.length) {
     return (
-      <div className="diagnostics diagnostics-ok">
+      <Text as="div" size="inherit" className="diagnostics diagnostics-ok">
         No diagnostics. The package compiles cleanly.
-      </div>
+      </Text>
     )
   }
   return (
     <div className="diagnostics">
       {diagnostics.map((diagnostic, index) => (
-        <div
+        <Text
           key={`${diagnostic.code}-${diagnostic.stepPath ?? diagnostic.path ?? index}`}
+          as="div"
+          size="inherit"
           className={`diagnostic diagnostic-${diagnostic.severity}`}
         >
           <StatusBadge
@@ -34,7 +37,9 @@ export function Diagnostics({
           >
             {diagnostic.severity}
           </StatusBadge>
-          <span className="diagnostic-code">{diagnostic.code}</span>
+          <Text as="span" size="inherit" font="mono" className="diagnostic-code">
+            {diagnostic.code}
+          </Text>
           <span className="diagnostic-message">{diagnostic.message}</span>
           {diagnostic.path && onOpenSource ? (
             <Button
@@ -48,7 +53,7 @@ export function Diagnostics({
           ) : diagnostic.path ? (
             <span className="muted">{diagnostic.path}</span>
           ) : null}
-        </div>
+        </Text>
       ))}
     </div>
   )

@@ -76,8 +76,10 @@ export function ErrorScreen({ detail, stack, route }: ErrorScreenProps) {
           )}
           {dev && (stack || route) && (
             <details className="rounded-lg border bg-muted/40">
-              <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-muted-foreground transition-colors select-none hover:text-foreground">
-                Technical details
+              <summary className="cursor-pointer px-3 py-2 text-muted-foreground transition-colors select-none hover:text-foreground">
+                <Text as="span" size="xs" weight="medium" tone="inherit">
+                  Technical details
+                </Text>
               </summary>
               <div className="space-y-2 border-t px-3 py-2">
                 {route && (

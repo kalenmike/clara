@@ -13,10 +13,10 @@ export function RecentThreadsCard({ space }: { space: ClaraSpace }) {
 
   return (
     <div className="w-full max-w-sm rounded-xl border bg-card p-3 text-left">
-      <div className="flex items-center gap-1.5 text-sm font-medium">
+      <Text as="div" size="sm" weight="medium" className="flex items-center gap-1.5">
         <ClockCounterClockwiseIcon className="size-4 text-muted-foreground" />
         Recent threads
-      </div>
+      </Text>
       {pending && recent.length === 0 ? (
         <Text as="p" size="xs" tone="muted" className="mt-2">
           Loading recent threads…
@@ -48,9 +48,9 @@ export function RecentThreadsCard({ space }: { space: ClaraSpace }) {
                   <span className="min-w-0 flex-1 truncate">
                     {thread.title || 'Untitled thread'}
                   </span>
-                  <span className="shrink-0 text-[10px] text-muted-foreground">
+                  <Text as="span" size="micro" tone="muted" className="shrink-0">
                     {formatCompactAge(thread.time.updated)}
-                  </span>
+                  </Text>
                 </Link>
               </TextLink>
             </ListItem>

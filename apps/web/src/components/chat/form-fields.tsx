@@ -60,7 +60,7 @@ function Field({
 }) {
   if (field.type === 'external') {
     return (
-      <div className="text-xs">
+      <Text as="div" size="xs">
         <ExternalLink href={field.url} className="underline">
           {field.title ?? field.url}
         </ExternalLink>
@@ -69,7 +69,7 @@ function Field({
             {field.description}
           </Text>
         )}
-      </div>
+      </Text>
     )
   }
 

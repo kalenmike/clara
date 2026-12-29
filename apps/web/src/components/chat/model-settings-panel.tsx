@@ -83,11 +83,13 @@ function ChoiceRow({
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-medium">{label}</span>
+        <Text as="span" size="xs" weight="medium" className="block truncate">
+          {label}
+        </Text>
         {description && (
-          <span className="block truncate text-[10px] text-muted-foreground" title={description}>
+          <Text as="span" size="micro" tone="muted" className="block truncate" title={description}>
             {description}
-          </span>
+          </Text>
         )}
       </span>
       {selected && <CheckIcon aria-hidden="true" className="size-3.5 shrink-0" />}
@@ -204,7 +206,9 @@ export function ModelSettingsPanel({
                   className="flex h-8 min-w-0 items-center justify-start gap-2 rounded-lg border border-border px-2.5 text-xs font-medium outline-none hover:state-hover focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary/10 max-md:h-11"
                 >
                   <VariantIcon id={variant.id} selected={selected} />
-                  <span className="truncate capitalize">{variant.id}</span>
+                  <Text as="span" size="inherit" weight="medium" className="truncate capitalize">
+                    {variant.id}
+                  </Text>
                 </Button>
               )
             })}
@@ -221,10 +225,12 @@ function Subagents({ agents }: { agents: readonly ClaraAgent[] }) {
     <Collapsible>
       <CollapsibleTrigger className="group/subagents flex min-h-7 w-full items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 max-md:min-h-11">
         <CaretRightIcon className="size-3 transition-transform group-data-[state=open]/subagents:rotate-90" />
-        <span className="font-medium">
+        <Text as="span" size="inherit" weight="medium">
           {agents.length} {agents.length === 1 ? 'subagent' : 'subagents'}
-        </span>
-        <span className="ml-auto text-[10px]">Invoked by the model</span>
+        </Text>
+        <Text as="span" size="micro" className="ml-auto">
+          Invoked by the model
+        </Text>
       </CollapsibleTrigger>
       <CollapsibleContent>
         <List plain className="space-y-1.5 px-2 py-1.5">
@@ -234,9 +240,9 @@ function Subagents({ agents }: { agents: readonly ClaraAgent[] }) {
               <span className="min-w-0">
                 {agent.name}
                 {agent.description && (
-                  <span className="line-clamp-2 text-[10px] text-muted-foreground">
+                  <Text as="span" size="micro" tone="muted" className="line-clamp-2">
                     {agent.description}
-                  </span>
+                  </Text>
                 )}
               </span>
             </ListItem>
@@ -259,17 +265,17 @@ function AgentsNotice({
   if (status === 'ready') return null
   if (status === 'loading') {
     return (
-      <div className="flex items-center gap-2 px-2 text-xs text-muted-foreground">
+      <Text as="div" size="xs" tone="muted" className="flex items-center gap-2 px-2">
         <SpinnerIcon className="size-3.5 animate-spin" />
         Loading agents…
-      </div>
+      </Text>
     )
   }
   const failed = status === 'error'
   const idleLabel = failed ? 'Retry' : 'Refresh'
   const busyLabel = failed ? 'Retrying…' : 'Refreshing…'
   return (
-    <div className="flex items-center justify-between gap-2 px-2 text-xs text-muted-foreground">
+    <Text as="div" size="xs" tone="muted" className="flex items-center justify-between gap-2 px-2">
       {failed ? 'Could not load agents from this harness.' : 'No agents loaded from this harness.'}
       <Button
         type="button"
@@ -282,6 +288,6 @@ function AgentsNotice({
         {refreshing ? <SpinnerIcon className="animate-spin" /> : <ArrowsClockwiseIcon />}
         {refreshing ? busyLabel : idleLabel}
       </Button>
-    </div>
+    </Text>
   )
 }

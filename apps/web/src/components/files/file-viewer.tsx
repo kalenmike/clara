@@ -188,21 +188,24 @@ export function FileView({
             <span className="sr-only">Back to conversation</span>
           </Button>
           <FileIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span
-            className="min-w-0 flex-1 truncate font-mono text-[11px] max-md:text-sm"
+          <Text
+            as="span"
+            size="tiny"
+            font="mono"
+            className="min-w-0 flex-1 truncate max-md:text-sm"
             title={path}
           >
             {path}
-          </span>
+          </Text>
           {data && (
-            <span
-              className={cn(
-                'shrink-0 text-[10px] text-muted-foreground',
-                previewKind && 'max-md:hidden'
-              )}
+            <Text
+              as="span"
+              size="micro"
+              tone="muted"
+              className={cn('shrink-0', previewKind && 'max-md:hidden')}
             >
               {formatBytes(data.size)}
-            </span>
+            </Text>
           )}
           {previewKind && (
             <Tabs value={view} onValueChange={changeView}>
@@ -363,9 +366,9 @@ export function FileView({
 
 function Centered({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
+    <Text as="div" size="sm" tone="muted" className="flex flex-1 items-center justify-center p-6">
       {children}
-    </div>
+    </Text>
   )
 }
 

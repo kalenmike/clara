@@ -155,7 +155,12 @@ function ThreadRow({
             </Button>
           )}
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
+        <Text
+          as="div"
+          size="micro"
+          tone="muted"
+          className="flex min-w-0 flex-wrap items-center gap-1.5"
+        >
           {inherited && (
             <Badge variant="secondary" className="text-[10px]">
               Inherited
@@ -177,7 +182,7 @@ function ThreadRow({
           {thread.updatedAt !== undefined && (
             <span>updated {formatRelativeTime(thread.updatedAt)}</span>
           )}
-        </div>
+        </Text>
       </CardHeader>
       {inherited && (
         <CardContent className="px-4">

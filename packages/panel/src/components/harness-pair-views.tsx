@@ -374,7 +374,9 @@ function AdvancedFields({ flow, showTarget }: { flow: HarnessPairingFlow; showTa
             className={`size-3 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-90' : ''}`}
             aria-hidden="true"
           />
-          <span>Advanced</span>
+          <Text as="span" size="inherit" weight="medium">
+            Advanced
+          </Text>
         </Text>
         {flow.target ? (
           <Text as="span" size="tiny" weight="normal" tone="muted">

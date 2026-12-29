@@ -106,7 +106,12 @@ export function RetainedRecordsList({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3 text-[11px] text-muted-foreground">
+      <Text
+        as="div"
+        size="tiny"
+        tone="muted"
+        className="flex flex-wrap items-center gap-2 border-b px-4 py-3"
+      >
         <Badge variant="outline" className="text-[10px]">
           Read-only
         </Badge>
@@ -131,7 +136,7 @@ export function RetainedRecordsList({
           )}
           Refresh
         </Button>
-      </div>
+      </Text>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         {notice && records.length > 0 ? (
@@ -245,7 +250,9 @@ function RetainedRecordRow({ message }: { message: ClaraThreadMessage }) {
       data-superseded={superseded ? 'true' : undefined}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium">{retainedRecordRole(message)}</span>
+        <Text as="span" size="xs" weight="medium">
+          {retainedRecordRole(message)}
+        </Text>
         <Badge
           variant={superseded ? 'outline' : 'secondary'}
           className={cn(

@@ -44,7 +44,7 @@ describe('MessageRow', () => {
       </TooltipProvider>
     )
 
-    expect(html).toContain('thread-message-content pb-3 text-sm leading-relaxed')
+    expect(html).toMatch(/class="[^"]*text-sm[^"]*thread-message-content pb-3 leading-relaxed/)
   })
 })
 

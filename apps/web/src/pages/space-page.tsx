@@ -65,8 +65,8 @@ export function SpaceView({ spaceID }: { spaceID: string }) {
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+    <Text as="div" size="sm" tone="muted" className="flex items-center justify-center gap-2 py-8">
       {children}
-    </div>
+    </Text>
   )
 }
