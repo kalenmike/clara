@@ -3,8 +3,9 @@ import type { ClaraRunnerLogsResponse } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import type { OnDemandEntry } from '../lib/on-demand-cache.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { EmptyState, Notice } from './primitives.tsx'
 import { RefreshButton, Section, Updated } from './runner-details-parts.tsx'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { Notice } from '@clara/ui/patterns/notice'
 
 /** Collapsed until asked for, because a log tail is the largest read here. */
 export function RunnerLogs({

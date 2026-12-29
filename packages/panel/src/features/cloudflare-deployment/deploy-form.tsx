@@ -17,7 +17,7 @@ import type {
 } from '@clara/shared-types'
 import { getPanelHubClient } from '../../lib/hub-api.ts'
 import { usePeek } from '../../lib/peek-context.tsx'
-import { Notice } from '../../components/primitives.tsx'
+import { Notice } from '@clara/ui/patterns/notice'
 
 const TOKEN_PERMISSIONS = [
   { key: 'workers_scripts', type: 'edit' },

@@ -4,9 +4,11 @@ import { Button } from '@clara/ui/components/button'
 import { formatRelative, formatTimestamp } from '../../lib/format.ts'
 import { getPanelHubClient } from '../../lib/hub-api.ts'
 import { usePeek } from '../../lib/peek-context.tsx'
-import { CopyButton, KeyValue, Notice } from '../../components/primitives.tsx'
 import { DeployForm } from './deploy-form.tsx'
 import type { CloudflareRelaySlotProps } from './types.ts'
+import { CopyButton } from '@clara/ui/patterns/copy-button'
+import { KeyValue } from '@clara/ui/patterns/key-value'
+import { Notice } from '@clara/ui/patterns/notice'
 
 export default function CloudflareRelaySlot({ relay, now, onChanged }: CloudflareRelaySlotProps) {
   const cloudflare = relay.cloudflare

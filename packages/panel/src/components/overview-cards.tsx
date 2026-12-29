@@ -27,7 +27,7 @@ import {
 } from '../lib/capabilities-context.ts'
 import { findFeature, useFeatureControl } from '../lib/feature-control.ts'
 import { usePushStorageControl } from '../lib/push-storage.ts'
-import { ConfirmDialog } from './confirm-dialog.tsx'
+import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
 import { RelayEditor } from './relay-editor.tsx'
 import { HubPowerButton } from './hub-power-button.tsx'
 import {
@@ -40,19 +40,13 @@ import {
 import { getPanelHubClient } from '../lib/hub-api.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import {
-  Badge,
-  CardBody,
-  PanelCard,
-  CopyButton,
-  EmptyState,
-  KeyValue,
-  Muted,
-  Notice,
-  SourceTag,
-  Toggle,
-  type Tone,
-} from './primitives.tsx'
+import { CopyButton } from '@clara/ui/patterns/copy-button'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { KeyValue } from '@clara/ui/patterns/key-value'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge, type StatusTone } from '@clara/ui/patterns/status-badge'
+import { Muted, SourceTag, Toggle } from './panel-widgets.tsx'
+import { SectionCard } from '@clara/ui/patterns/section-card'
 
 export function AgentCard({
   agent,
@@ -70,14 +64,15 @@ export function AgentCard({
   const { masked, redact } = usePeek()
 
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Hub"
       description="The hub service and its pairing state"
       icon={<HardDrivesIcon className="size-4" aria-hidden="true" />}
       action={
-        <Badge tone={agent.stopped ? 'warning' : 'success'}>
+        <StatusBadge tone={agent.stopped ? 'warning' : 'success'}>
           {agent.stopped ? 'Connections off' : 'Connections on'}
-        </Badge>
+        </StatusBadge>
       }
       control={<HubPowerButton stopped={stopped} onChanged={onChanged} onError={setError} />}
       notice={
@@ -88,7 +83,7 @@ export function AgentCard({
         ) : null
       }
     >
-      <CardBody>
+      <div className="space-y-1">
         <KeyValue label="External connections">
           {agent.stopped ? 'Off by admin setting' : 'Enabled per feature'}
         </KeyValue>
@@ -110,8 +105,8 @@ export function AgentCard({
           {masked ? PEEK_MASK : agent.configPath}
         </KeyValue>
         <KeyValue label="Paired devices">{agent.pairedDevices}</KeyValue>
-      </CardBody>
-    </PanelCard>
+      </div>
+    </SectionCard>
   )
 }
 
@@ -135,14 +130,15 @@ export function LocalCard({
     reason: LOCAL_TRANSPORT_LOCK_REASON,
   })
   const { masked, redact } = usePeek()
-  const tone: Tone = local.active ? 'success' : local.desired ? 'warning' : 'neutral'
+  const tone: StatusTone = local.active ? 'success' : local.desired ? 'warning' : 'neutral'
   const status = local.active ? 'Listening' : local.desired ? 'Unavailable' : 'Off'
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Local transport"
       description="The WebSocket browsers and adapters pair with"
       icon={<RadioIcon className="size-4" aria-hidden="true" />}
-      action={<Badge tone={tone}>{status}</Badge>}
+      action={<StatusBadge tone={tone}>{status}</StatusBadge>}
       control={
         <Toggle
           checked={feature.desired}
@@ -166,7 +162,7 @@ export function LocalCard({
         ) : null
       }
     >
-      <CardBody>
+      <div className="space-y-1">
         <KeyValue label="WebSocket">
           <span className="inline-flex flex-wrap items-center justify-end gap-2">
             <span className="font-mono text-xs">{masked ? PEEK_MASK : local.url}</span>
@@ -186,8 +182,8 @@ export function LocalCard({
           Sessions are authenticated with a per-device key. The panel never sees or displays that
           key.
         </p>
-      </CardBody>
-    </PanelCard>
+      </div>
+    </SectionCard>
   )
 }
 
@@ -341,7 +337,7 @@ export function RelayCard({
     reason: RELAY_TRANSPORT_LOCK_REASON,
   })
   const { masked, redact } = usePeek()
-  const tone: Tone =
+  const tone: StatusTone =
     relay.status === 'online'
       ? 'success'
       : relay.status === 'connecting' || relay.status === 'reconnecting'
@@ -359,11 +355,12 @@ export function RelayCard({
         : relay.status.charAt(0).toUpperCase() + relay.status.slice(1)
 
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Relay"
       description="Outbound remote access through a relay"
       icon={<RadioIcon className="size-4" aria-hidden="true" />}
-      action={<Badge tone={tone}>{status}</Badge>}
+      action={<StatusBadge tone={tone}>{status}</StatusBadge>}
       control={
         <Toggle
           checked={feature.desired}
@@ -387,7 +384,7 @@ export function RelayCard({
         ) : null
       }
     >
-      <CardBody>
+      <div className="space-y-1">
         {relay.configured ? (
           <>
             <KeyValue label="Relay URL" mono>
@@ -433,8 +430,8 @@ export function RelayCard({
             <CloudflareRelaySlot relay={relay} now={now} onChanged={onChanged} />
           </Suspense>
         ) : null}
-      </CardBody>
-    </PanelCard>
+      </div>
+    </SectionCard>
   )
 }
 
@@ -452,15 +449,16 @@ export function PushCard({
   const storage = usePushStorageControl(onChanged)
   const [confirmReset, setConfirmReset] = useState(false)
   const { redact } = usePeek()
-  const tone: Tone = push.effective ? (push.failing > 0 ? 'warning' : 'success') : 'neutral'
+  const tone: StatusTone = push.effective ? (push.failing > 0 ? 'warning' : 'success') : 'neutral'
   const status = push.effective ? 'Enabled' : push.desired ? 'Not active' : 'Off'
   const canManageStorage = push.vapidConfigured && !push.storageAvailable
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Push"
       description="Web Push delivery while Clara is closed"
       icon={<BellIcon className="size-4" aria-hidden="true" />}
-      action={<Badge tone={tone}>{status}</Badge>}
+      action={<StatusBadge tone={tone}>{status}</StatusBadge>}
       control={
         <Toggle
           checked={feature.desired}
@@ -480,7 +478,7 @@ export function PushCard({
         ) : null
       }
     >
-      <CardBody>
+      <div className="space-y-1">
         <KeyValue label="Desired">{push.desired ? 'On' : 'Off'}</KeyValue>
         <KeyValue label="Effective">{push.effective ? 'On' : 'Off'}</KeyValue>
         <KeyValue label="Subscriptions">{push.subscriptions}</KeyValue>
@@ -516,7 +514,7 @@ export function PushCard({
         <p className="pt-2 text-xs text-muted-foreground">
           Push endpoints are never exposed by the panel.
         </p>
-      </CardBody>
+      </div>
       <ConfirmDialog
         open={confirmReset}
         title="Reset push subscriptions?"
@@ -533,7 +531,7 @@ export function PushCard({
           setConfirmReset(false)
         }}
       />
-    </PanelCard>
+    </SectionCard>
   )
 }
 
@@ -545,12 +543,13 @@ export function ConfigCard({
   onChanged: () => void
 }) {
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Effective configuration"
       description="Where each value came from. The Web URL and VAPID contact can be edited here."
       icon={<GearSixIcon className="size-4" aria-hidden="true" />}
     >
-      <CardBody>
+      <div className="space-y-1">
         <ConfigRow
           label="Local host"
           value={config.localHost.value}
@@ -613,8 +612,8 @@ export function ConfigCard({
           mono
           onChanged={onChanged}
         />
-      </CardBody>
-    </PanelCard>
+      </div>
+    </SectionCard>
   )
 }
 

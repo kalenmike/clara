@@ -23,7 +23,10 @@ import {
   type ServiceName,
 } from '../lib/services.ts'
 import { useServices } from '../lib/use-services.ts'
-import { Badge, CardBody, EmptyState, Notice, PanelCard } from './primitives.tsx'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { SectionCard } from '@clara/ui/patterns/section-card'
 
 const LOG_TAIL = 200
 
@@ -42,16 +45,17 @@ export function ServicesCard({ active, onChanged }: { active: boolean; onChanged
   }
 
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Services"
       description="The hub service and optional local services on the hub machine"
       icon={<StackIcon className="size-4" aria-hidden="true" />}
       action={
         <span className="inline-flex items-center gap-1.5">
           {services.data ? (
-            <Badge tone={running === rows.length ? 'success' : 'info'}>
+            <StatusBadge tone={running === rows.length ? 'success' : 'info'}>
               {running} of {rows.length} running
-            </Badge>
+            </StatusBadge>
           ) : null}
           <Button
             type="button"
@@ -77,7 +81,7 @@ export function ServicesCard({ active, onChanged }: { active: boolean; onChanged
         ) : null
       }
     >
-      <CardBody>
+      <div className="space-y-1">
         {!services.data ? (
           <EmptyState>
             {services.loading ? 'Reading service status…' : 'Service status is not loaded yet.'}
@@ -100,8 +104,8 @@ export function ServicesCard({ active, onChanged }: { active: boolean; onChanged
             ))}
           </ul>
         )}
-      </CardBody>
-    </PanelCard>
+      </div>
+    </SectionCard>
   )
 }
 
@@ -135,13 +139,17 @@ function ServiceRow({
             <span className="text-xs font-semibold text-foreground">
               {serviceLabel(service.name)}
             </span>
-            <Badge tone={serviceStateTone(service.state)}>{serviceStateLabel(service.state)}</Badge>
-            <Badge tone={service.desired ? 'info' : 'neutral'}>
+            <StatusBadge tone={serviceStateTone(service.state)}>
+              {serviceStateLabel(service.state)}
+            </StatusBadge>
+            <StatusBadge tone={service.desired ? 'info' : 'neutral'}>
               {service.desired ? 'Desired on' : 'Desired off'}
-            </Badge>
-            {drift ? <Badge tone="warning">Drift</Badge> : null}
+            </StatusBadge>
+            {drift ? <StatusBadge tone="warning">Drift</StatusBadge> : null}
             {service.observed !== service.state ? (
-              <Badge tone="warning">Observed {serviceStateLabel(service.observed)}</Badge>
+              <StatusBadge tone="warning">
+                Observed {serviceStateLabel(service.observed)}
+              </StatusBadge>
             ) : null}
           </div>
 

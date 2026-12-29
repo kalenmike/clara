@@ -17,7 +17,7 @@ import { adapterUpdate } from '../lib/install.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { AdapterLifecycleButton, type AdapterForward } from './adapter-lifecycle-button.tsx'
 import { HarnessLogo } from './harness-logo.tsx'
-import { Badge } from './primitives.tsx'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 const TRANSFER_MISSING =
   'Traffic counters are unavailable while traffic monitoring is off or the adapter is offline.'
@@ -107,7 +107,7 @@ export function AdapterMiniCard({
             className="mt-0.5 flex min-w-0 items-center gap-1.5"
             title={`${transport} · ${adapterVersion}`}
           >
-            <Badge
+            <StatusBadge
               tone={
                 row.transport === 'local'
                   ? 'info'
@@ -117,7 +117,7 @@ export function AdapterMiniCard({
               }
             >
               {transport}
-            </Badge>
+            </StatusBadge>
             <span className="truncate font-mono text-[10px] text-muted-foreground">
               {adapterVersion}
             </span>
@@ -138,7 +138,7 @@ export function AdapterMiniCard({
 
       {!forgotten && (harness.outdated || updating || (updateAvailable && latest)) ? (
         <div className="flex flex-wrap items-center gap-1.5">
-          {harness.outdated ? <Badge tone="warning">Outdated</Badge> : null}
+          {harness.outdated ? <StatusBadge tone="warning">Outdated</StatusBadge> : null}
           {updating ? (
             <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
               <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
@@ -174,13 +174,13 @@ export function AdapterMiniCard({
         </div>
       ) : (
         <div className="flex h-[2.125rem] items-center justify-center rounded bg-muted/40">
-          <Badge tone={connectionState === 'error' ? 'warning' : 'neutral'}>
+          <StatusBadge tone={connectionState === 'error' ? 'warning' : 'neutral'}>
             {connectionState === 'error'
               ? 'Error'
               : connectionState === 'forgotten'
                 ? 'Forgotten'
                 : 'Offline'}
-          </Badge>
+          </StatusBadge>
         </div>
       )}
 

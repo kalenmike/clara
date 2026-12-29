@@ -29,7 +29,9 @@ import { MANUAL_WS_URL, type HarnessPairingFlow } from '../lib/use-harness-pairi
 import { HarnessLogo } from './harness-logo.tsx'
 import { HarnessSelectContent } from './harness-select-portal.tsx'
 import { HarnessTargetPicker } from './harness-target-picker.tsx'
-import { Badge, CopyButton, Notice } from './primitives.tsx'
+import { CopyButton } from '@clara/ui/patterns/copy-button'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 const DETAIL_LABEL = 'text-[10px] font-semibold tracking-wide text-muted-foreground uppercase'
 const DETAIL_CODE = 'block break-all rounded-md bg-muted p-2 font-mono text-[11px] text-foreground'
@@ -109,13 +111,14 @@ function HarnessCards({ flow }: { flow: HarnessPairingFlow }) {
         {kinds.map((item) => {
           const active = flow.kind === item.kind
           return (
-            <button
+            <Button
               key={item.kind}
               type="button"
+              variant="ghost"
               role="radio"
               aria-checked={active}
               onClick={() => flow.setKind(item.kind)}
-              className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border p-2.5 text-left transition ${
+              className={`flex h-auto cursor-pointer items-center justify-between gap-2 rounded-lg border p-2.5 text-left font-normal transition active:translate-y-0 ${
                 active ? 'border-primary state-selected' : 'border-border hover:state-hover'
               }`}
             >
@@ -135,7 +138,7 @@ function HarnessCards({ flow }: { flow: HarnessPairingFlow }) {
               {active ? (
                 <CheckIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
               ) : null}
-            </button>
+            </Button>
           )
         })}
       </div>
@@ -266,12 +269,13 @@ function ConnectionChoice({
             description: 'Through the hub’s SSH connection to this target.',
           }
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       role="radio"
       aria-checked={active}
       onClick={onSelect}
-      className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 text-left transition ${
+      className={`flex h-auto cursor-pointer items-start justify-start gap-2 rounded-lg border p-2.5 text-left font-normal whitespace-normal transition active:translate-y-0 ${
         active ? 'border-primary state-selected' : 'border-border hover:state-hover'
       }`}
     >
@@ -282,7 +286,7 @@ function ConnectionChoice({
           {content.description}
         </span>
       </span>
-    </button>
+    </Button>
   )
 }
 
@@ -503,11 +507,11 @@ function OfferStep({ flow, now }: { flow: HarnessPairingFlow; now: number }) {
           <span className="mx-1 text-muted-foreground">·</span>
           {connectionLabel}
         </p>
-        {flow.imported ? <Badge tone="neutral">From link</Badge> : null}
+        {flow.imported ? <StatusBadge tone="neutral">From link</StatusBadge> : null}
         {offer.registryId ? (
-          <Badge tone="neutral">
+          <StatusBadge tone="neutral">
             {offer.provider ?? 'clara'} · {offer.registryId}
-          </Badge>
+          </StatusBadge>
         ) : null}
       </div>
 
@@ -642,11 +646,11 @@ function JobLog({ job, onCancel }: { job: AdapterInstallJob; onCancel: () => voi
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <Badge
+        <StatusBadge
           tone={job.state === 'succeeded' ? 'success' : job.state === 'failed' ? 'danger' : 'info'}
         >
           {job.state}
-        </Badge>
+        </StatusBadge>
         {job.state === 'running' ? (
           <Button type="button" variant="outline" onClick={onCancel}>
             Cancel

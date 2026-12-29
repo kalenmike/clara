@@ -30,7 +30,9 @@ import {
 } from '../lib/routing-settings.ts'
 import { getPanelHubClient } from '../lib/hub-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { Badge, CardBody, PanelCard, Notice } from './primitives.tsx'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { SectionCard } from '@clara/ui/patterns/section-card'
 
 /**
  * Engine routing defaults for this workspace. The controls edit the workspace
@@ -217,9 +219,9 @@ export function RoutingSettingsCard({
 
   const description = 'Default adapter, provider, and model for orchestrated runs'
   const badge = (
-    <Badge tone={hasWorkspace ? 'success' : 'neutral'}>
+    <StatusBadge tone={hasWorkspace ? 'success' : 'neutral'}>
       {hasWorkspace ? 'Default set' : 'Inherited'}
-    </Badge>
+    </StatusBadge>
   )
   const warning = current.warning ? (
     <Notice tone="warning" title="Engine routing is unavailable">
@@ -442,15 +444,16 @@ export function RoutingSettingsCard({
   }
 
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Engine routing"
       description={description}
       icon={<PlugsConnectedIcon className="size-4" aria-hidden="true" />}
       action={badge}
       notice={warning ? <div className="px-4 pt-3">{warning}</div> : null}
     >
-      <CardBody>{body}</CardBody>
-    </PanelCard>
+      <div className="space-y-1">{body}</div>
+    </SectionCard>
   )
 }
 

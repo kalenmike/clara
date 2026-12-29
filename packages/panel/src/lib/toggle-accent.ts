@@ -1,4 +1,4 @@
-import type { ToggleState } from '../components/primitives.tsx'
+export type ToggleState = 'off' | 'pending' | 'on'
 
 const TOGGLE_TRACKS: Record<ToggleState, string> = {
   off: 'data-[state=unchecked]:bg-muted border-border',

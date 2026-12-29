@@ -85,12 +85,13 @@ export function HarnessTargetPicker({
           const open = filtering || !collapsed.has(group.id)
           return (
             <section key={group.id} aria-label={group.label}>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => toggle(group.id)}
                 aria-expanded={open}
                 disabled={filtering}
-                className="flex w-full cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-[10px] font-semibold tracking-wide text-muted-foreground uppercase hover:state-hover disabled:cursor-default"
+                className="flex h-auto w-full cursor-pointer items-center justify-start gap-1.5 rounded-md px-2 py-1.5 text-left text-[10px] font-semibold tracking-wide text-muted-foreground uppercase hover:state-hover active:translate-y-0 disabled:pointer-events-auto disabled:cursor-default disabled:opacity-100"
               >
                 {open ? (
                   <CaretDownIcon className="size-3" aria-hidden="true" />
@@ -98,7 +99,7 @@ export function HarnessTargetPicker({
                   <CaretRightIcon className="size-3" aria-hidden="true" />
                 )}
                 {group.label}
-              </button>
+              </Button>
               {open ? (
                 <div
                   role="radiogroup"
@@ -108,14 +109,15 @@ export function HarnessTargetPicker({
                   {groupOptions.map((option) => {
                     const active = option.id === value
                     return (
-                      <button
+                      <Button
                         key={option.id}
                         type="button"
+                        variant="ghost"
                         role="radio"
                         aria-checked={active}
                         disabled={disabled}
                         onClick={() => onChange(option.id)}
-                        className={`flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-left transition disabled:cursor-not-allowed ${
+                        className={`flex h-auto w-full cursor-pointer items-center justify-start gap-2 rounded-md px-2 py-2 text-left font-normal transition active:translate-y-0 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-100 ${
                           active ? 'state-selected text-foreground' : 'hover:state-hover'
                         }`}
                       >
@@ -139,7 +141,7 @@ export function HarnessTargetPicker({
                             </span>
                           ) : null}
                         </span>
-                      </button>
+                      </Button>
                     )
                   })}
                 </div>

@@ -4,9 +4,12 @@ import type { PanelThread, PanelThreadState } from '@clara/shared-types'
 import { formatRelative, formatTimestamp, shortId } from '../lib/format.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { Badge, CopyButton, EmptyState, KeyValue, type Tone } from './primitives.tsx'
+import { CopyButton } from '@clara/ui/patterns/copy-button'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { KeyValue } from '@clara/ui/patterns/key-value'
+import { StatusBadge, type StatusTone } from '@clara/ui/patterns/status-badge'
 
-const STATE: Record<PanelThreadState, { label: string; tone: Tone }> = {
+const STATE: Record<PanelThreadState, { label: string; tone: StatusTone }> = {
   running: { label: 'Running', tone: 'info' },
   'awaiting-input': { label: 'Needs input', tone: 'warning' },
   idle: { label: 'Idle', tone: 'neutral' },
@@ -96,7 +99,7 @@ function ThreadRow({
         onClick={onToggle}
       >
         <td className="px-2 py-2">
-          <Badge tone={state.tone}>{state.label}</Badge>
+          <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
         </td>
         <td className="max-w-[320px] px-2 py-2">
           <div className="truncate font-medium text-foreground">
@@ -106,9 +109,9 @@ function ThreadRow({
             <code className="font-mono text-[10px] text-muted-foreground">
               {masked ? PEEK_MASK : shortId(thread.id)}
             </code>
-            {thread.archived ? <Badge tone="neutral">archived</Badge> : null}
-            {thread.snoozed ? <Badge tone="warning">snoozed</Badge> : null}
-            {thread.automation ? <Badge tone="info">automation</Badge> : null}
+            {thread.archived ? <StatusBadge tone="neutral">archived</StatusBadge> : null}
+            {thread.snoozed ? <StatusBadge tone="warning">snoozed</StatusBadge> : null}
+            {thread.automation ? <StatusBadge tone="info">automation</StatusBadge> : null}
           </div>
         </td>
         <td className="px-2 py-2">

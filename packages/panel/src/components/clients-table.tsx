@@ -9,7 +9,9 @@ import {
 } from '../lib/format.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { Badge, CardBody, PanelCard, EmptyState } from './primitives.tsx'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { SectionCard } from '@clara/ui/patterns/section-card'
 
 export function ClientsTable({
   clients,
@@ -34,18 +36,19 @@ export function ClientsTable({
   }
 
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Connected clients"
       description="Live end-to-end encrypted browser connections linked to paired devices"
       icon={<UsersIcon className="size-4" aria-hidden="true" />}
       action={
         <span className="inline-flex items-center gap-1">
-          <Badge tone={active > 0 ? 'info' : 'neutral'}>{active} active</Badge>
-          {pairing > 0 ? <Badge tone="warning">{pairing} pairing</Badge> : null}
+          <StatusBadge tone={active > 0 ? 'info' : 'neutral'}>{active} active</StatusBadge>
+          {pairing > 0 ? <StatusBadge tone="warning">{pairing} pairing</StatusBadge> : null}
         </span>
       }
     >
-      <CardBody>
+      <div className="space-y-1">
         {clients.length === 0 ? (
           <EmptyState>No paired clients are connected right now.</EmptyState>
         ) : (
@@ -102,7 +105,7 @@ export function ClientsTable({
                 {clients.map((client) => (
                   <tr key={`${client.transport}:${client.sid}`} className="border-t border-border">
                     <td className="px-1 py-2">
-                      <Badge
+                      <StatusBadge
                         tone={
                           client.transport === 'local'
                             ? 'info'
@@ -112,7 +115,7 @@ export function ClientsTable({
                         }
                       >
                         {client.transport}
-                      </Badge>
+                      </StatusBadge>
                     </td>
                     <td className="px-1 py-2 font-mono" title={masked ? undefined : client.sid}>
                       {masked ? PEEK_MASK : shortId(client.sid)}
@@ -128,7 +131,7 @@ export function ClientsTable({
                       }
                     >
                       {client.kind === 'enroll' ? (
-                        <Badge tone="warning">Pairing</Badge>
+                        <StatusBadge tone="warning">Pairing</StatusBadge>
                       ) : (
                         <>
                           <div className="font-medium">
@@ -183,7 +186,7 @@ export function ClientsTable({
                       </>
                     ) : null}
                     <td className="px-1 py-2">
-                      {client.holdPhone ? <Badge tone="warning">Held</Badge> : '—'}
+                      {client.holdPhone ? <StatusBadge tone="warning">Held</StatusBadge> : '—'}
                     </td>
                   </tr>
                 ))}
@@ -198,7 +201,7 @@ export function ClientsTable({
           without revealing it. Harness adapter connections are listed under Harness. Traffic
           counters are omitted while monitoring is off.
         </p>
-      </CardBody>
-    </PanelCard>
+      </div>
+    </SectionCard>
   )
 }

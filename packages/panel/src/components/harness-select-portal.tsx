@@ -3,9 +3,10 @@ import { SelectContent } from '@clara/ui/components/select'
 
 /**
  * The element a select menu should mount into. A native `<dialog>` opened with
- * `showModal()` lives in the browser's top layer, so a menu portaled to
- * `document.body` is painted behind it regardless of its z-index. Mounting the
- * menu inside the dialog keeps it above the dialog content.
+ * `showModal()` (such as the shared `NativeDialog`) lives in the browser's top
+ * layer, so a menu portaled to `document.body` is painted behind it regardless
+ * of its z-index. Mounting the menu inside the dialog keeps it above the dialog
+ * content.
  */
 const HarnessSelectPortalContext = createContext<HTMLElement | null>(null)
 

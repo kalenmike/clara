@@ -23,8 +23,12 @@ import {
 } from '../lib/interfaces.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import type { InterfaceFailure, InterfaceFeedback } from '../lib/use-interfaces.ts'
-import { ConfirmDialog } from './confirm-dialog.tsx'
-import { Badge, CardBody, CopyButton, KeyValue, Notice, PanelCard } from './primitives.tsx'
+import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
+import { CopyButton } from '@clara/ui/patterns/copy-button'
+import { KeyValue } from '@clara/ui/patterns/key-value'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { SectionCard } from '@clara/ui/patterns/section-card'
 
 export function InterfaceCard({
   kind,
@@ -89,15 +93,18 @@ export function InterfaceCard({
     : `clara interfaces ${kind} install`
 
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title={title}
       description={interfaceKindDescription(kind)}
       icon={<Icon className="size-4" aria-hidden="true" />}
       action={
         status.installed ? (
-          <Badge tone="success">{status.version ? `v${status.version}` : 'Installed'}</Badge>
+          <StatusBadge tone="success">
+            {status.version ? `v${status.version}` : 'Installed'}
+          </StatusBadge>
         ) : (
-          <Badge tone="neutral">Not installed</Badge>
+          <StatusBadge tone="neutral">Not installed</StatusBadge>
         )
       }
       notice={
@@ -125,7 +132,7 @@ export function InterfaceCard({
         ) : null
       }
     >
-      <CardBody>
+      <div className="space-y-1">
         <div className="min-w-0">
           <KeyValue label="Installed">{status.installed ? 'Yes' : 'No'}</KeyValue>
           <KeyValue label="Version" mono>
@@ -232,7 +239,7 @@ export function InterfaceCard({
             {redact(previewCommand)}
           </span>
         </div>
-      </CardBody>
+      </div>
 
       <ConfirmDialog
         open={confirmAction !== undefined}
@@ -254,7 +261,7 @@ export function InterfaceCard({
         }}
         onConfirm={confirm}
       />
-    </PanelCard>
+    </SectionCard>
   )
 }
 

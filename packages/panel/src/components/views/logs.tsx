@@ -4,13 +4,14 @@ import {
   CaretRightIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react'
+import { Button } from '@clara/ui/components/button'
 import { Card } from '@clara/ui/components/card'
 import type { PanelEvent } from '@clara/shared-types'
 import type { PanelNotification } from '../../lib/notifications.ts'
 import { usePeek } from '../../lib/peek-context.tsx'
 import { EventsCard } from '../events-list.tsx'
-import { Badge } from '../primitives.tsx'
 import { View } from '../shell/view.tsx'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 /**
  * The panel's single place for problems and history. Every notification opens
@@ -39,11 +40,11 @@ export function LogsView({
       description="Current issues the hub needs you to resolve and the in-memory events it has recorded. Each notification opens the view that fixes it."
       actions={
         notifications.length === 0 ? (
-          <Badge tone="success">All clear</Badge>
+          <StatusBadge tone="success">All clear</StatusBadge>
         ) : (
           <>
-            {errors > 0 ? <Badge tone="danger">{errors} error</Badge> : null}
-            {warnings > 0 ? <Badge tone="warning">{warnings} warning</Badge> : null}
+            {errors > 0 ? <StatusBadge tone="danger">{errors} error</StatusBadge> : null}
+            {warnings > 0 ? <StatusBadge tone="warning">{warnings} warning</StatusBadge> : null}
           </>
         )
       }
@@ -66,9 +67,10 @@ export function LogsView({
               const Icon = item.tone === 'error' ? WarningCircleIcon : WarningIcon
               return (
                 <li key={item.id}>
-                  <button
+                  <Button
                     type="button"
-                    className={`panel-notification ${item.tone}`}
+                    variant="ghost"
+                    className={`panel-notification ${item.tone} h-auto justify-start font-normal whitespace-normal focus-visible:ring-0 active:translate-y-0`}
                     onClick={() => onSelect(item.target)}
                     title={`${item.title}. ${item.action}.`}
                   >
@@ -78,9 +80,9 @@ export function LogsView({
                     <span className="panel-notification-copy">
                       <span className="panel-notification-head">
                         <span className="panel-notification-title">{item.title}</span>
-                        <Badge tone={item.tone === 'error' ? 'danger' : 'warning'}>
+                        <StatusBadge tone={item.tone === 'error' ? 'danger' : 'warning'}>
                           {item.tone === 'error' ? 'Error' : 'Warning'}
-                        </Badge>
+                        </StatusBadge>
                       </span>
                       {item.detail ? (
                         <span className="panel-notification-detail">{redact(item.detail)}</span>
@@ -90,7 +92,7 @@ export function LogsView({
                       {item.action}
                       <CaretRightIcon className="size-3.5" aria-hidden="true" />
                     </span>
-                  </button>
+                  </Button>
                 </li>
               )
             })}

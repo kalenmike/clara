@@ -2,19 +2,22 @@ import { ScrollIcon } from '@phosphor-icons/react'
 import type { PanelEvent } from '@clara/shared-types'
 import { formatRelative, formatTimestamp } from '../lib/format.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { Badge, CardBody, PanelCard, EmptyState, type Tone } from './primitives.tsx'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { StatusBadge, type StatusTone } from '@clara/ui/patterns/status-badge'
+import { SectionCard } from '@clara/ui/patterns/section-card'
 
 export function EventsCard({ events, now }: { events: PanelEvent[]; now: number }) {
   const newestFirst = [...events].reverse()
   const { redact } = usePeek()
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Recent events"
       description="In-memory events since this hub service started"
       icon={<ScrollIcon className="size-4" aria-hidden="true" />}
-      action={<Badge tone="neutral">{events.length}</Badge>}
+      action={<StatusBadge tone="neutral">{events.length}</StatusBadge>}
     >
-      <CardBody>
+      <div className="space-y-1">
         {newestFirst.length === 0 ? (
           <EmptyState>No events have been recorded yet.</EmptyState>
         ) : (
@@ -24,7 +27,7 @@ export function EventsCard({ events, now }: { events: PanelEvent[]; now: number 
                 key={`${event.at}:${index}`}
                 className="flex items-start gap-2 rounded-md border border-border px-2.5 py-2 text-xs"
               >
-                <Badge tone={toneFor(event.level)}>{event.level}</Badge>
+                <StatusBadge tone={toneFor(event.level)}>{event.level}</StatusBadge>
                 <span className="min-w-0 flex-1 break-words">{redact(event.message)}</span>
                 <time
                   className="shrink-0 text-[10px] text-muted-foreground"
@@ -40,12 +43,12 @@ export function EventsCard({ events, now }: { events: PanelEvent[]; now: number 
         <p className="pt-2 text-xs text-muted-foreground">
           The systemd journal keeps the durable log.
         </p>
-      </CardBody>
-    </PanelCard>
+      </div>
+    </SectionCard>
   )
 }
 
-function toneFor(level: PanelEvent['level']): Tone {
+function toneFor(level: PanelEvent['level']): StatusTone {
   switch (level) {
     case 'error':
       return 'danger'

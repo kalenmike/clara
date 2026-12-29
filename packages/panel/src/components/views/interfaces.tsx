@@ -4,8 +4,10 @@ import { usePeek } from '../../lib/peek-context.tsx'
 import { INTERFACE_KINDS, interfaceStatusFor } from '../../lib/interfaces.ts'
 import { useInterfaces } from '../../lib/use-interfaces.ts'
 import { InterfaceCard } from '../interface-card.tsx'
-import { Badge, CopyButton, Notice } from '../primitives.tsx'
 import { View } from '../shell/view.tsx'
+import { CopyButton } from '@clara/ui/patterns/copy-button'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 export function InterfacesView({ active }: { active: boolean }) {
   const { redact } = usePeek()
@@ -21,7 +23,9 @@ export function InterfacesView({ active }: { active: boolean }) {
       actions={
         <>
           {installed !== undefined ? (
-            <Badge tone={installed > 0 ? 'success' : 'neutral'}>{installed} installed</Badge>
+            <StatusBadge tone={installed > 0 ? 'success' : 'neutral'}>
+              {installed} installed
+            </StatusBadge>
           ) : null}
           <Button
             type="button"

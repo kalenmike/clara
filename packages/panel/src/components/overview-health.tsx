@@ -9,6 +9,7 @@ import {
   FlowArrowIcon,
 } from '@phosphor-icons/react'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
+import { Button } from '@clara/ui/components/button'
 import type { HealthItem } from '../lib/health.ts'
 import type { PanelTab } from '../lib/tabs.ts'
 import { usePeek } from '../lib/peek-context.tsx'
@@ -38,10 +39,11 @@ export function HealthTiles({
         const Icon = ICONS[item.key]
         const detail = redact(item.detail)
         return (
-          <button
+          <Button
             key={item.key}
             type="button"
-            className={`panel-health-tile tone-${item.tone}`}
+            variant="ghost"
+            className={`panel-health-tile tone-${item.tone} h-auto w-full items-start justify-start rounded-none font-normal whitespace-normal focus-visible:ring-0 active:translate-y-0`}
             title={`${item.label}: ${detail}`}
             onClick={() => onSelect(item.tab)}
           >
@@ -54,7 +56,7 @@ export function HealthTiles({
               <span className="panel-health-detail">{detail}</span>
             </span>
             <CaretRightIcon className="panel-health-chevron size-3.5" aria-hidden="true" />
-          </button>
+          </Button>
         )
       })}
     </div>

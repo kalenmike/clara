@@ -9,7 +9,12 @@ import type {
 import { formatBytes, formatRelative, formatTimestamp } from '../lib/format.ts'
 import { getPanelHubClient } from '../lib/hub-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { Badge, CardBody, PanelCard, EmptyState, KeyValue, Notice, Toggle } from './primitives.tsx'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { KeyValue } from '@clara/ui/patterns/key-value'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { Toggle } from './panel-widgets.tsx'
+import { SectionCard } from '@clara/ui/patterns/section-card'
 
 const SPIKE_LABELS: Record<PanelTrafficSpike, string> = {
   bytes: 'bandwidth',
@@ -72,11 +77,12 @@ export function TrafficCard({
   const totalErrors = errors.reduce((sum, entry) => sum + entry.value, 0)
 
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Traffic"
       description="Bytes, requests, and errors through the hub"
       icon={<PulseIcon className="size-4" aria-hidden="true" />}
-      action={<Badge tone={tone}>{status}</Badge>}
+      action={<StatusBadge tone={tone}>{status}</StatusBadge>}
       control={
         <Toggle
           checked={enabled}
@@ -95,7 +101,7 @@ export function TrafficCard({
         ) : null
       }
     >
-      <CardBody>
+      <div className="space-y-1">
         {traffic.warmup ? (
           <EmptyState>
             Collecting the first minute. Rates and spike detection appear after that.
@@ -199,8 +205,8 @@ export function TrafficCard({
             </p>
           </>
         )}
-      </CardBody>
-    </PanelCard>
+      </div>
+    </SectionCard>
   )
 }
 

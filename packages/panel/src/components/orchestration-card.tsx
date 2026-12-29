@@ -8,8 +8,11 @@ import type {
 } from '@clara/shared-types'
 import { getPanelHubClient } from '../lib/hub-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { Badge, CardBody, PanelCard, Notice, Toggle, type ToggleState } from './primitives.tsx'
 import { RoutingSettingsCard } from './routing-settings-card.tsx'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { Toggle, type ToggleState } from './panel-widgets.tsx'
+import { SectionCard } from '@clara/ui/patterns/section-card'
 
 const STATE_LABELS: Record<PanelOrchestrationState, string> = {
   local: 'Running locally',
@@ -63,14 +66,15 @@ export function OrchestrationCard({
   const message = error ?? orchestration.error
 
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Orchestration"
       description="Package runs, worker sessions, and result delivery"
       icon={<FlowArrowIcon className="size-4" aria-hidden="true" />}
       action={
-        <Badge tone={tone}>
+        <StatusBadge tone={tone}>
           {orchestration.effective ? 'On' : STATE_LABELS[orchestration.state]}
-        </Badge>
+        </StatusBadge>
       }
       control={
         <Toggle
@@ -89,7 +93,7 @@ export function OrchestrationCard({
         ) : null
       }
     >
-      <CardBody>
+      <div className="space-y-1">
         <p className="text-xs text-muted-foreground">
           When on, the hub service keeps a local orchestration service running at{' '}
           <code className="break-all rounded bg-muted px-1 py-0.5">{orchestration.url}</code>.
@@ -110,7 +114,7 @@ export function OrchestrationCard({
             embedded
           />
         ) : null}
-      </CardBody>
-    </PanelCard>
+      </div>
+    </SectionCard>
   )
 }

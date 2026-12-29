@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CheckIcon, CaretLeftIcon, CaretRightIcon, XIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
+import { NativeDialog } from '@clara/ui/components/native-dialog'
 import type { PanelSnapshot } from '@clara/shared-types'
 import type { SetupPath, SetupState } from '../../lib/onboarding.ts'
 import type { SetupModalMode } from '../../lib/use-onboarding.ts'
@@ -39,7 +40,6 @@ export function SetupModal({
   onClose: () => void
   onFinish: () => void
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
   const [step, setStep] = useState<ModalStep>(() => initialStep(mode, setup))
 
   useEffect(() => {
@@ -49,15 +49,6 @@ export function SetupModal({
     // refreshes every five seconds and must not move the user between steps.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, mode])
-
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
-    if (!open && dialog.open) dialog.close()
-  }, [open])
-
-  if (!open) return null
 
   const isGuide = step === 'guide'
   const stepIndex = STEP_LABELS.findIndex((item) => item.id === step)
@@ -94,17 +85,13 @@ export function SetupModal({
   }
 
   return (
-    <dialog
-      ref={dialogRef}
+    <NativeDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
       className="panel-setup-dialog"
       aria-labelledby="panel-setup-title"
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-      onMouseDown={(event) => {
-        if (event.target === dialogRef.current) onClose()
-      }}
     >
       <div className="panel-setup-card">
         <header className="panel-setup-head">
@@ -225,7 +212,7 @@ export function SetupModal({
           </div>
         </footer>
       </div>
-    </dialog>
+    </NativeDialog>
   )
 }
 

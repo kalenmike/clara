@@ -10,7 +10,10 @@ import {
 import { SYNC_INTERVAL_PRESETS_MS, type PanelSyncControl } from '@clara/shared-types'
 import { getPanelHubClient } from '../lib/hub-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { Badge, CardBody, PanelCard, Notice, Toggle, type ToggleState } from './primitives.tsx'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { Toggle, type ToggleState } from './panel-widgets.tsx'
+import { SectionCard } from '@clara/ui/patterns/section-card'
 
 /**
  * Settings sync is global to the hub: one gate hides the web Sync tab on every
@@ -49,12 +52,15 @@ export function ClientSyncCard({
   const toggleState: ToggleState = pending === 'toggle' ? 'pending' : sync.enabled ? 'on' : 'off'
 
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Client sync"
       description="Share non-secret settings between paired clients"
       icon={<ArrowsClockwiseIcon className="size-4" aria-hidden="true" />}
       action={
-        <Badge tone={sync.enabled ? 'success' : 'neutral'}>{sync.enabled ? 'On' : 'Off'}</Badge>
+        <StatusBadge tone={sync.enabled ? 'success' : 'neutral'}>
+          {sync.enabled ? 'On' : 'Off'}
+        </StatusBadge>
       }
       control={
         <Toggle
@@ -73,7 +79,7 @@ export function ClientSyncCard({
         ) : null
       }
     >
-      <CardBody>
+      <div className="space-y-1">
         <p className="text-xs text-muted-foreground">
           Paired clients check for settings changes at this cadence. A local edit still pushes
           immediately, and clients pull only when the server revision changes.
@@ -113,8 +119,8 @@ export function ClientSyncCard({
           per-client choices and the server namespace are kept, so turning it back on resumes where
           it stopped.
         </p>
-      </CardBody>
-    </PanelCard>
+      </div>
+    </SectionCard>
   )
 }
 

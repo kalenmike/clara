@@ -7,8 +7,9 @@ import { RELAY_TARGET_LOCK_REASON, usePanelCapabilities } from '../lib/capabilit
 import { formatTimestamp, sourceLabel } from '../lib/format.ts'
 import { getPanelHubClient } from '../lib/hub-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { ConfirmDialog } from './confirm-dialog.tsx'
-import { Notice, SourceTag } from './primitives.tsx'
+import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
+import { Notice } from '@clara/ui/patterns/notice'
+import { SourceTag } from './panel-widgets.tsx'
 
 const TOKEN_FORMAT_ERROR =
   'The relay token must be at least 32 characters with no spaces or commas. Use the generated value or `openssl rand -base64 32`.'

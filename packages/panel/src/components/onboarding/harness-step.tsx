@@ -2,7 +2,8 @@ import { harnessHostSummary, type PanelSnapshot } from '@clara/shared-types'
 import { findFeature } from '../../lib/feature-control.ts'
 import { useHarnessPairing } from '../../lib/use-harness-pairing.ts'
 import { HarnessPairContent, HarnessPairFooter } from '../harness-pair-views.tsx'
-import { Badge, Notice } from '../primitives.tsx'
+import { Notice } from '@clara/ui/patterns/notice'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 
 export function HarnessStep({
   snapshot,
@@ -44,9 +45,9 @@ export function HarnessStep({
         <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-xs font-semibold">Paired harnesses</p>
-            <Badge tone={online > 0 ? 'success' : 'warning'}>
+            <StatusBadge tone={online > 0 ? 'success' : 'warning'}>
               {online} of {activeHarnesses.length} online
-            </Badge>
+            </StatusBadge>
           </div>
           <ul className="mt-2 space-y-1">
             {activeHarnesses.map((harness) => (
@@ -56,9 +57,9 @@ export function HarnessStep({
                   <span className="text-muted-foreground">{harnessHostSummary(harness.host)}</span>
                 ) : null}
                 <span className="text-muted-foreground">{harness.kind}</span>
-                <Badge tone={harness.online ? 'success' : 'warning'}>
+                <StatusBadge tone={harness.online ? 'success' : 'warning'}>
                   {harness.online ? 'Online' : 'Paired · Offline'}
-                </Badge>
+                </StatusBadge>
               </li>
             ))}
           </ul>

@@ -7,8 +7,10 @@ import { formatRelative, formatTimestamp, shortId } from '../lib/format.ts'
 import { getPanelHubClient } from '../lib/hub-api.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { ConfirmDialog } from './confirm-dialog.tsx'
-import { Badge, CardBody, PanelCard, EmptyState } from './primitives.tsx'
+import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { SectionCard } from '@clara/ui/patterns/section-card'
 
 export function DevicesCard({
   devices,
@@ -81,13 +83,18 @@ export function DevicesCard({
   }
 
   return (
-    <PanelCard
+    <SectionCard
+      as="section"
       title="Paired devices"
       description="Devices enrolled with their own revocable key"
       icon={<DeviceMobileIcon className="size-4" aria-hidden="true" />}
-      action={<Badge tone={active.length > 0 ? 'info' : 'neutral'}>{active.length} active</Badge>}
+      action={
+        <StatusBadge tone={active.length > 0 ? 'info' : 'neutral'}>
+          {active.length} active
+        </StatusBadge>
+      }
     >
-      <CardBody>
+      <div className="space-y-1">
         {devices.length === 0 ? (
           <EmptyState>
             No devices are paired. Use <strong>Pair a browser</strong> above to create a one-time
@@ -181,9 +188,9 @@ export function DevicesCard({
                     </td>
                     <td className="px-1 py-2 text-right tabular-nums">
                       {device.revokedAt ? (
-                        <Badge tone="neutral">Revoked</Badge>
+                        <StatusBadge tone="neutral">Revoked</StatusBadge>
                       ) : device.liveSessions > 1 ? (
-                        <Badge tone="warning">{device.liveSessions}</Badge>
+                        <StatusBadge tone="warning">{device.liveSessions}</StatusBadge>
                       ) : (
                         device.liveSessions
                       )}
@@ -278,7 +285,7 @@ export function DevicesCard({
             if (revokeTarget) void revoke(revokeTarget)
           }}
         />
-      </CardBody>
-    </PanelCard>
+      </div>
+    </SectionCard>
   )
 }

@@ -1,4 +1,5 @@
 import { ArrowsClockwiseIcon } from '@phosphor-icons/react'
+import { Button } from '@clara/ui/components/button'
 import { PANEL_API_VERSION, claraVersionLabel, type PanelSnapshot } from '@clara/shared-types'
 import { panelBuildTitle, panelDisplayVersion } from '../../lib/build-info.ts'
 import { buildHealth, type HealthTone } from '../../lib/health.ts'
@@ -120,9 +121,10 @@ export function StatusBar({
 
 function RefreshControl({ refreshing, onRefresh }: { refreshing: boolean; onRefresh: () => void }) {
   return (
-    <button
+    <Button
       type="button"
-      className="panel-status-item panel-status-refresh"
+      variant="ghost"
+      className="panel-status-item panel-status-refresh h-auto justify-start rounded-none font-normal focus-visible:ring-0 active:translate-y-0"
       aria-label="Refresh the hub snapshot"
       title="Refresh the hub snapshot"
       onClick={onRefresh}
@@ -133,7 +135,7 @@ function RefreshControl({ refreshing, onRefresh }: { refreshing: boolean; onRefr
         aria-hidden="true"
       />
       <span className="panel-status-refresh-label">Refresh</span>
-    </button>
+    </Button>
   )
 }
 
@@ -149,14 +151,15 @@ function StatusItem({
   onClick: () => void
 }) {
   return (
-    <button
+    <Button
       type="button"
-      className={`panel-status-item ${TONE_CLASS[tone]}`}
+      variant="ghost"
+      className={`panel-status-item ${TONE_CLASS[tone]} h-auto justify-start rounded-none font-normal focus-visible:ring-0 active:translate-y-0`}
       title={title}
       onClick={onClick}
     >
       <span className="panel-status-dot" aria-hidden="true" />
       {label}
-    </button>
+    </Button>
   )
 }
