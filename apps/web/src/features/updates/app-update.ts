@@ -2,6 +2,7 @@ import {
   applyUpdate,
   clearCachedAppData,
   dismissUpdate,
+  reloadPage,
   usePwaUpdate,
   type UpdateStatus,
 } from '@/features/pwa/update-store'
@@ -50,9 +51,6 @@ export function dismissAppUpdate(): void {
  * The desktop shell has no worker and installs with its assets, so it reloads.
  */
 export async function reloadApp(): Promise<void> {
-  if (isDesktop) {
-    window.location.reload()
-    return
-  }
-  await clearCachedAppData()
+  if (!isDesktop) await clearCachedAppData()
+  reloadPage()
 }
