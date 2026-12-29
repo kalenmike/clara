@@ -135,7 +135,9 @@ On Linux this writes a `systemd --user` unit (or an XDG autostart entry when
 systemd is unavailable); macOS uses a LaunchAgent and Windows a sign-in task. The
 service starts the installed `clara` command, so it keeps working after you move
 the checkout, and it never needs administrator rights. It starts hub-server plus
-whatever optional services, adapters, and runner you have set to start. Re-run
+whatever optional services, adapters, and runner you have set to start. On
+Linux the unit passes `SSH_AUTH_SOCK` from your systemd user session to Clara,
+so SSH host links and installs use that session's agent. Re-run
 `clara setup` to repair it, or run `clara uninstall` to remove it; `clara doctor`
 shows its state.
 

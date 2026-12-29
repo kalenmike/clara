@@ -67,8 +67,12 @@ SSH installs and host links use the hub machine's own SSH configuration and SSH
 agent in batch mode. A new host key is accepted on first connection and a
 changed key fails. Keys and passphrases stay on the hub machine and never reach
 the browser or Clara Desktop. There is no password prompt, so unlock the key in
-the hub machine's agent before installing over SSH. Copying the pairing command
-with **BYO Network** still works when the hub has no SSH or Docker access.
+the hub machine's agent before installing over SSH. On Linux, a hub started by
+its login service sees the SSH agent from your systemd user session, not one
+that exists only in a terminal; load the key into that agent, or point your
+shell at the same agent, before starting the forward. Copying the pairing
+command with **BYO Network** still works when the hub has no SSH or Docker
+access.
 
 ## Local and remote connections
 

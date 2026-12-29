@@ -126,7 +126,9 @@ reachable**. If the forward cannot be established, the pairing stops with an
 explicit error in the panel and no pairing code or install is created. Check
 that the host is reachable and your SSH key or agent is unlocked on the hub
 machine, then choose **Start forward** on the host link when it is shown or
-retry the pairing; a failed forward keeps retrying while it is desired up.
+retry the pairing; a failed forward keeps retrying while it is desired up. A
+hub started by its Linux login service uses the SSH agent from your systemd
+user session, so load the key there rather than only in a terminal.
 
 The forward appears inside the host’s **Devices** card, just below the host
 name. Its one button shows the next action: **Start forward** opens the

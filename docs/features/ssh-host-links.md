@@ -69,9 +69,10 @@ installed adapters and bounded logs for the forward and adapters.
 6. **SSH authentication stays outside Clara.** Batch mode prevents password prompts; keys and
    agents come from the hub process’s environment and SSH config with
    `StrictHostKeyChecking=accept-new`, so a new host key is accepted on first connection and a
-   changed key fails. Remote forwarding binds to loopback. The readiness command runs only after
-   SSH authenticates and sshd confirms the remote forward. Keys and passphrases are never stored by
-   the hub or sent from the panel.
+   changed key fails. The systemd user unit passes the user manager’s `SSH_AUTH_SOCK` to the hub,
+   so a login service can reach the session agent. Remote forwarding binds to loopback. The
+   readiness command runs only after SSH authenticates and sshd confirms the remote forward. Keys
+   and passphrases are never stored by the hub or sent from the panel.
 7. **Logs are bounded and private.** Link logs use an in-memory ring; adapter log tails are capped
    and cached with fetch time. They are available only through the authenticated hub
    `/v1/ssh-links` API (used by the hub panel), not the browser thread API.
