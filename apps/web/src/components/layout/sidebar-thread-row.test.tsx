@@ -22,13 +22,19 @@ const THREAD = {
   location: { directory: '/work/doggyfood' },
 } as ClaraThread
 
-function render(projectLabel?: string, thread: ClaraThread = THREAD, supportsHover = false) {
+function render(
+  projectLabel?: string,
+  thread: ClaraThread = THREAD,
+  supportsHover = false,
+  dimmed = false,
+  selected = false
+) {
   return renderToStaticMarkup(
     <MemoryRouter>
       <SidebarThreadRow
         thread={thread}
         spaceID="space-1"
-        selected={false}
+        selected={selected}
         bulkSelected={false}
         status="idle"
         unread={false}
@@ -41,6 +47,7 @@ function render(projectLabel?: string, thread: ClaraThread = THREAD, supportsHov
         onRequestDelete={vi.fn()}
         projectLabel={projectLabel}
         supportsHover={supportsHover}
+        dimmed={dimmed}
       />
     </MemoryRouter>
   )
@@ -106,6 +113,16 @@ describe('SidebarThreadRow', () => {
     const html = render(undefined, THREAD, true)
     expect(html).toContain('aria-label="Archive thread"')
     expect(html.indexOf('</a>')).toBeLessThan(html.indexOf('<button'))
+  })
+
+  it('dims the text but not the status icon, and restores full contrast when selected', () => {
+    const dimmed = render(undefined, THREAD, false, true)
+    expect(dimmed.match(/opacity-55/g)).toHaveLength(2)
+    expect(dimmed).toContain('group-hover/thread:opacity-100')
+
+    const selected = render(undefined, THREAD, false, true, true)
+    expect(selected).not.toContain('opacity-55')
+    expect(selected.match(/ opacity-100/g)).toHaveLength(2)
   })
 
   it('offers to reopen an archived thread', () => {

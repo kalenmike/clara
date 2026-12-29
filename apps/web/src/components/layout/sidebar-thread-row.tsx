@@ -36,6 +36,7 @@ export function SidebarThreadRow({
   projectName,
   projectLabel,
   supportsHover,
+  dimmed = false,
 }: {
   thread: ClaraThread
   spaceID: string
@@ -59,8 +60,15 @@ export function SidebarThreadRow({
   /** The project name in the row, set only when the space has several projects. */
   projectLabel?: string
   supportsHover?: boolean
+  dimmed?: boolean
 }) {
   const saved = thread.saved === true
+  const dimClass = dimmed
+    ? cn(
+        'opacity-55 transition-opacity group-hover/thread:opacity-100 group-has-focus-visible/thread:opacity-100',
+        (selected || bulkSelected) && 'opacity-100'
+      )
+    : undefined
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0) return
 
@@ -104,7 +112,8 @@ export function SidebarThreadRow({
           <span
             className={cn(
               'min-w-0 flex-1 truncate text-sm font-medium md:text-xs',
-              supportsHover && 'group-hover/thread:pr-6 group-has-focus-visible/thread:pr-6'
+              supportsHover && 'group-hover/thread:pr-6 group-has-focus-visible/thread:pr-6',
+              dimClass
             )}
           >
             {thread.title || 'Untitled thread'}
@@ -116,7 +125,12 @@ export function SidebarThreadRow({
             subagentsRunning={subagentsRunning}
           />
         </span>
-        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground md:text-[10px]">
+        <span
+          className={cn(
+            'mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground md:text-[10px]',
+            dimClass
+          )}
+        >
           {projectLabel && (
             <>
               <span className="min-w-0 truncate">{projectLabel}</span>

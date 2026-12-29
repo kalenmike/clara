@@ -16,6 +16,11 @@ import {
 } from '@/features/notifications/settings'
 import { ORCHESTRATOR_MODE_KEY, saveOrchestratorMode } from '@/features/orchestration/client-mode'
 import {
+  INBOX_DIM_KEY,
+  parseInboxDimDuration,
+  saveInboxDimDuration,
+} from '@/features/threads/inbox-dim'
+import {
   COST_DISPLAY_KEY,
   isCostDisplaySource,
   saveCostDisplay,
@@ -171,6 +176,22 @@ function costDisplayField(): SyncField {
     apply: (value) => {
       if (!isCostDisplaySource(value)) return false
       saveCostDisplay(value)
+      return true
+    },
+  }
+}
+
+function inboxDimField(): SyncField {
+  return {
+    key: INBOX_DIM_KEY,
+    read: () => {
+      const duration = parseInboxDimDuration(readRaw(INBOX_DIM_KEY))
+      return duration === null ? null : String(duration)
+    },
+    apply: (value) => {
+      const duration = parseInboxDimDuration(value)
+      if (duration === null) return false
+      saveInboxDimDuration(duration)
       return true
     },
   }
@@ -354,7 +375,13 @@ function orchestratorModeField(): SyncField {
 export function buildSyncFields(overrides: SyncFieldOverrides = {}): SyncFieldGroups {
   return {
     theme: [themeModeField(overrides), customThemesField(), colorThemeField()],
-    preferences: [defaultModeField(), lastModeField(), costDisplayField(), verbosityField()],
+    preferences: [
+      defaultModeField(),
+      lastModeField(),
+      costDisplayField(),
+      inboxDimField(),
+      verbosityField(),
+    ],
     models: [hiddenModelsField()],
     notifications: [notificationsField()],
     spaces: [activeSpacesField(), lastSpaceField()],

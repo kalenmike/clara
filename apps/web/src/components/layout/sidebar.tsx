@@ -95,6 +95,7 @@ import {
 } from '@/features/threads/thread-subagents'
 import { isThreadUnread } from '@/features/threads/thread-unread'
 import { useArchiveThreads } from '@/features/threads/use-archive-threads'
+import { useInboxDimDuration, useInboxDimmedIDs } from '@/features/threads/use-inbox-dim'
 import { useDeleteThreads } from '@/features/threads/use-delete-threads'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useActiveThreads, useArchivedThreads, useThreads } from '@/features/threads/use-threads'
@@ -462,6 +463,9 @@ export function SidebarContent({
     () => groupThreadsByMailbox(renderableThreads, mailboxSignals, activeQuery.data, awaitingInput),
     [renderableThreads, mailboxSignals, activeQuery.data, awaitingInput]
   )
+
+  const { durationMs: inboxDimDurationMs } = useInboxDimDuration()
+  const dimmedInboxIDs = useInboxDimmedIDs(grouped.inbox, inboxDimDurationMs)
 
   const sections = useMemo<SidebarSectionView[]>(
     () => [
@@ -935,6 +939,7 @@ export function SidebarContent({
         projectName={projectName}
         projectLabel={projectLabel}
         supportsHover={supportsHover}
+        dimmed={section.id === 'inbox' && dimmedInboxIDs.has(thread.id)}
         linkRef={(element) => {
           if (element) rowRefs.current.set(thread.id, element)
           else rowRefs.current.delete(thread.id)
