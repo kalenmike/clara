@@ -42,13 +42,13 @@ all collapsed it expands them again, and its icon shows which action comes next.
 The header shows the thread title and thread controls. When the right panel is
 open beside the thread on a wide screen, a divider continues its edge up through
 the header so the title stays with the thread column while the panel's
-**Info**, **Files**, and **Notes** tabs sit in the header row beside the panel
-toggle. On a narrower screen the panel opens as a full-width sheet with a close
+**Info**, **Cases**, **Files**, and **Notes** tabs sit in the header row beside
+the panel toggle. The **Cases** tab lists every Case containing the thread, with
+its description, counts, archived state, and a link to open the Case, plus
+**Add to case** to link it to another Case or create one.
+On a narrower screen the panel opens as a full-width sheet with a close
 button; if you shrink the window while the docked panel is open, Clara hides it
 instead of leaving the sheet over the thread.
-When the thread belongs to one or more Cases, their names appear beside the
-title and open each Case. **Add to case** links the thread to another Case or
-creates one containing it.
 On a phone the thread header drops the Clara logo and
 stream-health dot; the health dot moves into the navigation drawer beside its
 logo, while the thread controls stay at the right of the header. Right after the title sits a small spinning circle

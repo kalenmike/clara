@@ -18,8 +18,8 @@ open and archived.
 
 ## User flow
 
-1. Open **Activity → Cases** for the active Space, or use **Add to case** in a
-   thread header.
+1. Open **Activity → Cases** for the active Space, or use **Add to case** in the
+   thread's **Cases** sidebar tab.
 2. Create a Case with a name and optional description. A Case can start with no
    threads.
 3. Link threads explicitly. A thread can belong to several Cases, across
@@ -30,8 +30,8 @@ open and archived.
 5. Archive a Case when it no longer needs attention. Restore it before making
    changes again. Delete it to remove the Case and its logs.
 
-The Cases list defaults to open Cases and has an Archived view. A thread header
-shows every Case containing that thread.
+The Cases list defaults to open Cases and has an Archived view. A thread's
+**Cases** sidebar tab lists its Cases and offers Add to case.
 
 ## Core business rules
 

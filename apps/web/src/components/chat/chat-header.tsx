@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import type { ClaraThread } from '@clara/api-contract'
@@ -32,10 +32,6 @@ import { VERBOSITY_OPTIONS, type Verbosity, type VerbosityLevel } from '@/featur
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { primaryShortcutLabel } from '@/lib/keyboard'
 import { cn } from '@clara/ui/lib/utils'
-
-const ThreadCases = lazy(() =>
-  import('@/components/chat/thread-cases').then((module) => ({ default: module.ThreadCases }))
-)
 import {
   CaretUpDownIcon,
   MagnifyingGlassIcon,
@@ -214,9 +210,6 @@ export function ChatHeader({
                 />
               )}
               <ThreadParentLink thread={thread} spaceID={spaceID} />
-              <Suspense fallback={null}>
-                <ThreadCases thread={thread} spaceID={spaceID} />
-              </Suspense>
             </div>
           </div>
           <div className="flex flex-1 basis-0 justify-end max-md:hidden">

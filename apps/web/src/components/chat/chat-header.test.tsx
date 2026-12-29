@@ -51,10 +51,6 @@ vi.mock('@/features/threads/use-threads', () => ({
   useRenameThread: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 
-vi.mock('@/components/chat/thread-cases', () => ({
-  ThreadCases: () => <span>Thread cases</span>,
-}))
-
 vi.mock('@/components/chat/thread-parent-link', () => ({
   ThreadParentLink: () => null,
 }))
