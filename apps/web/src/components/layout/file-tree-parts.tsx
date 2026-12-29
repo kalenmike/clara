@@ -1,5 +1,5 @@
 import { cn } from '@clara/ui/lib/utils'
-import { Text } from '@clara/ui/components/typography'
+import { ListItem, Text } from '@clara/ui/components/typography'
 import { INDENT, ROW_PADDING } from '@/components/layout/file-tree-layout'
 import {
   FILE_STATUS_COLOR,
@@ -27,7 +27,7 @@ export function StatusLetter({ status }: { status: FileStatus }) {
 export function TreeGuide({ depth }: { depth: number }) {
   if (depth === 0) return null
   return (
-    <li
+    <ListItem
       role="presentation"
       className="pointer-events-none absolute inset-y-0 z-10 w-px bg-border"
       style={{ left: ROW_PADDING + (depth - 1) * INDENT + 6 }}
