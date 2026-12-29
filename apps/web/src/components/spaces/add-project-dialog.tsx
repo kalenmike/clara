@@ -56,6 +56,7 @@ export function AddProjectDialog({
   )
   const available = useAvailableFolders(space.id, harnessIDs)
   const match = space.projects.find((project) => project.id === matchID)
+  const selectedProject = space.projects.find((project) => project.id === projectID)
 
   const submit = (answer: { projectID?: string; separate?: boolean } = {}) => {
     const value = directory.trim()
@@ -112,7 +113,7 @@ export function AddProjectDialog({
     <Dialog open onOpenChange={(open) => (open || add.isPending ? undefined : onClose())}>
       <DialogContent className="sm:max-w-lg">
         <form
-          className="grid gap-4"
+          className="grid min-w-0 grid-cols-1 gap-4"
           onSubmit={(event: FormEvent) => {
             event.preventDefault()
             submit()
@@ -128,12 +129,19 @@ export function AddProjectDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <div className="min-w-0 space-y-4">
+            <div className="min-w-0 space-y-2">
               <Label>Device</Label>
               <Select value={hostID} onValueChange={setHostID}>
-                <SelectTrigger className="w-full" aria-label="Device">
-                  <SelectValue placeholder="Choose a device" />
+                <SelectTrigger className="w-full min-w-0" aria-label="Device">
+                  <SelectValue className="min-w-0" placeholder="Choose a device">
+                    {device && (
+                      <span className="block truncate">
+                        {device.name}
+                        {device.online ? '' : ' · offline'}
+                      </span>
+                    )}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {devices.map((item) => (
@@ -153,7 +161,7 @@ export function AddProjectDialog({
               onChange={setDirectory}
             />
 
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="project-label">Label (optional)</Label>
               <Input
                 id="project-label"
@@ -164,11 +172,17 @@ export function AddProjectDialog({
             </div>
 
             {space.projects.length > 0 && (
-              <div className="space-y-2">
+              <div className="min-w-0 space-y-2">
                 <Label>Project</Label>
                 <Select value={projectID} onValueChange={setProjectID}>
-                  <SelectTrigger className="w-full" aria-label="Project">
-                    <SelectValue />
+                  <SelectTrigger className="w-full min-w-0" aria-label="Project">
+                    <SelectValue className="min-w-0">
+                      <span className="block truncate">
+                        {selectedProject
+                          ? `Add to ${projectLabel(selectedProject)}`
+                          : 'New project from this folder'}
+                      </span>
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={NEW_PROJECT}>New project from this folder</SelectItem>
@@ -183,18 +197,18 @@ export function AddProjectDialog({
             )}
 
             {available.length > 0 && (
-              <div className="space-y-2">
+              <div className="min-w-0 space-y-2">
                 <p className="text-xs font-medium">Folders already used on this device</p>
-                <div className="max-h-44 space-y-1 overflow-y-auto rounded-lg border p-1">
+                <div className="max-h-44 min-w-0 space-y-1 overflow-x-hidden overflow-y-auto rounded-lg border p-1">
                   {available.map((candidate) => (
                     <button
                       key={candidate.canonical}
                       type="button"
-                      className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted"
+                      className="flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted"
                       onClick={() => setDirectory(candidate.canonical)}
                     >
                       <HardDrivesIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0">
+                      <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs">
                           {candidate.name ?? candidate.canonical}
                         </span>
