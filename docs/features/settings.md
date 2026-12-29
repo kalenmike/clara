@@ -18,7 +18,8 @@ common controls in view and hides the detail rows that most people leave alone.
    **Use animated background** switch.
    **Browse themes** opens the registry gallery; **Import theme** adds a file.
 3. Use the sections to reach **Spaces** for the All Spaces list and a selected
-   Space's detail, **Preferences** for the default mode, snooze time, and cost display,
+   Space's detail, **Preferences** for the default mode, snooze time, Inbox dimming,
+   and cost display,
    **Voice** for [voice input](voice-input.md), [voice output](voice-output.md), and [wake word](wake-word.md),
    **Models** for provider and model visibility, **Notifications** for alerts and
    sounds, **Sync** for per-category settings sync, **Shortcuts** for the
@@ -62,7 +63,7 @@ common controls in view and hides the detail rows that most people leave alone.
 7. Every remaining control behaves the same as before. Simplification is a view
    filter, not a second settings model.
 8. The **Cost display** switch is stored locally under `clara.costDisplay`, defaults to off, and is part of the Preferences sync category. A reported cost above zero always wins; when the reported cost is zero, the switch enables a harness or model-price estimate.
-   The right sidebar's Thread info shows **Unavailable** when neither a cost nor an estimate exists, while conversation telemetry hides cost. The composer header's **Verbosity** choice is stored under `clara.verbosity`, defaults to both extra levels off, and is part of the same Preferences sync category. The **Voice** section holds the device-local **Voice input** (`clara.voiceInput`), **Voice output** (`clara.voiceOutput`), and **Wake word** settings, which never sync; voice output is available in every connected web or desktop client and stores its playback choice (`stream` or `device`) per device.
+   The right sidebar's Thread info shows **Unavailable** when neither a cost nor an estimate exists, while conversation telemetry hides cost. The **Inbox dimming** choice is stored under `clara.inboxDimAfter`, defaults to Off, and is part of the same Preferences sync category. The composer header's **Verbosity** choice is stored under `clara.verbosity`, defaults to both extra levels off, and is part of the same Preferences sync category. The **Voice** section holds the device-local **Voice input** (`clara.voiceInput`), **Voice output** (`clara.voiceOutput`), and **Wake word** settings, which never sync; voice output is available in every connected web or desktop client and stores its playback choice (`stream` or `device`) per device.
 9. The **Spaces** section carries the All Spaces list and its empty and
    archived filters. Opening a Space shows its detail in place with a back
    arrow to the list; `/spaces` redirects here, and `/s/:spaceId` opens the
