@@ -33,7 +33,7 @@ export function DeviceFolderInput({
   const browser = directoryBrowserAvailability(harness)
 
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <Label htmlFor={id}>Folder</Label>
       <div className="flex gap-2">
         <Input
@@ -46,6 +46,7 @@ export function DeviceFolderInput({
         <Button
           type="button"
           variant="outline"
+          className="shrink-0"
           onClick={() => setBrowsing(true)}
           disabled={!browser.available}
           title={browser.hint}
