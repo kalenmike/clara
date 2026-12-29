@@ -313,9 +313,11 @@ describe('built-in catalog', () => {
     expect(tokens).toMatch(/--r-popover:\s*calc\(var\(--radius-base\) \* 1\.5\);/)
     expect(tokens).toMatch(/:root\[data-radius='sharp'\]\s*\{\s*--radius-base:\s*0px;/)
     expect(tokens).toMatch(/:root\[data-radius='soft'\]\s*\{\s*--radius-base:\s*8px;/)
+    expect(tokens).not.toMatch(/^\s*--radius:/m)
     for (const role of ['pane', 'trace', 'control', 'popover']) {
       expect(theme).toContain(`--radius-${role}: var(--r-${role});`)
     }
+    expect(theme).not.toMatch(/--radius-(?:sm|md|lg|xl|2xl|3xl|4xl):/)
   })
 })
 

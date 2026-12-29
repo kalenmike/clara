@@ -62,8 +62,6 @@
    * `--radius-base` directly; the presets below cover the common shapes.
    */
   --radius-base: 4px;
-  /* Compatibility base while surfaces move to the semantic roles. */
-  --radius: 0.625rem;
   --r-pane: 0px;
   --r-trace: calc(var(--radius-base) * 0.5);
   --r-control: var(--radius-base);
