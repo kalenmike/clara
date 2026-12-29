@@ -145,6 +145,18 @@ export default defineConfig([
           message:
             'Use shared typography or table primitives from @clara/ui/components/*; add a kit component if none fits.',
         },
+        {
+          selector:
+            'Literal[value=/(?:^|\\s)(?:[^\\s]*:)?text-(?:(?:micro|caption|body|reading|heading|title|display|xs|sm|base|lg|xl|[2-9]xl)|\\[(?:length:)?[0-9.]+(?:px|rem|em|pt|ch|ex|vw|vh|vmin|vmax|%)\\])/]',
+          message:
+            'Do not set font sizes with Tailwind classes in surface code. Use a shared typography variant or control size prop instead.',
+        },
+        {
+          selector:
+            'TemplateElement[value.raw=/(?:^|\\s)(?:[^\\s]*:)?text-(?:(?:micro|caption|body|reading|heading|title|display|xs|sm|base|lg|xl|[2-9]xl)|\\[(?:length:)?[0-9.]+(?:px|rem|em|pt|ch|ex|vw|vh|vmin|vmax|%)\\])/]',
+          message:
+            'Do not set font sizes with Tailwind classes in surface code. Use a shared typography variant or control size prop instead.',
+        },
       ],
     },
   },
