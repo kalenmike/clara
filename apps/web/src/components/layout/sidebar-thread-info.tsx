@@ -1,0 +1,126 @@
+import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { createPortal } from 'react-dom'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@clara/ui/components/hover-card'
+import { Popover, PopoverAnchor, PopoverContent } from '@clara/ui/components/popover'
+import { cn } from '@clara/ui/lib/utils'
+import {
+  SidebarThreadCardBody,
+  SIDEBAR_THREAD_CARD_CLASS,
+  SIDEBAR_THREAD_CARD_DOCKED,
+  SIDEBAR_THREAD_CARD_FADE_STYLE,
+  SIDEBAR_THREAD_CARD_MOBILE,
+  SIDEBAR_THREAD_CARD_MOBILE_CLASS,
+  type SidebarThreadCardBodyProps,
+} from '@/components/layout/sidebar-thread-card'
+
+const HOVER_OPEN_DELAY = 350
+const HOVER_CLOSE_DELAY = 80
+
+export type SidebarThreadInfoProps = SidebarThreadCardBodyProps & {
+  /** Whether the current input supports hover. */
+  supportsHover: boolean
+  /** True when the sidebar is docked at the desktop breakpoint. */
+  docked: boolean
+  /** Controlled open state for the tap/click popover. */
+  open: boolean
+  /** Requests from the popover's own dismissal (outside tap, Escape). */
+  onOpenChange: (open: boolean) => void
+  /** The row markup, including the status button that toggles `open`. */
+  children: ReactElement
+}
+
+/**
+ * Hosts the sidebar thread preview for pointer hover and for the row's own tap
+ * surface. The row children remain the single stable anchor for both surfaces,
+ * while the controlled Popover renders the same body without stealing focus.
+ */
+export function SidebarThreadInfo({
+  thread,
+  harness,
+  projectName,
+  status,
+  unread,
+  subagentsRunning,
+  supportsHover,
+  docked,
+  open,
+  onOpenChange,
+  children,
+}: SidebarThreadInfoProps) {
+  const [hoverOpen, setHoverOpen] = useState(false)
+  const hoverEnabled = supportsHover && !open
+  const hoverEnabledRef = useRef(hoverEnabled)
+  hoverEnabledRef.current = hoverEnabled
+
+  // Opening the controlled surface suppresses hover, and closing it clears any
+  // stale hover state so desktop hover starts fresh on the next pointer entry.
+  useEffect(() => {
+    setHoverOpen(false)
+  }, [open, supportsHover])
+
+  const hoverCardOpen = hoverEnabled && hoverOpen
+  const placement = docked ? SIDEBAR_THREAD_CARD_DOCKED : SIDEBAR_THREAD_CARD_MOBILE
+  const cardClass = cn(SIDEBAR_THREAD_CARD_CLASS, !docked && SIDEBAR_THREAD_CARD_MOBILE_CLASS)
+  const bodyProps: SidebarThreadCardBodyProps = {
+    thread,
+    harness,
+    projectName,
+    status,
+    unread,
+    subagentsRunning,
+  }
+
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <HoverCard
+        open={hoverCardOpen}
+        onOpenChange={(next) => {
+          if (hoverEnabledRef.current) setHoverOpen(next)
+        }}
+        openDelay={HOVER_OPEN_DELAY}
+        closeDelay={HOVER_CLOSE_DELAY}
+      >
+        <PopoverAnchor asChild>
+          {supportsHover ? (
+            <HoverCardTrigger asChild>
+              <div>{children}</div>
+            </HoverCardTrigger>
+          ) : (
+            <div>{children}</div>
+          )}
+        </PopoverAnchor>
+        {supportsHover && (
+          <HoverCardContent
+            {...placement}
+            style={SIDEBAR_THREAD_CARD_FADE_STYLE}
+            className={cardClass}
+          >
+            <SidebarThreadCardBody {...bodyProps} />
+          </HoverCardContent>
+        )}
+      </HoverCard>
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 z-[55] touch-none"
+            onClick={() => onOpenChange(false)}
+            onWheel={() => onOpenChange(false)}
+            onTouchMove={() => onOpenChange(false)}
+          />,
+          document.body
+        )}
+      <PopoverContent
+        {...placement}
+        style={SIDEBAR_THREAD_CARD_FADE_STYLE}
+        className={cn('z-[60] gap-0', cardClass)}
+        aria-label="Thread info"
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => event.preventDefault()}
+      >
+        <SidebarThreadCardBody {...bodyProps} />
+      </PopoverContent>
+    </Popover>
+  )
+}
