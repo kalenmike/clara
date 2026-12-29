@@ -20,7 +20,7 @@ export function HarnessAdapterNotices({ adapters }: { adapters: HarnessAdaptersS
         <Notice tone="danger">
           {adapters.redact(adapters.updateFailure.message)}
           {adapters.repair ? (
-            <Text as="div" size="micro" font="mono" className="mt-1 break-all">
+            <Text as="div" variant="micro" font="mono" className="mt-1 break-all">
               {adapters.repair}
             </Text>
           ) : null}

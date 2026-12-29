@@ -50,7 +50,7 @@ export function GitCommitRow({ commit }: { commit: GitCommit }) {
             />
             <Text
               as="span"
-              size="micro"
+              variant="micro"
               font="mono"
               tone="muted"
               className="shrink-0"
@@ -70,14 +70,14 @@ export function GitCommitRow({ commit }: { commit: GitCommit }) {
             <Detail label="Author" value={formatPerson(commit.authorName, commit.authorEmail)} />
             {coAuthors.length > 0 && (
               <div className="flex gap-1.5">
-                <Text as="span" size="inherit" tone="muted" className="w-14 shrink-0">
+                <Text as="span" variant="inherit" tone="muted" className="w-14 shrink-0">
                   Co-authors
                 </Text>
                 <div className="min-w-0 space-y-0.5">
                   {coAuthors.map((author) => (
                     <Text
                       key={`${author.name}-${author.email}`}
-                      size="inherit"
+                      variant="inherit"
                       className="break-words"
                     >
                       {formatPerson(author.name, author.email)}
@@ -88,11 +88,11 @@ export function GitCommitRow({ commit }: { commit: GitCommit }) {
             )}
             {message && (
               <div className="space-y-0.5">
-                <Text as="span" size="inherit" tone="muted">
+                <Text as="span" variant="inherit" tone="muted">
                   Message
                 </Text>
                 <Text
-                  size="inherit"
+                  variant="inherit"
                   className="max-h-56 overflow-auto whitespace-pre-wrap break-words rounded bg-muted/50 p-1.5 leading-relaxed"
                 >
                   {message}
@@ -115,7 +115,7 @@ function ConventionalSubject({
     <>
       <Text
         as="span"
-        size="inherit"
+        variant="inherit"
         font="mono"
         weight="medium"
         className={TYPE_COLOR[header.type] ?? 'text-muted-foreground'}
@@ -123,14 +123,14 @@ function ConventionalSubject({
         {header.type}
       </Text>
       {header.scope && (
-        <Text as="span" size="inherit" font="mono" className="text-muted-foreground/70">
+        <Text as="span" variant="inherit" font="mono" className="text-muted-foreground/70">
           (<span className={SCOPE_COLOR}>{header.scope}</span>)
         </Text>
       )}
       {header.breaking && (
         <Text
           as="span"
-          size="inherit"
+          variant="inherit"
           font="mono"
           weight="semibold"
           className="text-rose-600 dark:text-rose-400"
@@ -138,7 +138,7 @@ function ConventionalSubject({
           !
         </Text>
       )}
-      <Text as="span" size="inherit" tone="muted">
+      <Text as="span" variant="inherit" tone="muted">
         :{' '}
       </Text>
       <span>{header.description}</span>
@@ -149,10 +149,10 @@ function ConventionalSubject({
 function Detail({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex gap-1.5">
-      <Text as="span" size="inherit" tone="muted" className="w-14 shrink-0">
+      <Text as="span" variant="inherit" tone="muted" className="w-14 shrink-0">
         {label}
       </Text>
-      <Text as="span" size="inherit" className="min-w-0 break-words">
+      <Text as="span" variant="inherit" className="min-w-0 break-words">
         {value}
       </Text>
     </div>

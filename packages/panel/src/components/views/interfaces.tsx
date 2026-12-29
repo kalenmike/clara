@@ -50,12 +50,12 @@ export function InterfacesView({ active }: { active: boolean }) {
             <div className="break-words">{redact(state.error.message)}</div>
             {state.error.hints ? (
               <div className="mt-2 space-y-1">
-                <Text as="div" size="tiny">
+                <Text as="div" variant="caption">
                   Run these commands on the hub host instead:
                 </Text>
                 {state.error.hints.map((hint) => (
                   <div key={hint} className="flex items-start gap-2">
-                    <InlineCode className="min-w-0 flex-1 break-all px-1.5 py-1 text-[10px] text-foreground">
+                    <InlineCode className="min-w-0 flex-1 break-all px-1.5 py-1 text-foreground">
                       {hint}
                     </InlineCode>
                     <CopyButton value={hint} label="Copy" />

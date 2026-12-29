@@ -86,7 +86,7 @@ export function RelinkProjectDialog({
             }}
           />
           {error && (
-            <Text role="alert" size="xs" tone="destructive">
+            <Text role="alert" variant="caption" tone="destructive">
               {error}
             </Text>
           )}

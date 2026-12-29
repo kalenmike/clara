@@ -18,7 +18,7 @@ export function InputList({
           <div className="input-item" key={`${input.label}:${input.path}`}>
             <div className="row-between">
               <Strong>{input.label}</Strong>
-              <Text as="span" size="inherit" tone="muted">
+              <Text as="span" variant="inherit" tone="muted">
                 <InlineCode>{input.path}</InlineCode>
                 {input.name !== input.path ? ` · ${input.name}` : ''}
                 {input.status ? ` · ${input.status}` : ''}
@@ -27,14 +27,14 @@ export function InputList({
             {input.result !== null && input.result !== undefined ? (
               <JsonView value={input.result} maxHeight={220} />
             ) : (
-              <Text as="div" size="inherit" tone="muted">
+              <Text as="div" variant="inherit" tone="muted">
                 No result recorded yet.
               </Text>
             )}
           </div>
         ))
       ) : (
-        <Text as="div" size="inherit" tone="muted">
+        <Text as="div" variant="inherit" tone="muted">
           {empty}
         </Text>
       )}
@@ -47,7 +47,7 @@ export function InputList({
               <ListItem key={`${artifact.label}:${artifact.path}`}>
                 <Strong>{artifact.label}</Strong> <InlineCode>{artifact.path}</InlineCode>
                 {artifact.exists === false ? (
-                  <Text as="span" size="inherit" tone="muted">
+                  <Text as="span" variant="inherit" tone="muted">
                     {' '}
                     · missing
                   </Text>

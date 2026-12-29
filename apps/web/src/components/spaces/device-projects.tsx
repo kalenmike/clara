@@ -53,10 +53,10 @@ export function DeviceProjectsSection({
             device.online ? 'bg-emerald-500' : 'bg-muted-foreground/40'
           )}
         />
-        <Text as="span" size="sm" weight="medium" className="truncate">
+        <Text as="span" variant="body" weight="medium" className="truncate">
           {device.name}
         </Text>
-        <Badge variant="outline" className="shrink-0 text-[10px]">
+        <Badge variant="outline" size="micro" className="shrink-0">
           {DEVICE_TYPE_LABELS[device.type]}
         </Badge>
         <span className="flex shrink-0 items-center gap-1">
@@ -98,7 +98,7 @@ export function DeviceProjectsSection({
         </span>
       </div>
       {folders.length === 0 ? (
-        <Text size="xs" tone="muted" className="px-3 py-2">
+        <Text variant="caption" tone="muted" className="px-3 py-2">
           No projects on this device yet.
         </Text>
       ) : (

@@ -31,10 +31,10 @@ function ColorSwatch({ name, value }: { name: ThemeTokenName; value?: string }) 
         style={value ? { backgroundColor: `var(--${name})` } : undefined}
       />
       <div className="min-w-0">
-        <Text as="span" size="tiny" font="mono" className="block truncate">
+        <Text as="span" variant="caption" font="mono" className="block truncate">
           --{name}
         </Text>
-        <Text as="span" size="micro" font="mono" tone="muted" className="mt-0.5 block truncate">
+        <Text as="span" variant="micro" font="mono" tone="muted" className="mt-0.5 block truncate">
           {value ?? 'not set'}
         </Text>
       </div>
@@ -72,11 +72,11 @@ export function ColorsView({ theme, dark }: { theme: StoredTheme; dark: boolean 
 
       <details className="rounded-lg border border-border bg-card p-4">
         <summary className="cursor-pointer">
-          <Text as="span" size="sm" weight="medium">
+          <Text as="span" variant="body" weight="medium">
             Markdown override tokens ({MARKDOWN_COLOR_TOKENS.length})
           </Text>
         </summary>
-        <Text as="p" size="xs" tone="muted" className="mt-1">
+        <Text as="p" variant="caption" tone="muted" className="mt-1">
           Optional per-theme prose tokens. Unset values fall back to the surrounding text and
           borders.
         </Text>
@@ -87,7 +87,7 @@ export function ColorsView({ theme, dark }: { theme: StoredTheme; dark: boolean 
         </div>
       </details>
 
-      <Text as="p" size="micro" font="mono" tone="muted">
+      <Text as="p" variant="micro" font="mono" tone="muted">
         {total} core color tokens · declared by the active theme
       </Text>
     </div>

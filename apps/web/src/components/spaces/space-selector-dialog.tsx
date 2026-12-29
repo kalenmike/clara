@@ -83,7 +83,7 @@ export function SpaceSelectorDialog({
         </div>
 
         {full && (
-          <Text size="xs" tone="muted" className="-mt-2">
+          <Text variant="caption" tone="muted" className="-mt-2">
             {ACTIVE_SPACE_LIMIT} spaces selected. Remove one to add another.
           </Text>
         )}
@@ -125,7 +125,7 @@ export function SpaceSelectorDialog({
                     <Text as="span" className="block truncate">
                       {spaceLabel(space)}
                     </Text>
-                    <Text as="span" size="xs" tone="muted" className="block truncate">
+                    <Text as="span" variant="caption" tone="muted" className="block truncate">
                       {spaceProjectSummary(space)}
                     </Text>
                   </span>
@@ -147,7 +147,7 @@ export function SpaceSelectorDialog({
             New space
           </Button>
           <div className="flex items-center justify-between gap-3 sm:justify-end">
-            <Text as="span" size="xs" tone="muted" className="tabular-nums">
+            <Text as="span" variant="caption" tone="muted" className="tabular-nums">
               {selectedIDs.length} of {ACTIVE_SPACE_LIMIT}
             </Text>
             <Button type="button" size="sm" onClick={() => onOpenChange(false)}>

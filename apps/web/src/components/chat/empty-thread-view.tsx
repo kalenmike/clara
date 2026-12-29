@@ -35,7 +35,7 @@ export function EmptyThreadView({
           <Text as="p" weight="medium">
             {title}
           </Text>
-          <Text as="p" size="xs" tone="muted" className="mt-1">
+          <Text as="p" variant="caption" tone="muted" className="mt-1">
             {description}
           </Text>
         </div>
@@ -45,7 +45,7 @@ export function EmptyThreadView({
               <Button
                 type="button"
                 size="sm"
-                className="max-md:h-11 max-md:px-4 max-md:text-sm"
+                className="max-md:h-11 max-md:px-4"
                 onClick={onAction}
                 disabled={actionPending}
               >

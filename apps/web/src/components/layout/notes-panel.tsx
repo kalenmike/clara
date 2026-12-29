@@ -144,10 +144,10 @@ export function NotesPanel({
               // Tabbing to the header actions keeps the selection in play.
               if (!actionsRef.current?.contains(event.relatedTarget)) setHasSelection(false)
             }}
-            className="min-h-0 shrink resize-none overflow-y-auto [scrollbar-width:thin] rounded-none border-0 bg-transparent px-3 pt-1 pb-3 text-base leading-relaxed shadow-none [field-sizing:fixed] placeholder:italic focus-visible:ring-0 md:text-xs md:leading-relaxed dark:bg-transparent"
+            className="min-h-0 shrink resize-none overflow-y-auto [scrollbar-width:thin] rounded-none border-0 bg-transparent px-3 pt-1 pb-3 leading-relaxed shadow-none [field-sizing:fixed] placeholder:italic focus-visible:ring-0 md:leading-relaxed dark:bg-transparent"
           />
           {empty && (
-            <Text id={hintID} size="tiny" tone="muted" className="shrink-0 px-3 pb-3">
+            <Text id={hintID} variant="caption" tone="muted" className="shrink-0 px-3 pb-3">
               Only for you. Notes aren&apos;t sent to the agent.
             </Text>
           )}

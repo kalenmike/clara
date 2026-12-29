@@ -308,7 +308,7 @@ function SettingsScreen() {
           <TabsContent value="shortcuts" className={SECTION_CLASS}>
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-sm">
+                <CardTitle variant="body" className="flex items-center gap-2">
                   <KeyboardIcon className="size-4" /> Keyboard shortcuts
                 </CardTitle>
                 <CardDescription>
@@ -323,7 +323,7 @@ function SettingsScreen() {
                       as="div"
                       key={keys}
                       id={shortcutAnchor(index)}
-                      size="xs"
+                      variant="caption"
                       className="flex items-center justify-between gap-3"
                     >
                       <span className="text-muted-foreground">{action}</span>

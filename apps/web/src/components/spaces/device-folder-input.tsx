@@ -57,7 +57,7 @@ export function DeviceFolderInput({
         </Button>
       </div>
       {browser.hint && (
-        <Text id={`${id}-hint`} size="tiny" tone="muted">
+        <Text id={`${id}-hint`} variant="caption" tone="muted">
           {browser.hint}
         </Text>
       )}

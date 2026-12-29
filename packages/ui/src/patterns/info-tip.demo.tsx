@@ -7,7 +7,7 @@ export default function InfoTipDemo() {
         label="About local history"
         content="Thread history stays on this hub and is removed after the retention period."
       >
-        <p className="max-w-xs text-sm text-foreground">
+        <p className="max-w-xs text-body text-foreground">
           Local history is kept for 30 days by default.
         </p>
       </InfoTip>

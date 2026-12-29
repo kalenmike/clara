@@ -386,7 +386,7 @@ export function MarkdownSelectionProvider({
             {active && hover && !selection ? (
               <Text
                 as="div"
-                size="tiny"
+                variant="caption"
                 weight="medium"
                 className="pointer-events-none fixed z-50 max-w-56 truncate rounded-md border bg-popover px-2 py-1 text-popover-foreground shadow-md"
                 style={{ top: hover.top, left: hover.left }}
@@ -412,13 +412,13 @@ export function MarkdownSelectionProvider({
               <div className="flex min-w-0 items-center gap-2">
                 <Text
                   as="div"
-                  size="tiny"
+                  variant="caption"
                   className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1"
                 >
                   {!selection ? (
                     <Text
                       as="span"
-                      size="xs"
+                      variant="caption"
                       weight="medium"
                       className="flex min-w-0 items-center gap-2 px-1 py-0.5"
                     >
@@ -459,7 +459,7 @@ export function MarkdownSelectionProvider({
                       </span>
                     ))
                   ) : (
-                    <Text as="span" size="inherit" weight="medium" className="truncate px-1.5">
+                    <Text as="span" variant="inherit" weight="medium" className="truncate px-1.5">
                       {description || 'Selection'}
                     </Text>
                   )}
@@ -481,7 +481,7 @@ export function MarkdownSelectionProvider({
                 </Tooltip>
               </div>
 
-              <Text as="div" size="xs" className="min-w-0 px-1">
+              <Text as="div" variant="caption" className="min-w-0 px-1">
                 {path.length > 0 && summary ? (
                   <span className="text-muted-foreground">{summary}</span>
                 ) : null}

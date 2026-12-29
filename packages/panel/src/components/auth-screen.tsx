@@ -98,10 +98,10 @@ export function AuthScreen({ login }: { login: LoginController }) {
               <ShieldCheckIcon className="size-5" aria-hidden="true" />
             </div>
             <div>
-              <Heading level={1} className="text-lg">
+              <Heading level={1} variant="heading">
                 {heading}
               </Heading>
-              <Text size="xs" tone="muted" className="mt-1">
+              <Text variant="caption" tone="muted" className="mt-1">
                 {description}
               </Text>
             </div>
@@ -109,7 +109,7 @@ export function AuthScreen({ login }: { login: LoginController }) {
 
           <form className="space-y-3" onSubmit={(event) => void submit(event)}>
             {needsTokenField ? (
-              <Label className="block text-xs leading-normal font-medium">
+              <Label variant="caption" className="block leading-normal font-medium">
                 {reset ? 'Reset token' : 'Setup token'}
                 <Input
                   type="password"
@@ -124,7 +124,7 @@ export function AuthScreen({ login }: { login: LoginController }) {
             ) : null}
 
             {showsUsernameField(mode) ? (
-              <Label className="block text-xs leading-normal font-medium">
+              <Label variant="caption" className="block leading-normal font-medium">
                 Username
                 <Input
                   type="text"
@@ -138,7 +138,7 @@ export function AuthScreen({ login }: { login: LoginController }) {
               </Label>
             ) : null}
 
-            <Label className="block text-xs leading-normal font-medium">
+            <Label variant="caption" className="block leading-normal font-medium">
               {credential ? 'New password' : 'Password'}
               <Input
                 type="password"
@@ -153,7 +153,7 @@ export function AuthScreen({ login }: { login: LoginController }) {
             </Label>
 
             {credential ? (
-              <Label className="block text-xs leading-normal font-medium">
+              <Label variant="caption" className="block leading-normal font-medium">
                 Confirm password
                 <Input
                   type="password"
@@ -168,7 +168,7 @@ export function AuthScreen({ login }: { login: LoginController }) {
               </Label>
             ) : null}
 
-            <Label className="block text-xs leading-normal font-medium">
+            <Label variant="caption" className="block leading-normal font-medium">
               <span className="flex items-start gap-2">
                 <Checkbox
                   name="remember"
@@ -180,7 +180,7 @@ export function AuthScreen({ login }: { login: LoginController }) {
                   Keep me signed in on this device
                   <Text
                     as="span"
-                    size="inherit"
+                    variant="inherit"
                     weight="normal"
                     tone="muted"
                     className="mt-0.5 block"
@@ -196,7 +196,7 @@ export function AuthScreen({ login }: { login: LoginController }) {
                 {reset ? (
                   <>
                     The reset token is written by the host command{' '}
-                    <Text as="span" size="inherit" font="mono">
+                    <Text as="span" variant="inherit" font="mono">
                       clara-server admin reset
                     </Text>
                     .
@@ -229,11 +229,17 @@ export function AuthScreen({ login }: { login: LoginController }) {
             </Button>
 
             {reset ? (
-              <Button type="button" variant="link" onClick={closeReset} className="w-full text-xs">
+              <Button
+                type="button"
+                variant="link"
+                size="xs"
+                onClick={closeReset}
+                className="w-full"
+              >
                 Back to sign in
               </Button>
             ) : offerReset ? (
-              <Button type="button" variant="link" onClick={openReset} className="w-full text-xs">
+              <Button type="button" variant="link" size="xs" onClick={openReset} className="w-full">
                 Lost your password? Use a reset token.
               </Button>
             ) : null}

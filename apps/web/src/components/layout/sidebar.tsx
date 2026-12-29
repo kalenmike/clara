@@ -1063,14 +1063,14 @@ export function SidebarContent({
         <div key={section.id} className="pb-2">
           <Text
             as="div"
-            size="xs"
+            variant="caption"
             weight="medium"
             tone="muted"
             overline
-            className="flex items-center gap-1.5 px-2.5 py-2.5 md:px-2 md:py-1.5 md:text-[10px]"
+            className="flex items-center gap-1.5 px-2.5 py-2.5 md:px-2 md:py-1.5"
           >
             <TrayIcon className="size-3.5 shrink-0 md:size-3" aria-hidden="true" />
-            <Text as="span" size="inherit" weight="medium" className="tabular-nums">
+            <Text as="span" variant="inherit" weight="medium" className="tabular-nums">
               {heading}
             </Text>
           </Text>
@@ -1099,7 +1099,7 @@ export function SidebarContent({
             <Button
               variant="ghost"
               size="sm"
-              className="h-8 w-full justify-center text-xs text-muted-foreground"
+              className="h-8 w-full justify-center text-muted-foreground"
               onClick={() => void archivedQuery.fetchNextPage()}
               disabled={archivedQuery.isFetchingNextPage}
             >
@@ -1123,7 +1123,9 @@ export function SidebarContent({
       {scope === 'drawer' && (
         <div className="flex h-14 shrink-0 items-center gap-2 px-4">
           <ClaraMark className="size-7" />
-          <ClaraWordmark className="text-[1.125rem]" />
+          <Text as="span" variant="heading">
+            <ClaraWordmark />
+          </Text>
           <ConnectionHealth />
           <DrawerMasterControlButton onCloseDrawer={onNavigate} />
           {onNavigate && (
@@ -1156,11 +1158,11 @@ export function SidebarContent({
       <div className="group/threads-row flex items-center gap-1.5 px-3 pb-2 pt-2 md:pt-3">
         <Text
           as="span"
-          size="xs"
+          variant="caption"
           weight="medium"
           tone="muted"
           overline
-          className="shrink-0 pl-2 group-has-data-[search-open=true]/threads-row:hidden md:pl-1 md:text-[10px]"
+          className="shrink-0 pl-2 group-has-data-[search-open=true]/threads-row:hidden md:pl-1"
         >
           Threads
         </Text>
@@ -1226,9 +1228,9 @@ export function SidebarContent({
             <Text
               as="div"
               role="status"
-              size="xs"
+              variant="caption"
               tone="muted"
-              className="flex items-center gap-2 px-3 py-2 md:text-[11px]"
+              className="flex items-center gap-2 px-3 py-2"
             >
               <SpinnerIcon className="size-3.5 shrink-0 animate-spin" />
               Checking threads…
@@ -1236,13 +1238,13 @@ export function SidebarContent({
           )}
 
           {!listPending && threadsError && !threadsAvailable && (
-            <Text as="div" size="inherit" tone="muted" className="p-3 text-sm md:text-xs">
+            <Text as="div" variant="caption" tone="muted" className="p-3">
               Could not load threads.{' '}
               <Button
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto p-0 text-sm underline md:text-xs"
+                className="h-auto p-0 underline"
                 onClick={() => {
                   void threadsQuery.refetch()
                   void archivedQuery.refetch()
@@ -1253,8 +1255,8 @@ export function SidebarContent({
               {threadsErrorDetail && (
                 <Text
                   as="span"
-                  size="inherit"
-                  className="mt-1 block break-words text-[10px] text-muted-foreground/70"
+                  variant="micro"
+                  className="mt-1 block break-words text-muted-foreground/70"
                 >
                   {threadsErrorDetail}
                 </Text>
@@ -1263,18 +1265,13 @@ export function SidebarContent({
           )}
 
           {!listPending && threadsError && threadsAvailable && (
-            <Text
-              as="div"
-              size="inherit"
-              tone="muted"
-              className="px-3 pb-2 text-[10px] md:text-[11px]"
-            >
+            <Text as="div" variant="micro" tone="muted" className="px-3 pb-2">
               Could not refresh threads.{' '}
               <Button
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto p-0 text-[10px] underline md:text-[11px]"
+                className="h-auto p-0 underline"
                 onClick={() => {
                   void threadsQuery.refetch()
                   void archivedQuery.refetch()
@@ -1285,7 +1282,7 @@ export function SidebarContent({
               {threadsErrorDetail && (
                 <Text
                   as="span"
-                  size="inherit"
+                  variant="inherit"
                   className="mt-0.5 block break-words text-muted-foreground/70"
                 >
                   {threadsErrorDetail}
@@ -1295,7 +1292,7 @@ export function SidebarContent({
           )}
 
           {!listPending && !listChecking && !threadsError && renderableThreads.length === 0 && (
-            <Text as="div" size="inherit" tone="muted" className="p-3 text-sm md:text-xs">
+            <Text as="div" variant="caption" tone="muted" className="p-3">
               {searchPending ? (
                 `Searching…`
               ) : searching ? (
@@ -1307,7 +1304,7 @@ export function SidebarContent({
                     type="button"
                     variant="link"
                     size="sm"
-                    className="h-auto p-0 text-sm underline md:text-xs"
+                    className="h-auto p-0 underline"
                     onClick={() => setProjectFilter(null)}
                   >
                     Show all projects

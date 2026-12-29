@@ -223,7 +223,13 @@ function worstTone(...tones: HealthTone[]): RailBadge['tone'] {
 function LoginLoading() {
   return (
     <div className="panel-boot" aria-busy="true" aria-label="Checking panel login">
-      <Text as="div" size="base" weight="semibold" className="panel-boot-mark" aria-hidden="true">
+      <Text
+        as="div"
+        variant="reading"
+        weight="semibold"
+        className="panel-boot-mark"
+        aria-hidden="true"
+      >
         C
       </Text>
       <CircleNotchIcon className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
@@ -251,17 +257,17 @@ function ErrorState({ error, onRetry }: { error?: string; onRetry: () => void })
     <Card asChild>
       <div className="mx-auto mt-10 w-full max-w-lg p-6 text-center">
         <WarningCircleIcon className="mx-auto size-6 text-red-500" aria-hidden="true" />
-        <Heading level={2} className="mt-3 text-sm leading-normal">
+        <Heading level={2} variant="body" className="mt-3 leading-normal">
           Could not read the hub status
         </Heading>
-        <Text size="xs" tone="muted" className="mt-1">
+        <Text variant="caption" tone="muted" className="mt-1">
           {error ?? 'The panel API did not answer.'}
         </Text>
         <Button type="button" variant="outline" onClick={onRetry} className="mt-4">
           <CircleNotchIcon className="size-3.5" aria-hidden="true" />
           Try again
         </Button>
-        <Text size="tiny" tone="muted" className="mt-3">
+        <Text variant="caption" tone="muted" className="mt-3">
           Make sure the hub service and hub panel are running.
         </Text>
       </div>

@@ -15,7 +15,7 @@ export default function TextareaDemo() {
       <div className="grid gap-2">
         <Label htmlFor="textarea-demo-invalid">Commit message</Label>
         <Textarea id="textarea-demo-invalid" defaultValue="fix" aria-invalid="true" />
-        <p className="text-xs text-destructive">Use at least 12 characters.</p>
+        <p className="text-caption text-destructive">Use at least 12 characters.</p>
       </div>
     </div>
   )

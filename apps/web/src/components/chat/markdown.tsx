@@ -30,6 +30,7 @@ import {
   Mark,
   Strong,
   Text,
+  type TypographyVariant,
 } from '@clara/ui/components/typography'
 import { headingLevel } from '@/features/chat/markdown-blocks'
 import { rehypeFindHighlight } from '@/features/chat/markdown-find'
@@ -137,7 +138,7 @@ function MarkdownCodeBlock({
 }
 
 const components: Components = {
-  p: ({ node, ...props }) => <Text as="p" size="inherit" {...props} {...blockData(node)} />,
+  p: ({ node, ...props }) => <Text as="p" variant="inherit" {...props} {...blockData(node)} />,
   h1: ({ node, ...props }) => <Heading level={1} {...props} {...blockData(node)} />,
   h2: ({ node, ...props }) => <Heading level={2} {...props} {...blockData(node)} />,
   h3: ({ node, ...props }) => <Heading level={3} {...props} {...blockData(node)} />,
@@ -194,6 +195,7 @@ const components: Components = {
 export function Markdown({
   children,
   className,
+  variant = 'body',
   partIndex = 0,
   breaks = false,
   segmentPrefix,
@@ -201,6 +203,7 @@ export function Markdown({
 }: {
   children: string
   className?: string
+  variant?: TypographyVariant
   /** Index of this text part in the assistant message, used by the inspector. */
   partIndex?: number
   /** Treat single newlines as hard breaks, matching typed user prompts. */
@@ -249,7 +252,7 @@ export function Markdown({
   return (
     <Text
       as="div"
-      size="sm"
+      variant={variant}
       ref={(node) => {
         rootRef.current = node
       }}

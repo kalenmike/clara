@@ -28,7 +28,7 @@ export function View({
         <div>
           <Text
             as="div"
-            size="micro"
+            variant="micro"
             weight="semibold"
             tone="primary"
             overline

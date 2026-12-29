@@ -41,7 +41,7 @@ export function ThemeImportSource({
           <UploadIcon className="size-4" />
           Choose JSON file
         </Button>
-        <Text as="span" size="tiny" tone="muted">
+        <Text as="span" variant="caption" tone="muted">
           or paste it below
         </Text>
       </div>
@@ -52,7 +52,7 @@ export function ThemeImportSource({
         placeholder={'{\n  "schemaVersion": 1,\n  "name": "My theme",\n  ...\n}'}
         spellCheck={false}
         aria-label="Theme JSON"
-        className="min-h-40 font-mono text-xs"
+        className="min-h-40 font-mono"
       />
     </>
   )

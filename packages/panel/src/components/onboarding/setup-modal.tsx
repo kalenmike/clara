@@ -97,13 +97,18 @@ export function SetupModal({
       <div className="panel-setup-card">
         <header className="panel-setup-head">
           <div className="min-w-0">
-            <Text as="div" size="micro" tone="muted" weight="semibold" overline>
+            <Text as="div" variant="micro" tone="muted" weight="semibold" overline>
               Clara hub
             </Text>
-            <Heading level={2} id="panel-setup-title" className="mt-0.5 text-base leading-snug">
+            <Heading
+              level={2}
+              id="panel-setup-title"
+              variant="reading"
+              className="mt-0.5 leading-snug"
+            >
               {title}
             </Heading>
-            <Text size="xs" tone="muted" className="mt-1">
+            <Text variant="caption" tone="muted" className="mt-1">
               {description}
             </Text>
           </div>
@@ -122,7 +127,12 @@ export function SetupModal({
         {isGuide ? null : (
           <div className="panel-setup-progress">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <Text as="span" size="tiny" weight="medium" className="flex items-center gap-1.5">
+              <Text
+                as="span"
+                variant="caption"
+                weight="medium"
+                className="flex items-center gap-1.5"
+              >
                 <CheckIcon className="size-3.5 text-emerald-500" aria-hidden="true" />
                 Owner account
               </Text>
@@ -139,7 +149,7 @@ export function SetupModal({
                   <Text
                     as="span"
                     key={item.id}
-                    size="tiny"
+                    variant="caption"
                     weight={item.id === step ? 'semibold' : 'normal'}
                     className={`flex items-center gap-1.5 ${
                       item.id === step ? 'text-foreground' : 'text-muted-foreground'
@@ -147,7 +157,7 @@ export function SetupModal({
                   >
                     <Text
                       as="span"
-                      size="micro"
+                      variant="micro"
                       className={`grid size-4 place-items-center rounded-full border ${
                         done
                           ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300'
@@ -162,7 +172,7 @@ export function SetupModal({
                 )
               })}
             </div>
-            <Text as="span" size="micro" tone="muted">
+            <Text as="span" variant="micro" tone="muted">
               {setup.progress.done} of {setup.progress.total} required steps
             </Text>
           </div>
@@ -193,7 +203,13 @@ export function SetupModal({
                 Close
               </Button>
             ) : (
-              <Button type="button" variant="link" onClick={onClose} className="h-auto p-0 text-xs">
+              <Button
+                type="button"
+                variant="link"
+                size="xs"
+                onClick={onClose}
+                className="h-auto p-0"
+              >
                 Skip for now
               </Button>
             )}

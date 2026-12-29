@@ -51,10 +51,14 @@ export function ErrorScreen({ detail, stack, route }: ErrorScreenProps) {
               <WarningIcon className="size-5" />
             </div>
             <div className="min-w-0">
-              <Text as="p" size="xs" tone="muted">
+              <Text as="p" variant="caption" tone="muted">
                 Clara
               </Text>
-              <Heading level={1} className="text-lg leading-snug font-medium tracking-normal">
+              <Heading
+                level={1}
+                variant="heading"
+                className="leading-snug font-medium tracking-normal"
+              >
                 {dev ? 'Something broke' : 'Something went wrong'}
               </Heading>
             </div>
@@ -69,7 +73,7 @@ export function ErrorScreen({ detail, stack, route }: ErrorScreenProps) {
           {dev && detail && (
             <CodeBlock
               className="max-h-48 overflow-auto rounded-lg border-0 bg-muted"
-              preClassName="px-3 py-2 font-mono text-xs break-words whitespace-pre-wrap text-foreground"
+              preClassName="px-3 py-2 font-mono break-words whitespace-pre-wrap text-foreground"
             >
               {detail}
             </CodeBlock>
@@ -77,20 +81,20 @@ export function ErrorScreen({ detail, stack, route }: ErrorScreenProps) {
           {dev && (stack || route) && (
             <details className="rounded-lg border bg-muted/40">
               <summary className="cursor-pointer px-3 py-2 text-muted-foreground transition-colors select-none hover:text-foreground">
-                <Text as="span" size="xs" weight="medium" tone="inherit">
+                <Text as="span" variant="caption" weight="medium" tone="inherit">
                   Technical details
                 </Text>
               </summary>
               <div className="space-y-2 border-t px-3 py-2">
                 {route && (
-                  <Text as="p" size="tiny" font="mono" tone="muted" className="break-all">
+                  <Text as="p" variant="caption" font="mono" tone="muted" className="break-all">
                     {route}
                   </Text>
                 )}
                 {stack && (
                   <CodeBlock
                     className="max-h-64 overflow-auto rounded-none border-0 bg-transparent"
-                    preClassName="p-0 font-mono text-[11px] leading-normal break-all whitespace-pre-wrap text-muted-foreground"
+                    preClassName="p-0 font-mono leading-normal break-all whitespace-pre-wrap text-muted-foreground"
                   >
                     {stack}
                   </CodeBlock>

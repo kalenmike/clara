@@ -30,10 +30,10 @@ export function ThemeGalleryCard({
     <div className="flex flex-col gap-2 rounded-lg border border-border p-2.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <Text size="xs" weight="medium" className="truncate">
+          <Text variant="caption" weight="medium" className="truncate">
             {themeLabel(entry)}
           </Text>
-          <Text size="micro" tone="muted" className="truncate">
+          <Text variant="micro" tone="muted" className="truncate">
             {entry.product} · v{entry.version}
           </Text>
         </div>
@@ -58,14 +58,14 @@ export function ThemeGalleryCard({
           <ThemePreview theme={preview.theme} mode="dark" />
         </div>
       ) : preview?.state === 'error' ? (
-        <Text size="micro" tone="destructive">
+        <Text variant="micro" tone="destructive">
           {preview.message ??
             preview.errors.map((item) => `${item.path} ${item.message}`).join('; ')}
         </Text>
       ) : (
         <Text
           as="div"
-          size="micro"
+          variant="micro"
           tone="muted"
           className="flex h-16 items-center justify-center rounded-lg border border-border"
         >
@@ -74,13 +74,13 @@ export function ThemeGalleryCard({
       )}
 
       {shadowed && entry.shadowedBy ? (
-        <Text size="micro" className="text-amber-700 dark:text-amber-300">
+        <Text variant="micro" className="text-amber-700 dark:text-amber-300">
           A higher-priority source ({entry.shadowedBy.registryId} v{entry.shadowedBy.version}) wins
           this theme.
         </Text>
       ) : null}
       {!entry.signed ? (
-        <Text size="micro" className="flex items-start gap-1 text-amber-700 dark:text-amber-300">
+        <Text variant="micro" className="flex items-start gap-1 text-amber-700 dark:text-amber-300">
           <ShieldWarningIcon className="mt-0.5 size-3 shrink-0" />
           The hub verified this source&apos;s hash chain but not a signature.
         </Text>

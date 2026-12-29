@@ -9,12 +9,12 @@ import { branchState } from '@/features/git/branch-state'
 export function BranchStateLabel({
   summary,
   className,
-  size = 'inherit',
+  variant = 'inherit',
   weight = 'normal',
 }: {
   summary: ClaraVcsSummary
   className?: string
-  size?: ComponentProps<typeof Text>['size']
+  variant?: ComponentProps<typeof Text>['variant']
   weight?: ComponentProps<typeof Text>['weight']
 }) {
   const { kind, label } = branchState(summary)
@@ -23,7 +23,7 @@ export function BranchStateLabel({
   return (
     <Text
       as="span"
-      size={size}
+      variant={variant}
       weight={weight}
       className={cn(
         'inline-flex shrink-0 items-center gap-1',

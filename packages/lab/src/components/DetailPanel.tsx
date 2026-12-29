@@ -102,19 +102,19 @@ export function DetailPanel({
         >
           {collapsed ? <CaretUpIcon className="size-4" /> : <CaretDownIcon className="size-4" />}
         </Button>
-        <Text as="span" size="micro" tone="muted" weight="semibold" overline>
+        <Text as="span" variant="micro" tone="muted" weight="semibold" overline>
           Detail
         </Text>
         {node ? (
           <>
             <StatusBadge tone={badgeTone}>{badgeLabel}</StatusBadge>
-            <Text as="span" size="xs" weight="semibold" className="min-w-0 truncate">
+            <Text as="span" variant="caption" weight="semibold" className="min-w-0 truncate">
               {node.title}
             </Text>
             {node.path && node.path !== node.packageId ? (
               <Text
                 as="span"
-                size="micro"
+                variant="micro"
                 font="mono"
                 tone="muted"
                 className="hidden min-w-0 truncate md:inline"
@@ -125,7 +125,7 @@ export function DetailPanel({
             {node.packageId ? (
               <Text
                 as="span"
-                size="micro"
+                variant="micro"
                 tone="muted"
                 className="hidden rounded-full border px-1.5 py-0.5 lg:inline"
               >
@@ -136,12 +136,12 @@ export function DetailPanel({
         ) : step ? (
           <>
             <StatusBadge tone={badgeTone}>{badgeLabel}</StatusBadge>
-            <Text as="span" size="xs" weight="semibold" className="min-w-0 truncate">
+            <Text as="span" variant="caption" weight="semibold" className="min-w-0 truncate">
               {step.name}
             </Text>
             <Text
               as="span"
-              size="micro"
+              variant="micro"
               font="mono"
               tone="muted"
               className="hidden min-w-0 truncate md:inline"
@@ -150,18 +150,18 @@ export function DetailPanel({
             </Text>
           </>
         ) : (
-          <Text as="span" size="xs" tone="muted" className="truncate">
+          <Text as="span" variant="caption" tone="muted" className="truncate">
             Select a graph node to inspect it
           </Text>
         )}
         {step ? (
-          <Text as="span" size="micro" tone="muted" className="shrink-0">
+          <Text as="span" variant="micro" tone="muted" className="shrink-0">
             attempt {step.attempt}/{step.max_attempts}
           </Text>
         ) : null}
         <div className="ml-auto flex items-center gap-2">
           {stepLoading ? (
-            <Text as="span" size="micro" tone="muted" className="animate-pulse">
+            <Text as="span" variant="micro" tone="muted" className="animate-pulse">
               loading step…
             </Text>
           ) : null}
@@ -171,7 +171,7 @@ export function DetailPanel({
                 <Text
                   key={field}
                   as="span"
-                  size="micro"
+                  variant="micro"
                   tone="muted"
                   className="rounded-full border bg-muted/50 px-1.5 py-0.5"
                 >
@@ -189,24 +189,24 @@ export function DetailPanel({
           {step ? (
             <Text
               as="div"
-              size="micro"
+              variant="micro"
               tone="muted"
               className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-muted/25 px-3 py-1.5"
             >
-              <Text as="span" size="inherit">
+              <Text as="span" variant="inherit">
                 attempt {step.attempt}/{step.max_attempts}
               </Text>
-              <Text as="span" size="inherit">
+              <Text as="span" variant="inherit">
                 {modelLabel(step.model, step.provider)}
               </Text>
-              <Text as="span" size="inherit">
+              <Text as="span" variant="inherit">
                 {step.turns} turns · {formatTokens(step.tokens)} tokens · {step.tool_calls} tool
                 calls · {step.violations} violations
               </Text>
-              <Text as="span" size="inherit">
+              <Text as="span" variant="inherit">
                 lease {step.lease_owner ?? '—'}
               </Text>
-              <Text as="span" size="inherit">
+              <Text as="span" variant="inherit">
                 heartbeat {step.heartbeat_at ? clock(step.heartbeat_at) : '—'}
               </Text>
             </Text>
@@ -219,7 +219,7 @@ export function DetailPanel({
           {node?.slot ? (
             <Text
               as="div"
-              size="xs"
+              variant="caption"
               tone="muted"
               className="flex items-start gap-2 border-b bg-muted/25 px-3 py-2"
             >
@@ -227,7 +227,7 @@ export function DetailPanel({
                 className="mt-0.5 size-3.5 shrink-0 text-indigo-500"
                 aria-hidden="true"
               />
-              <Text as="span" size="inherit">
+              <Text as="span" variant="inherit">
                 This is a runtime slot. The routed pipeline&apos;s steps run here when the wrapper
                 is applied. Select a pipeline target to inspect its steps.
               </Text>
@@ -251,7 +251,7 @@ export function DetailPanel({
                   {node.kind === 'script' ? (
                     <div className="inspector-body">
                       <div className="row-between">
-                        <Text as="span" size="inherit" tone="muted">
+                        <Text as="span" variant="inherit" tone="muted">
                           script · timeout {node.script?.timeoutSeconds ?? 'default'}s ·{' '}
                           {node.script?.resultMode ?? 'auto'} result
                         </Text>
@@ -264,7 +264,7 @@ export function DetailPanel({
                   ) : (
                     <div className="inspector-body">
                       <div className="row-between">
-                        <Text as="span" size="inherit" tone="muted">
+                        <Text as="span" variant="inherit" tone="muted">
                           prompt source: {node.promptSource ?? 'inherited'} · model:{' '}
                           {modelLabel(node.model, node.provider)}
                         </Text>
@@ -336,15 +336,15 @@ export function DetailPanel({
                           <div key={route.when} className="route-item">
                             <div className="route-item-head">
                               <InlineCode>{route.when}</InlineCode>
-                              <Text as="span" size="inherit" tone="muted">
+                              <Text as="span" variant="inherit" tone="muted">
                                 → {route.run}
                               </Text>
                             </div>
-                            <Text as="div" size="inherit">
+                            <Text as="div" variant="inherit">
                               {route.criteria ?? route.description ?? 'No criteria.'}
                             </Text>
                             {route.target ? (
-                              <Text as="div" size="inherit" tone="muted">
+                              <Text as="div" variant="inherit" tone="muted">
                                 target: {route.target.path}
                               </Text>
                             ) : null}
@@ -361,14 +361,14 @@ export function DetailPanel({
                   <div className="inspector-body">
                     {sourceOverride ? (
                       <div className="mb-2 flex items-center justify-between gap-2">
-                        <Text as="span" size="xs" tone="muted">
+                        <Text as="span" variant="caption" tone="muted">
                           Diagnostic source
                         </Text>
                         <Button
                           type="button"
                           variant="link"
                           size="xs"
-                          className="h-auto p-0 text-xs"
+                          className="h-auto p-0"
                           onClick={() => onClearSource?.()}
                         >
                           Show node source
@@ -449,13 +449,13 @@ function DetailInputs({
                       type="button"
                       variant="link"
                       size="xs"
-                      className="muted h-auto justify-start p-0 text-xs font-normal hover:text-foreground hover:underline"
+                      className="muted h-auto justify-start p-0 font-normal hover:text-foreground hover:underline"
                       onClick={() => onSelectNode(target)}
                     >
                       {target.kind} · {target.title}
                     </Button>
                   ) : (
-                    <Text as="span" size="inherit" tone="muted">
+                    <Text as="span" variant="inherit" tone="muted">
                       unresolved step
                     </Text>
                   )}
@@ -466,7 +466,7 @@ function DetailInputs({
           })}
         </div>
       ) : (
-        <Text as="div" size="inherit" tone="muted">
+        <Text as="div" variant="inherit" tone="muted">
           No inputs are declared.
         </Text>
       )}
@@ -481,12 +481,12 @@ function DetailInputs({
           ))}
         </List>
       ) : (
-        <Text as="div" size="inherit" tone="muted">
+        <Text as="div" variant="inherit" tone="muted">
           No artifacts are declared.
         </Text>
       )}
 
-      <Text as="div" size="inherit" tone="muted" className="inputs-note">
+      <Text as="div" variant="inherit" tone="muted" className="inputs-note">
         Input results appear in Runs after the referenced steps execute.
       </Text>
     </div>

@@ -38,19 +38,21 @@ export function RunningThreadRow({
         <div className="flex items-start gap-3">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
             {path ? (
-              <TextLink
-                asChild
-                variant="quiet"
-                className="min-w-0 max-w-full truncate text-xs font-medium text-foreground underline-offset-2"
-              >
-                <Link to={path} title={title}>
-                  {title}
-                </Link>
-              </TextLink>
+              <Text as="span" variant="caption" className="min-w-0 max-w-full">
+                <TextLink
+                  asChild
+                  variant="quiet"
+                  className="block min-w-0 max-w-full truncate font-medium text-foreground underline-offset-2"
+                >
+                  <Link to={path} title={title}>
+                    {title}
+                  </Link>
+                </TextLink>
+              </Text>
             ) : (
               <Text
                 as="span"
-                size="xs"
+                variant="caption"
                 weight="medium"
                 className="min-w-0 max-w-full truncate text-foreground"
               >
@@ -61,7 +63,7 @@ export function RunningThreadRow({
           </div>
           <Text
             as="span"
-            size="tiny"
+            variant="caption"
             font="mono"
             tone="muted"
             className="shrink-0 tabular-nums leading-5"
@@ -72,7 +74,7 @@ export function RunningThreadRow({
 
         <Text
           as="div"
-          size="tiny"
+          variant="caption"
           tone="muted"
           className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
         >

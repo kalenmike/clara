@@ -125,11 +125,11 @@ export function ComposerPaletteDialog({
                   >
                     <PaletteIcon kind={item.kind} />
                     <span className="min-w-0 flex-1">
-                      <Text as="span" size="xs" font="mono" className="block truncate">
+                      <Text as="span" variant="caption" font="mono" className="block truncate">
                         {item.label}
                       </Text>
                       {item.description && (
-                        <Text as="span" size="xs" tone="muted" className="block truncate">
+                        <Text as="span" variant="caption" tone="muted" className="block truncate">
                           {item.description}
                         </Text>
                       )}

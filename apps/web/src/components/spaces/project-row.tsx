@@ -40,7 +40,7 @@ export function ProjectRow({
     >
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <Text as="span" size="sm" weight="medium" className="truncate">
+          <Text as="span" variant="body" weight="medium" className="truncate">
             {projectLabel(project)}
           </Text>
           {others.length > 0 && (
@@ -61,28 +61,35 @@ export function ProjectRow({
           {vcs && (
             <Badge
               variant="outline"
-              className="h-4 shrink-0 px-1 text-[9px] font-medium tracking-wide"
+              size="micro"
+              className="h-4 shrink-0 px-1 font-medium tracking-wide"
             >
               {vcs.toUpperCase()}
             </Badge>
           )}
           {space.defaultProjectID === project.id && (
-            <Badge variant="secondary" className="text-[10px]">
+            <Badge variant="secondary" size="micro">
               default
             </Badge>
           )}
           {missing && (
-            <Badge variant="destructive" className="text-[10px]">
+            <Badge variant="destructive" size="micro">
               Folder missing
             </Badge>
           )}
           {unresolved && (
-            <Badge variant="secondary" className="text-[10px]">
+            <Badge variant="secondary" size="micro">
               unresolved
             </Badge>
           )}
         </div>
-        <Text size="tiny" font="mono" tone="muted" className="truncate" title={folder.directory}>
+        <Text
+          variant="caption"
+          font="mono"
+          tone="muted"
+          className="truncate"
+          title={folder.directory}
+        >
           {folder.directory}
         </Text>
       </div>

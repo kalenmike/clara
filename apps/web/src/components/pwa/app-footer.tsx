@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { PROTOCOL_VERSION } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { reloadApp } from '@/features/updates/app-update'
 import { claraBuildTitle, claraVersionLabel } from '@/lib/build-info'
 import { isDesktop } from '@/lib/runtime'
@@ -34,27 +35,34 @@ export function AppFooter() {
   }
 
   return (
-    <footer className="flex shrink-0 items-center justify-center gap-1.5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-[11px] text-muted-foreground">
-      <span title={claraBuildTitle}>{claraVersionLabel()}</span>
-      <span aria-hidden="true" className="text-muted-foreground/60">
-        ·
-      </span>
-      <span title="Clara wire protocol">protocol v{PROTOCOL_VERSION}</span>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        className="text-muted-foreground max-md:size-11"
-        onClick={() => void reload()}
-        disabled={refreshing}
-        aria-label={label}
-        title={label}
+    <footer className="shrink-0">
+      <Text
+        as="div"
+        variant="caption"
+        tone="muted"
+        className="flex items-center justify-center gap-1.5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
-        {refreshing ? (
-          <SpinnerIcon className="size-3.5 animate-spin" />
-        ) : (
-          <ArrowClockwiseIcon className="size-3.5" />
-        )}
-      </Button>
+        <span title={claraBuildTitle}>{claraVersionLabel()}</span>
+        <span aria-hidden="true" className="text-muted-foreground/60">
+          ·
+        </span>
+        <span title="Clara wire protocol">protocol v{PROTOCOL_VERSION}</span>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-muted-foreground max-md:size-11"
+          onClick={() => void reload()}
+          disabled={refreshing}
+          aria-label={label}
+          title={label}
+        >
+          {refreshing ? (
+            <SpinnerIcon className="size-3.5 animate-spin" />
+          ) : (
+            <ArrowClockwiseIcon className="size-3.5" />
+          )}
+        </Button>
+      </Text>
     </footer>
   )
 }

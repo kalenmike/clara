@@ -59,7 +59,7 @@ export function ToolCallBody({
       {tool.state.status === 'error' && (
         <Text
           as="div"
-          size="inherit"
+          variant="inherit"
           tone="destructive"
           className="thread-message-small max-h-72 overflow-auto rounded-md border border-destructive/30 bg-destructive/5 p-2 break-words whitespace-pre-wrap"
         >
@@ -68,7 +68,7 @@ export function ToolCallBody({
       )}
 
       {tool.state.status === 'running' && (
-        <Text as="div" size="tiny" tone="muted" className="flex items-center gap-2">
+        <Text as="div" variant="caption" tone="muted" className="flex items-center gap-2">
           <SpinnerIcon className="size-3 animate-spin" /> Running…
         </Text>
       )}
@@ -115,7 +115,7 @@ function Body({ body, messageID, toolID }: { body: ToolBody; messageID: string; 
       return (
         <KitCodeBlock
           className="thread-message-small max-h-72 overflow-auto rounded-md border-0 bg-muted/50"
-          preClassName="p-2 font-sans leading-relaxed break-words whitespace-pre-wrap [font-size:inherit]"
+          preClassName="p-2 font-sans leading-relaxed break-words whitespace-pre-wrap"
         >
           <FindText text={body.text} segmentID={segmentID} />
         </KitCodeBlock>
@@ -125,7 +125,7 @@ function Body({ body, messageID, toolID }: { body: ToolBody; messageID: string; 
         <div>
           <Text
             as="div"
-            size="micro"
+            variant="micro"
             weight="medium"
             tone="muted"
             overline
@@ -135,7 +135,7 @@ function Body({ body, messageID, toolID }: { body: ToolBody; messageID: string; 
           </Text>
           <KitCodeBlock
             className="thread-message-small max-h-56 overflow-auto rounded-md border-0 bg-muted/50"
-            preClassName="p-2 leading-relaxed break-words whitespace-pre-wrap [font-size:inherit]"
+            preClassName="p-2 leading-relaxed break-words whitespace-pre-wrap"
           >
             <FindText text={body.text} segmentID={segmentID} />
           </KitCodeBlock>
@@ -158,7 +158,7 @@ export function CodeBlock({
   return (
     <KitCodeBlock
       className="thread-message-small max-h-72 overflow-auto rounded-md border-0 bg-muted/50 text-foreground"
-      preClassName="p-2 leading-relaxed break-words whitespace-pre-wrap [font-size:inherit]"
+      preClassName="p-2 leading-relaxed break-words whitespace-pre-wrap"
     >
       <HighlightedText text={text} ranges={ranges} segmentID={segmentID} tokens={tokens} />
     </KitCodeBlock>
@@ -181,7 +181,7 @@ function Output({
     return (
       <KitCodeBlock
         className="thread-message-small max-h-72 overflow-auto rounded-md border-0 bg-muted/50"
-        preClassName="p-2 leading-relaxed break-words whitespace-pre-wrap [font-size:inherit]"
+        preClassName="p-2 leading-relaxed break-words whitespace-pre-wrap"
       >
         <FindText text={output.text} segmentID={segmentID} />
       </KitCodeBlock>

@@ -37,7 +37,7 @@ export function Notice({
     <div
       role="alert"
       className={cn(
-        'flex items-start gap-2 rounded-lg border px-3 py-2 text-sm',
+        'flex items-start gap-2 rounded-lg border px-3 py-2 text-body',
         TONE_CLASSES[tone],
         className
       )}

@@ -82,7 +82,7 @@ export function ClientSyncCard({
       }
     >
       <div className="space-y-1">
-        <Text size="xs" tone="muted">
+        <Text variant="caption" tone="muted">
           Paired clients check for settings changes at this cadence. A local edit still pushes
           immediately, and clients pull only when the server revision changes.
         </Text>
@@ -92,7 +92,7 @@ export function ClientSyncCard({
             <Label htmlFor="client-sync-interval" className="leading-normal">
               Check interval
             </Label>
-            <Text size="xs" tone="muted" className="mt-0.5">
+            <Text variant="caption" tone="muted" className="mt-0.5">
               Applies to every connected client and every new pairing.
             </Text>
           </div>
@@ -116,7 +116,7 @@ export function ClientSyncCard({
           </Select>
         </div>
 
-        <Text size="tiny" tone="muted" className="pt-2">
+        <Text variant="caption" tone="muted" className="pt-2">
           Turning sync off hides the Sync tab on every client and rejects sync requests. Stored
           per-client choices and the server namespace are kept, so turning it back on resumes where
           it stopped.

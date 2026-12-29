@@ -196,11 +196,11 @@ export function TrafficCard({
                   ))}
               </div>
             ) : (
-              <Text size="xs" tone="muted" className="pt-2">
+              <Text variant="caption" tone="muted" className="pt-2">
                 No failed handshakes, rejects, or refused commands since monitoring started.
               </Text>
             )}
-            <Text size="xs" tone="muted" className="pt-2">
+            <Text variant="caption" tone="muted" className="pt-2">
               Counters reset when the hub service restarts or monitoring is switched off. History
               stays in the systemd journal and Cloudflare analytics.
             </Text>
@@ -249,7 +249,7 @@ function Sparkline({ lines, label }: { lines: SparkLine[]; label: string }) {
           />
         ))}
       </svg>
-      <Text as="div" size="micro" tone="muted" className="flex flex-wrap gap-3">
+      <Text as="div" variant="micro" tone="muted" className="flex flex-wrap gap-3">
         {lines.map((line) => (
           <span key={line.label} className="inline-flex items-center gap-1">
             <span className={`size-1.5 rounded-full ${line.dot}`} aria-hidden="true" />

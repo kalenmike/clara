@@ -55,7 +55,7 @@ export function CasesPanel({
       onOpenChange={setOpen}
       meta={
         !memberships.isLoading && cases.length > 0 ? (
-          <Text as="span" size="tiny" tone="muted" className="tabular-nums">
+          <Text as="span" variant="caption" tone="muted" className="tabular-nums">
             {cases.length === 1 ? 'In 1 Case' : `In ${cases.length} Cases`}
           </Text>
         ) : undefined
@@ -73,21 +73,21 @@ export function CasesPanel({
         Add to case
       </Button>
       {memberships.isLoading ? (
-        <Text size="xs" tone="muted" className="flex items-center gap-1.5">
+        <Text variant="caption" tone="muted" className="flex items-center gap-1.5">
           <SpinnerIcon className="size-3.5 animate-spin" />
           Loading Cases…
         </Text>
       ) : memberships.isError ? (
-        <Text size="xs" tone="destructive">
+        <Text variant="caption" tone="destructive">
           Could not load Cases for this thread. Refresh the conversation to try again.
         </Text>
       ) : cases.length === 0 ? (
         <div className="rounded-md border border-dashed px-3 py-5 text-center">
           <BriefcaseIcon className="mx-auto size-5 text-muted-foreground" />
-          <Text size="xs" weight="medium" className="mt-2">
+          <Text variant="caption" weight="medium" className="mt-2">
             No Cases yet
           </Text>
-          <Text size="tiny" tone="muted" className="mt-1 leading-relaxed">
+          <Text variant="caption" tone="muted" className="mt-1 leading-relaxed">
             {unavailable ?? 'Add this thread to a Case to group it with related work.'}
           </Text>
         </div>
@@ -103,22 +103,29 @@ export function CasesPanel({
                   <TextLink
                     asChild
                     variant="quiet"
-                    className="inline-flex min-w-0 items-start gap-1 text-xs font-medium text-inherit"
+                    className="inline-flex min-w-0 items-start gap-1 text-inherit"
                   >
                     <Link to={caseDetailPath(item.id)}>
-                      <span className="line-clamp-2 break-words">{name}</span>
+                      <Text
+                        as="span"
+                        variant="caption"
+                        weight="medium"
+                        className="line-clamp-2 break-words"
+                      >
+                        {name}
+                      </Text>
                       <ArrowUpRightIcon className="mt-0.5 size-3 shrink-0 text-muted-foreground" />
                     </Link>
                   </TextLink>
                   {archived && (
-                    <Badge variant="secondary" className="shrink-0 text-[9px]">
+                    <Badge variant="secondary" size="micro" className="shrink-0">
                       Archived
                     </Badge>
                   )}
                 </div>
 
                 <Text
-                  size="tiny"
+                  variant="caption"
                   tone="muted"
                   className="mt-1 line-clamp-3 break-words leading-relaxed"
                 >
@@ -127,7 +134,7 @@ export function CasesPanel({
 
                 <Text
                   as="div"
-                  size="micro"
+                  variant="micro"
                   tone="muted"
                   className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-t pt-2"
                 >

@@ -41,9 +41,9 @@ export function ThreadMonitorTable({
 
   return (
     <TableContainer className="overflow-x-auto">
-      <Table className="min-w-[960px] border-collapse text-left text-xs">
+      <Table size="caption" className="min-w-[960px] border-collapse text-left">
         <TableHeader>
-          <TableRow className="text-[10px] uppercase tracking-wide text-muted-foreground">
+          <TableRow className="uppercase tracking-wide text-muted-foreground">
             <TableHead scope="col" className="px-2 py-2">
               State
             </TableHead>
@@ -112,11 +112,11 @@ function ThreadRow({
           <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
         </TableCell>
         <TableCell className="max-w-[320px] px-2 py-2">
-          <Text as="div" size="inherit" weight="medium" className="truncate">
+          <Text as="div" variant="inherit" weight="medium" className="truncate">
             {thread.title?.trim() || '(untitled thread)'}
           </Text>
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-            <InlineCode className="text-[10px] text-muted-foreground">
+            <InlineCode className="text-muted-foreground">
               {masked ? PEEK_MASK : shortId(thread.id)}
             </InlineCode>
             {thread.archived ? <StatusBadge tone="neutral">archived</StatusBadge> : null}
@@ -125,10 +125,10 @@ function ThreadRow({
           </div>
         </TableCell>
         <TableCell className="px-2 py-2">
-          <Text as="div" size="inherit" weight="medium">
+          <Text as="div" variant="inherit" weight="medium">
             {thread.harnessLabel}
           </Text>
-          <Text as="div" size="micro" font="mono" tone="muted">
+          <Text as="div" variant="micro" font="mono" tone="muted">
             {thread.harnessKind}
           </Text>
         </TableCell>
@@ -137,7 +137,7 @@ function ThreadRow({
           className="max-w-[260px] truncate px-2 py-2"
           title={masked ? undefined : thread.directory}
         >
-          <Text as="span" size="tiny" font="mono" className="text-foreground">
+          <Text as="span" variant="caption" font="mono" className="text-foreground">
             {masked ? PEEK_MASK : thread.directory}
           </Text>
         </TableCell>

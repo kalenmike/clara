@@ -16,7 +16,7 @@ export function CostCard() {
   return (
     <Card id="setting-cost-display">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle variant="body" className="flex items-center gap-2">
           <CoinsIcon className="size-4" /> Cost display
         </CardTitle>
         <CardDescription>
@@ -28,7 +28,7 @@ export function CostCard() {
         <div id="setting-cost-estimate" className="flex items-center justify-between gap-4">
           <div>
             <Text>Estimate missing costs</Text>
-            <Text size="xs" tone="muted" className="mt-0.5">
+            <Text variant="caption" tone="muted" className="mt-0.5">
               Use a harness estimate or the model catalog when the reported cost is zero.
             </Text>
           </div>
@@ -39,9 +39,9 @@ export function CostCard() {
           />
         </div>
 
-        <Text size="tiny" tone="muted">
+        <Text variant="caption" tone="muted">
           Estimates are marked with{' '}
-          <Text as="span" size="inherit" font="mono">
+          <Text as="span" variant="inherit" font="mono">
             ~
           </Text>
           . They use the model catalog on this server and are not your remaining Go allowance. A

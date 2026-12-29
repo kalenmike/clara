@@ -42,7 +42,7 @@ const components: Components = {
   h4: ({ node: _node, ...props }) => <Heading level={4} {...props} />,
   h5: ({ node: _node, ...props }) => <Heading level={5} {...props} />,
   h6: ({ node: _node, ...props }) => <Heading level={6} {...props} />,
-  p: ({ node: _node, ...props }) => <Text as="p" size="inherit" {...props} />,
+  p: ({ node: _node, ...props }) => <Text as="p" variant="inherit" {...props} />,
   a: ({ node: _node, ...props }) => <TextLink variant="inline" {...props} />,
   strong: ({ node: _node, ...props }) => <Strong {...props} />,
   em: ({ node: _node, ...props }) => <Em {...props} />,

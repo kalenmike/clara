@@ -10,7 +10,7 @@ import { formatCompactAge, formatDateTime } from '@/lib/format'
 
 export const NOTES_ACTION = 'size-6 shrink-0 text-muted-foreground max-md:size-11'
 
-const STATUS_TEXT = 'shrink-0 text-[11px] font-normal'
+const STATUS_TEXT = 'shrink-0 font-normal'
 const DAY = 86_400_000
 
 /** "just now", "5m ago", or a date once it is a week old. */
@@ -69,7 +69,7 @@ export function NotesStatus({
   }
   if (status === 'saving') {
     return (
-      <Text as="span" size="tiny" tone="muted" className="mr-2.5 shrink-0">
+      <Text as="span" variant="caption" tone="muted" className="mr-2.5 shrink-0">
         Saving…
       </Text>
     )
@@ -81,14 +81,14 @@ export function NotesStatus({
       className="mr-2.5 shrink-0"
       content={
         <div className="space-y-1">
-          <Text size="inherit">Saved {formatDateTime(updatedAt)}</Text>
-          <Text size="inherit" tone="muted">
+          <Text variant="inherit">Saved {formatDateTime(updatedAt)}</Text>
+          <Text variant="inherit" tone="muted">
             Clara saves as you type.
           </Text>
         </div>
       }
     >
-      <Text as="span" size="tiny" tone="muted" className="shrink-0">
+      <Text as="span" variant="caption" tone="muted" className="shrink-0">
         Saved {savedAge(updatedAt)}
       </Text>
     </InfoTip>
@@ -146,28 +146,28 @@ export function NotesConflict({
   return (
     <Text
       as="div"
-      size="tiny"
+      variant="caption"
       role="alert"
       className="mx-3 mt-1 mb-2 shrink-0 space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5"
     >
       <div className="space-y-0.5">
-        <Text size="inherit" weight="medium">
+        <Text variant="inherit" weight="medium">
           This note changed on another device
         </Text>
-        <Text size="inherit" tone="muted">
+        <Text variant="inherit" tone="muted">
           {latest.updatedAt ? `Saved there ${savedAge(latest.updatedAt)}. ` : ''}The version you
           don&apos;t pick is lost.
         </Text>
       </div>
       {latest.body.trim() ? (
         <Text
-          size="inherit"
+          variant="inherit"
           className="line-clamp-4 border-l-2 border-amber-500/40 pl-2 whitespace-pre-wrap wrap-anywhere"
         >
           {latest.body.trim()}
         </Text>
       ) : (
-        <Text size="inherit" tone="muted" italic>
+        <Text variant="inherit" tone="muted" italic>
           The other version is empty.
         </Text>
       )}
@@ -196,10 +196,10 @@ export function NotesMessage({
     <div className="flex flex-col items-center gap-2 px-3 py-8 text-center">
       <NotepadIcon className="size-5 text-muted-foreground" />
       <div className="space-y-1">
-        <Text size="tiny" weight="medium">
+        <Text variant="caption" weight="medium">
           {title}
         </Text>
-        <Text size="micro" tone="muted" className="break-words">
+        <Text variant="micro" tone="muted" className="break-words">
           {description}
         </Text>
       </div>

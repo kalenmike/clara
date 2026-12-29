@@ -27,7 +27,13 @@ export function FileSelectionBar({
       aria-label="Selected lines"
       className="absolute inset-x-2 bottom-2 z-10 mx-auto flex w-fit max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-xl border bg-popover p-1.5 pl-3 text-popover-foreground shadow-md"
     >
-      <Text as="span" size="xs" weight="medium" className="min-w-0 truncate" title={summary}>
+      <Text
+        as="span"
+        variant="caption"
+        weight="medium"
+        className="min-w-0 truncate"
+        title={summary}
+      >
         {summary}
       </Text>
       <DropdownMenu>

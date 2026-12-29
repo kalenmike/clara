@@ -39,7 +39,7 @@ export function SourceView({ path }: { path?: string }) {
         <CopyButton value={source.text} />
       </div>
       {source.truncated ? (
-        <Text as="div" size="inherit" tone="muted">
+        <Text as="div" variant="inherit" tone="muted">
           Showing the first 512 KB.
         </Text>
       ) : null}

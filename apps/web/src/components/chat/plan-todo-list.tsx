@@ -38,7 +38,7 @@ function PlanTodoRow({ todo, children }: { todo: PlanTodo; children: ReactNode }
       <Icon className={cn('mt-0.5 size-3.5 shrink-0', colorFor(todo.status))} />
       <Text
         as="span"
-        size="inherit"
+        variant="inherit"
         weight={todo.status === 'in_progress' ? 'semibold' : undefined}
         className={cn(
           'thread-message-small min-w-0 break-words leading-snug',

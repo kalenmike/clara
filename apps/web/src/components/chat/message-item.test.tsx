@@ -870,7 +870,7 @@ describe('message find highlights', () => {
       /<mark[^>]*data-find-match="command-hit"[^>]*data-find-segment="shell-1:command"[^>]*data-find-current="false"[^>]*>needle<\/mark>/
     )
     expect(html).toMatch(
-      /<pre[^>]*whitespace-pre-wrap p-2 font-mono text-\[11px\][^>]*>.*?<mark[^>]*data-find-match="output-hit"[^>]*data-find-segment="shell-1:output"[^>]*data-find-current="true"[^>]*>needle<\/mark> output/s
+      /<pre[^>]*text-caption[^>]*whitespace-pre-wrap p-2 font-mono leading-normal[^>]*>.*?<mark[^>]*data-find-match="output-hit"[^>]*data-find-segment="shell-1:output"[^>]*data-find-current="true"[^>]*>needle<\/mark> output/s
     )
     expect(html.match(/<mark/g)).toHaveLength(2)
   })

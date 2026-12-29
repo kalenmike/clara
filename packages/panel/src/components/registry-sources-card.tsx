@@ -136,7 +136,7 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
       <div className="space-y-1">
         {error ? <Notice tone="danger">{redact(error)}</Notice> : null}
         {sources?.error ? <Notice tone="warning">{redact(sources.error)}</Notice> : null}
-        <Text size="tiny" tone="muted">
+        <Text variant="caption" tone="muted">
           The hub fetches and verifies each source, then serves the selected adapter and theme
           files. The browser never contacts a registry directly. Higher priority wins when two
           sources publish the same package; only a trusted source may shadow the clara provider.
@@ -161,7 +161,7 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
             />
             {loading ? 'Checking…' : 'Check all'}
           </Button>
-          <Text as="span" role="status" aria-live="polite" size="micro" tone="muted">
+          <Text as="span" role="status" aria-live="polite" variant="micro" tone="muted">
             {loading
               ? 'Reading every registry source.'
               : sources
@@ -181,7 +181,7 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
               return (
                 <div key={source.id} className="rounded-md border border-border px-2.5 py-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <Text as="span" size="xs" font="mono" weight="semibold">
+                    <Text as="span" variant="caption" font="mono" weight="semibold">
                       {source.id}
                     </Text>
                     <StatusBadge tone={registrySourceStatusTone(source.status)}>
@@ -202,18 +202,24 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
                       {source.signed ? 'signed' : 'unsigned'}
                     </StatusBadge>
                     {source.verified ? <StatusBadge tone="success">verified</StatusBadge> : null}
-                    <Text as="span" size="tiny" tone="muted">
+                    <Text as="span" variant="caption" tone="muted">
                       priority {source.priority}
                     </Text>
                   </div>
 
-                  <Text as="div" size="micro" font="mono" tone="muted" className="mt-1 break-all">
+                  <Text
+                    as="div"
+                    variant="micro"
+                    font="mono"
+                    tone="muted"
+                    className="mt-1 break-all"
+                  >
                     {redact(source.url)}
                   </Text>
 
                   <Text
                     as="div"
-                    size="micro"
+                    variant="micro"
                     tone="muted"
                     className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"
                   >
@@ -223,7 +229,11 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
                     ) : null}
                     {source.fromCache ? <span>from cache</span> : null}
                     {source.stale ? (
-                      <Text as="span" size="inherit" className="text-amber-700 dark:text-amber-300">
+                      <Text
+                        as="span"
+                        variant="inherit"
+                        className="text-amber-700 dark:text-amber-300"
+                      >
                         stale
                       </Text>
                     ) : null}
@@ -234,7 +244,11 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
                     <List plain className="mt-1 space-y-0.5">
                       {source.errors.map((message) => (
                         <ListItem key={message}>
-                          <Text as="span" size="micro" className="text-red-700 dark:text-red-300">
+                          <Text
+                            as="span"
+                            variant="micro"
+                            className="text-red-700 dark:text-red-300"
+                          >
                             {redact(message)}
                           </Text>
                         </ListItem>
@@ -299,7 +313,7 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
           </div>
         )}
 
-        <Text size="micro" tone="muted" className="pt-1">
+        <Text variant="micro" tone="muted" className="pt-1">
           The official hosted source cannot be removed or disabled, but its priority can change. A
           local `dev` source from `pnpm dev:registry` usually has priority 1000 so it wins while you
           test.

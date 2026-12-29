@@ -19,7 +19,7 @@ export function ConnectionSplash({ label, className }: { label: string; classNam
           className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-10"
         >
           <ClaraMark className="size-14" />
-          <Text as="div" size="sm" tone="muted" className="flex items-center gap-2">
+          <Text as="div" variant="body" tone="muted" className="flex items-center gap-2">
             <SpinnerIcon className="size-4 animate-spin" />
             {label}
           </Text>

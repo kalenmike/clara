@@ -141,16 +141,16 @@ function AddToCaseDialog({
 
         <ScrollArea className="max-h-64 rounded-md border">
           {query.isLoading ? (
-            <Text as="p" size="xs" tone="muted" className="flex items-center gap-1.5 p-4">
+            <Text as="p" variant="caption" tone="muted" className="flex items-center gap-1.5 p-4">
               <SpinnerIcon className="size-3.5 animate-spin" />
               Loading Cases…
             </Text>
           ) : query.isError ? (
-            <Text as="p" size="xs" tone="destructive" className="p-4">
+            <Text as="p" variant="caption" tone="destructive" className="p-4">
               Could not load Cases.
             </Text>
           ) : filtered.length === 0 ? (
-            <Text as="p" size="xs" tone="muted" className="p-4">
+            <Text as="p" variant="caption" tone="muted" className="p-4">
               {cases.length === 0
                 ? 'No open Cases in this Space yet.'
                 : 'No Cases match this search.'}
@@ -166,19 +166,19 @@ function AddToCaseDialog({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="flex h-auto w-full flex-col items-start justify-start gap-0.5 rounded-none px-3 py-2.5 text-left text-xs font-normal transition-colors hover:state-hover disabled:cursor-not-allowed disabled:opacity-60"
+                      className="flex h-auto w-full flex-col items-start justify-start gap-0.5 rounded-none px-3 py-2.5 text-left font-normal transition-colors hover:state-hover disabled:cursor-not-allowed disabled:opacity-60"
                       disabled={alreadyIn || pending}
                       onClick={() => linkCase(item)}
                     >
-                      <Text as="span" size="inherit" weight="medium">
+                      <Text as="span" variant="inherit" weight="medium">
                         {name}
                       </Text>
                       {item.description.trim() && (
-                        <Text as="span" size="micro" tone="muted" className="line-clamp-1">
+                        <Text as="span" variant="micro" tone="muted" className="line-clamp-1">
                           {item.description}
                         </Text>
                       )}
-                      <Text as="span" size="micro" tone="muted">
+                      <Text as="span" variant="micro" tone="muted">
                         {alreadyIn
                           ? 'Already contains this thread'
                           : linkedThreadCountLabel(item.threadCount)}
@@ -192,7 +192,7 @@ function AddToCaseDialog({
         </ScrollArea>
 
         {link.error && (
-          <Text as="p" size="xs" tone="destructive" className="break-words">
+          <Text as="p" variant="caption" tone="destructive" className="break-words">
             {errorMessage(link.error)}
           </Text>
         )}

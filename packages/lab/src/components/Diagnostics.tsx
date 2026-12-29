@@ -12,7 +12,7 @@ export function Diagnostics({
 }) {
   if (!diagnostics.length) {
     return (
-      <Text as="div" size="inherit" className="diagnostics diagnostics-ok">
+      <Text as="div" variant="inherit" className="diagnostics diagnostics-ok">
         No diagnostics. The package compiles cleanly.
       </Text>
     )
@@ -23,7 +23,7 @@ export function Diagnostics({
         <Text
           key={`${diagnostic.code}-${diagnostic.stepPath ?? diagnostic.path ?? index}`}
           as="div"
-          size="inherit"
+          variant="inherit"
           className={`diagnostic diagnostic-${diagnostic.severity}`}
         >
           <StatusBadge
@@ -37,7 +37,7 @@ export function Diagnostics({
           >
             {diagnostic.severity}
           </StatusBadge>
-          <Text as="span" size="inherit" font="mono" className="diagnostic-code">
+          <Text as="span" variant="inherit" font="mono" className="diagnostic-code">
             {diagnostic.code}
           </Text>
           <span className="diagnostic-message">{diagnostic.message}</span>
@@ -45,7 +45,8 @@ export function Diagnostics({
             <Button
               type="button"
               variant="link"
-              className="inline h-auto p-0 text-xs"
+              size="xs"
+              className="inline h-auto p-0"
               onClick={() => onOpenSource(diagnostic.path as string)}
             >
               {diagnostic.path}

@@ -83,7 +83,7 @@ function CollapsedSummary({
   return (
     <Text
       as="span"
-      size="tiny"
+      variant="caption"
       weight="normal"
       tone="muted"
       className="truncate tabular-nums"

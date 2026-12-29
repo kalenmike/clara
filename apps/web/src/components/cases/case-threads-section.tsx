@@ -31,10 +31,10 @@ export function CaseThreadsSection({
   return (
     <section className="space-y-3" aria-label="Threads">
       <div className="flex flex-wrap items-center gap-2">
-        <Heading level={2} className="text-sm font-semibold tracking-tight">
+        <Heading level={2} variant="body" className="font-semibold tracking-tight">
           Threads
         </Heading>
-        <Badge variant="secondary" className="text-[10px]">
+        <Badge variant="secondary" size="micro">
           {threads.length}
         </Badge>
         {!readOnly && onAdd && (
@@ -48,7 +48,7 @@ export function CaseThreadsSection({
       {groups.length === 0 ? (
         <Text
           as="p"
-          size="xs"
+          variant="caption"
           tone="muted"
           className="rounded-xl border border-dashed p-6 text-center"
         >
@@ -126,7 +126,7 @@ function ThreadRow({
     <Card className="gap-2 py-3">
       <CardHeader className="px-4">
         <div className="flex min-w-0 items-start justify-between gap-2">
-          <CardTitle className="min-w-0 text-sm leading-snug">
+          <CardTitle variant="body" className="min-w-0 leading-snug">
             {path ? (
               <TextLink
                 asChild
@@ -146,7 +146,7 @@ function ThreadRow({
             <Button
               size="sm"
               variant="ghost"
-              className="h-7 shrink-0 px-2 text-[11px]"
+              className="h-7 shrink-0 px-2"
               aria-label={`Remove ${title} from Case`}
               onClick={() => onRemove?.(thread)}
             >
@@ -157,12 +157,12 @@ function ThreadRow({
         </div>
         <Text
           as="div"
-          size="micro"
+          variant="micro"
           tone="muted"
           className="flex min-w-0 flex-wrap items-center gap-1.5"
         >
           {inherited && (
-            <Badge variant="secondary" className="text-[10px]">
+            <Badge variant="secondary" size="micro">
               Inherited
             </Badge>
           )}
@@ -170,12 +170,12 @@ function ThreadRow({
             <span className="truncate">Inherited from {inheritedFromTitle}</span>
           )}
           {thread.agent && (
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" size="micro">
               {thread.agent}
             </Badge>
           )}
           {thread.archived && (
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" size="micro">
               Archived thread
             </Badge>
           )}
@@ -186,7 +186,7 @@ function ThreadRow({
       </CardHeader>
       {inherited && (
         <CardContent className="px-4">
-          <Text as="p" size="tiny" tone="muted">
+          <Text as="p" variant="caption" tone="muted">
             Included automatically through its parent thread. Remove the explicit link to exclude
             it.
           </Text>

@@ -53,7 +53,7 @@ export function RetainedRecordsPanel({
         <SheetHeader className="border-b pr-12">
           <div className="flex flex-wrap items-center gap-2">
             <SheetTitle>Retained records</SheetTitle>
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" size="micro">
               Read-only
             </Badge>
           </div>
@@ -108,11 +108,11 @@ export function RetainedRecordsList({
     <div className="flex min-h-0 flex-1 flex-col">
       <Text
         as="div"
-        size="tiny"
+        variant="caption"
         tone="muted"
         className="flex flex-wrap items-center gap-2 border-b px-4 py-3"
       >
-        <Badge variant="outline" className="text-[10px]">
+        <Badge variant="outline" size="micro">
           Read-only
         </Badge>
         <span>
@@ -160,7 +160,7 @@ export function RetainedRecordsList({
             <Text as="p" weight="medium">
               Could not load retained records
             </Text>
-            <Text as="p" size="xs" tone="muted" className="max-w-sm break-words">
+            <Text as="p" variant="caption" tone="muted" className="max-w-sm break-words">
               {error}
             </Text>
             <Button type="button" size="sm" variant="outline" onClick={onRefresh}>
@@ -181,18 +181,18 @@ export function RetainedRecordsList({
               <Text as="p" weight="medium">
                 {notice.title}
               </Text>
-              <Text as="p" size="xs" tone="muted" className="max-w-sm">
+              <Text as="p" variant="caption" tone="muted" className="max-w-sm">
                 {notice.description}
               </Text>
               {notice.gap ? (
-                <Text as="p" size="tiny" tone="muted">
+                <Text as="p" variant="caption" tone="muted">
                   Gap: {notice.gap}
                 </Text>
               ) : null}
               {notice.error ? (
                 <Text
                   as="p"
-                  size="tiny"
+                  variant="caption"
                   className="max-w-sm break-words text-amber-700 dark:text-amber-300"
                 >
                   {notice.error}
@@ -204,7 +204,7 @@ export function RetainedRecordsList({
               <Text as="p" weight="medium">
                 No retained records yet
               </Text>
-              <Text as="p" size="xs" tone="muted" className="max-w-sm">
+              <Text as="p" variant="caption" tone="muted" className="max-w-sm">
                 The hub has not saved any records for this thread.
               </Text>
             </div>
@@ -250,30 +250,27 @@ function RetainedRecordRow({ message }: { message: ClaraThreadMessage }) {
       data-superseded={superseded ? 'true' : undefined}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Text as="span" size="xs" weight="medium">
+        <Text as="span" variant="caption" weight="medium">
           {retainedRecordRole(message)}
         </Text>
         <Badge
           variant={superseded ? 'outline' : 'secondary'}
-          className={cn(
-            'text-[10px]',
-            superseded && 'border-amber-500/50 text-amber-700 dark:text-amber-300'
-          )}
+          size="micro"
+          className={cn(superseded && 'border-amber-500/50 text-amber-700 dark:text-amber-300')}
         >
           {superseded ? 'Superseded' : 'Current'}
         </Badge>
-        <time
-          className="ml-auto text-[10px] text-muted-foreground"
-          dateTime={new Date(message.time.created).toISOString()}
-        >
-          {formatDateTime(message.time.created)}
+        <time className="ml-auto" dateTime={new Date(message.time.created).toISOString()}>
+          <Text as="span" variant="micro" tone="muted">
+            {formatDateTime(message.time.created)}
+          </Text>
         </time>
       </div>
       <Text as="p" className="mt-2 whitespace-pre-wrap break-words">
         {body || 'No displayable content.'}
       </Text>
       {superseded ? (
-        <Text as="p" size="micro" tone="muted" className="mt-1">
+        <Text as="p" variant="micro" tone="muted" className="mt-1">
           Kept in the hub log; not part of the current transcript.
         </Text>
       ) : null}

@@ -54,17 +54,17 @@ export function HealthTiles({
             <span className="panel-health-copy">
               <Text
                 as="span"
-                size="micro"
+                variant="micro"
                 weight="semibold"
                 overline
                 className="panel-health-label"
               >
                 {item.label}
               </Text>
-              <Text as="span" size="sm" weight="semibold" className="panel-health-status">
+              <Text as="span" variant="body" weight="semibold" className="panel-health-status">
                 {item.status}
               </Text>
-              <Text as="span" size="micro" tone="muted" className="panel-health-detail">
+              <Text as="span" variant="micro" tone="muted" className="panel-health-detail">
                 {detail}
               </Text>
             </span>

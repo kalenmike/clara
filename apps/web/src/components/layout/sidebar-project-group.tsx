@@ -42,10 +42,10 @@ export function SidebarProjectGroup({
         count > 0 ? (
           <Text
             as="span"
-            size="micro"
+            variant="micro"
             weight="medium"
             tone="muted"
-            className="shrink-0 rounded-full bg-background/70 px-1.5 py-0.5 tabular-nums md:text-[9px]"
+            className="shrink-0 rounded-full bg-background/70 px-1.5 py-0.5 tabular-nums"
           >
             {count}
           </Text>

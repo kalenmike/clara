@@ -50,16 +50,16 @@ export function ThemePreview({ theme, mode }: ThemePreviewProps) {
     >
       <div className="flex items-center gap-1.5 border-b border-border bg-sidebar px-2 py-1.5 text-sidebar-foreground">
         <span className="size-1.5 rounded-full bg-primary" />
-        <Text as="span" size="micro" weight="medium">
+        <Text as="span" variant="micro" weight="medium">
           {mode === 'light' ? 'Light' : 'Dark'}
         </Text>
       </div>
       <div className="space-y-2 p-2">
         <div className="rounded-md border border-border bg-card p-2 text-card-foreground">
-          <Text as="div" size="micro" weight="medium">
+          <Text as="div" variant="micro" weight="medium">
             Thread
           </Text>
-          <Text as="div" size="micro" tone="muted" className="mt-1">
+          <Text as="div" variant="micro" tone="muted" className="mt-1">
             Working on the plan
           </Text>
           <div className="mt-2 h-1.5 w-3/4 rounded-full bg-muted" />
@@ -67,26 +67,26 @@ export function ThemePreview({ theme, mode }: ThemePreviewProps) {
         </div>
         <Text
           as="div"
-          size="inherit"
+          variant="inherit"
           className="markdown theme-preview-markdown rounded-md border border-border p-2"
         >
           <Heading level={4}>Heading</Heading>
-          <Text as="p" size="inherit">
+          <Text as="p" variant="inherit">
             Text with <Strong>bold</Strong>, <Em>italic</Em>, and <TextLink>a link</TextLink>.
           </Text>
-          <Text as="p" size="inherit">
+          <Text as="p" variant="inherit">
             Inline <InlineCode className="markdown-inline-code">code</InlineCode>
           </Text>
           <Blockquote>Quoted note</Blockquote>
         </Text>
         <div className="flex items-center gap-1.5">
           <span className="rounded-md bg-primary px-2 py-1 text-primary-foreground">
-            <Text as="span" size="micro" weight="medium">
+            <Text as="span" variant="micro" weight="medium">
               Continue
             </Text>
           </span>
           <span className="rounded-md border border-border px-2 py-1">
-            <Text as="span" size="micro">
+            <Text as="span" variant="micro">
               Review
             </Text>
           </span>

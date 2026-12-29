@@ -39,10 +39,10 @@ export function ThemeCard() {
               >
                 <option.icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
-                  <Text as="span" size="xs" weight="medium" className="block">
+                  <Text as="span" variant="caption" weight="medium" className="block">
                     {option.label}
                   </Text>
-                  <Text as="span" size="micro" className="block text-muted-foreground/70">
+                  <Text as="span" variant="micro" className="block text-muted-foreground/70">
                     {option.hint}
                   </Text>
                 </span>
@@ -53,7 +53,7 @@ export function ThemeCard() {
             )
           })}
         </div>
-        <Text size="tiny" tone="muted" className="pt-2">
+        <Text variant="caption" tone="muted" className="pt-2">
           System follows your operating system setting. The choice is stored in this browser.
         </Text>
       </div>

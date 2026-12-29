@@ -47,7 +47,7 @@ export function CaseErrorState({ message, onRetry }: { message: string; onRetry:
       <Text as="p" weight="medium" className="mt-3">
         Could not load Cases
       </Text>
-      <Text as="p" size="xs" tone="muted" className="mt-1 max-w-sm break-words">
+      <Text as="p" variant="caption" tone="muted" className="mt-1 max-w-sm break-words">
         {message}
       </Text>
       <Button className="mt-4" size="sm" variant="outline" onClick={onRetry}>
@@ -72,7 +72,7 @@ export function CaseEmptyState({
       <Text as="p" weight="medium" className="mt-3">
         {title}
       </Text>
-      <Text as="p" size="xs" tone="muted" className="mt-1 max-w-md">
+      <Text as="p" variant="caption" tone="muted" className="mt-1 max-w-md">
         {description}
       </Text>
       {action && <div className="mt-4">{action}</div>}

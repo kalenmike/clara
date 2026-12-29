@@ -101,7 +101,13 @@ export function AdapterMiniCard({
       <div className="flex items-start gap-2">
         <HarnessLogo kind={harness.kind} className="mt-0.5 size-5 shrink-0" />
         <div className="min-w-0 flex-1">
-          <Text as="span" size="xs" weight="medium" className="block truncate" title={title}>
+          <Text
+            as="span"
+            variant="caption"
+            weight="medium"
+            className="block truncate"
+            title={title}
+          >
             {title}
           </Text>
           <div
@@ -119,7 +125,7 @@ export function AdapterMiniCard({
             >
               {transport}
             </StatusBadge>
-            <Text as="span" size="micro" font="mono" tone="muted" className="truncate">
+            <Text as="span" variant="micro" font="mono" tone="muted" className="truncate">
               {adapterVersion}
             </Text>
           </div>
@@ -141,7 +147,7 @@ export function AdapterMiniCard({
         <div className="flex flex-wrap items-center gap-1.5">
           {harness.outdated ? <StatusBadge tone="warning">Outdated</StatusBadge> : null}
           {updating ? (
-            <Text as="span" size="micro" tone="muted" className="inline-flex items-center gap-1">
+            <Text as="span" variant="micro" tone="muted" className="inline-flex items-center gap-1">
               <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
               Updating…
             </Text>
@@ -150,7 +156,7 @@ export function AdapterMiniCard({
               type="button"
               variant="outline"
               size="xs"
-              className="h-5 px-1.5 text-[10px] text-muted-foreground hover:text-foreground"
+              className="h-5 px-1.5 text-muted-foreground hover:text-foreground"
               onClick={() => onUpdate(harness, latest)}
               disabled={busy}
             >
@@ -160,7 +166,7 @@ export function AdapterMiniCard({
           ) : (
             <Text
               as="span"
-              size="micro"
+              variant="micro"
               font="mono"
               className="truncate text-amber-700 dark:text-amber-300"
             >
@@ -190,7 +196,12 @@ export function AdapterMiniCard({
         </div>
       )}
 
-      <Text as="div" size="tiny" tone="muted" className="flex items-center justify-between gap-2">
+      <Text
+        as="div"
+        variant="caption"
+        tone="muted"
+        className="flex items-center justify-between gap-2"
+      >
         <span
           className="truncate"
           title={row.lastSeenAt ? formatTimestamp(row.lastSeenAt) : undefined}
@@ -226,7 +237,7 @@ export function AdapterMiniCard({
       </Text>
 
       {forward?.adapter.error ? (
-        <Text size="micro" className="text-red-700 dark:text-red-300">
+        <Text variant="micro" className="text-red-700 dark:text-red-300">
           {redact(forward.adapter.error)}
         </Text>
       ) : null}
@@ -270,11 +281,11 @@ function TransferBar({
     <div className="flex items-center gap-2" title={available ? undefined : TRANSFER_MISSING}>
       <Text
         as="span"
-        size="micro"
+        variant="micro"
         font="mono"
         tone="muted"
         overline
-        className="w-6 shrink-0 text-[9px] tracking-wide"
+        className="w-6 shrink-0 tracking-wide"
       >
         {label}
       </Text>
@@ -289,7 +300,7 @@ function TransferBar({
       >
         <div className={`h-full rounded-full ${tone}`} style={{ width: `${percent}%` }} />
       </div>
-      <Text as="span" size="micro" font="mono" className="w-14 shrink-0 text-right tabular-nums">
+      <Text as="span" variant="micro" font="mono" className="w-14 shrink-0 text-right tabular-nums">
         {text}
       </Text>
     </div>

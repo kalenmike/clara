@@ -33,7 +33,7 @@ export function AddDeviceMenu({ space }: { space: ClaraSpace }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         {devices.length === 0 ? (
-          <Text size="xs" tone="muted" className="px-2 py-1.5">
+          <Text variant="caption" tone="muted" className="px-2 py-1.5">
             {harnesses.isLoading
               ? 'Loading devices…'
               : used.size > 0
@@ -53,15 +53,15 @@ export function AddDeviceMenu({ space }: { space: ClaraSpace }) {
               }
             >
               <span className="min-w-0 flex-1">
-                <Text as="span" size="xs" weight="medium" className="block truncate">
+                <Text as="span" variant="caption" weight="medium" className="block truncate">
                   {device.name}
                 </Text>
-                <Text as="span" size="micro" tone="muted" className="block truncate">
+                <Text as="span" variant="micro" tone="muted" className="block truncate">
                   {device.harnesses.map((harness) => harness.label).join(' · ')}
                 </Text>
               </span>
               {!device.online && (
-                <Text as="span" size="micro" tone="muted">
+                <Text as="span" variant="micro" tone="muted">
                   Offline
                 </Text>
               )}

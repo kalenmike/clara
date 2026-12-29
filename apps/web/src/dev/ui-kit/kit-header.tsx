@@ -84,13 +84,13 @@ export function KitHeader(props: KitHeaderProps) {
     <header className="shrink-0 border-b border-border bg-background px-6 py-4">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
         <div>
-          <Text as="p" size="micro" tone="muted" weight="semibold" overline>
+          <Text as="p" variant="micro" tone="muted" weight="semibold" overline>
             Dev only
           </Text>
-          <Heading level={1} className="text-xl tracking-normal">
+          <Heading level={1} variant="title" className="tracking-normal">
             Clara UI kit
           </Heading>
-          <Text as="p" size="xs" tone="muted" className="mt-0.5">
+          <Text as="p" variant="caption" tone="muted" className="mt-0.5">
             {view ? (
               <>{view} · rendered with the active theme</>
             ) : (

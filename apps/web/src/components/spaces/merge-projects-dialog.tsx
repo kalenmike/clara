@@ -44,11 +44,11 @@ export function MergeProjectsDialog({
           </DialogDescription>
         </DialogHeader>
         <Text as="div" tone="muted" className="space-y-2">
-          <Text as="p" size="inherit">
+          <Text as="p" variant="inherit">
             Keep them separate if you use each copy for different work, such as development and a
             live deployment.
           </Text>
-          <Text as="p" size="inherit" weight="medium" className="text-foreground">
+          <Text as="p" variant="inherit" weight="medium" className="text-foreground">
             Merging can’t be undone.
           </Text>
         </Text>

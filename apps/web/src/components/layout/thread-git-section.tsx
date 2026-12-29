@@ -94,7 +94,7 @@ export function ThreadGitSection({
       onOpenChange={setOpen}
       meta={
         !open && summary ? (
-          <BranchStateLabel summary={summary} size="tiny" weight="normal" />
+          <BranchStateLabel summary={summary} variant="caption" weight="normal" />
         ) : undefined
       }
       actions={
@@ -117,7 +117,7 @@ export function ThreadGitSection({
         ) : undefined
       }
     >
-      <Text as="div" size="tiny" className="space-y-2.5">
+      <Text as="div" variant="caption" className="space-y-2.5">
         <ThreadVcsSection directory={directory} harnessID={harnessID} />
         {showChanges && (
           <div className="border-t border-border/60 pt-1.5">
@@ -168,7 +168,7 @@ function GitList({
       onOpenChange={onOpenChange}
       meta={
         count !== undefined ? (
-          <Text as="span" size="inherit" weight="normal" tone="muted" className="tabular-nums">
+          <Text as="span" variant="inherit" weight="normal" tone="muted" className="tabular-nums">
             {formatCount(count)}
           </Text>
         ) : undefined

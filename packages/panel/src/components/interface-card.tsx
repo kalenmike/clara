@@ -119,11 +119,11 @@ export function InterfaceCard({
                 <div className="break-words">{redact(cardFailure.message)}</div>
                 {cliHint ? (
                   <div className="mt-2 space-y-1">
-                    <Text as="div" size="tiny">
+                    <Text as="div" variant="caption">
                       Run this command on the hub host instead:
                     </Text>
                     <div className="flex items-start gap-2">
-                      <InlineCode className="min-w-0 flex-1 break-all px-1.5 py-1 text-[10px] text-foreground">
+                      <InlineCode className="min-w-0 flex-1 break-all px-1.5 py-1 text-foreground">
                         {redact(cliHint)}
                       </InlineCode>
                       <CopyButton value={cliHint} label="Copy" />
@@ -160,10 +160,10 @@ export function InterfaceCard({
         </div>
 
         <div className="mt-3 rounded-md border border-border bg-muted/20 p-2.5">
-          <Heading level={3} className="text-[11px] leading-normal">
+          <Heading level={3} variant="caption" className="leading-normal">
             Action options
           </Heading>
-          <Text size="micro" tone="muted" className="mt-0.5">
+          <Text variant="micro" tone="muted" className="mt-0.5">
             Registry and base URL are mutually exclusive. Install accepts version, target, bin dir,
             and optional. Upgrade accepts registry or base URL and bin dir. Uninstall accepts purge.
           </Text>
@@ -200,7 +200,7 @@ export function InterfaceCard({
             />
           </div>
           <div className="mt-2 flex flex-wrap gap-3">
-            <Label className="flex items-center gap-2 text-[11px] leading-4 font-normal">
+            <Label variant="caption" className="flex items-center gap-2 leading-4 font-normal">
               <Checkbox
                 checked={draft.optional}
                 onCheckedChange={(checked) =>
@@ -211,7 +211,7 @@ export function InterfaceCard({
               />
               Optional install
             </Label>
-            <Label className="flex items-center gap-2 text-[11px] leading-4 font-normal">
+            <Label variant="caption" className="flex items-center gap-2 leading-4 font-normal">
               <Checkbox
                 checked={draft.purge}
                 onCheckedChange={(checked) =>
@@ -241,7 +241,7 @@ export function InterfaceCard({
               {interfaceActionLabel(action)}
             </Button>
           ))}
-          <Text as="span" size="micro" font="mono" tone="muted" className="ml-auto break-all">
+          <Text as="span" variant="micro" font="mono" tone="muted" className="ml-auto break-all">
             {redact(previewCommand)}
           </Text>
         </div>
@@ -283,14 +283,17 @@ function OptionInput({
   placeholder: string
 }) {
   return (
-    <Label className="grid gap-1 text-[10px] leading-4 font-medium tracking-wide text-muted-foreground uppercase">
+    <Label
+      variant="micro"
+      className="grid gap-1 leading-4 font-medium tracking-wide text-muted-foreground uppercase"
+    >
       {label}
       <Input
         value={value}
         onChange={onChange}
         placeholder={placeholder}
         aria-label={label}
-        className="h-7 text-xs"
+        className="h-7"
       />
     </Label>
   )

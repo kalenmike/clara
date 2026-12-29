@@ -56,7 +56,7 @@ export function GuardianRequest({
   const revealContext = useFindReveal(`${segmentID}:context:`)
   return (
     <div className="space-y-2">
-      <Heading level={3} className="text-sm font-medium">
+      <Heading level={3} variant="body" className="font-medium">
         Approval request
       </Heading>
       <GuardianFields fields={request.fields} segmentPrefix={`${segmentID}:field`} />
@@ -84,11 +84,15 @@ function GuardianFields({
     <DescriptionList className="space-y-2 rounded-md bg-muted/40 px-3 py-2">
       {fields.map(({ label, value }, index) => (
         <div key={index}>
-          <DescriptionTerm className="text-xs font-medium text-muted-foreground">
-            {label}
+          <DescriptionTerm className="font-medium text-muted-foreground">
+            <Text as="span" variant="caption" weight="medium">
+              {label}
+            </Text>
           </DescriptionTerm>
-          <DescriptionDetails className="font-mono text-xs leading-relaxed wrap-anywhere whitespace-pre-wrap">
-            <GuardianText text={value} segmentID={`${segmentPrefix}:${index}`} />
+          <DescriptionDetails className="leading-relaxed wrap-anywhere whitespace-pre-wrap">
+            <Text as="span" variant="caption" font="mono">
+              <GuardianText text={value} segmentID={`${segmentPrefix}:${index}`} />
+            </Text>
           </DescriptionDetails>
         </div>
       ))}

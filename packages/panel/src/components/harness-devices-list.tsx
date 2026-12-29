@@ -138,7 +138,7 @@ export function HarnessDevicesList({
           {forgotten.length > 0 ? (
             <ListItem>
               <DeviceCard>
-                <Text as="div" size="sm" weight="medium" tone="muted">
+                <Text as="div" variant="body" weight="medium" tone="muted">
                   Forgotten
                 </Text>
                 {renderCards(forgotten)}

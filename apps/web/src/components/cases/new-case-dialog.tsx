@@ -78,7 +78,7 @@ export function NewCaseDialog({
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>Space</Label>
-            <Text as="div" size="sm" className="rounded-lg border bg-muted/40 px-2.5 py-2">
+            <Text as="div" variant="body" className="rounded-lg border bg-muted/40 px-2.5 py-2">
               {space ? spaceLabel(space) : 'No active Space'}
             </Text>
           </div>
@@ -108,7 +108,7 @@ export function NewCaseDialog({
           {initialThreads && initialThreads.length > 0 && (
             <Text
               as="p"
-              size="xs"
+              variant="caption"
               tone="muted"
               className="rounded-lg border border-dashed px-3 py-2"
             >

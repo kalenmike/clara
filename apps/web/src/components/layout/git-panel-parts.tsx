@@ -16,10 +16,10 @@ export function GitPanelMessage({
     <div className="flex flex-col items-center gap-2 py-8 text-center">
       <GitBranchIcon className="size-5 text-muted-foreground" />
       <div className="space-y-1">
-        <Text size="tiny" weight="medium">
+        <Text variant="caption" weight="medium">
           {title}
         </Text>
-        <Text size="micro" tone="muted" className="break-words">
+        <Text variant="micro" tone="muted" className="break-words">
           {description}
         </Text>
       </div>
@@ -31,14 +31,14 @@ export function GitPanelMessage({
 /** Added and removed line counts, leaving out a zero side. */
 export function Churn({ additions, deletions }: { additions: number; deletions: number }) {
   return (
-    <Text as="span" size="micro" font="mono" className="flex shrink-0 gap-1.5">
+    <Text as="span" variant="micro" font="mono" className="flex shrink-0 gap-1.5">
       {additions > 0 && (
-        <Text as="span" size="inherit" className="text-emerald-600 dark:text-emerald-400">
+        <Text as="span" variant="inherit" className="text-emerald-600 dark:text-emerald-400">
           +{formatCount(additions)}
         </Text>
       )}
       {deletions > 0 && (
-        <Text as="span" size="inherit" className="text-rose-600 dark:text-rose-400">
+        <Text as="span" variant="inherit" className="text-rose-600 dark:text-rose-400">
           −{formatCount(deletions)}
         </Text>
       )}

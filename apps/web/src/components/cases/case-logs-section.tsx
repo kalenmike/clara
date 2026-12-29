@@ -84,10 +84,10 @@ export function CaseLogsSection({
   return (
     <section className="space-y-3" aria-label="Logs">
       <div className="flex flex-wrap items-center gap-2">
-        <Heading level={2} className="text-sm font-semibold tracking-tight">
+        <Heading level={2} variant="body" className="font-semibold tracking-tight">
           Logs
         </Heading>
-        <Badge variant="secondary" className="text-[10px]">
+        <Badge variant="secondary" size="micro">
           {logs.length}
         </Badge>
         {!readOnly && onAdd && !adding && (
@@ -120,13 +120,13 @@ export function CaseLogsSection({
       )}
 
       {!adding && editingID === null && error && (
-        <Text as="p" size="xs" tone="destructive" className="break-words">
+        <Text as="p" variant="caption" tone="destructive" className="break-words">
           {error}
         </Text>
       )}
 
       {readOnly && (
-        <Text as="p" size="xs" tone="muted">
+        <Text as="p" variant="caption" tone="muted">
           Archived Cases are read-only. Restore this Case to add or edit logs.
         </Text>
       )}
@@ -134,7 +134,7 @@ export function CaseLogsSection({
       {ordered.length === 0 ? (
         <Text
           as="p"
-          size="xs"
+          variant="caption"
           tone="muted"
           className="rounded-xl border border-dashed p-6 text-center"
         >
@@ -215,13 +215,13 @@ function CaseLogItem({
       ) : (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" size="micro">
               {log.category}
             </Badge>
-            <Text as="span" size="tiny" tone="muted">
+            <Text as="span" variant="caption" tone="muted">
               {caseActorLabel(log.createdBy)}
             </Text>
-            <Text as="span" size="micro" tone="muted">
+            <Text as="span" variant="micro" tone="muted">
               {formatDateTime(log.createdAt)}
             </Text>
             {canManage && (
@@ -229,7 +229,7 @@ function CaseLogItem({
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="h-7 px-2 text-[11px]"
+                  className="h-7 px-2"
                   onClick={onEdit}
                   disabled={pending}
                 >
@@ -239,7 +239,7 @@ function CaseLogItem({
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="h-7 px-2 text-[11px] text-destructive"
+                  className="h-7 px-2 text-destructive"
                   onClick={onDelete}
                   disabled={pending}
                 >
@@ -249,11 +249,15 @@ function CaseLogItem({
               </span>
             )}
           </div>
-          <Text as="p" size="xs" className="whitespace-pre-wrap break-words leading-relaxed">
+          <Text
+            as="p"
+            variant="caption"
+            className="whitespace-pre-wrap break-words leading-relaxed"
+          >
             {log.body}
           </Text>
           {sourceLabel && (
-            <Text as="div" size="tiny" tone="muted">
+            <Text as="div" variant="caption" tone="muted">
               {sourcePath ? (
                 <TextLink
                   asChild

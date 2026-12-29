@@ -276,7 +276,7 @@ export function DebugDock({
     <section className={`debug-dock panel ${open ? 'open' : 'collapsed'}`}>
       <header className="debug-dock-head">
         <div className="debug-dock-title">
-          <Text as="span" size="inherit" weight="semibold" overline className="view-kicker">
+          <Text as="span" variant="inherit" weight="semibold" overline className="view-kicker">
             Debug
           </Text>
           <div className="debug-dock-title-row">
@@ -288,16 +288,16 @@ export function DebugDock({
               <StatusBadge tone="warning">debug</StatusBadge>
             ) : null}
             {totalSteps ? (
-              <Text as="span" size="inherit" className="chip">
+              <Text as="span" variant="inherit" className="chip">
                 {doneSteps}/{totalSteps} steps
               </Text>
             ) : selected ? (
-              <Text as="span" size="inherit" className="chip">
+              <Text as="span" variant="inherit" className="chip">
                 {doneSteps} step{doneSteps === 1 ? '' : 's'} done
               </Text>
             ) : null}
           </div>
-          <Text as="p" size="inherit" tone="muted">
+          <Text as="p" variant="inherit" tone="muted">
             Start a lab run and step through it here. Runs is for read-only observation.
           </Text>
         </div>
@@ -319,7 +319,7 @@ export function DebugDock({
             <div className="run-start-head">
               <div>
                 <Heading level={3}>Start a debug run</Heading>
-                <Text as="p" size="inherit" tone="muted">
+                <Text as="p" variant="inherit" tone="muted">
                   Target <Strong>{target || 'Entry router'}</Strong> · workspace{' '}
                   <InlineCode>{runtimeWorkspace || 'waiting for the engine'}</InlineCode>
                 </Text>
@@ -360,11 +360,11 @@ export function DebugDock({
                 />
                 Pause after each step
               </Label>
-              <Text as="span" size="inherit" tone="muted">
+              <Text as="span" variant="inherit" tone="muted">
                 Origin is recorded as <InlineCode>clara-lab / lab / agent</InlineCode>.
               </Text>
               {preflight?.host.strict && !preflight.adapter.ok ? (
-                <Text as="span" size="inherit" className="tone-warn">
+                <Text as="span" variant="inherit" className="tone-warn">
                   This pipeline is strict. The lab will register its adapter when you start.{' '}
                   <Button
                     type="button"
@@ -383,7 +383,7 @@ export function DebugDock({
             <Notice tone="danger" title={`${friendly.title}.`}>
               {friendly.detail}
               {friendly.hint ? (
-                <Text as="div" size="xs" className="mt-1">
+                <Text as="div" variant="caption" className="mt-1">
                   {friendly.hint}
                 </Text>
               ) : null}
@@ -412,14 +412,14 @@ export function DebugDock({
               </Label>
               {selected ? (
                 <div className="chips">
-                  <Text as="span" size="inherit" className="chip">
+                  <Text as="span" variant="inherit" className="chip">
                     {selected.pipeline_ref}
                   </Text>
-                  <Text as="span" size="inherit" className="chip">
+                  <Text as="span" variant="inherit" className="chip">
                     {dateTime(selected.created_at)}
                   </Text>
                   {selected.hash ? (
-                    <Text as="span" size="inherit" className="chip">
+                    <Text as="span" variant="inherit" className="chip">
                       pinned {selected.hash.slice(0, 12)}
                     </Text>
                   ) : null}
@@ -434,21 +434,21 @@ export function DebugDock({
                 <div>
                   <div className="work-title">
                     <Heading level={3}>Run #{selected.id}</Heading>
-                    <Text as="span" size="inherit" tone="muted">
+                    <Text as="span" variant="inherit" tone="muted">
                       {selected.target}
                     </Text>
                   </div>
-                  <Text as="div" size="inherit" tone="muted">
+                  <Text as="div" variant="inherit" tone="muted">
                     {short(selected.prompt, 180)}
                   </Text>
                 </div>
                 <div className="debug-run-actions">
                   {currentStep ? (
-                    <Text as="span" size="inherit" className="chip">
+                    <Text as="span" variant="inherit" className="chip">
                       {currentStep.name} · {currentStep.status}
                     </Text>
                   ) : (
-                    <Text as="span" size="inherit" className="chip">
+                    <Text as="span" variant="inherit" className="chip">
                       no current step
                     </Text>
                   )}
@@ -503,7 +503,7 @@ export function DebugDock({
 
               <details className="advanced-panel debug-advanced">
                 <summary>
-                  <Text as="span" size="inherit" weight="semibold">
+                  <Text as="span" variant="inherit" weight="semibold">
                     Harness controls
                   </Text>
                 </summary>
@@ -517,16 +517,16 @@ export function DebugDock({
                     {heartbeat ? 'Pause heartbeats' : 'Resume heartbeats'}
                   </Button>
                 </div>
-                <Text as="div" size="inherit" tone="muted">
+                <Text as="div" variant="inherit" tone="muted">
                   Heartbeat holds the lease while you type. Pausing it lets the watchdog retry the
                   step after the stall threshold.
                 </Text>
               </details>
             </>
           ) : (
-            <Text as="div" size="inherit" tone="muted" className="debug-empty">
+            <Text as="div" variant="inherit" tone="muted" className="debug-empty">
               <Icon name="runs" size={22} />
-              <Text as="span" size="inherit">
+              <Text as="span" variant="inherit">
                 {debug.length
                   ? 'Start a debug run above, or pick an earlier run from the dropdown.'
                   : 'Start a debug run above to claim the first work order.'}

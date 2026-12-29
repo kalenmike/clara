@@ -68,7 +68,7 @@ export function FileTree({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Find a file"
-          className="h-8 pl-7 text-[11px] max-md:h-11 max-md:text-sm"
+          className="h-8 pl-7 max-md:h-11"
           aria-label="Find a file"
         />
       </div>
@@ -134,21 +134,21 @@ function DirectoryChildren({
     return (
       <Text
         as="div"
-        size="tiny"
+        variant="caption"
         tone="muted"
         className="flex items-start gap-1.5 py-1"
         style={iconStyle(depth)}
       >
         <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
         <div className="min-w-0">
-          <Text as="p" size="inherit">
+          <Text as="p" variant="inherit">
             Could not read this directory.
           </Text>
           <Button
             type="button"
             variant="link"
             size="sm"
-            className="h-auto p-0 text-[11px] underline"
+            className="h-auto p-0 underline"
             onClick={() => void query.refetch()}
           >
             Retry
@@ -162,7 +162,7 @@ function DirectoryChildren({
   const entries = showHidden ? all : all.filter((entry) => !entry.name.startsWith('.'))
   if (entries.length === 0) {
     return (
-      <Text size="tiny" tone="muted" className="py-1" style={iconStyle(depth)}>
+      <Text variant="caption" tone="muted" className="py-1" style={iconStyle(depth)}>
         {all.length > 0 ? 'Only hidden files' : 'Empty directory'}
       </Text>
     )
@@ -185,7 +185,7 @@ function DirectoryChildren({
       ))}
       {query.data?.truncated && (
         <ListItem className="pt-1" style={iconStyle(depth)}>
-          <Text as="span" size="tiny" tone="muted">
+          <Text as="span" variant="caption" tone="muted">
             Showing the first 500 entries.
           </Text>
         </ListItem>
@@ -317,7 +317,7 @@ function SearchResults({
 }) {
   if (pending) {
     return (
-      <Text as="div" size="tiny" tone="muted" className="flex items-center gap-1.5 py-2">
+      <Text as="div" variant="caption" tone="muted" className="flex items-center gap-1.5 py-2">
         <SpinnerIcon className="size-3.5 animate-spin" /> Searching…
       </Text>
     )
@@ -325,15 +325,15 @@ function SearchResults({
 
   if (error) {
     return (
-      <Text as="div" size="tiny" tone="muted" className="space-y-1 py-1">
-        <Text as="p" size="inherit">
+      <Text as="div" variant="caption" tone="muted" className="space-y-1 py-1">
+        <Text as="p" variant="inherit">
           Could not search this location.
         </Text>
         <Button
           type="button"
           variant="link"
           size="sm"
-          className="h-auto p-0 text-[11px] underline"
+          className="h-auto p-0 underline"
           onClick={onRetry}
         >
           Retry
@@ -347,7 +347,7 @@ function SearchResults({
 
   if (shown.length === 0) {
     return (
-      <Text size="tiny" tone="muted" className="py-2">
+      <Text variant="caption" tone="muted" className="py-2">
         {fetching
           ? 'Searching…'
           : paths.length > 0
@@ -381,7 +381,13 @@ function SearchResults({
                   {name}
                 </span>
                 {parent && (
-                  <Text as="span" size="micro" font="mono" tone="muted" className="block truncate">
+                  <Text
+                    as="span"
+                    variant="micro"
+                    font="mono"
+                    tone="muted"
+                    className="block truncate"
+                  >
                     {parent}
                   </Text>
                 )}

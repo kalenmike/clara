@@ -42,7 +42,7 @@ export function SpaceStartupScript({ space }: { space: ClaraSpace }) {
     <form onSubmit={saveCommand} className="space-y-2">
       <div className="space-y-1">
         <Label htmlFor={commandID}>Space startup script</Label>
-        <Text id={commandHintID} size="xs" tone="muted">
+        <Text id={commandHintID} variant="caption" tone="muted">
           Runs after the harness creates a new worktree for a Location in this Space. Clara does not
           create worktrees today.
         </Text>
@@ -56,7 +56,7 @@ export function SpaceStartupScript({ space }: { space: ClaraSpace }) {
           autoComplete="off"
           spellCheck={false}
           maxLength={4096}
-          className="font-mono text-xs max-md:h-11"
+          className="font-mono max-md:h-11"
           onChange={(event) => setCommand(event.target.value)}
         />
         <Button

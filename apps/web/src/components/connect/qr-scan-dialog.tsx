@@ -73,7 +73,7 @@ export function QrScanDialog({
 
           {status === 'starting' && (
             <div className="absolute inset-0 grid place-items-center bg-black/40">
-              <Text as="span" size="xs" className="flex items-center gap-2 text-white">
+              <Text as="span" variant="caption" className="flex items-center gap-2 text-white">
                 <SpinnerIcon className="size-4 animate-spin" />
                 {STARTING_LABEL[stage ?? 'camera']}
               </Text>
@@ -83,7 +83,7 @@ export function QrScanDialog({
           {status === 'error' && (
             <Text
               as="div"
-              size="xs"
+              variant="caption"
               className="absolute inset-0 grid place-items-center bg-black/75 p-6 text-center text-white"
             >
               {error}
@@ -93,7 +93,7 @@ export function QrScanDialog({
 
         <div aria-live="polite" className="px-4">
           {status === 'error' ? (
-            <Text as="p" size="xs" tone="muted" className="text-center">
+            <Text as="p" variant="caption" tone="muted" className="text-center">
               Camera scanning is unavailable right now.
             </Text>
           ) : scanError ? (
@@ -102,7 +102,7 @@ export function QrScanDialog({
               <AlertDescription>{scanError}</AlertDescription>
             </Alert>
           ) : (
-            <Text as="p" size="xs" tone="muted" className="text-center">
+            <Text as="p" variant="caption" tone="muted" className="text-center">
               {status === 'scanning'
                 ? 'Looking for a browser pairing code…'
                 : 'Allow the camera prompt if iPhone asks.'}

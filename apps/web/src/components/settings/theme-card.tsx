@@ -33,7 +33,7 @@ export function ThemeCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle variant="body" className="flex items-center gap-2">
           <PaletteIcon className="size-4" /> Appearance
         </CardTitle>
         <CardDescription>
@@ -48,7 +48,7 @@ export function ThemeCard() {
 
         <div id="setting-color-theme" className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <Text as="div" size="xs" weight="medium" className="flex items-center gap-2">
+            <Text as="div" variant="caption" weight="medium" className="flex items-center gap-2">
               <SwatchesIcon className="size-3.5 text-muted-foreground" /> Color theme
             </Text>
             <div className="flex flex-wrap items-center gap-2">
@@ -70,7 +70,7 @@ export function ThemeCard() {
           />
         </div>
 
-        <Text size="tiny" tone="muted">
+        <Text variant="caption" tone="muted">
           Every color theme has a light and dark variant. System follows your device setting. Custom
           themes are stored on this device; with Theme sync on, your hub stores them for your other
           devices.
@@ -81,7 +81,7 @@ export function ThemeCard() {
         <div id="setting-animated-background" className="flex items-center justify-between gap-4">
           <div>
             <Text>Use animated background</Text>
-            <Text size="xs" tone="muted" className="mt-0.5">
+            <Text variant="caption" tone="muted" className="mt-0.5">
               Show falling glyphs behind the start view and threads on this device.
             </Text>
           </div>

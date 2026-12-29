@@ -29,10 +29,10 @@ export function HarnessStep({
   return (
     <div className="space-y-4">
       <div>
-        <Heading level={3} className="text-sm leading-normal">
+        <Heading level={3} variant="body" className="leading-normal">
           Connect a harness
         </Heading>
-        <Text size="xs" tone="muted" className="mt-1">
+        <Text variant="caption" tone="muted" className="mt-1">
           A harness is the coding agent that does the work, such as Claude Code. Clara installs a
           small adapter next to it so the two can talk.
         </Text>
@@ -47,7 +47,7 @@ export function HarnessStep({
       {activeHarnesses.length > 0 ? (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
           <div className="flex flex-wrap items-center gap-2">
-            <Text size="xs" weight="semibold">
+            <Text variant="caption" weight="semibold">
               Paired harnesses
             </Text>
             <StatusBadge tone={online > 0 ? 'success' : 'warning'}>
@@ -57,15 +57,15 @@ export function HarnessStep({
           <List plain className="mt-2 space-y-1">
             {activeHarnesses.map((harness) => (
               <ListItem key={harness.id} className="flex flex-wrap items-center gap-2">
-                <Text as="span" size="tiny" weight="medium">
+                <Text as="span" variant="caption" weight="medium">
                   {harness.label}
                 </Text>
                 {harnessHostSummary(harness.host) ? (
-                  <Text as="span" size="tiny" tone="muted">
+                  <Text as="span" variant="caption" tone="muted">
                     {harnessHostSummary(harness.host)}
                   </Text>
                 ) : null}
-                <Text as="span" size="tiny" tone="muted">
+                <Text as="span" variant="caption" tone="muted">
                   {harness.kind}
                 </Text>
                 <StatusBadge tone={harness.online ? 'success' : 'warning'}>
@@ -75,7 +75,7 @@ export function HarnessStep({
             ))}
           </List>
           {online === 0 ? (
-            <Text size="tiny" className="mt-2 text-amber-800 dark:text-amber-300">
+            <Text variant="caption" className="mt-2 text-amber-800 dark:text-amber-300">
               The adapter is paired but not online. Start the adapter service on the harness
               machine. You can continue and fix it later.
             </Text>

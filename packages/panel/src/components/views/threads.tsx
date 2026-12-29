@@ -72,7 +72,10 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
         <Card>
           <CardHeader className="flex flex-wrap items-end justify-between gap-3">
             <div className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
-              <Label className="relative block min-w-[220px] flex-1 text-[11px] leading-4 font-normal">
+              <Label
+                variant="caption"
+                className="relative block min-w-[220px] flex-1 leading-4 font-normal"
+              >
                 <span className="sr-only">Search threads</span>
                 <MagnifyingGlassIcon
                   className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
@@ -85,7 +88,7 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
                   className="pl-7"
                 />
               </Label>
-              <Label className="inline-block text-[11px] leading-4 font-normal">
+              <Label variant="caption" className="inline-block leading-4 font-normal">
                 <span className="sr-only">Filter by harness</span>
                 <Select value={harnessID} onValueChange={setHarnessID}>
                   <SelectTrigger className="w-44">
@@ -101,7 +104,10 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
                   </SelectContent>
                 </Select>
               </Label>
-              <Label className="flex items-center gap-2 text-[11px] leading-4 font-normal text-foreground">
+              <Label
+                variant="caption"
+                className="flex items-center gap-2 leading-4 font-normal text-foreground"
+              >
                 <Toggle
                   checked={runningOnly}
                   onChange={() => setRunningOnly((value) => !value)}
@@ -109,7 +115,10 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
                 />
                 Running only
               </Label>
-              <Label className="flex items-center gap-2 text-[11px] leading-4 font-normal text-foreground">
+              <Label
+                variant="caption"
+                className="flex items-center gap-2 leading-4 font-normal text-foreground"
+              >
                 <Toggle
                   checked={includeArchived}
                   onChange={() => setIncludeArchived((value) => !value)}
@@ -118,7 +127,7 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
                 Show archived
               </Label>
             </div>
-            <Text as="div" size="tiny" tone="muted" className="flex items-center gap-2">
+            <Text as="div" variant="caption" tone="muted" className="flex items-center gap-2">
               <ListChecksIcon className="size-3.5" aria-hidden="true" />
               {threads.length} shown
               {data?.truncated ? ' · capped' : ''}
@@ -141,7 +150,7 @@ function HarnessSummary({ harnesses }: { harnesses: PanelThreadHarness[] }) {
   if (harnesses.length === 0) {
     return (
       <Card className="px-3 py-2.5">
-        <Text size="xs" tone="muted">
+        <Text variant="caption" tone="muted">
           No harness is paired. Add one from Harness.
         </Text>
       </Card>
@@ -157,11 +166,11 @@ function HarnessSummary({ harnesses }: { harnesses: PanelThreadHarness[] }) {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Text as="span" size="xs" weight="semibold" className="truncate">
+                  <Text as="span" variant="caption" weight="semibold" className="truncate">
                     {harness.label}
                   </Text>
                 </div>
-                <Text as="div" size="micro" font="mono" tone="muted">
+                <Text as="div" variant="micro" font="mono" tone="muted">
                   {harness.kind}
                 </Text>
               </div>
@@ -175,12 +184,16 @@ function HarnessSummary({ harnesses }: { harnesses: PanelThreadHarness[] }) {
                       : 'partial'}
               </StatusBadge>
             </div>
-            <Text as="div" size="tiny" className="mt-1.5 flex items-center gap-3 text-foreground">
+            <Text
+              as="div"
+              variant="caption"
+              className="mt-1.5 flex items-center gap-3 text-foreground"
+            >
               <span>{harness.threadCount} threads</span>
               <span>{harness.runningCount} running</span>
             </Text>
             {harness.message ? (
-              <Text size="micro" tone="muted" className="mt-1">
+              <Text variant="micro" tone="muted" className="mt-1">
                 {redact(harness.message)}
               </Text>
             ) : null}

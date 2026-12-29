@@ -58,15 +58,15 @@ export function StatusBar({
         </Button>
       </div>
       <div className="statusbar-group statusbar-meta">
-        <Text as="span" size="inherit" font="mono" className="status-text status-workspace">
+        <Text as="span" variant="inherit" font="mono" className="status-text status-workspace">
           {workspace || 'No workspace selected'}
         </Text>
-        <Text as="span" size="inherit" font="mono" className="status-text status-counts">
+        <Text as="span" variant="inherit" font="mono" className="status-text status-counts">
           {snapshot.calls.length} calls · {snapshot.events.length} events
         </Text>
         <Text
           as="span"
-          size="inherit"
+          variant="inherit"
           font="mono"
           className="status-text status-version"
           title={labBuildTitle}

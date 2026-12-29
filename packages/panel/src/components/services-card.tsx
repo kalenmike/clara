@@ -145,7 +145,7 @@ function ServiceRow({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <Text as="span" size="xs" weight="semibold">
+            <Text as="span" variant="caption" weight="semibold">
               {serviceLabel(service.name)}
             </Text>
             <StatusBadge tone={serviceStateTone(service.state)}>
@@ -162,7 +162,10 @@ function ServiceRow({
             ) : null}
           </div>
 
-          <DescriptionList className="mt-1.5 grid gap-x-4 gap-y-1 text-[10px] leading-4 text-muted-foreground sm:grid-cols-2">
+          <DescriptionList
+            variant="micro"
+            className="mt-1.5 grid gap-x-4 gap-y-1 leading-4 text-muted-foreground sm:grid-cols-2"
+          >
             <div className="min-w-0">
               <DescriptionTerm className="inline font-medium uppercase tracking-wide">
                 Endpoint{' '}
@@ -272,7 +275,7 @@ function ServiceRow({
               </Button>
             </>
           ) : (
-            <Text as="span" size="micro" font="mono" tone="muted">
+            <Text as="span" variant="micro" font="mono" tone="muted">
               clara start|stop|restart
             </Text>
           )}
@@ -338,7 +341,7 @@ function ServiceLogs({ name }: { name: ServiceName }) {
   return (
     <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Text as="span" size="micro" font="mono" tone="muted">
+        <Text as="span" variant="micro" font="mono" tone="muted">
           {data ? data.path : 'Service log'}
         </Text>
         <Button
@@ -360,7 +363,7 @@ function ServiceLogs({ name }: { name: ServiceName }) {
       {error ? (
         <Notice tone="danger">{redact(error)}</Notice>
       ) : loading && !data ? (
-        <Text role="status" size="tiny" tone="muted">
+        <Text role="status" variant="caption" tone="muted">
           Loading logs…
         </Text>
       ) : lines.length === 0 ? (
@@ -378,7 +381,7 @@ function ServiceLogs({ name }: { name: ServiceName }) {
           >
             {lines.map((line, index) => (
               <ListItem key={`${index}:${line}`} className="break-words whitespace-pre-wrap">
-                <Text as="span" size="micro" font="mono" className="leading-relaxed">
+                <Text as="span" variant="micro" font="mono" className="leading-relaxed">
                   {redact(line)}
                 </Text>
               </ListItem>

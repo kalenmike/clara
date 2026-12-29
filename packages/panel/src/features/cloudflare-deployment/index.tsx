@@ -64,7 +64,7 @@ export default function CloudflareRelaySlot({ relay, now, onChanged }: Cloudflar
                 <span>{cloudflare.customDomain.hostname}</span>
                 <Text
                   as="span"
-                  size="micro"
+                  variant="micro"
                   weight="medium"
                   className={
                     cloudflare.customDomain.ready
@@ -95,7 +95,7 @@ export default function CloudflareRelaySlot({ relay, now, onChanged }: Cloudflar
           <KeyValue label="API token">{cloudflare.tokenStored ? 'Saved' : 'Not saved'}</KeyValue>
         </>
       ) : (
-        <Text size="tiny" tone="muted">
+        <Text variant="caption" tone="muted">
           Deploy the relay Worker and its Durable Object to your own Cloudflare account. Clara
           stores the relay hub token on this hub; Cloudflare only forwards encrypted frames.
         </Text>
@@ -104,15 +104,15 @@ export default function CloudflareRelaySlot({ relay, now, onChanged }: Cloudflar
       {cloudflare.envManaged ? (
         <Notice tone="warning">
           Relay settings come from the environment. Remove{' '}
-          <Text as="span" size="inherit" font="mono">
+          <Text as="span" variant="inherit" font="mono">
             CLARA_RELAY_URL
           </Text>
           ,{' '}
-          <Text as="span" size="inherit" font="mono">
+          <Text as="span" variant="inherit" font="mono">
             CLARA_RELAY_ROOM
           </Text>
           , and{' '}
-          <Text as="span" size="inherit" font="mono">
+          <Text as="span" variant="inherit" font="mono">
             CLARA_AGENT_TOKEN
           </Text>{' '}
           before deploying from the panel.

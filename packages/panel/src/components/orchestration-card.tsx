@@ -95,13 +95,13 @@ export function OrchestrationCard({
       }
     >
       <div className="space-y-1">
-        <Text size="xs" tone="muted">
+        <Text variant="caption" tone="muted">
           When on, the hub service keeps a local orchestration service running at{' '}
           <InlineCode className="break-all">{orchestration.url}</InlineCode>. Worker sessions are
           grouped separately in Clara and their pushes stay quiet.
         </Text>
 
-        <Text size="tiny" tone="muted" className="pt-2">
+        <Text variant="caption" tone="muted" className="pt-2">
           {managedElsewhere
             ? 'This instance was not started from the panel. Stop it with the command that started it.'
             : `State: ${STATE_LABELS[orchestration.state]}. Turning it off stops only a local instance started from this data directory.`}

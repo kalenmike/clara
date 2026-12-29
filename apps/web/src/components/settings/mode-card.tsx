@@ -60,7 +60,7 @@ export function ModeCard() {
   return (
     <Card id="setting-default-mode">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle variant="body" className="flex items-center gap-2">
           <ThreadModeIcon kind="plan" className="size-4" /> Default mode
         </CardTitle>
         <CardDescription>
@@ -93,7 +93,7 @@ export function ModeCard() {
                     ) : null}
                     <span className="flex min-w-0 flex-col items-start">
                       <span>{choice.label}</span>
-                      <Text as="span" size="micro" tone="muted">
+                      <Text as="span" variant="micro" tone="muted">
                         {choice.description}
                       </Text>
                     </span>
@@ -103,7 +103,7 @@ export function ModeCard() {
             </SelectContent>
           </Select>
         </div>
-        <Text size="tiny" tone="muted">
+        <Text variant="caption" tone="muted">
           {selected.description} “Last used” resolves per harness; when that mode is gone, the
           thread falls back to Plan, then Act if Plan is unavailable.
         </Text>

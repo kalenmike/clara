@@ -60,12 +60,12 @@ function Field({
 }) {
   if (field.type === 'external') {
     return (
-      <Text as="div" size="xs">
+      <Text as="div" variant="caption">
         <ExternalLink href={field.url} className="underline">
           {field.title ?? field.url}
         </ExternalLink>
         {field.description && (
-          <Text as="p" size="tiny" tone="muted" className="mt-1">
+          <Text as="p" variant="caption" tone="muted" className="mt-1">
             {field.description}
           </Text>
         )}
@@ -75,7 +75,7 @@ function Field({
 
   if (field.type === 'boolean') {
     return (
-      <Label className="text-xs leading-4 font-normal">
+      <Label variant="caption" className="leading-4 font-normal">
         <Checkbox
           checked={Boolean(value)}
           disabled={disabled}
@@ -90,12 +90,12 @@ function Field({
     const selected = Array.isArray(value) ? value : []
     return (
       <div className="space-y-1">
-        <Text as="div" size="xs" weight="medium">
+        <Text as="div" variant="caption" weight="medium">
           {field.title ?? field.key}
         </Text>
         <div className="flex flex-wrap gap-2">
           {field.options.map((option) => (
-            <Label key={option.value} className="gap-1.5 text-[11px] leading-4 font-normal">
+            <Label key={option.value} variant="caption" className="gap-1.5 leading-4 font-normal">
               <Checkbox
                 checked={selected.includes(option.value)}
                 disabled={disabled}
@@ -125,11 +125,11 @@ function Field({
         : undefined
     return (
       <div className="space-y-1">
-        <Text as="span" size="xs" weight="medium">
+        <Text as="span" variant="caption" weight="medium">
           {field.title ?? field.key}
         </Text>
         {field.description && (
-          <Text as="span" size="tiny" tone="muted" className="block">
+          <Text as="span" variant="caption" tone="muted" className="block">
             {field.description}
           </Text>
         )}
@@ -140,7 +140,7 @@ function Field({
             onChange(next === CLEAR_SELECTION ? '' : next.slice(OPTION_PREFIX.length))
           }
         >
-          <SelectTrigger className="h-8 w-full text-xs" aria-label={field.title ?? field.key}>
+          <SelectTrigger className="h-8 w-full" aria-label={field.title ?? field.key}>
             <SelectValue placeholder="Select…">{selectedLabel}</SelectValue>
           </SelectTrigger>
           <SelectContent position="popper">
@@ -150,7 +150,7 @@ function Field({
                 {option.description ? (
                   <span className="flex flex-col">
                     <span>{option.label}</span>
-                    <Text as="span" size="tiny" tone="muted">
+                    <Text as="span" variant="caption" tone="muted">
                       {option.description}
                     </Text>
                   </span>
@@ -168,7 +168,7 @@ function Field({
   if (field.type === 'number' || field.type === 'integer') {
     return (
       <Label className="block space-y-1 select-text">
-        <Text as="span" size="xs" weight="medium">
+        <Text as="span" variant="caption" weight="medium">
           {field.title ?? field.key}
         </Text>
         <Input
@@ -176,7 +176,7 @@ function Field({
           value={typeof value === 'number' ? value : ''}
           disabled={disabled}
           onChange={(event) => onChange(Number(event.target.value))}
-          className="h-8 text-base md:text-xs"
+          className="h-8"
         />
       </Label>
     )
@@ -184,11 +184,11 @@ function Field({
 
   return (
     <Label className="block space-y-1 select-text">
-      <Text as="span" size="xs" weight="medium">
+      <Text as="span" variant="caption" weight="medium">
         {field.title ?? field.key}
       </Text>
       {field.description && (
-        <Text as="span" size="tiny" tone="muted" className="block">
+        <Text as="span" variant="caption" tone="muted" className="block">
           {field.description}
         </Text>
       )}
@@ -197,7 +197,7 @@ function Field({
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
         placeholder={field.type === 'string' ? field.placeholder : undefined}
-        className="h-8 text-base md:text-xs"
+        className="h-8"
       />
     </Label>
   )

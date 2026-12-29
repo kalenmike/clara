@@ -62,7 +62,8 @@ export function RenameSpaceDialog({
           <div className="space-y-1.5">
             <Label
               htmlFor={`space-name-${space.id}`}
-              className="block text-xs font-medium text-foreground"
+              variant="caption"
+              className="block font-medium text-foreground"
             >
               Space name
             </Label>

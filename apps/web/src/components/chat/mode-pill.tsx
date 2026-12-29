@@ -49,7 +49,7 @@ export function ModePill({
       title={modePillTooltip(mode, staged)}
       aria-label={`Thread mode: ${label}${mode.planAvailable ? '' : ', Plan unavailable'}`}
       className={cn(
-        'relative h-full min-w-0 shrink gap-1.5 rounded-none rounded-r-[inherit] px-2 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:z-10 md:max-w-40 md:px-2.5',
+        'relative h-full min-w-0 shrink gap-1.5 rounded-none rounded-r-[inherit] px-2 font-medium text-muted-foreground hover:text-foreground focus-visible:z-10 md:max-w-40 md:px-2.5',
         staged && 'text-foreground',
         !mode.planAvailable && 'cursor-not-allowed opacity-50'
       )}

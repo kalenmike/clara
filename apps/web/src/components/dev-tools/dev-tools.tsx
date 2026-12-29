@@ -156,7 +156,7 @@ export function DevTools() {
             dragged.current = false
           }}
           className={cn(
-            'fixed z-50 flex h-auto touch-none select-none max-w-60 items-center gap-1.5 rounded-full border border-border bg-popover px-2.5 py-1 font-mono text-[11px] text-popover-foreground opacity-80 shadow-md transition-opacity hover:bg-none! hover:opacity-100 aria-expanded:bg-none! focus-visible:opacity-100',
+            'fixed z-50 flex h-auto touch-none select-none max-w-60 items-center gap-1.5 rounded-full border border-border bg-popover px-2.5 py-1 font-mono text-popover-foreground opacity-80 shadow-md transition-opacity hover:bg-none! hover:opacity-100 aria-expanded:bg-none! focus-visible:opacity-100',
             info?.primary && 'border-amber-500 text-amber-600 dark:text-amber-400',
             POSITIONS[position].className,
             offset && 'cursor-grabbing opacity-100'
@@ -171,7 +171,7 @@ export function DevTools() {
           Developer tools
         </Text>
         {failed && (
-          <Text as="p" size="xs" tone="destructive">
+          <Text as="p" variant="caption" tone="destructive">
             The dev server did not answer.{info && ' These details may be out of date.'}
           </Text>
         )}
@@ -222,7 +222,7 @@ export function DevInfoDetails({ info }: { info: DevInfo }) {
   return (
     <>
       <div className="flex items-start gap-1.5">
-        <InlineCode className="min-w-0 flex-1 rounded-md bg-muted px-2 py-1 text-xs break-all">
+        <InlineCode className="min-w-0 flex-1 rounded-md bg-muted px-2 py-1 break-all">
           {info.root}
         </InlineCode>
         <Button
@@ -234,12 +234,18 @@ export function DevInfoDetails({ info }: { info: DevInfo }) {
           {copied ? <CheckIcon /> : <CopyIcon />}
         </Button>
       </div>
-      <DescriptionList className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
+      <DescriptionList className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
         {rows.map(([term, value]) => (
           <div key={term} className="contents">
-            <DescriptionTerm className="text-muted-foreground">{term}</DescriptionTerm>
+            <DescriptionTerm className="text-muted-foreground">
+              <Text as="span" variant="caption">
+                {term}
+              </Text>
+            </DescriptionTerm>
             <DescriptionDetails className="text-right font-mono break-all">
-              {value}
+              <Text as="span" variant="caption" font="mono">
+                {value}
+              </Text>
             </DescriptionDetails>
           </div>
         ))}

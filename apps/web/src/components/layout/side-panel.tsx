@@ -112,7 +112,7 @@ function ThreadSidePanel({
       data-rain="none"
       style={resizable ? { width } : undefined}
       className={cn(
-        'relative flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-l text-xs',
+        'relative flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-l',
         // Docked, it lies over the rain: the same tint, mixed opaque.
         resizable
           ? 'bg-[color-mix(in_srgb,var(--sidebar)_40%,var(--background))]'
@@ -221,7 +221,7 @@ function ThreadSidePanel({
             {tab === 'cases' && (
               <Suspense
                 fallback={
-                  <Text size="xs" tone="muted" className="shrink-0 border-t px-3 py-2">
+                  <Text variant="caption" tone="muted" className="shrink-0 border-t px-3 py-2">
                     Loading Cases…
                   </Text>
                 }

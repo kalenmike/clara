@@ -11,7 +11,7 @@ export function DraftThreadView({ hasDraft }: { hasDraft: boolean }) {
         <Text as="p" weight="medium">
           {hasDraft ? 'Draft in progress' : 'New message'}
         </Text>
-        <Text as="p" size="xs" tone="muted" className="mt-1">
+        <Text as="p" variant="caption" tone="muted" className="mt-1">
           {hasDraft
             ? 'Your text is saved in this browser. Continue in the composer below.'
             : 'Write the first message in the composer below. Use / for commands or @ to reference files and agents.'}

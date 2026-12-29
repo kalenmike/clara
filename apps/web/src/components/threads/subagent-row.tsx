@@ -30,10 +30,16 @@ export function SubagentRow({
   const unread = isThreadUnread(thread)
   const title = thread.title || thread.agent || 'Sub-agent'
   const content = (
-    <Text as="span" size="tiny" className="min-w-0 flex-1">
+    <Text as="span" variant="caption" className="min-w-0 flex-1">
       <span className="flex items-center gap-1.5">
         <ThreadStatusIcon status={status} unread={unread} size="sm" />
-        <Text as="span" size="xs" weight="medium" className="min-w-0 flex-1 truncate" title={title}>
+        <Text
+          as="span"
+          variant="caption"
+          weight="medium"
+          className="min-w-0 flex-1 truncate"
+          title={title}
+        >
           {title}
         </Text>
         <span
@@ -45,7 +51,7 @@ export function SubagentRow({
       </span>
       {thread.agent && thread.agent !== title && (
         <span className="mt-0.5 flex pl-3.5">
-          <Badge variant="outline" className="h-4 max-w-full px-1.5 text-[10px]">
+          <Badge variant="outline" size="micro" className="h-4 max-w-full px-1.5">
             <span className="truncate">{thread.agent}</span>
           </Badge>
         </span>

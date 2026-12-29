@@ -42,7 +42,7 @@ export function HomePage() {
     return (
       <Text
         as="div"
-        size="sm"
+        variant="body"
         tone="muted"
         className="relative flex h-full items-center justify-center"
       >

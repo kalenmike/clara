@@ -14,14 +14,14 @@ export function KitCard({ entry }: { entry: KitEntry }) {
           <Heading level={4} className="font-medium">
             {entry.name}
           </Heading>
-          <Text as="p" size="tiny" tone="muted" font="mono" className="mt-0.5 break-all">
+          <Text as="p" variant="caption" tone="muted" font="mono" className="mt-0.5 break-all">
             {displayPath(entry.path)}
           </Text>
         </div>
         <div className="flex max-w-full flex-wrap justify-end gap-1">
           {entry.exports.map((name) => (
             <Badge key={name} variant="outline">
-              <Text as="span" size="micro" font="mono" weight="medium">
+              <Text as="span" variant="micro" font="mono" weight="medium">
                 {name}
               </Text>
             </Badge>

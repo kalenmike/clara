@@ -18,31 +18,41 @@ import {
   TableHeader,
   TableRow,
 } from '@clara/ui/components/table'
+import { cn } from '@clara/ui/lib/utils'
 
 describe('shared typography scale', () => {
-  it('maps every size token to its expected type scale class', () => {
-    expect(textVariants({ size: 'nano' })).toContain('text-[9px]')
-    expect(textVariants({ size: 'micro' })).toContain('text-[10px]')
-    expect(textVariants({ size: 'tiny' })).toContain('text-[11px]')
-    expect(textVariants({ size: 'xs' })).toContain('text-xs')
-    expect(textVariants({ size: 'compact' })).toContain('text-[13px]')
-    expect(textVariants({ size: 'sm' })).toContain('text-sm')
-    expect(textVariants({ size: 'base' })).toContain('text-base')
-    expect(textVariants({ size: 'lg' })).toContain('text-lg')
-    expect(textVariants({ size: 'xl' })).toContain('text-xl')
-    expect(textVariants({ size: '2xl' })).toContain('text-2xl')
-    expect(textVariants({ size: 'inherit' })).not.toContain('text-')
+  it.each([
+    ['micro', 'text-micro'],
+    ['caption', 'text-caption'],
+    ['body', 'text-body'],
+    ['reading', 'text-reading'],
+    ['heading', 'text-heading'],
+    ['title', 'text-title'],
+    ['display', 'text-display'],
+  ] as const)('maps the %s variant to its semantic type scale class', (variant, expected) => {
+    expect(textVariants({ variant })).toContain(expected)
+  })
+
+  it('leaves inherit without a font-size class', () => {
+    expect(textVariants({ variant: 'inherit' })).not.toContain('text-')
+  })
+
+  it('treats semantic text tokens as font sizes when merging classes', () => {
+    expect(cn('text-body', 'text-muted-foreground')).toContain('text-body')
+    expect(cn('text-body', 'text-muted-foreground')).toContain('text-muted-foreground')
+    expect(cn('text-body', 'text-caption')).not.toContain('text-body')
   })
 
   it('composes font, weight, tone, and style variants', () => {
     const classes = textVariants({
-      size: 'xs',
+      variant: 'caption',
       font: 'mono',
       weight: 'semibold',
       tone: 'muted',
       italic: true,
       overline: true,
     })
+    expect(classes).toContain('text-caption')
     expect(classes).toContain('font-mono')
     expect(classes).toContain('font-semibold')
     expect(classes).toContain('text-muted-foreground')
@@ -52,12 +62,25 @@ describe('shared typography scale', () => {
   })
 
   it('keeps the heading scale aligned with semantic levels', () => {
-    expect(headingVariants({ level: 1 })).toContain('text-2xl')
     expect(headingVariants({ level: 6 })).toContain('uppercase')
+    expect(headingVariants({ level: 1 })).toContain('tracking-tight')
+    expect(renderToStaticMarkup(<Heading level={1}>Title</Heading>)).toContain(
+      'data-variant="display"'
+    )
     expect(renderToStaticMarkup(<Heading level={3}>Section</Heading>)).toContain(
       '<h3 data-slot="typography-heading"'
     )
     expect(renderToStaticMarkup(<Heading level={5}>Group</Heading>)).toContain('data-level="5"')
+    expect(renderToStaticMarkup(<Heading level={6}>Caption</Heading>)).toContain(
+      'data-variant="caption"'
+    )
+    expect(
+      renderToStaticMarkup(
+        <Heading level={1} variant="title">
+          Override
+        </Heading>
+      )
+    ).toContain('data-variant="title"')
   })
 
   it('preserves list, code, and table semantics', () => {
@@ -92,14 +115,24 @@ describe('shared typography scale', () => {
       </Table>
     )
     expect(table).toContain('<table data-slot="table"')
+    expect(table).toContain('data-size="body"')
     expect(table).toContain('<th data-slot="table-head"')
     expect(table).toContain('<td data-slot="table-cell"')
+    expect(renderToStaticMarkup(<Table size="caption">Table</Table>)).toContain(
+      'data-size="caption"'
+    )
   })
 
   it('defaults text to paragraph semantics and supports inline spans', () => {
-    expect(renderToStaticMarkup(<Text>Body</Text>)).toContain('<p data-slot="typography-text"')
-    expect(renderToStaticMarkup(<Text as="span">Inline</Text>)).toContain(
-      '<span data-slot="typography-text"'
+    const body = renderToStaticMarkup(<Text>Body</Text>)
+    expect(body).toContain('<p data-slot="typography-text"')
+    expect(body).toContain('data-variant="body"')
+    const inline = renderToStaticMarkup(
+      <Text as="span" variant="caption">
+        Inline
+      </Text>
     )
+    expect(inline).toContain('<span data-slot="typography-text"')
+    expect(inline).toContain('data-variant="caption"')
   })
 })

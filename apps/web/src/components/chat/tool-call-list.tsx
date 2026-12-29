@@ -77,12 +77,12 @@ export function ToolCallList({
         className="max-h-64 overflow-y-auto px-1.5 pb-2 [scrollbar-gutter:stable] [scrollbar-width:thin]"
       >
         {truncated && (
-          <Text as="div" size="tiny" tone="muted" className="px-1.5 py-1">
+          <Text as="div" variant="caption" tone="muted" className="px-1.5 py-1">
             Earlier tool calls are not shown.
           </Text>
         )}
         {calls.length === 0 ? (
-          <Text as="div" size="tiny" tone="muted" className="px-1.5 py-2">
+          <Text as="div" variant="caption" tone="muted" className="px-1.5 py-2">
             No tool calls yet.
           </Text>
         ) : (
@@ -109,13 +109,13 @@ export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () =
       size="sm"
       onClick={onSelect}
       title="Click to open in messages"
-      className="block h-auto w-full rounded-md px-1.5 py-1 text-left text-[11px] font-normal outline-none transition-colors hover:state-hover focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
+      className="block h-auto w-full rounded-md px-1.5 py-1 text-left font-normal outline-none transition-colors hover:state-hover focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
     >
       <span className="flex items-center gap-1.5">
         <span className={cn('flex shrink-0', statusTone(call.status))}>
           <ToolStatusIcon status={iconStatus(call.status)} />
         </span>
-        <Text as="span" size="inherit" font="mono" className="min-w-0 flex-1 truncate">
+        <Text as="span" variant="inherit" font="mono" className="min-w-0 flex-1 truncate">
           {call.toolName === undefined ? (
             <>
               <span className="text-muted-foreground select-none">$ </span>
@@ -133,7 +133,7 @@ export function ToolCallRow({ call, onSelect }: { call: ToolCall; onSelect: () =
         {status && (
           <Text
             as="span"
-            size="micro"
+            variant="micro"
             className={cn('shrink-0 tabular-nums', statusTone(call.status))}
           >
             {status}

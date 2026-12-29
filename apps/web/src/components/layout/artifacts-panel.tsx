@@ -53,7 +53,7 @@ export function ArtifactsPanel({
       onOpenChange={setOpen}
       meta={
         artifacts.length > 0 ? (
-          <Text as="span" size="tiny" tone="muted" className="tabular-nums">
+          <Text as="span" variant="caption" tone="muted" className="tabular-nums">
             {artifacts.length}
             {query.data?.truncated && '+'}
           </Text>
@@ -99,7 +99,7 @@ export function ArtifactsPanel({
           }
         />
       ) : (
-        <Text size="tiny" tone="muted" className="px-1.5">
+        <Text variant="caption" tone="muted" className="px-1.5">
           {query.isPending
             ? 'Loading…'
             : 'No artifacts yet. Files the agent makes outside the project show here.'}
@@ -143,18 +143,18 @@ function ArtifactRow({
         }
         aria-current={selected || undefined}
         title={`${artifact.path}\n${formatDateTime(artifact.modified)}`}
-        className="flex h-auto min-w-0 flex-1 items-center justify-start gap-2 rounded-md px-1.5 py-1 text-left text-[11px] font-normal hover:bg-none! max-md:min-h-11 max-md:text-sm"
+        className="flex h-auto min-w-0 flex-1 items-center justify-start gap-2 rounded-md px-1.5 py-1 text-left font-normal hover:bg-none! max-md:min-h-11"
       >
         <Icon className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">
-          <Text as="span" size="inherit" className="block truncate">
+          <Text as="span" variant="inherit" className="block truncate">
             {artifact.name}
           </Text>
-          <Text as="span" size="micro" tone="muted" className="block truncate">
+          <Text as="span" variant="micro" tone="muted" className="block truncate">
             {artifactFolder(artifact.path)}
           </Text>
         </span>
-        <Text as="span" size="micro" tone="muted" className="shrink-0 tabular-nums">
+        <Text as="span" variant="micro" tone="muted" className="shrink-0 tabular-nums">
           {formatCompactAge(artifact.modified)}
         </Text>
       </Button>

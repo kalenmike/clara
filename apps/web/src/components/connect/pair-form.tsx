@@ -47,7 +47,7 @@ export function PairForm({
 
           <div className="flex items-center gap-3">
             <span className="h-px flex-1 bg-border" />
-            <Text as="span" size="tiny" tone="muted" overline className="tracking-wide">
+            <Text as="span" variant="caption" tone="muted" overline className="tracking-wide">
               or paste a code
             </Text>
             <span className="h-px flex-1 bg-border" />
@@ -56,7 +56,7 @@ export function PairForm({
       )}
 
       <div className="space-y-2">
-        <Label htmlFor="pairCode" className="text-xs leading-4">
+        <Label htmlFor="pairCode" variant="caption" className="leading-4">
           Pairing code or link
         </Label>
         <Input
@@ -67,16 +67,16 @@ export function PairForm({
           autoComplete="off"
           spellCheck={false}
         />
-        <Text as="p" size="tiny" tone="muted">
+        <Text as="p" variant="caption" tone="muted">
           Paste the code printed by <InlineCode>clara clients pair</InlineCode>. Adapter codes from
           the hub panel install on the harness machine instead. The key never leaves this browser.
         </Text>
       </div>
 
       {pairing && (
-        <Text as="div" size="tiny" tone="muted" className="rounded-lg bg-muted px-3 py-2">
+        <Text as="div" variant="caption" tone="muted" className="rounded-lg bg-muted px-3 py-2">
           Key fingerprint{' '}
-          <Text as="span" size="inherit" font="mono" className="text-foreground">
+          <Text as="span" variant="inherit" font="mono" className="text-foreground">
             {pairing.fingerprint}
           </Text>
           {relayStatus ? ` · relay ${relayStatus.state}` : null}

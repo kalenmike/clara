@@ -110,7 +110,7 @@ function CasesScreen() {
             <TabsTrigger value="archived">Archived</TabsTrigger>
           </TabsList>
         </Tabs>
-        <Text as="span" size="tiny" tone="muted">
+        <Text as="span" variant="caption" tone="muted">
           {cases.length === 1 ? '1 Case' : `${cases.length} Cases`}
         </Text>
       </div>
@@ -127,7 +127,7 @@ function CasesScreen() {
           {casesQuery.isError && (
             <Text
               as="div"
-              size="xs"
+              variant="caption"
               tone="muted"
               className="rounded-lg border border-dashed px-4 py-3"
             >
@@ -136,7 +136,7 @@ function CasesScreen() {
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto p-0 text-xs underline"
+                className="h-auto p-0 underline"
                 onClick={() => void casesQuery.refetch()}
               >
                 Retry
@@ -174,7 +174,7 @@ function CasesScreen() {
           )}
 
           {cases.length > 0 && (
-            <Text as="p" size="tiny" tone="muted">
+            <Text as="p" variant="caption" tone="muted">
               Updated {formatRelativeTime(casesQuery.dataUpdatedAt)}
             </Text>
           )}

@@ -17,7 +17,7 @@ export function Section({
   return (
     <section className="rounded-md border border-border bg-muted/20 p-2.5">
       <div className="mb-1 flex min-h-6 items-center justify-between gap-2">
-        <Heading level={3} className="text-xs leading-normal">
+        <Heading level={3} variant="caption" className="leading-normal">
           {title}
         </Heading>
         {action}

@@ -28,7 +28,7 @@ export function GitCommitList({
   const empty = (
     <Text as="div" tone="muted" className="flex flex-col items-center gap-1.5 py-8 text-center">
       <GitCommitIcon className="size-5" />
-      <Text size="micro" tone="inherit">
+      <Text variant="micro" tone="inherit">
         No commits since base.
       </Text>
     </Text>
@@ -59,7 +59,7 @@ export function GitCommitList({
             ))}
           </List>
           {total && total > commits.length ? (
-            <Text size="inherit" tone="muted">
+            <Text variant="inherit" tone="muted">
               Showing the newest {commits.length}.
             </Text>
           ) : null}
@@ -75,7 +75,7 @@ function CommitError({ query }: { query: ReturnType<typeof useGitCommits> }) {
     <Button
       variant="outline"
       size="sm"
-      className="h-6 px-2 text-[10px] max-md:h-11 max-md:px-3 max-md:text-sm"
+      className="h-6 px-2 max-md:h-11 max-md:px-3"
       onClick={() => void query.refetch()}
     >
       Retry
@@ -102,13 +102,13 @@ function CommitError({ query }: { query: ReturnType<typeof useGitCommits> }) {
 
   return (
     <div className="space-y-2 rounded-lg border border-dashed p-2">
-      <Text as="div" size="micro" tone="muted" className="flex items-start gap-1.5">
+      <Text as="div" variant="micro" tone="muted" className="flex items-start gap-1.5">
         <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
         <div className="min-w-0 space-y-1">
-          <Text as="p" size="inherit">
+          <Text as="p" variant="inherit">
             Could not read commit history.
           </Text>
-          <Text as="p" size="inherit" font="mono" className="truncate text-[9px]">
+          <Text as="p" variant="inherit" font="mono" className="truncate">
             {errorMessage(query.error)}
           </Text>
         </div>

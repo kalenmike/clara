@@ -63,11 +63,11 @@ export function ChangesTree({
       )
     }
     return (
-      <Text as="div" size="tiny" tone="muted" className="space-y-1 py-1">
-        <Text as="p" size="inherit">
+      <Text as="div" variant="caption" tone="muted" className="space-y-1 py-1">
+        <Text as="p" variant="inherit">
           Could not load changes.
         </Text>
-        <Text as="p" size="inherit" className="break-words">
+        <Text as="p" variant="inherit" className="break-words">
           {errorMessage(error)}
         </Text>
         <Button
@@ -84,7 +84,7 @@ export function ChangesTree({
 
   if (changes.data.length === 0) {
     return (
-      <Text size="tiny" tone="muted" className="py-2">
+      <Text variant="caption" tone="muted" className="py-2">
         No changes.
       </Text>
     )
@@ -98,12 +98,12 @@ export function ChangesTree({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Find a changed file"
-          className="h-8 pl-7 text-[11px] max-md:h-11 max-md:text-sm"
+          className="h-8 pl-7 max-md:h-11"
           aria-label="Find a changed file"
         />
       </div>
       {files.length === 0 ? (
-        <Text size="tiny" tone="muted" className="py-2">
+        <Text variant="caption" tone="muted" className="py-2">
           No changed files match “{query.trim()}”.
         </Text>
       ) : flat ? (
@@ -129,7 +129,7 @@ export function ChangesTree({
         />
       )}
       {mayBeCut(changes.data) && (
-        <Text size="tiny" tone="muted">
+        <Text variant="caption" tone="muted">
           Showing {changes.data.length} files. More may have changed.
         </Text>
       )}
@@ -235,7 +235,7 @@ function ChangeRow({
             {file.slice(slash + 1)}
           </span>
           {flat && slash > 0 && (
-            <Text as="span" size="micro" font="mono" tone="muted" className="block truncate">
+            <Text as="span" variant="micro" font="mono" tone="muted" className="block truncate">
               {file.slice(0, slash)}
             </Text>
           )}

@@ -28,10 +28,16 @@ export function SpaceCard({ space }: { space: ClaraSpace }) {
       <CardHeader className="pointer-events-none relative z-10 px-4">
         <div className="flex min-w-0 items-start gap-3">
           <SpaceAvatar space={space} size="sm" />
-          <CardTitle className="min-w-0 flex-1 text-sm">
+          <CardTitle variant="body" className="min-w-0 flex-1">
             <span className="min-w-0">
               <span className="line-clamp-1">{label}</span>
-              <Text as="span" size="tiny" font="mono" tone="muted" className="mt-1 block truncate">
+              <Text
+                as="span"
+                variant="caption"
+                font="mono"
+                tone="muted"
+                className="mt-1 block truncate"
+              >
                 {spaceProjectSummary(space)}
               </Text>
             </span>
@@ -44,7 +50,7 @@ export function SpaceCard({ space }: { space: ClaraSpace }) {
       <CardContent className="pointer-events-none relative z-10 space-y-3 px-4">
         <div className="flex flex-wrap items-center gap-1.5">
           {space.time.archived !== undefined && (
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" size="micro">
               Archived
             </Badge>
           )}
@@ -54,22 +60,27 @@ export function SpaceCard({ space }: { space: ClaraSpace }) {
               <Skeleton className="h-4 w-20" />
             </>
           ) : statsQuery.isError || !stats ? (
-            <Text as="span" size="tiny" tone="muted">
+            <Text as="span" variant="caption" tone="muted">
               Counts unavailable
             </Text>
           ) : (
             <>
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" size="micro">
                 {formatCount(stats.active)} active
               </Badge>
-              <Badge variant="outline" className="text-[10px]">
+              <Badge variant="outline" size="micro">
                 {formatCount(stats.archived)} archived
               </Badge>
               <PartialBadge stats={stats} />
             </>
           )}
         </div>
-        <Text as="div" size="tiny" tone="muted" className="flex items-center justify-between gap-3">
+        <Text
+          as="div"
+          variant="caption"
+          tone="muted"
+          className="flex items-center justify-between gap-3"
+        >
           <span className="flex items-center gap-1.5">
             <ActivityIcon className="size-3.5" />
             {formatRelativeTime(space.time.active)}
@@ -92,7 +103,8 @@ function PartialBadge({ stats }: { stats: SpaceStats }) {
   return (
     <Badge
       variant="outline"
-      className="text-[10px] text-muted-foreground"
+      size="micro"
+      className="text-muted-foreground"
       title={describePartialHarnesses(stats.harnesses)}
     >
       partial

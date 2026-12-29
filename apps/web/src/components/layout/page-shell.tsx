@@ -30,14 +30,14 @@ export function PageShell({
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               {breadcrumb && (
-                <Text as="div" size="xs" tone="muted">
+                <Text as="div" variant="caption" tone="muted">
                   {breadcrumb}
                 </Text>
               )}
               {eyebrow && (
                 <Text
                   as="div"
-                  size="xs"
+                  variant="caption"
                   tone="muted"
                   className={cn('flex items-center gap-2', breadcrumb && 'mt-2')}
                 >

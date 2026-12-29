@@ -63,9 +63,9 @@ export function ClientsTable({
           <EmptyState>No paired clients are connected right now.</EmptyState>
         ) : (
           <TableContainer className="-mx-1 overflow-x-auto">
-            <Table className="min-w-[1120px] border-collapse text-left text-xs">
+            <Table size="caption" className="min-w-[1120px] border-collapse text-left">
               <TableHeader>
-                <TableRow className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                <TableRow className="uppercase tracking-wide text-muted-foreground">
                   <TableHead scope="col" className="px-1 py-2">
                     Transport
                   </TableHead>
@@ -131,7 +131,7 @@ export function ClientsTable({
                       </StatusBadge>
                     </TableCell>
                     <TableCell className="px-1 py-2" title={masked ? undefined : client.sid}>
-                      <Text as="span" size="inherit" font="mono">
+                      <Text as="span" variant="inherit" font="mono">
                         {masked ? PEEK_MASK : shortId(client.sid)}
                       </Text>
                     </TableCell>
@@ -149,12 +149,12 @@ export function ClientsTable({
                         <StatusBadge tone="warning">Pairing</StatusBadge>
                       ) : (
                         <>
-                          <Text as="div" size="inherit" weight="medium">
+                          <Text as="div" variant="inherit" weight="medium">
                             {deviceFor(client)?.alias ??
                               client.deviceLabel ??
                               (client.deviceId ? 'Unknown device' : 'Unpaired client')}
                           </Text>
-                          <Text as="div" size="micro" font="mono" tone="muted">
+                          <Text as="div" variant="micro" font="mono" tone="muted">
                             {client.deviceId
                               ? masked
                                 ? PEEK_MASK
@@ -168,7 +168,7 @@ export function ClientsTable({
                       className="px-1 py-2"
                       title={masked ? undefined : deviceFor(client)?.fingerprint}
                     >
-                      <Text as="span" size="inherit" font="mono">
+                      <Text as="span" variant="inherit" font="mono">
                         {fingerprintFor(client)}
                       </Text>
                     </TableCell>
@@ -207,7 +207,7 @@ export function ClientsTable({
             </Table>
           </TableContainer>
         )}
-        <Text size="xs" tone="muted" className="pt-2">
+        <Text variant="caption" tone="muted" className="pt-2">
           Each connection gets a random ID. A pairing connection closes once enrollment completes;
           it carries no device until then. For paired devices, compare the short device id or
           fingerprint with Paired devices when labels match; the fingerprint identifies the key

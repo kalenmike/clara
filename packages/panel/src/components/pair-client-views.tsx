@@ -20,13 +20,13 @@ export function PairClientHeader({
   return (
     <header className="panel-setup-head">
       <div className="min-w-0">
-        <Text as="div" size="micro" tone="muted" weight="semibold" overline>
+        <Text as="div" variant="micro" tone="muted" weight="semibold" overline>
           Clients
         </Text>
-        <Heading level={2} id="panel-pair-title" className="mt-0.5 text-base leading-snug">
+        <Heading level={2} id="panel-pair-title" variant="reading" className="mt-0.5 leading-snug">
           Pair a client
         </Heading>
-        <Text size="xs" tone="muted" className="mt-1">
+        <Text variant="caption" tone="muted" className="mt-1">
           Create a one-time link, code, or QR for a browser or installed app
         </Text>
       </div>
@@ -74,7 +74,7 @@ function PairClientSetupView({ flow }: { flow: ClientPairingFlow }) {
             Local
           </TransportButton>
         </div>
-        <Text size="xs" tone="muted" className="mt-2">
+        <Text variant="caption" tone="muted" className="mt-2">
           {flow.helper}
         </Text>
       </div>
@@ -129,20 +129,16 @@ function PairClientPairingView({
           title="Clara browser pairing QR code"
         />
       </div>
-      <TextLink
-        href={pairing.link}
-        target="_blank"
-        rel="noreferrer"
-        variant="quiet"
-        className="text-xs"
-      >
-        Open Link
-      </TextLink>
-      <Text size="tiny" tone="muted">
+      <Text as="span" variant="caption">
+        <TextLink href={pairing.link} target="_blank" rel="noreferrer" variant="quiet">
+          Open Link
+        </TextLink>
+      </Text>
+      <Text variant="caption" tone="muted">
         Expires {formatRelative(pairing.expiresAt, now)}. It enrolls one client.
       </Text>
       <Text
-        size="xs"
+        variant="caption"
         weight={connection ? 'medium' : 'normal'}
         className={`flex items-center gap-1.5 ${
           connection ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'
@@ -251,10 +247,11 @@ function TransportButton({
     <Button
       type="button"
       variant="ghost"
+      size="xs"
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
-      className={`h-auto rounded px-2.5 py-1 text-[11px] font-medium transition active:translate-y-0 ${
+      className={`h-auto rounded px-2.5 py-1 font-medium transition active:translate-y-0 ${
         active
           ? 'bg-primary text-primary-foreground'
           : 'text-foreground enabled:cursor-pointer enabled:hover:state-hover'

@@ -20,10 +20,10 @@ export function CaseListCard({ item }: { item: ClaraCaseSummary }) {
         <Card className="h-full gap-3 py-4 transition-colors group-hover:border-primary/40 group-hover:bg-accent/20">
           <CardHeader className="px-4">
             <div className="flex items-start justify-between gap-2">
-              <CardTitle className="text-sm leading-snug">
+              <CardTitle variant="body" className="leading-snug">
                 <Text
                   as="span"
-                  size="inherit"
+                  variant="inherit"
                   font="heading"
                   weight="medium"
                   className="inline-flex items-start gap-1 group-hover:underline"
@@ -35,7 +35,7 @@ export function CaseListCard({ item }: { item: ClaraCaseSummary }) {
                   />
                 </Text>
               </CardTitle>
-              <Text as="span" size="micro" tone="muted" className="shrink-0">
+              <Text as="span" variant="micro" tone="muted" className="shrink-0">
                 updated {formatRelativeTime(item.updatedAt)}
               </Text>
             </div>
@@ -45,21 +45,21 @@ export function CaseListCard({ item }: { item: ClaraCaseSummary }) {
             {description ? (
               <Text
                 as="p"
-                size="xs"
+                variant="caption"
                 tone="muted"
                 className="line-clamp-3 break-words leading-relaxed"
               >
                 {description}
               </Text>
             ) : (
-              <Text as="p" size="xs" tone="muted">
+              <Text as="p" variant="caption" tone="muted">
                 No description.
               </Text>
             )}
 
             <Text
               as="div"
-              size="tiny"
+              variant="caption"
               tone="muted"
               className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"
             >

@@ -39,8 +39,10 @@ export function ConnectPage() {
             <div className="flex items-center gap-3">
               <ClaraMark className="size-10" />
               <div>
-                <ClaraWordmark className="text-[1.375rem]" />
-                <Text as="p" size="xs" tone="muted">
+                <Text as="span" variant="display">
+                  <ClaraWordmark />
+                </Text>
+                <Text as="p" variant="caption" tone="muted">
                   Clarity and order, wherever you work.
                 </Text>
               </div>
@@ -75,7 +77,7 @@ export function ConnectPage() {
               onScanRetry={form.resetScanError}
             />
 
-            <Text as="p" size="tiny" tone="muted" className="text-center">
+            <Text as="p" variant="caption" tone="muted" className="text-center">
               The relay only sees encrypted frames. Your harness credentials never leave the home
               server.
             </Text>

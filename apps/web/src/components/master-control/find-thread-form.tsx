@@ -46,7 +46,13 @@ export function FindThreadForm({
         aria-describedby={error ? 'master-control-thread-error' : undefined}
       />
       {Boolean(error) && (
-        <Text as="p" id="master-control-thread-error" role="alert" size="xs" tone="destructive">
+        <Text
+          as="p"
+          id="master-control-thread-error"
+          role="alert"
+          variant="caption"
+          tone="destructive"
+        >
           {threadLookupError(error)}
         </Text>
       )}

@@ -127,10 +127,15 @@ function RecentActivity({
       <section aria-labelledby="overview-activity-title">
         <CardHeader className="flex items-center justify-between gap-2">
           <div>
-            <Heading level={2} id="overview-activity-title" className="text-sm leading-normal">
+            <Heading
+              level={2}
+              id="overview-activity-title"
+              variant="body"
+              className="leading-normal"
+            >
               Recent activity
             </Heading>
-            <Text size="tiny" tone="muted">
+            <Text variant="caption" tone="muted">
               In-memory events since the hub service started
             </Text>
           </div>

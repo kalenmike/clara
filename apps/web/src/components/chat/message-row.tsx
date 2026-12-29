@@ -108,7 +108,7 @@ export function MessageRow({
             <CollapsibleContent>
               <Text
                 as="div"
-                size="sm"
+                variant="body"
                 className={cn(
                   'thread-message-content pb-3 leading-relaxed',
                   pending && 'clara-pending-content'
@@ -171,7 +171,7 @@ export function MessageRow({
                 ) : null}
                 <Text
                   as="div"
-                  size="tiny"
+                  variant="caption"
                   className={cn(
                     'leading-5 break-words text-muted-foreground/80',
                     collapsed && 'lowercase',
@@ -278,7 +278,7 @@ function PendingLabel({ state }: { state: PendingPromptState }) {
   return (
     <span className="clara-pending-label whitespace-nowrap">
       {' · '}
-      <Text as="span" size="inherit" weight="medium" tone="primary">
+      <Text as="span" variant="inherit" weight="medium" tone="primary">
         {PENDING_LABELS[state]}
       </Text>
       {state === 'draft' ? null : (

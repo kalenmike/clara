@@ -94,9 +94,9 @@ export function FileDiffViewer({
           <GitDiffIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <Text
             as="span"
-            size="tiny"
+            variant="caption"
             font="mono"
-            className="min-w-0 flex-1 truncate max-md:text-sm"
+            className="min-w-0 flex-1 truncate"
             title={path}
           >
             {path}
@@ -105,7 +105,7 @@ export function FileDiffViewer({
             <>
               <Text
                 as="span"
-                size="micro"
+                variant="micro"
                 className={cn('shrink-0 max-md:hidden', FILE_STATUS_COLOR[file.status])}
               >
                 {FILE_STATUS_NAME[file.status]}
@@ -222,7 +222,7 @@ function Message({
           {title}
         </Text>
         {children && (
-          <Text as="p" size="xs" tone="muted" className="mt-1 max-w-sm">
+          <Text as="p" variant="caption" tone="muted" className="mt-1 max-w-sm">
             {children}
           </Text>
         )}

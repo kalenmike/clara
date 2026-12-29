@@ -97,7 +97,7 @@ export function PipelineTree({
         </Button>
         {!collapsed ? (
           <div className="min-w-0">
-            <Text as="div" size="tiny" tone="muted" weight="semibold" overline>
+            <Text as="div" variant="caption" tone="muted" weight="semibold" overline>
               Pipelines
             </Text>
           </div>
@@ -205,7 +205,7 @@ function TreeRow({
       variant="ghost"
       size="xs"
       className={cn(
-        'flex h-auto w-full items-center justify-start gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs font-normal hover:state-hover',
+        'flex h-auto w-full items-center justify-start gap-1.5 rounded-md py-1.5 pr-2 text-left font-normal hover:state-hover',
         muted ? 'text-muted-foreground' : 'text-foreground'
       )}
       style={{ paddingLeft: 6 + depth * 14 }}
@@ -218,11 +218,11 @@ function TreeRow({
         <CaretRightIcon className="size-3 shrink-0 text-muted-foreground" />
       )}
       <span className="text-muted-foreground">{icon}</span>
-      <Text as="span" size="inherit" weight="medium" className="min-w-0 flex-1 truncate">
+      <Text as="span" variant="inherit" weight="medium" className="min-w-0 flex-1 truncate">
         {label}
       </Text>
       {hint ? (
-        <Text as="span" size="micro" tone="muted" className="shrink-0">
+        <Text as="span" variant="micro" tone="muted" className="shrink-0">
           {hint}
         </Text>
       ) : null}
@@ -247,7 +247,7 @@ function LeafRow({
       variant="ghost"
       size="xs"
       className={cn(
-        'flex h-auto w-full items-center justify-start gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs font-normal',
+        'flex h-auto w-full items-center justify-start gap-1.5 rounded-md py-1.5 pr-2 text-left font-normal',
         selected
           ? 'state-selected text-foreground'
           : 'text-muted-foreground hover:state-hover hover:text-foreground'
@@ -263,11 +263,11 @@ function LeafRow({
       ) : (
         <FlowArrowIcon className="size-3.5 shrink-0" />
       )}
-      <Text as="span" size="inherit" weight="medium" className="shrink-0 text-foreground/90">
+      <Text as="span" variant="inherit" weight="medium" className="shrink-0 text-foreground/90">
         {leaf.id}
       </Text>
       {leaf.kind === 'entry' ? null : (
-        <Text as="span" size="tiny" className="min-w-0 truncate">
+        <Text as="span" variant="caption" className="min-w-0 truncate">
           {leaf.name}
         </Text>
       )}

@@ -21,7 +21,7 @@ export default function SheetDemo() {
           <SheetTitle>Thread settings</SheetTitle>
           <SheetDescription>Manage notifications for this thread.</SheetDescription>
         </SheetHeader>
-        <p className="px-4 text-sm text-muted-foreground">
+        <p className="px-4 text-body text-muted-foreground">
           You will be notified when an agent finishes a run or needs approval.
         </p>
         <SheetFooter>

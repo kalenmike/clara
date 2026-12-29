@@ -70,7 +70,7 @@ function ModelRow({
     >
       <HarnessIcon kind={harness.kind} />
       <span className="min-w-0 flex-1 truncate">{model.name}</span>
-      <Text as="span" size="micro" font="mono" tone="muted" className="truncate">
+      <Text as="span" variant="micro" font="mono" tone="muted" className="truncate">
         {model.providerID}/{model.modelID}
       </Text>
       {selected && <CheckIcon className="size-3.5" />}
@@ -234,7 +234,7 @@ export function ModelBrowser({
         type="button"
         variant="link"
         size="sm"
-        className="h-auto p-0 text-xs"
+        className="h-auto p-0"
         onClick={options.refetch}
       >
         Try again
@@ -289,7 +289,7 @@ export function ModelBrowser({
                       type="button"
                       variant="link"
                       size="sm"
-                      className="h-auto p-0 text-xs"
+                      className="h-auto p-0"
                       onClick={favorites.refetch}
                     >
                       Try again
@@ -353,7 +353,7 @@ export function ModelBrowser({
           {options.failed && shownGroups.length > 0 && (
             <Text
               as="div"
-              size="xs"
+              variant="caption"
               tone="muted"
               className="flex shrink-0 items-center gap-2 px-2 py-1"
             >
@@ -363,7 +363,7 @@ export function ModelBrowser({
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto p-0 text-xs"
+                className="h-auto p-0"
                 onClick={options.refetch}
               >
                 Try again
@@ -373,7 +373,7 @@ export function ModelBrowser({
           {favoritesView && favorites.failed && favorites.hasData && (
             <Text
               as="div"
-              size="xs"
+              variant="caption"
               tone="muted"
               className="flex shrink-0 items-center gap-2 px-2 py-1"
             >
@@ -383,7 +383,7 @@ export function ModelBrowser({
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto p-0 text-xs"
+                className="h-auto p-0"
                 onClick={favorites.refetch}
               >
                 Try again

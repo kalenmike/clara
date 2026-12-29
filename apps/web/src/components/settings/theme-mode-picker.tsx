@@ -16,7 +16,7 @@ export function ThemeModePicker() {
 
   return (
     <div id="setting-theme-mode" className="space-y-2">
-      <Text as="div" size="xs" weight="medium" className="flex items-center gap-2">
+      <Text as="div" variant="caption" weight="medium" className="flex items-center gap-2">
         <CircleHalfIcon className="size-3.5 text-muted-foreground" /> Mode
       </Text>
       <div className="flex flex-wrap gap-2">

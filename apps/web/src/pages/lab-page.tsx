@@ -76,7 +76,7 @@ function LabNotice({
           </Button>
         )}
         {command && (
-          <Text as="p" size="xs" tone="muted">
+          <Text as="p" variant="caption" tone="muted">
             Run <InlineCode className="px-1.5 text-foreground">{command}</InlineCode>
           </Text>
         )}

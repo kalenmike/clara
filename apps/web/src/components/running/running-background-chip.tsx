@@ -5,7 +5,8 @@ export function RunningBackgroundChip() {
   return (
     <Badge
       variant="outline"
-      className="shrink-0 text-[10px]"
+      size="micro"
+      className="shrink-0"
       title="Keeps running after the agent moved on"
     >
       Background

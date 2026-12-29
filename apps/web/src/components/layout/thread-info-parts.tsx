@@ -15,16 +15,16 @@ export function InfoHeading({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-2">
-      <Text as="span" size="inherit" tone="muted" className="shrink-0">
+      <Text as="span" variant="inherit" tone="muted" className="shrink-0">
         {label}
       </Text>
-      <Text as="span" size="inherit" className="flex min-w-0 items-baseline gap-2 tabular-nums">
+      <Text as="span" variant="inherit" className="flex min-w-0 items-baseline gap-2 tabular-nums">
         {detail && (
-          <Text as="span" size="inherit" tone="muted" className="truncate">
+          <Text as="span" variant="inherit" tone="muted" className="truncate">
             {detail}
           </Text>
         )}
-        <Text as="span" size="sm" weight="semibold" className="shrink-0">
+        <Text as="span" variant="body" weight="semibold" className="shrink-0">
           {value}
         </Text>
       </Text>
@@ -38,10 +38,10 @@ export type InfoFact = { label: string; value: string }
 export function InfoRow({ label, value, title }: InfoFact & { title?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4" title={title}>
-      <Text as="span" size="inherit" tone="muted" className="shrink-0">
+      <Text as="span" variant="inherit" tone="muted" className="shrink-0">
         {label}
       </Text>
-      <Text as="span" size="inherit" className="min-w-0 tabular-nums wrap-anywhere">
+      <Text as="span" variant="inherit" className="min-w-0 tabular-nums wrap-anywhere">
         {value}
       </Text>
     </div>
@@ -77,7 +77,7 @@ export function InfoSection({
             <InfoRow key={fact.label} {...fact} />
           ))}
           {note && (
-            <Text size="inherit" tone="muted" className="pt-1">
+            <Text variant="inherit" tone="muted" className="pt-1">
               {note}
             </Text>
           )}

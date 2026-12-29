@@ -74,11 +74,11 @@ function SchemaField({
           ) : null}
         </legend>
         {field.description ? (
-          <Text as="p" size="inherit" className="schema-desc">
+          <Text as="p" variant="inherit" className="schema-desc">
             {field.description}
           </Text>
         ) : null}
-        <Text as="div" size="inherit" font="mono" className="schema-hint">
+        <Text as="div" variant="inherit" font="mono" className="schema-hint">
           {fieldHints(field).join(' · ')}
         </Text>
         <div className="schema-children">
@@ -113,7 +113,7 @@ function SchemaField({
         ) : null}
       </Label>
       {field.description ? (
-        <Text as="p" size="inherit" className="schema-desc">
+        <Text as="p" variant="inherit" className="schema-desc">
           {field.description}
         </Text>
       ) : null}
@@ -126,11 +126,11 @@ function SchemaField({
         disabled={disabled}
         onChange={onChange}
       />
-      <Text as="div" size="inherit" font="mono" className="schema-hint" id={hintId}>
+      <Text as="div" variant="inherit" font="mono" className="schema-hint" id={hintId}>
         {fieldHints(field).join(' · ')}
       </Text>
       {error ? (
-        <Text as="div" size="inherit" className="schema-error" id={errorId} role="alert">
+        <Text as="div" variant="inherit" className="schema-error" id={errorId} role="alert">
           {error}
         </Text>
       ) : null}

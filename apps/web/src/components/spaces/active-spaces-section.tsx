@@ -142,7 +142,7 @@ export function ActiveSpacesSection({
       }
     >
       {spaces.length === 0 ? (
-        <Text size="xs" tone="muted" className="px-2.5 pb-2 pt-1 md:px-2 md:text-[11px]">
+        <Text variant="caption" tone="muted" className="px-2.5 pb-2 pt-1 md:px-2">
           No spaces selected
         </Text>
       ) : (
@@ -262,7 +262,7 @@ function ActiveSpaceRow({
         >
           <SpaceAvatar space={space} size="xs" />
         </span>
-        <Text as="span" size="xs" weight="medium" className="min-w-0 flex-1 truncate">
+        <Text as="span" variant="caption" weight="medium" className="min-w-0 flex-1 truncate">
           {label}
         </Text>
         {!active && attention.status && (

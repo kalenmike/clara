@@ -131,7 +131,7 @@ export function ChatHeader({
             >
               <span className="flex min-w-0 flex-col">
                 <span>{option.label}</span>
-                <Text as="span" size="micro" tone="muted">
+                <Text as="span" variant="micro" tone="muted">
                   {option.description}
                 </Text>
               </span>
@@ -201,7 +201,7 @@ export function ChatHeader({
                 }}
                 className="flex h-auto min-w-0 items-center justify-start gap-1 rounded-md p-0 text-left hover:bg-none! hover:text-foreground"
               >
-                <Text as="span" size="sm" weight="medium" className="truncate">
+                <Text as="span" variant="body" weight="medium" className="truncate">
                   {thread?.title || `Untitled thread`}
                 </Text>
                 <PencilIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
@@ -241,13 +241,13 @@ export function ChatHeader({
               <DialogFooter>
                 <Button
                   variant="outline"
-                  className="max-md:h-11 max-md:px-4 max-md:text-sm"
+                  className="max-md:h-11 max-md:px-4"
                   onClick={() => setRenameOpen(false)}
                 >
                   Cancel
                 </Button>
                 <Button
-                  className="max-md:h-11 max-md:px-4 max-md:text-sm"
+                  className="max-md:h-11 max-md:px-4"
                   onClick={() =>
                     rename.mutate(title.trim(), { onSuccess: () => setRenameOpen(false) })
                   }

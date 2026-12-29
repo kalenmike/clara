@@ -1179,14 +1179,14 @@ export function Composer({
       {edit ? (
         <Text
           as="div"
-          size="xs"
+          variant="caption"
           className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b bg-amber-500/10 px-3 py-2 max-md:px-2"
         >
           <PencilIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
           <span className="min-w-0 flex-1">
             Editing this message. Sending replaces it and removes everything after it.
           </span>
-          <Label className="gap-1.5 text-xs leading-4 font-normal">
+          <Label variant="caption" className="gap-1.5 leading-4 font-normal">
             <Checkbox
               checked={edit.files}
               onCheckedChange={(value) => onEditFilesChange(value === true)}
@@ -1207,7 +1207,7 @@ export function Composer({
       ) : revert ? (
         <Text
           as="div"
-          size="xs"
+          variant="caption"
           className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b bg-amber-500/10 px-3 py-2 max-md:px-2"
         >
           <ArrowCounterClockwiseIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
@@ -1261,8 +1261,9 @@ export function Composer({
                 <Badge
                   key={`${file.name}-${index}`}
                   variant="secondary"
+                  size="micro"
                   title={file.name}
-                  className="max-w-full gap-1 text-[10px] max-md:h-9 max-md:overflow-visible"
+                  className="max-w-full gap-1 max-md:h-9 max-md:overflow-visible"
                 >
                   <FileTextIcon className="size-3 shrink-0" />
                   <span className="min-w-0 truncate">{file.name ?? 'file'}</span>
@@ -1297,7 +1298,7 @@ export function Composer({
                 ? 'Write your first message…  / commands   @ files'
                 : 'Write your reply…  / commands   @ files'
             }
-            className="block [field-sizing:fixed] min-h-24 w-full shrink-0 grow basis-auto resize-none overflow-y-hidden rounded-none border-0 bg-transparent px-3 py-3 text-base outline-none placeholder:text-muted-foreground transition-none focus-visible:border-transparent focus-visible:ring-0 md:min-h-[5.25rem] md:text-sm dark:bg-transparent"
+            className="block [field-sizing:fixed] min-h-24 w-full shrink-0 grow basis-auto resize-none overflow-y-hidden rounded-none border-0 bg-transparent px-3 py-3 outline-none placeholder:text-muted-foreground transition-none focus-visible:border-transparent focus-visible:ring-0 md:min-h-[5.25rem] dark:bg-transparent"
           />
         </div>
       </div>
@@ -1562,7 +1563,7 @@ function ComposerActionItem({
           <PlayIcon className="size-3.5" />
         )}
         <span className="flex-1">Start work</span>
-        <Text as="span" size="micro" tone="muted">
+        <Text as="span" variant="micro" tone="muted">
           {hasText ? 'with message' : 'from plan'}
         </Text>
       </DropdownMenuItem>
@@ -1573,7 +1574,7 @@ function ComposerActionItem({
       <DropdownMenuItem onSelect={onSaveDraft}>
         <FloppyDiskIcon className="size-3.5" />
         <span className="flex-1">Save as draft</span>
-        <Text as="span" size="micro" tone="muted">
+        <Text as="span" variant="micro" tone="muted">
           no reply
         </Text>
       </DropdownMenuItem>
@@ -1584,7 +1585,7 @@ function ComposerActionItem({
       <DropdownMenuItem onSelect={onQueue} disabled={!modelReady}>
         <QueueIcon className="size-3.5" />
         <span className="flex-1">Send as queued</span>
-        <Text as="span" size="micro" tone="muted">
+        <Text as="span" variant="micro" tone="muted">
           after this run
         </Text>
       </DropdownMenuItem>
@@ -1595,7 +1596,7 @@ function ComposerActionItem({
       <DropdownMenuItem onSelect={onDone}>
         <CheckIcon className="size-3.5" />
         <span className="flex-1">Done</span>
-        <Text as="span" size="micro" tone="muted">
+        <Text as="span" variant="micro" tone="muted">
           archive
         </Text>
       </DropdownMenuItem>

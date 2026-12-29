@@ -49,13 +49,18 @@ export function ActiveClientsCard({
         <CardHeader className="flex items-start justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Heading level={2} id="overview-clients-title" className="text-sm leading-normal">
+              <Heading
+                level={2}
+                id="overview-clients-title"
+                variant="body"
+                className="leading-normal"
+              >
                 Active clients
               </Heading>
               <StatusBadge tone={active > 0 ? 'info' : 'neutral'}>{active} active</StatusBadge>
               {pairing > 0 ? <StatusBadge tone="warning">{pairing} pairing</StatusBadge> : null}
             </div>
-            <Text size="tiny" tone="muted">
+            <Text variant="caption" tone="muted">
               Live end-to-end encrypted browser sessions
             </Text>
           </div>
@@ -68,9 +73,9 @@ export function ActiveClientsCard({
             <EmptyState>No clients are connected right now.</EmptyState>
           ) : (
             <TableContainer className="-mx-1 overflow-x-auto">
-              <Table className="min-w-[420px] border-collapse text-left text-xs">
+              <Table size="caption" className="min-w-[420px] border-collapse text-left">
                 <TableHeader>
-                  <TableRow className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <TableRow className="uppercase tracking-wide text-muted-foreground">
                     <TableHead scope="col" className="px-1 py-2">
                       Transport
                     </TableHead>
@@ -115,10 +120,10 @@ export function ActiveClientsCard({
                             <StatusBadge tone="warning">Pairing</StatusBadge>
                           ) : (
                             <>
-                              <Text as="div" size="inherit" weight="medium">
+                              <Text as="div" variant="inherit" weight="medium">
                                 {label}
                               </Text>
-                              <Text as="div" size="micro" font="mono" tone="muted">
+                              <Text as="div" variant="micro" font="mono" tone="muted">
                                 {client.deviceId
                                   ? masked
                                     ? PEEK_MASK
@@ -174,14 +179,19 @@ export function ActiveAdaptersCard({
         <CardHeader className="flex items-start justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Heading level={2} id="overview-adapters-title" className="text-sm leading-normal">
+              <Heading
+                level={2}
+                id="overview-adapters-title"
+                variant="body"
+                className="leading-normal"
+              >
                 Active adapters
               </Heading>
               <StatusBadge tone={clients.length > 0 ? 'info' : 'neutral'}>
                 {clients.length} connected
               </StatusBadge>
             </div>
-            <Text size="tiny" tone="muted">
+            <Text variant="caption" tone="muted">
               Live end-to-end encrypted adapter sessions
             </Text>
           </div>
@@ -194,9 +204,9 @@ export function ActiveAdaptersCard({
             <EmptyState>No harness adapter is connected right now.</EmptyState>
           ) : (
             <TableContainer className="-mx-1 overflow-x-auto">
-              <Table className="min-w-[420px] border-collapse text-left text-xs">
+              <Table size="caption" className="min-w-[420px] border-collapse text-left">
                 <TableHeader>
-                  <TableRow className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <TableRow className="uppercase tracking-wide text-muted-foreground">
                     <TableHead scope="col" className="px-1 py-2">
                       Transport
                     </TableHead>
@@ -235,10 +245,10 @@ export function ActiveAdaptersCard({
                           </StatusBadge>
                         </TableCell>
                         <TableCell className="px-1 py-2">
-                          <Text as="div" size="inherit" weight="medium">
+                          <Text as="div" variant="inherit" weight="medium">
                             {identity}
                           </Text>
-                          <Text as="div" size="micro" font="mono" tone="muted">
+                          <Text as="div" variant="micro" font="mono" tone="muted">
                             {identityId ? (masked ? PEEK_MASK : shortId(identityId)) : '—'}
                           </Text>
                         </TableCell>

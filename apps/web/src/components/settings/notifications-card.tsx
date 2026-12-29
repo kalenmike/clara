@@ -92,7 +92,7 @@ export function NotificationsCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle variant="body" className="flex items-center gap-2">
           <BellIcon className="size-4" /> Notifications &amp; sounds
         </CardTitle>
         <CardDescription>
@@ -130,7 +130,7 @@ export function NotificationsCard({
             )}
             <div>
               <Text>Inbox notification sounds</Text>
-              <Text size="xs" tone="muted" className="mt-0.5">
+              <Text variant="caption" tone="muted" className="mt-0.5">
                 Play a distinct sound for each Inbox state.
               </Text>
             </div>
@@ -153,7 +153,7 @@ export function NotificationsCard({
             />
             <Text
               as="span"
-              size="tiny"
+              variant="caption"
               tone="muted"
               className="w-9 shrink-0 text-right tabular-nums"
             >
@@ -174,10 +174,10 @@ export function NotificationsCard({
                 >
                   <Icon className="size-3.5 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
-                    <Text size="xs" weight="medium">
+                    <Text variant="caption" weight="medium">
                       {ATTENTION_LABELS[kind]}
                     </Text>
-                    <Text size="tiny" tone="muted" className="truncate">
+                    <Text variant="caption" tone="muted" className="truncate">
                       {ATTENTION_DESCRIPTIONS[kind]}
                     </Text>
                   </div>
@@ -216,7 +216,7 @@ export function NotificationsCard({
             )}
             <div>
               <Text>UI sounds</Text>
-              <Text size="xs" tone="muted" className="mt-0.5">
+              <Text variant="caption" tone="muted" className="mt-0.5">
                 Play a chime for UI actions, like marking a thread Done or starting work.
               </Text>
             </div>
@@ -305,7 +305,7 @@ function DesktopNotificationsSetting({
         <MonitorIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <div className="-ml-1 min-w-0 flex-1">
           <Text>Desktop notifications</Text>
-          <Text size="xs" tone="muted" className="mt-0.5">
+          <Text variant="caption" tone="muted" className="mt-0.5">
             {description}
           </Text>
         </div>
@@ -332,7 +332,7 @@ function DesktopNotificationsSetting({
       )}
 
       {permission === 'unsupported' && (
-        <Text size="tiny" tone="muted">
+        <Text variant="caption" tone="muted">
           System notifications need a secure browser context.
         </Text>
       )}
@@ -359,11 +359,11 @@ function PushNotificationsSetting({
         <PaperPlaneTiltIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <div className="-ml-1 min-w-0 flex-1">
           <Text>Push notifications</Text>
-          <Text size="xs" tone="muted" className="mt-0.5">
+          <Text variant="caption" tone="muted" className="mt-0.5">
             {push.reason ?? 'Receive alerts when Clara is closed or in the background.'}
           </Text>
           {push.error && (
-            <Text size="xs" tone="destructive" className="mt-1">
+            <Text variant="caption" tone="destructive" className="mt-1">
               {push.error}
             </Text>
           )}
@@ -388,7 +388,7 @@ function PushNotificationsSetting({
             <PaperPlaneTiltIcon className="size-3.5" /> Send test
           </Button>
           {push.count !== null && (
-            <Text as="span" size="tiny" tone="muted">
+            <Text as="span" variant="caption" tone="muted">
               {push.count} {push.count === 1 ? 'device' : 'devices'} registered
             </Text>
           )}
@@ -406,7 +406,7 @@ function HoldPhoneAlertsSetting() {
       <DeviceMobileIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
       <div className="-ml-1 min-w-0 flex-1">
         <Text>Hold phone alerts</Text>
-        <Text size="xs" tone="muted" className="mt-0.5">
+        <Text variant="caption" tone="muted" className="mt-0.5">
           Stop mobile pushes while this window is visible and you have been active.
         </Text>
       </div>

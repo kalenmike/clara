@@ -32,7 +32,7 @@ export function ThreadActivitySection({
         className="space-y-1"
       >
         <InfoHeading label="Activity" value={`${formatDurationMs(activity.activeMs)} active`} />
-        <Text size="inherit" tone="muted" className="tabular-nums">
+        <Text variant="inherit" tone="muted" className="tabular-nums">
           {formatCount(activity.turns)} {activity.turns === 1 ? 'turn' : 'turns'} ·{' '}
           {formatCount(activity.toolCalls)} {activity.toolCalls === 1 ? 'tool call' : 'tool calls'}
         </Text>

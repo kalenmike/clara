@@ -71,7 +71,8 @@ export function HarnessStep({ onNext, onSkip }: { onNext: () => void; onSkip: ()
               </Button>
               <Button
                 variant="link"
-                className="w-full text-xs text-muted-foreground"
+                size="sm"
+                className="w-full text-muted-foreground"
                 onClick={onSkip}
               >
                 Skip for now
@@ -105,13 +106,19 @@ function HarnessRow({
             {label}
           </Text>
           {version && (
-            <Text as="p" size="tiny" tone="muted">
+            <Text as="p" variant="caption" tone="muted">
               Version {version}
             </Text>
           )}
         </div>
         {state === 'connected' ? (
-          <Text as="span" role="status" size="xs" tone="muted" className="flex items-center gap-1">
+          <Text
+            as="span"
+            role="status"
+            variant="caption"
+            tone="muted"
+            className="flex items-center gap-1"
+          >
             <CheckIcon className="size-4 text-primary" aria-hidden="true" />
             Connected
           </Text>
@@ -128,10 +135,10 @@ function HarnessRow({
         <Text
           as="div"
           role="status"
-          size="xs"
+          variant="caption"
           className="flex items-center gap-3 rounded-md bg-muted/50 p-2"
         >
-          <Text as="p" size="inherit" className="min-w-0 flex-1">
+          <Text as="p" variant="inherit" className="min-w-0 flex-1">
             {notice}
           </Text>
           <Button size="sm" variant="outline" disabled={checking} onClick={onCheck}>
@@ -140,16 +147,20 @@ function HarnessRow({
         </Text>
       )}
       {error && (
-        <Text as="p" role="alert" size="xs" tone="destructive">
+        <Text as="p" role="alert" variant="caption" tone="destructive">
           {error}
         </Text>
       )}
       {log && (
-        <details className="text-[11px] text-muted-foreground">
-          <summary className="cursor-pointer">Show details</summary>
+        <details className="text-muted-foreground">
+          <summary className="cursor-pointer">
+            <Text as="span" variant="caption">
+              Show details
+            </Text>
+          </summary>
           <CodeBlock
             className="mt-1 max-h-40 overflow-auto rounded border-0 bg-muted/50"
-            preClassName="p-2 leading-normal whitespace-pre-wrap [font-size:inherit]"
+            preClassName="p-2 leading-normal whitespace-pre-wrap"
           >
             {log.join('\n')}
           </CodeBlock>
@@ -161,7 +172,7 @@ function HarnessRow({
 
 function MissingHarnesses({ harnesses, also }: { harnesses: SetupHarness[]; also: boolean }) {
   return (
-    <Text as="p" size="xs" tone="muted">
+    <Text as="p" variant="caption" tone="muted">
       {also ? 'Clara also works with ' : 'Get '}
       {harnesses.map((harness, index) => (
         <span key={harness.kind}>

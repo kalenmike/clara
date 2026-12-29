@@ -141,7 +141,7 @@ function ActionButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'px-1.5 text-[11px] max-md:h-11 max-md:px-2.5 max-md:text-xs',
+        'px-1.5 max-md:h-11 max-md:px-2.5',
         variant === 'ghost' && 'text-muted-foreground hover:text-foreground',
         className
       )}

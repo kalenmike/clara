@@ -136,7 +136,7 @@ export function ModelsCard() {
   return (
     <Card id="setting-models">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle variant="body" className="flex items-center gap-2">
           <CpuIcon className="size-4" /> Models
         </CardTitle>
         <CardDescription>
@@ -188,7 +188,7 @@ export function ModelsCard() {
                   className="gap-1.5"
                 >
                   {option.label}
-                  <Text as="span" size="micro" tone="muted">
+                  <Text as="span" variant="micro" tone="muted">
                     {counts}
                   </Text>
                 </Button>
@@ -197,7 +197,7 @@ export function ModelsCard() {
           </div>
         </div>
 
-        <Text size="tiny" tone="muted">
+        <Text variant="caption" tone="muted">
           {totalModels === 0
             ? 'No models are available for this selection.'
             : `${totalVisible} of ${totalModels} models visible in the composer.`}
@@ -206,20 +206,20 @@ export function ModelsCard() {
         {catalog.error && (
           <Text
             as="div"
-            size="xs"
+            variant="caption"
             tone="destructive"
             className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2"
           >
             <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
             <div className="min-w-0 flex-1">
-              <Text as="p" size="inherit">
+              <Text as="p" variant="inherit">
                 Could not load paired harnesses.
               </Text>
               <Button
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto p-0 text-xs"
+                className="h-auto p-0"
                 onClick={() => void catalog.refetch()}
               >
                 Try again
@@ -230,7 +230,7 @@ export function ModelsCard() {
 
         {catalog.pending && catalog.harnesses.length === 0 && (
           <Text
-            size="xs"
+            variant="caption"
             tone="muted"
             className="rounded-lg border border-dashed px-3 py-6 text-center"
           >
@@ -240,7 +240,7 @@ export function ModelsCard() {
 
         {catalog.harnesses.length === 0 && !catalog.pending && !catalog.error && (
           <Text
-            size="xs"
+            variant="caption"
             tone="muted"
             className="rounded-lg border border-dashed px-3 py-6 text-center"
           >
@@ -254,13 +254,13 @@ export function ModelsCard() {
           return (
             <section key={harness.harnessID} className="space-y-3 rounded-lg border p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Heading level={3} className="text-sm leading-5">
+                <Heading level={3} variant="body" className="leading-5">
                   {harness.label}
                 </Heading>
                 <Badge variant={harness.online ? 'secondary' : 'outline'}>
                   {harness.online ? 'Online' : 'Offline'}
                 </Badge>
-                <Text as="span" size="tiny" tone="muted">
+                <Text as="span" variant="caption" tone="muted">
                   {section.visibleCount} of {section.enabledModels.length} visible
                 </Text>
                 {section.hiddenCount > 0 && (
@@ -268,7 +268,7 @@ export function ModelsCard() {
                     type="button"
                     variant="link"
                     size="sm"
-                    className="ml-auto h-auto p-0 text-xs"
+                    className="ml-auto h-auto p-0"
                     onClick={() => enableAll(harness.harnessID)}
                   >
                     Show all
@@ -297,7 +297,7 @@ export function ModelsCard() {
 
               {modelsResult?.isPending && (
                 <Text
-                  size="xs"
+                  variant="caption"
                   tone="muted"
                   className="rounded-lg border border-dashed px-3 py-4 text-center"
                 >
@@ -308,20 +308,20 @@ export function ModelsCard() {
               {modelsResult?.isError && (
                 <Text
                   as="div"
-                  size="xs"
+                  variant="caption"
                   tone="destructive"
                   className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2"
                 >
                   <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <Text as="p" size="inherit">
+                    <Text as="p" variant="inherit">
                       Could not load {harness.label} models.
                     </Text>
                     <Button
                       type="button"
                       variant="link"
                       size="sm"
-                      className="h-auto p-0 text-xs"
+                      className="h-auto p-0"
                       onClick={() => modelsResult.refetch()}
                     >
                       Try again
@@ -332,7 +332,7 @@ export function ModelsCard() {
 
               {modelsResult?.data && section.enabledModels.length === 0 && (
                 <Text
-                  size="xs"
+                  variant="caption"
                   tone="muted"
                   className="rounded-lg border border-dashed px-3 py-4 text-center"
                 >
@@ -344,7 +344,7 @@ export function ModelsCard() {
 
               {allHidden && (
                 <Text
-                  size="xs"
+                  variant="caption"
                   tone="muted"
                   className="rounded-lg border border-dashed px-3 py-3 text-center"
                 >
@@ -386,7 +386,7 @@ export function ModelsCard() {
 
               {modelsResult?.data && section.enabledModels.length > 0 && groups.length === 0 && (
                 <Text
-                  size="xs"
+                  variant="caption"
                   tone="muted"
                   className="rounded-lg border border-dashed px-3 py-4 text-center"
                 >

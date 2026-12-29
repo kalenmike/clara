@@ -140,9 +140,10 @@ export function StoreView({
                     key={option.value}
                     type="button"
                     variant="ghost"
+                    size="xs"
                     onClick={() => setFilter(option.value)}
                     aria-pressed={selected}
-                    className={`flex h-auto items-center justify-start gap-1.5 rounded-md border px-2 py-1 text-[11px] font-normal whitespace-normal transition active:translate-y-0 ${
+                    className={`flex h-auto items-center justify-start gap-1.5 rounded-md border px-2 py-1 font-normal whitespace-normal transition active:translate-y-0 ${
                       selected
                         ? 'border-primary bg-primary/10 text-foreground'
                         : 'border-border bg-card text-muted-foreground hover:border-ring hover:text-muted-foreground hover:state-hover'
@@ -161,7 +162,10 @@ export function StoreView({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label className="relative block min-w-[240px] flex-1 text-[11px] leading-4 font-normal">
+              <Label
+                variant="caption"
+                className="relative block min-w-[240px] flex-1 leading-4 font-normal"
+              >
                 <span className="sr-only">Search packages</span>
                 <MagnifyingGlassIcon
                   className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
@@ -174,7 +178,7 @@ export function StoreView({
                   className="pl-7"
                 />
               </Label>
-              <Text as="span" role="status" aria-live="polite" size="micro" tone="muted">
+              <Text as="span" role="status" aria-live="polite" variant="micro" tone="muted">
                 {catalog
                   ? `${matching.length} shown · checked ${formatTimestamp(catalog.checkedAt)}`
                   : 'Reading the verified catalog…'}
@@ -230,10 +234,10 @@ function StoreRow({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <Text as="span" size="xs" weight="semibold">
+            <Text as="span" variant="caption" weight="semibold">
               {pkg.name}
             </Text>
-            <Text as="span" size="micro" font="mono" tone="muted">
+            <Text as="span" variant="micro" font="mono" tone="muted">
               {pkg.product}
             </Text>
             <StatusBadge tone="info">{sectionLabel(pkg.section)}</StatusBadge>
@@ -246,27 +250,27 @@ function StoreRow({
           </div>
 
           {pkg.description ? (
-            <Text size="tiny" tone="muted" className="mt-0.5">
+            <Text variant="caption" tone="muted" className="mt-0.5">
               {redact(pkg.description)}
             </Text>
           ) : null}
 
           <Text
             as="div"
-            size="micro"
+            variant="micro"
             tone="muted"
             className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"
           >
             <span>
               source{' '}
-              <Text as="span" size="inherit" font="mono" className="text-foreground">
+              <Text as="span" variant="inherit" font="mono" className="text-foreground">
                 {pkg.registryId}
               </Text>
             </span>
             {pkg.provider ? (
               <span>
                 provider{' '}
-                <Text as="span" size="inherit" font="mono" className="text-foreground">
+                <Text as="span" variant="inherit" font="mono" className="text-foreground">
                   {pkg.provider}
                 </Text>
               </span>
@@ -275,17 +279,22 @@ function StoreRow({
           </Text>
         </div>
 
-        <Text as="div" size="micro" tone="muted" className="flex shrink-0 flex-col items-end gap-1">
+        <Text
+          as="div"
+          variant="micro"
+          tone="muted"
+          className="flex shrink-0 flex-col items-end gap-1"
+        >
           <span>
             latest{' '}
-            <Text as="span" size="inherit" font="mono" className="text-foreground">
+            <Text as="span" variant="inherit" font="mono" className="text-foreground">
               v{pkg.latestVersion}
             </Text>{' '}
             · {formatRelative(pkg.publishedAt, now)}
           </span>
           <span className="flex items-center gap-1.5">
             current{' '}
-            <Text as="span" size="inherit" font="mono" className="text-foreground">
+            <Text as="span" variant="inherit" font="mono" className="text-foreground">
               {update.current ? `v${update.current}` : '—'}
             </Text>
             {update.available ? <StatusBadge tone="warning">Update</StatusBadge> : null}

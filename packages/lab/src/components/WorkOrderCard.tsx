@@ -242,27 +242,27 @@ export function WorkOrderCard({
           <div className="work-title">
             <StatusBadge tone="info">{order.kind}</StatusBadge>
             <Strong>{order.name}</Strong>
-            <Text as="span" size="inherit" tone="muted">
+            <Text as="span" variant="inherit" tone="muted">
               run #{order.run_id}
             </Text>
             {primary ? <StatusBadge tone="success">current</StatusBadge> : null}
           </div>
-          <Text as="div" size="inherit" tone="muted">
+          <Text as="div" variant="inherit" tone="muted">
             {order.step_path} · attempt {order.attempt}/{order.max_attempts} · {order.enforcement}
             {order.model ? ` · ${modelLabel(order.model, order.provider, order.adapter)}` : ''}
           </Text>
         </div>
         <div className="chips">
-          <Text as="span" size="inherit" className="chip">
+          <Text as="span" variant="inherit" className="chip">
             {record.heartbeats} beats
           </Text>
           {record.lastHeartbeatAt ? (
-            <Text as="span" size="inherit" className="chip">
+            <Text as="span" variant="inherit" className="chip">
               last {record.lastHeartbeatAt.slice(11, 19)}
             </Text>
           ) : null}
           {order.background ? (
-            <Text as="span" size="inherit" className="chip">
+            <Text as="span" variant="inherit" className="chip">
               background
             </Text>
           ) : null}
@@ -275,7 +275,7 @@ export function WorkOrderCard({
             <Heading level={4}>
               {isRouter ? 'Choose a route' : isScript ? 'Script' : 'Agent'}
             </Heading>
-            <Text as="span" size="inherit" tone="muted">
+            <Text as="span" variant="inherit" tone="muted">
               {isScript
                 ? (order.script?.command ?? '')
                 : `budget ${String(order.budget?.turns ?? '?')} turns · ${String(
@@ -308,14 +308,14 @@ export function WorkOrderCard({
           {order.policy ? (
             <details className="context">
               <summary>
-                <Text as="span" size="inherit">
+                <Text as="span" variant="inherit">
                   Policy and limits
                 </Text>
               </summary>
               <JsonView value={{ policy: order.policy, limits: order.limits }} />
             </details>
           ) : null}
-          <Text as="div" size="inherit" tone="muted" className="work-hint">
+          <Text as="div" variant="inherit" tone="muted" className="work-hint">
             The lab holds this step for you. Keep auto-heartbeat on while you type; the lease is
             renewed every ten seconds.
           </Text>
@@ -368,7 +368,7 @@ export function WorkOrderCard({
               >
                 {autoRun ? 'Complete and continue' : 'Complete step'}
               </Button>
-              <Text as="div" size="inherit" tone="muted" className="work-hint">
+              <Text as="div" variant="inherit" tone="muted" className="work-hint">
                 The result is stored as the step output and shown in the Steps tree.
               </Text>
             </>
@@ -378,7 +378,7 @@ export function WorkOrderCard({
             <Notice tone="danger" title={`${friendly.title}.`}>
               {friendly.detail}
               {friendly.hint ? (
-                <Text as="div" size="xs" className="mt-1">
+                <Text as="div" variant="caption" className="mt-1">
                   {friendly.hint}
                 </Text>
               ) : null}
@@ -387,7 +387,7 @@ export function WorkOrderCard({
 
           <details className="advanced">
             <summary>
-              <Text as="span" size="inherit" tone="muted">
+              <Text as="span" variant="inherit" tone="muted">
                 Usage and advanced actions
               </Text>
             </summary>

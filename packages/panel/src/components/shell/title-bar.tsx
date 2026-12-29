@@ -8,7 +8,7 @@ export function TitleBar({ onLogout }: { onLogout: () => void }) {
       <div className="panel-titlebar-brand">
         <Text
           as="span"
-          size="sm"
+          variant="body"
           weight="semibold"
           className="panel-titlebar-mark"
           aria-hidden="true"
@@ -16,7 +16,7 @@ export function TitleBar({ onLogout }: { onLogout: () => void }) {
           C
         </Text>
         <Strong>Clara hub panel</Strong>
-        <Text as="span" size="micro" overline className="panel-titlebar-tag">
+        <Text as="span" variant="micro" overline className="panel-titlebar-tag">
           hub
         </Text>
       </div>

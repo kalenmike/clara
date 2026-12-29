@@ -70,7 +70,7 @@ export function CaseLogEditor({
         />
       </div>
       {error && (
-        <Text as="p" size="xs" tone="destructive" className="break-words">
+        <Text as="p" variant="caption" tone="destructive" className="break-words">
           {error}
         </Text>
       )}

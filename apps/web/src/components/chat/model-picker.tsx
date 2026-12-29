@@ -176,13 +176,13 @@ export function ModelPicker({
           kind={harness?.kind}
           className={cn('text-muted-foreground max-md:size-5', needsModel && 'text-destructive')}
         />
-        <Text as="span" size="xs" weight="medium" className="truncate max-md:sr-only">
+        <Text as="span" variant="caption" weight="medium" className="truncate max-md:sr-only">
           {modelLabel}
         </Text>
         {variant && (
           <Text
             as="span"
-            size="xs"
+            variant="caption"
             weight="medium"
             tone="muted"
             className="max-w-20 shrink-0 truncate max-md:sr-only"

@@ -5,18 +5,15 @@ import { cn } from '../lib/utils'
 
 const textVariants = cva('font-sans', {
   variants: {
-    size: {
+    variant: {
       inherit: '',
-      nano: 'text-[9px] leading-3',
-      micro: 'text-[10px] leading-4',
-      tiny: 'text-[11px] leading-4',
-      xs: 'text-xs leading-4',
-      compact: 'text-[13px] leading-5',
-      sm: 'text-sm leading-5',
-      base: 'text-base leading-6',
-      lg: 'text-lg leading-7',
-      xl: 'text-xl leading-7',
-      '2xl': 'text-2xl leading-8',
+      micro: 'text-micro',
+      caption: 'text-caption',
+      body: 'text-body',
+      reading: 'text-reading',
+      heading: 'text-heading',
+      title: 'text-title',
+      display: 'text-display',
     },
     tone: {
       default: '',
@@ -46,7 +43,7 @@ const textVariants = cva('font-sans', {
     },
   },
   defaultVariants: {
-    size: 'sm',
+    variant: 'body',
     tone: 'default',
     weight: 'normal',
     font: 'sans',
@@ -54,6 +51,8 @@ const textVariants = cva('font-sans', {
     overline: false,
   },
 })
+
+export type TypographyVariant = NonNullable<VariantProps<typeof textVariants>['variant']>
 
 type TextProps = Omit<ComponentProps<'p'>, 'color'> &
   VariantProps<typeof textVariants> & {
@@ -63,7 +62,7 @@ type TextProps = Omit<ComponentProps<'p'>, 'color'> &
 function Text({
   as: Comp = 'p',
   className,
-  size,
+  variant,
   tone,
   weight,
   font,
@@ -74,23 +73,23 @@ function Text({
   return (
     <Comp
       data-slot="typography-text"
-      data-size={size ?? 'sm'}
+      data-variant={variant ?? 'body'}
       data-tone={tone ?? 'default'}
-      className={cn(textVariants({ size, tone, weight, font, italic, overline }), className)}
+      className={cn(textVariants({ variant, tone, weight, font, italic, overline }), className)}
       {...props}
     />
   )
 }
 
-const headingVariants = cva('font-heading text-foreground', {
+const headingVariants = cva('font-heading text-foreground font-semibold', {
   variants: {
     level: {
-      1: 'text-2xl leading-tight font-semibold tracking-tight',
-      2: 'text-xl leading-snug font-semibold tracking-tight',
-      3: 'text-lg leading-snug font-semibold',
-      4: 'text-base leading-snug font-semibold',
-      5: 'text-sm leading-normal font-semibold',
-      6: 'text-xs leading-normal font-semibold tracking-wide uppercase',
+      1: 'tracking-tight',
+      2: 'tracking-tight',
+      3: '',
+      4: '',
+      5: '',
+      6: 'tracking-wide uppercase',
     },
   },
   defaultVariants: {
@@ -99,6 +98,15 @@ const headingVariants = cva('font-heading text-foreground', {
 })
 
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
+
+const HEADING_VARIANT = {
+  1: 'display',
+  2: 'title',
+  3: 'heading',
+  4: 'reading',
+  5: 'body',
+  6: 'caption',
+} as const satisfies Record<HeadingLevel, TypographyVariant>
 
 const HEADING_TAG = {
   1: 'h1',
@@ -111,16 +119,23 @@ const HEADING_TAG = {
 
 function Heading({
   level = 2,
+  variant,
   className,
   ...props
-}: ComponentProps<'h2'> & { level?: HeadingLevel }) {
+}: ComponentProps<'h2'> & { level?: HeadingLevel; variant?: TypographyVariant }) {
   const Tag = HEADING_TAG[level]
+  const resolvedVariant = variant ?? HEADING_VARIANT[level]
 
   return (
     <Tag
       data-slot="typography-heading"
       data-level={level}
-      className={cn(headingVariants({ level }), className)}
+      data-variant={resolvedVariant}
+      className={cn(
+        textVariants({ variant: resolvedVariant, font: 'heading', weight: 'semibold' }),
+        headingVariants({ level }),
+        className
+      )}
       {...props}
     />
   )
@@ -197,7 +212,7 @@ function Kbd({ className, ...props }: ComponentProps<'kbd'>) {
     <kbd
       data-slot="typography-kbd"
       className={cn(
-        'rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground',
+        'rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-micro text-muted-foreground',
         className
       )}
       {...props}
@@ -210,7 +225,7 @@ function Blockquote({ className, ...props }: ComponentProps<'blockquote'>) {
     <blockquote
       data-slot="typography-blockquote"
       className={cn(
-        'border-l-2 border-border pl-3 text-sm leading-6 text-muted-foreground italic',
+        'border-l-2 border-border pl-3 text-body leading-6 text-muted-foreground italic',
         className
       )}
       {...props}
@@ -226,7 +241,7 @@ function List({
 }: ComponentProps<'ul'> & { ordered?: boolean; plain?: boolean }) {
   const layout = plain
     ? 'list-none'
-    : cn('my-2 space-y-1 pl-5 text-sm leading-5', ordered ? 'list-decimal' : 'list-disc')
+    : cn('my-2 space-y-1 pl-5 text-body', ordered ? 'list-decimal' : 'list-disc')
   const shared = {
     'data-slot': 'typography-list',
     'data-ordered': ordered,
@@ -243,11 +258,16 @@ function ListItem({ className, ...props }: ComponentProps<'li'>) {
   return <li data-slot="typography-list-item" className={cn(className)} {...props} />
 }
 
-function DescriptionList({ className, ...props }: ComponentProps<'dl'>) {
+function DescriptionList({
+  className,
+  variant = 'body',
+  ...props
+}: ComponentProps<'dl'> & { variant?: TypographyVariant }) {
   return (
     <dl
       data-slot="typography-description-list"
-      className={cn('text-sm leading-5', className)}
+      data-variant={variant}
+      className={cn(textVariants({ variant }), className)}
       {...props}
     />
   )
@@ -289,7 +309,7 @@ function CodeBlock({
           {label ? (
             <Text
               as="span"
-              size="micro"
+              variant="micro"
               font="mono"
               tone="muted"
               className="uppercase tracking-wider"
@@ -303,7 +323,7 @@ function CodeBlock({
       <pre
         data-slot="code-block-pre"
         className={cn(
-          'overflow-x-auto whitespace-pre p-3 font-mono text-xs leading-relaxed',
+          'overflow-x-auto whitespace-pre p-3 font-mono text-caption leading-relaxed',
           preClassName
         )}
       >

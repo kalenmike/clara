@@ -34,7 +34,7 @@ export function StatusBar({
       <footer className="panel-statusbar">
         <div className="panel-status-group">
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-          <Text as="span" size="micro" tone="muted" className="panel-status-item">
+          <Text as="span" variant="micro" tone="muted" className="panel-status-item">
             <span className="panel-status-dot" aria-hidden="true" />
             Connecting
           </Text>
@@ -42,7 +42,7 @@ export function StatusBar({
         <div className="panel-status-group panel-status-meta">
           <Text
             as="span"
-            size="inherit"
+            variant="inherit"
             font="mono"
             className="panel-status-text"
             title={versionTitle}
@@ -120,7 +120,7 @@ export function StatusBar({
       <div className="panel-status-group panel-status-meta">
         <Text
           as="span"
-          size="inherit"
+          variant="inherit"
           font="mono"
           className="panel-status-text"
           title={versionTitle}

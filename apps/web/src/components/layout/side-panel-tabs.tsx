@@ -44,7 +44,7 @@ export function SidePanelTabs({ className }: { className?: string }) {
           <TooltipContent side="bottom" sideOffset={4}>
             {label}
             {shortcut && (
-              <Text as="span" size="inherit" tone="muted">
+              <Text as="span" variant="inherit" tone="muted">
                 {shortcut}
               </Text>
             )}

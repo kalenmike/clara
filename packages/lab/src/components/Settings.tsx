@@ -64,11 +64,11 @@ export function SettingsView({
     <div className="view settings-view">
       <header className="view-head">
         <div>
-          <Text as="div" size="inherit" weight="semibold" overline className="view-kicker">
+          <Text as="div" variant="inherit" weight="semibold" overline className="view-kicker">
             Workspace
           </Text>
           <Heading level={1}>Settings</Heading>
-          <Text as="p" size="inherit" tone="muted">
+          <Text as="p" variant="inherit" tone="muted">
             The lab compiles your local files and probes the running engine. Setup lives here; every
             other view only surfaces problems when they matter.
           </Text>
@@ -93,7 +93,7 @@ export function SettingsView({
         <Notice tone="danger" title={`${friendly.title}.`}>
           {friendly.detail}
           {friendly.hint ? (
-            <Text as="div" size="xs" className="mt-1">
+            <Text as="div" variant="caption" className="mt-1">
               {friendly.hint}
             </Text>
           ) : null}
@@ -105,7 +105,7 @@ export function SettingsView({
           <div className="section-head">
             <div>
               <Heading level={2}>Local workspace</Heading>
-              <Text as="p" size="inherit" tone="muted">
+              <Text as="p" variant="inherit" tone="muted">
                 The path the lab compiles, watches, and reads source from.
               </Text>
             </div>
@@ -114,7 +114,7 @@ export function SettingsView({
             </StatusBadge>
           </div>
           <Label className="field-block items-stretch font-normal leading-normal">
-            <Text as="span" size="inherit">
+            <Text as="span" variant="inherit">
               Files on this machine
             </Text>
             <div className="path-row">
@@ -129,7 +129,7 @@ export function SettingsView({
               </Button>
             </div>
           </Label>
-          <Text as="p" size="inherit" tone="muted" className="section-note">
+          <Text as="p" variant="inherit" tone="muted" className="section-note">
             Source watching and the compiled tree follow this path. The engine may use a different
             mount; the service workspace is shown below.
           </Text>
@@ -139,7 +139,7 @@ export function SettingsView({
           <div className="section-head">
             <div>
               <Heading level={2}>Engine</Heading>
-              <Text as="p" size="inherit" tone="muted">
+              <Text as="p" variant="inherit" tone="muted">
                 MCP, events, and the workspace runs actually use.
               </Text>
             </div>
@@ -173,7 +173,7 @@ export function SettingsView({
               Reconnect
             </Button>
             {!snapshot.tokenPresent ? (
-              <Text as="span" size="inherit" tone="muted">
+              <Text as="span" variant="inherit" tone="muted">
                 Start the service or set <InlineCode>CLARA_ENGINE_TOKEN</InlineCode>.
               </Text>
             ) : null}
@@ -184,7 +184,7 @@ export function SettingsView({
           <div className="section-head">
             <div>
               <Heading level={2}>Strict adapter</Heading>
-              <Text as="p" size="inherit" tone="muted">
+              <Text as="p" variant="inherit" tone="muted">
                 Strict pipelines need a live <InlineCode>clara-lab</InlineCode> adapter for this
                 workspace.
               </Text>
@@ -206,7 +206,7 @@ export function SettingsView({
               <div key={adapter.id} className="adapter-row">
                 <div>
                   <Strong>{adapter.harness}</Strong>
-                  <Text as="div" size="inherit" tone="muted">
+                  <Text as="div" variant="inherit" tone="muted">
                     {adapter.workspace} · heartbeat {adapter.heartbeat_at}
                   </Text>
                   <InlineCode>{adapter.capabilities}</InlineCode>
@@ -232,7 +232,7 @@ export function SettingsView({
             <Button type="button" onClick={onEnableAdapter} variant="outline">
               Register lab adapter
             </Button>
-            <Text as="span" size="inherit" tone="muted">
+            <Text as="span" variant="inherit" tone="muted">
               For orchestration testing, not real enforcement.
             </Text>
           </div>
@@ -242,7 +242,7 @@ export function SettingsView({
           <div className="section-head">
             <div>
               <Heading level={2}>Setup check</Heading>
-              <Text as="p" size="inherit" tone="muted">
+              <Text as="p" variant="inherit" tone="muted">
                 Host compile, engine catalog, and strict adapter.
               </Text>
             </div>
@@ -335,11 +335,11 @@ function PreflightRow({
       <StatusBadge tone={ok ? 'success' : 'warning'}>{ok ? 'OK' : 'Needs attention'}</StatusBadge>
       <div className="preflight-copy">
         <Strong>{label}</Strong>
-        <Text as="span" size="inherit">
+        <Text as="span" variant="inherit">
           {detail}
         </Text>
         {hint ? (
-          <Text as="span" size="inherit" tone="muted">
+          <Text as="span" variant="inherit" tone="muted">
             {hint}
           </Text>
         ) : null}

@@ -84,7 +84,7 @@ export function SyncCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle variant="body" className="flex items-center gap-2">
           <CloudIcon className="size-4" /> Settings sync
         </CardTitle>
         <CardDescription>
@@ -95,7 +95,7 @@ export function SyncCard() {
       <CardContent className="space-y-4">
         {reason && (
           <Text
-            size="xs"
+            variant="caption"
             className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300"
           >
             {reason}
@@ -115,7 +115,7 @@ export function SyncCard() {
                 <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <Text>{info.label}</Text>
-                  <Text size="xs" tone="muted" className="mt-0.5">
+                  <Text variant="caption" tone="muted" className="mt-0.5">
                     {info.description}
                   </Text>
                 </div>
@@ -132,10 +132,10 @@ export function SyncCard() {
 
         <div className="space-y-1 rounded-lg border border-dashed p-2">
           <div className="px-2 py-2.5">
-            <Text as="div" size="xs" weight="medium" tone="muted" overline>
+            <Text as="div" variant="caption" weight="medium" tone="muted" overline>
               Single setting
             </Text>
-            <Text size="xs" tone="muted" className="mt-1">
+            <Text variant="caption" tone="muted" className="mt-1">
               Shared on its own, outside the groups above.
             </Text>
           </div>
@@ -151,7 +151,7 @@ export function SyncCard() {
                 <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <Text>{info.label}</Text>
-                  <Text size="xs" tone="muted" className="mt-0.5">
+                  <Text variant="caption" tone="muted" className="mt-0.5">
                     {info.description}
                   </Text>
                 </div>
@@ -169,12 +169,12 @@ export function SyncCard() {
         <Separator />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Text as="div" size="xs" tone="muted" className="min-w-0">
+          <Text as="div" variant="caption" tone="muted" className="min-w-0">
             <div className="flex items-center gap-1.5">
               {status.syncing && <SpinnerIcon className="size-3.5 animate-spin" />}
               <span>{statusText(status.syncing, status.lastSyncedAt)}</span>
             </div>
-            <Text size="inherit" className="mt-0.5">
+            <Text variant="inherit" className="mt-0.5">
               Checks every {intervalLabel(intervalMs)}. The cadence is set in the hub panel.
             </Text>
           </Text>
@@ -195,12 +195,12 @@ export function SyncCard() {
         </div>
 
         {status.error && (
-          <Text size="xs" tone="destructive">
+          <Text variant="caption" tone="destructive">
             {status.error}
           </Text>
         )}
 
-        <Text size="tiny" tone="muted">
+        <Text variant="caption" tone="muted">
           Each device chooses its own categories and single-setting shares. Turning one off stops
           syncing it here but leaves the value the hub already stored.
         </Text>

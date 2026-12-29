@@ -16,12 +16,12 @@ function SuggestionRow({ target, from }: { target: ClaraProject; from: ClaraProj
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed px-3 py-2">
-      <Text size="xs" tone="muted" className="min-w-0">
-        <Text as="span" size="inherit" weight="medium" className="text-foreground">
+      <Text variant="caption" tone="muted" className="min-w-0">
+        <Text as="span" variant="inherit" weight="medium" className="text-foreground">
           {projectLabel(target)}
         </Text>{' '}
         ({target.canonical}) and{' '}
-        <Text as="span" size="inherit" weight="medium" className="text-foreground">
+        <Text as="span" variant="inherit" weight="medium" className="text-foreground">
           {projectLabel(from)}
         </Text>{' '}
         ({from.canonical}) are copies of the same repository.

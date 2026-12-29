@@ -47,7 +47,7 @@ export function VoiceOutputCard() {
   return (
     <Card id="setting-voice-output">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle variant="body" className="flex items-center gap-2">
           <SpeakerHighIcon className="size-4" /> Voice output
         </CardTitle>
         <CardDescription>
@@ -187,18 +187,18 @@ function VoiceOutputControls() {
         <Text>Speech service</Text>
         {service ? (
           <>
-            <Text size="xs" tone="muted">
+            <Text variant="caption" tone="muted">
               {service.name}
               {service.version ? ` ${service.version}` : ''}
             </Text>
             {service.description && (
-              <Text size="xs" tone="muted">
+              <Text variant="caption" tone="muted">
                 {service.description}
               </Text>
             )}
           </>
         ) : (
-          <Text size="xs" tone="muted">
+          <Text variant="caption" tone="muted">
             {backendsLoading
               ? 'Looking for the hub’s speech service…'
               : 'The hub defines the speech service.'}
@@ -209,7 +209,7 @@ function VoiceOutputControls() {
       <div id="setting-voice-output-enabled" className="flex items-center justify-between gap-4">
         <div>
           <Text>Use voice output</Text>
-          <Text size="xs" tone="muted" className="mt-0.5">
+          <Text variant="caption" tone="muted" className="mt-0.5">
             {checking
               ? 'Checking the hub’s speech service…'
               : 'Clara checks the hub’s speech service before turning voice output on.'}
@@ -228,12 +228,12 @@ function VoiceOutputControls() {
           <Text
             as="div"
             role="alert"
-            size="xs"
+            variant="caption"
             tone="destructive"
             className="flex items-start gap-2"
           >
             <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
-            <Text as="span" size="inherit">
+            <Text as="span" variant="inherit">
               {errorText}
             </Text>
           </Text>
@@ -275,11 +275,11 @@ function VoiceOutputControls() {
                 )}
               </SelectContent>
             </Select>
-            <Text size="xs" tone="muted">
+            <Text variant="caption" tone="muted">
               {playbackDescription(effectiveOutput)}
             </Text>
             {playback?.outputFallback && (
-              <Text role="status" size="xs" tone="muted">
+              <Text role="status" variant="caption" tone="muted">
                 Your saved playback option isn&apos;t offered by the hub. Using{' '}
                 {playbackLabel(effectiveOutput)} instead.
               </Text>
@@ -305,7 +305,7 @@ function VoiceOutputControls() {
               </SelectContent>
             </Select>
             {capabilities.voices.length === 0 && (
-              <Text size="xs" tone="muted">
+              <Text variant="caption" tone="muted">
                 The speech service offers no voices.
               </Text>
             )}
@@ -314,7 +314,7 @@ function VoiceOutputControls() {
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <Label htmlFor="voice-output-speed">Speed</Label>
-              <Text as="span" size="tiny" tone="muted" className="tabular-nums">
+              <Text as="span" variant="caption" tone="muted" className="tabular-nums">
                 {resolution.speed.toFixed(2)}×
               </Text>
             </div>
@@ -334,7 +334,7 @@ function VoiceOutputControls() {
           </div>
 
           {(resolution.voiceFallback || resolution.speedAdjusted) && (
-            <Text role="status" size="xs" tone="muted">
+            <Text role="status" variant="caption" tone="muted">
               Your saved voice or speed isn&apos;t available. Using {voiceLabel ?? selectedVoice} at{' '}
               {resolution.speed.toFixed(2)}× instead.
             </Text>
@@ -345,7 +345,7 @@ function VoiceOutputControls() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <Text>Always speak response</Text>
-          <Text size="xs" tone="muted" className="mt-0.5">
+          <Text variant="caption" tone="muted" className="mt-0.5">
             Read new assistant replies aloud when they finish in the thread you are viewing.
           </Text>
         </div>
@@ -376,12 +376,12 @@ function VoiceOutputControls() {
           )}
           {previewActive ? 'Stop' : 'Preview voice'}
         </Button>
-        <Text size="xs" tone="muted">
+        <Text variant="caption" tone="muted">
           Hear the current voice, speed, and playback. The phrase is &ldquo;{PREVIEW_PHRASE}&rdquo;.
         </Text>
       </div>
 
-      <Text size="tiny" tone="muted">
+      <Text variant="caption" tone="muted">
         Voice output uses the speech service configured on your Clara hub. With This device
         playback, audio streams from the hub to this browser or app. With Speech service device,
         audio plays on the computer running the speech service and is never streamed. This setting

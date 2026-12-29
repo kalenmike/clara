@@ -83,11 +83,17 @@ function ChoiceRow({
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <Text as="span" size="xs" weight="medium" className="block truncate">
+        <Text as="span" variant="caption" weight="medium" className="block truncate">
           {label}
         </Text>
         {description && (
-          <Text as="span" size="micro" tone="muted" className="block truncate" title={description}>
+          <Text
+            as="span"
+            variant="micro"
+            tone="muted"
+            className="block truncate"
+            title={description}
+          >
             {description}
           </Text>
         )}
@@ -153,13 +159,17 @@ export function ModelSettingsPanel({
       className="space-y-4 p-2 pt-3 max-md:shrink-0 max-md:border-t md:w-72 md:shrink-0 md:overflow-y-auto md:border-l"
     >
       {empty && (
-        <Text as="p" size="xs" tone="muted" className="px-2 py-6 text-center">
+        <Text as="p" variant="caption" tone="muted" className="px-2 py-6 text-center">
           This model has no extra settings.
         </Text>
       )}
       {(modes.length > 0 || primary.length > 0) && (
         <section role="group" aria-label={modes.length > 0 ? groupLabel : 'Agent'}>
-          <Heading level={3} className="px-2 pb-1 text-xs font-medium text-muted-foreground">
+          <Heading
+            level={3}
+            variant="caption"
+            className="px-2 pb-1 font-medium text-muted-foreground"
+          >
             {modes.length > 0 ? groupLabel : 'Agent'}
           </Heading>
           <div className="space-y-0.5">
@@ -189,7 +199,11 @@ export function ModelSettingsPanel({
       <AgentsNotice status={status} refreshing={refreshing} onRefresh={onRefresh} />
       {variants.length > 0 && (
         <section role="group" aria-label="Variant">
-          <Heading level={3} className="px-2 pb-1 text-xs font-medium text-muted-foreground">
+          <Heading
+            level={3}
+            variant="caption"
+            className="px-2 pb-1 font-medium text-muted-foreground"
+          >
             Variant
           </Heading>
           <div className="grid grid-cols-2 gap-1.5 px-2">
@@ -203,10 +217,10 @@ export function ModelSettingsPanel({
                   size="sm"
                   aria-pressed={selected}
                   onClick={() => onSelectVariant(variant.id)}
-                  className="flex h-8 min-w-0 items-center justify-start gap-2 rounded-lg border border-border px-2.5 text-xs font-medium outline-none hover:state-hover focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary/10 max-md:h-11"
+                  className="flex h-8 min-w-0 items-center justify-start gap-2 rounded-lg border border-border px-2.5 font-medium outline-none hover:state-hover focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary/10 max-md:h-11"
                 >
                   <VariantIcon id={variant.id} selected={selected} />
-                  <Text as="span" size="inherit" weight="medium" className="truncate capitalize">
+                  <Text as="span" variant="inherit" weight="medium" className="truncate capitalize">
                     {variant.id}
                   </Text>
                 </Button>
@@ -223,28 +237,28 @@ export function ModelSettingsPanel({
 function Subagents({ agents }: { agents: readonly ClaraAgent[] }) {
   return (
     <Collapsible>
-      <CollapsibleTrigger className="group/subagents flex min-h-7 w-full items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 max-md:min-h-11">
+      <CollapsibleTrigger className="group/subagents flex min-h-7 w-full items-center gap-1.5 rounded-md px-2 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 max-md:min-h-11">
         <CaretRightIcon className="size-3 transition-transform group-data-[state=open]/subagents:rotate-90" />
-        <Text as="span" size="inherit" weight="medium">
+        <Text as="span" variant="caption" weight="medium">
           {agents.length} {agents.length === 1 ? 'subagent' : 'subagents'}
         </Text>
-        <Text as="span" size="micro" className="ml-auto">
+        <Text as="span" variant="micro" className="ml-auto">
           Invoked by the model
         </Text>
       </CollapsibleTrigger>
       <CollapsibleContent>
         <List plain className="space-y-1.5 px-2 py-1.5">
           {agents.map((agent) => (
-            <ListItem key={agent.id} className="flex items-start gap-2 text-xs">
+            <ListItem key={agent.id} className="flex items-start gap-2">
               <RobotIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-              <span className="min-w-0">
+              <Text as="span" variant="caption" className="min-w-0">
                 {agent.name}
                 {agent.description && (
-                  <Text as="span" size="micro" tone="muted" className="line-clamp-2">
+                  <Text as="span" variant="micro" tone="muted" className="line-clamp-2">
                     {agent.description}
                   </Text>
                 )}
-              </span>
+              </Text>
             </ListItem>
           ))}
         </List>
@@ -265,7 +279,7 @@ function AgentsNotice({
   if (status === 'ready') return null
   if (status === 'loading') {
     return (
-      <Text as="div" size="xs" tone="muted" className="flex items-center gap-2 px-2">
+      <Text as="div" variant="caption" tone="muted" className="flex items-center gap-2 px-2">
         <SpinnerIcon className="size-3.5 animate-spin" />
         Loading agents…
       </Text>
@@ -275,7 +289,12 @@ function AgentsNotice({
   const idleLabel = failed ? 'Retry' : 'Refresh'
   const busyLabel = failed ? 'Retrying…' : 'Refreshing…'
   return (
-    <Text as="div" size="xs" tone="muted" className="flex items-center justify-between gap-2 px-2">
+    <Text
+      as="div"
+      variant="caption"
+      tone="muted"
+      className="flex items-center justify-between gap-2 px-2"
+    >
       {failed ? 'Could not load agents from this harness.' : 'No agents loaded from this harness.'}
       <Button
         type="button"

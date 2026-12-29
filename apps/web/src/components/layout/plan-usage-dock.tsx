@@ -24,7 +24,7 @@ export function PlanUsageDock({ thread }: { thread: ClaraThread | undefined }) {
       meta={
         <Text
           as="span"
-          size="tiny"
+          variant="caption"
           tone="muted"
           className="truncate tabular-nums"
           title={open ? undefined : 'Plan and its most used limit'}
@@ -33,7 +33,7 @@ export function PlanUsageDock({ thread }: { thread: ClaraThread | undefined }) {
         </Text>
       }
     >
-      <Text as="div" size="tiny" className="space-y-3">
+      <Text as="div" variant="caption" className="space-y-3">
         {usage.windows.map((window) => (
           <UsageWindow key={window.id} window={window} />
         ))}
@@ -59,7 +59,7 @@ function UsageWindow({ window }: { window: ClaraPlanUsageWindow }) {
       />
       <UsageBar label={`${window.label} usage`} percent={percent} limited={limited} />
       {limited && (
-        <Text size="inherit" tone="destructive">
+        <Text variant="inherit" tone="destructive">
           Limit reached
         </Text>
       )}

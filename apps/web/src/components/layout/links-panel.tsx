@@ -35,7 +35,7 @@ export function LinksPanel({ messages }: { messages: ClaraThreadMessage[] }) {
       onOpenChange={setOpen}
       meta={
         links.length > 0 ? (
-          <Text as="span" size="tiny" tone="muted" className="tabular-nums">
+          <Text as="span" variant="caption" tone="muted" className="tabular-nums">
             {links.length}
             {truncated && '+'}
           </Text>
@@ -51,7 +51,7 @@ export function LinksPanel({ messages }: { messages: ClaraThreadMessage[] }) {
           ))}
         </List>
       ) : (
-        <Text size="tiny" tone="muted" className="px-1.5">
+        <Text variant="caption" tone="muted" className="px-1.5">
           No links yet. External links shared or opened in this thread show here.
         </Text>
       )}
@@ -71,18 +71,18 @@ function LinkRow({ link }: { link: ThreadLink }) {
         rel="noreferrer"
         title={`${link.url}\n${formatDateTime(link.time)}`}
         variant="quiet"
-        className="flex min-w-0 flex-1 items-center gap-2 px-1.5 py-1 text-left text-[11px] text-inherit max-md:min-h-11 max-md:text-sm"
+        className="flex min-w-0 flex-1 items-center gap-2 px-1.5 py-1 text-left text-inherit max-md:min-h-11"
       >
         <LinkSimpleIcon className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">
-          <Text as="span" size="inherit" className="block truncate">
+          <Text as="span" variant="caption" className="block truncate">
             {title}
           </Text>
-          <Text as="span" size="micro" tone="muted" className="block truncate">
+          <Text as="span" variant="micro" tone="muted" className="block truncate">
             {short}
           </Text>
         </span>
-        <Text as="span" size="micro" tone="muted" className="shrink-0 tabular-nums">
+        <Text as="span" variant="micro" tone="muted" className="shrink-0 tabular-nums">
           {formatCompactAge(link.time)}
         </Text>
       </TextLink>

@@ -57,11 +57,11 @@ export function RunningToolRow({
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             {tool.kind === 'command' && tool.command ? (
-              <InlineCode className="line-clamp-3 rounded-none bg-transparent px-0 py-0 whitespace-pre-wrap break-words font-mono text-xs leading-5 text-foreground">
+              <InlineCode className="line-clamp-3 rounded-none bg-transparent px-0 py-0 whitespace-pre-wrap break-words font-mono leading-5 text-foreground">
                 {tool.command}
               </InlineCode>
             ) : (
-              <Text as="p" size="xs" className="truncate leading-5">
+              <Text as="p" variant="caption" className="truncate leading-5">
                 <Text as="span" weight="medium" className="text-foreground">
                   {tool.name}
                 </Text>
@@ -76,7 +76,7 @@ export function RunningToolRow({
           </div>
           <Text
             as="span"
-            size="tiny"
+            variant="caption"
             font="mono"
             tone="muted"
             className="shrink-0 tabular-nums leading-5"
@@ -87,7 +87,7 @@ export function RunningToolRow({
 
         <Text
           as="div"
-          size="tiny"
+          variant="caption"
           tone="muted"
           className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
         >

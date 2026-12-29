@@ -154,7 +154,7 @@ export function ThemeGalleryDialog({
 
         {error ? (
           <div className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-            <Text size="xs" tone="destructive">
+            <Text variant="caption" tone="destructive">
               {error}
             </Text>
             {client ? (
@@ -168,7 +168,7 @@ export function ThemeGalleryDialog({
 
         {importError ? (
           <Text
-            size="xs"
+            variant="caption"
             tone="destructive"
             className="rounded-lg border border-destructive/30 bg-destructive/5 p-2"
           >
@@ -178,7 +178,7 @@ export function ThemeGalleryDialog({
 
         {!error ? (
           <div className="flex flex-wrap items-end gap-2">
-            <Label className="grid gap-1 text-[11px] font-medium">
+            <Label variant="caption" className="grid gap-1 font-medium">
               Source
               <Select value={registryFilter} onValueChange={setRegistryFilter}>
                 <SelectTrigger className="w-44" aria-label="Filter by registry source">
@@ -194,7 +194,7 @@ export function ThemeGalleryDialog({
                 </SelectContent>
               </Select>
             </Label>
-            <Label className="grid gap-1 text-[11px] font-medium">
+            <Label variant="caption" className="grid gap-1 font-medium">
               Provider
               <Select value={providerFilter} onValueChange={setProviderFilter}>
                 <SelectTrigger className="w-44" aria-label="Filter by provider">
@@ -218,7 +218,7 @@ export function ThemeGalleryDialog({
         ) : null}
 
         {loading && !catalog ? (
-          <Text as="div" size="xs" tone="muted" className="flex items-center gap-2 py-6">
+          <Text as="div" variant="caption" tone="muted" className="flex items-center gap-2 py-6">
             <SpinnerIcon className="size-4 animate-spin" />
             Reading verified registry themes.
           </Text>
@@ -227,7 +227,7 @@ export function ThemeGalleryDialog({
         {!loading && catalog && themes.length === 0 ? (
           <Text
             as="div"
-            size="xs"
+            variant="caption"
             tone="muted"
             className="rounded-lg border border-dashed border-border p-6 text-center"
           >
@@ -239,7 +239,7 @@ export function ThemeGalleryDialog({
         {themes.length > 0 && groups.length === 0 ? (
           <Text
             as="div"
-            size="xs"
+            variant="caption"
             tone="muted"
             className="rounded-lg border border-dashed border-border p-6 text-center"
           >
@@ -251,12 +251,12 @@ export function ThemeGalleryDialog({
           {groups.map((group) => (
             <section key={`${group.registryId}:${group.provider}`} className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Text as="span" size="xs" weight="medium">
+                <Text as="span" variant="caption" weight="medium">
                   {group.registryId}
                 </Text>
                 <Text
                   as="span"
-                  size="micro"
+                  variant="micro"
                   tone="muted"
                   className="rounded border border-border px-1.5 py-0.5"
                 >

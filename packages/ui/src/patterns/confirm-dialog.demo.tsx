@@ -11,7 +11,7 @@ export default function ConfirmDialogDemo() {
       <Button variant="destructive" onClick={() => setOpen(true)}>
         Delete project
       </Button>
-      <p className="text-sm text-muted-foreground">{status}</p>
+      <p className="text-body text-muted-foreground">{status}</p>
       <ConfirmDialog
         open={open}
         title="Delete project?"

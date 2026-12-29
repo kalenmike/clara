@@ -87,7 +87,9 @@ export function AppHeader({
                 )}
               >
                 <ClaraMark className="size-7" />
-                <ClaraWordmark className="hidden text-[1.125rem] sm:block" />
+                <Text as="span" variant="heading" className="hidden sm:block">
+                  <ClaraWordmark />
+                </Text>
               </Link>
             </TooltipTrigger>
             <TooltipContent
@@ -96,13 +98,13 @@ export function AppHeader({
               sideOffset={6}
               className="flex flex-col items-start gap-0.5 py-2 text-left"
             >
-              <Text as="span" size="inherit" weight="medium">
+              <Text as="span" variant="inherit" weight="medium">
                 {claraSurfaceLabel()}
               </Text>
-              <Text as="span" size="inherit" font="mono">
+              <Text as="span" variant="inherit" font="mono">
                 {claraVersion}
               </Text>
-              <Text as="span" size="tiny" font="mono" tone="muted">
+              <Text as="span" variant="caption" font="mono" tone="muted">
                 {claraBuildStamp}
               </Text>
             </TooltipContent>

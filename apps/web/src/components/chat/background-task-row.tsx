@@ -57,7 +57,11 @@ export function BackgroundTaskRow({
           label={
             <>
               <TaskStatusIcon status={task.status} />
-              <Text as="span" size="xs" className="min-w-0 flex-1 truncate text-foreground/80">
+              <Text
+                as="span"
+                variant="caption"
+                className="min-w-0 flex-1 truncate text-foreground/80"
+              >
                 {event.message}
               </Text>
               {star?.starred ? <StarredMark /> : null}
@@ -99,7 +103,7 @@ export function BackgroundTaskRow({
               </Text>
             ) : null}
             {task.result ? (
-              <Text as="div" size="sm" className="text-foreground">
+              <Text as="div" variant="body" className="text-foreground">
                 <Markdown>{task.result}</Markdown>
               </Text>
             ) : null}

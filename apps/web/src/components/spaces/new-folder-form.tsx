@@ -72,11 +72,11 @@ export function NewFolderForm({
           Create folder
         </Button>
       </div>
-      <Text size="tiny" tone="muted">
+      <Text variant="caption" tone="muted">
         Relative to the current folder. Missing folders are created too.
       </Text>
       {error && (
-        <Text id={errorID} role="alert" size="tiny" tone="destructive">
+        <Text id={errorID} role="alert" variant="caption" tone="destructive">
           {error}
         </Text>
       )}

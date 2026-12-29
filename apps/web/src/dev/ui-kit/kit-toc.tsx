@@ -31,10 +31,10 @@ function TocGroup({
           categorySelected ? SELECTED_CLASS : 'text-muted-foreground'
         )}
       >
-        <Text as="span" size="xs" weight="medium" className="truncate">
+        <Text as="span" variant="caption" weight="medium" className="truncate">
           {category.label}
         </Text>
-        <Text as="span" size="micro" tone="muted" weight="medium" className="tabular-nums">
+        <Text as="span" variant="micro" tone="muted" weight="medium" className="tabular-nums">
           {category.entries.length}
         </Text>
       </Button>
@@ -54,7 +54,7 @@ function TocGroup({
                   itemSelected ? SELECTED_CLASS : 'text-muted-foreground'
                 )}
               >
-                <Text as="span" size="xs" className="truncate">
+                <Text as="span" variant="caption" className="truncate">
                   {entry.name}
                 </Text>
               </Button>
@@ -90,15 +90,22 @@ export function KitToc({
           onClick={() => onFilter({ kind: 'all' })}
           className={cn('h-7 w-full justify-between px-2', filter.kind === 'all' && SELECTED_CLASS)}
         >
-          <Text as="span" size="xs" weight="medium">
+          <Text as="span" variant="caption" weight="medium">
             All
           </Text>
-          <Text as="span" size="micro" tone="muted" weight="medium" className="tabular-nums">
+          <Text as="span" variant="micro" tone="muted" weight="medium" className="tabular-nums">
             {total}
           </Text>
         </Button>
         <div className="space-y-1 border-t border-border pt-3">
-          <Text as="p" size="micro" tone="muted" weight="semibold" overline className="px-2 pb-1">
+          <Text
+            as="p"
+            variant="micro"
+            tone="muted"
+            weight="semibold"
+            overline
+            className="px-2 pb-1"
+          >
             Views
           </Text>
           {KIT_VIEWS.map((view) => {
@@ -113,7 +120,7 @@ export function KitToc({
                 onClick={() => onFilter({ kind: 'view', id: view.id })}
                 className={cn('h-7 w-full justify-start px-2', selected && SELECTED_CLASS)}
               >
-                <Text as="span" size="xs" weight="medium" className="truncate">
+                <Text as="span" variant="caption" weight="medium" className="truncate">
                   {view.label}
                 </Text>
               </Button>

@@ -758,7 +758,7 @@ export function MessageList({
           data-rain="none"
           onClick={startFill}
           disabled={loadingOlder}
-          className="w-full shrink-0 justify-center gap-1.5 rounded-none border-b border-border/60 py-2 text-xs font-medium text-muted-foreground dark:border-white/15"
+          className="w-full shrink-0 justify-center gap-1.5 rounded-none border-b border-border/60 py-2 font-medium text-muted-foreground dark:border-white/15"
         >
           <CaretUpIcon className="size-3.5" />
           {loadingOlder ? 'Loading earlier messages…' : 'Load earlier messages'}
@@ -767,7 +767,7 @@ export function MessageList({
       {loadingOlder && !showLoadOlder && (
         <Text
           as="div"
-          size="xs"
+          variant="caption"
           tone="muted"
           className="pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-full border bg-background/90 px-3 py-1 shadow-sm"
         >

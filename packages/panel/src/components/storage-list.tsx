@@ -37,7 +37,7 @@ export function StorageCard({ storage, now }: { storage: PanelStorageEntry[]; no
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Text as="span" size="sm" weight="medium">
+                    <Text as="span" variant="body" weight="medium">
                       {entry.label}
                     </Text>
                     <StatusBadge tone={toneFor(entry.status)}>
@@ -45,7 +45,7 @@ export function StorageCard({ storage, now }: { storage: PanelStorageEntry[]; no
                     </StatusBadge>
                     <Text
                       as="span"
-                      size="tiny"
+                      variant="caption"
                       className={
                         entry.readable === false
                           ? 'text-amber-700 dark:text-amber-300'
@@ -56,30 +56,30 @@ export function StorageCard({ storage, now }: { storage: PanelStorageEntry[]; no
                       {entry.writable ? 'writable' : 'read-only'}
                     </Text>
                   </div>
-                  <Text size="tiny" font="mono" tone="muted" className="mt-1 break-all">
+                  <Text variant="caption" font="mono" tone="muted" className="mt-1 break-all">
                     {masked ? PEEK_MASK : entry.path}
                   </Text>
                   {entry.detail ? (
-                    <Text size="xs" className={`mt-1 ${detailClass(entry.status)}`}>
+                    <Text variant="caption" className={`mt-1 ${detailClass(entry.status)}`}>
                       {redact(entry.detail)}
                     </Text>
                   ) : null}
                   {entry.sync ? (
-                    <Text size="tiny" tone="muted" className="mt-1">
+                    <Text variant="caption" tone="muted" className="mt-1">
                       {entry.sync.namespaces} namespace(s) · {entry.sync.liveEntries} synced
                       value(s) · {entry.sync.tombstones} tombstone(s) ·{' '}
                       {formatBytes(entry.sync.bytes)} of sync data
                     </Text>
                   ) : null}
                 </div>
-                <Text as="div" size="tiny" tone="muted" className="shrink-0 text-right">
+                <Text as="div" variant="caption" tone="muted" className="shrink-0 text-right">
                   {entry.schemaVersion !== undefined ? (
-                    <Text as="div" size="inherit" font="mono">
+                    <Text as="div" variant="inherit" font="mono">
                       schema v{entry.schemaVersion}
                     </Text>
                   ) : null}
                   {entry.mode ? (
-                    <Text as="div" size="inherit" font="mono">
+                    <Text as="div" variant="inherit" font="mono">
                       mode {entry.mode}
                     </Text>
                   ) : null}

@@ -60,7 +60,7 @@ export function VoiceInputCard() {
   return (
     <Card id="setting-voice-input">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle variant="body" className="flex items-center gap-2">
           <MicrophoneIcon className="size-4" /> Voice input
         </CardTitle>
         <CardDescription>
@@ -72,7 +72,7 @@ export function VoiceInputCard() {
         {choices && choices.length > 0 ? (
           <VoiceInputControls choices={choices} />
         ) : (
-          <Text size="xs" tone="muted">
+          <Text variant="caption" tone="muted">
             {choices
               ? 'Voice input is not available on this device. The desktop app needs a supported dictation app, and there is none for this system yet.'
               : 'Looking for dictation apps…'}
@@ -146,7 +146,7 @@ function VoiceInputControls({ choices }: { choices: VoiceProviderInfo[] }) {
       <div className="flex items-center justify-between gap-4">
         <div>
           <Text>Use voice input</Text>
-          <Text size="xs" tone="muted" className="mt-0.5">
+          <Text variant="caption" tone="muted" className="mt-0.5">
             {checking
               ? 'Checking that voice input works…'
               : 'Clara checks that it works here before turning it on.'}
@@ -161,9 +161,15 @@ function VoiceInputControls({ choices }: { choices: VoiceProviderInfo[] }) {
       </div>
 
       {failure && (
-        <Text as="div" role="alert" size="xs" tone="destructive" className="flex items-start gap-2">
+        <Text
+          as="div"
+          role="alert"
+          variant="caption"
+          tone="destructive"
+          className="flex items-start gap-2"
+        >
           <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
-          <Text as="span" size="inherit">
+          <Text as="span" variant="inherit">
             Voice input is not available on this device. {failure}
           </Text>
         </Text>
@@ -180,13 +186,13 @@ function VoiceInputControls({ choices }: { choices: VoiceProviderInfo[] }) {
             onSave={(microphone) => update({ microphone })}
           />
         ) : (
-          <Text size="xs" tone="muted">
+          <Text variant="caption" tone="muted">
             Microphone: this browser always uses the system default. Change it in your system or
             browser settings.
           </Text>
         ))}
 
-      <Text size="tiny" tone="muted">
+      <Text variant="caption" tone="muted">
         {info.privacy} The audio never goes to your Clara hub. This setting stays on this device.
       </Text>
     </>
@@ -275,12 +281,12 @@ function MicrophoneSelect({
         </SelectContent>
       </Select>
       {note && (
-        <Text size="xs" tone="muted">
+        <Text variant="caption" tone="muted">
           {note}
         </Text>
       )}
       {failure && (
-        <Text role="alert" size="xs" tone="destructive">
+        <Text role="alert" variant="caption" tone="destructive">
           {failure}
         </Text>
       )}

@@ -38,10 +38,10 @@ export function ClientStep({
   return (
     <div className="space-y-4">
       <div>
-        <Heading level={3} className="text-sm leading-normal">
+        <Heading level={3} variant="body" className="leading-normal">
           Pair a client
         </Heading>
-        <Text size="xs" tone="muted" className="mt-1">
+        <Text variant="caption" tone="muted" className="mt-1">
           Create a one-time link or QR code, then open it on the phone, tablet, or browser you want
           to use. The code enrolls one device.
         </Text>
@@ -71,7 +71,7 @@ function PairedClients({ devices, webUrl }: { devices: PanelSnapshot['devices'];
     return (
       <div className="flex items-start gap-2 rounded-lg border border-border bg-muted p-3">
         <QrCodeIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <Text as="span" size="tiny">
+        <Text as="span" variant="caption">
           No client is paired yet. Create a code below, or dismiss this setup and use Clients → Pair
           Client later.
         </Text>
@@ -82,7 +82,7 @@ function PairedClients({ devices, webUrl }: { devices: PanelSnapshot['devices'];
   return (
     <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
       <div className="flex flex-wrap items-center gap-2">
-        <Text size="xs" weight="semibold">
+        <Text variant="caption" weight="semibold">
           Paired clients
         </Text>
         <StatusBadge tone="success">
@@ -92,13 +92,13 @@ function PairedClients({ devices, webUrl }: { devices: PanelSnapshot['devices'];
       <List plain className="mt-2 space-y-1">
         {devices.map((device) => (
           <ListItem key={device.id} className="flex flex-wrap items-center gap-2">
-            <Text as="span" size="tiny" weight="medium">
+            <Text as="span" variant="caption" weight="medium">
               {device.alias ?? device.label}
             </Text>
-            <Text as="span" size="tiny" font="mono" tone="muted">
+            <Text as="span" variant="caption" font="mono" tone="muted">
               {device.id.slice(0, 8)}
             </Text>
-            <Text as="span" size="tiny" tone="muted">
+            <Text as="span" variant="caption" tone="muted">
               {device.transport ?? 'not connected'}
             </Text>
           </ListItem>

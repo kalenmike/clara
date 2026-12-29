@@ -160,7 +160,7 @@ function ComposerTabRequestBadge({ count, kind }: { count: number; kind: Attenti
   return (
     <Text
       as="span"
-      size="micro"
+      variant="micro"
       weight="semibold"
       className={cn(
         'flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-white',
@@ -183,7 +183,7 @@ function ComposerTabLabel({
   return (
     <span className={cn('flex min-w-0 items-center gap-1.5', className)}>
       <ThreadStatusIcon status={meta.status} unread={meta.unread} />
-      <Text as="span" size="xs" weight="medium" className="min-w-0 truncate">
+      <Text as="span" variant="caption" weight="medium" className="min-w-0 truncate">
         {meta.title}
       </Text>
       <ComposerTabRequestBadge count={meta.requestCount} kind={meta.requestKind} />
@@ -218,7 +218,7 @@ function ComposerTabSelector({
         <SelectTrigger
           size="sm"
           aria-label="Open composer threads"
-          className="h-10 min-w-0 flex-1 justify-between border-border bg-background px-2 text-xs"
+          className="h-10 min-w-0 flex-1 justify-between border-border bg-background px-2"
         >
           <ComposerTabLabel meta={meta} className="min-w-0 flex-1" />
         </SelectTrigger>
@@ -308,7 +308,7 @@ function ComposerTabButton({
         className="flex h-auto min-w-0 flex-1 items-center justify-start gap-1.5 rounded-md px-2 py-1.5 text-left font-normal outline-none hover:bg-none! hover:text-inherit focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ThreadStatusIcon status={status} unread={unread} />
-        <Text as="span" size="xs" weight="medium" className="min-w-0 truncate">
+        <Text as="span" variant="caption" weight="medium" className="min-w-0 truncate">
           {title}
         </Text>
         <ComposerTabRequestBadge count={requestCount} kind={requestKind} />

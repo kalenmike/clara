@@ -10,10 +10,10 @@ export function PanelUnavailable({ onRetry }: { onRetry: () => void }) {
       <Card asChild>
         <main className="w-full max-w-md p-6 text-center">
           <WarningCircleIcon className="mx-auto size-6 text-amber-500" aria-hidden="true" />
-          <Heading level={1} className="mt-3 text-sm leading-normal">
+          <Heading level={1} variant="body" className="mt-3 leading-normal">
             {PANEL_UNAVAILABLE_MESSAGE}
           </Heading>
-          <Text size="xs" tone="muted" className="mt-1">
+          <Text variant="caption" tone="muted" className="mt-1">
             The hub is running, but its panel service is not. Start or enable the panel service,
             then try again.
           </Text>

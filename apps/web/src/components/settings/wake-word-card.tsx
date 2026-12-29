@@ -37,7 +37,7 @@ export function WakeWordCard() {
   return (
     <Card id="setting-wake-word">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle variant="body" className="flex items-center gap-2">
           <WaveformIcon className="size-4" /> Wake word
         </CardTitle>
         <CardDescription>
@@ -48,7 +48,7 @@ export function WakeWordCard() {
         {isDesktop ? (
           <WakeWordControls />
         ) : (
-          <Text size="xs" tone="muted">
+          <Text variant="caption" tone="muted">
             Wake word is not available on this device. It is available in the desktop app.
           </Text>
         )}
@@ -106,7 +106,7 @@ function WakeWordControls() {
       </div>
 
       {!voiceInputReady && (
-        <Text role="status" size="xs" tone="muted">
+        <Text role="status" variant="caption" tone="muted">
           Voice input must be enabled first. Turn on voice input above and let its check pass before
           using wake word.
         </Text>
@@ -115,7 +115,7 @@ function WakeWordControls() {
       <div id="setting-wake-word-enabled" className="flex items-center justify-between gap-4">
         <div>
           <Text>Use wake word</Text>
-          <Text size="xs" tone="muted" className="mt-0.5">
+          <Text variant="caption" tone="muted" className="mt-0.5">
             {checking
               ? 'Checking that wake word works…'
               : 'Clara checks Blab and voice input before turning it on.'}
@@ -135,7 +135,7 @@ function WakeWordControls() {
       <div id="setting-wake-word-auto-send" className="flex items-center justify-between gap-4">
         <div>
           <Text>Send automatically after wake dictation</Text>
-          <Text size="xs" tone="muted" className="mt-0.5">
+          <Text variant="caption" tone="muted" className="mt-0.5">
             Send when silence ends speech started by the wake word. Only a fresh draft with no
             attachments is sent; manual voice input always stays in the draft.
           </Text>
@@ -149,22 +149,22 @@ function WakeWordControls() {
       </div>
 
       {enabled && wake.phase === 'listening' && (
-        <Text role="status" size="xs" tone="muted">
+        <Text role="status" variant="caption" tone="muted">
           Listening for the wake word on this device.
         </Text>
       )}
       {enabled && wake.phase === 'paused' && (
-        <Text role="status" size="xs" tone="muted">
+        <Text role="status" variant="caption" tone="muted">
           Wake word paused while voice input is active.
         </Text>
       )}
       {enabled && wake.phase === 'monitoring' && (
-        <Text role="status" size="xs" tone="muted">
+        <Text role="status" variant="caption" tone="muted">
           Monitoring for speech to finish voice input.
         </Text>
       )}
       {enabled && wake.phase === 'starting' && (
-        <Text role="status" size="xs" tone="muted">
+        <Text role="status" variant="caption" tone="muted">
           Starting wake listening…
         </Text>
       )}
@@ -174,12 +174,12 @@ function WakeWordControls() {
           <Text
             as="div"
             role="alert"
-            size="xs"
+            variant="caption"
             tone="destructive"
             className="flex items-start gap-2"
           >
             <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
-            <Text as="span" size="inherit">
+            <Text as="span" variant="inherit">
               {displayError.message}
             </Text>
           </Text>
@@ -216,12 +216,12 @@ function WakeWordControls() {
               </SelectContent>
             </Select>
             {capabilities.models.length === 0 && (
-              <Text size="xs" tone="muted">
+              <Text variant="caption" tone="muted">
                 Blab offers no wake word models.
               </Text>
             )}
             {resolution.modelFallback && (
-              <Text role="status" size="xs" tone="muted">
+              <Text role="status" variant="caption" tone="muted">
                 Your saved wake model isn&apos;t available. Using {resolution.model} instead.
               </Text>
             )}
@@ -237,7 +237,7 @@ function WakeWordControls() {
         </div>
       ) : (
         !displayError && (
-          <Text size="xs" tone="muted">
+          <Text variant="caption" tone="muted">
             {checking || missingCapabilities
               ? 'Checking wake word support on this device…'
               : 'Wake word support has not been checked yet.'}
@@ -245,7 +245,7 @@ function WakeWordControls() {
         )
       )}
 
-      <Text size="tiny" tone="muted">
+      <Text variant="caption" tone="muted">
         The microphone is used locally only while Clara is listening for the wake word. Audio stays
         on this computer; your Clara hub and relay never receive it. This setting stays on this
         device.
@@ -280,7 +280,7 @@ function ThresholdControl({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
         <Label htmlFor="wake-threshold">Threshold</Label>
-        <Text as="span" size="tiny" tone="muted" className="tabular-nums">
+        <Text as="span" variant="caption" tone="muted" className="tabular-nums">
           {draft.toFixed(2)}
         </Text>
       </div>
@@ -301,7 +301,7 @@ function ThresholdControl({
         aria-label="Wake threshold"
       />
       {adjusted && (
-        <Text role="status" size="xs" tone="muted">
+        <Text role="status" variant="caption" tone="muted">
           Your saved threshold was adjusted to fit Blab&apos;s range.
         </Text>
       )}

@@ -54,7 +54,7 @@ export function RequestCard({
         className="flex h-auto w-full items-center justify-start gap-2 rounded-xl p-3 text-left transition-colors hover:state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-none! max-md:min-h-11"
       >
         <Icon className={cn('size-4 shrink-0', styles.icon)} aria-hidden="true" />
-        <Text as="span" size="xs" weight="medium" className="min-w-0 flex-1 truncate">
+        <Text as="span" variant="caption" weight="medium" className="min-w-0 flex-1 truncate">
           {title}
         </Text>
         {badge ? <span className="shrink-0">{badge}</span> : null}

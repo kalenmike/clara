@@ -52,13 +52,18 @@ function PlanDock({ thread, messages, draft, busy }: ThreadPlanDockProps) {
       onOpenChange={setOpen}
       meta={
         total > 0 ? (
-          <Text as="span" size="tiny" tone="muted" className="flex min-w-0 items-center gap-2 pl-2">
+          <Text
+            as="span"
+            variant="caption"
+            tone="muted"
+            className="flex min-w-0 items-center gap-2 pl-2"
+          >
             {!open && current && (
               <span className="truncate" title={current}>
                 {current}
               </span>
             )}
-            <Text as="span" size="inherit" className="shrink-0 tabular-nums">
+            <Text as="span" variant="inherit" className="shrink-0 tabular-nums">
               {done}/{total}
             </Text>
           </Text>
@@ -83,16 +88,17 @@ function PlanDock({ thread, messages, draft, busy }: ThreadPlanDockProps) {
           </Button>
         ) : undefined
       }
-      contentClassName="text-[11px]"
     >
-      <ThreadPlan
-        todos={todos}
-        draft={draft}
-        pending={pending}
-        disabled={disabled}
-        canRequest={canRequest}
-        onRequest={() => void request()}
-      />
+      <Text as="div" variant="caption">
+        <ThreadPlan
+          todos={todos}
+          draft={draft}
+          pending={pending}
+          disabled={disabled}
+          canRequest={canRequest}
+          onRequest={() => void request()}
+        />
+      </Text>
     </SidebarSection>
   )
 }

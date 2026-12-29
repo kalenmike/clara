@@ -27,7 +27,7 @@ export function HiddenActivityRow({ usageSummary }: { usageSummary: UsageSummary
       {hasUsage ? (
         <Text
           as="p"
-          size="tiny"
+          variant="caption"
           tone="muted"
           className="mt-2 leading-5 break-words text-muted-foreground/80"
         >

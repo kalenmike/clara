@@ -75,15 +75,15 @@ function HarnessNotice({ title, description }: { title: string; description: str
     <Text
       as="div"
       role="status"
-      size="xs"
+      variant="caption"
       className="flex flex-wrap items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-900 dark:text-amber-100"
     >
       <WarningIcon className="size-4 shrink-0" />
       <div className="min-w-0 flex-1">
-        <Text as="span" size="inherit" weight="medium">
+        <Text as="span" variant="inherit" weight="medium">
           {title}
         </Text>{' '}
-        <Text as="span" size="inherit" className="text-amber-800/80 dark:text-amber-100/80">
+        <Text as="span" variant="inherit" className="text-amber-800/80 dark:text-amber-100/80">
           {description}
         </Text>
       </div>

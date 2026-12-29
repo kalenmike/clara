@@ -4,7 +4,7 @@ import { CircleNotchIcon } from '@phosphor-icons/react'
 import type { ClaraCaseDetail, ClaraCaseUpdateBody } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
+import { Card, CardContent, CardHeader } from '@clara/ui/components/card'
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
 import { Textarea } from '@clara/ui/components/textarea'
@@ -52,9 +52,14 @@ export function CaseDetailHeader({
     <Card className="py-4">
       <CardHeader className="space-y-2 px-4">
         <div className="flex items-start justify-between gap-2">
-          <Text as="div" size="tiny" tone="muted" className="flex flex-wrap items-center gap-2">
+          <Text
+            as="div"
+            variant="caption"
+            tone="muted"
+            className="flex flex-wrap items-center gap-2"
+          >
             {archived && (
-              <Badge variant="outline" className="text-[10px]">
+              <Badge variant="outline" size="micro">
                 Archived
               </Badge>
             )}
@@ -102,7 +107,7 @@ export function CaseDetailHeader({
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Text as="span" size="tiny" tone="muted" className="min-w-0 flex-1 break-words">
+              <Text as="span" variant="caption" tone="muted" className="min-w-0 flex-1 break-words">
                 {error ? (
                   <span className="text-destructive">{error}</span>
                 ) : pending ? (
@@ -130,9 +135,9 @@ export function CaseDetailHeader({
           </form>
         ) : (
           <>
-            <CardTitle className="text-xl leading-snug">
+            <Text as="div" variant="title" font="heading" weight="medium" className="leading-snug">
               {item.name.trim() || 'Untitled case'}
-            </CardTitle>
+            </Text>
             {item.description.trim() ? (
               <Text as="p" tone="muted" className="break-words">
                 {item.description}
@@ -147,7 +152,7 @@ export function CaseDetailHeader({
       </CardHeader>
       {archived && (
         <CardContent className="px-4">
-          <Text as="p" size="xs" tone="muted">
+          <Text as="p" variant="caption" tone="muted">
             Archived Cases are read-only. Restore this Case to edit its details, link threads, or
             add logs.
           </Text>

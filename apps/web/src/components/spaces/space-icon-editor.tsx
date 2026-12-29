@@ -172,7 +172,7 @@ export function SpaceIconDialog({
               <SpaceAvatar space={avatarSpace} size="lg" />
               <div className="min-w-0">
                 <Text weight="medium">Custom image</Text>
-                <Text size="xs" tone="muted" className="mt-0.5">
+                <Text variant="caption" tone="muted" className="mt-0.5">
                   PNG, JPEG, WebP, GIF, or SVG. Square, 128×128 recommended.
                 </Text>
               </div>
@@ -219,7 +219,7 @@ export function SpaceIconDialog({
             </div>
 
             {hasOverride && (
-              <Text size="xs" tone="muted">
+              <Text variant="caption" tone="muted">
                 A custom image overrides the avatar color and discovered favicon. Removing it
                 reveals the avatar color or favicon again.
               </Text>
@@ -230,7 +230,7 @@ export function SpaceIconDialog({
             <div className="space-y-2">
               <div>
                 <Text weight="medium">Avatar color</Text>
-                <Text size="xs" tone="muted">
+                <Text variant="caption" tone="muted">
                   Used when there is no custom image. A color hides the discovered favicon; Default
                   brings it back.
                 </Text>

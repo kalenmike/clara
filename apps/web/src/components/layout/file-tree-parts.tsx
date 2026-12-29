@@ -12,7 +12,7 @@ export function StatusLetter({ status }: { status: FileStatus }) {
   return (
     <Text
       as="span"
-      size="micro"
+      variant="micro"
       font="mono"
       className={cn('ml-auto shrink-0', FILE_STATUS_COLOR[status])}
       title={FILE_STATUS_NAME[status]}

@@ -39,7 +39,7 @@ function SearchField({ open, value, inputId, inputRef, onChange, onClear }: Sear
           aria-label="Search threads"
           autoComplete="off"
           spellCheck={false}
-          className="h-10 rounded-lg border-0 bg-transparent pr-11 pl-11 text-base focus-visible:border-transparent focus-visible:ring-0 md:h-8 md:pr-8 md:pl-8 md:text-xs dark:bg-transparent"
+          className="h-10 rounded-lg border-0 bg-transparent pr-11 pl-11 focus-visible:border-transparent focus-visible:ring-0 md:h-8 md:pr-8 md:pl-8 dark:bg-transparent"
         />
         {value.length > 0 && (
           <Button

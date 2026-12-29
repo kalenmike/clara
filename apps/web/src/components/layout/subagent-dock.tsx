@@ -53,7 +53,7 @@ export function SubagentDock({
         !failed ? (
           <Text
             as="span"
-            size="tiny"
+            variant="caption"
             tone="muted"
             className="flex shrink-0 items-center gap-1.5 tabular-nums"
           >
@@ -71,13 +71,13 @@ export function SubagentDock({
     >
       <div className="max-h-56 overflow-y-auto px-1.5 pb-2 [scrollbar-gutter:stable] [scrollbar-width:thin]">
         {failed ? (
-          <Text as="div" size="tiny" tone="muted" className="px-1.5 py-2">
+          <Text as="div" variant="caption" tone="muted" className="px-1.5 py-2">
             Could not load sub-agents.{' '}
             <Button
               type="button"
               variant="link"
               size="sm"
-              className="h-auto p-0 text-[11px] underline"
+              className="h-auto p-0 underline"
               onClick={() => void childrenQuery.refetch()}
             >
               Retry

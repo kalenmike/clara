@@ -37,7 +37,7 @@ export function SpaceView({ spaceID }: { spaceID: string }) {
           <Text as="p" weight="medium">
             Space not found
           </Text>
-          <Text as="p" size="xs" tone="muted" className="mt-1">
+          <Text as="p" variant="caption" tone="muted" className="mt-1">
             It may have been removed from the server.
           </Text>
           <Button asChild variant="outline" size="sm" className="mt-4">
@@ -65,7 +65,12 @@ export function SpaceView({ spaceID }: { spaceID: string }) {
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <Text as="div" size="sm" tone="muted" className="flex items-center justify-center gap-2 py-8">
+    <Text
+      as="div"
+      variant="body"
+      tone="muted"
+      className="flex items-center justify-center gap-2 py-8"
+    >
       {children}
     </Text>
   )

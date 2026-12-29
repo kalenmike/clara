@@ -187,7 +187,7 @@ function DirectoryPathBar({
         title={currentPath}
       >
         <Text
-          size="tiny"
+          variant="caption"
           font="mono"
           className="truncate"
           aria-label="Current folder"
@@ -224,17 +224,17 @@ function DirectoryContents({
       <Text
         as="div"
         role="alert"
-        size="xs"
+        variant="caption"
         className="rounded-lg border border-destructive/30 bg-destructive/5 p-3"
       >
         <Text as="div" tone="destructive" className="flex items-start gap-2">
           <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
           <div className="min-w-0 space-y-1.5">
-            <Text as="p" size="inherit">
+            <Text as="p" variant="inherit">
               Could not list this folder.
             </Text>
             {message && (
-              <Text as="p" size="inherit" tone="muted" className="break-words">
+              <Text as="p" variant="inherit" tone="muted" className="break-words">
                 {message}
               </Text>
             )}
@@ -252,7 +252,7 @@ function DirectoryContents({
 
   if (data.data.length === 0) {
     return (
-      <Text size="xs" tone="muted" className="rounded-lg border p-4 text-center">
+      <Text variant="caption" tone="muted" className="rounded-lg border p-4 text-center">
         No folders in this directory.
       </Text>
     )
@@ -269,7 +269,7 @@ function DirectoryContents({
               size="sm"
               onClick={() => onNavigate(entry.path)}
               title={entry.path}
-              className="flex h-auto w-full items-center justify-start gap-2 rounded-md px-2 py-1.5 text-left text-xs font-normal transition-colors hover:state-hover"
+              className="flex h-auto w-full items-center justify-start gap-2 rounded-md px-2 py-1.5 text-left font-normal transition-colors hover:state-hover"
             >
               <FolderIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
               <span className="truncate">{entry.name}</span>
@@ -278,7 +278,7 @@ function DirectoryContents({
         ))}
       </List>
       {data.truncated && (
-        <Text size="tiny" tone="muted" className="px-2 py-1.5">
+        <Text variant="caption" tone="muted" className="px-2 py-1.5">
           Only the first {data.data.length} folders are shown.
         </Text>
       )}

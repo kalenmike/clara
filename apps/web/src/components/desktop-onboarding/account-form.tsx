@@ -72,7 +72,7 @@ export function AccountForm({
               aria-describedby="hub-password-hint"
               required
             />
-            <Text as="p" id="hub-password-hint" size="tiny" tone="muted">
+            <Text as="p" id="hub-password-hint" variant="caption" tone="muted">
               At least {MIN_PASSWORD_LENGTH} characters.
             </Text>
           </Field>
@@ -96,13 +96,13 @@ export function AccountForm({
                 onChange={(event) => setToken(event.target.value)}
                 required
               />
-              <Text as="p" size="tiny" tone="muted">
+              <Text as="p" variant="caption" tone="muted">
                 Whoever started this hub set a token. Ask them for it.
               </Text>
             </Field>
           )}
           {!reset && (
-            <Label className="text-xs">
+            <Label variant="caption">
               <Checkbox
                 checked={startAtLogin}
                 onCheckedChange={(value) => setStartAtLogin(value === true)}
@@ -115,7 +115,7 @@ export function AccountForm({
           {busy ? 'Setting up…' : reset ? 'Save password' : 'Create account'}
         </Button>
         {busy && (
-          <Text as="p" role="status" size="tiny" tone="muted" className="text-center">
+          <Text as="p" role="status" variant="caption" tone="muted" className="text-center">
             The first start can take a minute.
           </Text>
         )}
@@ -127,7 +127,7 @@ export function AccountForm({
 function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id} className="text-xs">
+      <Label htmlFor={id} variant="caption">
         {label}
       </Label>
       {children}

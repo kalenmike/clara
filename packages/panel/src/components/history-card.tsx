@@ -79,7 +79,7 @@ export function HistoryCard({
       }
     >
       <div className="space-y-1">
-        <Text size="xs" tone="muted">
+        <Text variant="caption" tone="muted">
           When enabled, the hub records thread transcripts locally and transcript reads come from
           the hub instead of the adapter. Off by default; turning it off stops new captures without
           deleting existing transcripts.
@@ -90,8 +90,11 @@ export function HistoryCard({
             className="mt-2 flex flex-wrap items-end gap-3 rounded-lg border border-border px-2.5 py-2"
             onSubmit={submitPolicy}
           >
-            <Label className="block min-w-32 flex-1 space-y-1 text-xs leading-normal font-normal">
-              <Text as="span" size="inherit" weight="medium" className="block">
+            <Label
+              variant="caption"
+              className="block min-w-32 flex-1 space-y-1 leading-normal font-normal"
+            >
+              <Text as="span" variant="inherit" weight="medium" className="block">
                 Seal archived after (days)
               </Text>
               <Input
@@ -103,12 +106,15 @@ export function HistoryCard({
                 aria-label="Seal archived history after days"
                 disabled={pending}
               />
-              <Text as="span" size="tiny" tone="muted" className="block">
+              <Text as="span" variant="caption" tone="muted" className="block">
                 0 disables sealing.
               </Text>
             </Label>
-            <Label className="block min-w-32 flex-1 space-y-1 text-xs leading-normal font-normal">
-              <Text as="span" size="inherit" weight="medium" className="block">
+            <Label
+              variant="caption"
+              className="block min-w-32 flex-1 space-y-1 leading-normal font-normal"
+            >
+              <Text as="span" variant="inherit" weight="medium" className="block">
                 Retain history for (days)
               </Text>
               <Input
@@ -120,7 +126,7 @@ export function HistoryCard({
                 aria-label="Retain saved history for days"
                 disabled={pending}
               />
-              <Text as="span" size="tiny" tone="muted" className="block">
+              <Text as="span" variant="caption" tone="muted" className="block">
                 0 keeps history.
               </Text>
             </Label>

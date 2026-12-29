@@ -49,7 +49,7 @@ export function ThemeRemoveDialog({ theme, onClose }: ThemeRemoveDialogProps) {
           </DialogDescription>
         </DialogHeader>
         {error && (
-          <Text role="alert" size="xs" tone="destructive">
+          <Text role="alert" variant="caption" tone="destructive">
             {error}
           </Text>
         )}

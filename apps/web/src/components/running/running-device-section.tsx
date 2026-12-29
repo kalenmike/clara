@@ -40,7 +40,7 @@ export function RunningDeviceSection({
         <div className="px-4 py-3">
           {device.isLocalMachine ? (
             <div className="mb-2">
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" size="micro">
                 This machine
               </Badge>
             </div>
@@ -80,7 +80,7 @@ export function RunningDeviceSection({
         ) : null}
       </Card>
       {showEmptyText && rowCount === 0 ? (
-        <Text as="p" size="tiny" tone="muted" className="px-1">
+        <Text as="p" variant="caption" tone="muted" className="px-1">
           {emptyText}
         </Text>
       ) : null}

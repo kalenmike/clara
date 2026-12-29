@@ -112,9 +112,9 @@ export function DevicesCard({
           </EmptyState>
         ) : (
           <TableContainer className="-mx-1 overflow-x-auto">
-            <Table className="min-w-[760px] border-collapse text-left text-xs">
+            <Table size="caption" className="min-w-[760px] border-collapse text-left">
               <TableHeader>
-                <TableRow className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                <TableRow className="uppercase tracking-wide text-muted-foreground">
                   <TableHead scope="col" className="px-1 py-2">
                     Device
                   </TableHead>
@@ -162,28 +162,28 @@ export function DevicesCard({
                             autoFocus
                             className="min-w-40"
                           />
-                          <Text as="div" size="micro" font="mono" tone="muted" className="mt-1">
+                          <Text as="div" variant="micro" font="mono" tone="muted" className="mt-1">
                             {masked ? PEEK_MASK : shortId(device.id)}
                           </Text>
                         </>
                       ) : (
                         <>
-                          <Text as="div" size="inherit" weight="medium">
+                          <Text as="div" variant="inherit" weight="medium">
                             {device.alias ?? device.label}
                           </Text>
                           {device.alias ? (
-                            <Text as="div" size="micro" tone="muted">
+                            <Text as="div" variant="micro" tone="muted">
                               Enrolled as {device.label}
                             </Text>
                           ) : null}
-                          <Text as="div" size="micro" font="mono" tone="muted">
+                          <Text as="div" variant="micro" font="mono" tone="muted">
                             {masked ? PEEK_MASK : shortId(device.id)}
                           </Text>
                         </>
                       )}
                     </TableCell>
                     <TableCell className="px-1 py-2">
-                      <Text as="span" size="inherit" font="mono">
+                      <Text as="span" variant="inherit" font="mono">
                         {masked ? PEEK_MASK : device.fingerprint}
                       </Text>
                     </TableCell>
@@ -270,11 +270,11 @@ export function DevicesCard({
           </TableContainer>
         )}
         {error ? (
-          <Text size="xs" role="alert" className="pt-2 text-red-600 dark:text-red-400">
+          <Text variant="caption" role="alert" className="pt-2 text-red-600 dark:text-red-400">
             {error}
           </Text>
         ) : null}
-        <Text size="xs" tone="muted" className="pt-2">
+        <Text variant="caption" tone="muted" className="pt-2">
           An alias changes only the name shown here; the enrolled label stays with the device
           record. Each device has its own key. Revoking one does not affect the others. Delete a
           revoked device to remove its record. Multiple live sessions on one device are usually tabs

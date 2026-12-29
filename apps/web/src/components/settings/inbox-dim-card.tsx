@@ -28,7 +28,7 @@ export function InboxDimCard() {
   return (
     <Card id="setting-inbox-dimming">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle variant="body" className="flex items-center gap-2">
           <TrayIcon className="size-4" /> Inbox dimming
         </CardTitle>
         <CardDescription>
@@ -63,7 +63,7 @@ export function InboxDimCard() {
             </SelectContent>
           </Select>
         </div>
-        <Text size="tiny" tone="muted">
+        <Text variant="caption" tone="muted">
           When preference sync is on, this choice follows you to your other clients.
         </Text>
       </CardContent>

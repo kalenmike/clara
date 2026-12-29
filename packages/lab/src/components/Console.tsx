@@ -190,11 +190,11 @@ export function Console({ stream }: { stream: LabStream }) {
     <div className="view console-view">
       <header className="view-head">
         <div>
-          <Text as="div" size="inherit" weight="semibold" overline className="view-kicker">
+          <Text as="div" variant="inherit" weight="semibold" overline className="view-kicker">
             Probe
           </Text>
           <Heading level={1}>Tool console</Heading>
-          <Text as="p" size="inherit" tone="muted">
+          <Text as="p" variant="inherit" tone="muted">
             Call the engine MCP surface directly. Every request is recorded in Traffic.
           </Text>
         </div>
@@ -210,7 +210,7 @@ export function Console({ stream }: { stream: LabStream }) {
           <aside className="console-tools">
             <div className="mb-2 flex items-start justify-between gap-2.5">
               <Heading level={3}>Tools</Heading>
-              <Text as="span" size="inherit" tone="muted">
+              <Text as="span" variant="inherit" tone="muted">
                 {tools.length}
               </Text>
             </div>
@@ -226,7 +226,7 @@ export function Console({ stream }: { stream: LabStream }) {
                 >
                   <InlineCode>{entry.name}</InlineCode>
                   {entry.description ? (
-                    <Text as="span" size="inherit">
+                    <Text as="span" variant="inherit">
                       {short(entry.description, 110)}
                     </Text>
                   ) : null}
@@ -236,7 +236,7 @@ export function Console({ stream }: { stream: LabStream }) {
 
             <div className="mb-2 flex items-start justify-between gap-2.5">
               <Heading level={3}>Recent calls</Heading>
-              <Text as="span" size="inherit" tone="muted">
+              <Text as="span" variant="inherit" tone="muted">
                 {recent.length}
               </Text>
             </div>
@@ -250,11 +250,11 @@ export function Console({ stream }: { stream: LabStream }) {
                   className={`recent-call ${call.isError ? 'bad' : ''}`}
                   onClick={() => load(call)}
                 >
-                  <Text as="span" size="inherit" font="mono" className="event-time">
+                  <Text as="span" variant="inherit" font="mono" className="event-time">
                     {clock(call.at)}
                   </Text>
                   <InlineCode>{call.tool}</InlineCode>
-                  <Text as="span" size="inherit" tone="muted">
+                  <Text as="span" variant="inherit" tone="muted">
                     {duration(call.durationMs)}
                   </Text>
                 </Button>
@@ -271,7 +271,7 @@ export function Console({ stream }: { stream: LabStream }) {
                 <Heading level={2}>
                   <InlineCode>{tool}</InlineCode>
                 </Heading>
-                <Text as="p" size="inherit" tone="muted">
+                <Text as="p" variant="inherit" tone="muted">
                   {selected?.description ?? 'Select a tool to inspect it.'}
                 </Text>
               </div>
@@ -288,7 +288,7 @@ export function Console({ stream }: { stream: LabStream }) {
 
             <div className="console-args">
               <div className="row-between">
-                <Text as="span" size="inherit" className="field-label">
+                <Text as="span" variant="inherit" className="field-label">
                   Arguments
                 </Text>
                 {fields ? (
@@ -313,7 +313,7 @@ export function Console({ stream }: { stream: LabStream }) {
                     </Button>
                   </div>
                 ) : (
-                  <Text as="span" size="inherit" className="field-label">
+                  <Text as="span" variant="inherit" className="field-label">
                     raw JSON
                   </Text>
                 )}
@@ -329,7 +329,7 @@ export function Console({ stream }: { stream: LabStream }) {
                 />
               ) : (
                 <Label className="field-block grow-block items-stretch font-normal leading-normal">
-                  <Text as="span" size="inherit">
+                  <Text as="span" variant="inherit">
                     Arguments (JSON object)
                   </Text>
                   <Textarea
@@ -361,7 +361,7 @@ export function Console({ stream }: { stream: LabStream }) {
             {selected?.inputSchema ? (
               <details className="context">
                 <summary>
-                  <Text as="span" size="inherit">
+                  <Text as="span" variant="inherit">
                     Input schema
                   </Text>
                 </summary>

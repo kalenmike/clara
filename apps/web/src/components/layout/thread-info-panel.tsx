@@ -53,7 +53,7 @@ export function ThreadInfoPanel({
   return (
     <Text
       as="div"
-      size="tiny"
+      variant="caption"
       className="space-y-2.5 [&>*+*]:border-t [&>*+*]:border-border/60 [&>*+*]:pt-2.5"
     >
       <div className="space-y-1">
@@ -84,13 +84,13 @@ function ModelLine({ thread }: { thread: ClaraThread | undefined }) {
 
   return (
     <Text
-      size="inherit"
+      variant="inherit"
       tone="muted"
       className="truncate"
       title={[provider, name, model?.variant].filter(Boolean).join(' · ')}
     >
       {provider && `${provider} · `}
-      <Text as="span" size="sm" weight="semibold" tone="inherit" className="text-foreground">
+      <Text as="span" variant="body" weight="semibold" tone="inherit" className="text-foreground">
         {name}
       </Text>
       {model?.variant && ` · ${model.variant}`}
@@ -175,7 +175,7 @@ function CompactButton({ threadID, busy }: { threadID: string; busy: boolean }) 
       size="xs"
       onClick={() => compact.mutate()}
       disabled={busy || compact.isPending}
-      className="mt-2 w-full text-[11px] max-md:h-11 max-md:text-xs"
+      className="mt-2 w-full max-md:h-11"
     >
       <ArrowsInLineVerticalIcon aria-hidden /> Compact context
     </Button>
@@ -216,7 +216,7 @@ function CostSection({
           }
         />
         {summary && (
-          <Text size="inherit" tone="muted" className="truncate tabular-nums">
+          <Text variant="inherit" tone="muted" className="truncate tabular-nums">
             {summary}
           </Text>
         )}

@@ -90,7 +90,7 @@ function GitChangesContent({
       ) : files.length === 0 ? (
         <Text as="div" tone="muted" className="flex flex-col items-center gap-1.5 py-8 text-center">
           <GitCommitIcon className="size-5" />
-          <Text size="micro" tone="inherit">
+          <Text variant="micro" tone="inherit">
             No changes.
           </Text>
         </Text>
@@ -187,12 +187,7 @@ function GitSummaryError({ onRetry }: { onRetry: () => void }) {
       title="Could not read git information"
       description="The server did not answer the git request."
       action={
-        <Button
-          variant="outline"
-          size="sm"
-          className="max-md:h-11 max-md:px-3 max-md:text-sm"
-          onClick={onRetry}
-        >
+        <Button variant="outline" size="sm" className="max-md:h-11 max-md:px-3" onClick={onRetry}>
           Retry
         </Button>
       }
@@ -218,7 +213,7 @@ function FileRow({ file }: { file: ClaraVcsFileStatus }) {
     <ListItem className="flex items-baseline gap-1.5">
       <Text
         as="span"
-        size="micro"
+        variant="micro"
         font="mono"
         weight="semibold"
         className={cn('w-3 shrink-0', FILE_STATUS_COLOR[file.status])}
@@ -229,7 +224,7 @@ function FileRow({ file }: { file: ClaraVcsFileStatus }) {
       <span className="min-w-0 flex-1 truncate" title={file.file}>
         {name}
         {directory && (
-          <Text as="span" size="micro" tone="muted">
+          <Text as="span" variant="micro" tone="muted">
             {' '}
             {directory}
           </Text>
@@ -243,13 +238,13 @@ function FileRow({ file }: { file: ClaraVcsFileStatus }) {
 function ChangeError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="space-y-2 rounded-lg border border-dashed p-2">
-      <Text as="div" size="micro" tone="muted" className="flex items-start gap-1.5">
+      <Text as="div" variant="micro" tone="muted" className="flex items-start gap-1.5">
         <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
         <div className="min-w-0 space-y-1">
-          <Text as="p" size="inherit">
+          <Text as="p" variant="inherit">
             Could not load changes.
           </Text>
-          <Text as="p" size="inherit" font="mono" className="truncate text-[9px]">
+          <Text as="p" variant="inherit" font="mono" className="truncate">
             {message}
           </Text>
         </div>
@@ -257,7 +252,7 @@ function ChangeError({ message, onRetry }: { message: string; onRetry: () => voi
       <Button
         variant="ghost"
         size="sm"
-        className="h-6 px-2 text-[10px] max-md:h-11 max-md:px-3 max-md:text-sm"
+        className="h-6 px-2 max-md:h-11 max-md:px-3"
         onClick={onRetry}
       >
         Retry

@@ -92,7 +92,7 @@ function CaseDetailScreen() {
           {query.isError && (
             <Text
               as="div"
-              size="xs"
+              variant="caption"
               tone="muted"
               className="rounded-lg border border-dashed px-4 py-3"
             >
@@ -101,7 +101,7 @@ function CaseDetailScreen() {
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto p-0 text-xs underline"
+                className="h-auto p-0 underline"
                 onClick={() => void query.refetch()}
               >
                 Retry

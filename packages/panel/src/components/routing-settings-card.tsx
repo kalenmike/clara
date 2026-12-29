@@ -232,15 +232,15 @@ export function RoutingSettingsCard({
   ) : null
   const body = (
     <>
-      <Text size="xs" tone="muted">
+      <Text variant="caption" tone="muted">
         Routing resolves from the most specific layer: step config, step default, pipeline,
         agent/router, package, Space or Project, workspace, then the harness default. These controls
         manage the workspace layer; scoped overrides stay read-only here.
       </Text>
       {current.workspace ? (
-        <Text size="tiny" tone="muted" className="truncate" title={current.workspace}>
+        <Text variant="caption" tone="muted" className="truncate" title={current.workspace}>
           Workspace:{' '}
-          <Text as="span" size="inherit" font="mono">
+          <Text as="span" variant="inherit" font="mono">
             {current.workspace}
           </Text>
         </Text>
@@ -249,7 +249,7 @@ export function RoutingSettingsCard({
       <div className="space-y-2 pt-2">
         <Field label="Adapter" error={fieldError('adapter')}>
           {adapters.length === 0 ? (
-            <Text size="tiny" tone="muted">
+            <Text variant="caption" tone="muted">
               No paired adapters yet. Pair an adapter before setting a workspace default.
             </Text>
           ) : (
@@ -267,7 +267,7 @@ export function RoutingSettingsCard({
               </SelectContent>
             </Select>
           )}
-          <Text size="micro" tone="muted">
+          <Text variant="micro" tone="muted">
             Only an online adapter of this kind can list providers and models.
           </Text>
         </Field>
@@ -330,7 +330,7 @@ export function RoutingSettingsCard({
         </div>
 
         {catalogLoading ? (
-          <Text size="tiny" tone="muted" className="flex items-center gap-1.5">
+          <Text variant="caption" tone="muted" className="flex items-center gap-1.5">
             <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
             Loading the adapter catalog…
           </Text>
@@ -338,7 +338,7 @@ export function RoutingSettingsCard({
         {catalogError ? <Notice tone="warning">{redact(catalogError)}</Notice> : null}
         {catalog?.warning ? <Notice tone="warning">{redact(catalog.warning)}</Notice> : null}
         {catalog && !catalogLoading && !catalog.warning && providers.length === 0 ? (
-          <Text size="tiny" tone="muted">
+          <Text variant="caption" tone="muted">
             This adapter reported no providers. Check its harness configuration or choose another
             adapter.
           </Text>
@@ -349,7 +349,7 @@ export function RoutingSettingsCard({
       {error ? <Notice tone="danger">{redact(error)}</Notice> : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <Text size="tiny" tone="muted">
+        <Text variant="caption" tone="muted">
           {changed ? 'Unsaved changes.' : 'Saved.'}
         </Text>
         <div className="flex flex-wrap items-center gap-2">
@@ -378,15 +378,15 @@ export function RoutingSettingsCard({
 
       <div className="border-t pt-3">
         <div className="flex items-center justify-between gap-2">
-          <Text size="tiny" weight="medium">
+          <Text variant="caption" weight="medium">
             Scoped overrides
           </Text>
-          <Text as="span" size="micro" tone="muted">
+          <Text as="span" variant="micro" tone="muted">
             {scoped.length}
           </Text>
         </div>
         {scoped.length === 0 ? (
-          <Text size="tiny" tone="muted" className="pt-1">
+          <Text variant="caption" tone="muted" className="pt-1">
             No package, pipeline, step, Space, or Project overrides. Set those with the CLI or Lab.
           </Text>
         ) : (
@@ -399,10 +399,10 @@ export function RoutingSettingsCard({
                   className="flex items-center justify-between gap-2 rounded-md border px-2 py-1.5"
                 >
                   <div className="min-w-0">
-                    <Text size="tiny" weight="medium" className="truncate">
+                    <Text variant="caption" weight="medium" className="truncate">
                       {routingScopeLabel(scope)}
                     </Text>
-                    <Text size="micro" tone="muted" className="truncate">
+                    <Text variant="micro" tone="muted" className="truncate">
                       {routingSelectionLabel(scope)}
                     </Text>
                   </div>
@@ -440,10 +440,10 @@ export function RoutingSettingsCard({
           <div className="flex min-w-0 items-start gap-2">
             <PlugsConnectedIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <div className="min-w-0">
-              <Heading level={3} className="text-sm leading-snug font-medium">
+              <Heading level={3} variant="body" className="leading-snug font-medium">
                 Engine routing
               </Heading>
-              <Text size="xs" tone="muted" className="mt-0.5">
+              <Text variant="caption" tone="muted" className="mt-0.5">
                 {description}
               </Text>
             </div>
@@ -508,11 +508,11 @@ function adapterOptions(harnesses: PanelHarness[], selected: string): AdapterOpt
 
 function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
   return (
-    <Label className="grid gap-1 text-[11px] leading-4">
+    <Label variant="caption" className="grid gap-1 leading-4">
       {label}
       {children}
       {error ? (
-        <Text as="span" size="micro" weight="normal" className="text-red-700 dark:text-red-300">
+        <Text as="span" variant="micro" weight="normal" className="text-red-700 dark:text-red-300">
           {error}
         </Text>
       ) : null}

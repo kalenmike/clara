@@ -136,10 +136,10 @@ export function SidebarThreadRow({
         <span className="flex items-center gap-1.5">
           <Text
             as="span"
-            size="sm"
+            variant="body"
             weight="medium"
             className={cn(
-              'min-w-0 flex-1 truncate md:text-xs',
+              'min-w-0 flex-1 truncate',
               supportsHover && 'group-hover/thread:pr-6 group-has-focus-visible/thread:pr-6',
               dimClass
             )}
@@ -149,9 +149,9 @@ export function SidebarThreadRow({
         </span>
         <Text
           as="span"
-          size="xs"
+          variant="caption"
           tone="muted"
-          className={cn('mt-0.5 flex min-w-0 items-center gap-1.5 md:text-[10px]', dimClass)}
+          className={cn('mt-0.5 flex min-w-0 items-center gap-1.5', dimClass)}
         >
           {projectLabel && (
             <>

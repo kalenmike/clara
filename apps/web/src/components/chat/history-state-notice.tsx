@@ -26,7 +26,7 @@ export function HistoryStateNotice({
       data-rain="none"
       data-history-state={notice.kind}
       className={cn(
-        'mx-3 mt-2 shrink-0 items-center gap-2 border-border/80 bg-card/80 py-2 text-xs',
+        'mx-3 mt-2 shrink-0 items-center gap-2 border-border/80 bg-card/80 py-2',
         notice.kind === 'incomplete' && 'border-amber-500/40 bg-amber-500/5',
         className
       )}
@@ -36,15 +36,21 @@ export function HistoryStateNotice({
       ) : (
         <WarningIcon className="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
       )}
-      <AlertTitle className="col-start-2 text-xs">{notice.title}</AlertTitle>
-      <AlertDescription className="col-start-2 text-[11px] text-muted-foreground">
-        {notice.description}
-        {notice.gap ? <span className="block">Gap: {notice.gap}</span> : null}
-        {notice.error ? (
-          <span className="block break-words text-amber-700 dark:text-amber-300">
-            {notice.error}
-          </span>
-        ) : null}
+      <AlertTitle className="col-start-2">
+        <Text as="span" variant="caption" weight="medium">
+          {notice.title}
+        </Text>
+      </AlertTitle>
+      <AlertDescription className="col-start-2 text-muted-foreground">
+        <Text as="div" variant="caption">
+          {notice.description}
+          {notice.gap ? <span className="block">Gap: {notice.gap}</span> : null}
+          {notice.error ? (
+            <span className="block break-words text-amber-700 dark:text-amber-300">
+              {notice.error}
+            </span>
+          ) : null}
+        </Text>
       </AlertDescription>
       <AlertAction className="top-1.5 right-1.5">
         <Button
@@ -102,16 +108,20 @@ export function HistoryConversationFallback({
         <Text as="p" weight="medium">
           {notice.title}
         </Text>
-        <Text as="p" size="xs" tone="muted" className="mt-1">
+        <Text as="p" variant="caption" tone="muted" className="mt-1">
           {notice.description}
         </Text>
         {notice.gap ? (
-          <Text as="p" size="tiny" tone="muted" className="mt-2">
+          <Text as="p" variant="caption" tone="muted" className="mt-2">
             Gap: {notice.gap}
           </Text>
         ) : null}
         {notice.error ? (
-          <Text as="p" size="tiny" className="mt-1 break-words text-amber-700 dark:text-amber-300">
+          <Text
+            as="p"
+            variant="caption"
+            className="mt-1 break-words text-amber-700 dark:text-amber-300"
+          >
             {notice.error}
           </Text>
         ) : null}
@@ -122,7 +132,7 @@ export function HistoryConversationFallback({
         size="sm"
         onClick={onRefresh}
         disabled={refreshing}
-        className="max-md:h-11 max-md:px-4 max-md:text-sm"
+        className="max-md:h-11 max-md:px-4"
       >
         {refreshing ? (
           <SpinnerIcon className="size-3.5 animate-spin" />

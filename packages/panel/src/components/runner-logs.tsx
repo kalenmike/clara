@@ -28,7 +28,7 @@ export function RunnerLogs({
     <Section
       title="Logs"
       action={
-        <Text as="span" size="xs" tone="muted" className="flex items-center gap-1">
+        <Text as="span" variant="caption" tone="muted" className="flex items-center gap-1">
           {open && loadedAt !== undefined ? <Updated at={loadedAt} now={now} /> : null}
           {open ? (
             <RefreshButton
@@ -70,7 +70,7 @@ export function RunnerLogs({
               >
                 {value.lines.map((line, index) => (
                   <ListItem key={`${index}:${line}`} className="break-words whitespace-pre-wrap">
-                    <Text as="span" size="tiny" font="mono" className="leading-relaxed">
+                    <Text as="span" variant="caption" font="mono" className="leading-relaxed">
                       {redact(line)}
                     </Text>
                   </ListItem>
@@ -80,7 +80,7 @@ export function RunnerLogs({
           ) : value ? (
             <EmptyState>No runner log lines yet in {redact(path)}.</EmptyState>
           ) : loading ? (
-            <Text role="status" size="xs" tone="muted">
+            <Text role="status" variant="caption" tone="muted">
               Loading runner logs…
             </Text>
           ) : null}

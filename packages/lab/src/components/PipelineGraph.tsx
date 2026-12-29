@@ -225,7 +225,7 @@ export function PipelineGraph({
         >
           <MagnifyingGlassMinusIcon />
         </Button>
-        <Text as="span" size="micro" font="mono" tone="muted" className="min-w-10 text-center">
+        <Text as="span" variant="micro" font="mono" tone="muted" className="min-w-10 text-center">
           {Math.round(zoom * 100)}%
         </Text>
         <Button
@@ -365,7 +365,7 @@ export function PipelineGraph({
                   <Text
                     key={`label:${edge.id}`}
                     as="span"
-                    size="micro"
+                    variant="micro"
                     font="mono"
                     className={cn(
                       'absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border bg-background px-1.5 py-0.5 whitespace-nowrap',
@@ -464,13 +464,13 @@ function GraphNodeCard({
     >
       <div className="flex items-center gap-1.5">
         <Icon className={cn('size-4 shrink-0', style.accent)} aria-hidden="true" />
-        <Text as="span" size="micro" weight="semibold" overline className={style.accent}>
+        <Text as="span" variant="micro" weight="semibold" overline className={style.accent}>
           {style.label}
         </Text>
         {layoutNode.path === rootPath && rootBadge ? (
           <Text
             as="span"
-            size="micro"
+            variant="micro"
             tone="primary"
             weight="semibold"
             overline
@@ -492,7 +492,7 @@ function GraphNodeCard({
         {node.enforcement ? (
           <Text
             as="span"
-            size="micro"
+            variant="micro"
             tone="muted"
             className="ml-auto rounded-full border px-1.5 py-0.5"
           >
@@ -502,10 +502,10 @@ function GraphNodeCard({
       </div>
 
       <div className="mt-1 min-w-0">
-        <Text as="div" size="compact" weight="semibold" className="truncate leading-tight">
+        <Text as="div" variant="body" weight="semibold" className="truncate leading-tight">
           {node.title}
         </Text>
-        <Text as="div" size="micro" font="mono" tone="muted" className="truncate">
+        <Text as="div" variant="micro" font="mono" tone="muted" className="truncate">
           {node.name}
         </Text>
       </div>
@@ -513,7 +513,7 @@ function GraphNodeCard({
       {node.slot ? (
         <Text
           as="div"
-          size="micro"
+          variant="micro"
           className="mt-1.5 flex items-center gap-1.5 rounded-md border border-dashed border-indigo-500/40 bg-indigo-500/5 px-2 py-1 text-indigo-600 dark:text-indigo-300"
         >
           <CircleDashedIcon className="size-3.5 shrink-0" aria-hidden="true" />
@@ -525,7 +525,7 @@ function GraphNodeCard({
 
       <div className="mt-1.5 min-h-0 border-t pt-1">
         {node.slot ? (
-          <Text as="div" size="micro" tone="muted" className="px-1">
+          <Text as="div" variant="micro" tone="muted" className="px-1">
             The routed pipeline replaces this slot.
           </Text>
         ) : inputs.length ? (
@@ -537,7 +537,7 @@ function GraphNodeCard({
                 <Text
                   key={`${label}:${path}`}
                   as="div"
-                  size="micro"
+                  variant="micro"
                   className={cn(
                     'flex items-center gap-1 rounded px-1 py-0.5',
                     active ? 'bg-status-info/15 text-status-info' : 'text-muted-foreground'
@@ -551,14 +551,14 @@ function GraphNodeCard({
                 >
                   <Text
                     as="span"
-                    size="inherit"
+                    variant="inherit"
                     weight="medium"
                     className="shrink-0 text-foreground/80"
                   >
                     {label}
                   </Text>
                   <span className="shrink-0">←</span>
-                  <Text as="span" size="inherit" className="truncate">
+                  <Text as="span" variant="inherit" className="truncate">
                     {inputLabel(path, nodeByPath, rootPath)}
                   </Text>
                 </Text>
@@ -566,7 +566,7 @@ function GraphNodeCard({
             })}
           </div>
         ) : (
-          <Text as="div" size="micro" className="px-1 text-muted-foreground/70">
+          <Text as="div" variant="micro" className="px-1 text-muted-foreground/70">
             no inputs
           </Text>
         )}
@@ -588,11 +588,11 @@ function ModelLine({ model, script }: { model: NodeModelInfo; script: boolean })
   if (script) {
     return (
       <div className="mt-1 flex items-center gap-1.5">
-        <Text as="span" size="micro" tone="muted" className="rounded-full border px-1.5 py-0.5">
+        <Text as="span" variant="micro" tone="muted" className="rounded-full border px-1.5 py-0.5">
           no model
         </Text>
         {model.inherited && model.origin ? (
-          <Text as="span" size="micro" tone="muted" className="truncate">
+          <Text as="span" variant="micro" tone="muted" className="truncate">
             {model.origin}
           </Text>
         ) : null}
@@ -603,7 +603,7 @@ function ModelLine({ model, script }: { model: NodeModelInfo; script: boolean })
   if (!model.required && model.missing === 'both') {
     return (
       <div className="mt-1 flex items-center gap-1.5">
-        <Text as="span" size="micro" tone="muted" className="rounded-full border px-1.5 py-0.5">
+        <Text as="span" variant="micro" tone="muted" className="rounded-full border px-1.5 py-0.5">
           no model
         </Text>
       </div>
@@ -615,7 +615,7 @@ function ModelLine({ model, script }: { model: NodeModelInfo; script: boolean })
       <div className="mt-1 flex min-w-0 items-center gap-1.5">
         <Text
           as="span"
-          size="micro"
+          variant="micro"
           weight="medium"
           className={cn(
             'shrink-0 rounded-full border px-1.5 py-0.5',
@@ -632,7 +632,7 @@ function ModelLine({ model, script }: { model: NodeModelInfo; script: boolean })
               : 'model unresolved'}
         </Text>
         {model.label !== 'model unresolved' ? (
-          <Text as="span" size="micro" font="mono" className="truncate text-foreground/80">
+          <Text as="span" variant="micro" font="mono" className="truncate text-foreground/80">
             {model.label}
           </Text>
         ) : null}
@@ -645,7 +645,7 @@ function ModelLine({ model, script }: { model: NodeModelInfo; script: boolean })
       {model.adapter ? (
         <Text
           as="span"
-          size="micro"
+          variant="micro"
           tone="primary"
           className="shrink-0 rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5"
           title={`Runs on the ${model.adapter} adapter`}
@@ -653,13 +653,13 @@ function ModelLine({ model, script }: { model: NodeModelInfo; script: boolean })
           {model.adapter}
         </Text>
       ) : null}
-      <Text as="span" size="micro" font="mono" className="truncate text-foreground/80">
+      <Text as="span" variant="micro" font="mono" className="truncate text-foreground/80">
         {model.label}
       </Text>
       {model.inherited ? (
         <Text
           as="span"
-          size="micro"
+          variant="micro"
           tone="muted"
           className="shrink-0 rounded-full border border-border/80 bg-muted/60 px-1.5 py-0.5"
           title={model.origin}
@@ -668,7 +668,7 @@ function ModelLine({ model, script }: { model: NodeModelInfo; script: boolean })
         </Text>
       ) : null}
       {model.inherited && model.origin ? (
-        <Text as="span" size="micro" tone="muted" className="truncate">
+        <Text as="span" variant="micro" tone="muted" className="truncate">
           {model.origin}
         </Text>
       ) : null}

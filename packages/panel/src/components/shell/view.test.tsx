@@ -17,7 +17,8 @@ describe('View', () => {
     )
     expect(html).toContain('panel-view-title-row')
     expect(html).toContain('id="devices-title"')
-    expect(html).toContain('>Devices</h1>')
+    expect(html).toMatch(/<h1[^>]*data-variant="display"[^>]*>Devices<\/h1>/)
+    expect(html).toMatch(/data-slot="typography-text" data-variant="micro"/)
     expect(html).toContain('<span>2 online</span>')
   })
 

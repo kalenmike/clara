@@ -17,7 +17,7 @@ export function MessageTextSizeControl() {
     <div id="setting-message-text-size" className="space-y-2">
       <div>
         <Text weight="medium">Message text size</Text>
-        <Text size="xs" tone="muted" className="mt-0.5">
+        <Text variant="caption" tone="muted" className="mt-0.5">
           Change the size of text in thread messages. This device keeps its own setting.
         </Text>
       </div>
@@ -32,11 +32,16 @@ export function MessageTextSizeControl() {
           }}
           aria-label={`Message text size: ${label}`}
         />
-        <Text as="div" size="tiny" tone="muted" className="mt-2 flex items-center justify-between">
+        <Text
+          as="div"
+          variant="caption"
+          tone="muted"
+          className="mt-2 flex items-center justify-between"
+        >
           <span>Smaller</span>
           <Text
             as="span"
-            size="inherit"
+            variant="inherit"
             weight="medium"
             className="text-foreground"
             aria-live="polite"

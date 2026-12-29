@@ -1,11 +1,17 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../lib/utils'
+import { textVariants, type TypographyVariant } from './typography'
 
-function Table({ className, ...props }: ComponentProps<'table'>) {
+function Table({
+  className,
+  size = 'body',
+  ...props
+}: ComponentProps<'table'> & { size?: TypographyVariant }) {
   return (
     <table
       data-slot="table"
-      className={cn('w-full caption-bottom text-sm', className)}
+      data-size={size}
+      className={cn(textVariants({ variant: size }), 'w-full caption-bottom', className)}
       {...props}
     />
   )
@@ -55,7 +61,7 @@ function TableCaption({ className, ...props }: ComponentProps<'caption'>) {
   return (
     <caption
       data-slot="table-caption"
-      className={cn('mt-2 text-xs text-muted-foreground', className)}
+      className={cn('mt-2 text-caption text-muted-foreground', className)}
       {...props}
     />
   )

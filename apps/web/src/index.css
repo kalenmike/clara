@@ -157,16 +157,20 @@ body {
  */
 .thread-message-content {
   --thread-content-scale: var(--thread-text-scale, 1);
-  --text-xs: calc(0.75rem * var(--thread-content-scale));
-  --text-xs--line-height: calc(1rem * var(--thread-content-scale));
-  --text-sm: calc(0.875rem * var(--thread-content-scale));
-  --text-sm--line-height: calc(1.25rem * var(--thread-content-scale));
-  --text-base: calc(1rem * var(--thread-content-scale));
-  --text-base--line-height: calc(1.5rem * var(--thread-content-scale));
-  --text-lg: calc(1.125rem * var(--thread-content-scale));
-  --text-lg--line-height: calc(1.75rem * var(--thread-content-scale));
-  --text-xl: calc(1.25rem * var(--thread-content-scale));
-  --text-xl--line-height: calc(1.75rem * var(--thread-content-scale));
+  --text-micro: calc(0.625rem * var(--thread-content-scale));
+  --text-micro--line-height: calc(1rem * var(--thread-content-scale));
+  --text-caption: calc(0.75rem * var(--thread-content-scale));
+  --text-caption--line-height: calc(1rem * var(--thread-content-scale));
+  --text-body: calc(0.875rem * var(--thread-content-scale));
+  --text-body--line-height: calc(1.25rem * var(--thread-content-scale));
+  --text-reading: calc(1rem * var(--thread-content-scale));
+  --text-reading--line-height: calc(1.5rem * var(--thread-content-scale));
+  --text-heading: calc(1.125rem * var(--thread-content-scale));
+  --text-heading--line-height: calc(1.5rem * var(--thread-content-scale));
+  --text-title: calc(1.25rem * var(--thread-content-scale));
+  --text-title--line-height: calc(1.75rem * var(--thread-content-scale));
+  --text-display: calc(1.5rem * var(--thread-content-scale));
+  --text-display--line-height: calc(2rem * var(--thread-content-scale));
 }
 
 /* Tool output and activity text use an 11px baseline instead of a text utility. */

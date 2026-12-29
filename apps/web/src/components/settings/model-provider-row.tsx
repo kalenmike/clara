@@ -51,10 +51,10 @@ export function ModelProviderRow({
                 open && 'rotate-90'
               )}
             />
-            <Text as="span" size="xs" weight="medium" className="truncate">
+            <Text as="span" variant="caption" weight="medium" className="truncate">
               {providerName}
             </Text>
-            <Text as="span" size="micro" tone="muted" className="shrink-0">
+            <Text as="span" variant="micro" tone="muted" className="shrink-0">
               {models.length} {models.length === 1 ? 'model' : 'models'}
             </Text>
             {providerHidden ? (
@@ -87,7 +87,7 @@ export function ModelProviderRow({
                   <CpuIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 items-center gap-1.5">
-                      <Text as="span" size="xs" weight="medium" className="truncate">
+                      <Text as="span" variant="caption" weight="medium" className="truncate">
                         {model.name}
                       </Text>
                       {model.status !== 'active' && (
@@ -96,7 +96,7 @@ export function ModelProviderRow({
                         </Badge>
                       )}
                     </div>
-                    <Text as="div" size="micro" font="mono" tone="muted" className="truncate">
+                    <Text as="div" variant="micro" font="mono" tone="muted" className="truncate">
                       {model.providerID}/{model.modelID}
                     </Text>
                   </div>

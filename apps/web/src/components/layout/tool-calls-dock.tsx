@@ -97,7 +97,7 @@ function RunState({ status, running }: { status: ChatSnapshot['status']; running
   return (
     <Text
       as="span"
-      size="tiny"
+      variant="caption"
       tone="muted"
       className="flex shrink-0 items-center gap-1.5 tabular-nums"
       title={live ? 'Live event stream connected' : 'Live event stream disconnected'}

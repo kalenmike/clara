@@ -23,14 +23,14 @@ export function ThreadPlan({
 }) {
   if (draft)
     return (
-      <Text size="inherit" tone="muted">
+      <Text variant="inherit" tone="muted">
         Send your thread to view the plan.
       </Text>
     )
 
   if (todos.length === 0 && !canRequest) {
     return (
-      <Text size="inherit" tone="muted">
+      <Text variant="inherit" tone="muted">
         No plan yet. One shows here if the agent keeps a to-do list.
       </Text>
     )
@@ -39,14 +39,14 @@ export function ThreadPlan({
   if (todos.length === 0) {
     return (
       <div className="space-y-2">
-        <Text size="inherit" tone="muted">
+        <Text variant="inherit" tone="muted">
           No plan yet.
         </Text>
         <Button
           type="button"
           size="sm"
           variant="secondary"
-          className="h-7 w-full gap-1 text-[11px] max-md:h-11 max-md:text-sm"
+          className="h-7 w-full gap-1 max-md:h-11"
           onClick={onRequest}
           disabled={disabled}
         >

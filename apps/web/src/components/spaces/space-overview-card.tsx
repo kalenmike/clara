@@ -44,20 +44,27 @@ export function SpaceOverviewCard({
     <>
       <Card>
         <CardHeader>
-          <TextLink
-            asChild
-            variant="quiet"
-            className="inline-flex w-fit items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground hover:no-underline"
+          <Text
+            as="span"
+            variant="caption"
+            tone="muted"
+            className="transition-colors hover:text-foreground"
           >
-            <Link to={SETTINGS_SPACES_PATH}>
-              <ArrowLeftIcon className="size-3.5" /> All Spaces
-            </Link>
-          </TextLink>
+            <TextLink
+              asChild
+              variant="quiet"
+              className="inline-flex w-fit items-center gap-1.5 hover:no-underline"
+            >
+              <Link to={SETTINGS_SPACES_PATH}>
+                <ArrowLeftIcon className="size-3.5" /> All Spaces
+              </Link>
+            </TextLink>
+          </Text>
           <div className="flex min-w-0 items-start gap-3 pt-4">
             <SpaceIconEditor space={space} />
             <div className="min-w-0">
-              <CardTitle className="text-sm">{label}</CardTitle>
-              <Text size="tiny" font="mono" tone="muted" className="mt-0.5 truncate">
+              <CardTitle variant="body">{label}</CardTitle>
+              <Text variant="caption" font="mono" tone="muted" className="mt-0.5 truncate">
                 {spaceProjectSummary(space)}
               </Text>
             </div>
@@ -76,7 +83,7 @@ export function SpaceOverviewCard({
                 <Skeleton className="h-5 w-16" />
               </>
             ) : statsFailed || !stats ? (
-              <Text as="span" size="xs" tone="muted">
+              <Text as="span" variant="caption" tone="muted">
                 Thread counts unavailable
               </Text>
             ) : (
@@ -108,7 +115,7 @@ export function SpaceOverviewCard({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <Text weight="medium">Devices and projects</Text>
-                <Text size="xs" tone="muted">
+                <Text variant="caption" tone="muted">
                   Add a device, then the folders on it that belong to this Space.
                 </Text>
               </div>
@@ -136,7 +143,7 @@ export function SpaceOverviewCard({
             {groups.length === 0 ? (
               <div className="rounded-lg border border-dashed p-4 text-center">
                 <Text>This Space has no devices yet.</Text>
-                <Text size="xs" tone="muted" className="mt-1">
+                <Text variant="caption" tone="muted" className="mt-1">
                   Add the device your code is on, then choose its projects.
                 </Text>
               </div>

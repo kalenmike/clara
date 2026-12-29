@@ -8,14 +8,14 @@ export default function SliderDemo() {
   return (
     <div className="w-full max-w-sm space-y-6">
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between text-body">
           <span className="font-medium">Volume</span>
           <span className="text-muted-foreground">{volume[0]}%</span>
         </div>
         <Slider value={volume} onValueChange={setVolume} aria-label="Volume" />
       </div>
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between text-body">
           <span className="font-medium">Range</span>
           <span className="text-muted-foreground">
             {range[0]} – {range[1]}

@@ -13,7 +13,7 @@ export function JsonView({
 }) {
   if (value === undefined || value === null || value === '') {
     return (
-      <Text as="div" size="inherit" tone="muted">
+      <Text as="div" variant="inherit" tone="muted">
         {empty}
       </Text>
     )

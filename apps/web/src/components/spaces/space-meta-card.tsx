@@ -30,7 +30,7 @@ export function SpaceMetaCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle variant="body" className="flex items-center gap-2">
           <InfoIcon className="size-4" /> Space details
         </CardTitle>
         <CardDescription>Stored in Clara for this space.</CardDescription>
@@ -62,12 +62,12 @@ function InfoRow({
 }) {
   return (
     <div className="min-w-0 space-y-1">
-      <Text as="div" size="xs" tone="muted">
+      <Text as="div" variant="caption" tone="muted">
         {label}
       </Text>
       <Text
         as="div"
-        size={mono ? 'xs' : 'sm'}
+        variant={mono ? 'caption' : 'body'}
         font={mono ? 'mono' : 'sans'}
         className="break-words"
       >

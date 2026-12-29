@@ -19,7 +19,8 @@ export function SourceTag({ source }: { source: string }) {
   return (
     <Badge
       variant="outline"
-      className="rounded px-1.5 py-0.5 text-[10px] font-medium tracking-wide uppercase"
+      size="micro"
+      className="rounded px-1.5 py-0.5 font-medium tracking-wide uppercase"
     >
       {source}
     </Badge>
@@ -30,7 +31,7 @@ export function SourceTag({ source }: { source: string }) {
 export function CardLink({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
     <div className="flex justify-end px-(--card-spacing)">
-      <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={onClick}>
+      <Button type="button" variant="link" size="xs" className="h-auto p-0" onClick={onClick}>
         {children}
       </Button>
     </div>

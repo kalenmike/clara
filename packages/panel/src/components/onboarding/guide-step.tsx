@@ -44,12 +44,15 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
     <div className="space-y-4">
       <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
         <div className="flex flex-wrap items-center gap-2">
-          <Heading level={3} className="text-sm leading-normal">
+          <Heading level={3} variant="body" className="leading-normal">
             Setup complete
           </Heading>
           <StatusBadge tone="success">Ready</StatusBadge>
         </div>
-        <DescriptionList className="mt-2 grid gap-x-4 gap-y-1 text-[11px] leading-4 sm:grid-cols-3">
+        <DescriptionList
+          variant="caption"
+          className="mt-2 grid gap-x-4 gap-y-1 leading-4 sm:grid-cols-3"
+        >
           <div>
             <DescriptionTerm className="text-muted-foreground">Connection path</DescriptionTerm>
             <DescriptionDetails className="font-medium">{pathLabel}</DescriptionDetails>
@@ -82,10 +85,10 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
       </div>
 
       <div>
-        <Heading level={3} className="text-sm leading-normal">
+        <Heading level={3} variant="body" className="leading-normal">
           How Clara works
         </Heading>
-        <Text size="xs" tone="muted" className="mt-1">
+        <Text variant="caption" tone="muted" className="mt-1">
           Clara has a hub on your machine, an adapter next to each harness, and paired clients that
           connect out to the hub.
         </Text>
@@ -94,7 +97,7 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
       <div className="rounded-lg border border-border bg-muted p-3">
         <Text
           as="div"
-          size="tiny"
+          variant="caption"
           weight="medium"
           className="flex flex-wrap items-center justify-center gap-2"
         >
@@ -108,7 +111,7 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
         </Text>
         <Text
           as="div"
-          size="micro"
+          variant="micro"
           tone="muted"
           className="mt-2 flex items-center justify-center gap-2"
         >
@@ -137,10 +140,13 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
       </div>
 
       <div>
-        <Heading level={3} className="text-xs leading-normal">
+        <Heading level={3} variant="caption" className="leading-normal">
           What each view is for
         </Heading>
-        <DescriptionList className="mt-1.5 divide-y divide-border rounded-lg border border-border text-[11px] leading-4">
+        <DescriptionList
+          variant="caption"
+          className="mt-1.5 divide-y divide-border rounded-lg border border-border leading-4"
+        >
           {TAB_GUIDE.map(([label, body]) => (
             <div key={label} className="flex gap-3 px-3 py-1.5">
               <DescriptionTerm className="w-20 shrink-0 font-medium">{label}</DescriptionTerm>
@@ -150,7 +156,7 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
         </DescriptionList>
       </div>
 
-      <Text size="micro" tone="muted">
+      <Text variant="micro" tone="muted">
         Keep the panel on loopback or behind an SSH tunnel. Pair devices from Clients; use the relay
         for remote access. Reconfigure this flow from Settings → Setup.
       </Text>
@@ -170,10 +176,10 @@ function DiagramNode({ icon, label }: { icon: ReactNode; label: string }) {
 function Concept({ title, body }: { title: string; body: string }) {
   return (
     <div className="rounded-lg border border-border p-2.5">
-      <Text size="tiny" weight="semibold">
+      <Text variant="caption" weight="semibold">
         {title}
       </Text>
-      <Text size="tiny" tone="muted" className="mt-0.5">
+      <Text variant="caption" tone="muted" className="mt-0.5">
         {body}
       </Text>
     </div>

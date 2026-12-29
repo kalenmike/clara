@@ -49,10 +49,10 @@ function ProjectFilterRow({
         className="mt-0.5"
       />
       <span className="min-w-0 flex-1">
-        <Text as="span" size="sm" className="block truncate">
+        <Text as="span" variant="body" className="block truncate">
           {projectLabel(project)}
         </Text>
-        <Text as="span" size="xs" tone="muted" className="block truncate">
+        <Text as="span" variant="caption" tone="muted" className="block truncate">
           {project.canonical}
         </Text>
       </span>
@@ -91,7 +91,7 @@ function ProjectFilterOptions({
           <Label htmlFor="group-threads-by-project" className="font-normal">
             Group by project
           </Label>
-          <Text size="xs" tone="muted">
+          <Text variant="caption" tone="muted">
             Split each section into projects.
           </Text>
         </div>

@@ -79,7 +79,7 @@ function DirectoryRow({ value, onClick }: { value: string | undefined; onClick: 
   return (
     <Tooltip>
       <TooltipTrigger asChild>{button}</TooltipTrigger>
-      <TooltipContent side="left" sideOffset={6} className="font-mono text-[11px] break-all">
+      <TooltipContent side="left" sideOffset={6} className="font-mono break-all">
         {value}
       </TooltipContent>
     </Tooltip>
@@ -146,7 +146,7 @@ function CopyRow({ label, value }: { label: string; value: string | undefined })
           </span>
         </Button>
       </TooltipTrigger>
-      <TooltipContent side="left" sideOffset={6} className="font-mono text-[11px] break-all">
+      <TooltipContent side="left" sideOffset={6} className="font-mono break-all">
         {value}
       </TooltipContent>
     </Tooltip>

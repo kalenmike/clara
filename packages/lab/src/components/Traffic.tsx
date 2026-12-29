@@ -64,11 +64,11 @@ export function Traffic({ stream }: { stream: LabStream }) {
     <div className="view traffic-view">
       <header className="view-head">
         <div>
-          <Text as="div" size="inherit" weight="semibold" overline className="view-kicker">
+          <Text as="div" variant="inherit" weight="semibold" overline className="view-kicker">
             Transport
           </Text>
           <Heading level={1}>Traffic</Heading>
-          <Text as="p" size="inherit" tone="muted">
+          <Text as="p" variant="inherit" tone="muted">
             Every MCP call and engine event the lab has seen this session.
           </Text>
         </div>
@@ -90,7 +90,7 @@ export function Traffic({ stream }: { stream: LabStream }) {
             onClick={() => setTab('calls')}
           >
             MCP calls{' '}
-            <Text as="span" size="inherit" font="mono">
+            <Text as="span" variant="inherit" font="mono">
               {stream.calls.length}
             </Text>
           </Button>
@@ -102,7 +102,7 @@ export function Traffic({ stream }: { stream: LabStream }) {
             onClick={() => setTab('events')}
           >
             Events{' '}
-            <Text as="span" size="inherit" font="mono">
+            <Text as="span" variant="inherit" font="mono">
               {stream.events.length}
             </Text>
           </Button>
@@ -149,17 +149,17 @@ export function Traffic({ stream }: { stream: LabStream }) {
                 .map((event) => (
                   <details key={event.id} className="event-row">
                     <summary>
-                      <Text as="span" size="inherit" font="mono" className="event-time">
+                      <Text as="span" variant="inherit" font="mono" className="event-time">
                         {clock(event.created_at)}
                       </Text>
                       <InlineCode>{event.type}</InlineCode>
                       <StatusBadge tone="neutral">run #{event.run_id}</StatusBadge>
-                      <Text as="span" size="inherit" tone="muted">
+                      <Text as="span" variant="inherit" tone="muted">
                         {short(event.payload, 180)}
                       </Text>
                     </summary>
                     <div className="row-between">
-                      <Text as="span" size="inherit" tone="muted">
+                      <Text as="span" variant="inherit" tone="muted">
                         event {event.id}
                       </Text>
                       <CopyButton value={event.payload} />
@@ -187,7 +187,7 @@ function CallRow({ call }: { call: CallRecord }) {
   return (
     <details className={`call-row ${call.isError ? 'call-error' : ''}`}>
       <summary>
-        <Text as="span" size="inherit" font="mono" className="event-time">
+        <Text as="span" variant="inherit" font="mono" className="event-time">
           {clock(call.at)}
         </Text>
         <StatusBadge
@@ -198,7 +198,7 @@ function CallRow({ call }: { call: CallRecord }) {
           {call.source}
         </StatusBadge>
         <InlineCode>{call.tool}</InlineCode>
-        <Text as="span" size="inherit" tone="muted">
+        <Text as="span" variant="inherit" tone="muted">
           {duration(call.durationMs)}
         </Text>
         {call.isError ? <StatusBadge tone="danger">error</StatusBadge> : null}

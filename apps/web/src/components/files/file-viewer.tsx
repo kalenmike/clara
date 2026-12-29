@@ -190,9 +190,9 @@ export function FileView({
           <FileIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <Text
             as="span"
-            size="tiny"
+            variant="caption"
             font="mono"
-            className="min-w-0 flex-1 truncate max-md:text-sm"
+            className="min-w-0 flex-1 truncate"
             title={path}
           >
             {path}
@@ -200,7 +200,7 @@ export function FileView({
           {data && (
             <Text
               as="span"
-              size="micro"
+              variant="micro"
               tone="muted"
               className={cn('shrink-0', previewKind && 'max-md:hidden')}
             >
@@ -210,11 +210,11 @@ export function FileView({
           {previewKind && (
             <Tabs value={view} onValueChange={changeView}>
               <TabsList aria-label="File view" className="max-md:h-11!">
-                <TabsTrigger value="preview" title="Preview" className="text-xs max-md:w-10">
+                <TabsTrigger value="preview" title="Preview" className="max-md:w-10">
                   <EyeIcon className="size-3.5 max-md:size-5" />
                   <span className="max-md:sr-only">Preview</span>
                 </TabsTrigger>
-                <TabsTrigger value="source" title="Source" className="text-xs max-md:w-10">
+                <TabsTrigger value="source" title="Source" className="max-md:w-10">
                   <CodeIcon className="size-3.5 max-md:size-5" />
                   <span className="max-md:sr-only">Source</span>
                 </TabsTrigger>
@@ -278,7 +278,7 @@ export function FileView({
             <Text as="p" weight="medium">
               Could not open this file
             </Text>
-            <Text as="p" size="xs" tone="muted" className="mt-1 max-w-sm">
+            <Text as="p" variant="caption" tone="muted" className="mt-1 max-w-sm">
               {errorMessage(file.error)}
             </Text>
           </div>
@@ -294,7 +294,7 @@ export function FileView({
             <Text as="p" weight="medium">
               Binary file
             </Text>
-            <Text as="p" size="xs" tone="muted">
+            <Text as="p" variant="caption" tone="muted">
               {binaryNotice} This file is {formatBytes(data.size)}.
             </Text>
           </div>
@@ -303,7 +303,7 @@ export function FileView({
         <div className="flex min-h-0 flex-1 flex-col">
           {data?.truncated && (
             <div className="shrink-0 border-b bg-muted/40 px-2 py-1">
-              <Text as="p" size="micro" tone="muted" className={cn(THREAD_COLUMN, 'px-1')}>
+              <Text as="p" variant="micro" tone="muted" className={cn(THREAD_COLUMN, 'px-1')}>
                 Showing the first {formatBytes(data.content.length)} of {formatBytes(data.size)}.
               </Text>
             </div>
@@ -325,7 +325,7 @@ export function FileView({
             {preview === 'markdown' ? (
               <div className="min-h-0 flex-1 overflow-y-auto py-3">
                 <div className={cn(THREAD_COLUMN, 'px-4')}>
-                  <Markdown className="text-sm">{content ?? ''}</Markdown>
+                  <Markdown>{content ?? ''}</Markdown>
                 </div>
               </div>
             ) : preview === 'svg' ? (
@@ -366,7 +366,12 @@ export function FileView({
 
 function Centered({ children }: { children: ReactNode }) {
   return (
-    <Text as="div" size="sm" tone="muted" className="flex flex-1 items-center justify-center p-6">
+    <Text
+      as="div"
+      variant="body"
+      tone="muted"
+      className="flex flex-1 items-center justify-center p-6"
+    >
       {children}
     </Text>
   )

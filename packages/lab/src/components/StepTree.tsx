@@ -30,14 +30,14 @@ export function RunTree({
             onClick={() => onSelect(step)}
           >
             <StatusBadge tone={statusTone(step.status)}>{step.status}</StatusBadge>
-            <Text as="span" size="inherit" weight="medium" className="run-name">
+            <Text as="span" variant="inherit" weight="medium" className="run-name">
               {step.name}
             </Text>
             {step.error ? <StatusBadge tone="danger">error</StatusBadge> : null}
-            <Text as="span" size="inherit" tone="muted" className="run-type">
+            <Text as="span" variant="inherit" tone="muted" className="run-type">
               {step.type}
             </Text>
-            <Text as="span" size="inherit" tone="muted" className="run-attempt">
+            <Text as="span" variant="inherit" tone="muted" className="run-attempt">
               {step.attempt}/{step.max_attempts}
             </Text>
             {step.status === 'running' ? (

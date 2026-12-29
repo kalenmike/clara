@@ -74,7 +74,7 @@ describe('Markdown code blocks', () => {
 describe('Markdown scope', () => {
   it('wraps block and inline Markdown in the shared scope', () => {
     expect(render('Hello')).toMatch(
-      /^<div data-slot="typography-text" data-size="sm" data-tone="default" class="[^"]*text-sm[^"]*markdown/
+      /^<div data-slot="typography-text" data-variant="body" data-tone="default" class="[^"]*text-body[^"]*markdown/
     )
 
     const inline = renderToStaticMarkup(
@@ -85,6 +85,13 @@ describe('Markdown scope', () => {
       '<strong data-slot="typography-strong" class="font-semibold">bold</strong>'
     )
     expect(inline).toContain('markdown-inline-code')
+  })
+
+  it('accepts a semantic variant override', () => {
+    const html = renderToStaticMarkup(<Markdown variant="caption">Hello</Markdown>)
+    expect(html).toMatch(
+      /^<div data-slot="typography-text" data-variant="caption" data-tone="default" class="[^"]*text-caption[^"]*markdown/
+    )
   })
 })
 

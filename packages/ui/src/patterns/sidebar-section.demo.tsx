@@ -19,7 +19,7 @@ export default function SidebarSectionDemo() {
           title="Git"
           icon={<GitBranchIcon />}
           meta={
-            <Text as="span" size="tiny" tone="muted">
+            <Text as="span" variant="caption" tone="muted">
               3 changes
             </Text>
           }
@@ -30,7 +30,7 @@ export default function SidebarSectionDemo() {
           }
           defaultOpen
         >
-          <Text as="div" size="tiny" tone="muted">
+          <Text as="div" variant="caption" tone="muted">
             Changes and recent commits for this thread.
           </Text>
         </SidebarSection>
@@ -39,18 +39,18 @@ export default function SidebarSectionDemo() {
           icon={<NotepadIcon />}
           meta={
             <Badge variant="secondary">
-              <Text as="span" size="nano">
+              <Text as="span" variant="micro">
                 Saved
               </Text>
             </Badge>
           }
         >
-          <Text as="div" size="tiny" tone="muted">
+          <Text as="div" variant="caption" tone="muted">
             Only for you. Notes are not sent to the agent.
           </Text>
         </SidebarSection>
         <SidebarSection title="Links" icon={<ChatTextIcon />} meta="4">
-          <Text as="div" size="tiny" tone="muted">
+          <Text as="div" variant="caption" tone="muted">
             External links shared in this thread.
           </Text>
         </SidebarSection>
@@ -68,7 +68,7 @@ export default function SidebarSectionDemo() {
               </Button>
             }
           >
-            <Text as="div" size="tiny" tone="muted" className="px-2 pb-2">
+            <Text as="div" variant="caption" tone="muted" className="px-2 pb-2">
               Active spaces in the sidebar.
             </Text>
           </SidebarSection>
@@ -78,7 +78,7 @@ export default function SidebarSectionDemo() {
           title="Clara"
           icon={<FolderSimpleIcon />}
           meta={
-            <Text as="span" size="micro" tone="muted" weight="medium">
+            <Text as="span" variant="micro" tone="muted" weight="medium">
               2
             </Text>
           }
@@ -89,12 +89,12 @@ export default function SidebarSectionDemo() {
           }
           defaultOpen
         >
-          <Text as="div" size="tiny" tone="muted" className="px-2 py-1">
+          <Text as="div" variant="caption" tone="muted" className="px-2 py-1">
             Threads grouped by project.
           </Text>
         </SidebarSection>
         <SidebarSection variant="nested" title="Details" defaultOpen>
-          <Text as="div" size="tiny" tone="muted" className="pl-4">
+          <Text as="div" variant="caption" tone="muted" className="pl-4">
             Nested disclosure content.
           </Text>
         </SidebarSection>

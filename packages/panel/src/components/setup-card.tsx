@@ -41,7 +41,7 @@ export function SetupCard({
       <div className="space-y-1">
         {setup.requiredDone ? (
           <>
-            <Text size="xs">
+            <Text variant="caption">
               Connection path: <Strong className="font-medium">{pathLabel}</Strong>. Reconfigure
               only when you want to change the path or repair a pairing.
             </Text>
@@ -54,7 +54,7 @@ export function SetupCard({
               </Button>
             </div>
             {preferences.guideSeenAt ? null : (
-              <Text size="micro" tone="muted">
+              <Text variant="micro" tone="muted">
                 The guide has not been viewed yet. Replay it above at any time.
               </Text>
             )}
@@ -65,7 +65,7 @@ export function SetupCard({
           </>
         ) : (
           <>
-            <Text size="xs">
+            <Text variant="caption">
               Setup is incomplete. The hub works, but a harness or client still needs to be paired.
             </Text>
             <div className="flex flex-wrap gap-2 pt-1">
@@ -73,7 +73,7 @@ export function SetupCard({
                 Finish setup
               </Button>
             </div>
-            <Text size="micro" tone="muted">
+            <Text variant="micro" tone="muted">
               {setup.progress.done} of {setup.progress.total} required steps complete.
             </Text>
           </>

@@ -34,14 +34,14 @@ export function RunnerWorkspaces({
   return (
     <Section title="Workspaces">
       {desired.length === 0 && disabled.length === 0 ? (
-        <Text size="xs" tone="muted">
+        <Text variant="caption" tone="muted">
           No workspaces are desired or disabled.
         </Text>
       ) : (
         <List plain className="divide-y divide-border" aria-label="Runner workspaces">
           {desired.map((path) => (
             <ListItem key={path} className="flex items-center justify-between gap-2 py-1.5">
-              <Text as="span" size="xs" font="mono" className="min-w-0 break-all">
+              <Text as="span" variant="caption" font="mono" className="min-w-0 break-all">
                 {redact(path)}
               </Text>
               <Button
@@ -64,11 +64,11 @@ export function RunnerWorkspaces({
           ))}
           {disabled.map((path) => (
             <ListItem key={path} className="flex items-center justify-between gap-2 py-1.5">
-              <Text as="span" size="xs" tone="muted" className="min-w-0">
-                <Text as="span" size="inherit" font="mono" className="block break-all">
+              <Text as="span" variant="caption" tone="muted" className="min-w-0">
+                <Text as="span" variant="inherit" font="mono" className="block break-all">
                   {redact(path)}
                 </Text>
-                <Text as="span" size="tiny" className="block break-all">
+                <Text as="span" variant="caption" className="block break-all">
                   Resume with{' '}
                   <InlineCode>{redact(resumeWorkspaceCommand(device, path))}</InlineCode>
                 </Text>
@@ -88,13 +88,16 @@ export function RunnerWorkspaces({
           setDraft('')
         }}
       >
-        <Label className="block min-w-0 flex-1 text-xs leading-normal font-normal text-muted-foreground">
+        <Label
+          variant="caption"
+          className="block min-w-0 flex-1 leading-normal font-normal text-muted-foreground"
+        >
           Stop another workspace by path
           <Input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             placeholder="/path/to/workspace"
-            className="mt-1 h-7 text-xs"
+            className="mt-1 h-7"
           />
         </Label>
         <Button type="submit" variant="outline" size="xs" disabled={draft.trim() === '' || busy}>

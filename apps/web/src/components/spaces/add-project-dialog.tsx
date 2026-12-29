@@ -199,7 +199,7 @@ export function AddProjectDialog({
 
             {available.length > 0 && (
               <div className="min-w-0 space-y-2">
-                <Text size="xs" weight="medium">
+                <Text variant="caption" weight="medium">
                   Folders already used on this device
                 </Text>
                 <div className="max-h-44 min-w-0 space-y-1 overflow-x-hidden overflow-y-auto rounded-lg border p-1">
@@ -214,12 +214,12 @@ export function AddProjectDialog({
                     >
                       <HardDrivesIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
                       <span className="min-w-0 flex-1">
-                        <Text as="span" size="xs" className="block truncate">
+                        <Text as="span" variant="caption" className="block truncate">
                           {candidate.name ?? candidate.canonical}
                         </Text>
                         <Text
                           as="span"
-                          size="micro"
+                          variant="micro"
                           font="mono"
                           tone="muted"
                           className="block truncate"

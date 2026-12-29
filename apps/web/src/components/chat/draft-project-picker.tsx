@@ -66,14 +66,14 @@ export function DraftProjectPicker({
           <Icon
             className={cn('size-3.5 shrink-0 max-md:size-5', !fallback && 'text-muted-foreground')}
           />
-          <Text as="span" size="xs" weight="medium" className="truncate max-md:sr-only">
+          <Text as="span" variant="caption" weight="medium" className="truncate max-md:sr-only">
             {label}
           </Text>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-80 w-72 overflow-y-auto">
         {notice ? (
-          <Text as="p" size="xs" className="px-2 py-1.5 text-amber-700 dark:text-amber-400">
+          <Text as="p" variant="caption" className="px-2 py-1.5 text-amber-700 dark:text-amber-400">
             {notice}
           </Text>
         ) : (
@@ -98,12 +98,12 @@ export function DraftProjectPicker({
               className="gap-2 max-md:min-h-11"
             >
               <span className="min-w-0 flex-1">
-                <Text as="span" size="xs" weight="medium" className="block truncate">
+                <Text as="span" variant="caption" weight="medium" className="block truncate">
                   {projectLabel(folder.project)}
                 </Text>
                 <Text
                   as="span"
-                  size="micro"
+                  variant="micro"
                   tone="muted"
                   className="block truncate"
                   title={folder.directory}
@@ -112,7 +112,7 @@ export function DraftProjectPicker({
                 </Text>
               </span>
               {!target && (
-                <Text as="span" size="micro" tone="muted" className="shrink-0">
+                <Text as="span" variant="micro" tone="muted" className="shrink-0">
                   {missing ? 'Folder missing' : 'Offline'}
                 </Text>
               )}

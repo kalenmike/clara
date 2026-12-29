@@ -11,7 +11,7 @@ export default function SwitchDemo() {
       <div className="flex items-center justify-between gap-4">
         <div className="grid gap-1">
           <Label htmlFor="switch-demo-notifications">Desktop notifications</Label>
-          <p className="text-xs text-muted-foreground">Show alerts when a thread finishes.</p>
+          <p className="text-caption text-muted-foreground">Show alerts when a thread finishes.</p>
         </div>
         <Switch
           id="switch-demo-notifications"

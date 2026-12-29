@@ -91,11 +91,11 @@ function RailItem({
       <span className="panel-rail-icon">
         <Icon size={19} className="size-[19px]" aria-hidden="true" />
       </span>
-      <Text as="span" size="compact" weight="medium" className="panel-rail-label">
+      <Text as="span" variant="body" weight="medium" className="panel-rail-label">
         {item.label}
       </Text>
       {badge?.count !== undefined ? (
-        <Text as="span" size="micro" font="mono" tone="muted" className="panel-rail-count">
+        <Text as="span" variant="micro" font="mono" tone="muted" className="panel-rail-count">
           {badge.count}
         </Text>
       ) : badge?.tone ? (

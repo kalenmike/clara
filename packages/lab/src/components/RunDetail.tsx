@@ -27,11 +27,11 @@ export function RunStepDetail({ step }: { step?: StepDetail }) {
         <div className="work-title">
           <StatusBadge tone={statusTone(step.status)}>{step.status}</StatusBadge>
           <Strong>{step.name}</Strong>
-          <Text as="span" size="inherit" tone="muted">
+          <Text as="span" variant="inherit" tone="muted">
             {step.path}
           </Text>
         </div>
-        <Text as="span" size="inherit" tone="muted">
+        <Text as="span" variant="inherit" tone="muted">
           attempt {step.attempt}/{step.max_attempts}
         </Text>
       </div>
@@ -76,7 +76,7 @@ export function RunStepDetail({ step }: { step?: StepDetail }) {
               </CodeBlock>
             )
           ) : (
-            <Text as="div" size="inherit" tone="muted">
+            <Text as="div" variant="inherit" tone="muted">
               (no prompt)
             </Text>
           )}
@@ -130,11 +130,11 @@ export function RunEvents({ events }: { events: OrcEvent[] }) {
         .map((event) => (
           <details key={event.id} className="event-row">
             <summary>
-              <Text as="span" size="inherit" font="mono" className="event-time">
+              <Text as="span" variant="inherit" font="mono" className="event-time">
                 {clock(event.created_at)}
               </Text>
               <InlineCode>{event.type}</InlineCode>
-              <Text as="span" size="inherit" tone="muted">
+              <Text as="span" variant="inherit" tone="muted">
                 {short(event.payload)}
               </Text>
             </summary>

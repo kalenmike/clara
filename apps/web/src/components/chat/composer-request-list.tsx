@@ -72,11 +72,16 @@ export function ComposerRequestList({
                   className={cn('size-4 shrink-0', ATTENTION_TONE.question.text)}
                   aria-hidden="true"
                 />
-                <Text as="span" size="xs" weight="medium" className="min-w-0 flex-1 truncate">
+                <Text
+                  as="span"
+                  variant="caption"
+                  weight="medium"
+                  className="min-w-0 flex-1 truncate"
+                >
                   {form.title}
                 </Text>
                 {!selected && (
-                  <Text as="span" size="micro" tone="muted" className="shrink-0">
+                  <Text as="span" variant="micro" tone="muted" className="shrink-0">
                     {touchedForms[form.id] ? 'Answered' : 'Needs input'}
                   </Text>
                 )}
@@ -98,7 +103,7 @@ export function ComposerRequestList({
                       onAnswersChange(form.id, { ...formAnswers, [key]: value })
                     }
                   />
-                  <Text as="p" size="micro" tone="muted" className="mt-2">
+                  <Text as="p" variant="micro" tone="muted" className="mt-2">
                     Leave it empty to skip, or answer and Send.
                   </Text>
                 </div>

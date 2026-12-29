@@ -25,7 +25,7 @@ export function ModelDetails({ model }: { model: ClaraModel }) {
   const outputLimit = model.limit.output
 
   return (
-    <Text as="div" size="micro" tone="muted" className="space-y-1.5 pl-3 sm:pl-8">
+    <Text as="div" variant="micro" tone="muted" className="space-y-1.5 pl-3 sm:pl-8">
       <div className="flex flex-wrap items-center gap-1">
         {capabilities.tools && <Badge variant="outline">tools</Badge>}
         {reasoning?.supported && <Badge variant="outline">reasoning</Badge>}
@@ -36,7 +36,7 @@ export function ModelDetails({ model }: { model: ClaraModel }) {
         {model.status !== 'active' && <Badge variant="destructive">{model.status}</Badge>}
       </div>
 
-      <Text as="div" size="inherit" font="mono" className="flex flex-wrap gap-x-3 gap-y-1">
+      <Text as="div" variant="inherit" font="mono" className="flex flex-wrap gap-x-3 gap-y-1">
         <span>context {formatTokens(context)}</span>
         {inputLimit && inputLimit !== context && <span>input {formatTokens(inputLimit)}</span>}
         <span>output {formatTokens(outputLimit)}</span>
@@ -48,7 +48,7 @@ export function ModelDetails({ model }: { model: ClaraModel }) {
         )}
       </Text>
 
-      <Text as="div" size="inherit" font="mono">
+      <Text as="div" variant="inherit" font="mono">
         {free ? (
           <span>No input, output, or cache cost</span>
         ) : (
@@ -59,7 +59,7 @@ export function ModelDetails({ model }: { model: ClaraModel }) {
                 {formatPricePerMillion(cost.input)} in · {formatPricePerMillion(cost.output)} out ·
                 cache {formatPricePerMillion(cost.cache?.read)} read /{' '}
                 {formatPricePerMillion(cost.cache?.write)} write
-                <Text as="span" size="inherit" className="text-muted-foreground/70">
+                <Text as="span" variant="inherit" className="text-muted-foreground/70">
                   {' '}
                   per 1M tokens
                 </Text>

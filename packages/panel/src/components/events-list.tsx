@@ -29,11 +29,11 @@ export function EventsCard({ events, now }: { events: PanelEvent[]; now: number 
                 className="flex items-start gap-2 rounded-md border border-border px-2.5 py-2"
               >
                 <StatusBadge tone={toneFor(event.level)}>{event.level}</StatusBadge>
-                <Text as="span" size="xs" className="min-w-0 flex-1 break-words">
+                <Text as="span" variant="caption" className="min-w-0 flex-1 break-words">
                   {redact(event.message)}
                 </Text>
                 <time className="shrink-0" dateTime={event.at} title={formatTimestamp(event.at)}>
-                  <Text as="span" size="micro" tone="muted">
+                  <Text as="span" variant="micro" tone="muted">
                     {formatRelative(event.at, now)}
                   </Text>
                 </time>
@@ -41,7 +41,7 @@ export function EventsCard({ events, now }: { events: PanelEvent[]; now: number 
             ))}
           </List>
         )}
-        <Text size="xs" tone="muted" className="pt-2">
+        <Text variant="caption" tone="muted" className="pt-2">
           The systemd journal keeps the durable log.
         </Text>
       </div>

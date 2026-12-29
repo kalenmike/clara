@@ -139,7 +139,7 @@ export function RelayEditor({
         </Notice>
       ) : null}
 
-      <Label className="block text-[11px] leading-4 font-normal">
+      <Label variant="caption" className="block leading-4 font-normal">
         <span className="flex items-center justify-between gap-2">
           Relay URL
           {relay.urlSource ? <SourceTag source={sourceLabel(relay.urlSource)} /> : null}
@@ -150,14 +150,14 @@ export function RelayEditor({
           disabled={urlFromEnv || targetLocked || pending !== undefined}
           spellCheck={false}
           placeholder="wss://relay.example"
-          className="mt-1 font-mono text-xs"
+          className="mt-1 font-mono"
         />
       </Label>
 
-      <Text as="div" size="tiny" className="flex items-end justify-between gap-2">
+      <Text as="div" variant="caption" className="flex items-end justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2">
           <span>Room</span>
-          <Text as="span" size="tiny" font="mono" className="truncate text-foreground">
+          <Text as="span" variant="caption" font="mono" className="truncate text-foreground">
             {relay.room ?? 'Generated on first save'}
           </Text>
           {relay.roomSource ? <SourceTag source={sourceLabel(relay.roomSource)} /> : null}
@@ -174,7 +174,7 @@ export function RelayEditor({
         </Button>
       </Text>
 
-      <Label className="block text-[11px] leading-4 font-normal">
+      <Label variant="caption" className="block leading-4 font-normal">
         <span className="flex items-center justify-between gap-2">
           Hub token
           {relay.agentTokenSource ? (
@@ -197,11 +197,11 @@ export function RelayEditor({
                 ? 'Saved — leave blank to keep'
                 : 'Required'
           }
-          className="mt-1 font-mono text-xs"
+          className="mt-1 font-mono"
         />
       </Label>
 
-      <Text size="micro" tone="muted">
+      <Text variant="micro" tone="muted">
         The token is encrypted on this hub and never shown again. It must match the Worker secret.
         Changing the room or hub token requires every device to pair again.
       </Text>

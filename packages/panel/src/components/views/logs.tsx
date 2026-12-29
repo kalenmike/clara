@@ -57,10 +57,10 @@ export function LogsView({
               className="size-5 text-emerald-600 dark:text-emerald-400"
               aria-hidden="true"
             />
-            <Text size="sm" weight="medium">
+            <Text variant="body" weight="medium">
               No notifications
             </Text>
-            <Text size="xs" tone="muted">
+            <Text variant="caption" tone="muted">
               The hub and its connections are healthy.
             </Text>
           </Card>
@@ -84,7 +84,7 @@ export function LogsView({
                       <span className="panel-notification-head">
                         <Text
                           as="span"
-                          size="compact"
+                          variant="body"
                           weight="semibold"
                           className="panel-notification-title"
                         >
@@ -97,7 +97,7 @@ export function LogsView({
                       {item.detail ? (
                         <Text
                           as="span"
-                          size="xs"
+                          variant="caption"
                           tone="muted"
                           className="panel-notification-detail"
                         >
@@ -107,7 +107,7 @@ export function LogsView({
                     </span>
                     <Text
                       as="span"
-                      size="tiny"
+                      variant="caption"
                       weight="semibold"
                       tone="primary"
                       className="panel-notification-action"

@@ -276,7 +276,7 @@ function UserMessage({
             type="button"
             variant="ghost"
             size="xs"
-            className="h-5 gap-1 px-1.5 text-[10px] font-medium text-muted-foreground"
+            className="h-5 gap-1 px-1.5 font-medium text-muted-foreground"
             onClick={onUndo}
             disabled={undoPending}
             title="Undo sending this message"
@@ -311,8 +311,9 @@ function UserMessage({
               <Badge
                 key={index}
                 variant="secondary"
+                size="micro"
                 title={name}
-                className="max-w-full gap-1 text-[10px]"
+                className="max-w-full gap-1"
               >
                 <FileTextIcon className="size-3" />
                 <span className="min-w-0 truncate">{name}</span>
@@ -325,8 +326,9 @@ function UserMessage({
         <Badge
           key={index}
           variant="secondary"
+          size="micro"
           title={`@${agent.name}`}
-          className="mt-2 mr-1 max-w-full text-[10px]"
+          className="mt-2 mr-1 max-w-full"
         >
           <span className="min-w-0 truncate">@{agent.name}</span>
         </Badge>
@@ -431,7 +433,7 @@ function AssistantMessage({
               />
             </Text>
             {hint && (
-              <Text as="p" size="xs" className="mt-1 opacity-80">
+              <Text as="p" variant="caption" className="mt-1 opacity-80">
                 <HighlightedText
                   text={hint}
                   ranges={errorHintRanges}
@@ -444,7 +446,7 @@ function AssistantMessage({
       )}
 
       {thinking && (
-        <Text as="div" size="xs" tone="muted" className="flex items-center gap-2 py-1">
+        <Text as="div" variant="caption" tone="muted" className="flex items-center gap-2 py-1">
           <span className="size-1.5 animate-pulse rounded-full bg-foreground/50" />
           <span>Thinking…</span>
         </Text>
@@ -529,7 +531,7 @@ function ActivityVerbs({ verbs }: { verbs: readonly VerbCount[] }) {
 /** Tool activity in a folded row, kept quieter than the prose around it. */
 function ActivityLine({ children }: { children: React.ReactNode }) {
   return (
-    <Text as="span" size="tiny" className="block truncate leading-5 text-muted-foreground/60">
+    <Text as="span" variant="caption" className="block truncate leading-5 text-muted-foreground/60">
       {children}
     </Text>
   )
@@ -574,7 +576,7 @@ function ReasoningPart({
         </>
       }
     >
-      <Markdown className="text-xs" segmentPrefix={segmentPrefix}>
+      <Markdown variant="caption" segmentPrefix={segmentPrefix}>
         {text}
       </Markdown>
     </ActivityDisclosure>
@@ -631,11 +633,11 @@ function ShellMessage({
       onToggle={onToggle}
     >
       <div className="overflow-hidden rounded-lg border bg-card">
-        <Text as="div" size="tiny" className="flex items-start gap-2 border-b px-3 py-1.5">
+        <Text as="div" variant="caption" className="flex items-start gap-2 border-b px-3 py-1.5">
           <TerminalIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
           <Text
             as="span"
-            size="inherit"
+            variant="inherit"
             font="mono"
             className="min-w-0 break-words whitespace-pre-wrap"
           >
@@ -651,7 +653,7 @@ function ShellMessage({
         {output.trim() && (
           <KitCodeBlock
             className="max-h-64 overflow-auto rounded-none border-0 bg-transparent"
-            preClassName="overflow-visible whitespace-pre-wrap p-2 font-mono text-[11px] leading-normal"
+            preClassName="overflow-visible whitespace-pre-wrap p-2 font-mono leading-normal"
           >
             <HighlightedText text={output} ranges={outputRanges} segmentID={outputSegmentID} />
           </KitCodeBlock>

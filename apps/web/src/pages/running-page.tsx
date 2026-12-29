@@ -161,7 +161,7 @@ function RunningScreen() {
               <ViewToggle view={view} onView={setView} />
             </div>
             {showCounts ? (
-              <Text as="div" size="xs" tone="muted" className="flex items-center gap-2">
+              <Text as="div" variant="caption" tone="muted" className="flex items-center gap-2">
                 <Badge variant="secondary" className="tabular-nums">
                   {selection.counts.running} running
                 </Badge>
@@ -177,7 +177,7 @@ function RunningScreen() {
           {runningQuery.isError && (
             <Text
               as="div"
-              size="xs"
+              variant="caption"
               tone="muted"
               className="rounded-lg border border-dashed px-4 py-3"
             >
@@ -186,7 +186,7 @@ function RunningScreen() {
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto p-0 text-xs underline"
+                className="h-auto p-0 underline"
                 onClick={() => void runningQuery.refetch()}
               >
                 Retry
@@ -197,7 +197,7 @@ function RunningScreen() {
           {failingHarnesses.length > 0 && (
             <Text
               as="div"
-              size="xs"
+              variant="caption"
               tone="muted"
               className="rounded-lg border border-dashed px-4 py-3"
             >
@@ -271,7 +271,7 @@ function RunningScreen() {
               )}
 
               {response && visibleRowCount > 0 && (
-                <Text as="p" size="tiny" tone="muted">
+                <Text as="p" variant="caption" tone="muted">
                   Updated {formatRelativeTime(runningQuery.dataUpdatedAt)}
                 </Text>
               )}
@@ -303,7 +303,7 @@ function ScopeToggle({
           type="button"
           size="sm"
           variant={scope === option.value ? 'secondary' : 'ghost'}
-          className="h-7 px-2.5 text-xs"
+          className="h-7 px-2.5"
           aria-pressed={scope === option.value}
           onClick={() => onScope(option.value)}
         >
@@ -328,7 +328,7 @@ function ViewToggle({ view, onView }: { view: RunningView; onView: (view: Runnin
           type="button"
           size="sm"
           variant={view === option.value ? 'secondary' : 'ghost'}
-          className="h-7 px-2.5 text-xs"
+          className="h-7 px-2.5"
           aria-pressed={view === option.value}
           onClick={() => onView(option.value)}
         >
@@ -357,10 +357,10 @@ function WaitingSection({
   return (
     <section aria-label="Waiting for you" className="space-y-2">
       <div>
-        <Heading level={2} className="text-sm font-semibold tracking-tight">
+        <Heading level={2} variant="body" className="font-semibold tracking-tight">
           Waiting for you
         </Heading>
-        <Text as="p" size="xs" tone="muted" className="mt-0.5">
+        <Text as="p" variant="caption" tone="muted" className="mt-0.5">
           Approvals pause these calls, so they are not running yet.
         </Text>
       </div>
@@ -406,10 +406,10 @@ function RunningEmpty({
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
       <TerminalWindowIcon className="size-6 text-muted-foreground" />
-      <Heading level={2} className="mt-3 text-sm font-semibold tracking-normal">
+      <Heading level={2} variant="body" className="mt-3 font-semibold tracking-normal">
         {copy.title}
       </Heading>
-      <Text as="p" size="xs" tone="muted" className="mt-1 max-w-md">
+      <Text as="p" variant="caption" tone="muted" className="mt-1 max-w-md">
         {copy.description}
       </Text>
       {hasHiddenTools ? (
@@ -426,7 +426,7 @@ function RunningLoading({ label }: { label: string }) {
     <Text
       as="div"
       role="status"
-      size="xs"
+      variant="caption"
       tone="muted"
       className="flex items-center gap-2 rounded-xl border border-dashed px-4 py-3"
     >
@@ -440,22 +440,20 @@ function NoSpaces() {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
       <TerminalWindowIcon className="size-6 text-muted-foreground" />
-      <Heading level={2} className="mt-3 text-sm font-semibold tracking-normal">
+      <Heading level={2} variant="body" className="mt-3 font-semibold tracking-normal">
         No Spaces yet
       </Heading>
-      <Text as="p" size="xs" tone="muted" className="mt-1 max-w-md">
+      <Text as="p" variant="caption" tone="muted" className="mt-1 max-w-md">
         Open a Space from Chat to see the commands running in its Projects.
       </Text>
       <Button asChild size="sm" variant="outline" className="mt-4">
         <Link to="/">Go to Chat</Link>
       </Button>
-      <TextLink
-        asChild
-        variant="quiet"
-        className="mt-2 text-[11px] text-muted-foreground underline-offset-2"
-      >
-        <Link to={SETTINGS_SPACES_PATH}>Manage Spaces</Link>
-      </TextLink>
+      <Text as="span" variant="caption" className="mt-2">
+        <TextLink asChild variant="quiet" className="text-muted-foreground underline-offset-2">
+          <Link to={SETTINGS_SPACES_PATH}>Manage Spaces</Link>
+        </TextLink>
+      </Text>
     </div>
   )
 }
@@ -481,10 +479,10 @@ function RunningError({
 }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
-      <Heading level={2} className="text-sm font-semibold tracking-normal">
+      <Heading level={2} variant="body" className="font-semibold tracking-normal">
         {title}
       </Heading>
-      <Text as="p" size="xs" tone="muted" className="mt-1 max-w-md">
+      <Text as="p" variant="caption" tone="muted" className="mt-1 max-w-md">
         {message}
       </Text>
       <Button size="sm" variant="outline" className="mt-4" onClick={onRetry}>

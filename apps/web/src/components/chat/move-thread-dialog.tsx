@@ -167,7 +167,7 @@ export function MoveThreadDialog({
         {options.current && (
           <div className="rounded-lg border bg-muted/40 p-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Text as="span" size="xs" weight="medium" tone="muted">
+              <Text as="span" variant="caption" weight="medium" tone="muted">
                 Current location
               </Text>
               <Badge
@@ -183,7 +183,7 @@ export function MoveThreadDialog({
             </Text>
             <Text
               as="p"
-              size="micro"
+              variant="micro"
               font="mono"
               tone="muted"
               className="truncate"
@@ -195,15 +195,20 @@ export function MoveThreadDialog({
         )}
 
         <div className="space-y-2">
-          <Text as="div" size="xs" weight="medium" tone="muted">
+          <Text as="div" variant="caption" weight="medium" tone="muted">
             Project locations on this harness
           </Text>
           {loading ? (
-            <Text as="p" size="xs" tone="muted">
+            <Text as="p" variant="caption" tone="muted">
               Loading locations…
             </Text>
           ) : options.candidates.length === 0 ? (
-            <Text as="p" size="xs" tone="muted" className="rounded-lg border border-dashed p-3">
+            <Text
+              as="p"
+              variant="caption"
+              tone="muted"
+              className="rounded-lg border border-dashed p-3"
+            >
               No project location on this thread’s harness is available. Add another location to
               this project or reconnect its harness.
             </Text>
@@ -241,13 +246,13 @@ export function MoveThreadDialog({
                           <Text as="span" weight="medium" className="truncate">
                             {candidate.label}
                           </Text>
-                          <Text as="span" size="micro" tone="muted">
+                          <Text as="span" variant="micro" tone="muted">
                             {candidate.statusText}
                           </Text>
                         </span>
                         <Text
                           as="span"
-                          size="micro"
+                          variant="micro"
                           font="mono"
                           tone="muted"
                           className="block truncate"
@@ -261,7 +266,7 @@ export function MoveThreadDialog({
                 })}
               </div>
               {!hasSelectable && (
-                <Text as="p" size="xs" tone="muted">
+                <Text as="p" variant="caption" tone="muted">
                   No project location on this thread’s harness is available to move to. Add another
                   location to this project or bring its harness online.
                 </Text>
@@ -274,7 +279,7 @@ export function MoveThreadDialog({
           <Button
             type="button"
             variant="outline"
-            className="max-md:h-11 max-md:px-4 max-md:text-sm"
+            className="max-md:h-11 max-md:px-4"
             disabled={pending}
             onClick={() => onOpenChange(false)}
           >
@@ -282,7 +287,7 @@ export function MoveThreadDialog({
           </Button>
           <Button
             type="button"
-            className="max-md:h-11 max-md:px-4 max-md:text-sm"
+            className="max-md:h-11 max-md:px-4"
             disabled={!selected || pending || loading}
             onClick={confirm}
           >

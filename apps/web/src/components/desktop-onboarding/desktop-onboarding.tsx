@@ -146,7 +146,8 @@ function FirstRun({ onHold, children }: { onHold: (hold: boolean) => void; child
       )}
       <Button
         variant="link"
-        className="w-full text-xs text-muted-foreground"
+        size="sm"
+        className="w-full text-muted-foreground"
         disabled={busy && step !== 'checking'}
         onClick={onboarding.useCode}
       >

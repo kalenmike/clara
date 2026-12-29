@@ -103,16 +103,16 @@ export function CaseThreadPickerDialog({
 
         <ScrollArea className="max-h-72 rounded-md border">
           {query.isLoading ? (
-            <Text as="p" size="xs" tone="muted" className="flex items-center gap-1.5 p-4">
+            <Text as="p" variant="caption" tone="muted" className="flex items-center gap-1.5 p-4">
               <SpinnerIcon className="size-3.5 animate-spin" />
               Loading threads…
             </Text>
           ) : query.isError ? (
-            <Text as="p" size="xs" tone="destructive" className="p-4">
+            <Text as="p" variant="caption" tone="destructive" className="p-4">
               Could not load threads.
             </Text>
           ) : threads.length === 0 ? (
-            <Text as="p" size="xs" tone="muted" className="p-4">
+            <Text as="p" variant="caption" tone="muted" className="p-4">
               No threads match this search.
             </Text>
           ) : (
@@ -127,7 +127,10 @@ export function CaseThreadPickerDialog({
                 const project = threadProjectLabel(thread, projects)
                 return (
                   <ListItem key={`${thread.harnessID ?? 'none'}:${thread.id}`}>
-                    <Label className="cursor-pointer items-start gap-2.5 px-3 py-2.5 text-xs leading-4 font-normal hover:state-hover">
+                    <Label
+                      variant="caption"
+                      className="cursor-pointer items-start gap-2.5 px-3 py-2.5 leading-4 font-normal hover:state-hover"
+                    >
                       <Checkbox
                         className="mt-0.5"
                         checked={alreadyLinked || checked}
@@ -138,7 +141,7 @@ export function CaseThreadPickerDialog({
                         <Text as="span" weight="medium" className="block truncate">
                           {thread.title?.trim() || 'Untitled thread'}
                         </Text>
-                        <Text as="span" size="micro" tone="muted" className="block truncate">
+                        <Text as="span" variant="micro" tone="muted" className="block truncate">
                           {[project, thread.agent, alreadyLinked ? 'Already linked' : undefined]
                             .filter(Boolean)
                             .join(' · ') || 'Thread'}
@@ -153,7 +156,7 @@ export function CaseThreadPickerDialog({
         </ScrollArea>
 
         {error && (
-          <Text as="p" size="xs" tone="destructive" className="break-words">
+          <Text as="p" variant="caption" tone="destructive" className="break-words">
             {error}
           </Text>
         )}

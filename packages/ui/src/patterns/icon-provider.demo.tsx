@@ -10,7 +10,7 @@ const icons = [
 export default function IconProviderDemo() {
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm text-muted-foreground">
+      <p className="text-body text-muted-foreground">
         Default light weight and 24px size from IconProvider.
       </p>
       <IconProvider>
@@ -18,7 +18,7 @@ export default function IconProviderDemo() {
           {icons.map(({ label, Icon }) => (
             <div
               key={label}
-              className="flex flex-col items-center gap-1 text-xs text-muted-foreground"
+              className="flex flex-col items-center gap-1 text-caption text-muted-foreground"
             >
               <Icon />
               <span>{label}</span>

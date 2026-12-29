@@ -83,7 +83,7 @@ export function SshLinkLogs({ link }: { link: PanelSshLink }) {
   return (
     <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2.5">
       <div className="flex flex-wrap items-end gap-2">
-        <Label className="grid gap-1 text-[10px] leading-4 text-muted-foreground uppercase">
+        <Label variant="micro" className="grid gap-1 leading-4 text-muted-foreground uppercase">
           Source
           <Select
             value={source}
@@ -91,7 +91,7 @@ export function SshLinkLogs({ link }: { link: PanelSshLink }) {
               if (value === 'link' || value === 'adapter') setSource(value)
             }}
           >
-            <SelectTrigger className="h-8 w-32 text-[11px]" aria-label="Log source">
+            <SelectTrigger className="h-8 w-32" aria-label="Log source">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -101,10 +101,10 @@ export function SshLinkLogs({ link }: { link: PanelSshLink }) {
           </Select>
         </Label>
         {source === 'adapter' && adapters.length > 0 ? (
-          <Label className="grid gap-1 text-[10px] leading-4 text-muted-foreground uppercase">
+          <Label variant="micro" className="grid gap-1 leading-4 text-muted-foreground uppercase">
             Adapter
             <Select value={selectedHarnessId} onValueChange={(value) => setHarnessId(value)}>
-              <SelectTrigger className="h-8 min-w-40 text-[11px]" aria-label="Adapter logs">
+              <SelectTrigger className="h-8 min-w-40" aria-label="Adapter logs">
                 <SelectValue placeholder="Choose an adapter" />
               </SelectTrigger>
               <SelectContent>
@@ -143,7 +143,7 @@ export function SshLinkLogs({ link }: { link: PanelSshLink }) {
       ) : error ? (
         <Notice tone="danger">{redact(error)}</Notice>
       ) : loading && !data ? (
-        <Text role="status" size="tiny" tone="muted">
+        <Text role="status" variant="caption" tone="muted">
           Loading logs…
         </Text>
       ) : data && entries.length === 0 ? (
@@ -164,7 +164,7 @@ export function SshLinkLogs({ link }: { link: PanelSshLink }) {
             ))}
           </List>
           {data?.truncated || entries.length >= LOG_LIMIT ? (
-            <Text size="micro" tone="muted">
+            <Text variant="micro" tone="muted">
               Showing the latest {entries.length} entries.
             </Text>
           ) : null}
@@ -194,7 +194,7 @@ function LogRow({
       <time className="w-16 shrink-0" dateTime={entry.at} title={formatTimestamp(entry.at)}>
         <Text
           as="span"
-          size="micro"
+          variant="micro"
           font="mono"
           tone="muted"
           className="leading-relaxed tabular-nums"
@@ -204,7 +204,7 @@ function LogRow({
       </time>
       <Text
         as="span"
-        size="micro"
+        variant="micro"
         font="mono"
         tone="muted"
         className="w-14 shrink-0 truncate leading-relaxed"
@@ -214,7 +214,7 @@ function LogRow({
       </Text>
       <Text
         as="span"
-        size="micro"
+        variant="micro"
         font="mono"
         className="min-w-0 flex-1 break-words whitespace-pre-wrap leading-relaxed text-foreground"
       >

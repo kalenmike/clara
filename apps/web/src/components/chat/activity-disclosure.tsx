@@ -47,7 +47,7 @@ export function ActivityDisclosure({
       <CollapsibleContent>
         <Text
           as="div"
-          size="inherit"
+          variant="inherit"
           tone="muted"
           className="thread-message-small ml-5 border-l pl-3 leading-relaxed"
         >

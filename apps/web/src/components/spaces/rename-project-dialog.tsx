@@ -56,7 +56,8 @@ export function RenameProjectDialog({
           <div className="space-y-1.5">
             <Label
               htmlFor={`project-name-${project.id}`}
-              className="block text-xs font-medium text-foreground"
+              variant="caption"
+              className="block font-medium text-foreground"
             >
               Project name
             </Label>

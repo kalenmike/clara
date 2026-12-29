@@ -48,14 +48,14 @@ export function ServerCard({ simplified }: { simplified: boolean }) {
   return (
     <Card id="setting-server">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle variant="body" className="flex items-center gap-2">
           <HardDrivesIcon className="size-4" /> Server
         </CardTitle>
         {!simplified && (
           <CardDescription>The hub and harness this browser is connected to.</CardDescription>
         )}
       </CardHeader>
-      <CardContent className="space-y-3 text-sm">
+      <CardContent className="space-y-3">
         {!simplified && (
           <>
             <Row label="URL" value={connectionUrl(config)} />
@@ -121,10 +121,10 @@ export function ServerCard({ simplified }: { simplified: boolean }) {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-4">
-      <Text as="span" size="inherit" tone="muted">
+      <Text as="span" variant="inherit" tone="muted">
         {label}
       </Text>
-      <Text as="span" size="xs" font="mono" className="max-w-[70%] truncate text-right">
+      <Text as="span" variant="caption" font="mono" className="max-w-[70%] truncate text-right">
         {value}
       </Text>
     </div>

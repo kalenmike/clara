@@ -31,19 +31,16 @@ export default function TypographyDemo() {
 
       <div className="space-y-2">
         <Text>Default body copy for controls and descriptions.</Text>
-        <Text size="base">Reading copy for longer prose.</Text>
+        <Text variant="reading">Reading copy for longer prose.</Text>
         <Text tone="muted">Secondary supporting copy.</Text>
-        <Text size="xs" tone="muted">
+        <Text variant="caption" tone="muted">
           Caption and timestamp text.
         </Text>
-        <Text size="tiny" tone="muted" font="mono">
+        <Text variant="caption" tone="muted" font="mono">
           path/to/metadata.json
         </Text>
-        <Text size="micro" tone="muted" weight="semibold" overline>
+        <Text variant="micro" tone="muted" weight="semibold" overline>
           Overline label
-        </Text>
-        <Text size="nano" tone="muted" weight="medium">
-          9px marker
         </Text>
       </div>
 

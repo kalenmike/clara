@@ -19,10 +19,10 @@ export function SetupCard({
   return (
     <section className="space-y-4 rounded-xl border bg-card p-5">
       <div className="space-y-1">
-        <Heading level={1} className="text-sm font-semibold tracking-normal">
+        <Heading level={1} variant="body" className="font-semibold tracking-normal">
           {title}
         </Heading>
-        <Text as="p" size="xs" tone="muted">
+        <Text as="p" variant="caption" tone="muted">
           {description}
         </Text>
       </div>

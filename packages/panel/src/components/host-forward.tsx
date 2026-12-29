@@ -61,7 +61,7 @@ export function HostForward({
   return (
     <Text
       as="div"
-      size="tiny"
+      variant="caption"
       className="mt-2 rounded-md border border-border bg-muted/20 px-2.5 py-2"
       aria-label={`Reverse forward ${target}`}
     >
@@ -70,7 +70,7 @@ export function HostForward({
           <div className="flex flex-wrap items-center gap-1.5">
             <Text
               as="span"
-              size="micro"
+              variant="micro"
               weight="semibold"
               tone="muted"
               overline
@@ -87,7 +87,7 @@ export function HostForward({
           </div>
           <Text
             as="div"
-            size="micro"
+            variant="micro"
             font="mono"
             tone="muted"
             className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5"
@@ -229,7 +229,7 @@ function ForwardLogs({ link }: { link: PanelSshLink }) {
           className="size-3 transition-transform group-data-[state=open]:rotate-90"
           aria-hidden="true"
         />
-        <Text as="span" size="micro" weight="semibold" overline className="tracking-wide">
+        <Text as="span" variant="micro" weight="semibold" overline className="tracking-wide">
           Logs
         </Text>
       </CollapsibleTrigger>

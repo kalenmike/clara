@@ -24,7 +24,7 @@ export function ExternalLink({
         </TextLink>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={6} className="max-w-sm">
-        <Text as="span" size="tiny" font="mono" className="break-all">
+        <Text as="span" variant="caption" font="mono" className="break-all">
           {href}
         </Text>
       </TooltipContent>

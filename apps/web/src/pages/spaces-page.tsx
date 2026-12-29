@@ -46,10 +46,10 @@ export function SpacesView() {
     <>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-sm">
+          <CardTitle variant="body" className="flex items-center gap-2">
             <FolderSimpleIcon className="size-4" /> Spaces
             {!loading && (
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" size="micro">
                 {formatCount(spaces.length)}
               </Badge>
             )}
@@ -74,7 +74,7 @@ export function SpacesView() {
                 <Text as="p" weight="medium">
                   Could not load spaces
                 </Text>
-                <Text as="p" size="xs" tone="muted" className="mt-1">
+                <Text as="p" variant="caption" tone="muted" className="mt-1">
                   The hub did not answer. Try again.
                 </Text>
                 <Button
@@ -121,7 +121,12 @@ export function SpacesView() {
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <Text as="div" size="sm" tone="muted" className="flex items-center justify-center gap-2 py-8">
+    <Text
+      as="div"
+      variant="body"
+      tone="muted"
+      className="flex items-center justify-center gap-2 py-8"
+    >
       {children}
     </Text>
   )
@@ -142,7 +147,7 @@ function EmptyState({
       <Text as="p" weight="medium" className="mt-3">
         {title}
       </Text>
-      <Text as="p" size="xs" tone="muted" className="mt-1">
+      <Text as="p" variant="caption" tone="muted" className="mt-1">
         {description}
       </Text>
       <div className="mt-4 flex flex-wrap justify-center gap-2">{children}</div>

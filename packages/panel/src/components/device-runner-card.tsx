@@ -154,12 +154,12 @@ export function DeviceRunnerCardView({
           aria-hidden="true"
         />
         <div className="min-w-0 flex-1">
-          <Text as="span" size="xs" weight="medium" className="block truncate">
+          <Text as="span" variant="caption" weight="medium" className="block truncate">
             Runner
           </Text>
           <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
             <StatusBadge tone={view.tone}>{view.label}</StatusBadge>
-            <Text as="span" size="micro" font="mono" tone="muted" className="truncate">
+            <Text as="span" variant="micro" font="mono" tone="muted" className="truncate">
               {status?.pid !== undefined ? `pid ${status.pid}` : 'device runner'}
               {owner ? ` · ${owner}` : ''}
             </Text>
@@ -180,7 +180,7 @@ export function DeviceRunnerCardView({
 
       <Text
         as="div"
-        size="tiny"
+        variant="caption"
         tone="muted"
         className="flex h-[2.125rem] items-center rounded bg-muted/40 px-2"
         title={workspaces.length > 0 ? redact(workspaces.join('\n')) : view.hint}
@@ -196,7 +196,12 @@ export function DeviceRunnerCardView({
         </span>
       </Text>
 
-      <Text as="div" size="tiny" tone="muted" className="flex items-center justify-between gap-2">
+      <Text
+        as="div"
+        variant="caption"
+        tone="muted"
+        className="flex items-center justify-between gap-2"
+      >
         <span className="truncate" title={started ? formatTimestamp(started) : undefined}>
           {started ? `Started · ${formatRelative(started, now)}` : 'Not running'}
         </span>
@@ -221,7 +226,7 @@ export function DeviceRunnerCardView({
       </Text>
 
       {error ? (
-        <Text size="micro" className="text-red-700 dark:text-red-300">
+        <Text variant="micro" className="text-red-700 dark:text-red-300">
           {redact(error)}
         </Text>
       ) : null}

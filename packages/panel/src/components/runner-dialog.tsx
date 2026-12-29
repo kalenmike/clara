@@ -79,7 +79,12 @@ export function RunnerDialog({
                 Runs scripts for {device.hub ? 'the hub and ' : ''}every adapter on this device.
               </DialogDescription>
             </div>
-            <Text as="div" size="xs" tone="muted" className="flex shrink-0 items-center gap-1">
+            <Text
+              as="div"
+              variant="caption"
+              tone="muted"
+              className="flex shrink-0 items-center gap-1"
+            >
               {loadedAt !== undefined ? <Updated at={loadedAt} now={now} /> : null}
               <RefreshButton
                 label="Refresh the runner details"
@@ -147,7 +152,7 @@ export function RunnerDetailsBody({
       ) : !report.available ? (
         <EmptyState>No adapter on this device is online, so its runner cannot be read.</EmptyState>
       ) : loading ? (
-        <Text role="status" size="xs" tone="muted">
+        <Text role="status" variant="caption" tone="muted">
           Reading the runner…
         </Text>
       ) : status && unsupported ? (
@@ -202,11 +207,11 @@ function RunnerSummary({ details, now }: { details: RunnerDetails; now: number }
       <KeyValue label="Engine URL">
         <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
           <StatusBadge tone={engineState.tone}>{engineState.label}</StatusBadge>
-          <Text as="span" size="xs" font="mono" className="break-all">
+          <Text as="span" variant="caption" font="mono" className="break-all">
             {redact(engine.url)}
           </Text>
           {engine.route ? (
-            <Text as="span" size="xs" tone="muted">
+            <Text as="span" variant="caption" tone="muted">
               {ENGINE_ROUTES[engine.route]}
             </Text>
           ) : null}
@@ -224,7 +229,7 @@ function RunnerSummary({ details, now }: { details: RunnerDetails; now: number }
               <StatusBadge tone={hub.enabled ? 'success' : 'neutral'}>
                 {hub.enabled ? 'Enabled' : 'Disabled'}
               </StatusBadge>
-              <Text as="span" size="xs" font="mono" className="break-all">
+              <Text as="span" variant="caption" font="mono" className="break-all">
                 {redact(hub.base)}
               </Text>
             </span>
@@ -258,7 +263,7 @@ function RunnerConsumers({ consumers, now }: { consumers: ClaraRunnerConsumer[];
   return (
     <Section title="Consumers">
       {consumers.length === 0 ? (
-        <Text size="xs" tone="muted">
+        <Text variant="caption" tone="muted">
           No live consumers are registered.
         </Text>
       ) : (
@@ -270,12 +275,18 @@ function RunnerConsumers({ consumers, now }: { consumers: ClaraRunnerConsumer[];
                   {consumer.kind}
                   {consumer.name ? ` · ${consumer.name}` : ''}
                 </StatusBadge>
-                <Text as="span" size="xs" tone="muted">
+                <Text as="span" variant="caption" tone="muted">
                   pid {consumer.pid} · updated {formatEpoch(consumer.updatedAt, now)}
                 </Text>
               </div>
               {consumer.workspaces.length > 0 ? (
-                <Text as="div" size="tiny" font="mono" tone="muted" className="mt-0.5 break-all">
+                <Text
+                  as="div"
+                  variant="caption"
+                  font="mono"
+                  tone="muted"
+                  className="mt-0.5 break-all"
+                >
                   {redact(runnerWorkspacePaths(consumer.workspaces).join(', '))}
                 </Text>
               ) : null}
@@ -298,10 +309,10 @@ function RunnerRegistrations({ runners }: { runners: ClaraRunnerSnapshot[] }) {
             <StatusBadge tone={runner.live ? 'success' : 'warning'}>
               {runner.live ? 'live' : 'stale'}
             </StatusBadge>
-            <Text as="span" size="xs" font="mono" className="break-all">
+            <Text as="span" variant="caption" font="mono" className="break-all">
               {redact(runner.workspace)}
             </Text>
-            <Text as="span" size="xs" tone="muted">
+            <Text as="span" variant="caption" tone="muted">
               {[
                 runner.platform,
                 runner.version ? `v${runner.version}` : '',

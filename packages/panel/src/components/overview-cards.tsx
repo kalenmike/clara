@@ -167,7 +167,7 @@ export function LocalCard({
       <div className="space-y-1">
         <KeyValue label="WebSocket">
           <span className="inline-flex flex-wrap items-center justify-end gap-2">
-            <Text as="span" size="xs" font="mono">
+            <Text as="span" variant="caption" font="mono">
               {masked ? PEEK_MASK : local.url}
             </Text>
             {masked ? null : <CopyButton value={local.url} label="Copy URL" />}
@@ -182,7 +182,7 @@ export function LocalCard({
         <KeyValue label="E2EE sessions">{sessions}</KeyValue>
         <LocalAccessControl local={local} config={config} onChanged={onChanged} />
         {local.error ? <Notice>{redact(local.error)}</Notice> : null}
-        <Text size="xs" tone="muted" className="pt-2">
+        <Text variant="caption" tone="muted" className="pt-2">
           Sessions are authenticated with a per-device key. The panel never sees or displays that
           key.
         </Text>
@@ -237,14 +237,14 @@ function LocalAccessControl({
     <>
       <KeyValue label="Direct access">
         <span className="inline-flex items-center gap-2">
-          <Text as="span" size="xs">
+          <Text as="span" variant="caption">
             {accessModeLabel(access)}
           </Text>
           <SourceTag source={accessSource} />
         </span>
       </KeyValue>
       <div className="mt-2 grid gap-2 rounded-md border border-border p-2">
-        <Label className="grid gap-1 text-[11px] leading-4">
+        <Label variant="caption" className="grid gap-1 leading-4">
           Listen on
           <Select
             value={mode}
@@ -269,7 +269,7 @@ function LocalAccessControl({
             placeholder="192.168.1.20"
             spellCheck={false}
             disabled={locked || saving}
-            className="font-mono text-xs"
+            className="font-mono"
           />
         ) : null}
         {wildcard ? (
@@ -301,7 +301,7 @@ function LocalAccessControl({
           {addresses.map((address) => (
             <KeyValue key={address.url} label={addressScopeLabel(address.scope)} mono>
               <span className="inline-flex items-center gap-2">
-                <Text as="span" size="tiny" font="mono">
+                <Text as="span" variant="caption" font="mono">
                   {masked ? PEEK_MASK : address.url}
                 </Text>
                 {masked ? null : <CopyButton value={address.url} label="Copy" />}
@@ -403,7 +403,7 @@ export function RelayCard({
             </KeyValue>
             <KeyValue label="Room">
               <span className="inline-flex flex-wrap items-center justify-end gap-2">
-                <Text as="span" size="xs" font="mono">
+                <Text as="span" variant="caption" font="mono">
                   {masked ? PEEK_MASK : relay.room}
                 </Text>
                 {relay.roomSource ? <SourceTag source={sourceLabel(relay.roomSource)} /> : null}
@@ -429,7 +429,7 @@ export function RelayCard({
             <EmptyState>
               This hub is local-only. Save a relay URL and hub token below to enable remote access.
             </EmptyState>
-            <Text size="xs" tone="muted" className="pt-2">
+            <Text variant="caption" tone="muted" className="pt-2">
               A relay-disabled hub still serves the local WebSocket and this panel.
             </Text>
           </>
@@ -521,7 +521,7 @@ export function PushCard({
           </div>
         ) : null}
         {push.error ? <Notice>{redact(push.error)}</Notice> : null}
-        <Text size="xs" tone="muted" className="pt-2">
+        <Text variant="caption" tone="muted" className="pt-2">
           Push endpoints are never exposed by the panel.
         </Text>
       </div>
@@ -646,20 +646,20 @@ function ConfigRow({
   return (
     <Text
       as="div"
-      size="sm"
+      variant="body"
       className="flex items-start justify-between gap-4 border-b border-border py-1.5 last:border-0"
     >
-      <Text as="span" size="inherit" tone="muted" className="shrink-0">
+      <Text as="span" variant="inherit" tone="muted" className="shrink-0">
         {label}
       </Text>
       <Text
         as="span"
-        size="inherit"
+        variant="inherit"
         className="flex min-w-0 flex-wrap items-center justify-end gap-2"
       >
         <Text
           as="span"
-          size={mono ? 'xs' : 'inherit'}
+          variant={mono ? 'caption' : 'inherit'}
           font={mono ? 'mono' : 'sans'}
           className="break-all text-right text-foreground"
         >
@@ -781,7 +781,7 @@ export function ConfigEditorRow({
           Use default
         </Button>
       </div>
-      <Text size="tiny" tone="muted" className="mt-1">
+      <Text variant="caption" tone="muted" className="mt-1">
         {locked ? envHint : source === 'file' ? `${hint} ${savedHint}` : `${hint} ${defaultHint}`}
       </Text>
       {error ? <Notice tone="danger">{redact(error)}</Notice> : null}

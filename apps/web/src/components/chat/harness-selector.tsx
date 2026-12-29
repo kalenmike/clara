@@ -168,7 +168,7 @@ export function HarnessTabs({
           )
         })}
       </div>
-      <Text as="span" size="xs" tone="muted" className="min-w-0 truncate">
+      <Text as="span" variant="caption" tone="muted" className="min-w-0 truncate">
         {caption}
       </Text>
     </div>
@@ -255,7 +255,12 @@ export function HarnessIdentity({
             <Underline />
           </Button>
         </div>
-        <Text as="span" size="xs" tone="muted" className="flex min-w-0 flex-1 items-center gap-2">
+        <Text
+          as="span"
+          variant="caption"
+          tone="muted"
+          className="flex min-w-0 flex-1 items-center gap-2"
+        >
           <span className="min-w-0 truncate">{label}</span>
           {!ready ? (
             <span className="flex shrink-0 items-center gap-1">
@@ -274,7 +279,7 @@ export function HarnessIdentity({
   }
 
   return (
-    <Text as="div" size="xs" className="flex min-w-0 items-center gap-2 border-b px-4 py-3">
+    <Text as="div" variant="caption" className="flex min-w-0 items-center gap-2 border-b px-4 py-3">
       <HarnessIcon kind={harness.kind} className={cn('size-4', !ready && 'opacity-40 grayscale')} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {!ready ? (

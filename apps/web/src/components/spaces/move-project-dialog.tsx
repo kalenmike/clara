@@ -124,7 +124,7 @@ export function MoveProjectDialog({
                   <Text as="span" className="block truncate">
                     {spaceLabel(space)}
                   </Text>
-                  <Text as="span" size="xs" tone="muted" className="block truncate">
+                  <Text as="span" variant="caption" tone="muted" className="block truncate">
                     {spaceHasFolder(space, project)
                       ? 'Already has this project'
                       : spaceProjectSummary(space)}

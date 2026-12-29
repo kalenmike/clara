@@ -60,7 +60,7 @@ export function StepResult({ result }: { result?: string | null }) {
   return (
     <div className="step-result">
       <div className="row-between">
-        <Text as="span" size="inherit" tone="muted">
+        <Text as="span" variant="inherit" tone="muted">
           Result
         </Text>
         <FormatToggle
@@ -82,7 +82,7 @@ export function StepResult({ result }: { result?: string | null }) {
             <JsonView value={parsed.value} maxHeight={280} />
           ) : (
             <>
-              <Text as="div" size="inherit" tone="muted">
+              <Text as="div" variant="inherit" tone="muted">
                 Result is not valid JSON; showing raw text.
               </Text>
               <CodeBlock className="contents" preClassName="prompt">
@@ -96,7 +96,7 @@ export function StepResult({ result }: { result?: string | null }) {
           </CodeBlock>
         )
       ) : (
-        <Text as="div" size="inherit" tone="muted">
+        <Text as="div" variant="inherit" tone="muted">
           No result recorded.
         </Text>
       )}

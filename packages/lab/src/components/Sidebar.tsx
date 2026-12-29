@@ -33,7 +33,7 @@ export function Sidebar({
 
   return (
     <nav className="rail" aria-label="Clara Lab views">
-      <Text as="div" size="inherit" font="mono" className="rail-brand" aria-hidden="true">
+      <Text as="div" variant="inherit" font="mono" className="rail-brand" aria-hidden="true">
         C
       </Text>
       <div className="rail-items">
@@ -80,11 +80,11 @@ function RailItem({
       <span className="rail-icon">
         <Icon name={item.icon} size={19} />
       </span>
-      <Text as="span" size="inherit" weight="semibold" overline className="rail-label">
+      <Text as="span" variant="inherit" weight="semibold" overline className="rail-label">
         {item.label}
       </Text>
       {item.count ? (
-        <Text as="span" size="inherit" font="mono" className="rail-count">
+        <Text as="span" variant="inherit" font="mono" className="rail-count">
           {item.count}
         </Text>
       ) : null}

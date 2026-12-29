@@ -35,14 +35,14 @@ export function ThreadVcsSection({
   if (summaryQuery.isError) {
     return (
       <div className="space-y-2">
-        <Text size="inherit" tone="muted" className="break-words">
+        <Text variant="inherit" tone="muted" className="break-words">
           Could not load version control. {errorMessage(summaryQuery.error)}
         </Text>
         <Button
           type="button"
           variant="outline"
           size="sm"
-          className="h-7 text-[11px] max-md:h-11 max-md:text-sm"
+          className="h-7 max-md:h-11"
           onClick={() => void summaryQuery.refetch()}
         >
           Retry
@@ -88,18 +88,18 @@ function SummaryContent({ summary }: { summary: ClaraVcsSummary }) {
     <InfoSection label="Branch details" facts={facts} className="space-y-1">
       {/* The state wraps below a branch name that leaves it no room. */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-        <Text as="span" size="sm" weight="semibold" className="max-w-full min-w-0 truncate">
+        <Text as="span" variant="body" weight="semibold" className="max-w-full min-w-0 truncate">
           {head}
         </Text>
         <BranchStateLabel summary={summary} />
       </div>
       {context.length > 0 && (
-        <Text size="inherit" tone="muted" className="truncate tabular-nums">
+        <Text variant="inherit" tone="muted" className="truncate tabular-nums">
           {context.join(' · ')}
         </Text>
       )}
       {remote && (
-        <Text size="inherit" tone="muted" className="truncate">
+        <Text variant="inherit" tone="muted" className="truncate">
           {remoteName(remote.fetch)}
         </Text>
       )}
@@ -109,7 +109,7 @@ function SummaryContent({ summary }: { summary: ClaraVcsSummary }) {
 
 function NoVersionControl() {
   return (
-    <Text size="inherit" tone="muted">
+    <Text variant="inherit" tone="muted">
       No version control exists.
     </Text>
   )

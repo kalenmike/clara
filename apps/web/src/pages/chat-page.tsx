@@ -938,7 +938,7 @@ function ChatPageContent() {
     return (
       <Text
         as="div"
-        size="sm"
+        variant="body"
         tone="muted"
         className="relative flex h-full items-center justify-center"
       >
@@ -988,7 +988,7 @@ function ChatPageContent() {
           (threadQuery.isError && !activeThread && !routeHistoryEntry && historyLookup.loading) ? (
             <Text
               as="div"
-              size="sm"
+              variant="body"
               tone="muted"
               className="flex h-full items-center justify-center"
             >
@@ -999,7 +999,7 @@ function ChatPageContent() {
               <Text as="p" weight="medium">
                 Thread not found
               </Text>
-              <Text as="p" size="xs" tone="muted" className="max-w-sm">
+              <Text as="p" variant="caption" tone="muted" className="max-w-sm">
                 It may have been deleted or the server is unreachable.
               </Text>
               <Button asChild variant="outline" size="sm">
@@ -1091,7 +1091,7 @@ function ChatPageContent() {
                   {messagesPending ? (
                     <Text
                       as="div"
-                      size="sm"
+                      variant="body"
                       tone="muted"
                       className="flex h-full items-center justify-center"
                     >
@@ -1102,7 +1102,7 @@ function ChatPageContent() {
                       <Text as="p" weight="medium">
                         Could not load the conversation
                       </Text>
-                      <Text as="p" size="xs" tone="muted" className="max-w-sm">
+                      <Text as="p" variant="caption" tone="muted" className="max-w-sm">
                         The server did not return this thread&apos;s messages.
                       </Text>
                       <Button

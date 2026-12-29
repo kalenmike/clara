@@ -178,11 +178,11 @@ function AdapterDialogContent({
 
       {harness.harnessError ? (
         <Notice tone="warning" title="Harness unreachable">
-          <Text as="div" size="micro" font="mono" className="break-words">
+          <Text as="div" variant="micro" font="mono" className="break-words">
             {redact(harness.harnessError)}
           </Text>
           {harness.harnessCheckedAt ? (
-            <Text as="div" size="micro" tone="muted" className="mt-1">
+            <Text as="div" variant="micro" tone="muted" className="mt-1">
               Last checked {formatRelative(harness.harnessCheckedAt, now)}
             </Text>
           ) : null}
@@ -197,10 +197,10 @@ function AdapterDialogContent({
           aria-label="Warn when offline"
         />
         <span className="min-w-0">
-          <Text as="span" size="sm" weight="medium" className="block">
+          <Text as="span" variant="body" weight="medium" className="block">
             Warn when offline
           </Text>
-          <Text as="span" size="xs" tone="muted" className="block">
+          <Text as="span" variant="caption" tone="muted" className="block">
             {forgotten
               ? 'Forgotten adapters do not raise offline alerts.'
               : 'Raise a panel alert while this adapter is disconnected from the hub.'}
