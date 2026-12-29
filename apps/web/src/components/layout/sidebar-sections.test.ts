@@ -3,6 +3,7 @@ import {
   isPinnedSidebarSection,
   isSidebarSectionAlwaysExpanded,
   sidebarSectionCountLabel,
+  sidebarSectionHeading,
   sidebarSectionLabel,
   splitSidebarSections,
   visibleSidebarSections,
@@ -61,17 +62,26 @@ describe('splitSidebarSections', () => {
 })
 
 describe('sidebarSectionCountLabel', () => {
-  it('hides an empty Inbox count', () => {
-    expect(sidebarSectionCountLabel({ threads: [] }, { hideEmpty: true })).toBeNull()
-  })
-
-  it('keeps zero counts for sections that show them', () => {
-    expect(sidebarSectionCountLabel({ threads: [] })).toBe('0')
+  it('hides zero counts for every section', () => {
+    expect(sidebarSectionCountLabel({ threads: [] })).toBeNull()
+    expect(sidebarSectionCountLabel({ threads: [], hasMore: true })).toBeNull()
   })
 
   it('prints a plain count and a paged count', () => {
     expect(sidebarSectionCountLabel({ threads: ['one', 'two'] })).toBe('2')
     expect(sidebarSectionCountLabel({ threads: ['one'], hasMore: true })).toBe('1+')
+  })
+})
+
+describe('sidebarSectionHeading', () => {
+  it('puts the count after the label after a middle dot', () => {
+    expect(sidebarSectionHeading('Attention', '11')).toBe('Attention · 11')
+    expect(sidebarSectionHeading('Working', '2')).toBe('Working · 2')
+    expect(sidebarSectionHeading('Archived', '54+')).toBe('Archived · 54+')
+  })
+
+  it('leaves the label on its own when the count is hidden', () => {
+    expect(sidebarSectionHeading('Snoozed', null)).toBe('Snoozed')
   })
 })
 
