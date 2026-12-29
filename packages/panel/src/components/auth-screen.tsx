@@ -94,7 +94,7 @@ export function AuthScreen({ login }: { login: LoginController }) {
       <Card asChild>
         <main className="w-full max-w-md p-6">
           <div className="mb-6 flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-control bg-primary text-primary-foreground">
               <ShieldCheckIcon className="size-5" aria-hidden="true" />
             </div>
             <div>

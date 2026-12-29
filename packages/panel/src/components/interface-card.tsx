@@ -159,7 +159,7 @@ export function InterfaceCard({
           </KeyValue>
         </div>
 
-        <div className="mt-3 rounded-md border border-border bg-muted/20 p-2.5">
+        <div className="mt-3 rounded-popover border border-border bg-muted/20 p-2.5">
           <Heading level={3} variant="caption" className="leading-normal">
             Action options
           </Heading>

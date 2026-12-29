@@ -66,7 +66,7 @@ export function RunnerDialog({
       <DialogContent className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)] sm:max-w-2xl">
         <DialogHeader>
           <div className="flex items-start gap-3 pr-8">
-            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/30">
+            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-control border border-border bg-muted/30">
               <HardDrivesIcon className="size-5 text-muted-foreground" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1 space-y-1">

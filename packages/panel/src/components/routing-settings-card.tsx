@@ -396,7 +396,7 @@ export function RoutingSettingsCard({
               return (
                 <ListItem
                   key={key}
-                  className="flex items-center justify-between gap-2 rounded-md border px-2 py-1.5"
+                  className="flex items-center justify-between gap-2 rounded-popover border px-2 py-1.5"
                 >
                   <div className="min-w-0">
                     <Text variant="caption" weight="medium" className="truncate">

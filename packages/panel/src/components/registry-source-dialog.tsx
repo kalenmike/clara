@@ -143,7 +143,7 @@ export function RegistrySourceDialog({
             {errors.priority ? <FieldError>{errors.priority}</FieldError> : null}
           </Label>
 
-          <div className="space-y-1 rounded-md border border-border p-2.5">
+          <div className="space-y-1 rounded-popover border border-border p-2.5">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <Text as="div" variant="caption" weight="medium">

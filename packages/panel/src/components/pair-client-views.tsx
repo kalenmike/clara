@@ -55,7 +55,7 @@ function PairClientSetupView({ flow }: { flow: ClientPairingFlow }) {
       {flow.notice ? <Notice>{flow.notice}</Notice> : null}
       <div>
         <div
-          className="inline-flex rounded-md border border-border p-0.5"
+          className="inline-flex rounded-control border border-border p-0.5"
           role="group"
           aria-label="Connection type"
         >
@@ -119,7 +119,7 @@ function PairClientPairingView({
 
   return (
     <div className="flex flex-col items-center gap-3 text-center">
-      <div className="w-fit max-w-full rounded-lg bg-white p-3">
+      <div className="w-fit max-w-full rounded-popover bg-white p-3">
         <QRCodeSVG
           value={pairing.link}
           size={288}
@@ -251,7 +251,7 @@ function TransportButton({
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
-      className={`h-auto rounded px-2.5 py-1 font-medium transition active:translate-y-0 ${
+      className={`h-auto rounded-control px-2.5 py-1 font-medium transition active:translate-y-0 ${
         active
           ? 'bg-primary text-primary-foreground'
           : 'text-foreground enabled:cursor-pointer enabled:hover:state-hover'

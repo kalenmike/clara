@@ -339,7 +339,7 @@ function ServiceLogs({ name }: { name: ServiceName }) {
   const lines = data ? data.lines.slice(-LOG_TAIL) : []
 
   return (
-    <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2.5">
+    <div className="space-y-2 rounded-popover border border-border bg-muted/30 p-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Text as="span" variant="micro" font="mono" tone="muted">
           {data ? data.path : 'Service log'}
@@ -376,7 +376,7 @@ function ServiceLogs({ name }: { name: ServiceName }) {
           <List
             ordered
             plain
-            className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-border bg-card p-2"
+            className="max-h-64 space-y-1 overflow-y-auto rounded-popover border border-border bg-card p-2"
             aria-label={`${serviceLabel(name)} logs`}
           >
             {lines.map((line, index) => (

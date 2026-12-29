@@ -243,7 +243,7 @@ function LocalAccessControl({
           <SourceTag source={accessSource} />
         </span>
       </KeyValue>
-      <div className="mt-2 grid gap-2 rounded-md border border-border p-2">
+      <div className="mt-2 grid gap-2 rounded-popover border border-border p-2">
         <Label variant="caption" className="grid gap-1 leading-4">
           Listen on
           <Select

@@ -164,7 +164,7 @@ export function DeployForm({
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-border p-3">
+    <div className="space-y-2 rounded-popover border border-border p-3">
       {needsToken ? (
         <>
           <div className="space-y-1">
@@ -274,7 +274,7 @@ export function DeployForm({
         />
       </Label>
 
-      <div className="space-y-2 rounded-md border border-border p-2">
+      <div className="space-y-2 rounded-popover border border-border p-2">
         <div className="flex flex-wrap items-end gap-2">
           <Text variant="caption" weight="medium">
             Custom domain (optional)
@@ -330,7 +330,7 @@ export function DeployForm({
         Replace an existing Clara relay Worker with this name
       </Label>
 
-      <details className="rounded-md border border-border">
+      <details className="rounded-popover border border-border">
         <summary className="cursor-pointer list-none px-2 py-1.5 marker:hidden [&::-webkit-details-marker]:hidden">
           <Text as="span" variant="caption" weight="medium">
             Advanced

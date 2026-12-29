@@ -124,7 +124,7 @@ function HarnessCards({ flow }: { flow: HarnessPairingFlow }) {
               role="radio"
               aria-checked={active}
               onClick={() => flow.setKind(item.kind)}
-              className={`flex h-auto cursor-pointer items-center justify-between gap-2 rounded-lg border p-2.5 text-left font-normal transition active:translate-y-0 ${
+              className={`flex h-auto cursor-pointer items-center justify-between gap-2 rounded-control border p-2.5 text-left font-normal transition active:translate-y-0 ${
                 active ? 'border-primary state-selected' : 'border-border hover:state-hover'
               }`}
             >
@@ -283,7 +283,7 @@ function ConnectionChoice({
       role="radio"
       aria-checked={active}
       onClick={onSelect}
-      className={`flex h-auto cursor-pointer items-start justify-start gap-2 rounded-lg border p-2.5 text-left font-normal whitespace-normal transition active:translate-y-0 ${
+      className={`flex h-auto cursor-pointer items-start justify-start gap-2 rounded-control border p-2.5 text-left font-normal whitespace-normal transition active:translate-y-0 ${
         active ? 'border-primary state-selected' : 'border-border hover:state-hover'
       }`}
     >
@@ -347,7 +347,7 @@ function WebSocketField({ flow }: { flow: HarnessPairingFlow }) {
             <Text variant="micro" weight="medium" tone="muted">
               Complete URL
             </Text>
-            <InlineCode className="block break-all rounded-md p-2 text-foreground">
+            <InlineCode className="block break-all rounded-trace p-2 text-foreground">
               {flow.wsUrl || 'Enter a host and port'}
             </InlineCode>
           </div>
@@ -370,7 +370,7 @@ function AdvancedFields({ flow, showTarget }: { flow: HarnessPairingFlow; showTa
   const [open, setOpen] = useState(false)
   return (
     <details
-      className="rounded-lg border border-border px-3 py-2.5"
+      className="rounded-popover border border-border px-3 py-2.5"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
@@ -637,7 +637,7 @@ function InstallButton({ flow }: { flow: HarnessPairingFlow }) {
 
 function PairingDetails({ offer }: { offer: AdapterInstallOffer }) {
   return (
-    <details className="rounded-lg border border-border px-3 py-2.5">
+    <details className="rounded-popover border border-border px-3 py-2.5">
       <summary className="cursor-pointer">
         <Text as="span" variant="caption" weight="medium">
           Pairing details
@@ -648,7 +648,7 @@ function PairingDetails({ offer }: { offer: AdapterInstallOffer }) {
           <Text variant="micro" weight="semibold" tone="muted" overline className="tracking-wide">
             Connects to
           </Text>
-          <InlineCode className="block break-all rounded-md p-2 text-foreground">
+          <InlineCode className="block break-all rounded-trace p-2 text-foreground">
             {offer.pairing.wsUrl}
           </InlineCode>
         </div>
@@ -656,7 +656,7 @@ function PairingDetails({ offer }: { offer: AdapterInstallOffer }) {
           <Text variant="micro" weight="semibold" tone="muted" overline className="tracking-wide">
             Pairing code
           </Text>
-          <InlineCode className="block break-all rounded-md p-2 text-foreground">
+          <InlineCode className="block break-all rounded-trace p-2 text-foreground">
             {offer.pairing.code}
           </InlineCode>
         </div>
@@ -666,7 +666,7 @@ function PairingDetails({ offer }: { offer: AdapterInstallOffer }) {
               Install command
             </Text>
             <CodeBlock
-              className="rounded-md border-0 bg-muted"
+              className="rounded-trace border-0 bg-muted"
               preClassName="overflow-x-auto p-2 text-foreground"
             >
               {offer.command}
@@ -704,7 +704,7 @@ function JobLog({ job, onCancel }: { job: AdapterInstallJob; onCancel: () => voi
         ) : null}
       </div>
       <CodeBlock
-        className="rounded-md border-0 bg-neutral-950"
+        className="rounded-trace border-0 bg-neutral-950"
         preClassName="max-h-40 overflow-auto p-2 whitespace-pre-wrap text-neutral-100"
       >
         {job.lines.join('\n')}

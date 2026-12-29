@@ -62,7 +62,7 @@ export function HostForward({
     <Text
       as="div"
       variant="caption"
-      className="mt-2 rounded-md border border-border bg-muted/20 px-2.5 py-2"
+      className="mt-2 rounded-popover border border-border bg-muted/20 px-2.5 py-2"
       aria-label={`Reverse forward ${target}`}
     >
       <div className="flex items-start justify-between gap-2">

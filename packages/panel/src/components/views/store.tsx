@@ -143,7 +143,7 @@ export function StoreView({
                     size="xs"
                     onClick={() => setFilter(option.value)}
                     aria-pressed={selected}
-                    className={`flex h-auto items-center justify-start gap-1.5 rounded-md border px-2 py-1 font-normal whitespace-normal transition active:translate-y-0 ${
+                    className={`flex h-auto items-center justify-start gap-1.5 rounded-control border px-2 py-1 font-normal whitespace-normal transition active:translate-y-0 ${
                       selected
                         ? 'border-primary bg-primary/10 text-foreground'
                         : 'border-border bg-card text-muted-foreground hover:border-ring hover:text-muted-foreground hover:state-hover'

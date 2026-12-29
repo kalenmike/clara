@@ -179,7 +179,7 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
             {list.map((source) => {
               const official = isOfficialRegistrySource(source.id)
               return (
-                <div key={source.id} className="rounded-md border border-border px-2.5 py-2">
+                <div key={source.id} className="rounded-popover border border-border px-2.5 py-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Text as="span" variant="caption" font="mono" weight="semibold">
                       {source.id}

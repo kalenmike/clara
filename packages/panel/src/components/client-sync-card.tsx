@@ -87,7 +87,7 @@ export function ClientSyncCard({
           immediately, and clients pull only when the server revision changes.
         </Text>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border px-2.5 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-popover border border-border px-2.5 py-2">
           <div className="min-w-0">
             <Label htmlFor="client-sync-interval" className="leading-normal">
               Check interval

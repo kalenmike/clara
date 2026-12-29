@@ -65,7 +65,7 @@ export function RunnerLogs({
               <List
                 ordered
                 plain
-                className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-border bg-card p-2"
+                className="max-h-64 space-y-1 overflow-y-auto rounded-popover border border-border bg-card p-2"
                 aria-label="Runner logs"
               >
                 {value.lines.map((line, index) => (

@@ -93,7 +93,7 @@ export function AdapterMiniCard({
 
   return (
     <ListItem
-      className={`flex w-full shrink-0 flex-col sm:w-[17rem] gap-2 rounded-md border border-border bg-muted/20 p-2.5 ${
+      className={`flex w-full shrink-0 flex-col sm:w-[17rem] gap-2 rounded-popover border border-border bg-muted/20 p-2.5 ${
         forgotten ? 'text-muted-foreground' : ''
       }`}
       aria-label={`${name} adapter`}
@@ -185,7 +185,7 @@ export function AdapterMiniCard({
           <TransferBar label="OUT" bytes={row.bytesOut} total={total} />
         </div>
       ) : (
-        <div className="flex h-[2.125rem] items-center justify-center rounded bg-muted/40">
+        <div className="flex h-[2.125rem] items-center justify-center rounded-control bg-muted/40">
           <StatusBadge tone={connectionState === 'error' ? 'warning' : 'neutral'}>
             {connectionState === 'error'
               ? 'Error'
