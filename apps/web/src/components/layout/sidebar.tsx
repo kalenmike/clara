@@ -1067,7 +1067,7 @@ export function SidebarContent({
             if (!searching) setSectionOpen(section.id, next)
           }}
         >
-          <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
+          <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:state-hover hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
             <CaretRightIcon
               className={cn(
                 'size-3.5 shrink-0 transition-transform md:size-3',
@@ -1310,7 +1310,7 @@ export function SidebarContent({
                     'outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     active
                       ? 'state-selected text-foreground'
-                      : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground'
+                      : 'text-muted-foreground hover:state-hover hover:text-foreground'
                   )}
                 >
                   <span className="relative inline-flex">

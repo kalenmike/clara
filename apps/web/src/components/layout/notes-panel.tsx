@@ -60,7 +60,7 @@ export function NotesPanel({
         onOpenChange={setOpen}
         className={cn('flex flex-col', open && 'grow')}
       >
-        <div className="flex shrink-0 items-center transition-colors hover:bg-sidebar-accent/60">
+        <div className="flex shrink-0 items-center transition-colors hover:state-hover">
           <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 px-3 py-2 text-xs font-medium">
             <CaretRightIcon
               className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}

@@ -48,7 +48,7 @@ export function SubagentDock({
   return (
     <section aria-label="Sub-agents" className="shrink-0 border-t">
       <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger className="flex w-full items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors hover:bg-sidebar-accent/60">
+        <CollapsibleTrigger className="flex w-full items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors hover:state-hover">
           <CaretRightIcon
             className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
           />

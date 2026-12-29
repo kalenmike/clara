@@ -59,7 +59,7 @@ export function SubagentRow({
   return (
     <Link
       to={`/s/${encodeURIComponent(spaceID)}/t/${encodeURIComponent(thread.id)}`}
-      className="group flex items-start gap-2.5 rounded-md px-1.5 py-1.5 transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className="group flex items-start gap-2.5 rounded-md px-1.5 py-1.5 transition-colors hover:state-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
       {content}
     </Link>

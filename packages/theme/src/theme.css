@@ -66,14 +66,19 @@
 }
 
 /*
- * Interaction layers paint over a component's own surface colour, so a solid
- * button and a transparent menu row both keep their base while gaining a
- * highlight that is readable on every palette.
+ * Interaction states paint over a component's own surface colour and add an
+ * inset foreground outline. The fill keeps the palette's surface character;
+ * the outline is the state indicator and meets non-text contrast against
+ * every palette surface even when a fill tint is too subtle to measure.
  */
 @utility state-hover {
   background-image: linear-gradient(var(--state-hover), var(--state-hover));
+  outline: 2px solid var(--state-indicator) !important;
+  outline-offset: -2px !important;
 }
 
 @utility state-selected {
   background-image: linear-gradient(var(--state-selected), var(--state-selected));
+  outline: 2px solid var(--state-indicator) !important;
+  outline-offset: -2px !important;
 }
