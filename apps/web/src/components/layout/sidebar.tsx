@@ -10,7 +10,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
-import { Input } from '@clara/ui/components/input'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { ClaraMark } from '@/components/brand/clara-mark'
@@ -32,6 +31,10 @@ import {
   visibleSidebarSections,
 } from '@/components/layout/sidebar-sections'
 import { SidebarThreadRow } from '@/components/layout/sidebar-thread-row'
+import {
+  SidebarThreadSearch,
+  type SidebarThreadSearchHandle,
+} from '@/components/layout/sidebar-thread-search'
 import { ThreadActionDialog } from '@/components/threads/thread-action-dialog'
 import { useLocationPendingPermissions } from '@/features/chat/use-permissions'
 import { threadModeOf } from '@/features/chat/thread-mode'
@@ -116,14 +119,7 @@ import {
   type SidebarSection,
 } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
-import {
-  CaretRightIcon,
-  TrayIcon,
-  SpinnerIcon,
-  MagnifyingGlassIcon,
-  XIcon,
-  PlusIcon,
-} from '@phosphor-icons/react'
+import { CaretRightIcon, TrayIcon, SpinnerIcon, XIcon, PlusIcon } from '@phosphor-icons/react'
 
 type SidebarSectionView = {
   id: SidebarSection
@@ -237,7 +233,7 @@ export function SidebarContent({
   const [addSpaceOpen, setAddSpaceOpen] = useState(false)
   const [spaceSelectorOpen, setSpaceSelectorOpen] = useState(false)
   const [snapshot, setSnapshot] = useState<ClaraThread[]>([])
-  const searchInputRef = useRef<HTMLInputElement>(null)
+  const searchControlRef = useRef<SidebarThreadSearchHandle>(null)
   const rowRefs = useRef(new Map<string, HTMLAnchorElement>())
   const focusBeforeDialogRef = useRef<HTMLElement | null>(null)
   const beforeOrderRef = useRef<string[]>([])
@@ -636,7 +632,7 @@ export function SidebarContent({
         row.focus()
         return
       }
-      searchInputRef.current?.focus()
+      searchControlRef.current?.focus()
       return
     }
 
@@ -661,7 +657,7 @@ export function SidebarContent({
           return
         }
       }
-      searchInputRef.current?.focus()
+      searchControlRef.current?.focus()
       return
     }
 
@@ -684,7 +680,7 @@ export function SidebarContent({
       }
     }
 
-    searchInputRef.current?.focus()
+    searchControlRef.current?.focus()
   }, [])
 
   const confirmAction = useCallback(() => {
@@ -1086,32 +1082,12 @@ export function SidebarContent({
       <div className="mx-2.5 shrink-0 border-t md:mx-2" aria-hidden="true" />
 
       <div className="flex items-center gap-1.5 px-3 pb-2 pt-2 md:pt-3">
-        <div className="relative min-w-0 flex-1">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground md:left-2.5">
-            {searchPending ? (
-              <SpinnerIcon className="size-4 animate-spin md:size-3.5" />
-            ) : (
-              <MagnifyingGlassIcon className="size-4 md:size-3.5" />
-            )}
-          </span>
-          <Input
-            ref={searchInputRef}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={`Search threads`}
-            className="h-10 pl-9 pr-14 text-base md:h-8 md:pl-8 md:pr-8 md:text-xs"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              aria-label="Clear search"
-              className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground md:size-5 max-md:size-11"
-            >
-              <XIcon className="size-4 md:size-3.5 max-md:size-5" />
-            </button>
-          )}
-        </div>
+        <SidebarThreadSearch
+          ref={searchControlRef}
+          value={search}
+          pending={searchPending}
+          onChange={setSearch}
+        />
         <ProjectFilterPopover
           projects={selectedSpace?.projects ?? []}
           filter={projectFilter}
