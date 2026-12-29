@@ -300,7 +300,7 @@ open Space stays unchanged.
 ## Move a thread to another location
 
 In the right panel's **Info** tab, open **Thread info → Details** and choose
-**Move location…** to switch the thread to another
+**Directory** to switch the thread to another
 Location of the same Project on the same harness. The conversation stays
 intact; the agent resumes in the chosen folder. Offline Locations and the
 thread's current Location are disabled.
@@ -309,7 +309,7 @@ If the folder a thread was using no longer exists, for example because a git
 worktree was removed, sending a message or using another thread action
 automatically moves the thread to the Project's main or default Location on the
 same harness and retries once. If Clara cannot choose a Location, add or relink
-one for that Project, then choose **Move location…** under **Thread info →
+one for that Project, then choose **Directory** under **Thread info →
 Details**.
 
 ## Open a thread by its ID
