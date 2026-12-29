@@ -22,6 +22,8 @@ the other build target; see [desktop.md](desktop.md).
    window installs the update for the next launch.
 6. Settings → Advanced shows the surface label, running version, and build,
    reports whether an update is ready, and offers **Clear cached app data**.
+   The action reports progress and the result in a toast, then reloads after a
+   short pause so the confirmation can be read.
 7. Before pairing, and on every boot splash, a footer shows the surface label,
    app version, the wire protocol version, and a reload control. On the web the
    control unregisters the worker, drops every cache, and reloads; on desktop it
@@ -69,10 +71,11 @@ interfaces, and adapters; `clara upgrade` installs newer releases (core first, t
 4. A waiting worker is offered only when it reports a different, newer build. A
    rebuild of the same commit, a worker built before the page, a same-build copy,
    and a build applied on this page in the last five minutes are ignored.
-5. The page never reloads on a timer. It reloads after the waiting worker takes
-   control; otherwise the banner stays for another attempt. The footer reload
-   control and **Clear cached app data** are the only unasked resets, and only
-   they clear the worker and caches before reloading.
+5. An update never installs or reloads on a timer. It reloads after the waiting
+   worker takes control; otherwise the banner stays for another attempt. The
+   footer reload control and **Clear cached app data** are the only unasked
+   resets, and only they clear the worker and caches before reloading. The
+   settings action shows a progress toast and then the result before reloading.
 
 ## Edge cases
 
@@ -95,8 +98,9 @@ interfaces, and adapters; `clara upgrade` installs newer releases (core first, t
   discards the install or fails it quietly, and the next check retries.
 - **Wedged app**: Settings → Advanced or the footer reload control clears the worker
   and every cache, then reloads from the network; pairing, settings, and drafts
-  are untouched. Push may need subscribing again, and the notifications card
-  offers it.
+  are untouched. The settings action shows a progress toast, replaces it with a
+  success or failure result, and holds that result briefly before reloading. Push
+  may need subscribing again, and the notifications card offers it.
 - **Large shared cookie jar**: browsers share cookies across every port on the
   same host, so a `127.0.0.1` jar can grow past the header buffer; open
   `http://localhost:8080` for a separate jar. A browser tab does everything
@@ -138,7 +142,10 @@ interfaces, and adapters; `clara upgrade` installs newer releases (core first, t
   `apps/web/src/components/pwa/app-footer.tsx`, with `reloadApp` in
   `apps/web/src/features/updates/app-update.ts` picking the surface reset.
 - Reset action and build stamp: `apps/web/src/components/settings/app-card.tsx`
-  in Settings → Advanced. The former app status bar is gone.
+  in Settings → Advanced. Its progress and result toasts, duplicate-click guard,
+  and reload pause live in
+  `apps/web/src/features/updates/clear-cached-app-data.ts`. The former app status
+  bar is gone.
 - Cache headers: `apps/web/public/_headers` revalidates `/sw.js`,
   `/index.html`, and `/manifest.webmanifest`. Push handlers:
   `apps/web/public/push-sw.js`.
