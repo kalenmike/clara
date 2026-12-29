@@ -1,9 +1,18 @@
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { FindHighlightProvider } from '@/components/chat/find-highlight'
 import { InlineMarkdown, Markdown } from '@/components/chat/markdown'
 import type { FindHighlightRange } from '@/features/chat/markdown-find'
 import { buildSpeechPlan } from '@/features/voice-output/speech-plan'
+
+vi.mock('@clara/ui/components/tooltip', () => ({
+  Tooltip: ({ children }: { children: ReactNode }) => children,
+  TooltipTrigger: ({ children }: { children: ReactNode }) => children,
+  TooltipContent: ({ children }: { children: ReactNode }) => (
+    <span data-slot="tooltip-content">{children}</span>
+  ),
+}))
 
 function render(markdown: string) {
   return renderToStaticMarkup(<Markdown>{markdown}</Markdown>)
@@ -59,11 +68,13 @@ describe('Markdown scope', () => {
 })
 
 describe('Markdown links', () => {
-  it('renders external links as new-tab anchors', () => {
+  it('renders external links as new-tab anchors with the full URL in a tooltip', () => {
     const html = render('[guide](https://example.com/docs)')
     expect(html).toContain('href="https://example.com/docs"')
     expect(html).toContain('target="_blank"')
     expect(html).toContain('rel="noreferrer"')
+    expect(html).toContain('data-slot="tooltip-content"')
+    expect(html).toContain('>https://example.com/docs<')
   })
 })
 
