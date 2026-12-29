@@ -14,7 +14,7 @@ it, and reaches the main destinations without the sidebar.
 4. Paste a thread ID or a Clara thread link and press Enter. The thread opens in its own Space and
    Master Control closes.
 5. Or paste the ID or link into the first search field and choose **Open thread**.
-6. Choose a **Go to** entry for Activity, Running, Panel, Lab, or Settings, or switch between light
+6. Choose a **Go to** entry for Cases, Running, Panel, Lab, or Settings, or switch between light
    and dark mode. On a full-window screen, **Chat** comes first and returns to the conversation.
 7. Press Escape, or the shortcut again, to close it. **Back** returns from the ID view to the list.
 

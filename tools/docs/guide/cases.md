@@ -15,8 +15,8 @@ same threads, descriptions, and logs.
 
 ## Create a Case
 
-Choose **Activity** from the sidebar and open **Cases**, or use **Add to case**
-in a thread header.
+Choose **Cases** from the icon links at the bottom of the sidebar, or use
+**Add to case** in a thread header.
 
 1. Choose **New case**.
 2. Enter a name and an optional description.
@@ -24,6 +24,14 @@ in a thread header.
 
 The Case starts in the active Space with no threads. You can add threads now or
 later. Creating a Case never starts a thread or changes one.
+
+## Edit details
+
+A Case's name and description are read-only by default. To change them on an
+open Case, open the menu (three dots) at the top right of the Case page and
+choose **Edit details**. Edit the fields, then choose **Save** or **Cancel** to
+leave them unchanged. Archived Cases stay read-only; restore the Case first if
+you need to edit it.
 
 ## Link threads
 
@@ -77,22 +85,27 @@ or change links and Case records. Revoke the credential with
 
 ## Archive, restore, or delete
 
+Open the menu (three dots) at the top right of the Case page:
+
 - **Archive** puts a Case in the **Archived** list and makes it read-only. Its
   threads are not archived.
 - **Restore** returns an archived Case to the open list and allows changes
   again.
 - **Delete** removes the Case, its thread links, and its logs. The threads
-  themselves stay. This cannot be undone.
+  themselves stay. This cannot be undone, and Clara asks you to confirm first.
 
 ## Find your Cases
 
-**Activity → Cases** follows the active Space. **Open** shows current Cases and
+Choose **Cases** in the icon links at the bottom of the sidebar. The page opens
+full-window and follows the active Space. **Open** shows current Cases and
 **Archived** shows Cases you put away. Cases are ordered by recent activity.
+Choose **Refresh** to reload the list; its icon spins while it loads.
 
 Each card shows the Case name, description, and how many threads it includes.
-Open a card to see its threads, logs, and full description. A thread header
-shows every Case that contains that thread, so you can jump back from the
-conversation.
+The whole card opens the Case, where its threads and Logs are stacked full
+width. The Case page has a **Cases / case name** breadcrumb at the top, with the
+threads first and the log timeline below. A thread header shows every Case that
+contains that thread, so you can jump back from the conversation.
 
 ## What Cases do not do
 
