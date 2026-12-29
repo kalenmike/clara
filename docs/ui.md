@@ -60,8 +60,10 @@ prop; the web client maps next-themes to it in
 `apps/web/src/components/sonner.tsx`. Panel and lab hosts pass their own mode if
 they ever mount toasts. Toasts paint the `--popover` surface with
 `--popover-foreground` text and `--border`, and use `--primary` (or
-`--destructive` for errors) for the icon and left edge, so a type never
-introduces a status hue the palette did not choose.
+`--destructive` for errors) for the icon and bottom edge, so a type never
+introduces a status hue the palette did not choose. The bottom edge is a
+left-to-right sweep over the toast's dismiss duration, paused with Sonner's
+timer and frozen on dismissal.
 
 Popups portal to `document.body` by default. That includes `SelectContent`,
 whose menu then paints behind a native `<dialog>` opened with `showModal()`:
