@@ -161,8 +161,9 @@ trees, tables, segmented controls, and shell frames stay in their own package.
 - Use the shared semantic tokens (`--background`, `--card`, `--border`,
   `--status-*`) instead of hardcoded palette colors.
 - Paint hover with `state-hover` and selected, focused, or open controls with
-  `state-selected`, not `bg-muted` or `bg-accent`; those palette tokens can equal
-  the panel behind the control. Sidebar rows keep `sidebar-accent`.
+  `state-selected`, not `bg-muted`, `bg-accent`, or `bg-sidebar-accent`; those
+  palette tokens can equal the surface behind the control. Both utilities include
+  the 2px inset foreground outline that carries the state's 3:1 contrast.
 - Keep the web sizes in every surface. Panel and lab density comes from the
   surrounding layout, not from a second set of primitives.
 - Do not add a wrapper component that only renames a shared component. Extend

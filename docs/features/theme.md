@@ -68,13 +68,15 @@ affecting the rest of the interface.
    verified the hash chain and not a signature. Importing reuses the custom-theme
    schema, id allocation, and limits. Import and gallery previews render a compact
    Markdown sample so Markdown colors are visible before importing.
-8. **Hover and selection never depend on surface colours.** Interaction fills are
-   translucent layers derived from the active palette's `foreground`, so they stay
-   visible over backgrounds, cards, and popovers even when a palette reuses the same
-   colour for `popover` and `muted`. Components use the shared `state-hover` and
-   `state-selected` utilities, which paint over their existing background; `muted`,
-   `accent`, and `secondary` remain surface and brand colours. The layers are not
-   theme tokens and custom themes do not set them.
+8. **Hover and selection meet non-text contrast.** The shared `state-hover` and
+   `state-selected` utilities paint a translucent foreground tint over the component's
+   existing background and add an inset 2px foreground outline. The outline is the state
+   indicator: it follows the palette's `foreground`, stays visible even when colour-mix
+   is unavailable, and keeps at least 3:1 contrast against every surface and tint in
+   every official palette. The tint adds emphasis but is never the only state cue.
+   Components do not use `muted`, `accent`, or `sidebar-accent` as a state fill because
+   a palette may repeat those colours for both a surface and its highlight. These layers
+   are not theme tokens and custom themes do not set them.
 
 ## Edge cases
 
@@ -135,7 +137,7 @@ affecting the rest of the interface.
 - Storage keys: `clara.theme` (mode), `clara.colorTheme` (palette id), and `clara.customThemes` (catalog); all three are eligible for settings sync with Theme
 - Root markers: `class="dark"` (mode), `data-theme="<id>"` (palette marker); palette values are inline `--<token>` properties, never a generated stylesheet
 - Tokens: background, foreground, card, popover, primary, secondary, muted, accent, destructive, `status-*`, border, input, ring, `chart-1`–`chart-5`, and `sidebar-*`, each with `-foreground` where the palette uses one
-- Interaction layers: `--state-hover` and `--state-selected` in `packages/theme/src/tokens.css`, derived from `foreground`; `packages/theme/src/theme.css` exposes them as `state-hover` and `state-selected` utilities
+- Interaction layers: `--state-hover` and `--state-selected` in `packages/theme/src/tokens.css`, derived from `foreground`, and `--state-indicator: var(--foreground)`; `packages/theme/src/theme.css` exposes them as `state-hover` and `state-selected` utilities
 - Optional Markdown tokens: `markdown-text`, `markdown-heading` and `markdown-heading-1`–`markdown-heading-6`, `markdown-strong`, `markdown-emphasis`, `markdown-strikethrough`, `markdown-link` and `markdown-link-hover`, `markdown-list-marker`, `markdown-quote` and `markdown-quote-border`, `markdown-code` and `markdown-code-background`, `markdown-code-block`, `markdown-code-block-background`, `markdown-code-block-header-background`, `markdown-code-block-border`, `markdown-code-label`, `markdown-table-border`, `markdown-table-header`, `markdown-table-header-background`, and `markdown-rule`
 - Markdown surface styles: `apps/web/src/index.css` under `.markdown` and `.markdown-inline`, `apps/web/src/components/chat/markdown.tsx`, and `packages/lab/src/styles.css` under `.lab-root .markdown`; preview sample in `apps/web/src/components/settings/theme-preview.tsx`
 - Mode provider: `src/providers/theme-provider.tsx` (wraps `next-themes`); panel/lab tokens alias the semantic tokens and inherit the web client them
