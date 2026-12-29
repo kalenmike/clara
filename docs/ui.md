@@ -26,6 +26,8 @@ Exports are explicit subpaths:
 @clara/ui/components/button
 @clara/ui/components/card
 @clara/ui/components/select
+@clara/ui/components/table
+@clara/ui/components/typography
 @clara/ui/lib/utils
 @clara/ui/patterns/status-badge
 @clara/ui/patterns/section-card
@@ -68,6 +70,40 @@ portal above it. Pass the dialog element as the select's `container` so the menu
 mounts inside the top layer. The harness pairing flow does this through its
 `HarnessSelectPortalProvider`; apply the same pattern to any new select inside a
 native modal.
+
+## Typography
+
+`src/components/typography.tsx` owns the shared type scale and semantic text
+elements. Surfaces do not style raw headings, paragraphs, labels, links, lists,
+quotes, or code directly.
+
+| Export                                                     | Use                                                                                                                            |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `Heading`                                                  | Semantic `h1`–`h6` via `level`; uses `--font-heading` and the shared heading scale                                             |
+| `Text`                                                     | Paragraph or inline copy via `as="p" \| "span" \| "div"` with `size`, `tone`, `weight`, `font`, `italic`, and `overline` props |
+| `TextLink`                                                 | Link styling with `asChild` for router links and `inline`/`quiet` variants                                                     |
+| `Strong`, `Em`, `Mark`, `Del`, `InlineCode`, `Kbd`         | Semantic inline text elements                                                                                                  |
+| `List`, `ListItem`                                         | Ordered or unordered lists; `plain` removes markers for navigation and layout lists                                            |
+| `Blockquote`, `CodeBlock`                                  | Quoted and preformatted content; `CodeBlock` accepts a label and header actions                                                |
+| `DescriptionList`, `DescriptionTerm`, `DescriptionDetails` | Semantic `dl`/`dt`/`dd` structures                                                                                             |
+
+Use the existing `Label` control for form labels, `Separator` for horizontal
+rules, and the `table.tsx` primitives (`Table`, `TableContainer`, `TableHeader`,
+`TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`) for tabular
+data. Layout wrappers (`div`, `section`, `main`, `header`, etc.) stay local.
+
+The `size` tokens match the UI scale: `nano` (9px), `micro` (10px), `tiny`
+(11px), `xs` (12px), `compact` (13px), `sm` (14px), `base` (16px), `lg` (18px),
+`xl` (20px), and `2xl` (24px); `inherit` leaves the surrounding size alone. Font families map
+to `--font-sans`, `--font-heading`, `--font-display`, and `--font-mono`. Tones
+map to the semantic foreground tokens: `default`, `muted`, `destructive`,
+`primary`, and `inherit`.
+
+Markdown renderers map their ReactMarkdown component hooks to these primitives
+and keep only behavior-specific CSS: thread text scaling, theme variable
+overrides, selection, find highlighting, and speech highlighting. The shared
+components still render semantic `h1`–`h6`, `p`, `ul`/`ol`/`li`, `blockquote`,
+`pre`/`code`, and table elements so existing markdown hooks can target them.
 
 ## Icons
 
@@ -158,8 +194,11 @@ at `@clara/ui/components` and `@clara/ui/lib/utils`, and at
 intact.
 
 When a second surface needs the same composition, put it in `src/patterns`
-rather than copying markup into the panel or lab. Surface-specific layout,
-trees, tables, segmented controls, and shell frames stay in their own package.
+rather than copying markup into the panel or lab. When a surface needs a new
+typography or semantic text primitive that the shared props cannot express,
+extend `src/components/typography.tsx` or add a new kit module with a colocated
+demo and import it; never recreate the element locally. Surface-specific layout,
+trees, segmented controls, and shell frames stay in their own package.
 
 ## Demos and the dev UI root
 
@@ -190,11 +229,22 @@ build never reads `ui.html` and `check-bundle.mjs` rejects the
 
 - Import from `@clara/ui/components/*`, `@clara/ui/patterns/*`, or
   `@clara/ui/lib/*`; do not reach into another surface's source tree.
-- Web, hub panel, panel, and lab compose controls from the UI kit only. ESLint
-  bans direct imports of `sonner`, `cmdk`, `radix-ui`, `@radix-ui/*`, and
-  `class-variance-authority`, as well as raw JSX `button`, `input`, `select`,
-  `textarea`, and `dialog` elements in surface code. If no shared control fits,
-  add it to `packages/ui` first, with a demo, then import it.
+- Web, hub panel, panel, and lab compose controls and typography from the UI kit
+  only. ESLint bans direct imports of `sonner`, `cmdk`, `radix-ui`, `@radix-ui/*`,
+  and `class-variance-authority`, as well as raw JSX `button`, `input`, `select`,
+  `textarea`, and `dialog` controls in surface code. It also bans raw JSX
+  typography and semantic text elements outside `packages/ui`: `h1`–`h6`, `p`,
+  `label`, `a`, `ul`, `ol`, `li`, `blockquote`, `pre`, `code`, `kbd`, `strong`,
+  `em`, `mark`, `del`, `table`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td`,
+  `dl`, `dt`, `dd`, and `hr`. The dev UI root under `apps/web/src/dev/ui-kit`
+  follows the same rule. Tests are excluded. If no shared component fits, add it
+  to `packages/ui` first, with a demo, then import it. Layout elements such as
+  `div`, `section`, `main`, and `header` remain allowed.
+- Use `@clara/ui/components/typography` for headings, copy, links, lists,
+  quotes, and code, `@clara/ui/components/label` for form labels,
+  `@clara/ui/components/separator` for rules, and
+  `@clara/ui/components/table` for tables. Do not add surface-local wrappers
+  that only rename a kit component; extend the kit API instead.
 - Use the shared semantic tokens (`--background`, `--card`, `--border`,
   `--status-*`) instead of hardcoded palette colors.
 - Paint hover with `state-hover` and selected, focused, or open controls with
