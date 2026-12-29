@@ -15,14 +15,23 @@ import {
   TrashIcon,
 } from '@phosphor-icons/react'
 
-/** Actions on the whole thread, pinned below every panel tab. Archive leads at the far right. */
+/**
+ * Actions on the whole thread, pinned below every panel tab. A draft only
+ * deletes, a working thread hides Snooze, and Archive leads at the far right.
+ */
 export function ThreadActionsBar({
   thread,
+  draft,
+  working,
   onFork,
   forkPending,
   onDeleted,
 }: {
   thread: ClaraThread
+  /** An empty draft can only be deleted. */
+  draft: boolean
+  /** Snooze waits until the active run has settled. */
+  working: boolean
   onFork: () => void
   forkPending: boolean
   onDeleted: (thread: ClaraThread) => void
@@ -51,10 +60,12 @@ export function ThreadActionsBar({
   return (
     <section aria-label="Thread actions" className="@container shrink-0 border-t px-2 py-1.5">
       <div className="flex items-center gap-1">
-        <ActionButton icon={<GitForkIcon />} onClick={onFork} disabled={forkPending}>
-          Fork
-        </ActionButton>
-        {!archive.archived && (
+        {!draft && (
+          <ActionButton icon={<GitForkIcon />} onClick={onFork} disabled={forkPending}>
+            Fork
+          </ActionButton>
+        )}
+        {!draft && !archive.archived && !working && (
           <ActionButton
             icon={snooze.snoozed ? <BellSlashIcon /> : <AlarmIcon />}
             onClick={snooze.toggle}
@@ -69,20 +80,25 @@ export function ThreadActionsBar({
           size="icon-xs"
           onClick={() => setDeleteTarget(thread)}
           title="Delete thread"
-          className="shrink-0 text-muted-foreground hover:text-destructive max-md:size-11"
+          className={cn(
+            'shrink-0 text-muted-foreground hover:text-destructive max-md:size-11',
+            draft && 'ml-auto'
+          )}
         >
           <TrashIcon className="size-3.5 max-md:size-5" />
           <span className="sr-only">Delete thread</span>
         </Button>
-        <ActionButton
-          variant="secondary"
-          icon={<ArchiveIcon />}
-          onClick={archive.toggle}
-          disabled={archive.pending || archive.archiving}
-          className="ml-auto"
-        >
-          {archive.archived ? 'Reopen' : 'Archive'}
-        </ActionButton>
+        {!draft && (
+          <ActionButton
+            variant="secondary"
+            icon={<ArchiveIcon />}
+            onClick={archive.toggle}
+            disabled={archive.pending || archive.archiving}
+            className="ml-auto"
+          >
+            {archive.archived ? 'Reopen' : 'Archive'}
+          </ActionButton>
+        )}
       </div>
 
       <DeleteThreadDialog

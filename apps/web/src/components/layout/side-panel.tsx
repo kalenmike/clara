@@ -37,6 +37,7 @@ export function SidePanel({
   spaceID,
   harness,
   draft,
+  working,
   tab,
   onTabChange,
   openRequest,
@@ -62,6 +63,7 @@ export function SidePanel({
   spaceID: string | undefined
   harness?: ThreadHarnessInfo
   draft: boolean
+  working: boolean
   tab: SidePanelTab
   onTabChange: (tab: SidePanelTab) => void
   /** The section a shortcut asked for, until that section has opened. */
@@ -234,6 +236,8 @@ export function SidePanel({
         <ThreadActionsBar
           key={thread.id}
           thread={thread}
+          draft={draft}
+          working={working}
           onFork={onFork}
           forkPending={forkPending}
           onDeleted={onDeleted}

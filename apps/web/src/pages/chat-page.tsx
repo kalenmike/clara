@@ -99,7 +99,7 @@ import { useDeleteThreadNavigation } from '@/features/threads/delete-navigation'
 import { useForkThread } from '@/features/threads/use-fork-thread'
 import { useForwardMessage } from '@/features/threads/use-forward-message'
 import { useMarkThreadViewed } from '@/features/threads/use-mark-thread-viewed'
-import { useThread } from '@/features/threads/use-threads'
+import { useActiveThreads, useThread } from '@/features/threads/use-threads'
 import { setStartFallback } from '@/features/projects/start-fallback-store'
 import { useNewThread } from '@/features/threads/use-new-thread'
 import { useStartThread, type ChatComposeState } from '@/features/threads/use-start-thread'
@@ -212,11 +212,13 @@ function ChatPageContent() {
   useMarkThreadViewed(thread)
   const snapshot = useChatSnapshot(threadId ?? '')
   useActiveThreadStatus(threadId ?? '')
+  const activeThreadsQuery = useActiveThreads()
   const messagesQuery = useThreadMessages(threadId ?? '')
   const inboxQuery = useThreadInbox(threadId ?? '')
   const historyRefresh = useThreadHistoryRefresh(client, threadId, () => messagesQuery.refetch())
   const historyRefreshing = historyRefresh.refreshing || messagesQuery.isFetching
   const busy = snapshot.status.type !== 'idle'
+  const working = busy || Boolean(threadId && activeThreadsQuery.data?.[threadId])
   const { verbosity, setLevel: setVerbosityLevel } = useVerbosity()
   const [selectionBarSlot, setSelectionBarSlot] = useState<HTMLElement | null>(null)
   const [scrollToEndRequest, setScrollToEndRequest] = useState(0)
@@ -372,7 +374,7 @@ function ChatPageContent() {
   const isDraftThread =
     messagesReady &&
     emptyThread &&
-    !busy &&
+    !working &&
     thread != null &&
     !isArchivedThread(thread) &&
     !isSnoozedThread(thread)
@@ -956,6 +958,7 @@ function ChatPageContent() {
               spaceID={owningSpace?.id ?? spaceId}
               harness={harnessInfo}
               draft={isDraftThread}
+              working={working}
               tab={panelTab}
               onTabChange={setPanelTab}
               openRequest={openRequest}
@@ -1221,6 +1224,7 @@ function ChatPageContent() {
               spaceID={owningSpace?.id ?? spaceId}
               harness={harnessInfo}
               draft={isDraftThread}
+              working={working}
               tab={panelTab}
               onTabChange={setPanelTab}
               openRequest={openRequest}

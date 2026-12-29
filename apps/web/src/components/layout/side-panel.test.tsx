@@ -118,6 +118,7 @@ function render(
         directory="/work/repo"
         spaceID="space-1"
         draft={false}
+        working={false}
         tab={tab}
         onTabChange={vi.fn()}
         onOpenFile={vi.fn()}

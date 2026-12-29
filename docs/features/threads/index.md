@@ -77,12 +77,12 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    keeping it inside the viewport. On touch screens, swiping a row left reveals Archive,
    or Reopen for an archived thread, at the trailing edge; it runs only when tapped.
    A check means clean with no commits outside its local base branch, pushed or not; a cross counts what is pending, even squash-merged commits.
-7. In Clara Desktop, right-clicking a row opens Clara's own menu: **Mark as
-   unread** on a read Inbox or Outbox row that is not open, **Snooze** (or
-   **Remove from Snoozed**), **Archive** (or **Reopen**), and **Delete**. A manual
-   mark fills the status mark until the thread is opened; a multi-row menu offers
-   **Snooze N**, **Archive N**, and **Delete N** after confirmation, and a browser
-   keeps the native link menu.
+7. In Clara Desktop, right-clicking a row opens Clara's own menu: **Mark as unread**
+   on a read Inbox or Outbox row that is not open, **Snooze** (or **Remove from
+   Snoozed**), **Archive** (or **Reopen**), and **Delete**. A running Outbox row hides
+   **Snooze**, and a draft offers only **Delete**. A manual mark fills the status mark
+   until the thread is opened; a multi-row menu offers only actions every selected
+   thread can take, with confirmation for **Snooze N**, **Archive N**, and **Delete N**; a browser keeps the native link menu.
 8. The sidebar keeps at most five Spaces, always including the open one; at five
    the selector disables other rows, and opening an outside Space drops the first
    other one. Inactive Spaces show one row mark: question, unread, running, then

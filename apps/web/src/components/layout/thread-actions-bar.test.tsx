@@ -26,10 +26,16 @@ vi.mock('@/components/threads/delete-thread-dialog', () => ({
   DeleteThreadDialog: () => null,
 }))
 
-function labels(forkPending = false) {
+function labels({
+  forkPending = false,
+  draft = false,
+  working = false,
+}: { forkPending?: boolean; draft?: boolean; working?: boolean } = {}) {
   const html = renderToStaticMarkup(
     <ThreadActionsBar
       thread={{ id: 'thread-1' } as ClaraThread}
+      draft={draft}
+      working={working}
       onFork={vi.fn()}
       forkPending={forkPending}
       onDeleted={vi.fn()}
@@ -69,11 +75,23 @@ describe('ThreadActionsBar', () => {
     expect(labels().map(({ label }) => label)).toEqual(['Fork', 'Delete thread', 'Reopen'])
   })
 
+  it('hides Snooze while the thread is working', () => {
+    expect(labels({ working: true }).map(({ label }) => label)).toEqual([
+      'Fork',
+      'Delete thread',
+      'Archive',
+    ])
+  })
+
+  it('offers only Delete on an empty draft', () => {
+    expect(labels({ draft: true }).map(({ label }) => label)).toEqual(['Delete thread'])
+  })
+
   it('holds Fork and Archive while their requests are pending', () => {
     state.archiving = true
 
     expect(
-      labels(true)
+      labels({ forkPending: true })
         .filter(({ disabled }) => disabled)
         .map(({ label }) => label)
     ).toEqual(['Fork', 'Archive'])

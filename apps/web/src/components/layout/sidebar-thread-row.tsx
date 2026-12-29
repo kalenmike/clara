@@ -9,7 +9,7 @@ import { SidebarThreadContextMenu } from '@/components/layout/sidebar-thread-con
 import { SidebarThreadInfo } from '@/components/layout/sidebar-thread-info'
 import { SidebarThreadSwipe } from '@/components/layout/sidebar-thread-swipe'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
-import type { ThreadBatchAction } from '@/features/threads/thread-menu'
+import type { ThreadBatchAction, ThreadMenuTarget } from '@/features/threads/thread-menu'
 import type { ThreadStatusKind } from '@/features/threads/thread-status'
 import { useToggleThreadArchive } from '@/features/threads/use-toggle-thread-archive'
 import { formatCompactAge } from '@/lib/format'
@@ -28,7 +28,7 @@ export function SidebarThreadRow({
   onSelect,
   onExtend,
   onContextTarget,
-  contextThreads,
+  contextTargets,
   onRequestAction,
   onRequestDelete,
   onNavigate,
@@ -55,7 +55,7 @@ export function SidebarThreadRow({
   onSelect: () => void
   onExtend: () => void
   onContextTarget: () => void
-  contextThreads: readonly ClaraThread[]
+  contextTargets: readonly ThreadMenuTarget[]
   onRequestAction: (action: ThreadBatchAction, threads: readonly ClaraThread[]) => void
   onRequestDelete: (thread: ClaraThread) => void
   onNavigate?: () => void
@@ -200,8 +200,8 @@ export function SidebarThreadRow({
     isDesktop ? (
       <SidebarThreadContextMenu
         thread={thread}
-        targets={contextThreads}
-        canMarkUnread={canMarkUnread && contextThreads.length === 1}
+        targets={contextTargets}
+        canMarkUnread={canMarkUnread && contextTargets.length === 1}
         onRequestAction={onRequestAction}
         onRequestDelete={onRequestDelete}
       >

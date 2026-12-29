@@ -268,18 +268,22 @@ the run.
 
 - The buttons at the bottom of the right panel **Fork**, **Snooze**, delete, or
   **Archive** the open thread. They stay in place on every tab. An archived
-  thread shows **Reopen** instead of Snooze and Archive.
+  thread shows **Reopen** instead of Snooze and Archive. A thread that is still
+  working hides **Snooze**, and an empty draft offers only the delete button.
 - On a touch screen, swipe a thread row left to reveal **Archive**, or **Reopen**
   for an archived thread, then tap the revealed button. Swiping right, scrolling,
   or opening another thread closes it; a swipe alone never archives.
 - In Clara Desktop, right-click a thread row for **Snooze** (or **Remove from
-  Snoozed**), **Archive** (or **Reopen**), and **Delete**. Delete asks for
-  confirmation first. On a read Inbox or Outbox row that is not open, the menu
-  also offers **Mark as unread**; opening the thread clears that mark.
+  Snoozed**), **Archive** (or **Reopen**), and **Delete**. A working row hides
+  **Snooze**, and a draft offers only **Delete**. Delete asks for confirmation
+  first. On a read Inbox or Outbox row that is not open, the menu also offers
+  **Mark as unread**; opening the thread clears that mark.
 - Shift-click rows, or press Shift+Enter on a focused row, to select a range.
   Right-click any selected row to snooze, archive, or delete the whole selection.
-  The menu uses plural labels and asks for confirmation before applying the
-  action. Right-clicking a row outside the selection selects only that row.
+  The menu offers only actions every selected row can take, so a draft hides
+  Snooze and Archive and a working row hides Snooze. It uses plural labels and
+  asks for confirmation before applying the action. Right-clicking a row outside
+  the selection selects only that row.
 - Archiving a thread or a selection moves it to Archived immediately. Any thread
   that could not be archived returns to where it was, and Clara asks you to try
   again.
