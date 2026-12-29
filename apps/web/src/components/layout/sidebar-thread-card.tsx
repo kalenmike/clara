@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import type { CSSProperties } from 'react'
 import type { ClaraThread } from '@clara/api-contract'
 import { GitBranchIcon } from '@phosphor-icons/react'
@@ -33,44 +34,61 @@ export type SidebarThreadHarness = {
 const SIDE_OFFSET = -22
 const ALIGN_OFFSET = -4
 
+/** Docked sidebar placement, overlapping the row so the status mark stays put. */
+export const SIDEBAR_THREAD_CARD_DOCKED = {
+  side: 'right',
+  align: 'start',
+  sideOffset: SIDE_OFFSET,
+  alignOffset: ALIGN_OFFSET,
+  collisionPadding: { bottom: 8 },
+} as const
+
+/** Drawer/mobile placement: flip above or below the row and stay in the viewport. */
+export const SIDEBAR_THREAD_CARD_MOBILE = {
+  side: 'bottom',
+  align: 'center',
+  sideOffset: 8,
+  alignOffset: 0,
+  collisionPadding: 8,
+} as const
+
+export const SIDEBAR_THREAD_CARD_CLASS = 'w-80 py-2.5 pr-3 pl-1.5 text-[11px]'
+export const SIDEBAR_THREAD_CARD_MOBILE_CLASS = 'max-w-[calc(100vw-1rem)] z-[60]'
+
 /** Fade in place. The shared zoom and slide would make the mark appear to jump. */
-const FADE_ONLY = {
+export const SIDEBAR_THREAD_CARD_FADE_STYLE = {
   '--tw-enter-scale': '1',
   '--tw-enter-translate-x': '0',
   '--tw-enter-translate-y': '0',
   '--tw-exit-scale': '1',
 } as CSSProperties
 
-/**
- * The rich preview for a sidebar thread. It opens over the row's status mark,
- * so the mark reads as one dot that gains its label. The model catalog and git
- * summary load only while the card is open.
- */
-export function SidebarThreadCard({
-  thread,
-  harness,
-  projectName,
-  status,
-  unread = false,
-  subagentsRunning = false,
-}: {
+export type SidebarThreadCardBodyProps = {
   thread: ClaraThread
   harness?: SidebarThreadHarness
   projectName?: string
   status: ThreadStatusKind
   unread?: boolean
   subagentsRunning?: boolean
-}) {
+}
+
+/**
+ * The rich preview content for a sidebar thread, shared by the desktop hover
+ * card and the tap-opened popover. The model catalog and git summary load only
+ * while a host mounts this body.
+ */
+export function SidebarThreadCardBody({
+  thread,
+  harness,
+  projectName,
+  status,
+  unread = false,
+  subagentsRunning = false,
+}: SidebarThreadCardBodyProps) {
   const mode = threadModeOf(thread)
 
   return (
-    <HoverCardContent
-      sideOffset={SIDE_OFFSET}
-      alignOffset={ALIGN_OFFSET}
-      collisionPadding={{ bottom: 8 }}
-      style={FADE_ONLY}
-      className="w-80 py-2.5 pr-3 pl-1.5 text-[11px]"
-    >
+    <>
       <div className="flex h-4 items-center gap-1.5 text-xs font-medium">
         <ThreadStatusIcon
           status={status}
@@ -103,6 +121,23 @@ export function SidebarThreadCard({
           {harness && <HarnessLine harness={harness} />}
         </div>
       </div>
+    </>
+  )
+}
+
+/**
+ * The rich preview for a sidebar thread. It opens over the row's status mark,
+ * so the mark reads as one dot that gains its label. The model catalog and git
+ * summary load only while the card is open.
+ */
+export function SidebarThreadCard(props: SidebarThreadCardBodyProps) {
+  return (
+    <HoverCardContent
+      {...SIDEBAR_THREAD_CARD_DOCKED}
+      style={SIDEBAR_THREAD_CARD_FADE_STYLE}
+      className={SIDEBAR_THREAD_CARD_CLASS}
+    >
+      <SidebarThreadCardBody {...props} />
     </HoverCardContent>
   )
 }

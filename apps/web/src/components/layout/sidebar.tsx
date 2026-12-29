@@ -156,6 +156,11 @@ function showThreadActionOutcome(outcome: ThreadActionOutcomeCopy): void {
 /** Pause in typing before a search also asks the server. */
 const SEARCH_DEBOUNCE_MS = 200
 
+type OpenThreadSurface = {
+  threadID: string
+  surface: 'swipe' | 'info'
+}
+
 export function Sidebar() {
   const sidebar = useSidebarWidthState()
   if (!sidebar) throw new Error('Sidebar must be used inside SidebarWidthProvider')
@@ -234,6 +239,7 @@ export function SidebarContent({
   const [addSpaceOpen, setAddSpaceOpen] = useState(false)
   const [spaceSelectorOpen, setSpaceSelectorOpen] = useState(false)
   const [snapshot, setSnapshot] = useState<ClaraThread[]>([])
+  const [openThreadSurface, setOpenThreadSurface] = useState<OpenThreadSurface | null>(null)
   const searchControlRef = useRef<SidebarThreadSearchHandle>(null)
   const rowRefs = useRef(new Map<string, HTMLAnchorElement>())
   const focusBeforeDialogRef = useRef<HTMLElement | null>(null)
@@ -302,7 +308,22 @@ export function SidebarContent({
     return Boolean(banners.offline || banners.outdatedCount)
   }, [harnesses, spaceLocationList])
   const supportsHover = useMediaQuery('(hover: hover) and (pointer: fine)')
+  const dockedSidebar = useMediaQuery('(min-width: 48rem)')
   const showProjectLabels = !groupByProject && shownProjects.length > 1
+  const setThreadSurface = useCallback(
+    (threadID: string, surface: OpenThreadSurface['surface'], open: boolean) => {
+      setOpenThreadSurface((current) => {
+        if (open) return { threadID, surface }
+        if (current?.threadID === threadID && current.surface === surface) return null
+        return current
+      })
+    },
+    []
+  )
+  const closeThreadSurface = useCallback(() => setOpenThreadSurface(null), [])
+  useEffect(() => {
+    closeThreadSurface()
+  }, [closeThreadSurface, location.hash, location.pathname, location.search])
 
   const {
     spaceIDs: activeSpaceIDs,
@@ -913,6 +934,10 @@ export function SidebarContent({
         }
     const projectName = threadProjectLabel(thread, selectedSpace?.projects ?? [])
     const projectLabel = showProjectLabels && section.id !== 'drafts' ? projectName : undefined
+    const swipeOpen =
+      openThreadSurface?.threadID === thread.id && openThreadSurface.surface === 'swipe'
+    const infoOpen =
+      openThreadSurface?.threadID === thread.id && openThreadSurface.surface === 'info'
     return (
       <SidebarThreadRow
         key={thread.id}
@@ -932,7 +957,10 @@ export function SidebarContent({
             ? selectedThreads
             : [thread]
         }
-        onNavigate={onNavigate}
+        onNavigate={() => {
+          closeThreadSurface()
+          onNavigate?.()
+        }}
         onRequestAction={requestAction}
         onRequestDelete={requestDelete}
         harness={harness}
@@ -940,6 +968,11 @@ export function SidebarContent({
         projectLabel={projectLabel}
         supportsHover={supportsHover}
         dimmed={section.id === 'inbox' && dimmedInboxIDs.has(thread.id)}
+        docked={dockedSidebar}
+        swipeOpen={swipeOpen}
+        onSwipeOpenChange={(open) => setThreadSurface(thread.id, 'swipe', open)}
+        infoOpen={infoOpen}
+        onInfoOpenChange={(open) => setThreadSurface(thread.id, 'info', open)}
         linkRef={(element) => {
           if (element) rowRefs.current.set(thread.id, element)
           else rowRefs.current.delete(thread.id)
@@ -1130,6 +1163,7 @@ export function SidebarContent({
       )}
 
       <div
+        onScroll={closeThreadSurface}
         className={cn(
           'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none px-2.5 md:px-2',
           '[scrollbar-gutter:stable] [scrollbar-width:thin]'

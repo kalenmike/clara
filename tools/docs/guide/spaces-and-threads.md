@@ -201,9 +201,10 @@ more than one Project, the row also names its Project, such as `doggyfood · now
 The name is the Project's custom name, then its Location label, then its folder.
 A thread that runs in a harness worktree keeps naming its Project rather than
 the worktree folder, which is usually named after its branch; hover the row to
-see the active branch. With **Group by project** on, rows drop that line because
-the heading already names the Project. Drafts and threads whose Project is not
-known yet keep just the time.
+see the active branch. On a touch screen, tap the status mark to open the same
+info card without opening the thread. With **Group by project** on, rows drop
+that line because the heading already names the Project. Drafts and threads
+whose Project is not known yet keep just the time.
 
 Delegated sub-agent runs do not appear as separate mailbox rows. Open the thread
 that started them to see its **Sub-agents** section on the right panel's **Info** tab.
@@ -264,6 +265,9 @@ the run.
 - The buttons at the bottom of the right panel **Fork**, **Snooze**, delete, or
   **Archive** the open thread. They stay in place on every tab. An archived
   thread shows **Reopen** instead of Snooze and Archive.
+- On a touch screen, swipe a thread row left to reveal **Archive**, or **Reopen**
+  for an archived thread, then tap the revealed button. Swiping right, scrolling,
+  or opening another thread closes it; a swipe alone never archives.
 - In Clara Desktop, right-click a thread row for **Snooze** (or **Remove from
   Snoozed**), **Archive** (or **Reopen**), and **Delete**. Delete asks for
   confirmation first. On a read Inbox or Outbox row that is not open, the menu
