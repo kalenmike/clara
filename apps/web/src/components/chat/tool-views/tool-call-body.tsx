@@ -61,7 +61,7 @@ export function ToolCallBody({
           as="div"
           variant="inherit"
           tone="destructive"
-          className="thread-message-small max-h-72 overflow-auto rounded-md border border-destructive/30 bg-destructive/5 p-2 break-words whitespace-pre-wrap"
+          className="thread-message-small max-h-72 overflow-auto rounded-popover border border-destructive/30 bg-destructive/5 p-2 break-words whitespace-pre-wrap"
         >
           <FindText text={tool.state.error.message} segmentID={errorSegmentID} />
         </Text>
@@ -114,7 +114,7 @@ function Body({ body, messageID, toolID }: { body: ToolBody; messageID: string; 
     case 'prompt':
       return (
         <KitCodeBlock
-          className="thread-message-small max-h-72 overflow-auto rounded-md border-0 bg-muted/50"
+          className="thread-message-small max-h-72 overflow-auto rounded-popover border-0 bg-muted/50"
           preClassName="p-2 font-sans leading-relaxed break-words whitespace-pre-wrap"
         >
           <FindText text={body.text} segmentID={segmentID} />
@@ -134,7 +134,7 @@ function Body({ body, messageID, toolID }: { body: ToolBody; messageID: string; 
             Input
           </Text>
           <KitCodeBlock
-            className="thread-message-small max-h-56 overflow-auto rounded-md border-0 bg-muted/50"
+            className="thread-message-small max-h-56 overflow-auto rounded-popover border-0 bg-muted/50"
             preClassName="p-2 leading-relaxed break-words whitespace-pre-wrap"
           >
             <FindText text={body.text} segmentID={segmentID} />
@@ -157,7 +157,7 @@ export function CodeBlock({
   const tokens = useCodeTokens(text, { name: language })
   return (
     <KitCodeBlock
-      className="thread-message-small max-h-72 overflow-auto rounded-md border-0 bg-muted/50 text-foreground"
+      className="thread-message-small max-h-72 overflow-auto rounded-popover border-0 bg-muted/50 text-foreground"
       preClassName="p-2 leading-relaxed break-words whitespace-pre-wrap"
     >
       <HighlightedText text={text} ranges={ranges} segmentID={segmentID} tokens={tokens} />
@@ -180,7 +180,7 @@ function Output({
   if (output.kind === 'text') {
     return (
       <KitCodeBlock
-        className="thread-message-small max-h-72 overflow-auto rounded-md border-0 bg-muted/50"
+        className="thread-message-small max-h-72 overflow-auto rounded-popover border-0 bg-muted/50"
         preClassName="p-2 leading-relaxed break-words whitespace-pre-wrap"
       >
         <FindText text={output.text} segmentID={segmentID} />
@@ -190,7 +190,7 @@ function Output({
   return (
     <ExternalLink
       href={output.uri}
-      className="thread-message-small block truncate rounded-md border px-2 py-1 underline"
+      className="thread-message-small block truncate rounded-control border px-2 py-1 underline"
     >
       <FindText text={output.text} segmentID={segmentID} />
     </ExternalLink>

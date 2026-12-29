@@ -12,7 +12,7 @@ export function RecentThreadsCard({ space }: { space: ClaraSpace }) {
   const working = outboxCount > 0
 
   return (
-    <div className="w-full max-w-sm rounded-xl border bg-card p-3 text-left">
+    <div className="w-full max-w-sm rounded-popover border bg-card p-3 text-left">
       <Text as="div" variant="body" weight="medium" className="flex items-center gap-1.5">
         <ClockCounterClockwiseIcon className="size-4 text-muted-foreground" />
         Recent threads
@@ -37,7 +37,7 @@ export function RecentThreadsCard({ space }: { space: ClaraSpace }) {
                 <TextLink
                   asChild
                   variant="quiet"
-                  className="flex items-center gap-2 rounded-md px-2 py-1.5 text-foreground no-underline hover:no-underline transition-colors hover:state-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="flex items-center gap-2 rounded-control px-2 py-1.5 text-foreground no-underline hover:no-underline transition-colors hover:state-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <Link to={`/s/${space.id}/t/${thread.id}`}>
                     <ThreadStatusIcon

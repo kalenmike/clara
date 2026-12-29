@@ -47,7 +47,7 @@ export function ErrorScreen({ detail, stack, route }: ErrorScreenProps) {
       <Card role="alert" className="w-full max-w-xl">
         <CardHeader>
           <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-popover bg-destructive/10 text-destructive">
               <WarningIcon className="size-5" />
             </div>
             <div className="min-w-0">
@@ -72,14 +72,14 @@ export function ErrorScreen({ detail, stack, route }: ErrorScreenProps) {
           </Text>
           {dev && detail && (
             <CodeBlock
-              className="max-h-48 overflow-auto rounded-lg border-0 bg-muted"
+              className="max-h-48 overflow-auto rounded-popover border-0 bg-muted"
               preClassName="px-3 py-2 font-mono break-words whitespace-pre-wrap text-foreground"
             >
               {detail}
             </CodeBlock>
           )}
           {dev && (stack || route) && (
-            <details className="rounded-lg border bg-muted/40">
+            <details className="rounded-popover border bg-muted/40">
               <summary className="cursor-pointer px-3 py-2 text-muted-foreground transition-colors select-none hover:text-foreground">
                 <Text as="span" variant="caption" weight="medium" tone="inherit">
                   Technical details

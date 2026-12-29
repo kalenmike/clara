@@ -94,7 +94,7 @@ export function HistoryConversationFallback({
     >
       <div
         className={cn(
-          'flex size-12 items-center justify-center rounded-2xl border bg-card text-muted-foreground',
+          'flex size-12 items-center justify-center rounded-popover border bg-card text-muted-foreground',
           notice.kind === 'incomplete' && 'border-amber-500/40 text-amber-600 dark:text-amber-400'
         )}
       >

@@ -35,7 +35,7 @@ export function CaseLogEditor({
 
   return (
     <form
-      className="space-y-3 rounded-lg border p-3"
+      className="space-y-3 rounded-popover border p-3"
       onSubmit={(event) => {
         event.preventDefault()
         if (!canSubmit) return

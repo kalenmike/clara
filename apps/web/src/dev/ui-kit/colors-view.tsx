@@ -19,13 +19,13 @@ function ColorSwatch({ name, value }: { name: ThemeTokenName; value?: string }) 
   return (
     <div
       data-color-token={name}
-      className="flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card p-2.5"
+      className="flex min-w-0 items-center gap-3 rounded-popover border border-border bg-card p-2.5"
       title={value ? `--${name}: ${value}` : `--${name}: not set`}
     >
       <span
         aria-hidden="true"
         className={cn(
-          'size-10 shrink-0 rounded-md border border-foreground/10',
+          'size-10 shrink-0 rounded-control border border-foreground/10',
           !value && 'bg-muted/30'
         )}
         style={value ? { backgroundColor: `var(--${name})` } : undefined}
@@ -70,7 +70,7 @@ export function ColorsView({ theme, dark }: { theme: StoredTheme; dark: boolean 
         </section>
       ))}
 
-      <details className="rounded-lg border border-border bg-card p-4">
+      <details className="rounded-popover border border-border bg-card p-4">
         <summary className="cursor-pointer">
           <Text as="span" variant="body" weight="medium">
             Markdown override tokens ({MARKDOWN_COLOR_TOKENS.length})

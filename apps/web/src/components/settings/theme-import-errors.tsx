@@ -4,7 +4,7 @@ import { List, ListItem, Text } from '@clara/ui/components/typography'
 
 export function ThemeImportErrors({ errors }: { errors: ThemeParseError[] }) {
   return (
-    <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3">
+    <div role="alert" className="rounded-popover border border-destructive/40 bg-destructive/5 p-3">
       <Text
         as="div"
         variant="caption"

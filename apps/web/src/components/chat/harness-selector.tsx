@@ -16,7 +16,7 @@ import { LockKeyIcon, StarIcon, WifiSlashIcon } from '@phosphor-icons/react'
 const ALL_LABEL = 'All harnesses'
 
 const TAB_CLASS =
-  'group/harness relative flex h-9 w-10 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-none! hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset aria-pressed:text-foreground max-md:size-11'
+  'group/harness relative flex h-9 w-10 shrink-0 items-center justify-center rounded-control text-muted-foreground outline-none hover:bg-none! hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset aria-pressed:text-foreground max-md:size-11'
 
 function Underline() {
   return (

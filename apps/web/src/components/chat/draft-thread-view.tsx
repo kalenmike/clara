@@ -4,7 +4,7 @@ import { PencilSimpleIcon } from '@phosphor-icons/react'
 export function DraftThreadView({ hasDraft }: { hasDraft: boolean }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
-      <div className="flex size-12 items-center justify-center rounded-2xl border bg-card">
+      <div className="flex size-12 items-center justify-center rounded-popover border bg-card">
         <PencilSimpleIcon className="size-5 text-muted-foreground" />
       </div>
       <div data-rain="swipe" className="max-w-sm">

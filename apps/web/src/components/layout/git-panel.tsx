@@ -237,7 +237,7 @@ function FileRow({ file }: { file: ClaraVcsFileStatus }) {
 
 function ChangeError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="space-y-2 rounded-lg border border-dashed p-2">
+    <div className="space-y-2 rounded-popover border border-dashed p-2">
       <Text as="div" variant="micro" tone="muted" className="flex items-start gap-1.5">
         <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
         <div className="min-w-0 space-y-1">

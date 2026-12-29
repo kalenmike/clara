@@ -18,7 +18,7 @@ export function SidebarThreadArchiveButton({ archive }: { archive: ThreadArchive
       variant="ghost"
       size="icon"
       className={cn(
-        'absolute top-2 right-6.5 size-5 rounded text-muted-foreground opacity-0 group-hover/thread:opacity-100 group-has-focus-visible/thread:opacity-100 hover:text-foreground md:top-1 md:right-6 [&_svg]:size-3.5',
+        'absolute top-2 right-6.5 size-5 rounded-control text-muted-foreground opacity-0 group-hover/thread:opacity-100 group-has-focus-visible/thread:opacity-100 hover:text-foreground md:top-1 md:right-6 [&_svg]:size-3.5',
         archive.pending && 'opacity-100'
       )}
       aria-label={label}

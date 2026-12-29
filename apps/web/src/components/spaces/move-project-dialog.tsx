@@ -111,7 +111,7 @@ export function MoveProjectDialog({
                 onClick={() => {
                   if (!move.isPending) setTargetID(space.id)
                 }}
-                className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 leading-normal font-normal hover:state-hover max-md:min-h-11"
+                className="flex cursor-pointer items-center gap-3 rounded-control px-2 py-2 leading-normal font-normal hover:state-hover max-md:min-h-11"
               >
                 <RadioGroupItem
                   id={id}

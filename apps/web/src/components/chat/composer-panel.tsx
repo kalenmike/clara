@@ -212,8 +212,8 @@ function ConnectedComposer({
       className={cn(
         'relative flex flex-col overflow-hidden bg-popover text-popover-foreground',
         mode === 'maximized'
-          ? 'fixed inset-0 z-50 rounded-none pt-[var(--safe-top)]'
-          : 'w-full shrink-0 rounded-none shadow-[0_-12px_24px_-16px_rgba(0,0,0,0.35)]',
+          ? 'fixed inset-0 z-50 rounded-pane pt-[var(--safe-top)]'
+          : 'w-full shrink-0 rounded-pane shadow-[0_-12px_24px_-16px_rgba(0,0,0,0.35)]',
         shapeEntering && 'clara-composer-enter',
         heightSettling && 'clara-composer-scrollbar-hidden',
         mode !== 'maximized' &&

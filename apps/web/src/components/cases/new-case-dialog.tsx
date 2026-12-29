@@ -78,7 +78,11 @@ export function NewCaseDialog({
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>Space</Label>
-            <Text as="div" variant="body" className="rounded-lg border bg-muted/40 px-2.5 py-2">
+            <Text
+              as="div"
+              variant="body"
+              className="rounded-popover border bg-muted/40 px-2.5 py-2"
+            >
               {space ? spaceLabel(space) : 'No active Space'}
             </Text>
           </div>
@@ -110,7 +114,7 @@ export function NewCaseDialog({
               as="p"
               variant="caption"
               tone="muted"
-              className="rounded-lg border border-dashed px-3 py-2"
+              className="rounded-popover border border-dashed px-3 py-2"
             >
               {initialThreads.length === 1
                 ? 'This thread will be added to the new Case.'

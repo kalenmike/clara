@@ -13,7 +13,8 @@ const ALL_CATEGORIES = groupByCategory(ALL_ENTRIES)
 const MISSING_DEMOS = ALL_ENTRIES.filter((entry) => !entry.Demo).length
 
 export function DevUiApp() {
-  const { themeId, themes, chooseTheme, dark, toggleMode } = useKitTheme()
+  const { themeId, themes, chooseTheme, radius, radii, chooseRadius, dark, toggleMode } =
+    useKitTheme()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<KitFilter>({ kind: 'all' })
 
@@ -44,6 +45,9 @@ export function DevUiApp() {
         themeId={themeId}
         themes={themes}
         onThemeChange={chooseTheme}
+        radius={radius}
+        radii={radii}
+        onRadiusChange={chooseRadius}
         dark={dark}
         onToggleTheme={toggleMode}
       />

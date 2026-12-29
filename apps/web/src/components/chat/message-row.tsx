@@ -132,7 +132,7 @@ export function MessageRow({
                   size="sm"
                   aria-label={collapsed ? `Expand ${sender} message` : `Collapse ${sender} message`}
                   className={cn(
-                    'absolute -inset-x-2 -inset-y-1 h-auto w-auto rounded-lg p-0 transition-colors hover:bg-none! aria-expanded:bg-none! focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                    'absolute -inset-x-2 -inset-y-1 h-auto w-auto rounded-control p-0 transition-colors hover:bg-none! aria-expanded:bg-none! focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                     collapsed && 'group-hover/row:state-hover'
                   )}
                 />

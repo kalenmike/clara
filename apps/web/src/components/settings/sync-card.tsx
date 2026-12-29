@@ -96,13 +96,13 @@ export function SyncCard() {
         {reason && (
           <Text
             variant="caption"
-            className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300"
+            className="rounded-popover border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300"
           >
             {reason}
           </Text>
         )}
 
-        <div className="space-y-1 rounded-lg border p-2">
+        <div className="space-y-1 rounded-popover border p-2">
           {SYNC_CATEGORY_INFO.map((info) => {
             const checked = enabled[info.id]
             const Icon = CATEGORY_ICONS[info.id]
@@ -110,7 +110,7 @@ export function SyncCard() {
               <div
                 key={info.id}
                 id={syncAnchor(info.id)}
-                className="flex items-start gap-3 rounded-md px-2 py-2.5"
+                className="flex items-start gap-3 rounded-control px-2 py-2.5"
               >
                 <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
@@ -130,7 +130,7 @@ export function SyncCard() {
           })}
         </div>
 
-        <div className="space-y-1 rounded-lg border border-dashed p-2">
+        <div className="space-y-1 rounded-popover border border-dashed p-2">
           <div className="px-2 py-2.5">
             <Text as="div" variant="caption" weight="medium" tone="muted" overline>
               Single setting
@@ -146,7 +146,7 @@ export function SyncCard() {
               <div
                 key={info.id}
                 id={syncAnchor(info.id)}
-                className="flex items-start gap-3 rounded-md px-2 py-2.5"
+                className="flex items-start gap-3 rounded-control px-2 py-2.5"
               >
                 <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">

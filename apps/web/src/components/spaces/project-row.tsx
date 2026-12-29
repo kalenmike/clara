@@ -53,7 +53,7 @@ export function ProjectRow({
               onPointerLeave={() => onHighlight(null)}
               onFocus={() => onHighlight(project.id)}
               onBlur={() => onHighlight(null)}
-              className="inline-flex rounded-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex rounded-control text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <LinkSimpleIcon className="size-3.5" />
             </span>

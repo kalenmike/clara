@@ -98,7 +98,7 @@ function HarnessRow({
 }) {
   const { label, version, state, notice, error, log } = harness
   return (
-    <ListItem className="space-y-2 rounded-lg border p-3">
+    <ListItem className="space-y-2 rounded-popover border p-3">
       <div className="flex items-center gap-3">
         <HarnessIcon kind={harness.kind} className="size-5" />
         <div className="min-w-0 flex-1">
@@ -136,7 +136,7 @@ function HarnessRow({
           as="div"
           role="status"
           variant="caption"
-          className="flex items-center gap-3 rounded-md bg-muted/50 p-2"
+          className="flex items-center gap-3 rounded-popover bg-muted/50 p-2"
         >
           <Text as="p" variant="inherit" className="min-w-0 flex-1">
             {notice}
@@ -159,7 +159,7 @@ function HarnessRow({
             </Text>
           </summary>
           <CodeBlock
-            className="mt-1 max-h-40 overflow-auto rounded border-0 bg-muted/50"
+            className="mt-1 max-h-40 overflow-auto rounded-popover border-0 bg-muted/50"
             preClassName="p-2 leading-normal whitespace-pre-wrap"
           >
             {log.join('\n')}

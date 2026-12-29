@@ -84,7 +84,7 @@ export function PipelineTree({
           type="button"
           variant="ghost"
           size="icon-sm"
-          className="grid place-items-center rounded-md text-muted-foreground hover:state-hover hover:text-foreground"
+          className="grid place-items-center rounded-control text-muted-foreground hover:state-hover hover:text-foreground"
           onClick={onToggle}
           aria-label={collapsed ? 'Expand pipeline tree' : 'Collapse pipeline tree'}
           title={collapsed ? 'Expand pipelines' : 'Collapse pipelines'}
@@ -205,7 +205,7 @@ function TreeRow({
       variant="ghost"
       size="xs"
       className={cn(
-        'flex h-auto w-full items-center justify-start gap-1.5 rounded-md py-1.5 pr-2 text-left font-normal hover:state-hover',
+        'flex h-auto w-full items-center justify-start gap-1.5 rounded-control py-1.5 pr-2 text-left font-normal hover:state-hover',
         muted ? 'text-muted-foreground' : 'text-foreground'
       )}
       style={{ paddingLeft: 6 + depth * 14 }}
@@ -247,7 +247,7 @@ function LeafRow({
       variant="ghost"
       size="xs"
       className={cn(
-        'flex h-auto w-full items-center justify-start gap-1.5 rounded-md py-1.5 pr-2 text-left font-normal',
+        'flex h-auto w-full items-center justify-start gap-1.5 rounded-control py-1.5 pr-2 text-left font-normal',
         selected
           ? 'state-selected text-foreground'
           : 'text-muted-foreground hover:state-hover hover:text-foreground'

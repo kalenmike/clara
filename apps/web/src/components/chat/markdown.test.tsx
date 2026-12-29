@@ -18,7 +18,8 @@ function render(markdown: string) {
   return renderToStaticMarkup(<Markdown>{markdown}</Markdown>)
 }
 
-const MARK_ATTRS = 'data-slot="typography-mark" class="rounded-sm bg-muted px-0.5 text-foreground"'
+const MARK_ATTRS =
+  'data-slot="typography-mark" class="rounded-trace bg-muted px-0.5 text-foreground"'
 
 function findMark({
   id,

@@ -54,7 +54,7 @@ export function ComposerRequestList({
             <section
               key={form.id}
               className={cn(
-                'overflow-hidden rounded-lg border bg-card',
+                'overflow-hidden rounded-popover border bg-card',
                 selected && cn('ring-1', ATTENTION_TONE.question.ring)
               )}
             >

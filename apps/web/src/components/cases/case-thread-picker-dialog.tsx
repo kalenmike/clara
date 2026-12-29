@@ -101,7 +101,7 @@ export function CaseThreadPickerDialog({
           autoFocus
         />
 
-        <ScrollArea className="max-h-72 rounded-md border">
+        <ScrollArea className="max-h-72 rounded-popover border">
           {query.isLoading ? (
             <Text as="p" variant="caption" tone="muted" className="flex items-center gap-1.5 p-4">
               <SpinnerIcon className="size-3.5 animate-spin" />

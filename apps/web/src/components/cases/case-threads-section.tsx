@@ -50,7 +50,7 @@ export function CaseThreadsSection({
           as="p"
           variant="caption"
           tone="muted"
-          className="rounded-xl border border-dashed p-6 text-center"
+          className="rounded-popover border border-dashed p-6 text-center"
         >
           {readOnly
             ? 'No threads are linked to this Case.'

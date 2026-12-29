@@ -42,7 +42,7 @@ export function ModelProviderRow({
             type="button"
             variant="ghost"
             size="sm"
-            className="flex h-auto min-w-0 flex-1 items-center justify-start gap-2 rounded-md px-1 py-1 text-left font-normal hover:state-hover aria-expanded:bg-none!"
+            className="flex h-auto min-w-0 flex-1 items-center justify-start gap-2 rounded-control px-1 py-1 text-left font-normal hover:state-hover aria-expanded:bg-none!"
             aria-label={`${open ? 'Collapse' : 'Expand'} ${providerName}`}
           >
             <CaretRightIcon

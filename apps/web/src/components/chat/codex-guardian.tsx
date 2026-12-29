@@ -81,7 +81,7 @@ function GuardianFields({
   segmentPrefix: string
 }) {
   return (
-    <DescriptionList className="space-y-2 rounded-md bg-muted/40 px-3 py-2">
+    <DescriptionList className="space-y-2 rounded-popover bg-muted/40 px-3 py-2">
       {fields.map(({ label, value }, index) => (
         <div key={index}>
           <DescriptionTerm className="font-medium text-muted-foreground">

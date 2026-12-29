@@ -130,7 +130,7 @@ function ArtifactRow({
   return (
     <ListItem
       className={cn(
-        'flex items-center rounded-md',
+        'flex items-center rounded-control',
         selected ? 'state-selected' : 'hover:state-hover'
       )}
     >
@@ -143,7 +143,7 @@ function ArtifactRow({
         }
         aria-current={selected || undefined}
         title={`${artifact.path}\n${formatDateTime(artifact.modified)}`}
-        className="flex h-auto min-w-0 flex-1 items-center justify-start gap-2 rounded-md px-1.5 py-1 text-left font-normal hover:bg-none! max-md:min-h-11"
+        className="flex h-auto min-w-0 flex-1 items-center justify-start gap-2 rounded-control px-1.5 py-1 text-left font-normal hover:bg-none! max-md:min-h-11"
       >
         <Icon className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">

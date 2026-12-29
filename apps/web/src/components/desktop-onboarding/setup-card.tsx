@@ -17,7 +17,7 @@ export function SetupCard({
   children: ReactNode
 }) {
   return (
-    <section className="space-y-4 rounded-xl border bg-card p-5">
+    <section className="space-y-4 rounded-popover border bg-card p-5">
       <div className="space-y-1">
         <Heading level={1} variant="body" className="font-semibold tracking-normal">
           {title}

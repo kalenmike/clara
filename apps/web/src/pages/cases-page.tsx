@@ -129,7 +129,7 @@ function CasesScreen() {
               as="div"
               variant="caption"
               tone="muted"
-              className="rounded-lg border border-dashed px-4 py-3"
+              className="rounded-popover border border-dashed px-4 py-3"
             >
               Could not refresh Cases. Showing the last result.{' '}
               <Button

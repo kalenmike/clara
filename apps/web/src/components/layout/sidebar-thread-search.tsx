@@ -25,7 +25,7 @@ function SearchField({ open, value, inputId, inputRef, onChange, onClear }: Sear
       <span
         aria-hidden
         className={cn(
-          'pointer-events-none absolute inset-x-0 top-0.5 h-10 rounded-lg border border-input bg-transparent transition-opacity duration-150 group-focus-within:border-ring group-focus-within:ring-2 group-focus-within:ring-ring/50 group-focus-within:ring-inset motion-reduce:transition-none md:top-0 md:h-8 dark:bg-input/30',
+          'pointer-events-none absolute inset-x-0 top-0.5 h-10 rounded-control border border-input bg-transparent transition-opacity duration-150 group-focus-within:border-ring group-focus-within:ring-2 group-focus-within:ring-ring/50 group-focus-within:ring-inset motion-reduce:transition-none md:top-0 md:h-8 dark:bg-input/30',
           open ? 'opacity-100' : 'opacity-0'
         )}
       />
@@ -39,7 +39,7 @@ function SearchField({ open, value, inputId, inputRef, onChange, onClear }: Sear
           aria-label="Search threads"
           autoComplete="off"
           spellCheck={false}
-          className="h-10 rounded-lg border-0 bg-transparent pr-11 pl-11 focus-visible:border-transparent focus-visible:ring-0 md:h-8 md:pr-8 md:pl-8 dark:bg-transparent"
+          className="h-10 rounded-control border-0 bg-transparent pr-11 pl-11 focus-visible:border-transparent focus-visible:ring-0 md:h-8 md:pr-8 md:pl-8 dark:bg-transparent"
         />
         {value.length > 0 && (
           <Button
@@ -48,7 +48,7 @@ function SearchField({ open, value, inputId, inputRef, onChange, onClear }: Sear
             size="icon-sm"
             onClick={onClear}
             aria-label="Clear search"
-            className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-none! hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset focus-visible:outline-none md:size-8"
+            className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-none! hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset focus-visible:outline-none md:size-8"
           >
             <XIcon className="size-4 md:size-3.5" />
           </Button>
@@ -79,7 +79,7 @@ function SearchTrigger({ open, pending, inputId, buttonRef, onClick }: SearchTri
       tabIndex={open ? -1 : 0}
       onClick={onClick}
       className={cn(
-        'absolute top-1/2 left-0 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-none! hover:text-foreground aria-expanded:bg-none! focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset focus-visible:outline-none md:size-8',
+        'absolute top-1/2 left-0 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-none! hover:text-foreground aria-expanded:bg-none! focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset focus-visible:outline-none md:size-8',
         open && 'pointer-events-none'
       )}
     >

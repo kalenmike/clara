@@ -41,7 +41,7 @@ export function RequestCard({
   return (
     <section
       aria-label={title}
-      className={cn('mx-auto max-w-3xl rounded-xl border bg-card', styles.border)}
+      className={cn('mx-auto max-w-3xl rounded-popover border bg-card', styles.border)}
     >
       <Button
         type="button"
@@ -51,7 +51,7 @@ export function RequestCard({
         aria-controls={bodyID}
         aria-label={expanded ? `Collapse ${title}` : `Expand ${title}`}
         onClick={() => setExpanded((value) => !value)}
-        className="flex h-auto w-full items-center justify-start gap-2 rounded-xl p-3 text-left transition-colors hover:state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-none! max-md:min-h-11"
+        className="flex h-auto w-full items-center justify-start gap-2 rounded-popover p-3 text-left transition-colors hover:state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-none! max-md:min-h-11"
       >
         <Icon className={cn('size-4 shrink-0', styles.icon)} aria-hidden="true" />
         <Text as="span" variant="caption" weight="medium" className="min-w-0 flex-1 truncate">

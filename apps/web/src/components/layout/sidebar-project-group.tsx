@@ -45,7 +45,7 @@ export function SidebarProjectGroup({
             variant="micro"
             weight="medium"
             tone="muted"
-            className="shrink-0 rounded-full bg-background/70 px-1.5 py-0.5 tabular-nums"
+            className="shrink-0 rounded-control bg-background/70 px-1.5 py-0.5 tabular-nums"
           >
             {count}
           </Text>

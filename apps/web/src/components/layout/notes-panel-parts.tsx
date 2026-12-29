@@ -48,7 +48,7 @@ export function NotesStatus({
         onClick={onRetry}
         aria-label="Not saved. Retry save"
         title="This note isn't saved yet"
-        className={`${STATUS_TEXT} mr-1.5 h-auto rounded px-0 py-0 text-destructive outline-none hover:bg-none! hover:text-destructive focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11`}
+        className={`${STATUS_TEXT} mr-1.5 h-auto rounded-control px-0 py-0 text-destructive outline-none hover:bg-none! hover:text-destructive focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11`}
       >
         Retry save
       </Button>
@@ -61,7 +61,7 @@ export function NotesStatus({
         variant="ghost"
         size="sm"
         onClick={onReview}
-        className={`${STATUS_TEXT} mr-1.5 h-auto rounded px-0 py-0 text-amber-600 outline-none hover:bg-none! hover:text-amber-600 focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11 dark:text-amber-400 dark:hover:text-amber-400`}
+        className={`${STATUS_TEXT} mr-1.5 h-auto rounded-control px-0 py-0 text-amber-600 outline-none hover:bg-none! hover:text-amber-600 focus-visible:ring-1 focus-visible:ring-ring max-md:min-h-11 dark:text-amber-400 dark:hover:text-amber-400`}
       >
         Conflict
       </Button>
@@ -148,7 +148,7 @@ export function NotesConflict({
       as="div"
       variant="caption"
       role="alert"
-      className="mx-3 mt-1 mb-2 shrink-0 space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5"
+      className="mx-3 mt-1 mb-2 shrink-0 space-y-2 rounded-popover border border-amber-500/40 bg-amber-500/10 p-2.5"
     >
       <div className="space-y-0.5">
         <Text variant="inherit" weight="medium">

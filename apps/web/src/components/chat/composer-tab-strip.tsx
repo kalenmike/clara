@@ -163,7 +163,7 @@ function ComposerTabRequestBadge({ count, kind }: { count: number; kind: Attenti
       variant="micro"
       weight="semibold"
       className={cn(
-        'flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-white',
+        'flex h-4 min-w-4 shrink-0 items-center justify-center rounded-control px-1 text-white',
         ATTENTION_TONE[kind].bg
       )}
       title={count === 1 ? '1 request waiting' : `${count} requests waiting`}
@@ -237,7 +237,7 @@ function ComposerTabSelector({
               variant="ghost"
               size="icon"
               onClick={() => navigate(returnPath)}
-              className="shrink-0 rounded-md p-2 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="shrink-0 rounded-control p-2 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={`Go to ${meta.title}`}
             >
               <ArrowBendUpLeftIcon className="size-4" />
@@ -248,7 +248,7 @@ function ComposerTabSelector({
             variant="ghost"
             size="icon"
             onClick={() => onClose(selectedTab.threadID)}
-            className="shrink-0 rounded-md p-2 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="shrink-0 rounded-control p-2 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={`Close ${meta.title}`}
           >
             <XIcon className="size-4" />
@@ -289,7 +289,7 @@ function ComposerTabButton({
   return (
     <div
       className={cn(
-        'group flex min-w-0 max-w-56 shrink-0 items-center rounded-md border transition-colors',
+        'group flex min-w-0 max-w-56 shrink-0 items-center rounded-control border transition-colors',
         current
           ? 'border-border state-selected text-foreground'
           : selected
@@ -305,7 +305,7 @@ function ComposerTabButton({
         aria-selected={selected}
         onClick={() => onSelect(tab.threadID)}
         title={title}
-        className="flex h-auto min-w-0 flex-1 items-center justify-start gap-1.5 rounded-md px-2 py-1.5 text-left font-normal outline-none hover:bg-none! hover:text-inherit focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex h-auto min-w-0 flex-1 items-center justify-start gap-1.5 rounded-control px-2 py-1.5 text-left font-normal outline-none hover:bg-none! hover:text-inherit focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ThreadStatusIcon status={status} unread={unread} />
         <Text as="span" variant="caption" weight="medium" className="min-w-0 truncate">
@@ -324,7 +324,7 @@ function ComposerTabButton({
                   variant="ghost"
                   size="icon-sm"
                   onClick={() => navigate(returnPath)}
-                  className="h-auto w-auto shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:p-2"
+                  className="h-auto w-auto shrink-0 rounded-control p-1 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:p-2"
                   aria-label={`Go to ${title}`}
                 >
                   <ArrowBendUpLeftIcon className="size-3 max-md:size-4" />
@@ -340,7 +340,7 @@ function ComposerTabButton({
                 variant="ghost"
                 size="icon-sm"
                 onClick={() => onClose(tab.threadID)}
-                className="mr-0.5 h-auto w-auto shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:p-2"
+                className="mr-0.5 h-auto w-auto shrink-0 rounded-control p-1 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:p-2"
                 aria-label={`Close ${title}`}
               >
                 <XIcon className="size-3 max-md:size-4" />

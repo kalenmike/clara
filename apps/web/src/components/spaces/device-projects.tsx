@@ -42,7 +42,7 @@ export function DeviceProjectsSection({
   const [removing, setRemoving] = useState(false)
 
   return (
-    <section aria-label={device.name} className="overflow-hidden rounded-lg border">
+    <section aria-label={device.name} className="overflow-hidden rounded-popover border">
       <div className="flex items-center gap-2 border-b bg-muted/40 px-3 py-1.5">
         <span
           role="img"

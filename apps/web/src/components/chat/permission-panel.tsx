@@ -66,7 +66,7 @@ export function PermissionPanel({
             {request.resources.map((resource) => (
               <InlineCode
                 key={resource}
-                className="block max-h-20 overflow-auto rounded-md bg-muted/60 px-2 py-1 font-mono"
+                className="block max-h-20 overflow-auto rounded-popover bg-muted/60 px-2 py-1 font-mono"
               >
                 {resource}
               </InlineCode>
@@ -125,7 +125,7 @@ function PermissionThinking({
           type="button"
           variant="ghost"
           size="sm"
-          className="flex h-auto items-center justify-start gap-1.5 rounded-md px-1.5 py-1 font-normal text-muted-foreground transition-colors hover:bg-none! hover:text-foreground aria-expanded:bg-none! max-md:min-h-11"
+          className="flex h-auto items-center justify-start gap-1.5 rounded-control px-1.5 py-1 font-normal text-muted-foreground transition-colors hover:bg-none! hover:text-foreground aria-expanded:bg-none! max-md:min-h-11"
         >
           <CaretRightIcon
             aria-hidden="true"
@@ -136,7 +136,7 @@ function PermissionThinking({
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className="mt-1 max-h-48 overflow-auto rounded-md border bg-muted/40 px-3 py-2 text-muted-foreground">
+        <div className="mt-1 max-h-48 overflow-auto rounded-popover border bg-muted/40 px-3 py-2 text-muted-foreground">
           <Markdown variant="caption">{thinking}</Markdown>
         </div>
       </CollapsibleContent>

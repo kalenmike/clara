@@ -82,7 +82,7 @@ export function CasesPanel({
           Could not load Cases for this thread. Refresh the conversation to try again.
         </Text>
       ) : cases.length === 0 ? (
-        <div className="rounded-md border border-dashed px-3 py-5 text-center">
+        <div className="rounded-popover border border-dashed px-3 py-5 text-center">
           <BriefcaseIcon className="mx-auto size-5 text-muted-foreground" />
           <Text variant="caption" weight="medium" className="mt-2">
             No Cases yet
@@ -98,7 +98,7 @@ export function CasesPanel({
             const description = item.description.trim()
             const archived = item.archivedAt !== undefined
             return (
-              <ListItem key={item.id} className="rounded-md border bg-background/40 p-2.5">
+              <ListItem key={item.id} className="rounded-popover border bg-background/40 p-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <TextLink
                     asChild

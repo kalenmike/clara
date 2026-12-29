@@ -94,7 +94,7 @@ export function MessageRail({
 
   return (
     <div className="pointer-events-none absolute right-2 bottom-2 z-10 hidden sm:right-4 md:block">
-      <div className="flex items-center gap-px rounded-lg border border-border/60 bg-background/95 opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover/row:pointer-events-auto group-hover/row:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100">
+      <div className="flex items-center gap-px rounded-popover border border-border/60 bg-background/95 opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover/row:pointer-events-auto group-hover/row:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100">
         {speech ? (
           <Button
             type="button"

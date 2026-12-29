@@ -199,7 +199,7 @@ export function ChatHeader({
                   setTitle(thread?.title ?? '')
                   setRenameOpen(true)
                 }}
-                className="flex h-auto min-w-0 items-center justify-start gap-1 rounded-md p-0 text-left hover:bg-none! hover:text-foreground"
+                className="flex h-auto min-w-0 items-center justify-start gap-1 rounded-control p-0 text-left hover:bg-none! hover:text-foreground"
               >
                 <Text as="span" variant="body" weight="medium" className="truncate">
                   {thread?.title || `Untitled thread`}

@@ -17,7 +17,7 @@ export function CommandLine({ command }: { command: string }) {
   }
 
   return (
-    <div className="flex items-center gap-2 rounded-lg border bg-muted/50 p-2">
+    <div className="flex items-center gap-2 rounded-popover border bg-muted/50 p-2">
       <InlineCode className="min-w-0 flex-1 rounded-none bg-transparent px-0 py-0 break-all select-all">
         {command}
       </InlineCode>

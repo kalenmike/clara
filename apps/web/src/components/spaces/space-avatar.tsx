@@ -11,10 +11,10 @@ import {
 import { cn } from '@clara/ui/lib/utils'
 
 const SIZES = {
-  xs: { box: 'size-5 rounded', icon: 'size-3', variant: 'micro', ring: 'ring-1' },
-  sm: { box: 'size-8 rounded-md', icon: 'size-4', variant: 'body', ring: 'ring-1' },
-  md: { box: 'size-10 rounded-lg', icon: 'size-5', variant: 'reading', ring: 'ring-1' },
-  lg: { box: 'size-16 rounded-xl', icon: 'size-7', variant: 'display', ring: 'ring-1' },
+  xs: { box: 'size-5 rounded-trace', icon: 'size-3', variant: 'micro', ring: 'ring-1' },
+  sm: { box: 'size-8 rounded-control', icon: 'size-4', variant: 'body', ring: 'ring-1' },
+  md: { box: 'size-10 rounded-popover', icon: 'size-5', variant: 'reading', ring: 'ring-1' },
+  lg: { box: 'size-16 rounded-popover', icon: 'size-7', variant: 'display', ring: 'ring-1' },
 } as const
 
 type SpaceAvatarSize = keyof typeof SIZES

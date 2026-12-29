@@ -139,7 +139,7 @@ function FontFamiliesSection() {
     >
       <div className="grid gap-3 md:grid-cols-2">
         {FONT_FAMILIES.map((font) => (
-          <div key={font.label} className="rounded-lg border border-border p-3">
+          <div key={font.label} className="rounded-popover border border-border p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Text as="span" variant="caption" weight="medium">
                 {font.label}
@@ -287,7 +287,7 @@ function WeightsSection() {
     <SpecimenSection title="Weights" description="Font weights used in the interface.">
       <div className="grid gap-3 sm:grid-cols-3">
         {WEIGHTS.map((weight) => (
-          <div key={weight.label} className="rounded-lg border border-border p-3">
+          <div key={weight.label} className="rounded-popover border border-border p-3">
             <Text as="p" variant="heading" weight={weight.weight}>
               The quick brown fox
             </Text>

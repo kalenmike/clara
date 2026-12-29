@@ -153,7 +153,7 @@ export function ThemeGalleryDialog({
         </DialogHeader>
 
         {error ? (
-          <div className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+          <div className="space-y-2 rounded-popover border border-destructive/30 bg-destructive/5 p-3">
             <Text variant="caption" tone="destructive">
               {error}
             </Text>
@@ -170,7 +170,7 @@ export function ThemeGalleryDialog({
           <Text
             variant="caption"
             tone="destructive"
-            className="rounded-lg border border-destructive/30 bg-destructive/5 p-2"
+            className="rounded-popover border border-destructive/30 bg-destructive/5 p-2"
           >
             {importError}
           </Text>
@@ -229,7 +229,7 @@ export function ThemeGalleryDialog({
             as="div"
             variant="caption"
             tone="muted"
-            className="rounded-lg border border-dashed border-border p-6 text-center"
+            className="rounded-popover border border-dashed border-border p-6 text-center"
           >
             No verified theme is available. Add a registry source in the hub panel, or import a
             theme file instead.
@@ -241,7 +241,7 @@ export function ThemeGalleryDialog({
             as="div"
             variant="caption"
             tone="muted"
-            className="rounded-lg border border-dashed border-border p-6 text-center"
+            className="rounded-popover border border-dashed border-border p-6 text-center"
           >
             No theme matches these filters.
           </Text>
@@ -258,7 +258,7 @@ export function ThemeGalleryDialog({
                   as="span"
                   variant="micro"
                   tone="muted"
-                  className="rounded border border-border px-1.5 py-0.5"
+                  className="rounded-trace border border-border px-1.5 py-0.5"
                 >
                   {group.provider}
                 </Text>

@@ -163,14 +163,14 @@ export function NotificationsCard({
         )}
 
         {!simplified && (
-          <div className="space-y-1 rounded-lg border p-2">
+          <div className="space-y-1 rounded-popover border p-2">
             {ATTENTION_KINDS.map((kind) => {
               const Icon = KIND_ICONS[kind]
               return (
                 <div
                   key={kind}
                   id={soundAnchor(kind)}
-                  className="flex items-center gap-3 rounded-md px-2 py-2"
+                  className="flex items-center gap-3 rounded-control px-2 py-2"
                 >
                   <Icon className="size-3.5 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
