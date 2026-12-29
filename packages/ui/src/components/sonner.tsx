@@ -81,8 +81,20 @@ const Toaster = ({ theme = 'system', id, ...props }: ToasterProps) => {
           } as React.CSSProperties
         }
         toastOptions={{
+          /*
+           * The toast wears the shared skin here, not in a host stylesheet, so
+           * every surface and the dev UI kit render the same notification. Hosts
+           * only choose the toaster's position and offset.
+           */
           classNames: {
-            toast: 'cn-toast',
+            toast: [
+              'cn-toast cursor-pointer',
+              '[--clara-toast-accent:var(--primary)]',
+              'data-[type=error]:[--clara-toast-accent:var(--destructive)]',
+              'data-[styled=true]:[box-shadow:inset_2px_0_0_var(--clara-toast-accent),0_4px_12px_rgba(0,0,0,0.1)]!',
+            ].join(' '),
+            icon: 'text-[var(--clara-toast-accent)]',
+            description: 'text-muted-foreground!',
           },
         }}
         {...props}

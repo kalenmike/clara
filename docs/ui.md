@@ -9,6 +9,12 @@ primitives used by the web client, the hub panel, and Clara Lab. It is a
 source-only workspace package: consumers compile its TypeScript and Tailwind
 classes, and the package owns no document styles or build step.
 
+The package owns the visual appearance of every component it exports, including
+the Sonner toast skin, in component code and classes. Host stylesheets own
+document and shell concerns, plus placement: where a surface mounts a shared
+component (for example, the web app positioning a global toaster below its
+header, while the panel places its toaster bottom-right).
+
 ## Layout
 
 ```text
@@ -55,13 +61,16 @@ Tooltips paint the `--popover` surface (`bg-popover text-popover-foreground`)
 with the same ring and shadow as popovers and dropdowns, so they follow the
 active palette and mode instead of inverting to a light chip in dark mode.
 
-The one theme-coupled component is `sonner`. The shared surface takes a `theme`
-prop; the web client maps next-themes to it in
-`apps/web/src/components/sonner.tsx`. Panel and lab hosts pass their own mode if
-they ever mount toasts. Toasts paint the `--popover` surface with
-`--popover-foreground` text and `--border`, and use `--primary` (or
-`--destructive` for errors) for the icon and left edge, so a type never
-introduces a status hue the palette did not choose.
+The one theme-coupled component is `sonner`. The shared `Toaster` takes a
+`theme` prop; the web client maps next-themes to it in
+`apps/web/src/components/sonner.tsx`, and hosts set their own `position` when
+they mount toasts (the panel mounts its toaster bottom-right). The shared
+component owns the toast surface treatment: toasts paint the
+`--popover` surface with `--popover-foreground` text and `--border`, draw the
+accent rail and icon color from `--primary` (or `--destructive` for errors) so
+a type never introduces a status hue the palette did not choose, color
+descriptions with `--muted-foreground`, and set the pointer cursor and shadow.
+Hosts configure only theme and position.
 
 Popups portal to `document.body` by default. That includes `SelectContent`,
 whose menu then paints behind a native `<dialog>` opened with `showModal()`:
@@ -176,7 +185,13 @@ Every host imports `@clara/theme` and scans the package from its Tailwind entry:
   Preflight is omitted because the workbench already owns its element resets.
 
 The package must not import `tailwindcss`, style `html`/`body`, or ship a CSS
-file. Those belong to the host surface.
+file. Those belong to the host surface. Shared presentation lives in `@clara/ui`
+component classes instead. Host stylesheets own document and shell concerns and
+placement (for example, the web app's top offset for a top-positioned toaster
+below its header, or the panel's bottom-right toaster position). Host
+stylesheets must not target shared component internals, such as
+`[data-sonner-toast]`, to define the shared visual skin; changing how a shared
+component looks means changing the UI kit, not a surface stylesheet.
 
 The desktop container build copies workspace manifests and sources explicitly.
 Keep `packages/ui/package.json` and `packages/ui` in
