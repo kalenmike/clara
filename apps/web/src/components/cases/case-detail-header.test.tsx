@@ -24,28 +24,45 @@ function detail(overrides: Partial<ClaraCaseDetail['case']> = {}): ClaraCaseDeta
   }
 }
 
-function render(value: ClaraCaseDetail) {
+function render(value: ClaraCaseDetail, editing = false) {
   return renderToStaticMarkup(
     <MemoryRouter>
-      <CaseDetailHeader detail={value} spaceName="Work" onSave={() => undefined} />
+      <CaseDetailHeader
+        detail={value}
+        spaceName="Work"
+        editing={editing}
+        onSave={() => undefined}
+        onCancelEdit={() => undefined}
+      />
     </MemoryRouter>
   )
 }
 
 describe('CaseDetailHeader', () => {
-  it('shows editable name and description for an open Case', () => {
+  it('shows name and description read-only by default for an open Case', () => {
     const html = render(detail())
+
+    expect(html).toContain('Research options')
+    expect(html).toContain('Compare the approaches.')
+    expect(html).toContain('Human · Owner')
+    expect(html).toContain('Work')
+    expect(html).not.toContain('<input')
+    expect(html).not.toContain('<textarea')
+    expect(html).not.toContain('Save')
+  })
+
+  it('shows the edit form only when editing', () => {
+    const html = render(detail(), true)
 
     expect(html).toContain('value="Research options"')
     expect(html).toContain('Compare the approaches.')
-    expect(html).toContain('Save changes')
-    expect(html).toContain('Saved')
-    expect(html).toContain('Human · Owner')
-    expect(html).toContain('Work')
+    expect(html).toContain('<textarea')
+    expect(html).toContain('Cancel')
+    expect(html).toContain('Save')
   })
 
-  it('renders an archived Case read-only without inputs or save controls', () => {
-    const html = render(detail({ archivedAt: 5 }))
+  it('renders an archived Case read-only without inputs or edit controls', () => {
+    const html = render(detail({ archivedAt: 5 }), true)
 
     expect(html).toContain('Archived')
     expect(html).toContain('Research options')
@@ -53,6 +70,6 @@ describe('CaseDetailHeader', () => {
     expect(html).toContain('Archived Cases are read-only.')
     expect(html).not.toContain('<input')
     expect(html).not.toContain('<textarea')
-    expect(html).not.toContain('Save changes')
+    expect(html).not.toContain('Save')
   })
 })

@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ArrowsClockwiseIcon, CircleNotchIcon, PlusIcon } from '@phosphor-icons/react'
+import { ArrowsClockwiseIcon, BriefcaseIcon, PlusIcon } from '@phosphor-icons/react'
 import type { ClaraCaseDetail, ClaraCaseView } from '@clara/api-contract'
-import { ActivityHeader } from '@/components/activity/activity-header'
 import { CaseListCard } from '@/components/cases/case-list-card'
 import { NewCaseDialog } from '@/components/cases/new-case-dialog'
 import { CaseEmptyState, CaseErrorState, CaseListSkeleton } from '@/components/cases/case-states'
 import { FullWindowShell } from '@/components/layout/full-window-shell'
+import { PageShell } from '@/components/layout/page-shell'
 import { Button } from '@clara/ui/components/button'
 import { Tabs, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import {
@@ -62,8 +62,14 @@ function CasesScreen() {
     : 'Choose a Space from the sidebar to see and create its Cases.'
 
   return (
-    <ActivityHeader
-      active="cases"
+    <PageShell
+      title="Cases"
+      eyebrow={
+        <>
+          <BriefcaseIcon className="size-3.5" />
+          <span>Space</span>
+        </>
+      }
       description={description}
       actions={
         <div className="flex items-center gap-2">
@@ -78,16 +84,15 @@ function CasesScreen() {
           </Button>
           <Button
             variant="outline"
-            size="sm"
+            size="icon"
             onClick={() => void casesQuery.refetch()}
             disabled={casesQuery.isFetching || !space}
+            aria-label="Refresh cases"
+            title="Refresh cases"
           >
-            {casesQuery.isFetching ? (
-              <CircleNotchIcon className="size-3.5 animate-spin" />
-            ) : (
-              <ArrowsClockwiseIcon className="size-3.5" />
-            )}
-            Refresh
+            <ArrowsClockwiseIcon
+              className={casesQuery.isFetching ? 'size-4 animate-spin' : 'size-4'}
+            />
           </Button>
         </div>
       }
@@ -170,6 +175,6 @@ function CasesScreen() {
         space={space}
         onCreated={(detail: ClaraCaseDetail) => navigate(caseDetailPath(detail.case.id))}
       />
-    </ActivityHeader>
+    </PageShell>
   )
 }

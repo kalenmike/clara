@@ -167,8 +167,7 @@ Threads are grouped into five sections:
 - **Snoozed** — postponed until the snooze time ends.
 - **Archived** — finished.
 
-Elsewhere in Clara, Activity and notifications use Inbox and Outbox for these
-same sections.
+Elsewhere in Clara, notifications use Inbox and Outbox for these same sections.
 
 Attention and Drafts come first. Attention is always expanded, so it never hides
 what needs you; the other sections open and close. Working, Snoozed, and
@@ -411,29 +410,18 @@ record the hub keeps, with rows marked **Superseded** clearly apart from
 **Current** ones. Opening it never changes the live conversation or adds
 superseded rows to the current transcript.
 
-## See agent activity
+## See Cases
 
-Choose **Activity** in the icon links at the bottom of the sidebar. Activity
-opens full-window, so the Space sidebar is not shown and the header's close
-button returns to chat. It opens on **Cases**, which summarizes primary threads;
-**Threads** is the raw Inbox and Outbox view described here. See
-[Cases](cases.md) for the Cases tab.
+Choose **Cases** in the icon links at the bottom of the sidebar. Cases opens
+full-window, so the Space sidebar is not shown and the header's close button
+returns to chat. It follows the Space you opened last, across all of that Space's
+Projects and harnesses. To switch Spaces, open another one from **Chat** and
+return to Cases.
 
-The **Threads** tab shows every thread in the Inbox or Outbox for the Space you
-opened last, across all of that Space's Projects and harnesses. To switch Spaces,
-open another one from **Chat** and return to Activity. Archived and snoozed
-threads stay hidden.
-
-Each card shows whether the thread is in the Inbox or Outbox, plus its Space,
-Project, harness, agent, model, token total, reported spend, and current plan.
-Plans load for the most recently active threads; other cards say **Plan not
-loaded** and still open normally. Cards keep their position while you watch, and
-new threads appear at the end of their harness section. Harness sections keep
-offline or partially unavailable harnesses visible when they belong to the
-Space. The page refreshes every ten seconds. Choose **Refresh** to update plans
-and thread state immediately.
-
-You can open a thread from any card, whichever harness in the Space runs it.
+The Cases page has no separate raw thread list. Open a thread from the sidebar or
+search to read its conversation; archived and snoozed threads stay in their
+sidebar sections. See [Cases](cases.md) to create a Case, link threads, write
+logs, or edit details.
 
 ## Related
 

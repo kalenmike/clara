@@ -1,23 +1,37 @@
 import { useState } from 'react'
-import { ArchiveIcon, ArrowCounterClockwiseIcon, TrashIcon } from '@phosphor-icons/react'
+import {
+  ArchiveIcon,
+  ArrowCounterClockwiseIcon,
+  DotsThreeOutlineIcon,
+  PencilIcon,
+  TrashIcon,
+} from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import type { ClaraCaseDetail } from '@clara/api-contract'
 import { CaseConfirmDialog } from '@/components/cases/case-confirm-dialog'
 import { Button } from '@clara/ui/components/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@clara/ui/components/dropdown-menu'
 import { caseArchiveNotice, caseDeleteNotice } from '@/features/cases/case-presentation'
 import { useArchiveCase, useDeleteCase, useUnarchiveCase } from '@/features/cases/use-cases'
 import { errorMessage } from '@/lib/errors'
 
 type ConfirmKind = 'archive' | 'delete' | null
 
-/** Archive, restore, and delete controls for one Case. */
+/** Edit, archive, restore, and delete controls for one Case. */
 export function CaseActions({
   detail,
   onDeleted,
+  onEdit,
 }: {
   detail: ClaraCaseDetail
   onDeleted: () => void
+  onEdit?: () => void
 }) {
   const caseID = detail.case.id
   const archived = detail.case.archivedAt !== undefined
@@ -29,6 +43,7 @@ export function CaseActions({
   const busy = archive.isPending || unarchive.isPending || remove.isPending
   const actionError =
     dialog === 'archive' ? archive.error : dialog === 'delete' ? remove.error : unarchive.error
+  const name = detail.case.name.trim() || 'Untitled case'
 
   const openDialog = (kind: ConfirmKind) => {
     archive.reset()
@@ -80,66 +95,62 @@ export function CaseActions({
   }
 
   return (
-    <Card className="py-4">
-      <CardHeader className="px-4">
-        <CardTitle className="text-sm">Actions</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3 px-4">
-        <p className="text-xs text-muted-foreground">
-          {archived
-            ? 'Archived Cases are read-only. Restore to edit, or delete the Case. Archiving and deleting never modify linked threads.'
-            : 'Archiving and deleting a Case never modify its linked threads.'}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {archived ? (
-            <Button size="sm" variant="outline" onClick={restore} disabled={busy}>
-              <ArrowCounterClockwiseIcon className="size-3.5" />
-              Restore Case
-            </Button>
-          ) : (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => openDialog('archive')}
-              disabled={busy}
-            >
-              <ArchiveIcon className="size-3.5" />
-              Archive Case
-            </Button>
-          )}
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
           <Button
-            size="sm"
+            variant="ghost"
+            size="icon"
+            className="size-8 text-muted-foreground"
+            disabled={busy}
+            aria-label={`Actions for ${name}`}
+          >
+            <DotsThreeOutlineIcon className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {onEdit && (
+            <DropdownMenuItem onSelect={onEdit}>
+              <PencilIcon className="size-3.5" /> Edit details
+            </DropdownMenuItem>
+          )}
+          {archived ? (
+            <DropdownMenuItem onSelect={restore} disabled={busy}>
+              <ArrowCounterClockwiseIcon className="size-3.5" /> Restore Case
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem onSelect={() => openDialog('archive')} disabled={busy}>
+              <ArchiveIcon className="size-3.5" /> Archive Case
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
             variant="destructive"
-            onClick={() => openDialog('delete')}
+            onSelect={() => openDialog('delete')}
             disabled={busy}
           >
-            <TrashIcon className="size-3.5" />
-            Delete Case
-          </Button>
-        </div>
+            <TrashIcon className="size-3.5" /> Delete Case
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
-        {actionError && (
-          <p className="break-words text-xs text-destructive">{errorMessage(actionError)}</p>
-        )}
-
-        <CaseConfirmDialog
-          open={dialog !== null}
-          title={dialog === 'delete' ? 'Delete this Case?' : 'Archive this Case?'}
-          description={
-            dialog === 'delete'
-              ? caseDeleteNotice(detail.case.name)
-              : caseArchiveNotice(detail.case.name)
-          }
-          confirmLabel={dialog === 'delete' ? 'Delete Case' : 'Archive Case'}
-          destructive={dialog === 'delete'}
-          pending={dialog === 'delete' ? remove.isPending : archive.isPending}
-          error={actionError ? errorMessage(actionError) : undefined}
-          onOpenChange={(open) => {
-            if (!open) setDialog(null)
-          }}
-          onConfirm={confirm}
-        />
-      </CardContent>
-    </Card>
+      <CaseConfirmDialog
+        open={dialog !== null}
+        title={dialog === 'delete' ? 'Delete this Case?' : 'Archive this Case?'}
+        description={
+          dialog === 'delete'
+            ? caseDeleteNotice(detail.case.name)
+            : caseArchiveNotice(detail.case.name)
+        }
+        confirmLabel={dialog === 'delete' ? 'Delete Case' : 'Archive Case'}
+        destructive={dialog === 'delete'}
+        pending={dialog === 'delete' ? remove.isPending : archive.isPending}
+        error={actionError ? errorMessage(actionError) : undefined}
+        onOpenChange={(open) => {
+          if (!open) setDialog(null)
+        }}
+        onConfirm={confirm}
+      />
+    </>
   )
 }

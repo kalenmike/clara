@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
-import { CircleNotchIcon, FloppyDiskIcon } from '@phosphor-icons/react'
+import type { ReactNode } from 'react'
+import { CircleNotchIcon } from '@phosphor-icons/react'
 import type { ClaraCaseDetail, ClaraCaseUpdateBody } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
@@ -14,15 +15,21 @@ import { formatRelativeTime } from '@/lib/format'
 export function CaseDetailHeader({
   detail,
   spaceName,
+  editing = false,
   pending = false,
   error,
   onSave,
+  onCancelEdit,
+  actions,
 }: {
   detail: ClaraCaseDetail
   spaceName?: string
+  editing?: boolean
   pending?: boolean
   error?: string
   onSave?: (input: ClaraCaseUpdateBody) => void
+  onCancelEdit?: () => void
+  actions?: ReactNode
 }) {
   const item = detail.case
   const archived = item.archivedAt !== undefined
@@ -34,43 +41,36 @@ export function CaseDetailHeader({
   useEffect(() => {
     setName(item.name)
     setDescription(item.description)
-  }, [item.id, item.name, item.description])
+  }, [item.id, item.name, item.description, editing])
 
   const dirty = name !== item.name || description !== item.description
   const canSave = Boolean(name.trim()) && dirty && !pending
+  const showForm = editing && !archived
 
   return (
     <Card className="py-4">
       <CardHeader className="space-y-2 px-4">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-          {archived && (
-            <Badge variant="outline" className="text-[10px]">
-              Archived
-            </Badge>
-          )}
-          <span>updated {formatRelativeTime(item.updatedAt)}</span>
-          <span>·</span>
-          <span>{caseActorLabel(item.createdBy)}</span>
-          {spaceName && (
-            <>
-              <span>·</span>
-              <span>{spaceName}</span>
-            </>
-          )}
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+            {archived && (
+              <Badge variant="outline" className="text-[10px]">
+                Archived
+              </Badge>
+            )}
+            <span>updated {formatRelativeTime(item.updatedAt)}</span>
+            <span>·</span>
+            <span>{caseActorLabel(item.createdBy)}</span>
+            {spaceName && (
+              <>
+                <span>·</span>
+                <span>{spaceName}</span>
+              </>
+            )}
+          </div>
+          {actions}
         </div>
 
-        {archived ? (
-          <>
-            <CardTitle className="text-xl leading-snug">
-              {item.name.trim() || 'Untitled case'}
-            </CardTitle>
-            {item.description.trim() ? (
-              <p className="break-words text-sm text-muted-foreground">{item.description}</p>
-            ) : (
-              <p className="text-sm text-muted-foreground">No description.</p>
-            )}
-          </>
-        ) : (
+        {showForm ? (
           <form
             className="space-y-4"
             onSubmit={(event) => {
@@ -108,20 +108,36 @@ export function CaseDetailHeader({
                   'Saving…'
                 ) : dirty ? (
                   'Unsaved changes'
-                ) : (
-                  'Saved'
-                )}
+                ) : null}
               </span>
-              <Button type="submit" size="sm" variant="outline" disabled={!canSave}>
-                {pending ? (
-                  <CircleNotchIcon className="size-3.5 animate-spin" />
-                ) : (
-                  <FloppyDiskIcon className="size-3.5" />
-                )}
-                Save changes
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={onCancelEdit}
+                  disabled={pending}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" size="sm" disabled={!canSave}>
+                  {pending && <CircleNotchIcon className="size-3.5 animate-spin" />}
+                  Save
+                </Button>
+              </div>
             </div>
           </form>
+        ) : (
+          <>
+            <CardTitle className="text-xl leading-snug">
+              {item.name.trim() || 'Untitled case'}
+            </CardTitle>
+            {item.description.trim() ? (
+              <p className="break-words text-sm text-muted-foreground">{item.description}</p>
+            ) : (
+              <p className="text-sm text-muted-foreground">No description.</p>
+            )}
+          </>
         )}
       </CardHeader>
       {archived && (

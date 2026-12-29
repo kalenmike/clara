@@ -40,6 +40,15 @@ describe('CaseListCard', () => {
     expect(html).toContain('href="/activity/cases/case-1"')
   })
 
+  it('wraps the whole card in one link to the Case', () => {
+    const html = render(summary())
+
+    expect((html.match(/<a\b/g) ?? []).length).toBe(1)
+    expect(html).toMatch(
+      /<a[^>]*href="\/activity\/cases\/case-1"[^>]*>[\s\S]*Add case management to Activity[\s\S]*Collects the related threads and decisions\.[\s\S]*2 linked threads[\s\S]*2 log entries[\s\S]*<\/a>/
+    )
+  })
+
   it('does not render old lifecycle, completion, or summary fields', () => {
     const html = render(summary({ name: 'Case', description: '', threadCount: 0, logCount: 0 }))
 

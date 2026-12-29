@@ -46,9 +46,8 @@ The sidebar groups threads by what they need from you.
 | **Snoozed**   | Threads you postponed.                                                                                                 |
 | **Archived**  | Threads you finished or archived on the server.                                                                        |
 
-The sidebar shows the first two as **Attention** and **Working**. Activity
-threads, notifications, and other parts of Clara call the same sections Inbox
-and Outbox.
+The sidebar shows the first two as **Attention** and **Working**. Notifications
+and other parts of Clara call the same sections Inbox and Outbox.
 
 A violet pulsing mark means a run is blocked on an approval or question, and a
 green pulsing mark means it is running. Red marks a failed run, blue a finished
@@ -94,11 +93,12 @@ pushed or up to date with its remote:
 - A stream-health control sits beside the Clara logo only when the stream is not
   live: **Retry** appears when the connection is opening, reconnecting, or
   offline. On a phone it sits beside the logo in the navigation drawer.
-- **Activity**, **Panel**, **Lab** (desktop only), and **Settings** are icon
-  links at the bottom of the sidebar. They open full-window without the Space
-  sidebar, and the header's close button returns to chat. A warning dot on
-  **Panel** means a harness linked to the current Space is outdated or
-  unexpectedly offline; open the panel to inspect or mute it.
+- **Cases** (with a case/briefcase icon), **Panel**, **Lab** (desktop only),
+  and **Settings** are icon links at the bottom of the sidebar. They open
+  full-window without the Space sidebar, and the header's close button returns
+  to chat. A warning dot on **Panel** means a harness linked to the current
+  Space is outdated or unexpectedly offline; open the panel to inspect or mute
+  it.
 - The thread renders prompts and replies as Markdown. Each message has a sender,
   a timestamp, and a fold control.
 - **Internal output** is hidden by default. Turn it on to see reasoning, tool

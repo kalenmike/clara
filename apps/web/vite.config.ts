@@ -193,10 +193,10 @@ export default defineConfig(({ command, mode }) => {
       rollupOptions: {
         output: {
           // Routes split into their own chunks (see `src/router.tsx`), and the
-          // rest is left to Rolldown's automatic chunking. The one group worth
-          // forcing is the framework: React and the router change far less often
-          // than the app, so keeping them in a stable chunk means an installed
-          // PWA re-downloads app code on update, not the 300 kB runtime.
+          // rest is left to Rolldown's automatic chunking. Framework and
+          // third-party libraries that change far less often than the app stay
+          // in stable cacheable chunks so adding or removing a lazy route cannot
+          // fold them into a route and push it over its size budget.
           manualChunks(id: string) {
             if (!id.includes('node_modules')) return undefined
             if (/\/node_modules\/(\.pnpm\/)?(react|react-dom|scheduler|react-router)@/.test(id)) {
@@ -210,6 +210,9 @@ export default defineConfig(({ command, mode }) => {
             // of route code. Keeping them together keeps the chat route under
             // its budget when a new panel or tab adds another icon.
             if (pkg === '@phosphor-icons/react') return 'vendor-icons'
+            if (pkg === '@tanstack/virtual-core' || pkg === '@tanstack/react-virtual') {
+              return 'vendor-virtual'
+            }
             // The markdown pipeline is shared by chat and the thread panel and
             // changes independently of route code. Keep it in one cacheable
             // chunk so adding another lazy route cannot fold it into a route.

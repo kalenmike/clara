@@ -1,10 +1,15 @@
-import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
-import { ArrowLeftIcon, ArrowsClockwiseIcon, CircleNotchIcon } from '@phosphor-icons/react'
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
+import { ArrowsClockwiseIcon } from '@phosphor-icons/react'
 import { toast } from 'sonner'
-import type { ClaraCaseDetail, ClaraCaseThread, ClaraSpace } from '@clara/api-contract'
-import { ActivityHeader } from '@/components/activity/activity-header'
+import type {
+  ClaraCaseDetail,
+  ClaraCaseThread,
+  ClaraCaseUpdateBody,
+  ClaraSpace,
+} from '@clara/api-contract'
 import { CaseActions } from '@/components/cases/case-actions'
+import { CasesBreadcrumb } from '@/components/cases/cases-breadcrumb'
 import { CaseConfirmDialog } from '@/components/cases/case-confirm-dialog'
 import { CaseDetailHeader } from '@/components/cases/case-detail-header'
 import { CaseLogsSection } from '@/components/cases/case-logs-section'
@@ -12,6 +17,7 @@ import { CaseThreadPickerDialog } from '@/components/cases/case-thread-picker-di
 import { CaseThreadsSection } from '@/components/cases/case-threads-section'
 import { CaseDetailSkeleton, CaseErrorState } from '@/components/cases/case-states'
 import { FullWindowShell } from '@/components/layout/full-window-shell'
+import { PageShell } from '@/components/layout/page-shell'
 import { Button } from '@clara/ui/components/button'
 import { caseThreadRemoveWarning } from '@/features/cases/case-presentation'
 import {
@@ -48,33 +54,22 @@ function CaseDetailScreen() {
   const { space } = useSpace(detail?.case.spaceID)
   const pending = query.isLoading && !detail
   const failed = query.isError && !detail
+  const caseName = detail ? detail.case.name.trim() || 'Untitled case' : undefined
 
   return (
-    <ActivityHeader
-      active="cases"
-      description="Related threads and logs for this Case."
+    <PageShell
+      breadcrumb={<CasesBreadcrumb caseName={caseName} />}
       actions={
-        <div className="flex items-center gap-2">
-          <Button asChild size="sm" variant="outline">
-            <Link to="/activity/cases">
-              <ArrowLeftIcon className="size-3.5" />
-              Cases
-            </Link>
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void query.refetch()}
-            disabled={query.isFetching}
-          >
-            {query.isFetching ? (
-              <CircleNotchIcon className="size-3.5 animate-spin" />
-            ) : (
-              <ArrowsClockwiseIcon className="size-3.5" />
-            )}
-            Refresh
-          </Button>
-        </div>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={() => void query.refetch()}
+          disabled={query.isFetching}
+          aria-label="Refresh case"
+          title="Refresh case"
+        >
+          <ArrowsClockwiseIcon className={query.isFetching ? 'size-4 animate-spin' : 'size-4'} />
+        </Button>
       }
     >
       {!caseID ? (
@@ -108,7 +103,7 @@ function CaseDetailScreen() {
           />
         </div>
       )}
-    </ActivityHeader>
+    </PageShell>
   )
 }
 
@@ -129,31 +124,56 @@ function CaseDetailView({
   const createLog = useCreateCaseLog()
   const updateLog = useUpdateCaseLog()
   const removeLog = useRemoveCaseLog()
+  const [editing, setEditing] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [removingThread, setRemovingThread] = useState<ClaraCaseThread | null>(null)
+
+  useEffect(() => {
+    setEditing(false)
+  }, [caseID])
+
+  const save = async (input: ClaraCaseUpdateBody) => {
+    try {
+      await update.mutateAsync({ caseID, ...input })
+      setEditing(false)
+      toast.success('Case saved')
+    } catch (cause) {
+      toast.error('Could not save the Case', { description: errorMessage(cause) })
+    }
+  }
 
   return (
     <div className="space-y-6">
       <CaseDetailHeader
         detail={detail}
         spaceName={space ? spaceLabel(space) : undefined}
+        editing={editing}
         pending={update.isPending}
         error={update.error ? errorMessage(update.error) : undefined}
-        onSave={(input) =>
-          update.mutate(
-            { caseID, ...input },
-            {
-              onSuccess: () => toast.success('Case saved'),
-              onError: (cause) =>
-                toast.error('Could not save the Case', { description: errorMessage(cause) }),
+        onSave={(input) => {
+          void save(input)
+        }}
+        onCancelEdit={() => {
+          update.reset()
+          setEditing(false)
+        }}
+        actions={
+          <CaseActions
+            detail={detail}
+            onDeleted={onDeleted}
+            onEdit={
+              !archived && !editing
+                ? () => {
+                    update.reset()
+                    setEditing(true)
+                  }
+                : undefined
             }
-          )
+          />
         }
       />
 
-      <CaseActions detail={detail} onDeleted={onDeleted} />
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="space-y-6">
         <CaseThreadsSection
           threads={detail.threads}
           spaceID={detail.case.spaceID}

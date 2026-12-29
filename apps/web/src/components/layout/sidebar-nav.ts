@@ -1,5 +1,5 @@
 import {
-  PulseIcon,
+  BriefcaseIcon,
   TerminalWindowIcon,
   FlaskIcon,
   SquaresFourIcon,
@@ -25,10 +25,10 @@ const pathWithin = (pathname: string, root: string) =>
 
 export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
   {
-    key: 'activity',
+    key: 'cases',
     to: '/activity/cases',
-    label: 'Activity',
-    icon: PulseIcon,
+    label: 'Cases',
+    icon: BriefcaseIcon,
     active: (pathname) => pathWithin(pathname, '/activity'),
   },
   {

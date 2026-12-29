@@ -8,18 +8,20 @@ const activeLabels = (pathname: string) =>
   )
 
 describe('sidebar navigation', () => {
-  it('marks Activity, Panel, and Settings for their sections', () => {
-    expect(activeLabels('/activity')).toEqual(['Activity'])
-    expect(activeLabels('/activity/cases')).toEqual(['Activity'])
-    expect(activeLabels('/activity/threads')).toEqual(['Activity'])
+  it('marks Cases, Panel, and Settings for their sections', () => {
+    expect(activeLabels('/activity')).toEqual(['Cases'])
+    expect(activeLabels('/activity/cases')).toEqual(['Cases'])
+    expect(activeLabels('/activity/threads')).toEqual(['Cases'])
     expect(activeLabels('/hub')).toEqual(['Panel'])
     expect(activeLabels('/hub/harness')).toEqual(['Panel'])
     expect(activeLabels('/settings')).toEqual(['Settings'])
     expect(activeLabels('/settings/appearance')).toEqual(['Settings'])
   })
 
-  it('sends the Activity link to the primary Cases view', () => {
-    expect(SIDEBAR_NAV_ITEMS.find((item) => item.key === 'activity')?.to).toBe('/activity/cases')
+  it('sends the Cases link to the Cases view', () => {
+    const item = SIDEBAR_NAV_ITEMS.find((entry) => entry.key === 'cases')
+    expect(item?.to).toBe('/activity/cases')
+    expect(item?.label).toBe('Cases')
   })
 
   it('marks Running and its nested route as a sidebar section', () => {

@@ -142,7 +142,8 @@ confirmed shell commands run on the local machine.
   classification uses `isSubagentThread` so forks stay unlabelled.
 - Query key `queryKeys.runningTools(spaceIDs)`; invalidation in the SDK's
   `query-invalidation.ts`.
-- Related: [Activity](threads/activity.md), [Thread panel](thread-panel.md),
-  [chat](chat/index.md), [harnesses](harness-adapters.md).
+- Related: [Cases](cases.md), [Activity endpoint](threads/activity.md),
+  [Thread panel](thread-panel.md), [chat](chat/index.md),
+  [harnesses](harness-adapters.md).
 
 </details>
