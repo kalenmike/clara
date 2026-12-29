@@ -53,7 +53,7 @@ function notes(overrides: Partial<NotesState> = {}): NotesState {
   }
 }
 
-function render(threadID: string | undefined = 'thread-1') {
+function render(threadID = 'thread-1') {
   return renderToStaticMarkup(<NotesPanel threadID={threadID} onAddToMessage={vi.fn()} />)
 }
 
@@ -62,12 +62,6 @@ afterEach(() => vi.unstubAllGlobals())
 describe('NotesPanel', () => {
   beforeEach(() => {
     state.notes = notes()
-  })
-
-  it('asks for a thread when none exists', () => {
-    const html = renderToStaticMarkup(<NotesPanel threadID={undefined} onAddToMessage={vi.fn()} />)
-    expect(html).toContain('No thread yet')
-    expect(html).not.toContain('<textarea')
   })
 
   it('renders the plain-text editor with the saved status', () => {

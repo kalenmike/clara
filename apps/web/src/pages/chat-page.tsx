@@ -949,7 +949,7 @@ function ChatPageContent() {
     <HarnessScopeProvider harnessID={harnessID}>
       <ThreadDock
         aside={
-          activeThread && infoOpen && isDesktop ? (
+          activeThread && activeThread.id === threadId && infoOpen && isDesktop ? (
             <SidePanel
               thread={activeThread}
               snapshot={snapshot}
@@ -1205,7 +1205,7 @@ function ChatPageContent() {
         </div>
       </ThreadDock>
 
-      {activeThread && !isDesktop && (
+      {activeThread && activeThread.id === threadId && !isDesktop && (
         <Sheet open={infoOpen} onOpenChange={setInfoOpen}>
           <SheetContent
             side="right"

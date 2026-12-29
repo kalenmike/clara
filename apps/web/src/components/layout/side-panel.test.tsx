@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
@@ -113,31 +113,37 @@ const SNAPSHOT: ChatSnapshot = {
 
 const onSelectToolCall = vi.fn()
 
+function panelProps(
+  overrides: Partial<ComponentProps<typeof SidePanel>> = {}
+): ComponentProps<typeof SidePanel> {
+  return {
+    thread: THREAD,
+    snapshot: SNAPSHOT,
+    messages: [] as ClaraThreadMessage[],
+    directory: '/work/repo',
+    spaceID: 'space-1',
+    draft: false,
+    working: false,
+    tab: 'info',
+    onTabChange: vi.fn(),
+    onOpenFile: vi.fn(),
+    onOpenArtifact: vi.fn(),
+    onAddToMessage: vi.fn(),
+    onFork: vi.fn(),
+    forkPending: false,
+    onDeleted: vi.fn(),
+    onSelectToolCall,
+    ...overrides,
+  }
+}
+
 function render(
   tab: 'info' | 'cases' | 'files' = 'info',
   props: { resizable?: boolean; onClose?: () => void } = {}
 ) {
   return renderToStaticMarkup(
     <TooltipProvider>
-      <SidePanel
-        thread={THREAD}
-        snapshot={SNAPSHOT}
-        messages={[] as ClaraThreadMessage[]}
-        directory="/work/repo"
-        spaceID="space-1"
-        draft={false}
-        working={false}
-        tab={tab}
-        onTabChange={vi.fn()}
-        onOpenFile={vi.fn()}
-        onOpenArtifact={vi.fn()}
-        onAddToMessage={vi.fn()}
-        onFork={vi.fn()}
-        forkPending={false}
-        onDeleted={vi.fn()}
-        onSelectToolCall={onSelectToolCall}
-        {...props}
-      />
+      <SidePanel {...panelProps({ tab, ...props })} />
     </TooltipProvider>
   )
 }
@@ -147,6 +153,16 @@ describe('SidePanel', () => {
     header.panelTabsNode = null
     gitProps.current = undefined
     toolCallsProps.current = undefined
+  })
+
+  it('keys the panel body by thread so another thread replaces it', () => {
+    const first = SidePanel(panelProps())
+    const second = SidePanel(
+      panelProps({ thread: { ...THREAD, id: 'thread-2', title: 'Another thread' } })
+    )
+
+    expect(first.key).toBe('thread-1')
+    expect(second.key).toBe('thread-2')
   })
 
   it('shows only the Info, Cases, and Files tabs', () => {

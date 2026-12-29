@@ -11,13 +11,13 @@ import {
 
 export type { ThreadNotesSaveStatus } from './thread-notes-controller'
 
-export function useThreadNotes(threadID: string | undefined) {
+export function useThreadNotes(threadID: string) {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   const query = useQuery({
-    queryKey: queryKeys.threadNotes(threadID ?? 'none'),
-    queryFn: () => client!.thread.notes.get({ threadID: threadID! }),
-    enabled: Boolean(client && threadID),
+    queryKey: queryKeys.threadNotes(threadID),
+    queryFn: () => client!.thread.notes.get({ threadID }),
+    enabled: Boolean(client),
   })
 
   const clientRef = useRef(client)
@@ -31,7 +31,7 @@ export function useThreadNotes(threadID: string | undefined) {
     []
   )
   const [snapshot, setSnapshot] = useState<ThreadNotesSnapshot>(() =>
-    initialThreadNotesSnapshot(threadID, threadID ? cachedFor(threadID) : undefined)
+    initialThreadNotesSnapshot(threadID, cachedFor(threadID))
   )
   const controllerRef = useRef<ThreadNotesController | null>(null)
   if (!controllerRef.current) {
@@ -46,10 +46,6 @@ export function useThreadNotes(threadID: string | undefined) {
     })
   }
   const controller = controllerRef.current
-
-  useEffect(() => {
-    controller.setThread(threadID)
-  }, [controller, threadID])
 
   useEffect(() => {
     if (query.data) controller.receive(query.data)

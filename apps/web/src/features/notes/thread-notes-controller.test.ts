@@ -200,23 +200,49 @@ describe('ThreadNotesController', () => {
     expect(controller.snapshot()).toMatchObject({ body: 'second', revision: 2, status: 'saved' })
   })
 
-  it('flushes the old note when switching threads and loads the new cached note', async () => {
-    const { controller, update, cached } = setup()
-    cached.set('thread-2', note('second thread', 4, 'thread-2'))
+  it('keeps an in-flight save on its own thread while another thread saves', async () => {
+    let releaseFirst: ((value: ClaraThreadNotes) => void) | undefined
+    const cached = new Map<string, ClaraThreadNotes>()
+    const update = vi.fn((input: ClaraThreadNotesUpdateInput) => {
+      if (input.threadID === 'thread-1' && !releaseFirst) {
+        return new Promise<ClaraThreadNotes>((resolve) => {
+          releaseFirst = resolve
+        })
+      }
+      return Promise.resolve(note(input.body, (input.expectedRevision ?? 0) + 1, input.threadID))
+    })
+    const controllerFor = (threadID: string) =>
+      new ThreadNotesController({
+        threadID,
+        getClient: () => ({ update }),
+        getCached: (id) => cached.get(id),
+        cacheNote: (id, saved) => {
+          cached.set(id, saved)
+        },
+        onChange: () => {},
+      })
 
-    controller.change('pending old')
-    controller.setThread('thread-2')
-    await controller.flush()
+    const first = controllerFor('thread-1')
+    const second = controllerFor('thread-2')
+    first.change('first thread')
+    const firstSave = first.flush()
+    second.change('second thread')
+    await second.flush()
+
+    expect(cached.get('thread-2')).toMatchObject({ threadID: 'thread-2', body: 'second thread' })
+    releaseFirst?.(note('first thread', 1, 'thread-1'))
+    await firstSave
+
     expect(update).toHaveBeenCalledWith({
       threadID: 'thread-1',
-      body: 'pending old',
+      body: 'first thread',
       expectedRevision: 0,
     })
-    expect(controller.snapshot()).toMatchObject({
+    expect(cached.get('thread-1')).toMatchObject({ threadID: 'thread-1', body: 'first thread' })
+    expect(second.snapshot()).toMatchObject({
       threadID: 'thread-2',
       body: 'second thread',
-      revision: 4,
-      status: 'saved',
+      dirty: false,
     })
   })
 })

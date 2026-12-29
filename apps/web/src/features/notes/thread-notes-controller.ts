@@ -29,7 +29,7 @@ type ThreadNotesClient = {
 }
 
 export type ThreadNotesControllerOptions = {
-  threadID: string | undefined
+  threadID: string
   getClient: () => ThreadNotesClient | undefined
   getCached: (threadID: string) => ClaraThreadNotes | undefined
   cacheNote: (threadID: string, note: ClaraThreadNotes) => void
@@ -39,10 +39,7 @@ export type ThreadNotesControllerOptions = {
 
 type PersistOptions = { silent?: boolean }
 
-function snapshotFor(
-  threadID: string | undefined,
-  cached: ClaraThreadNotes | undefined
-): ThreadNotesSnapshot {
+function snapshotFor(threadID: string, cached: ClaraThreadNotes | undefined): ThreadNotesSnapshot {
   const editor = cached ? editorFromNote(cached) : EMPTY_THREAD_NOTES_EDITOR
   return {
     threadID,
@@ -55,7 +52,7 @@ function snapshotFor(
 }
 
 export function initialThreadNotesSnapshot(
-  threadID: string | undefined,
+  threadID: string,
   cached: ClaraThreadNotes | undefined
 ): ThreadNotesSnapshot {
   return snapshotFor(threadID, cached)
@@ -66,7 +63,7 @@ export function initialThreadNotesSnapshot(
  * thread note. Kept outside React so the save rules are plain and testable.
  */
 export class ThreadNotesController {
-  private threadID: string | undefined
+  private readonly threadID: string
   private editor: ThreadNotesEditor = EMPTY_THREAD_NOTES_EDITOR
   private status: ThreadNotesSaveStatus = 'idle'
   private conflict: ClaraThreadNotes | undefined
@@ -78,7 +75,7 @@ export class ThreadNotesController {
   constructor(options: ThreadNotesControllerOptions) {
     this.options = options
     this.threadID = options.threadID
-    const cached = options.threadID ? options.getCached(options.threadID) : undefined
+    const cached = options.getCached(options.threadID)
     if (cached) {
       this.editor = editorFromNote(cached)
       this.status = cached.revision > 0 ? 'saved' : 'idle'
@@ -96,18 +93,6 @@ export class ThreadNotesController {
     }
   }
 
-  setThread(threadID: string | undefined): void {
-    if (this.threadID === threadID) return
-    void this.persist({ silent: true })
-    this.clearTimer()
-    this.threadID = threadID
-    const cached = threadID ? this.options.getCached(threadID) : undefined
-    this.editor = cached ? editorFromNote(cached) : EMPTY_THREAD_NOTES_EDITOR
-    this.conflict = undefined
-    this.status = cached && cached.revision > 0 ? 'saved' : 'idle'
-    this.emit()
-  }
-
   receive(note: ClaraThreadNotes): void {
     if (note.threadID !== this.threadID) return
     const next = applyThreadNotes(this.editor, note)
@@ -120,10 +105,6 @@ export class ThreadNotesController {
   change(body: string): void {
     const current = this.editor
     this.editor = { ...current, body }
-    if (!this.threadID) {
-      this.emit()
-      return
-    }
     if (this.conflict) {
       this.emit()
       return
@@ -136,7 +117,7 @@ export class ThreadNotesController {
     }
     this.status = 'saving'
     this.emit()
-    this.schedule(this.threadID)
+    this.schedule()
   }
 
   flush(): Promise<void> {
@@ -184,11 +165,11 @@ export class ThreadNotesController {
     this.timer = undefined
   }
 
-  private schedule(thread: string): void {
+  private schedule(): void {
     this.clearTimer()
     this.timer = setTimeout(() => {
       this.timer = undefined
-      if (this.threadID === thread) void this.persist()
+      void this.persist()
     }, this.options.saveDelayMs ?? THREAD_NOTES_SAVE_DELAY_MS)
   }
 
@@ -196,7 +177,7 @@ export class ThreadNotesController {
     this.clearTimer()
     const thread = this.threadID
     const client = this.options.getClient()
-    if (!thread || !client) return
+    if (!client) return
     const current = this.editor
     if (!threadNotesDirty(current) || this.conflict) return
     if (this.saving) {
@@ -214,7 +195,7 @@ export class ThreadNotesController {
     try {
       const note = await client.update({ threadID: thread, body, expectedRevision })
       this.options.cacheNote(thread, note)
-      if (options.silent || this.threadID !== thread) return
+      if (options.silent) return
       const latest = this.editor
       this.editor = {
         body: latest.body,
@@ -224,13 +205,13 @@ export class ThreadNotesController {
       if (latest.body !== note.body) {
         this.status = 'saving'
         this.emit()
-        this.schedule(thread)
+        this.schedule()
       } else {
         this.status = 'saved'
         this.emit()
       }
     } catch (cause) {
-      if (options.silent || this.threadID !== thread) return
+      if (options.silent) return
       const conflictNote = noteFromConflictError(cause)
       if (conflictNote) {
         this.options.cacheNote(thread, conflictNote)

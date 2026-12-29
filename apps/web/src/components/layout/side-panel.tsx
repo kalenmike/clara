@@ -30,34 +30,8 @@ const CasesPanel = lazy(() =>
   import('@/components/layout/cases-panel.tsx').then((module) => ({ default: module.CasesPanel }))
 )
 
-export function SidePanel({
-  thread,
-  snapshot,
-  messages,
-  directory,
-  spaceID,
-  harness,
-  draft,
-  working,
-  tab,
-  onTabChange,
-  openRequest,
-  onOpenRequestHandled,
-  onSelectToolCall,
-  selectedFile,
-  onOpenFile,
-  selectedArtifact,
-  onOpenArtifact,
-  onAddToMessage,
-  onFork,
-  forkPending,
-  onDeleted,
-  onOpenRecords,
-  onClose,
-  resizable = true,
-  className,
-}: {
-  thread: ClaraThread | undefined
+type SidePanelProps = {
+  thread: ClaraThread
   snapshot: ChatSnapshot
   messages: ClaraThreadMessage[]
   directory: string | undefined
@@ -86,7 +60,43 @@ export function SidePanel({
   onClose?: () => void
   resizable?: boolean
   className?: string
-}) {
+}
+
+/**
+ * A thread's right-hand column. The panel body is scoped to the thread ID, so
+ * opening another thread replaces its sections, editors, and scroll state.
+ */
+export function SidePanel(props: SidePanelProps) {
+  return <ThreadSidePanel key={props.thread.id} {...props} />
+}
+
+function ThreadSidePanel({
+  thread,
+  snapshot,
+  messages,
+  directory,
+  spaceID,
+  harness,
+  draft,
+  working,
+  tab,
+  onTabChange,
+  openRequest,
+  onOpenRequestHandled,
+  onSelectToolCall,
+  selectedFile,
+  onOpenFile,
+  selectedArtifact,
+  onOpenArtifact,
+  onAddToMessage,
+  onFork,
+  forkPending,
+  onDeleted,
+  onOpenRecords,
+  onClose,
+  resizable = true,
+  className,
+}: SidePanelProps) {
   const panel = useSidePanelWidthState()
   const headerSlot = useAppHeaderSlot()
   if (!panel) throw new Error('SidePanel must be used inside SidePanelWidthProvider')
@@ -173,7 +183,7 @@ export function SidePanel({
             />
             <PlanUsageDock thread={thread} />
             <ThreadGitSection
-              directory={thread && threadGitDirectory(thread)}
+              directory={threadGitDirectory(thread)}
               harnessID={thread?.harnessID}
               openRequested={openRequest === 'git'}
               onOpenRequestHandled={onOpenRequestHandled}
@@ -203,8 +213,7 @@ export function SidePanel({
           {/* Notes, Cases, Artifacts, and Links stack here; an open note grows with its text up to this pane's height. */}
           <div className="flex shrink-0 flex-col [&>section:first-child]:border-t-0">
             <NotesPanel
-              key={thread?.id ?? 'none'}
-              threadID={thread?.id}
+              threadID={thread.id}
               onAddToMessage={onAddToMessage}
               viewportRef={casesViewportRef}
             />
@@ -220,7 +229,7 @@ export function SidePanel({
               </Suspense>
             )}
             <ArtifactsPanel thread={thread} selectedID={selectedArtifact} onOpen={onOpenArtifact} />
-            {thread && <LinksPanel key={thread.id} messages={messages} />}
+            <LinksPanel messages={messages} />
           </div>
         </TabsContent>
         <TabsContent
@@ -239,17 +248,14 @@ export function SidePanel({
           </div>
         </TabsContent>
       </Tabs>
-      {thread && (
-        <ThreadActionsBar
-          key={thread.id}
-          thread={thread}
-          draft={draft}
-          working={working}
-          onFork={onFork}
-          forkPending={forkPending}
-          onDeleted={onDeleted}
-        />
-      )}
+      <ThreadActionsBar
+        thread={thread}
+        draft={draft}
+        working={working}
+        onFork={onFork}
+        forkPending={forkPending}
+        onDeleted={onDeleted}
+      />
     </aside>
   )
 }
