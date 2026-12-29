@@ -9,25 +9,82 @@ export type AdapterForward = {
 }
 
 /**
- * Start or Stop, chosen by state. Only an adapter on a hub-owned reverse
- * forward can be driven from here; the hub opens the forward first when Start
- * finds it down. Other adapters are run by the service on their own machine.
+ * Start or Stop, chosen by state. An adapter on a hub-owned reverse forward is
+ * driven through that forward; the hub opens it first when Start finds it
+ * down. An adapter installed on the hub machine is driven directly. Other
+ * adapters are run by the service on their own machine.
  */
 export function AdapterLifecycleButton({
   harness,
   name,
   forward,
+  local = false,
   pending,
+  localPending,
   onStart,
   onStop,
+  onLocalStart,
+  onLocalStop,
 }: {
   harness: PanelHarness
   name: string
   forward?: AdapterForward
+  /** Whether the adapter runs on the hub machine and the hub can start/stop it. */
+  local?: boolean
   pending?: string
+  localPending?: string
   onStart: (forward: AdapterForward) => void
   onStop: (forward: AdapterForward) => void
+  onLocalStart: () => void
+  onLocalStop: () => void
 }) {
+  if (!forward && local) {
+    const starting = localPending === `adapter:start:${harness.id}`
+    const stopping = localPending === `adapter:stop:${harness.id}`
+    const busy = localPending !== undefined
+
+    if (starting || stopping) {
+      return (
+        <Button type="button" variant="outline" size="xs" className="w-full" disabled>
+          <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
+          {starting ? 'Starting…' : 'Stopping…'}
+        </Button>
+      )
+    }
+
+    if (harness.online) {
+      return (
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          className="w-full"
+          disabled={busy}
+          aria-label={`Stop ${name}`}
+          title="Stop this adapter on the hub machine."
+          onClick={onLocalStop}
+        >
+          Stop
+        </Button>
+      )
+    }
+
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        size="xs"
+        className="w-full"
+        disabled={busy}
+        aria-label={`Start ${name}`}
+        title="Start this adapter on the hub machine."
+        onClick={onLocalStart}
+      >
+        Start
+      </Button>
+    )
+  }
+
   if (!forward) {
     const verb = harness.online ? 'stop' : 'start'
     return (

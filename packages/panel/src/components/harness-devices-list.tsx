@@ -63,7 +63,7 @@ export function HarnessDevicesList({
   const forgetHarness = harnesses.find((item) => item.id === forgetId)
   const deleteHarness = harnesses.find((item) => item.id === deleteId)
 
-  const renderCards = (cardRows: HarnessAdapterRow[], trailing?: ReactNode) => (
+  const renderCards = (cardRows: HarnessAdapterRow[], trailing?: ReactNode, local = false) => (
     <ul
       className="mt-3 flex flex-wrap gap-2"
       aria-label={cardRows.length > 0 ? 'Adapters' : 'Runner'}
@@ -73,6 +73,7 @@ export function HarnessDevicesList({
           key={row.harness.id}
           row={row}
           forward={forwards.get(row.harness.harnessId)}
+          local={local}
           enabled={enabled}
           installInfo={adapters.installInfo}
           pending={adapters.pending}
@@ -84,6 +85,8 @@ export function HarnessDevicesList({
           onUpdate={(connection, to) => adapters.setUpdateTarget({ connection, to })}
           onStart={({ link, adapter }) => void sshLinks.startAdapter(link, adapter.harnessId)}
           onStop={({ link, adapter }) => void sshLinks.stopAdapter(link, adapter.harnessId)}
+          onLocalStart={(connection) => void adapters.runLifecycle(connection, 'start')}
+          onLocalStop={(connection) => void adapters.runLifecycle(connection, 'stop')}
         />
       ))}
       {trailing}
@@ -118,7 +121,13 @@ export function HarnessDevicesList({
                   const row = rowById.get(item.id)
                   return row ? [row] : []
                 }),
-                <DeviceRunnerCard device={device} caches={runnerCaches} active={active} now={now} />
+                <DeviceRunnerCard
+                  device={device}
+                  caches={runnerCaches}
+                  active={active}
+                  now={now}
+                />,
+                device.hub !== undefined
               )}
             </DeviceRow>
           ))}
