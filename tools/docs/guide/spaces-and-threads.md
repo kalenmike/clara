@@ -283,6 +283,10 @@ the run.
 - A thread returning from Snoozed or Archived appears at the top of your Inbox
   as a new arrival, while the age under its name continues to show when it last
   received a message.
+- Older Inbox rows can fade in the sidebar without changing their state. Choose
+  **Settings → Preferences → Inbox dimming** to set when they dim, or leave it
+  off. Selected and hovered rows return to full contrast, and unread or
+  attention marks stay visible.
 - Replying, starting work, saving a draft, or answering a question clears a
   snooze or archive automatically.
 
