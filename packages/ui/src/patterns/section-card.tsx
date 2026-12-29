@@ -65,7 +65,7 @@ export function SectionCard({
           <button
             type="button"
             aria-controls={contentId}
-            className="group/trigger flex min-w-0 flex-1 items-start gap-2 rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="group/trigger flex min-w-0 flex-1 items-start gap-2 rounded-control text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {icon ? <span className="mt-0.5 shrink-0 [&_svg]:size-4">{icon}</span> : null}
             {heading}

@@ -13,7 +13,7 @@ export default function NativeDialogDemo() {
       <NativeDialog
         open={open}
         onOpenChange={setOpen}
-        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-lg [&::backdrop]:bg-black/40"
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-popover border border-border bg-popover p-4 text-popover-foreground shadow-lg [&::backdrop]:bg-black/40"
         aria-labelledby="native-dialog-demo-title"
       >
         <div className="flex flex-col gap-4">
