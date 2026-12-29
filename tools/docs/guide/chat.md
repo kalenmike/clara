@@ -42,10 +42,11 @@ all collapsed it expands them again, and its icon shows which action comes next.
 The header shows the thread title and thread controls. When the right panel is
 open beside the thread on a wide screen, a divider continues its edge up through
 the header so the title stays with the thread column while the panel's
-**Info**, **Cases**, **Files**, and **Notes** tabs sit in the header row beside
-the panel toggle. The **Cases** tab lists every Case containing the thread, with
-its description, counts, archived state, and a link to open the Case, plus
-**Add to case** to link it to another Case or create one.
+**Info**, **Cases**, and **Files** tabs sit in the header row beside
+the panel toggle. The **Cases** tab stacks collapsible **Notes**, **Cases**, and
+**Artifacts** sections in that order. **Cases** lists every Case containing the
+thread, with its description, counts, archived state, and a link to open the
+Case, below **Add to case** to link it to another Case or create one.
 On a narrower screen the panel opens as a full-width sheet with a close
 button; if you shrink the window while the docked panel is open, Clara hides it
 instead of leaving the sheet over the thread.
@@ -316,7 +317,7 @@ without interrupting the current run.
 
 ## Browse files
 
-The thread panel has three icon tabs: **Info**, **Files**, and **Notes**. Hover
+The thread panel has three icon tabs: **Info**, **Cases**, and **Files**. Hover
 over an icon to see its name and shortcut. **Files** shows the
 thread's directory and loads each directory as you expand it; the search box
 finds a file anywhere below that directory. Selecting a file replaces the
@@ -367,7 +368,8 @@ press **Changes only** again to see every file.
 
 ## Notes
 
-**Notes** is a plain-text scratch pad for the current thread. Type in the editor
+**Notes**, the first section on the **Cases** tab, is a plain-text scratch pad
+for the current thread. Type in the editor
 and Clara saves after a short pause; moving focus away or switching tabs or
 threads saves any pending edit right away. The section header shows when it is
 saving, how long ago it saved, or that a save failed with **Retry**, and it folds
@@ -387,7 +389,7 @@ only, remain on archived threads, and a forked thread starts with an empty note.
 ### Open files shared by the agent
 
 Agents often save plans, reports, and screenshots outside your project. The
-**Artifacts** section at the top of the **Notes** tab lists those files and
+**Artifacts** section at the bottom of the **Cases** tab lists those files and
 project documents or media the agent links in its replies, newest first.
 
 - Select a document or image to open it in Clara. Other files, such as PDFs,
