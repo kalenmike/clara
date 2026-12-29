@@ -174,8 +174,10 @@ auto-discovers the component and pattern modules, renders each demo inside an
 error boundary, lists exports, and supports search plus light/dark toggle. Its
 left table of contents groups modules into the curated categories in
 `categories.ts` (with an All filter) and filters the scrollable main pane by
-category or individual module; search searches everything. It has no hub or auth
-providers. It loads its own `ui-kit.css` (theme, utilities, and a full-viewport
+category or individual module; search searches everything. The header theme
+dropdown previews the bundled Clara palette plus every palette in
+`apps/registry/themes/clara/`, loaded from those files at dev time rather than
+copied, and follows the light/dark mode toggle. It has no hub or auth providers. It loads its own `ui-kit.css` (theme, utilities, and a full-viewport
 shell) instead of the web client's `index.css`, so app-shell layout changes do
 not affect it. The Vite dev server serves it from `ui.html`; the production
 build never reads `ui.html` and `check-bundle.mjs` rejects the
