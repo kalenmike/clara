@@ -809,7 +809,7 @@ export function MessageList({
         // The mirrored gutter keeps the scrollbar from pushing the rows off the
         // center line they share with the header.
         className={cn(
-          'min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-4 md:[scrollbar-gutter:stable_both-edges]',
+          'min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none pb-4 md:[scrollbar-gutter:stable_both-edges]',
           findOpen && 'md:pb-24'
         )}
       >

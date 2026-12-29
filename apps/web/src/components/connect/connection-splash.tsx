@@ -5,7 +5,12 @@ import { SpinnerIcon } from '@phosphor-icons/react'
 
 export function ConnectionSplash({ label, className }: { label: string; className?: string }) {
   return (
-    <div className={cn('h-full overflow-y-auto bg-background text-foreground', className)}>
+    <div
+      className={cn(
+        'h-full overflow-y-auto overscroll-none bg-background text-foreground',
+        className
+      )}
+    >
       <div className="flex min-h-full flex-col">
         <div
           role="status"

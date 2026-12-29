@@ -95,6 +95,16 @@ body,
   }
 }
 
+/*
+ * The shell is one fixed screen; nothing outside the inner panes scrolls.
+ * `overscroll-behavior` is not inherited, so it sits on the viewport and on
+ * each scrolling pane to keep an iPad flick or edge from rubber-banding the app.
+ */
+html,
+body {
+  overscroll-behavior: none;
+}
+
 body {
   overflow: hidden;
 }
