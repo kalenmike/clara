@@ -120,10 +120,7 @@ export async function findOwnEmptyDrafts(client: ClaraClient): Promise<ClaraThre
     threadIDs.map(async (threadID) => {
       try {
         const thread = await client.thread.get({ threadID })
-        // A Case owns its thread, even while that thread is empty.
-        const inspection = thread.caseID
-          ? 'has-content'
-          : await inspectEmptyDraft(client, threadID, { thread, running })
+        const inspection = await inspectEmptyDraft(client, threadID, { thread, running })
         if (inspection === 'has-content') forgetOwnDraft(threadID)
         return inspection === 'empty' ? thread : undefined
       } catch (cause) {

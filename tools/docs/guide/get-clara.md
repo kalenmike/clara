@@ -144,7 +144,7 @@ clara services web --open # open the web client in a browser
 clara features            # hub feature switches
 clara network status      # connections, local access, relay, push, monitoring, sync
 clara history             # retained thread history settings
-clara cases settings      # Case management settings
+clara cases agent-token create --harness <id> --thread <id> --name <name> # agent Case log credential
 clara threads             # read-only cross-harness thread monitor
 ```
 

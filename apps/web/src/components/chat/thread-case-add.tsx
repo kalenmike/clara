@@ -1,0 +1,203 @@
+import { useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
+import { PlusIcon, SpinnerIcon } from '@phosphor-icons/react'
+import type { ClaraCaseSummary, ClaraCaseThreadRef, ClaraSpace } from '@clara/api-contract'
+import { NewCaseDialog } from '@/components/cases/new-case-dialog'
+import { Button } from '@clara/ui/components/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@clara/ui/components/dialog'
+import { Input } from '@clara/ui/components/input'
+import { ScrollArea } from '@clara/ui/components/scroll-area'
+import { linkedThreadCountLabel, sortCases } from '@/features/cases/case-presentation'
+import { useAddCaseThreads, useCases } from '@/features/cases/use-cases'
+import { errorMessage } from '@/lib/errors'
+
+type FlowProps = {
+  open: boolean
+  onClose: () => void
+  spaceID: string
+  space?: ClaraSpace | null
+  thread: ClaraCaseThreadRef
+  membershipIDs: ReadonlySet<string>
+}
+
+/** Lazy-loaded Add to case flow so the chat route does not carry Case dialogs eagerly. */
+export default function AddToCaseFlow({
+  open,
+  onClose,
+  spaceID,
+  space,
+  thread,
+  membershipIDs,
+}: FlowProps) {
+  const [creating, setCreating] = useState(false)
+
+  if (creating) {
+    return space ? (
+      <NewCaseDialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) onClose()
+        }}
+        space={space}
+        initialThreads={[thread]}
+      />
+    ) : null
+  }
+
+  return (
+    <AddToCaseDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      spaceID={spaceID}
+      space={space}
+      thread={thread}
+      membershipIDs={membershipIDs}
+      onCreateNew={() => setCreating(true)}
+    />
+  )
+}
+
+function AddToCaseDialog({
+  open,
+  onOpenChange,
+  spaceID,
+  space,
+  thread,
+  membershipIDs,
+  onCreateNew,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  spaceID: string
+  space?: ClaraSpace | null
+  thread: ClaraCaseThreadRef
+  membershipIDs: ReadonlySet<string>
+  onCreateNew: () => void
+}) {
+  const [search, setSearch] = useState('')
+  const query = useCases(spaceID, 'open', open)
+  const link = useAddCaseThreads()
+
+  useEffect(() => {
+    if (open) setSearch('')
+  }, [open])
+
+  const cases = useMemo(() => sortCases(query.data?.data ?? []), [query.data])
+  const filtered = useMemo(() => {
+    const text = search.trim().toLowerCase()
+    if (!text) return cases
+    return cases.filter(
+      (item) =>
+        item.name.toLowerCase().includes(text) || item.description.toLowerCase().includes(text)
+    )
+  }, [cases, search])
+  const pending = link.isPending
+
+  const linkCase = (item: ClaraCaseSummary) => {
+    link.mutate(
+      { caseID: item.id, threads: [thread] },
+      {
+        onSuccess: () => {
+          toast.success(`Added thread to ${item.name.trim() || 'Case'}`)
+          onOpenChange(false)
+        },
+      }
+    )
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && pending) return
+        onOpenChange(next)
+      }}
+    >
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Add to case</DialogTitle>
+          <DialogDescription>
+            Link this thread to an open Case in {space ? 'this Space' : 'the active Space'}, or
+            create a new Case containing it.
+          </DialogDescription>
+        </DialogHeader>
+
+        <Input
+          aria-label="Search Cases"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search Cases by name or description"
+        />
+
+        <ScrollArea className="max-h-64 rounded-md border">
+          {query.isLoading ? (
+            <p className="flex items-center gap-1.5 p-4 text-xs text-muted-foreground">
+              <SpinnerIcon className="size-3.5 animate-spin" />
+              Loading Cases…
+            </p>
+          ) : query.isError ? (
+            <p className="p-4 text-xs text-destructive">Could not load Cases.</p>
+          ) : filtered.length === 0 ? (
+            <p className="p-4 text-xs text-muted-foreground">
+              {cases.length === 0
+                ? 'No open Cases in this Space yet.'
+                : 'No Cases match this search.'}
+            </p>
+          ) : (
+            <ul className="divide-y">
+              {filtered.map((item) => {
+                const alreadyIn = membershipIDs.has(item.id)
+                const name = item.name.trim() || 'Untitled case'
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className="flex w-full flex-col gap-0.5 px-3 py-2.5 text-left text-xs transition-colors hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-60"
+                      disabled={alreadyIn || pending}
+                      onClick={() => linkCase(item)}
+                    >
+                      <span className="font-medium">{name}</span>
+                      {item.description.trim() && (
+                        <span className="line-clamp-1 text-[10px] text-muted-foreground">
+                          {item.description}
+                        </span>
+                      )}
+                      <span className="text-[10px] text-muted-foreground">
+                        {alreadyIn
+                          ? 'Already contains this thread'
+                          : linkedThreadCountLabel(item.threadCount)}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </ScrollArea>
+
+        {link.error && (
+          <p className="break-words text-xs text-destructive">{errorMessage(link.error)}</p>
+        )}
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
+            Cancel
+          </Button>
+          <Button onClick={onCreateNew} disabled={pending}>
+            <PlusIcon className="size-3.5" />
+            Create new Case
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

@@ -1,59 +1,30 @@
 import type {
-  ClaraCaseCompletion,
+  ClaraCaseActor,
   ClaraCaseDetail,
-  ClaraCaseRevision,
-  ClaraCaseRevisionKind,
-  ClaraCaseStatus,
+  ClaraCaseLog,
   ClaraCaseSummary,
   ClaraCaseThread,
+  ClaraCaseThreadRef,
+  ClaraCaseView,
 } from '@clara/api-contract'
-import {
-  caseStatusFilterLabel,
-  caseStatusLabel,
-  isAllCaseStatuses,
-  toggleCaseStatus,
-  type CaseStatusFilter,
-} from '@/lib/case-status-filter'
 
-export type { CaseStatusFilter }
-export { caseStatusFilterLabel, caseStatusLabel, isAllCaseStatuses, toggleCaseStatus }
+/** Cases open on active work by default; the archive is its own view. */
+export const DEFAULT_CASE_VIEW: ClaraCaseView = 'open'
 
-/** Activity opens on every status so manually created drafts are visible. */
-export const DEFAULT_CASE_STATUS_FILTER: CaseStatusFilter = []
+/** Suggested log categories; categories already used by a Case are appended. */
+export const CASE_LOG_CATEGORY_SUGGESTIONS = [
+  'Summary',
+  'Update',
+  'Decision',
+  'Open question',
+  'Next step',
+] as const
 
-const STATUS_ORDER: Record<ClaraCaseStatus, number> = {
-  active: 0,
-  draft: 1,
-  closed: 2,
-}
-
-/** Active Cases first, then drafts, then closed Cases; newest first within a status. */
+/** Newest activity first; names break ties. */
 export function sortCases(cases: readonly ClaraCaseSummary[]): ClaraCaseSummary[] {
   return [...cases].sort(
-    (left, right) =>
-      STATUS_ORDER[left.status] - STATUS_ORDER[right.status] ||
-      right.updatedAt - left.updatedAt ||
-      left.title.localeCompare(right.title)
+    (left, right) => right.updatedAt - left.updatedAt || left.name.localeCompare(right.name)
   )
-}
-
-/**
- * The hub omits `rate` when a Case has no plan. Render that as "No plan" rather
- * than 0%, which would claim the plan is empty and complete at the same time.
- */
-export function completionLabel(completion: ClaraCaseCompletion): string {
-  if (completion.rate === undefined || !Number.isFinite(completion.rate)) return 'No plan'
-  return `${Math.round(completion.rate * 100)}%`
-}
-
-/** The `completed/total` detail when the hub reports plan items. */
-export function completionCount(completion: ClaraCaseCompletion): string {
-  return completion.total > 0 ? `${completion.completed}/${completion.total}` : ''
-}
-
-export function completionTitle(completion: ClaraCaseCompletion): string {
-  if (completion.rate === undefined) return 'No plan'
-  return `${completion.completed} of ${completion.total} plan items complete`
 }
 
 export function caseDetailPath(caseID: string): string {
@@ -71,105 +42,107 @@ export function caseThreadPath(
   return `/s/${encodeURIComponent(space)}/t/${encodeURIComponent(thread)}`
 }
 
-/**
- * Which lifecycle controls a Case can offer. Plans and close/reopen follow the
- * primary thread, so a manual draft with no thread keeps only Delete.
- */
-export function caseActionVisibility(detail: ClaraCaseDetail): {
-  plans: boolean
-  lifecycle: boolean
-  delete: boolean
-} {
-  const linked = Boolean(detail.case.threadID?.trim())
-  return { plans: linked, lifecycle: linked, delete: true }
+export function threadRefKey(ref: Pick<ClaraCaseThreadRef, 'harnessID' | 'threadID'>): string {
+  return `${ref.harnessID}\u0000${ref.threadID}`
+}
+
+/** Whether one Case contains a thread, directly or through an explicit ancestor. */
+export function caseContainsThread(
+  detail: Pick<ClaraCaseDetail, 'threads'>,
+  thread: { readonly threadID: string; readonly harnessID?: string }
+): boolean {
+  return detail.threads.some(
+    (item) =>
+      item.threadID === thread.threadID &&
+      (!thread.harnessID || item.harnessID === thread.harnessID)
+  )
+}
+
+export type CaseThreadGroup = {
+  /** An explicitly linked thread, or an orphan inherited row if the hub sent one. */
+  root: ClaraCaseThread
+  /** Threads included automatically through this root. */
+  descendants: ClaraCaseThread[]
 }
 
 /**
- * The newest validated revision for a summary kind. Rejected responses keep
- * their raw text for the revision timeline, but never become a Case summary.
+ * Explicit links are the roots; inherited threads sit under the explicit
+ * ancestor the hub named in `inheritedFrom`. Every returned thread appears once.
  */
-function latestRevision(
-  revisions: readonly ClaraCaseRevision[],
-  kind: ClaraCaseRevisionKind
-): ClaraCaseRevision | undefined {
-  let latest: ClaraCaseRevision | undefined
-  for (const revision of revisions) {
-    if (revision.kind !== kind || revision.state !== 'applied') continue
-    if (!latest || revision.createdAt > latest.createdAt) latest = revision
+export function groupCaseThreads(threads: readonly ClaraCaseThread[]): CaseThreadGroup[] {
+  const groups: CaseThreadGroup[] = []
+  const byKey = new Map<string, CaseThreadGroup>()
+  for (const thread of threads) {
+    if (!thread.explicit) continue
+    const group: CaseThreadGroup = { root: thread, descendants: [] }
+    groups.push(group)
+    byKey.set(threadRefKey(thread), group)
   }
-  return latest
-}
-
-/**
- * The three summary blocks the Case page renders. Each value is hub-provided:
- * the summary fields on the Case win, then the newest matching revision.
- */
-export function caseSummarySections(detail: ClaraCaseDetail): {
-  intent?: string
-  current?: string
-  outcome?: string
-} {
-  const intent = latestRevision(detail.revisions, 'intent')
-  const current = latestRevision(detail.revisions, 'current')
-  const outcome = latestRevision(detail.revisions, 'outcome')
-  return {
-    intent: firstText(detail.case.intentSummary, intent?.intent, intent?.summary),
-    current: firstText(detail.case.summary, current?.summary),
-    outcome: firstText(detail.case.outcomeSummary, outcome?.outcome, outcome?.summary),
+  const orphans: CaseThreadGroup[] = []
+  for (const thread of threads) {
+    if (thread.explicit) continue
+    const target = thread.inheritedFrom ? byKey.get(threadRefKey(thread.inheritedFrom)) : undefined
+    if (target) target.descendants.push(thread)
+    else orphans.push({ root: thread, descendants: [] })
   }
+  return [...groups, ...orphans]
 }
 
-export function revisionKindLabel(kind: ClaraCaseRevisionKind): string {
-  switch (kind) {
-    case 'intent':
-      return 'Intent'
-    case 'current':
-      return 'Current'
-    case 'outcome':
-      return 'Outcome'
+/** Suggested categories first, then distinct categories already used by logs. */
+export function caseLogCategories(logs: readonly Pick<ClaraCaseLog, 'category'>[]): string[] {
+  const categories: string[] = [...CASE_LOG_CATEGORY_SUGGESTIONS]
+  const seen = new Set(categories.map((category) => category.toLowerCase()))
+  for (const log of logs) {
+    const category = log.category.trim()
+    if (!category) continue
+    const key = category.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    categories.push(category)
   }
+  return categories
 }
 
-/** The most specific hub-provided body for one revision row. */
-export function revisionBody(revision: ClaraCaseRevision): string {
-  if (revision.kind === 'intent') return revision.intent ?? revision.summary
-  if (revision.kind === 'outcome') return revision.outcome ?? revision.summary
-  return revision.summary
+/** Author label that distinguishes human owners from agent entries. */
+export function caseActorLabel(actor: ClaraCaseActor): string {
+  const kind = actor.kind === 'agent' ? 'Agent' : 'Human'
+  const name = actor.name.trim()
+  return name ? `${kind} · ${name}` : kind
 }
 
-export function casePrimaryThread(
-  threads: readonly ClaraCaseThread[]
-): ClaraCaseThread | undefined {
-  return threads.find((thread) => thread.role === 'root')
+export function caseLogSourceLabel(log: ClaraCaseLog): string | undefined {
+  const source = log.sourceThread
+  if (!source) return undefined
+  return source.title?.trim() || source.threadID
 }
 
-export function caseSubthreads(threads: readonly ClaraCaseThread[]): ClaraCaseThread[] {
-  return threads.filter((thread) => thread.role !== 'root')
+export function linkedThreadCountLabel(count: number): string {
+  return count === 1 ? '1 linked thread' : `${count} linked threads`
 }
 
-/** Failures the hub attached to lifecycle steps, ready to show with the rest of the Case. */
-export function caseStepErrors(
-  steps: readonly { step: string; error?: string }[]
-): Array<{ step: string; error: string }> {
-  return steps.flatMap((step) => (step.error ? [{ step: step.step, error: step.error }] : []))
+export function caseEmptyTitle(hasSpace: boolean, view: ClaraCaseView = 'open'): string {
+  if (!hasSpace) return 'No Space selected'
+  return view === 'archived' ? 'No archived Cases' : 'No Cases yet'
 }
 
-/** Empty-state copy points at the New case action or at creating a Space. */
-export function caseEmptyDescription(hasSpaces: boolean): string {
-  return hasSpaces
-    ? 'Create a new Case to track work in this Space, or change the status filter. Cases started from a thread also appear here.'
-    : 'Create a Space and Project before Cases can appear.'
+export function caseEmptyDescription(hasSpace: boolean, view: ClaraCaseView = 'open'): string {
+  if (!hasSpace) return 'Choose a Space from the sidebar to see and create its Cases.'
+  if (view === 'archived')
+    return 'Archived Cases appear here. Restore one to make it editable again.'
+  return 'Create a Case to collect related threads and logs in this Space.'
 }
 
-export function caseDeleteWarning(title: string, threadCount: number): string {
-  const label = title.trim() ? `"${title.trim()}"` : 'this Case'
-  if (threadCount === 0) {
-    return `Deleting ${label} deletes the draft Case. This cannot be undone.`
-  }
-  const linked = threadCount > 1 ? `all ${threadCount} linked threads` : 'its linked thread'
-  return `Deleting ${label} deletes the Case and ${linked}. All linked threads are deleted. This cannot be undone.`
+export function caseDeleteNotice(name: string): string {
+  const label = name.trim() ? `"${name.trim()}"` : 'this Case'
+  return `Deleting ${label} removes the Case and its logs. Linked threads are never modified or deleted. This cannot be undone.`
 }
 
-function firstText(...values: Array<string | undefined>): string | undefined {
-  return values.find((value): value is string => Boolean(value?.trim()))
+export function caseArchiveNotice(name: string): string {
+  const label = name.trim() ? `"${name.trim()}"` : 'this Case'
+  return `Archiving ${label} makes it read-only and moves it to Archived. Linked threads are never modified. You can restore it at any time.`
+}
+
+export function caseThreadRemoveWarning(title: string): string {
+  const label = title.trim() ? `"${title.trim()}"` : 'this thread'
+  return `Removing ${label} removes its direct link to this Case. Descendants included only through it will no longer appear here. The threads themselves are not modified.`
 }

@@ -412,7 +412,7 @@ describe('api contract', () => {
         online: 1,
         lastError: null,
       },
-      agent: { version: '0.1.0', protocol: 1, casesEnabled: true },
+      agent: { version: '0.1.0', protocol: 1 },
       api: { version: 'v1', openapi: '/openapi.json', docs: '/docs' },
     })
     expect(parsed.success).toBe(true)

@@ -17,12 +17,11 @@ effective state, and survives a hub restart.
 ## User flow
 
 1. Open **Network** for connectivity (local transport, relay, push, client sync, traffic, storage)
-   and the **Services** card, or **Plugins** for orchestration, case management, and retained
-   thread history. Adapter install actions are always offered from **Devices** with **Pair Harness**.
+   and the **Services** card, or **Plugins** for orchestration and retained thread history. Adapter install actions are always offered from **Devices** with **Pair Harness**.
 2. Toggle a feature. The panel posts the change, waits for the hub to apply it,
    then refreshes the snapshot. Every card is always expanded: headers are not
    clickable and there is no caret. An off feature keeps its switch and status
-   chip; on-only configuration (Engine routing, Case settings, history policy)
+   chip; on-only configuration (Engine routing, history policy)
    appears when enabled.
 3. Read **Desired** and **Effective** on the switch and its card. Desired is the
    saved choice; effective also requires connections to be on and the transport
@@ -46,7 +45,7 @@ effective state, and survives a hub restart.
 7. Choose **Go online** in the same place to restore every saved on/off choice,
    including features that were off before the stop. `clara network online` does
    the same from the CLI.
-8. In **Plugins**, use the **Orchestration** switch. It calls hub `GET|PUT /v1/orchestration`; the hub asks a live local supervisor (through the shared service-control mailbox) to start or stop the local engine and falls back to direct local-checkout start or stop without one, reporting an actionable unavailable message when neither exists. It saves only `orchestration.enabled` in the hub database, never rewrites `composition.json`, and leaves container and external instances alone. **Engine routing** is embedded inside **Orchestration** and appears only while orchestration is effective; it edits the workspace default with adapter, provider, and model pickers while the CLI handles per-step defaults. **Plugins** also holds **Case management** for its toggle, target, and thresholds, shown only while on; see [cases.md](../cases.md). Every Plugins control calls hub `/v1` APIs directly; the CLI exposes `clara cases settings [set]` and `clara history [set]` for the same hub settings.
+8. In **Plugins**, use the **Orchestration** switch. It calls hub `GET|PUT /v1/orchestration`; the hub asks a live local supervisor (through the shared service-control mailbox) to start or stop the local engine and falls back to direct local-checkout start or stop without one, reporting an actionable unavailable message when neither exists. It saves only `orchestration.enabled` in the hub database, never rewrites `composition.json`, and leaves container and external instances alone. **Engine routing** is embedded inside **Orchestration** and appears only while orchestration is effective; it edits the workspace default with adapter, provider, and model pickers while the CLI handles per-step defaults. Every Plugins control calls hub `/v1` APIs directly; the CLI exposes `clara history [set]` for the same history settings and `clara cases agent-token` for agent Case-log credentials.
 9. Restart the hub at any time. Saved choices and the stopped-connections
    setting load before any transport starts.
 
@@ -77,10 +76,6 @@ effective state, and survives a hub restart.
 8. **Sync is global with immediate local pushes.** One gate and one interval
    apply to every paired client and every new pairing. A local edit still pushes
    immediately; clients pull only when the server revision changes.
-9. **Case management is hub-wide.** The enable choice, summarizer target, and
-   thresholds apply to every primary thread and device. Only a configured target
-   failure pauses summaries, with a warning, until the target changes or a retry
-   runs; invalid summary content does not pause.
 
 ## Edge cases
 
@@ -133,7 +128,7 @@ effective state, and survives a hub restart.
   `features.push`, `agent.stopped` (the historical stopped-connections key),
   `monitoring.enabled`, `sync.enabled` plus `sync.intervalMs`, and `orchestration.enabled`
 - Read: `GET /v1/status`, `GET /v1/logs`, `GET /v1/controls`, and `GET /v1/config`; host controls use `GET /v1/services`, `POST /v1/services/:name/start|stop|restart`, `GET /v1/services/:name/logs?tail=`, `GET /v1/interfaces`, `POST /v1/interfaces/:kind/:action`, `GET /v1/runners?workspace=`, `GET /v1/runners/logs?tail=`, and `POST /v1/runners/:action`.
-- Plugins controls: orchestration `GET|PUT /v1/orchestration`; engine routing `GET|PUT /v1/routing` and `GET /v1/routing/catalog?adapterId=...`; cases `GET|PATCH /v1/cases/settings` and `GET /v1/cases/catalog?adapterId=` (settings in [cases.md](../cases.md)); retained history `GET|PATCH /v1/history/settings`, `DELETE /v1/history`, and `DELETE /v1/history/threads/:threadID`.
+- Plugins controls: orchestration `GET|PUT /v1/orchestration`; engine routing `GET|PUT /v1/routing` and `GET /v1/routing/catalog?adapterId=...`; retained history `GET|PATCH /v1/history/settings`, `DELETE /v1/history`, and `DELETE /v1/history/threads/:threadID`.
 - Mutations: `PUT /v1/features/:feature` (`{ "enabled": boolean }`), `/v1/agent/stopped` (`{ "stopped": boolean }`), `/v1/monitoring`, and `/v1/sync` (`{ "enabled", "intervalMs" }` 5000–900000); config and relay use `PATCH /v1/config`, `PUT|DELETE /v1/relay`, and `POST /v1/relay/room`; push uses `POST /v1/push/storage/reload|reset`; optional Cloudflare uses `/v1/relay/cloudflare*`. All panel controls call these hub routes through `@clara/api-client`; CLI `clara features`, `clara network`, `clara history`, `clara cases`, and `clara threads` use the hub API only with no SQLite or config fallback, accept `--json`, confirm destructive actions, and read tokens only via `--token-stdin`. The retired `/v1/hub-panel` tunnel and every `/panel/api/v1/*` route return `404`.
 - Guards: thread, optional bridge source opt-in, `Host`, `Origin`,
   `Sec-Fetch-Site`, `content-type: application/json`, `x-clara-panel: 1`, an

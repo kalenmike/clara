@@ -3,9 +3,10 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Read-only hub API MCP tools and stdio bridge.",
+  "description": "Hub API MCP tools, read-only stdio bridge, and agent Case bridge.",
   "bin": {
-    "clara-api-mcp": "./dist/index.js"
+    "clara-api-mcp": "./dist/index.js",
+    "clara-case-mcp": "./dist/case-bin.js"
   },
   "exports": {
     ".": "./src/index.ts"

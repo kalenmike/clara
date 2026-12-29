@@ -1,273 +1,214 @@
 import { describe, expect, it } from 'vitest'
 import type {
   ClaraCaseDetail,
-  ClaraCaseRevision,
+  ClaraCaseLog,
   ClaraCaseSummary,
   ClaraCaseThread,
 } from '@clara/api-contract'
 import {
-  caseActionVisibility,
-  caseDeleteWarning,
+  CASE_LOG_CATEGORY_SUGGESTIONS,
+  caseActorLabel,
+  caseArchiveNotice,
+  caseContainsThread,
+  caseDeleteNotice,
   caseDetailPath,
   caseEmptyDescription,
-  caseStepErrors,
-  caseSummarySections,
+  caseEmptyTitle,
+  caseLogCategories,
+  caseLogSourceLabel,
   caseThreadPath,
-  caseStatusFilterLabel,
-  caseStatusLabel,
-  completionCount,
-  completionLabel,
-  DEFAULT_CASE_STATUS_FILTER,
+  caseThreadRemoveWarning,
+  DEFAULT_CASE_VIEW,
+  groupCaseThreads,
+  linkedThreadCountLabel,
   sortCases,
-  toggleCaseStatus,
+  threadRefKey,
 } from './case-presentation'
 
-function summary(overrides: Partial<ClaraCaseSummary> = {}): ClaraCaseSummary {
+const actor = { kind: 'human' as const, id: 'owner', name: 'Owner' }
+
+export function caseSummary(overrides: Partial<ClaraCaseSummary> = {}): ClaraCaseSummary {
   return {
     id: 'case-1',
-    threadID: 'thread-1',
-    harnessID: 'harness-1',
-    title: 'Case one',
-    status: 'active',
-    stage: 'tracking',
-    completion: { completed: 1, total: 2, rate: 0.5 },
-    subthreadCount: 1,
+    spaceID: 'space-1',
+    name: 'Case one',
+    description: 'Description',
+    createdBy: actor,
     createdAt: 1,
     updatedAt: 2,
+    explicitThreadCount: 1,
+    threadCount: 1,
+    logCount: 0,
     ...overrides,
   }
 }
 
-function revision(overrides: Partial<ClaraCaseRevision> = {}): ClaraCaseRevision {
-  return {
-    id: 'rev-1',
-    kind: 'current',
-    schemaVersion: 1,
-    summary: 'Current summary',
-    state: 'applied',
-    createdAt: 1,
-    ...overrides,
-  }
-}
-
-function thread(overrides: Partial<ClaraCaseThread> = {}): ClaraCaseThread {
+export function caseThread(overrides: Partial<ClaraCaseThread> = {}): ClaraCaseThread {
   return {
     harnessID: 'harness-1',
     threadID: 'thread-1',
-    role: 'root',
+    spaceID: 'space-1',
     title: 'Primary thread',
-    completion: { completed: 0, total: 0 },
+    explicit: true,
     ...overrides,
   }
 }
 
-function detail(overrides: Partial<ClaraCaseDetail> = {}): ClaraCaseDetail {
+export function caseLog(overrides: Partial<ClaraCaseLog> = {}): ClaraCaseLog {
   return {
-    case: summary(),
-    request: 'Do the work',
-    notes: '',
-    revisions: [],
-    threads: [thread()],
-    steps: [],
+    id: 'log-1',
+    caseID: 'case-1',
+    body: 'Body',
+    category: 'Update',
+    createdBy: actor,
+    createdAt: 1,
+    updatedAt: 1,
     ...overrides,
   }
 }
-
-describe('case completion', () => {
-  it('renders a missing rate as No plan instead of 0%', () => {
-    expect(completionLabel({ completed: 0, total: 0 })).toBe('No plan')
-    expect(completionLabel({ completed: 0, total: 0, rate: 0 })).toBe('0%')
-    expect(completionLabel({ completed: 1, total: 2, rate: 0.5 })).toBe('50%')
-  })
-
-  it('shows the count only when the hub reports plan items', () => {
-    expect(completionCount({ completed: 0, total: 0 })).toBe('')
-    expect(completionCount({ completed: 2, total: 5, rate: 0.4 })).toBe('2/5')
-  })
-})
 
 describe('sortCases', () => {
-  it('puts active Cases first, then drafts and closed Cases, newest first', () => {
+  it('sorts by updatedAt descending and breaks ties by name', () => {
     const rows = [
-      summary({ id: 'closed', status: 'closed', updatedAt: 40 }),
-      summary({ id: 'draft', status: 'draft', updatedAt: 50 }),
-      summary({ id: 'active-old', status: 'active', updatedAt: 10 }),
-      summary({ id: 'active-new', status: 'active', updatedAt: 60 }),
+      caseSummary({ id: 'old', updatedAt: 10, name: 'Old' }),
+      caseSummary({ id: 'new-b', updatedAt: 50, name: 'Beta' }),
+      caseSummary({ id: 'new-a', updatedAt: 50, name: 'Alpha' }),
     ]
 
-    expect(sortCases(rows).map((item) => item.id)).toEqual([
-      'active-new',
-      'active-old',
-      'draft',
-      'closed',
-    ])
+    expect(sortCases(rows).map((item) => item.id)).toEqual(['new-a', 'new-b', 'old'])
   })
 })
 
-describe('case summary sections', () => {
-  it('prefers the Case summary fields and falls back to the newest revision text', () => {
-    const value = caseSummarySections(
-      detail({
-        case: summary({
-          summary: 'Current from the Case',
-          intentSummary: undefined,
-          outcomeSummary: undefined,
-        }),
-        revisions: [
-          revision({ id: 'intent-old', kind: 'intent', intent: 'Old intent', createdAt: 1 }),
-          revision({ id: 'intent-new', kind: 'intent', intent: 'New intent', createdAt: 2 }),
-          revision({ id: 'current', kind: 'current', summary: 'Current revision', createdAt: 3 }),
-          revision({ id: 'outcome', kind: 'outcome', outcome: 'Outcome revision', createdAt: 4 }),
-        ],
-      })
-    )
-
-    expect(value).toEqual({
-      intent: 'New intent',
-      current: 'Current from the Case',
-      outcome: 'Outcome revision',
-    })
-  })
-
-  it('does not promote an invalid revision into a summary', () => {
-    const value = caseSummarySections(
-      detail({
-        case: summary({
-          summary: undefined,
-          intentSummary: undefined,
-          outcomeSummary: undefined,
-        }),
-        revisions: [
-          revision({
-            id: 'applied',
-            kind: 'current',
-            summary: 'Applied summary',
-            state: 'applied',
-            createdAt: 1,
-          }),
-          revision({
-            id: 'invalid',
-            kind: 'current',
-            summary: '{"broken":',
-            state: 'invalid',
-            error: 'Invalid JSON',
-            createdAt: 2,
-          }),
-        ],
-      })
-    )
-
-    expect(value.current).toBe('Applied summary')
-  })
-
-  it('leaves a summary empty when the only revision is invalid', () => {
-    const value = caseSummarySections(
-      detail({
-        case: summary({ summary: undefined }),
-        revisions: [
-          revision({
-            id: 'invalid',
-            kind: 'current',
-            summary: '{"broken":',
-            state: 'invalid',
-            error: 'Invalid JSON',
-            createdAt: 2,
-          }),
-        ],
-      })
-    )
-
-    expect(value.current).toBeUndefined()
-  })
-})
-
-describe('case links', () => {
-  it('builds the Case detail path and the linked chat path', () => {
+describe('case links and thread matching', () => {
+  it('builds the Case detail path and linked chat path', () => {
     expect(caseDetailPath('case/1')).toBe('/activity/cases/case%2F1')
     expect(caseThreadPath('space-1', 'thread/1')).toBe('/s/space-1/t/thread%2F1')
     expect(caseThreadPath(undefined, 'thread-1')).toBeNull()
-  })
-
-  it('has no thread path for an unlinked draft', () => {
-    expect(caseThreadPath('space-1', undefined)).toBeNull()
     expect(caseThreadPath('space-1', '   ')).toBeNull()
   })
-})
 
-describe('case defaults and empty copy', () => {
-  it('opens Cases on every status', () => {
-    expect(DEFAULT_CASE_STATUS_FILTER).toEqual([])
+  it('matches a thread in a Case by harness and thread ID', () => {
+    const detail = {
+      threads: [
+        caseThread({ harnessID: 'h1', threadID: 't1' }),
+        caseThread({ harnessID: 'h2', threadID: 't2', explicit: false }),
+      ],
+    } as Pick<ClaraCaseDetail, 'threads'>
+
+    expect(caseContainsThread(detail, { harnessID: 'h1', threadID: 't1' })).toBe(true)
+    expect(caseContainsThread(detail, { harnessID: 'h2', threadID: 't2' })).toBe(true)
+    expect(caseContainsThread(detail, { harnessID: 'h1', threadID: 't2' })).toBe(false)
+    expect(caseContainsThread(detail, { threadID: 't2' })).toBe(true)
   })
 
-  it('points an empty Activity at creating a Case or a Space', () => {
-    expect(caseEmptyDescription(true)).toContain('Create a new Case')
-    expect(caseEmptyDescription(false)).toContain('Create a Space')
-  })
-})
-
-describe('case status filter', () => {
-  it('labels each status and the filter as a whole', () => {
-    expect(caseStatusLabel('active')).toBe('Active')
-    expect(caseStatusLabel('draft')).toBe('Draft')
-    expect(caseStatusLabel('closed')).toBe('Closed')
-
-    expect(caseStatusFilterLabel([])).toBe('All statuses')
-    expect(caseStatusFilterLabel(['active'])).toBe('Active')
-    expect(caseStatusFilterLabel(['closed', 'active'])).toBe('Active, Closed')
-  })
-
-  it('deselects from all to the complement and collapses a full selection', () => {
-    expect(toggleCaseStatus([], 'draft')).toEqual(['active', 'closed'])
-    expect(toggleCaseStatus(['active', 'closed'], 'active')).toEqual(['closed'])
-    expect(toggleCaseStatus(['active', 'draft'], 'closed')).toEqual([])
-    expect(toggleCaseStatus(['active'], 'active')).toEqual([])
-  })
-})
-
-describe('case action visibility', () => {
-  it('keeps plans and lifecycle controls for a linked Case', () => {
-    expect(caseActionVisibility(detail())).toEqual({
-      plans: true,
-      lifecycle: true,
-      delete: true,
+  it('keeps explicit links as roots and nests inherited descendants under them', () => {
+    const root = caseThread({ threadID: 'root', explicit: true })
+    const descendant = caseThread({
+      threadID: 'child',
+      explicit: false,
+      inheritedFrom: { harnessID: 'harness-1', threadID: 'root' },
     })
-  })
-
-  it('keeps only delete for an unlinked draft', () => {
-    expect(
-      caseActionVisibility(detail({ case: summary({ threadID: undefined, harnessID: undefined }) }))
-    ).toEqual({
-      plans: false,
-      lifecycle: false,
-      delete: true,
+    const grandchild = caseThread({
+      threadID: 'grandchild',
+      explicit: false,
+      inheritedFrom: { harnessID: 'harness-1', threadID: 'root' },
     })
+    const other = caseThread({ threadID: 'other', explicit: true })
+
+    const groups = groupCaseThreads([root, descendant, other, grandchild])
+
+    expect(groups.map((group) => group.root.threadID)).toEqual(['root', 'other'])
+    expect(groups[0]?.descendants.map((item) => item.threadID)).toEqual(['child', 'grandchild'])
+    expect(groups[1]?.descendants).toEqual([])
+    expect(threadRefKey(root)).toBe('harness-1\u0000root')
+  })
+
+  it('does not drop an inherited row that names no matching explicit ancestor', () => {
+    const orphan = caseThread({
+      threadID: 'orphan',
+      explicit: false,
+      inheritedFrom: { harnessID: 'harness-1', threadID: 'missing' },
+    })
+
+    const groups = groupCaseThreads([orphan])
+
+    expect(groups).toHaveLength(1)
+    expect(groups[0]?.root.threadID).toBe('orphan')
+    expect(groups[0]?.root.explicit).toBe(false)
   })
 })
 
-describe('case delete warning', () => {
-  it('names every linked thread in the confirmation', () => {
-    const warning = caseDeleteWarning('My Case', 3)
-    expect(warning).toContain('all 3 linked threads')
-    expect(warning).toContain('All linked threads are deleted.')
-  })
-
-  it('stays readable for one thread and for an unlinked draft', () => {
-    expect(caseDeleteWarning('My Case', 1)).toContain('its linked thread')
-    expect(caseDeleteWarning('', 0)).toContain('deletes the draft Case')
-  })
-})
-
-describe('caseStepErrors', () => {
-  it('lists only steps the hub marked with an error', () => {
-    expect(
-      caseStepErrors([
-        { step: 'close', error: 'Thread archive failed' },
-        { step: 'summary' },
-        { step: 'reopen', error: 'Harness offline' },
-      ])
-    ).toEqual([
-      { step: 'close', error: 'Thread archive failed' },
-      { step: 'reopen', error: 'Harness offline' },
+describe('log categories and authors', () => {
+  it('suggests the standard categories plus distinct categories already present', () => {
+    const categories = caseLogCategories([
+      caseLog({ category: 'Research' }),
+      caseLog({ category: 'update' }),
+      caseLog({ category: 'Summary' }),
+      caseLog({ category: 'Decision log' }),
     ])
+
+    expect(categories.slice(0, CASE_LOG_CATEGORY_SUGGESTIONS.length)).toEqual([
+      'Summary',
+      'Update',
+      'Decision',
+      'Open question',
+      'Next step',
+    ])
+    expect(categories).toContain('Research')
+    expect(categories).toContain('Decision log')
+    expect(categories.filter((category) => category.toLowerCase() === 'update')).toHaveLength(1)
+  })
+
+  it('labels human and agent authors distinctly', () => {
+    expect(caseActorLabel({ kind: 'human', id: 'u1', name: 'Owner' })).toBe('Human · Owner')
+    expect(caseActorLabel({ kind: 'agent', id: 'a1', name: 'Build' })).toBe('Agent · Build')
+    expect(caseActorLabel({ kind: 'agent', id: 'a1', name: ' ' })).toBe('Agent')
+  })
+
+  it('names the source thread for agent log links', () => {
+    expect(
+      caseLogSourceLabel(
+        caseLog({
+          sourceThread: { harnessID: 'h1', threadID: 't1', title: 'Research' },
+        })
+      )
+    ).toBe('Research')
+    expect(caseLogSourceLabel(caseLog({ sourceThread: { harnessID: 'h1', threadID: 't1' } }))).toBe(
+      't1'
+    )
+    expect(caseLogSourceLabel(caseLog())).toBeUndefined()
+  })
+})
+
+describe('case notices and empty copy', () => {
+  it('opens on the open view and counts linked threads', () => {
+    expect(DEFAULT_CASE_VIEW).toBe('open')
+    expect(linkedThreadCountLabel(0)).toBe('0 linked threads')
+    expect(linkedThreadCountLabel(1)).toBe('1 linked thread')
+    expect(linkedThreadCountLabel(3)).toBe('3 linked threads')
+  })
+
+  it('describes empty views without promising auto-created Cases', () => {
+    expect(caseEmptyTitle(true)).toBe('No Cases yet')
+    expect(caseEmptyTitle(true, 'archived')).toBe('No archived Cases')
+    expect(caseEmptyTitle(false)).toBe('No Space selected')
+    expect(caseEmptyDescription(true)).toContain('Create a Case')
+    expect(caseEmptyDescription(true)).not.toMatch(/automatically|started from a thread/i)
+    expect(caseEmptyDescription(true, 'archived')).toContain('Restore')
+    expect(caseEmptyDescription(false)).toContain('Space')
+  })
+
+  it('states that deleting or archiving never modifies linked threads', () => {
+    const deleteCopy = caseDeleteNotice('Migration')
+    expect(deleteCopy).toContain('"Migration"')
+    expect(deleteCopy).toContain('Linked threads are never modified or deleted')
+
+    const archiveCopy = caseArchiveNotice('Migration')
+    expect(archiveCopy).toContain('read-only')
+    expect(archiveCopy).toContain('Linked threads are never modified')
+
+    const removeCopy = caseThreadRemoveWarning('Parent thread')
+    expect(removeCopy).toContain('"Parent thread"')
+    expect(removeCopy).toContain('Descendants included only through it will no longer appear')
   })
 })

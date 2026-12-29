@@ -1,7 +1,5 @@
 import { z } from 'zod'
 import {
-  claraHubCasesControlSchema,
-  claraHubCasesTargetSchema,
   claraHubConfigInfoSchema,
   claraHubControlsSchema,
   claraHubLocalAccessModeSchema,
@@ -11,9 +9,6 @@ import {
 const MAX_RELAY_TOKEN_LENGTH = 4_096
 const MAX_RELAY_URL_LENGTH = 2_048
 const MAX_CLOUDFLARE_TOKEN_LENGTH = 4_096
-const MAX_CASES_NAME_LENGTH = 200
-const MAX_CASES_THRESHOLD = 1_000
-const MAX_CASES_MIN_SUMMARY_INTERVAL_MS = 7 * 24 * 60 * 60 * 1_000
 const MAX_SYNC_INTERVAL_MS = 15 * 60_000
 const MIN_SYNC_INTERVAL_MS = 5_000
 
@@ -122,60 +117,6 @@ export const claraHubHistoryUpdateSchema = z
   .meta({ id: 'ClaraHubHistoryUpdate' })
 
 export type ClaraHubHistoryUpdate = z.infer<typeof claraHubHistoryUpdateSchema>
-
-export const claraHubCasesUpdateSchema = z
-  .strictObject({
-    enabled: z.boolean().optional(),
-    target: claraHubCasesTargetSchema.optional(),
-    adapterId: z.string().max(MAX_CASES_NAME_LENGTH).optional(),
-    provider: z.string().max(MAX_CASES_NAME_LENGTH).optional(),
-    model: z.string().max(MAX_CASES_NAME_LENGTH).optional(),
-    userTurnThreshold: z.number().int().min(1).max(MAX_CASES_THRESHOLD).optional(),
-    assistantMessageInterval: z.number().int().min(1).max(MAX_CASES_THRESHOLD).optional(),
-    minSummaryIntervalMs: z.number().int().min(0).max(MAX_CASES_MIN_SUMMARY_INTERVAL_MS).optional(),
-  })
-  .refine((value) => Object.keys(value).length > 0, {
-    message: 'Provide a Case setting',
-  })
-  .meta({ id: 'ClaraHubCasesUpdate' })
-
-export type ClaraHubCasesUpdate = z.infer<typeof claraHubCasesUpdateSchema>
-
-export const claraHubCasesResponseSchema = z
-  .object({ cases: claraHubCasesControlSchema })
-  .meta({ id: 'ClaraHubCasesResponse' })
-
-export type ClaraHubCasesResponse = z.infer<typeof claraHubCasesResponseSchema>
-
-export const claraHubCasesCatalogModelSchema = z
-  .object({
-    id: z.string(),
-    name: z.string(),
-    providerID: z.string(),
-    enabled: z.boolean(),
-  })
-  .meta({ id: 'ClaraHubCasesCatalogModel' })
-
-export type ClaraHubCasesCatalogModel = z.infer<typeof claraHubCasesCatalogModelSchema>
-
-export const claraHubCasesCatalogProviderSchema = z
-  .object({
-    id: z.string(),
-    name: z.string(),
-    models: z.array(claraHubCasesCatalogModelSchema),
-  })
-  .meta({ id: 'ClaraHubCasesCatalogProvider' })
-
-export type ClaraHubCasesCatalogProvider = z.infer<typeof claraHubCasesCatalogProviderSchema>
-
-export const claraHubCasesCatalogSchema = z
-  .object({
-    adapterId: z.string(),
-    providers: z.array(claraHubCasesCatalogProviderSchema),
-  })
-  .meta({ id: 'ClaraHubCasesCatalog' })
-
-export type ClaraHubCasesCatalog = z.infer<typeof claraHubCasesCatalogSchema>
 
 const cloudflareTokenSchema = z.string().max(MAX_CLOUDFLARE_TOKEN_LENGTH)
 const cloudflareAccountIdSchema = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/)

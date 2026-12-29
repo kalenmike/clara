@@ -1,150 +1,150 @@
 ---
 title: Case management
-description: Optional hub-owned Cases that summarize and track primary threads, including manual drafts created before a thread.
+description: User-created collections of threads and notes for tracking work across conversations.
 ---
 
 # Case management
 
 ## Summary
 
-Case management is an optional, hub-owned feature that turns each primary
-Thread into a **Case**: a durable record of the work, its summary, and plan
-completion. A Case can also start as a **Draft** with a Project, title, and
-notes before a thread. The hub owns lifecycle, summary, and plan logic.
+A **Case** groups threads that belong to the same piece of work and holds a log
+of deliberate notes about it. The hub owns Cases, their thread links, and their
+logs. Cases are always available; they have no settings, background work, or
+automatic lifecycle.
+
+A Case starts when someone creates it and ends when it is deleted. Archiving
+puts it away without touching its threads. Only two lifecycle states exist:
+open and archived.
 
 ## User flow
 
-1. The owner enables **Case management** in the hub panel's **Plugins** view,
-   chooses a summarizer, and may change the activation and summary thresholds.
-2. Activity opens on **Cases** for the active Space with no Space selector.
-   **New case** shows the fixed Space, requires a Project, and takes an optional
-   title and notes; it creates a **Draft** with no thread.
-3. A Draft can be opened to edit notes or delete it, with no plans, summaries,
-   or close/reopen lifecycle until a thread is attached and **Start thread** runs.
-4. Start thread uses the Case's Project locations and asks for a harness and
-   model only when needed. The new thread opens with the Case notes prefilled in
-   the unsent composer; nothing sends automatically.
-5. The thread adopts the Case, keeping its ID and notes and merging any
-   auto-created Case; a primary thread still creates a draft Case before its title.
-6. The Case activates on the user-turn threshold or Plan→Act; until then it
-   stays Draft. Activation writes a short deterministic current-state note
-   naming whether a plan was confirmed or the threshold was reached.
-7. Active Cases update deterministically on plan changes and receive debounced
-   summaries. Closing requests an outcome revision; reopening an active Case
-   requests a current revision.
-8. The status filter defaults to every status, is remembered on the device,
-   supports any combination of Active, Draft, and Closed, and lists active Cases
-   first. A Case page shows summaries, plan, notes, timeline, subthreads, and
-   steps, with plan refresh/request, close, reopen, and delete; its Summary
-   timeline carries the Case ID and owning harness. A linked thread's header links
-   its Case; a subthread's header also links its parent thread.
+1. Open **Activity → Cases** for the active Space, or use **Add to case** in a
+   thread header.
+2. Create a Case with a name and optional description. A Case can start with no
+   threads.
+3. Link threads explicitly. A thread can belong to several Cases, across
+   Projects in the same Space. Linking a thread automatically includes all of
+   its subthreads.
+4. Add log entries with a category and a note. Both humans and agents can author
+   entries; each entry records who wrote it and when it was last changed.
+5. Archive a Case when it no longer needs attention. Restore it before making
+   changes again. Delete it to remove the Case and its logs.
+
+The Cases list defaults to open Cases and has an Archived view. A thread header
+shows every Case containing that thread.
 
 ## Core business rules
 
-1. **The hub is the only implementation.** Case records, settings, drafts,
-   triggers, summaries, plans, and lifecycle actions live in the hub; clients
-   read its API, never derive state, and see `caseID` and `casesEnabled` there.
-2. **The primary thread is the lifecycle authority.** A primary thread is a
-   top-level, human-owned Thread; subthreads, forks, and automation threads are
-   not primary. A manual Draft has no lifecycle until **Start thread** attaches a
-   primary thread; attaching keeps the Case ID and notes, merges an auto-created
-   Case, and a Case holds one primary thread. A draft activates on the user-turn
-   threshold or Plan→Act. A Case closes and reopens with its primary thread's
-   archive state; an archived draft returns to draft until it activates, even
-   after a restart. Archive and unarchive cascade to linked threads; a subthread
-   change affects only its card. Deleting the primary thread deletes the tree.
-3. **Deterministic and LLM updates stay separate.** The hub maintains the Case
-   ID, title, status, Space/Project, links, plan snapshots, completion, notes,
-   timestamps, and a deterministic current-state note written at activation. A
-   manual Draft has Space, Project, title, and notes but no harness or thread.
-   Status is `draft`, `active`, or `closed`; stage is `created`, `tracking`,
-   `summarizing`, or `closed`, and the hub writes all but `summarizing`. The LLM
-   writes structured intent, current, and outcome revisions without overwriting
-   notes, titles, completion, or links. The first current revision replaces the
-   activation note; intent never replaces the current state. Notes stay local
-   unless the first user request supplies them.
-4. **Summaries are structured and isolated.** The hub creates a hidden
-   automation thread in Plan mode with deny-all permissions where supported,
-   sends the transcript and JSON schema, validates the answer, then deletes or
-   archives it. OpenCode and Claude enforce read-only access; Pi and Antigravity rely on the
-   prompt guard. It stays out of Activity, push, and Case tracking, while the
-   panel Threads view lists and tags it **automation**. A target failure warns
-   and pauses summaries until settings change or a retry runs; it never falls
-   back. Invalid responses stay on that Case. Summaries are debounced by hash.
-5. **Cases own their thread tree and scope.** Closing archives every linked
-   thread and deleting deletes them all; both confirm first and report partial
-   failures. Close, reopen, and delete can be retried. Cases are the default
-   Activity tab and stay scoped to the active Space, with active Cases first.
+1. **Nothing creates or updates a Case automatically.** Creating a Case, linking
+   or removing a thread, and writing a log are explicit actions. Thread activity
+   does not create Cases, summaries, plans, or status changes.
+2. **Cases own their record, links, and logs only.** Archiving or deleting a
+   Case never archives or deletes threads. Deleting a thread removes its links
+   but keeps Cases and logs. Removing a link never removes a thread.
+3. **Thread membership follows explicit links and the thread tree.** Only direct
+   links are stored. A linked thread includes every current descendant. A
+   subthread created later appears automatically. A thread linked directly and
+   also included through an ancestor stays linked if the direct link is removed.
+4. **Cases are Space-scoped and Project-free.** Threads can come from different
+   Projects in the Case's Space, but not from another Space.
+5. **Archived means read-only.** An archived Case accepts no edits, links, logs,
+   or edits to existing logs until restored. Archiving, restoring, and deleting
+   remain available.
+6. **Logs are authored content.** Each entry has a required free-text category,
+   a note, an immutable author, and created and updated timestamps. Categories
+   are suggestions, not a configured taxonomy. Link and lifecycle actions do not
+   create log entries.
+7. **Attribution is durable.** Authors are captured as a human or agent identity
+   with a display name. Agent entries also record the source thread. Future
+   human users fit the same model without changing stored entries.
+
+## Threads in a Case
+
+The thread picker searches the Case's Space across Projects and harnesses. It
+shows which subthreads will be included before linking. A thread can be linked
+directly even when an ancestor already includes it; the direct link is then kept
+independently.
+
+The Case page shows explicit links as roots with their included descendants
+underneath. An inherited thread shows the ancestor that includes it and cannot
+be removed directly. Removing a root removes the descendants that are included
+only through it. Subthreads already linked elsewhere stay in the Case.
+
+Archived threads remain linked and are marked as archived. Archiving a thread
+never changes its Cases.
+
+## Logs
+
+A log entry contains:
+
+- **Category** — free text with suggested defaults such as Summary, Update,
+  Decision, Open question, and Next step.
+- **Note** — the entry body.
+- **Author** — the human owner or an agent, with the author's display name.
+- **Source thread** — recorded automatically for agent entries.
+- **Created** and **updated** timestamps.
+
+The human owner can add, edit, and delete any entry. An agent can read open
+Cases containing its thread and append entries, and can edit entries it wrote.
+It cannot change a human entry, link threads, create, archive, or delete Cases,
+or see Cases that do not contain its thread.
+
+Editing changes the entry in place and updates its timestamp. There is no
+separate edit-history view.
+
+## Open the Cases view
+
+Choose **Activity** from the sidebar and select **Cases**. The list follows the
+active Space. **Open** shows current Cases; **Archived** shows put-away Cases.
+Cases are ordered by most recent update.
+
+Each card shows the Case name, description, number of included threads, and its
+latest activity. The Case page contains the editable name and description, the
+thread tree, and the log timeline.
+
+## Archive, restore, and delete
+
+- **Archive Case** records when it was put away and makes it read-only. It does
+  not archive linked threads.
+- **Restore Case** returns it to the open list and allows changes again.
+- **Delete Case** permanently removes the Case, its explicit links, and its
+  logs. Confirm first. Linked threads remain unchanged.
 
 ## Edge cases
 
-- **No title yet or a manual Draft** — the Case stays draft as **Untitled case**;
-  a manual Draft has no plans, summaries, or lifecycle until Start thread.
-- **Start thread has no usable location** — it is unavailable or asks for a
-  linked, online location in the Case's Project; it never starts elsewhere.
-- **Prefilled notes** — saved notes fill the composer unsent and never send until you do.
-- **No plan or only cancelled items** — completion is **No plan**, never 0%;
-  cancelled items leave the denominator.
-- **Threshold never reached** — the Case stays draft with no mid-work summaries.
-- **Configured adapter offline or model missing** — a hub warning names the
-  failure; summaries pause until the target changes or a retry runs. Existing
-  Cases stay readable.
-- **Invalid summary JSON** — retry once with the validation error, then store the
-  raw response as an invalid revision and summary error without pausing others.
-- **Subthread changes or primary reopen** — a subthread archive, reopen, or
-  delete changes only its card. Reopening a closed primary Case makes it active
-  again; a draft returns to draft until it activates.
-- **Close, attach, or delete conflicts** — a partial close or delete keeps the
-  Case with an error and failed threads listed; retry, or delete again. Duplicate
-  and concurrent deletes return `409`, and attach returns `409` when invalid.
-- **Case management disabled** — no manual creation, Start thread, new Cases,
-  summaries, activation, or lifecycle transitions; existing Cases stay readable,
-  and creating or starting reports that Case management is off.
+- **No threads** — a Case can hold notes on its own.
+- **Thread deleted or archived** — deletion removes its links; archiving keeps
+  membership and marks the thread archived. Cases and logs stay.
+- **Direct and inherited links overlap** — removing the direct link leaves the
+  thread included through its ancestor.
+- **Case archived during an edit** — the save fails and the page reloads the
+  read-only Case.
 
 ## Out of scope
 
-- Coupling Cases to orchestration, engine packages, or the pipeline DSL
-- Attaching an arbitrary existing thread to a manual Draft after creation
-- Backfilling Cases for threads created before the feature was enabled
-- Manual status changes, manual summary editing, or cross-Space sharing
-- Changing one Case's Space or Project; **Move to another Space** on its Project carries every Case, and the same folder in two Spaces shares threads, not Cases
-- Sending user notes to the summarizer by default
+- Automatic or agent-created Cases, Case status derived from threads, and
+  AI-generated content
+- Cross-Space Cases, log edit history, and custom log metadata schemas
 
 ## Technical appendix
 
 <details>
 <summary>Routes, data, and references</summary>
-- Settings (`cases.enabled`, `target`, fixed adapter/provider/model, thresholds):
-  `GET|PATCH /v1/cases/settings`, panel Plugins, `clara cases settings [set]`. Adapter catalogs: `GET /v1/cases/catalog?adapterId=`, `clara cases catalog --adapter <id>`; invalid/missing `adapterId` returns `400 invalid_query`.
-- Hub API: list `GET /v1/cases?space=&status=&limit=`, read
-  `GET /v1/cases/:caseID`, create `POST /v1/cases` with
-  `{ title?, notes?, spaceID, projectID }`, notes `PATCH .../notes`, plans
-  `POST .../plans/refresh` and `.../plans/request`, lifecycle `POST .../close`,
-  `.../reopen`, `.../retry`, and `DELETE ...`. `retry` handles close, reopen, and
-  summary; a delete step returns 400 `invalid_step`, so repeat the DELETE. A
-  concurrent delete returns 409 `case_busy`. The list defaults to active.
-- Manual start: `POST /v1/threads` accepts an optional `caseID`, creates the
-  thread, and attaches it to that manual Draft, merging any auto-created Case.
-  `409 cases_disabled` means Case management is off, `409 case_unlinked` means
-  the Case has no primary thread, and `409 case_linked` means it has another.
-- Retired `/panel/api/v1/cases*` routes return `404`.
-- DTOs in `@clara/api-contract`: `ClaraCaseSummary`, `ClaraCaseDetail`,
-  `ClaraCaseThread`, `ClaraCaseRevision`, `ClaraCaseStep`, and
-  `ClaraCaseCreateBody`; `harnessID` and `threadID` are optional on a summary for
-  a manual Draft. Revision kind is `intent`, `current`, or `outcome`; link role
-  is `root`, `subthread`, or `related`. `ClaraThread.caseID` is the hub-owned
-  link; `AgentInfo.casesEnabled` says whether the feature is on.
-- Data: `clara_cases`, `clara_case_threads`, `clara_case_revisions`, and
-  `clara_case_steps` in `clara.db`; `harness_id` and `thread_id` are nullable for
-  a manual Draft. A guarded migration repairs early intent-copied current summaries.
-- Local device: `clara.casesStatusFilter` stores the selected statuses as a JSON
-  array, where an empty array means every status; legacy `all`/single values are
-  read as the equivalent selection. The hub API still defaults to active.
-- Events: the hub watches harness thread create, rename, mode, archive, delete,
-  and settle events; plan changes are read from the refreshed transcript.
-- Summarizer: hidden thread in Plan mode, deny-all where supported, prompt guard
-  otherwise; one prompt per revision, one validation retry, strict JSON schema,
-  no harness tools, deleted or archived after use, and debounced by hash.
+- Routes: `GET /v1/cases?space=&view=&limit=&harnessID=&threadID=`, `POST /v1/cases`,
+  `GET|PATCH|DELETE /v1/cases/:caseID`, `POST .../archive|unarchive`,
+  `POST .../threads`, `DELETE .../threads/:harnessID/:threadID`, and
+  `POST|PATCH|DELETE .../logs[/:logID]`. Archived Cases reject link and log
+  changes. Thread references resolve in the Case Space and validate atomically.
+- DTOs in `@clara/api-contract` are `ClaraCaseSummary`, `ClaraCaseDetail`,
+  `ClaraCaseThread`, `ClaraCaseLog`, and `ClaraCaseActor`. Linked threads report
+  `explicit` and `inheritedFrom`; authors store kind, ID, and name.
+- Data: Cases, explicit links, and logs live in SQLite. Descendant membership is
+  computed from the current thread tree and never stored. The migration removed
+  old auto-created Cases, revisions, steps, summarizer settings, and related
+  panel settings without touching threads or messages.
+- Agent access uses a thread-scoped credential. Tools list and read open Cases
+  containing that thread, append logs, and edit the same agent's logs. The hub
+  enforces scope from the credential, not from tool arguments.
 - Related: [Threads](threads/index.md), [Activity](threads/activity.md),
   [Panel controls](panel/controls.md), [Capabilities](capabilities.md).
 </details>

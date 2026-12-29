@@ -47,12 +47,12 @@ vi.mock('@/features/chat/composer-header-slot', () => ({
   useChatToolsSlot: () => ({ node: 'tools' }),
 }))
 
-vi.mock('@/features/cases/use-cases', () => ({
-  useCasesEnabled: () => false,
-}))
-
 vi.mock('@/features/threads/use-threads', () => ({
   useRenameThread: () => ({ mutate: vi.fn(), isPending: false }),
+}))
+
+vi.mock('@/components/chat/thread-cases', () => ({
+  ThreadCases: () => <span>Thread cases</span>,
 }))
 
 vi.mock('@/components/chat/thread-parent-link', () => ({

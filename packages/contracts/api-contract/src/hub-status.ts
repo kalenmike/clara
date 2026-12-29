@@ -44,10 +44,6 @@ export const claraHubFeatureNameSchema = z
   .enum(['opencode', 'local', 'relay', 'push'])
   .meta({ id: 'ClaraHubFeatureName' })
 
-export const claraHubCasesTargetSchema = z
-  .enum(['thread', 'fixed'])
-  .meta({ id: 'ClaraHubCasesTarget' })
-
 export const claraHubOrchestrationStateSchema = z
   .enum(['local', 'container', 'external', 'stopped', 'unresponsive', 'foreign'])
   .meta({ id: 'ClaraHubOrchestrationState' })
@@ -121,8 +117,8 @@ export const claraHubHarnessSchema = z
     id: z.string(),
     harnessId: z.string(),
     /**
-     * The long-lived adapter credential id. Case settings store this value when a
-     * fixed summarizer target names the adapter; an older hub may omit it.
+     * The long-lived adapter credential id. Present when an adapter identity is
+     * available; older hubs may omit it.
      */
     adapterId: z.string().optional(),
     kind: z.string(),
@@ -398,34 +394,6 @@ export const claraHubHistoryControlSchema = z
   })
   .meta({ id: 'ClaraHubHistoryControl' })
 
-/**
- * Hub-owned Case settings as the panel reads them. The panel writes the same
- * shape back without `warning`, which the hub derives from the last summary
- * attempt.
- */
-export const claraHubCasesControlSchema = z
-  .object({
-    enabled: z.boolean(),
-    /** Follow the primary thread's adapter/model, or use a fixed target. */
-    target: claraHubCasesTargetSchema,
-    /** Adapter credential id when `target` is `fixed`. */
-    adapterId: z.string(),
-    provider: z.string(),
-    model: z.string(),
-    /** Primary thread user turns before a draft Case becomes active. */
-    userTurnThreshold: z.number(),
-    /** Assistant messages between debounced summaries. */
-    assistantMessageInterval: z.number(),
-    /** Optional minimum gap between summary runs, in milliseconds. */
-    minSummaryIntervalMs: z.number().optional(),
-    /**
-     * Set when the configured target failed. Summaries pause until the target is
-     * fixed; the hub never falls back because tokens would be spent.
-     */
-    warning: z.string().optional(),
-  })
-  .meta({ id: 'ClaraHubCasesControl' })
-
 export const claraHubRoutingControlSchema = z
   .object({
     workspace: z.string(),
@@ -457,8 +425,6 @@ export const claraHubControlsSchema = z
     orchestration: claraHubOrchestrationControlSchema,
     /** Opt-in log-backed thread history capture. */
     history: claraHubHistoryControlSchema.optional(),
-    /** Present when this hub implements hub-owned Case management. */
-    cases: claraHubCasesControlSchema.optional(),
     /** Present when this hub can manage engine routing defaults. */
     routing: claraHubRoutingControlSchema.optional(),
   })
@@ -635,7 +601,6 @@ export type ClaraHubRelayStatus = z.infer<typeof claraHubRelayStatusSchema>
 export type ClaraHubLocalAccessMode = z.infer<typeof claraHubLocalAccessModeSchema>
 export type ClaraHubHarnessSetupMode = z.infer<typeof claraHubHarnessSetupModeSchema>
 export type ClaraHubFeatureName = z.infer<typeof claraHubFeatureNameSchema>
-export type ClaraHubCasesTarget = z.infer<typeof claraHubCasesTargetSchema>
 export type ClaraHubOrchestrationState = z.infer<typeof claraHubOrchestrationStateSchema>
 export type ClaraHubStorageKey = z.infer<typeof claraHubStorageKeySchema>
 export type ClaraHubTrafficSpike = z.infer<typeof claraHubTrafficSpikeSchema>
@@ -662,7 +627,6 @@ export type ClaraHubHistoryMaintenanceControl = z.infer<
   typeof claraHubHistoryMaintenanceControlSchema
 >
 export type ClaraHubHistoryControl = z.infer<typeof claraHubHistoryControlSchema>
-export type ClaraHubCasesControl = z.infer<typeof claraHubCasesControlSchema>
 export type ClaraHubRoutingControl = z.infer<typeof claraHubRoutingControlSchema>
 export type ClaraHubOrchestrationControl = z.infer<typeof claraHubOrchestrationControlSchema>
 export type ClaraHubControls = z.infer<typeof claraHubControlsSchema>

@@ -3,9 +3,6 @@ import { describeRoute, resolver, validator } from 'hono-openapi'
 import { z } from 'zod'
 import {
   claraHubAgentStoppedUpdateSchema,
-  claraHubCasesCatalogSchema,
-  claraHubCasesResponseSchema,
-  claraHubCasesUpdateSchema,
   claraHubConfigResponseSchema,
   claraHubConfigUpdateSchema,
   claraHubControlsResponseSchema,
@@ -19,8 +16,6 @@ import {
   claraHubSnoozeSettingsSchema,
   claraHubSyncUpdateSchema,
   claraThreadMonitorResponseSchema,
-  type ClaraHubCasesControl,
-  type ClaraHubCasesUpdate,
 } from '@clara/api-contract'
 import { readControlFailure } from '../../panel/controls.ts'
 import { controlBodyLimit } from '../body-limit.ts'
@@ -267,65 +262,6 @@ export function registerControlRoutes(
   )
 
   app.get(
-    '/v1/cases/settings',
-    describeRoute({
-      tags: ['cases'],
-      operationId: 'getHubCaseSettings',
-      summary: 'Read hub-wide Case settings',
-      responses: responses(jsonResponse(resolver(claraHubCasesResponseSchema), 'Case settings')),
-    }),
-    (c) => c.json({ cases: caseSettings(deps).read() })
-  )
-
-  app.patch(
-    '/v1/cases/settings',
-    describeRoute({
-      tags: ['cases'],
-      operationId: 'updateHubCaseSettings',
-      summary: 'Change hub-wide Case settings',
-      responses: responses(jsonResponse(resolver(claraHubCasesResponseSchema), 'Case settings')),
-    }),
-    controlBodyLimit,
-    validator('json', claraHubCasesUpdateSchema, invalidBodyHook),
-    async (c) => {
-      const source = caseSettings(deps)
-      const merged = mergeCasesUpdate(source.read(), c.req.valid('json'))
-      if (typeof merged === 'string') {
-        throw new ApiRequestError(400, 'invalid_body', `Invalid or unknown field: ${merged}`)
-      }
-      const cases = await mapControl(() => source.update(merged))
-      return c.json({ cases })
-    }
-  )
-
-  app.get(
-    '/v1/cases/catalog',
-    describeRoute({
-      tags: ['cases'],
-      operationId: 'getHubCaseCatalog',
-      summary: 'Load the provider/model catalog for one paired adapter',
-      responses: responses(
-        jsonResponse(resolver(claraHubCasesCatalogSchema), 'Case model catalog')
-      ),
-    }),
-    async (c) => {
-      const adapterId = c.req.query('adapterId')?.trim()
-      if (!adapterId || adapterId.length > 200) {
-        throw new ApiRequestError(400, 'invalid_query', 'A valid adapterId is required')
-      }
-      const source = caseSettings(deps)
-      try {
-        return c.json(await source.catalog(adapterId))
-      } catch (cause) {
-        const failure = readControlFailure(cause)
-        if (failure) throw new ApiRequestError(failure.status, failure.code, failure.message)
-        deps.log('hub case catalog failed', cause)
-        throw new ApiRequestError(502, 'catalog_failed', 'Could not load the adapter model catalog')
-      }
-    }
-  )
-
-  app.get(
     '/v1/threads/monitor',
     describeRoute({
       tags: ['threads'],
@@ -372,18 +308,6 @@ function snooze(deps: ApiDependencies) {
   return source
 }
 
-function caseSettings(deps: ApiDependencies) {
-  const source = deps.caseSettings?.()
-  if (!source) {
-    throw new ApiRequestError(
-      503,
-      'cases_unavailable',
-      'Case management is unavailable on this hub'
-    )
-  }
-  return source
-}
-
 async function mapControl<T>(operation: () => Promise<T> | T): Promise<T> {
   try {
     return await operation()
@@ -393,36 +317,6 @@ async function mapControl<T>(operation: () => Promise<T> | T): Promise<T> {
     if (failure) throw new ApiRequestError(failure.status, failure.code, failure.message)
     throw cause
   }
-}
-
-function mergeCasesUpdate(
-  current: ClaraHubCasesControl,
-  patch: ClaraHubCasesUpdate
-): ClaraHubCasesUpdate | string {
-  const target = patch.target ?? current.target
-  const next: ClaraHubCasesUpdate = { ...patch, target }
-  if (target === 'thread') {
-    next.adapterId = ''
-    next.provider = ''
-    next.model = ''
-    return next
-  }
-  const touchesTarget =
-    patch.target !== undefined ||
-    patch.adapterId !== undefined ||
-    patch.provider !== undefined ||
-    patch.model !== undefined
-  if (!touchesTarget && patch.enabled === false) return next
-  const adapterId = (patch.adapterId ?? current.adapterId).trim()
-  const provider = (patch.provider ?? current.provider).trim()
-  const model = (patch.model ?? current.model).trim()
-  if (!adapterId) return 'adapterId'
-  if (!provider) return 'provider'
-  if (!model) return 'model'
-  next.adapterId = adapterId
-  next.provider = provider
-  next.model = model
-  return next
 }
 
 type MonitorQueryResult =

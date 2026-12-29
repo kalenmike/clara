@@ -43,7 +43,6 @@ import { HostActionService } from './host/actions.ts'
 import { VoiceService } from './voice/service.ts'
 import { RegistryService } from './registry/registry-service.ts'
 import { PanelLog } from './panel/log.ts'
-import { createPanelCaseControl } from './panel/controls.ts'
 import { HubStatusService } from './hub/status.ts'
 import { startPanelBackendServer, type PanelBackendServer } from './panel/server.ts'
 import { readSetupToken, readSetupTokenFromEnv } from './panel/setup-token.ts'
@@ -414,7 +413,6 @@ async function runServe(
     hostActions,
     voice,
     panelAuth: () => auth,
-    caseSettings: () => panelCases,
     threadMonitor: () => threadMonitorSource,
     ...(cloudflare ? { cloudflare: () => cloudflare } : {}),
     hubStatus: () => hubStatusRef.current,
@@ -429,12 +427,6 @@ async function runServe(
     harness,
     canAccess: () => controller.canProxy(),
     log,
-  })
-  const panelCases = createPanelCaseControl({
-    settings,
-    harness,
-    warning: () => controller.casesWarning,
-    onUpdate: () => controller.refreshCases(),
   })
   const statusService = new HubStatusService({
     config,
@@ -454,7 +446,6 @@ async function runServe(
     pairedDevices: () => controller.pairedDevices(),
     startedAt,
     controls: () => controller.controls(),
-    cases: () => panelCases.read(),
     routing: () => controller.routing.read(),
     probeEnabled: () => controller.canProxy(),
     secretKey: { ...(secretKey.path ? { path: secretKey.path } : {}), source: secretKey.source },

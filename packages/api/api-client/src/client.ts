@@ -66,10 +66,7 @@ import type {
   ClaraHubCloudflareDeployResponse,
   ClaraHubCloudflareForgetResponse,
   ClaraHubHistoryUpdate,
-  ClaraHubCasesUpdate,
   ClaraHubSnoozeSettings,
-  ClaraHubCasesResponse,
-  ClaraHubCasesCatalog,
   ClaraThreadMonitorQuery,
   ClaraThreadMonitorResponse,
   ClaraLocation,
@@ -141,6 +138,7 @@ import { queryString } from './query.ts'
 import { subscribeEvents } from './sse.ts'
 import { streamVoiceSpeech } from './voice.ts'
 import type {
+  ClaraCaseAgentToken,
   ClaraClient,
   ClaraClientOptions,
   ClaraThemeFileInput,
@@ -409,23 +407,15 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
         }),
     },
     cases: {
-      settings: (requestOptions) =>
-        request<ClaraHubCasesResponse>('GET', '/v1/cases/settings', {
-          options: requestOptions,
-        }),
-      updateSettings: (input: ClaraHubCasesUpdate, requestOptions) =>
-        request<ClaraHubCasesResponse>('PATCH', '/v1/cases/settings', {
-          body: input,
-          options: requestOptions,
-        }),
-      catalog: (input: { readonly adapterId: string }, requestOptions) =>
-        request<ClaraHubCasesCatalog>('GET', '/v1/cases/catalog', {
-          query: { adapterId: input.adapterId },
-          options: requestOptions,
-        }),
       list: (input, requestOptions) =>
         request<ClaraCasesResponse>('GET', '/v1/cases', {
-          query: { space: input?.space, status: input?.status, limit: input?.limit },
+          query: {
+            space: input?.space,
+            view: input?.view,
+            harnessID: input?.harnessID,
+            threadID: input?.threadID,
+            limit: input?.limit,
+          },
           options: requestOptions,
         }),
       create: (input, requestOptions) =>
@@ -437,46 +427,70 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
         request<ClaraCaseDetail>('GET', `/v1/cases/${encodeURIComponent(input.caseID)}`, {
           options: requestOptions,
         }),
-      updateNotes: (input, requestOptions) => {
+      update: (input, requestOptions) => {
         const { caseID, ...body } = input
-        return request<ClaraCaseDetail>('PATCH', `/v1/cases/${encodeURIComponent(caseID)}/notes`, {
+        return request<ClaraCaseDetail>('PATCH', `/v1/cases/${encodeURIComponent(caseID)}`, {
           body,
           options: requestOptions,
         })
       },
-      refreshPlans: (input, requestOptions) => {
-        const { caseID, ...body } = input
-        return request<ClaraCaseDetail>(
-          'POST',
-          `/v1/cases/${encodeURIComponent(caseID)}/plans/refresh`,
-          { body, options: requestOptions }
-        )
-      },
-      requestPlanUpdate: (input, requestOptions) => {
-        const { caseID, ...body } = input
-        return request<ClaraCaseDetail>(
-          'POST',
-          `/v1/cases/${encodeURIComponent(caseID)}/plans/request`,
-          { body, options: requestOptions }
-        )
-      },
-      close: (input, requestOptions) =>
-        request<ClaraCaseDetail>('POST', `/v1/cases/${encodeURIComponent(input.caseID)}/close`, {
+      archive: (input, requestOptions) =>
+        request<ClaraCaseDetail>('POST', `/v1/cases/${encodeURIComponent(input.caseID)}/archive`, {
           options: requestOptions,
         }),
-      reopen: (input, requestOptions) =>
-        request<ClaraCaseDetail>('POST', `/v1/cases/${encodeURIComponent(input.caseID)}/reopen`, {
-          options: requestOptions,
-        }),
-      retry: (input, requestOptions) => {
-        const { caseID, ...body } = input
-        return request<ClaraCaseDetail>('POST', `/v1/cases/${encodeURIComponent(caseID)}/retry`, {
-          body,
-          options: requestOptions,
-        })
-      },
+      unarchive: (input, requestOptions) =>
+        request<ClaraCaseDetail>(
+          'POST',
+          `/v1/cases/${encodeURIComponent(input.caseID)}/unarchive`,
+          { options: requestOptions }
+        ),
       remove: (input, requestOptions) =>
         request<void>('DELETE', `/v1/cases/${encodeURIComponent(input.caseID)}`, {
+          options: requestOptions,
+        }),
+      addThreads: (input, requestOptions) => {
+        const { caseID, ...body } = input
+        return request<ClaraCaseDetail>('POST', `/v1/cases/${encodeURIComponent(caseID)}/threads`, {
+          body,
+          options: requestOptions,
+        })
+      },
+      removeThread: (input, requestOptions) =>
+        request<ClaraCaseDetail>(
+          'DELETE',
+          `/v1/cases/${encodeURIComponent(input.caseID)}/threads/${encodeURIComponent(
+            input.harnessID
+          )}/${encodeURIComponent(input.threadID)}`,
+          { options: requestOptions }
+        ),
+      addLog: (input, requestOptions) => {
+        const { caseID, ...body } = input
+        return request<ClaraCaseDetail>('POST', `/v1/cases/${encodeURIComponent(caseID)}/logs`, {
+          body,
+          options: requestOptions,
+        })
+      },
+      updateLog: (input, requestOptions) => {
+        const { caseID, logID, ...body } = input
+        return request<ClaraCaseDetail>(
+          'PATCH',
+          `/v1/cases/${encodeURIComponent(caseID)}/logs/${encodeURIComponent(logID)}`,
+          { body, options: requestOptions }
+        )
+      },
+      removeLog: (input, requestOptions) =>
+        request<ClaraCaseDetail>(
+          'DELETE',
+          `/v1/cases/${encodeURIComponent(input.caseID)}/logs/${encodeURIComponent(input.logID)}`,
+          { options: requestOptions }
+        ),
+      createAgentToken: (input, requestOptions) =>
+        request<ClaraCaseAgentToken>('POST', '/v1/cases/agent-tokens', {
+          body: input,
+          options: requestOptions,
+        }),
+      revokeAgentToken: (input, requestOptions) =>
+        request<void>('DELETE', `/v1/cases/agent-tokens/${encodeURIComponent(input.tokenID)}`, {
           options: requestOptions,
         }),
     },

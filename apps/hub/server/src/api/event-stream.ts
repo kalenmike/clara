@@ -125,8 +125,8 @@ type ThreadIdMetadata = Pick<HarnessMetadataStore, 'ensureThread'>
 
 /**
  * Map app-facing thread IDs on an event to public hub IDs. The hub fan-out
- * shares one event object across consumers (Cases and Push still need harness
- * IDs), so this always builds a copy rather than mutating the frame. A
+ * shares one event object across consumers (Push still needs harness IDs), so
+ * this always builds a copy rather than mutating the frame. A
  * per-harness cache keeps text deltas from reading SQLite for every token.
  */
 export function createThreadIdMapper(

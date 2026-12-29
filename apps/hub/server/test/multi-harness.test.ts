@@ -695,7 +695,6 @@ describe('multi-harness threads and projects', () => {
   it('leaves a thread alone when it was reopened before the follow-up ran', async () => {
     const fake = fixture()
     const deps = { harness: fake.harness, log: () => undefined }
-    const notify = vi.fn(async () => undefined)
     const tree = {
       publicID: 'p1',
       harnessID: 'harness-a',
@@ -703,14 +702,12 @@ describe('multi-harness threads and projects', () => {
       descendants: [child('c1', 's-a', 'project-a', 1)],
     }
 
-    await finishThreadArchive(deps, [tree], notify)
-    expect(notify).not.toHaveBeenCalled()
+    await finishThreadArchive(deps, [tree])
     expect(fake.requests).toEqual([])
 
     fake.harness.metadata.setArchived('harness-a', 's-a', true)
     fake.harness.metadata.setArchived('harness-a', 'c1', true)
-    await finishThreadArchive(deps, [tree], notify)
-    expect(notify).toHaveBeenCalledOnce()
+    await finishThreadArchive(deps, [tree])
     expect(fake.requests.map((item) => item.path)).toEqual(['/threads/c1'])
   })
 

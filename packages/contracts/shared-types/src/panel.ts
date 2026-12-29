@@ -135,8 +135,8 @@ export type PanelHarness = {
   id: string
   harnessId: string
   /**
-   * The long-lived adapter credential id. Case settings store this value when a
-   * fixed summarizer target names the adapter; an older hub may omit it.
+   * The long-lived adapter credential id. Present when an adapter identity is
+   * available; older hubs may omit it.
    */
   adapterId?: string
   kind: PanelHarnessKind
@@ -707,54 +707,8 @@ export type PanelFeatureControl = {
   error?: string
 }
 
-/** How Case summarization chooses its adapter and model. */
-export type PanelCasesTarget = 'thread' | 'fixed'
-
-/**
- * Hub-owned Case settings as the panel reads them. The panel writes the same
- * shape back without `warning`, which the hub derives from the last summary
- * attempt.
- */
-export type PanelCasesControl = {
-  enabled: boolean
-  /** Follow the primary thread's adapter/model, or use a fixed target. */
-  target: PanelCasesTarget
-  /** Adapter credential id when `target` is `fixed`. */
-  adapterId: string
-  provider: string
-  model: string
-  /** Primary thread user turns before a draft Case becomes active. */
-  userTurnThreshold: number
-  /** Assistant messages between debounced summaries. */
-  assistantMessageInterval: number
-  /** Optional minimum gap between summary runs, in milliseconds. */
-  minSummaryIntervalMs?: number
-  /**
-   * Set when the configured target failed. Summaries pause until the target is
-   * fixed; the hub never falls back because tokens would be spent.
-   */
-  warning?: string
-}
-
-/** A partial Case settings edit. Fixed fields are ignored for `thread`. */
-export type PanelCasesUpdate = {
-  enabled?: boolean
-  target?: PanelCasesTarget
-  adapterId?: string
-  provider?: string
-  model?: string
-  userTurnThreshold?: number
-  assistantMessageInterval?: number
-  minSummaryIntervalMs?: number
-}
-
-export type PanelCasesMutationResponse = {
-  cases: PanelCasesControl
-}
-
-/** One model the configured adapter can summarize with, including local ones. */
-export type PanelCasesCatalogModel = {
-  /** The value stored in `cases.model`. */
+/** One selectable model returned by a harness model catalog. */
+export type PanelModel = {
   id: string
   name: string
   providerID: string
@@ -762,16 +716,11 @@ export type PanelCasesCatalogModel = {
   enabled: boolean
 }
 
-export type PanelCasesCatalogProvider = {
+/** One provider returned by a harness model catalog. */
+export type PanelModelProvider = {
   id: string
   name: string
-  models: PanelCasesCatalogModel[]
-}
-
-/** The on-demand provider/model catalog for one adapter. */
-export type PanelCasesCatalog = {
-  adapterId: string
-  providers: PanelCasesCatalogProvider[]
+  models: PanelModel[]
 }
 
 /** A routing layer type. Space and project scopes are reserved for per-container defaults. */
@@ -815,7 +764,7 @@ export type PanelRoutingUpdate = {
 export type PanelRoutingCatalog = {
   /** The harness kind the catalog was loaded for, such as `opencode`. */
   kind: string
-  providers: PanelCasesCatalogProvider[]
+  providers: PanelModelProvider[]
   /** Present when no online adapter of that kind could provide models. */
   warning?: string
 }
@@ -828,8 +777,6 @@ export type PanelControls = {
   orchestration: PanelOrchestrationControl
   /** Opt-in log-backed thread history capture. */
   history?: PanelHistoryControl
-  /** Present when this hub implements hub-owned Case management. */
-  cases?: PanelCasesControl
   /** Present when this hub can manage engine routing defaults. */
   routing?: PanelRoutingControl
 }

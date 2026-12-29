@@ -202,6 +202,20 @@ export default defineConfig(({ command, mode }) => {
             if (/\/node_modules\/(\.pnpm\/)?(react|react-dom|scheduler|react-router)@/.test(id)) {
               return 'vendor-react'
             }
+            // The markdown pipeline is shared by chat and the thread panel and
+            // changes independently of route code. Keep it in one cacheable
+            // chunk so adding another lazy route cannot fold it into a route.
+            const pkg =
+              /\/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?((?:@[^/]+\/)?[^/]+)/.exec(
+                id
+              )?.[1] ?? ''
+            if (
+              /^(?:@ungap\/structured-clone|bail|ccount|comma-separated-tokens|decode-named-character-reference|escape-string-regexp|estree-util-[^/]+|extend|hast-util-[^/]+|html-url-attributes|inline-style-parser|is-plain-obj|longest-streak|markdown-table|mdast-util-[^/]+|micromark(?:-[^/]+)?|property-information|react-markdown|remark-[^/]+|space-separated-tokens|style-to-[^/]+|trim-lines|trough|unified|unist-util-[^/]+|vfile(?:-[^/]+)?|zwitch)$/.test(
+                pkg
+              )
+            ) {
+              return 'vendor-markdown'
+            }
             return undefined
           },
         },

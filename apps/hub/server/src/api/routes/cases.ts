@@ -1,58 +1,74 @@
-import type { Context, Hono } from 'hono'
+import type { Hono } from 'hono'
 import { describeRoute, resolver, validator } from 'hono-openapi'
 import { z } from 'zod'
 import {
   claraCaseCreateBodySchema,
   claraCaseDetailSchema,
-  claraCaseNotesBodySchema,
-  claraCasePlanRefreshBodySchema,
-  claraCasePlanRequestBodySchema,
-  claraCaseRetryBodySchema,
-  claraCaseStatusSchema,
+  claraCaseLogCreateBodySchema,
+  claraCaseLogUpdateBodySchema,
+  claraCaseThreadsBodySchema,
+  claraCaseUpdateBodySchema,
+  claraCaseViewSchema,
   claraCasesResponseSchema,
-  type ClaraCaseCreateBody,
   type ClaraCaseDetail,
-  type ClaraCaseSummary,
 } from '@clara/api-contract'
-import { CaseOperationError, type CaseListOptions, type CaseRemoval } from '../../cases/service.ts'
-import { getCaseService } from '../../cases/registry.ts'
+import { CaseOperationError, HUMAN_OWNER_ACTOR, type CaseService } from '../../cases/service.ts'
 import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
-import { resolveThreadTarget } from '../harness-scope.ts'
 import { optionalPositiveIntQuery } from '../query.ts'
 import { emptyResponse, jsonResponse, responses, statusResponses } from '../schemas.ts'
+import { invalidBodyHook, invalidQueryHook } from '../validation.ts'
 
-/** The Case operations the API needs; the runtime CaseService satisfies this. */
-export type CaseRouteService = {
-  list: (options?: CaseListOptions) => ClaraCaseSummary[]
-  create: (input: ClaraCaseCreateBody) => ClaraCaseDetail
-  get: (caseID: string) => ClaraCaseDetail | undefined
-  updateNotes: (caseID: string, notes: string) => ClaraCaseDetail | undefined
-  refreshPlans: (caseID: string, threadID?: string) => Promise<ClaraCaseDetail | undefined>
-  requestPlanUpdate: (
-    caseID: string,
-    threadID: string,
-    instruction?: string
-  ) => Promise<ClaraCaseDetail | undefined>
-  close: (caseID: string) => Promise<ClaraCaseDetail | undefined>
-  reopen: (caseID: string) => Promise<ClaraCaseDetail | undefined>
-  retryStep: (caseID: string, step: string) => Promise<ClaraCaseDetail | undefined>
-  remove: (caseID: string) => Promise<CaseRemoval>
-}
+type CaseRouteService = Pick<
+  CaseService,
+  | 'list'
+  | 'create'
+  | 'get'
+  | 'update'
+  | 'archive'
+  | 'unarchive'
+  | 'remove'
+  | 'addThreads'
+  | 'removeThread'
+  | 'addLog'
+  | 'updateLog'
+  | 'deleteLog'
+  | 'createAgentToken'
+  | 'revokeAgentToken'
+>
 
 type CaseResolver = () => CaseRouteService | undefined
 
 const caseParam = z.object({ caseID: z.string().min(1) })
+const caseThreadParam = z.object({
+  caseID: z.string().min(1),
+  harnessID: z.string().min(1),
+  threadID: z.string().min(1),
+})
+const caseLogParam = z.object({
+  caseID: z.string().min(1),
+  logID: z.string().min(1),
+})
 
 const listQuery = z.object({
   space: z.string().min(1).optional(),
-  status: claraCaseStatusSchema.optional(),
+  view: claraCaseViewSchema.optional(),
+  harnessID: z.string().min(1).optional(),
+  threadID: z.string().min(1).optional(),
   limit: optionalPositiveIntQuery,
 })
+
+const agentTokenCreateBody = z.object({
+  harnessID: z.string().min(1),
+  threadID: z.string().min(1),
+  name: z.string().trim().min(1).max(100),
+})
+
+const agentTokenParam = z.object({ tokenID: z.string().min(1) })
 
 export function registerCaseRoutes(
   app: Hono<{ Variables: ApiVariables }>,
   deps: ApiDependencies,
-  resolve: CaseResolver = deps.cases ?? getCaseService
+  resolve: CaseResolver = () => deps.cases?.()
 ): void {
   function service(): CaseRouteService {
     const current = resolve()
@@ -74,13 +90,21 @@ export function registerCaseRoutes(
       summary: 'List Cases',
       responses: responses(jsonResponse(resolver(claraCasesResponseSchema), 'Cases')),
     }),
-    validator('query', listQuery),
+    validator('query', listQuery, invalidQueryHook),
     async (c) => {
-      const { space, status, limit } = c.req.valid('query')
+      const { space, view, harnessID, threadID, limit } = c.req.valid('query')
+      if (Boolean(harnessID) !== Boolean(threadID)) {
+        throw new ApiRequestError(
+          400,
+          'invalid_query',
+          'harnessID and threadID must be provided together.'
+        )
+      }
       const data = await mapCaseErrors(() =>
         service().list({
           ...(space ? { spaceID: space } : {}),
-          ...(status ? { status } : {}),
+          ...(view ? { view } : {}),
+          ...(harnessID && threadID ? { thread: { harnessID, threadID } } : {}),
           ...(limit === undefined ? {} : { limit }),
         })
       )
@@ -93,16 +117,16 @@ export function registerCaseRoutes(
     describeRoute({
       tags: ['cases'],
       operationId: 'createCase',
-      summary: 'Create a manual draft Case',
+      summary: 'Create a Case',
       responses: statusResponses(
         201,
         jsonResponse(resolver(claraCaseDetailSchema), 'Created Case')
       ),
     }),
-    validator('json', claraCaseCreateBodySchema),
+    validator('json', claraCaseCreateBodySchema, invalidBodyHook),
     async (c) => {
       const input = c.req.valid('json')
-      const detail = await mapCaseErrors(() => service().create(input))
+      const detail = await mapCaseErrors(() => service().create(input, HUMAN_OWNER_ACTOR))
       return c.json(detail, 201)
     }
   )
@@ -124,125 +148,51 @@ export function registerCaseRoutes(
   )
 
   app.patch(
-    '/v1/cases/:caseID/notes',
+    '/v1/cases/:caseID',
     describeRoute({
       tags: ['cases'],
-      operationId: 'updateCaseNotes',
-      summary: 'Update the owner notes on a Case',
+      operationId: 'updateCase',
+      summary: 'Update a Case name or description',
       responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Updated Case')),
     }),
     validator('param', caseParam),
-    validator('json', claraCaseNotesBodySchema),
+    validator('json', claraCaseUpdateBodySchema, invalidBodyHook),
     async (c) => {
       const { caseID } = c.req.valid('param')
-      const { notes } = c.req.valid('json')
-      const detail = await mapCaseErrors(() => service().updateNotes(caseID, notes))
+      const input = c.req.valid('json')
+      const detail = await mapCaseErrors(() => service().update(caseID, input))
       return c.json(found(detail))
     }
   )
 
   app.post(
-    '/v1/cases/:caseID/plans/refresh',
+    '/v1/cases/:caseID/archive',
     describeRoute({
       tags: ['cases'],
-      operationId: 'refreshCasePlans',
-      summary: 'Refresh the stored plan of a Case or one linked thread',
-      requestBody: {
-        required: false,
-        content: {
-          'application/json': { schema: resolver(claraCasePlanRefreshBodySchema) },
-        },
-      },
-      responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Refreshed Case')),
+      operationId: 'archiveCase',
+      summary: 'Archive a Case',
+      responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Archived Case')),
     }),
     validator('param', caseParam),
     async (c) => {
       const { caseID } = c.req.valid('param')
-      const { threadID } = await readOptionalBody(c, claraCasePlanRefreshBodySchema)
-      const harnessThreadID = threadID
-        ? resolveThreadTarget(deps, threadID).harnessThreadID
-        : undefined
-      const detail = await mapCaseErrors(() => service().refreshPlans(caseID, harnessThreadID))
+      const detail = await mapCaseErrors(() => service().archive(caseID))
       return c.json(found(detail))
     }
   )
 
   app.post(
-    '/v1/cases/:caseID/plans/request',
+    '/v1/cases/:caseID/unarchive',
     describeRoute({
       tags: ['cases'],
-      operationId: 'requestCasePlanUpdate',
-      summary: 'Ask a linked thread to update its plan',
-      responses: responses(
-        jsonResponse(resolver(claraCaseDetailSchema), 'Requests the plan update')
-      ),
-    }),
-    validator('param', caseParam),
-    validator('json', claraCasePlanRequestBodySchema),
-    async (c) => {
-      const { caseID } = c.req.valid('param')
-      const { threadID, instruction } = c.req.valid('json')
-      const target = resolveThreadTarget(deps, threadID)
-      const detail = await mapCaseErrors(() =>
-        service().requestPlanUpdate(caseID, target.harnessThreadID, instruction)
-      )
-      return c.json(found(detail))
-    }
-  )
-
-  app.post(
-    '/v1/cases/:caseID/close',
-    describeRoute({
-      tags: ['cases'],
-      operationId: 'closeCase',
-      summary: 'Close a Case and archive its linked threads',
-      responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Closed Case')),
+      operationId: 'unarchiveCase',
+      summary: 'Unarchive a Case',
+      responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Unarchived Case')),
     }),
     validator('param', caseParam),
     async (c) => {
       const { caseID } = c.req.valid('param')
-      const detail = await mapCaseErrors(() => service().close(caseID))
-      return c.json(found(detail))
-    }
-  )
-
-  app.post(
-    '/v1/cases/:caseID/reopen',
-    describeRoute({
-      tags: ['cases'],
-      operationId: 'reopenCase',
-      summary: 'Reopen a Case and unarchive its linked threads',
-      responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Reopened Case')),
-    }),
-    validator('param', caseParam),
-    async (c) => {
-      const { caseID } = c.req.valid('param')
-      const detail = await mapCaseErrors(() => service().reopen(caseID))
-      return c.json(found(detail))
-    }
-  )
-
-  app.post(
-    '/v1/cases/:caseID/retry',
-    describeRoute({
-      tags: ['cases'],
-      operationId: 'retryCaseStep',
-      summary: 'Retry a failed Case lifecycle or summary step',
-      responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Retried Case step')),
-    }),
-    validator('param', caseParam),
-    validator('json', claraCaseRetryBodySchema),
-    async (c) => {
-      const { caseID } = c.req.valid('param')
-      const { step } = c.req.valid('json')
-      if (step === 'delete' || step.startsWith('delete:')) {
-        throw new ApiRequestError(
-          400,
-          'invalid_step',
-          `Delete steps cannot be retried; use DELETE /v1/cases/${caseID} instead.`
-        )
-      }
-      const detail = await mapCaseErrors(() => service().retryStep(caseID, step))
+      const detail = await mapCaseErrors(() => service().unarchive(caseID))
       return c.json(found(detail))
     }
   )
@@ -252,28 +202,144 @@ export function registerCaseRoutes(
     describeRoute({
       tags: ['cases'],
       operationId: 'removeCase',
-      summary: 'Delete a Case and every linked thread',
+      summary: 'Delete a Case and its logs without touching threads',
       responses: statusResponses(204, emptyResponse()),
     }),
     validator('param', caseParam),
     async (c) => {
       const { caseID } = c.req.valid('param')
-      const result = await mapCaseErrors(() => service().remove(caseID))
-      if (result.removed) return c.body(null, 204)
-      if (result.code === 'case_not_found' || result.code === undefined) {
-        throw new ApiRequestError(
-          404,
-          'case_not_found',
-          result.error ?? 'That Case no longer exists.'
-        )
+      const removed = await mapCaseErrors(() => service().remove(caseID))
+      if (!removed) {
+        throw new ApiRequestError(404, 'case_not_found', 'That Case no longer exists.')
       }
-      const status = result.code === 'case_busy' ? 409 : 502
-      throw new ApiRequestError(
-        status,
-        result.code,
-        result.error ?? 'The Case could not be deleted.',
-        result.detail
+      return c.body(null, 204)
+    }
+  )
+
+  app.post(
+    '/v1/cases/:caseID/threads',
+    describeRoute({
+      tags: ['cases'],
+      operationId: 'addCaseThreads',
+      summary: 'Link threads to a Case',
+      responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Updated Case')),
+    }),
+    validator('param', caseParam),
+    validator('json', claraCaseThreadsBodySchema, invalidBodyHook),
+    async (c) => {
+      const { caseID } = c.req.valid('param')
+      const { threads } = c.req.valid('json')
+      const detail = await mapCaseErrors(() => service().addThreads(caseID, threads))
+      return c.json(found(detail))
+    }
+  )
+
+  app.delete(
+    '/v1/cases/:caseID/threads/:harnessID/:threadID',
+    describeRoute({
+      tags: ['cases'],
+      operationId: 'removeCaseThread',
+      summary: 'Remove an explicit thread link from a Case',
+      responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Updated Case')),
+    }),
+    validator('param', caseThreadParam),
+    async (c) => {
+      const { caseID, harnessID, threadID } = c.req.valid('param')
+      const detail = await mapCaseErrors(() => service().removeThread(caseID, harnessID, threadID))
+      return c.json(found(detail))
+    }
+  )
+
+  app.post(
+    '/v1/cases/:caseID/logs',
+    describeRoute({
+      tags: ['cases'],
+      operationId: 'addCaseLog',
+      summary: 'Add a log entry to a Case',
+      responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Updated Case')),
+    }),
+    validator('param', caseParam),
+    validator('json', claraCaseLogCreateBodySchema, invalidBodyHook),
+    async (c) => {
+      const { caseID } = c.req.valid('param')
+      const input = c.req.valid('json')
+      const detail = await mapCaseErrors(() => service().addLog(caseID, input, HUMAN_OWNER_ACTOR))
+      return c.json(found(detail))
+    }
+  )
+
+  app.patch(
+    '/v1/cases/:caseID/logs/:logID',
+    describeRoute({
+      tags: ['cases'],
+      operationId: 'updateCaseLog',
+      summary: 'Edit a Case log entry',
+      responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Updated Case')),
+    }),
+    validator('param', caseLogParam),
+    validator('json', claraCaseLogUpdateBodySchema, invalidBodyHook),
+    async (c) => {
+      const { caseID, logID } = c.req.valid('param')
+      const input = c.req.valid('json')
+      const detail = await mapCaseErrors(() => service().updateLog(caseID, logID, input))
+      return c.json(found(detail))
+    }
+  )
+
+  app.delete(
+    '/v1/cases/:caseID/logs/:logID',
+    describeRoute({
+      tags: ['cases'],
+      operationId: 'deleteCaseLog',
+      summary: 'Delete a Case log entry',
+      responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Updated Case')),
+    }),
+    validator('param', caseLogParam),
+    async (c) => {
+      const { caseID, logID } = c.req.valid('param')
+      const detail = await mapCaseErrors(() => service().deleteLog(caseID, logID))
+      return c.json(found(detail))
+    }
+  )
+  app.post(
+    '/v1/cases/agent-tokens',
+    describeRoute({
+      tags: ['cases'],
+      operationId: 'createCaseAgentToken',
+      summary: 'Create a thread-scoped credential for agent Case logs',
+      responses: statusResponses(
+        201,
+        jsonResponse(z.object({ id: z.string(), token: z.string() }), 'Created token')
+      ),
+    }),
+    validator('json', agentTokenCreateBody, invalidBodyHook),
+    async (c) => {
+      const input = c.req.valid('json')
+      const created = await mapCaseErrors(() =>
+        service().createAgentToken(
+          { harnessID: input.harnessID, threadID: input.threadID },
+          input.name
+        )
       )
+      return c.json(created, 201)
+    }
+  )
+
+  app.delete(
+    '/v1/cases/agent-tokens/:tokenID',
+    describeRoute({
+      tags: ['cases'],
+      operationId: 'revokeCaseAgentToken',
+      summary: 'Revoke a thread-scoped agent Case credential',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', agentTokenParam),
+    async (c) => {
+      const { tokenID } = c.req.valid('param')
+      if (!service().revokeAgentToken(tokenID)) {
+        throw new ApiRequestError(404, 'agent_token_not_found', 'That token no longer exists.')
+      }
+      return c.body(null, 204)
     }
   )
 }
@@ -292,29 +358,4 @@ async function mapCaseErrors<T>(operation: () => T | Promise<T>): Promise<T> {
     }
     throw cause
   }
-}
-
-async function readOptionalBody<T>(
-  c: Context<{ Variables: ApiVariables }>,
-  schema: z.ZodType<T>
-): Promise<T> {
-  const text = await c.req.text()
-  let value: unknown = {}
-  if (text.trim()) {
-    try {
-      value = JSON.parse(text)
-    } catch {
-      throw new ApiRequestError(400, 'invalid_json', 'The request body is not valid JSON.')
-    }
-  }
-  const parsed = schema.safeParse(value)
-  if (!parsed.success) {
-    throw new ApiRequestError(
-      400,
-      'invalid_body',
-      'The request body is invalid.',
-      parsed.error.issues
-    )
-  }
-  return parsed.data
 }

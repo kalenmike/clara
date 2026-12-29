@@ -9,8 +9,8 @@ import {
   SelectValue,
 } from '@clara/ui/components/select'
 import type {
-  PanelCasesCatalogModel,
-  PanelCasesCatalogProvider,
+  PanelModel,
+  PanelModelProvider,
   PanelHarness,
   PanelRoutingCatalog,
   PanelRoutingControl,
@@ -118,7 +118,7 @@ export function RoutingSettingsCard({
 
   const adapters = useMemo(() => adapterOptions(harnesses, form.adapter), [harnesses, form.adapter])
 
-  const providers = useMemo<PanelCasesCatalogProvider[]>(() => {
+  const providers = useMemo<PanelModelProvider[]>(() => {
     const loaded = catalog?.providers ?? []
     if (!form.provider || loaded.some((provider) => provider.id === form.provider)) {
       return loaded
@@ -126,7 +126,7 @@ export function RoutingSettingsCard({
     return [...loaded, { id: form.provider, name: form.provider, models: [] }]
   }, [catalog, form.provider])
 
-  const models = useMemo<PanelCasesCatalogModel[]>(() => {
+  const models = useMemo<PanelModel[]>(() => {
     const loaded = providers.find((provider) => provider.id === form.provider)?.models ?? []
     if (!form.model || loaded.some((model) => model.id === form.model)) return loaded
     return [

@@ -442,7 +442,7 @@ export function registerSpaceRoutes(
     describeRoute({
       tags: ['spaces'],
       operationId: 'moveProject',
-      summary: 'Move a project with its Cases and threads to another space',
+      summary: 'Move a project with its threads to another space',
       responses: responses(jsonResponse(resolver(claraProjectMoveResultSchema), 'Move result')),
     }),
     validator('param', z.object({ spaceID: z.string().min(1), projectID: z.string().min(1) })),

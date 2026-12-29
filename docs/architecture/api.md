@@ -31,7 +31,7 @@ thread's owner, the Location that holds the directory, an explicit
 | Devices     | `POST /v1/devices/pairings`, `DELETE /v1/devices/pairings/:id`, `PATCH /v1/devices/:id`, `DELETE /v1/devices/:id`, `POST /v1/devices/:id/purge`, `POST /v1/devices/revoke-all`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Harness     | `GET /v1/harnesses`, `POST /v1/harness/pairings`, `DELETE /v1/harness/pairings/:id`, `GET /v1/harness/adapters/:kind`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Activity    | `GET /v1/activity/threads?space=`, `GET /v1/activity/running-tools?spaces=`, `GET /v1/activity/running?space=` (deprecated alias)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Cases       | `POST /v1/cases`, `GET /v1/cases?space=&status=&limit=`, `GET /v1/cases/:caseID`, `PATCH .../notes`, `POST .../plans/refresh`, `.../plans/request`, `.../close`, `.../reopen`, `.../retry`, `DELETE /v1/cases/:caseID`; `GET/PATCH /v1/cases/settings`, `GET /v1/cases/catalog?adapterId=`                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Cases       | `GET /v1/cases?space=&view=&limit=`, `POST /v1/cases`, `GET/PATCH/DELETE /v1/cases/:caseID`, `POST .../archive`, `.../unarchive`, `.../threads`, `DELETE .../threads/:harnessID/:threadID`, `POST .../logs`, `PATCH/DELETE .../logs/:logID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Spaces      | `GET /v1/spaces`, `GET /v1/spaces/:spaceID`, `POST /v1/spaces`, `PATCH/DELETE /v1/spaces/:spaceID`, `POST .../archive`, `.../unarchive`, `.../sync`, `GET .../projects/available`, `POST .../devices`, `DELETE .../devices/:hostID`, `GET /v1/harnesses`, `GET /v1/locations`                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Projects    | `POST /v1/spaces/:spaceID/projects`, `POST .../projects/:projectID/merge`, `POST .../projects/:projectID/move`, `POST .../projects/:projectID/relink`, `DELETE .../projects/:projectID/devices/:hostID`, `PATCH /v1/spaces/:spaceID/projects/:projectID`, `DELETE /v1/spaces/:spaceID/projects/:projectID?mode=disconnect\|propagate`, `PATCH/DELETE /v1/spaces/:spaceID/projects/:projectID/locations/:locationID`                                                                                                                                                                                                                                                                                           |
 | Threads     | `GET /v1/threads?space=`, `GET /v1/threads?project=`, `POST /v1/threads`, `GET /v1/threads/active`, `GET /v1/threads/signals`, `POST /v1/threads/archive`, `GET /v1/threads/monitor?harnessID=&running=&archived=&q=&limit=`, `GET/PATCH/DELETE /v1/threads/:threadID`, `POST .../fork`, `.../move`, `.../view`, `.../prompt`, `.../synthetic`, `.../command`, `.../interrupt`, `.../retract`, `DELETE .../retract`, `POST .../retract/commit`, `.../compact`, `.../agent`, `.../modes`, `.../mode`, `.../model`, `GET .../context`, `GET/PUT .../notes`, `GET/PATCH /v1/history/settings`, `GET /v1/history/threads`, `POST /v1/history/threads/:threadID/capture`, `DELETE /v1/history(/threads/:threadID)` |
@@ -136,17 +136,6 @@ and setup gate.
   controls remain `DELETE /v1/history` and
   `DELETE /v1/history/threads/:threadID`; `POST /v1/history/threads/:threadID/capture`
   refreshes one thread's capture.
-- `GET /v1/cases/settings` returns `{ cases }`; `PATCH /v1/cases/settings`
-  accepts a non-empty strict subset of `enabled`, `target` (`thread|fixed`),
-  `adapterId`, `provider`, `model`, `userTurnThreshold` and
-  `assistantMessageInterval` (1–1000), and `minSummaryIntervalMs` (0 to seven
-  days). `target: "thread"` clears the fixed target fields; `target: "fixed"`
-  requires `adapterId`, `provider`, and `model`, otherwise `400 invalid_body`
-  names the missing field. `GET /v1/cases/catalog?adapterId=` requires a non-empty
-  `adapterId` up to 200 characters (`400 invalid_query`) and returns
-  `{ adapterId, providers }`; adapter failures map to their control error (for
-  example `503 adapter_offline`), and other failures return `502 catalog_failed`.
-  A hub without Case settings returns `503 cases_unavailable`.
 - `GET /v1/threads/monitor` is the read-only cross-harness thread snapshot behind
   the panel **Threads** view and `clara threads`. Query parameters are `harnessID`
   (1–128 characters), `running` and `archived` (`true|false`), `q` (up to 200
@@ -511,8 +500,8 @@ archived: an unknown thread, an offline or rejecting harness, or work not
 finished within 20 seconds. A thread the harness no longer has counts as
 archived. There is no rollback. The hub echoes the client's `jobID` and logs it
 but stores no job. It marks sub-agent threads archived with their parent, then
-writes them to the harness and updates Cases after the response, skipping a
-thread that was reopened meanwhile.
+writes them to the harness. Cases are not updated because linked membership is
+read from the thread tree and archive state does not remove membership.
 
 ### Spaces, projects, and locations
 
@@ -691,57 +680,46 @@ no tool rows. The flat `host` summary remains for older clients.
 
 ### Cases
 
-`POST /v1/cases` creates a manual draft Case with
-`{ "title"?: string, "notes"?: string, "spaceID": string, "projectID": string }`
-and returns its `ClaraCaseDetail` with `201`. A manual draft has no harness or
-thread until `POST /v1/threads` attaches one. `GET /v1/cases` lists hub-owned
-Cases, newest first. Filters are `space` (a Clara Space ID), `status` (`draft`,
-`active`, or `closed`), and `limit`. Without `status`, the hub returns active
-Cases; the web Cases view starts with every status and remembers the selected statuses per device.
+Cases are always available, Space-scoped collections of threads with a log. They
+have no settings, automatic creation, background summaries, plans, completion,
+or lifecycle transitions.
 
-`GET /v1/cases/:caseID` returns `ClaraCaseDetail`: a `ClaraCaseSummary`, the
-primary request, owner notes, `ClaraCaseRevision` entries, `ClaraCaseThread`
-cards for the primary thread and its linked subthreads, and `ClaraCaseStep`
-rows. A manual draft omits `harnessID` and `threadID` on the summary. A thread
-card carries its `role`, plan `todos`, and completion. A revision kind is
-`intent`, `current`, or `outcome`; its state is `applied` or `invalid`.
+`POST /v1/cases` accepts `{ spaceID, name, description?, threads? }` and returns
+`ClaraCaseDetail` with `201`. Initial threads are optional and must resolve in
+the same Space. `GET /v1/cases` lists Cases, most recently updated first. Filters
+are `space`, `view` (`open` or `archived`, default `open`), `limit`, and the pair
+`harnessID` plus `threadID` to return only Cases containing that thread.
 
-`POST /v1/threads` accepts an optional `caseID`. The hub validates that the Case
-is a draft, unlinked, in the same Space, and enabled, then creates the thread and
-attaches it to the Case, merging any auto-created Case. The `caseID` and
-`spaceID` are never forwarded to the adapter. Plan and lifecycle actions on an
-unlinked draft return `409 case_unlinked`; creating or starting while Case
-management is off returns `409 cases_disabled`; attaching a second thread returns
-`409 case_linked`. Thread reads carry the hub-owned `caseID` for a primary thread
-or linked subthread, and `/v1/info` reports `agent.casesEnabled`, so a client can
-show a Case link only while Case management is on.
+`GET /v1/cases/:caseID` returns `ClaraCaseDetail` with the summary, all included
+threads, and logs. Stored links are explicit only. Each thread reports whether
+it is `explicit` and, when an ancestor also includes it, `inheritedFrom`.
+Descendants come from the current thread tree, so a subthread created later
+appears without a link write. A thread can belong to several Cases.
 
-`PATCH .../notes` replaces owner notes. `POST .../plans/refresh` accepts no body
-(or `{ "threadID": "..." }`) and rereads the Case plan or one linked thread's
-plan. `.../plans/request` sends a synthetic plan-update prompt to `threadID`,
-with an optional `instruction`. `.../close` archives every linked thread and asks
-for an outcome revision when the Case was active; `.../reopen` restores them,
-returns an archived draft to draft, and asks for a current revision when it
-restores an active Case. `.../retry` handles close, reopen, and
-summary steps; a delete step returns 400 `invalid_step`, so a failed delete is
-retried with `DELETE /v1/cases/:caseID`. Delete removes every linked thread
-before the Case and returns `204`; a partial delete returns
-`case_partial_failure` with the Case detail. A Case delete or primary-thread
-delete while another Case action runs returns 409 `case_busy`.
+`PATCH /v1/cases/:caseID` changes `name` and/or `description`.
+`POST .../archive` sets `archivedAt`; `POST .../unarchive` clears it. An
+archived Case rejects updates, link changes, and log writes with
+`409 case_archived`. Archiving or deleting a Case never changes its threads.
+`DELETE /v1/cases/:caseID` removes the Case, its explicit links, and its logs
+and returns `204`.
 
-Only a configured summarizer target failure pauses summaries and raises the
-panel warning; changing the target or retrying resumes. Invalid summary JSON
-stores an invalid revision plus `summaryError` on that Case, keeps other
-summaries running, and appears only in the revision timeline. Disabling Case
-management refuses manual creation and Start thread, and stops new Cases, draft
-activation, summaries, and lifecycle transitions; Case reads remain available.
-Hidden summary threads are marked in
-the hub on every adapter and created in Plan mode with deny-all permissions.
-OpenCode and Claude enforce that restriction; Pi and Antigravity ignore permission payloads, so
-the prompt guard is their fallback. The threads stay out of `/v1/activity/threads`,
-panel threads, push, and Case tracking, and are archived or deleted after use.
-Case reads work while the owning harness is offline; lifecycle actions and
-summaries need it online. See [cases.md](../features/cases.md).
+`POST .../threads` accepts `{ threads: [{ harnessID, threadID }] }`;
+`DELETE .../threads/:harnessID/:threadID` removes one explicit link. Removing a
+link leaves membership in place when another linked ancestor includes the
+thread. A missing or cross-Space thread reference fails the request atomically.
+
+`POST .../logs` accepts `{ category, body }` and records the hub owner as the
+human author. `PATCH .../logs/:logID` changes `category` and/or `body` and
+`DELETE .../logs/:logID` removes the entry. Authors are immutable snapshots with
+kind, ID, and name; agent entries also carry their source thread. Category is
+free text. Link and lifecycle actions do not create log entries.
+
+The former Case settings, catalog, notes, plan, close, reopen, retry, and summary
+routes are removed. The migration replacing this model drops old Case tables,
+Case revisions/steps, and related settings without touching threads or
+messages. Thread reads no longer carry a hub-owned `caseID`; membership is read
+from the Cases API and can contain several Cases. See
+[cases.md](../features/cases.md).
 
 ## Authentication
 
@@ -810,8 +788,7 @@ snapshot and browser pairing, device management, adapter pairing and installs,
 harness controls, SSH links, orchestration and routing, Store sources and
 catalog, host services, interfaces, runners, features, connection stop, traffic
 monitoring, client sync, config, relay and optional Cloudflare deployment, push
-storage, retained history, Case settings and catalog, and the read-only thread
-monitor.
+storage, retained history, and the read-only thread monitor.
 
 The former `/v1/hub-panel` tunnel and every `/panel/api/v1/*` route, including
 the old compatibility paths for routing, registries, store, status, login,

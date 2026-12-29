@@ -15,8 +15,8 @@ import { runAdapters, renderAdaptersHelp } from './commands/adapters.ts'
 import { renderClientsHelp, runClientsCommand } from './commands/clients.ts'
 import { renderDevicesHelp, runDevicesCommand } from './commands/devices.ts'
 import { runInterfacesCommand, renderInterfacesHelp } from './commands/interfaces.ts'
-import { renderCasesHelp, runCasesCommand } from './commands/cases.ts'
 import { renderFeaturesHelp, runFeaturesCommand } from './commands/features.ts'
+import { renderCasesHelp, runCasesCommand } from './commands/cases.ts'
 import { renderHistoryHelp, runHistoryCommand } from './commands/history.ts'
 import { renderNetworkHelp, runNetworkCommand } from './commands/network.ts'
 import { renderThreadsHelp, runThreadsCommand } from './commands/threads.ts'
@@ -359,8 +359,8 @@ const SUBSYSTEM_COMMANDS: Command[] = [
   {
     name: 'cases',
     group: 'subsystem',
-    summary: 'Read and change Case management settings and catalogs',
-    usage: 'settings [--json] | settings set [on|off] [options] | catalog --adapter <id> [--json]',
+    summary: 'Create or revoke thread-scoped agent credentials for Case logs',
+    usage: 'agent-token create --harness <id> --thread <id> --name <name> | revoke <tokenID>',
     options: [{ flags: '--json', description: 'machine-readable output' }],
     help: renderCasesHelp,
     run: runCasesCommand,

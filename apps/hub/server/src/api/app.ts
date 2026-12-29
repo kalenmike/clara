@@ -23,6 +23,7 @@ import { registerSshLinkRoutes } from './routes/ssh-links.ts'
 import { registerAccessRoutes } from './routes/access.ts'
 import { registerControlRoutes } from './routes/controls.ts'
 import { registerCaseRoutes } from './routes/cases.ts'
+import { registerAgentCaseRoutes } from './routes/cases-agent.ts'
 import { registerCatalogRoutes } from './routes/catalog.ts'
 import { registerDirectoryRoutes } from './routes/directories.ts'
 import { registerEventRoutes } from './routes/events.ts'
@@ -135,6 +136,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerModelFavoriteRoutes(app, deps)
   registerHistoryRoutes(app, deps)
   registerCaseRoutes(app, deps)
+  registerAgentCaseRoutes(app, deps)
   registerCatalogRoutes(app, deps)
   registerDirectoryRoutes(app, deps)
   registerFileRoutes(app, deps)
@@ -172,7 +174,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
             },
             { name: 'threads', description: 'Thread lifecycle and prompts' },
             { name: 'history', description: 'Retained hub transcript history' },
-            { name: 'cases', description: 'Case lifecycle, plans, notes, and summaries' },
+            { name: 'cases', description: 'Case collections, explicit thread links, and logs' },
             { name: 'messages', description: 'Thread messages' },
             { name: 'forms', description: 'Agent question forms' },
             { name: 'inbox', description: 'Thread inbox items' },

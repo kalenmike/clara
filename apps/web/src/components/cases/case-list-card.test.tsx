@@ -7,64 +7,48 @@ import { CaseListCard } from '@/components/cases/case-list-card'
 function summary(overrides: Partial<ClaraCaseSummary> = {}): ClaraCaseSummary {
   return {
     id: 'case-1',
-    threadID: 'thread-1',
-    harnessID: 'harness-1',
     spaceID: 'space-1',
-    projectID: 'project-1',
-    title: 'Add case management to Activity',
-    status: 'active',
-    stage: 'tracking',
-    summary: 'The hub now tracks the primary thread as a Case.',
-    completion: { completed: 2, total: 4, rate: 0.5 },
-    subthreadCount: 2,
+    name: 'Add case management to Activity',
+    description: 'Collects the related threads and decisions.',
+    createdBy: { kind: 'human', id: 'owner', name: 'Owner' },
     createdAt: 1,
-    updatedAt: 2,
+    updatedAt: Date.now() - 60_000,
+    explicitThreadCount: 1,
+    threadCount: 2,
+    logCount: 2,
     ...overrides,
   }
 }
 
-function render(item: ClaraCaseSummary, projectName?: string) {
+function render(item: ClaraCaseSummary) {
   return renderToStaticMarkup(
     <MemoryRouter>
-      <CaseListCard item={item} spaceName="Work" projectName={projectName} />
+      <CaseListCard item={item} />
     </MemoryRouter>
   )
 }
 
 describe('CaseListCard', () => {
-  it('shows the status, summary, completion, subthreads, and linked thread', () => {
-    const html = render(summary(), 'Clara')
+  it('shows the name, description, linked thread count, and recent activity', () => {
+    const html = render(summary())
 
-    expect(html).toContain('Active')
     expect(html).toContain('Add case management to Activity')
-    expect(html).toContain('The hub now tracks the primary thread as a Case.')
-    expect(html).toContain('50%')
-    expect(html).toContain('2 subthreads')
-    expect(html).toContain('Work · Clara')
+    expect(html).toContain('Collects the related threads and decisions.')
+    expect(html).toContain('2 linked threads')
+    expect(html).toContain('2 log entries')
+    expect(html).toContain('updated 1 minute ago')
     expect(html).toContain('href="/activity/cases/case-1"')
-    expect(html).toContain('href="/s/space-1/t/thread-1"')
-    expect(html).not.toContain('harness-1')
   })
 
-  it('shows Not started and hides the thread link for an unlinked draft', () => {
-    const html = render(summary({ threadID: undefined, harnessID: undefined }))
+  it('does not render old lifecycle, completion, or summary fields', () => {
+    const html = render(summary({ name: 'Case', description: '', threadCount: 0, logCount: 0 }))
 
-    expect(html).toContain('Not started')
-    expect(html).not.toContain('harness-1')
-    expect(html).not.toContain('/s/space-1/t/thread-1')
-  })
-
-  it('renders a missing plan rate as No plan, never 0%', () => {
-    const html = render(summary({ completion: { completed: 0, total: 0 } }))
-
-    expect(html).toContain('No plan')
-    expect(html).not.toContain('0%')
-  })
-
-  it('surfaces a hub summary error without inventing a summary', () => {
-    const html = render(summary({ summary: undefined, summaryError: 'Model offline' }))
-
-    expect(html).toContain('Summary unavailable: Model offline')
-    expect(html).not.toContain('The hub now tracks the primary thread as a Case.')
+    expect(html).toContain('No description.')
+    expect(html).toContain('0 linked threads')
+    expect(html).not.toContain('Active')
+    expect(html).not.toContain('Draft')
+    expect(html).not.toContain('Closed')
+    expect(html).not.toContain('No plan')
+    expect(html).not.toContain('subthreads')
   })
 })

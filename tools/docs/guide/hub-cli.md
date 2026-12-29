@@ -115,9 +115,8 @@ clara network sync [on|off] [--interval <seconds>]
 clara history [--json]
 clara history set [on|off] [--archive-seal-days <n>] [--retention-days <n>]
 clara history clear [--thread <id>] [--yes]
-clara cases settings [--json]
-clara cases settings set [on|off] [--target thread|fixed] [--adapter <id>]
-clara cases catalog --adapter <id> [--json]
+clara cases agent-token create --harness <id> --thread <id> --name <name> [--json]
+clara cases agent-token revoke <tokenID> [--json]
 clara threads [--harness <id>] [--running] [--archived] [--search <text>] [--limit <n>]
 ```
 

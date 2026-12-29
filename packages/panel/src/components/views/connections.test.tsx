@@ -26,15 +26,6 @@ function controls(): PanelControls {
       url: 'http://127.0.0.1:8792',
     },
     history: { enabled: true, archiveSealDays: 14, retentionDays: 30 },
-    cases: {
-      enabled: true,
-      target: 'thread',
-      adapterId: '',
-      provider: '',
-      model: '',
-      userTurnThreshold: 3,
-      assistantMessageInterval: 6,
-    },
     routing: { workspace: '/tmp/workspace', scopes: [] },
   }
 }

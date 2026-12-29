@@ -45,10 +45,7 @@ import type {
   ClaraHubCloudflareDeployResponse,
   ClaraHubCloudflareForgetResponse,
   ClaraHubHistoryUpdate,
-  ClaraHubCasesUpdate,
   ClaraHubSnoozeSettings,
-  ClaraHubCasesResponse,
-  ClaraHubCasesCatalog,
   ClaraThreadMonitorQuery,
   ClaraThreadMonitorResponse,
   ClaraLocation,
@@ -68,10 +65,10 @@ import type {
   ClaraCaseCreateBody,
   ClaraCaseDetail,
   ClaraCaseListQuery,
-  ClaraCaseNotesBody,
-  ClaraCasePlanRefreshBody,
-  ClaraCasePlanRequestBody,
-  ClaraCaseRetryBody,
+  ClaraCaseLogCreateBody,
+  ClaraCaseLogUpdateBody,
+  ClaraCaseThreadsBody,
+  ClaraCaseUpdateBody,
   ClaraCasesResponse,
   ClaraProject,
   ClaraPlanUsageOutput,
@@ -330,20 +327,43 @@ export type ClaraCaseListInput = ClaraCaseListQuery
 
 export type ClaraCaseCreateInput = ClaraCaseCreateBody
 
-export type ClaraCaseUpdateNotesInput = ClaraCaseNotesBody & {
+export type ClaraCaseUpdateInput = ClaraCaseUpdateBody & {
   readonly caseID: string
 }
 
-export type ClaraCaseRefreshPlansInput = ClaraCasePlanRefreshBody & {
+export type ClaraCaseThreadsInput = ClaraCaseThreadsBody & {
   readonly caseID: string
 }
 
-export type ClaraCaseRequestPlanUpdateInput = ClaraCasePlanRequestBody & {
+export type ClaraCaseThreadRemoveInput = {
+  readonly caseID: string
+  readonly harnessID: string
+  readonly threadID: string
+}
+
+export type ClaraCaseLogCreateInput = ClaraCaseLogCreateBody & {
   readonly caseID: string
 }
 
-export type ClaraCaseRetryInput = ClaraCaseRetryBody & {
+export type ClaraCaseLogUpdateInput = ClaraCaseLogUpdateBody & {
   readonly caseID: string
+  readonly logID: string
+}
+
+export type ClaraCaseLogRemoveInput = {
+  readonly caseID: string
+  readonly logID: string
+}
+
+export type ClaraCaseAgentToken = {
+  readonly id: string
+  readonly token: string
+}
+
+export type ClaraCaseAgentTokenCreateInput = {
+  readonly harnessID: string
+  readonly threadID: string
+  readonly name: string
 }
 
 /** The verified registry coordinates of one theme file. */
@@ -423,8 +443,6 @@ export type ClaraThreadCreateInput = {
   readonly projectID?: string
   /** Hub-owned routing hint for a Clara Location under the project; stripped before the adapter sees it. */
   readonly locationID?: string
-  /** Hub-owned Case link; validated by the hub and never sent to the adapter. */
-  readonly caseID?: string
   readonly location?: { readonly directory: string } | null
   readonly metadata?: ClaraThreadMetadata | null
   readonly permissions?: readonly ClaraPermissionRule[] | null
@@ -785,40 +803,41 @@ export type ClaraClient = {
     ) => Promise<ClaraHubSnoozeSettings>
   }
   cases: {
-    settings: (options?: RequestOptions) => Promise<ClaraHubCasesResponse>
-    updateSettings: (
-      input: ClaraHubCasesUpdate,
-      options?: RequestOptions
-    ) => Promise<ClaraHubCasesResponse>
-    catalog: (
-      input: { readonly adapterId: string },
-      options?: RequestOptions
-    ) => Promise<ClaraHubCasesCatalog>
     list: (input?: ClaraCaseListInput, options?: RequestOptions) => Promise<ClaraCasesResponse>
     create: (input: ClaraCaseCreateInput, options?: RequestOptions) => Promise<ClaraCaseDetail>
     get: (input: { readonly caseID: string }, options?: RequestOptions) => Promise<ClaraCaseDetail>
-    updateNotes: (
-      input: ClaraCaseUpdateNotesInput,
-      options?: RequestOptions
-    ) => Promise<ClaraCaseDetail>
-    refreshPlans: (
-      input: ClaraCaseRefreshPlansInput,
-      options?: RequestOptions
-    ) => Promise<ClaraCaseDetail>
-    requestPlanUpdate: (
-      input: ClaraCaseRequestPlanUpdateInput,
-      options?: RequestOptions
-    ) => Promise<ClaraCaseDetail>
-    close: (
+    update: (input: ClaraCaseUpdateInput, options?: RequestOptions) => Promise<ClaraCaseDetail>
+    archive: (
       input: { readonly caseID: string },
       options?: RequestOptions
     ) => Promise<ClaraCaseDetail>
-    reopen: (
+    unarchive: (
       input: { readonly caseID: string },
       options?: RequestOptions
     ) => Promise<ClaraCaseDetail>
-    retry: (input: ClaraCaseRetryInput, options?: RequestOptions) => Promise<ClaraCaseDetail>
     remove: (input: { readonly caseID: string }, options?: RequestOptions) => Promise<void>
+    addThreads: (input: ClaraCaseThreadsInput, options?: RequestOptions) => Promise<ClaraCaseDetail>
+    removeThread: (
+      input: ClaraCaseThreadRemoveInput,
+      options?: RequestOptions
+    ) => Promise<ClaraCaseDetail>
+    addLog: (input: ClaraCaseLogCreateInput, options?: RequestOptions) => Promise<ClaraCaseDetail>
+    updateLog: (
+      input: ClaraCaseLogUpdateInput,
+      options?: RequestOptions
+    ) => Promise<ClaraCaseDetail>
+    removeLog: (
+      input: ClaraCaseLogRemoveInput,
+      options?: RequestOptions
+    ) => Promise<ClaraCaseDetail>
+    createAgentToken: (
+      input: ClaraCaseAgentTokenCreateInput,
+      options?: RequestOptions
+    ) => Promise<ClaraCaseAgentToken>
+    revokeAgentToken: (
+      input: { readonly tokenID: string },
+      options?: RequestOptions
+    ) => Promise<void>
   }
   routing: {
     get: (input?: { workspace?: string }, options?: RequestOptions) => Promise<ClaraRoutingDefaults>

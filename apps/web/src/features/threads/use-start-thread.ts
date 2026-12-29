@@ -44,8 +44,6 @@ type StartThreadOptions = {
   draftText?: string
   /** Unsent attachments carried into the new thread. */
   draftFiles?: PromptFile[]
-  /** Links the new thread to a draft Case. Always creates a fresh thread. */
-  caseID?: string
   /**
    * Set when this is not where the person expected to start. The composer points
    * it out, and the last-used project stays until they accept this one.
@@ -149,10 +147,7 @@ export function useStartThread({
         // A composer handoff asks for a specific harness and carries its text,
         // so it keeps the create path instead of reusing a draft elsewhere.
         const reuseAllowed =
-          client != null &&
-          options?.caseID === undefined &&
-          options?.draftText === undefined &&
-          options?.draftFiles === undefined
+          client != null && options?.draftText === undefined && options?.draftFiles === undefined
 
         const emptyDrafts = reuseAllowed ? await findOwnEmptyDrafts(client) : []
         const model = options?.model ?? modelForHarness(target.harnessID, emptyDrafts)
@@ -200,16 +195,11 @@ export function useStartThread({
           spaceID: targetSpaceID,
           projectID: target.projectID,
           locationID: target.id,
-          ...(options?.caseID ? { caseID: options.caseID } : {}),
           ...modeRequest,
           model,
         })
-        if (!options?.caseID) rememberOwnDraft(thread.id)
+        rememberOwnDraft(thread.id)
         rememberStart(thread.id, targetSpaceID, target, options?.fallback)
-        if (options?.caseID) {
-          void queryClient.invalidateQueries({ queryKey: queryKeys.case(options.caseID) })
-          void queryClient.invalidateQueries({ queryKey: queryKeys.casesRoot })
-        }
         const state: ChatComposeState = {
           compose: true,
           ...(options?.draftText !== undefined ? { draftText: options.draftText } : {}),
@@ -225,17 +215,7 @@ export function useStartThread({
         setStarting(false)
       }
     },
-    [
-      client,
-      createThread,
-      location,
-      modelForHarness,
-      navigate,
-      queryClient,
-      threadsQuery.data,
-      space,
-      spaceID,
-    ]
+    [client, createThread, location, modelForHarness, navigate, queryClient, space, spaceID]
   )
 
   return { startThread, pending: createThread.isPending || starting }

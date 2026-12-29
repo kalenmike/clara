@@ -1321,7 +1321,7 @@ export function Composer({
             aria-label="Thread controls"
             className="flex h-10 min-w-0 items-center rounded-lg border bg-muted/30 md:h-8"
           >
-            {allowHarnessChange && thread && !thread.caseID && onSwitchDraftLocation && (
+            {allowHarnessChange && thread && onSwitchDraftLocation && (
               <>
                 <DraftProjectPicker thread={thread} onSwitch={onSwitchDraftLocation} />
                 <Separator orientation="vertical" />

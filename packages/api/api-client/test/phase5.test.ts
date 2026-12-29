@@ -75,7 +75,7 @@ describe('Clara API client Phase 5 hub controls', () => {
     })
   })
 
-  it('calls history, Case settings, catalog, and thread monitor methods', async () => {
+  it('calls history and thread monitor methods', async () => {
     const fake = fakeFetch()
     const client = createClaraClient({ fetch: fake.fetch })
 
@@ -83,9 +83,6 @@ describe('Clara API client Phase 5 hub controls', () => {
     await client.history.updateSettings({ enabled: true, archiveSealDays: 7 })
     await client.history.clearThread({ threadID: 'thread/1' })
     await client.history.clear()
-    await client.cases.settings()
-    await client.cases.updateSettings({ enabled: true, target: 'thread' })
-    await client.cases.catalog({ adapterId: 'adapter/1' })
     await client.thread.monitor({
       harnessID: 'harness-1',
       running: true,
@@ -99,18 +96,11 @@ describe('Clara API client Phase 5 hub controls', () => {
       'PATCH http://clara.api/v1/history/settings',
       'DELETE http://clara.api/v1/history/threads/thread%2F1',
       'DELETE http://clara.api/v1/history',
-      'GET http://clara.api/v1/cases/settings',
-      'PATCH http://clara.api/v1/cases/settings',
-      'GET http://clara.api/v1/cases/catalog?adapterId=adapter%2F1',
       'GET http://clara.api/v1/threads/monitor?harnessID=harness-1&running=true&archived=false&q=build&limit=25',
     ])
     expect(JSON.parse(fake.requests[1]?.body ?? '{}')).toEqual({
       enabled: true,
       archiveSealDays: 7,
-    })
-    expect(JSON.parse(fake.requests[5]?.body ?? '{}')).toEqual({
-      enabled: true,
-      target: 'thread',
     })
   })
 

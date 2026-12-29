@@ -39,8 +39,8 @@ export type PlanCompletion = {
 /**
  * Read the latest plan from a thread transcript. The harness does not expose
  * todos, so the newest completed to-do call is the source of truth. This
- * service owns the read, cache, and pruned lifecycle so Activity and Cases
- * share one parser instead of growing separate copies.
+ * service owns the read, cache, and pruned lifecycle so Activity keeps one
+ * parser instead of growing separate copies.
  */
 export class ThreadPlanService {
   private readonly deps: ApiDependencies
