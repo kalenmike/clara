@@ -82,12 +82,15 @@ describe('SnoozeExpiry', () => {
     const state = metadata.thread(HARNESS, 's1')
     expect(state.snoozedAt).toBeUndefined()
     expect(state.unreadAt).toBe(START + 30 * MINUTE)
+    expect(state.inboxAt).toBe(START + 30 * MINUTE)
     expect(woken).toEqual([
       { publicID: metadata.publicIdForThread(HARNESS, 's1'), harnessID: HARNESS, threadID: 's1' },
     ])
 
+    vi.setSystemTime(START + 31 * MINUTE)
     expiry.sweep()
     expect(woken).toHaveLength(1)
+    expect(metadata.thread(HARNESS, 's1').inboxAt).toBe(START + 30 * MINUTE)
   })
 
   it('applies a shorter time to a thread that is already snoozed', () => {

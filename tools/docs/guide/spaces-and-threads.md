@@ -201,18 +201,23 @@ more than one Project, the row also names its Project, such as `doggyfood · now
 The name is the Project's custom name, then its Location label, then its folder.
 A thread that runs in a harness worktree keeps naming its Project rather than
 the worktree folder, which is usually named after its branch; hover the row to
-see the active branch. With **Group by project** on, rows drop that line because
-the heading already names the Project. Drafts and threads whose Project is not
-known yet keep just the time.
+see the active branch. On a touch screen, tap the status mark to open the same
+info card without opening the thread. With **Group by project** on, rows drop
+that line because the heading already names the Project. Drafts and threads
+whose Project is not known yet keep just the time.
 
 Delegated sub-agent runs do not appear as separate mailbox rows. Open the thread
 that started them to see its **Sub-agents** section on the right panel's **Info** tab.
 
-The search box filters by title and expands every collapsible section while it
-is active. Threads already in the sidebar filter as you type, and older matches
-from the server join them a moment later; the search icon spins until they
-arrive. Archived loads 20 threads at a time; **Load more** at the bottom of
-the section fetches older ones.
+Choose the search icon beside the project filter to expand the search box. It
+filters by title and expands every collapsible section while it is active.
+Threads already in the sidebar filter as you type, and older matches from the
+server join them a moment later; the search icon spins until they arrive.
+Clearing with its close button or Escape closes the search, while deleting the
+text with Backspace leaves it open. Clicking or tapping outside an empty search
+closes it too; a search with text stays visible until you clear it. Archived
+loads 20 threads at a time; **Load more** at the bottom of the section fetches
+older ones.
 
 ## Start a thread
 
@@ -260,6 +265,9 @@ the run.
 - The buttons at the bottom of the right panel **Fork**, **Snooze**, delete, or
   **Archive** the open thread. They stay in place on every tab. An archived
   thread shows **Reopen** instead of Snooze and Archive.
+- On a touch screen, swipe a thread row left to reveal **Archive**, or **Reopen**
+  for an archived thread, then tap the revealed button. Swiping right, scrolling,
+  or opening another thread closes it; a swipe alone never archives.
 - In Clara Desktop, right-click a thread row for **Snooze** (or **Remove from
   Snoozed**), **Archive** (or **Reopen**), and **Delete**. Delete asks for
   confirmation first. On a read Inbox or Outbox row that is not open, the menu
@@ -280,6 +288,13 @@ the run.
   that are already snoozed.
 - **Reopen** appears in the send menu on an archived or snoozed thread and
   clears that state without sending a new message.
+- A thread returning from Snoozed or Archived appears at the top of your Inbox
+  as a new arrival, while the age under its name continues to show when it last
+  received a message.
+- Older Inbox rows can fade in the sidebar without changing their state. Choose
+  **Settings → Preferences → Inbox dimming** to set when they dim, or leave it
+  off. Selected and hovered rows return to full contrast, and unread or
+  attention marks stay visible.
 - Replying, starting work, saving a draft, or answering a question clears a
   snooze or archive automatically.
 
@@ -300,7 +315,7 @@ open Space stays unchanged.
 ## Move a thread to another location
 
 In the right panel's **Info** tab, open **Thread info → Details** and choose
-**Move location…** to switch the thread to another
+**Directory** to switch the thread to another
 Location of the same Project on the same harness. The conversation stays
 intact; the agent resumes in the chosen folder. Offline Locations and the
 thread's current Location are disabled.
@@ -309,7 +324,7 @@ If the folder a thread was using no longer exists, for example because a git
 worktree was removed, sending a message or using another thread action
 automatically moves the thread to the Project's main or default Location on the
 same harness and retries once. If Clara cannot choose a Location, add or relink
-one for that Project, then choose **Move location…** under **Thread info →
+one for that Project, then choose **Directory** under **Thread info →
 Details**.
 
 ## Open a thread by its ID

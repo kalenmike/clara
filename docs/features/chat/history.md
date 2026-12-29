@@ -30,7 +30,7 @@ scroll fill.
    results update incrementally. The bar reports **N found…** or **Searching
    earlier messages…** until the walk finishes; selecting an older match loads
    the pages through it and scrolls to it.
-8. Star any message from its hover menu, or the overflow menu on a phone. Once a thread has a star,
+8. Star any message from its hover menu or the overflow menu; on a touch screen, tapping the message opens the menu. Once a thread has a star,
    the find bar shows a star toggle that hides every other row and limits the search to starred ones.
 9. Close the bar to clear highlights and cancel in-flight history requests. The
    query stays for reopening on the same thread; changing threads clears it, and

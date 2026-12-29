@@ -10,7 +10,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
-import { Input } from '@clara/ui/components/input'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { ClaraMark } from '@/components/brand/clara-mark'
@@ -32,6 +31,10 @@ import {
   visibleSidebarSections,
 } from '@/components/layout/sidebar-sections'
 import { SidebarThreadRow } from '@/components/layout/sidebar-thread-row'
+import {
+  SidebarThreadSearch,
+  type SidebarThreadSearchHandle,
+} from '@/components/layout/sidebar-thread-search'
 import { ThreadActionDialog } from '@/components/threads/thread-action-dialog'
 import { useLocationPendingPermissions } from '@/features/chat/use-permissions'
 import { threadModeOf } from '@/features/chat/thread-mode'
@@ -92,6 +95,7 @@ import {
 } from '@/features/threads/thread-subagents'
 import { isThreadUnread } from '@/features/threads/thread-unread'
 import { useArchiveThreads } from '@/features/threads/use-archive-threads'
+import { useInboxDimDuration, useInboxDimmedIDs } from '@/features/threads/use-inbox-dim'
 import { useDeleteThreads } from '@/features/threads/use-delete-threads'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useActiveThreads, useArchivedThreads, useThreads } from '@/features/threads/use-threads'
@@ -116,14 +120,7 @@ import {
   type SidebarSection,
 } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
-import {
-  CaretRightIcon,
-  TrayIcon,
-  SpinnerIcon,
-  MagnifyingGlassIcon,
-  XIcon,
-  PlusIcon,
-} from '@phosphor-icons/react'
+import { CaretRightIcon, TrayIcon, SpinnerIcon, XIcon, PlusIcon } from '@phosphor-icons/react'
 
 type SidebarSectionView = {
   id: SidebarSection
@@ -158,6 +155,11 @@ function showThreadActionOutcome(outcome: ThreadActionOutcomeCopy): void {
 
 /** Pause in typing before a search also asks the server. */
 const SEARCH_DEBOUNCE_MS = 200
+
+type OpenThreadSurface = {
+  threadID: string
+  surface: 'swipe' | 'info'
+}
 
 export function Sidebar() {
   const sidebar = useSidebarWidthState()
@@ -237,7 +239,8 @@ export function SidebarContent({
   const [addSpaceOpen, setAddSpaceOpen] = useState(false)
   const [spaceSelectorOpen, setSpaceSelectorOpen] = useState(false)
   const [snapshot, setSnapshot] = useState<ClaraThread[]>([])
-  const searchInputRef = useRef<HTMLInputElement>(null)
+  const [openThreadSurface, setOpenThreadSurface] = useState<OpenThreadSurface | null>(null)
+  const searchControlRef = useRef<SidebarThreadSearchHandle>(null)
   const rowRefs = useRef(new Map<string, HTMLAnchorElement>())
   const focusBeforeDialogRef = useRef<HTMLElement | null>(null)
   const beforeOrderRef = useRef<string[]>([])
@@ -305,7 +308,22 @@ export function SidebarContent({
     return Boolean(banners.offline || banners.outdatedCount)
   }, [harnesses, spaceLocationList])
   const supportsHover = useMediaQuery('(hover: hover) and (pointer: fine)')
+  const dockedSidebar = useMediaQuery('(min-width: 48rem)')
   const showProjectLabels = !groupByProject && shownProjects.length > 1
+  const setThreadSurface = useCallback(
+    (threadID: string, surface: OpenThreadSurface['surface'], open: boolean) => {
+      setOpenThreadSurface((current) => {
+        if (open) return { threadID, surface }
+        if (current?.threadID === threadID && current.surface === surface) return null
+        return current
+      })
+    },
+    []
+  )
+  const closeThreadSurface = useCallback(() => setOpenThreadSurface(null), [])
+  useEffect(() => {
+    closeThreadSurface()
+  }, [closeThreadSurface, location.hash, location.pathname, location.search])
 
   const {
     spaceIDs: activeSpaceIDs,
@@ -466,6 +484,9 @@ export function SidebarContent({
     () => groupThreadsByMailbox(renderableThreads, mailboxSignals, activeQuery.data, awaitingInput),
     [renderableThreads, mailboxSignals, activeQuery.data, awaitingInput]
   )
+
+  const { durationMs: inboxDimDurationMs } = useInboxDimDuration()
+  const dimmedInboxIDs = useInboxDimmedIDs(grouped.inbox, inboxDimDurationMs)
 
   const sections = useMemo<SidebarSectionView[]>(
     () => [
@@ -636,7 +657,7 @@ export function SidebarContent({
         row.focus()
         return
       }
-      searchInputRef.current?.focus()
+      searchControlRef.current?.focus()
       return
     }
 
@@ -661,7 +682,7 @@ export function SidebarContent({
           return
         }
       }
-      searchInputRef.current?.focus()
+      searchControlRef.current?.focus()
       return
     }
 
@@ -684,7 +705,7 @@ export function SidebarContent({
       }
     }
 
-    searchInputRef.current?.focus()
+    searchControlRef.current?.focus()
   }, [])
 
   const confirmAction = useCallback(() => {
@@ -913,6 +934,10 @@ export function SidebarContent({
         }
     const projectName = threadProjectLabel(thread, selectedSpace?.projects ?? [])
     const projectLabel = showProjectLabels && section.id !== 'drafts' ? projectName : undefined
+    const swipeOpen =
+      openThreadSurface?.threadID === thread.id && openThreadSurface.surface === 'swipe'
+    const infoOpen =
+      openThreadSurface?.threadID === thread.id && openThreadSurface.surface === 'info'
     return (
       <SidebarThreadRow
         key={thread.id}
@@ -932,13 +957,22 @@ export function SidebarContent({
             ? selectedThreads
             : [thread]
         }
-        onNavigate={onNavigate}
+        onNavigate={() => {
+          closeThreadSurface()
+          onNavigate?.()
+        }}
         onRequestAction={requestAction}
         onRequestDelete={requestDelete}
         harness={harness}
         projectName={projectName}
         projectLabel={projectLabel}
         supportsHover={supportsHover}
+        dimmed={section.id === 'inbox' && dimmedInboxIDs.has(thread.id)}
+        docked={dockedSidebar}
+        swipeOpen={swipeOpen}
+        onSwipeOpenChange={(open) => setThreadSurface(thread.id, 'swipe', open)}
+        infoOpen={infoOpen}
+        onInfoOpenChange={(open) => setThreadSurface(thread.id, 'info', open)}
         linkRef={(element) => {
           if (element) rowRefs.current.set(thread.id, element)
           else rowRefs.current.delete(thread.id)
@@ -1086,32 +1120,12 @@ export function SidebarContent({
       <div className="mx-2.5 shrink-0 border-t md:mx-2" aria-hidden="true" />
 
       <div className="flex items-center gap-1.5 px-3 pb-2 pt-2 md:pt-3">
-        <div className="relative min-w-0 flex-1">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground md:left-2.5">
-            {searchPending ? (
-              <SpinnerIcon className="size-4 animate-spin md:size-3.5" />
-            ) : (
-              <MagnifyingGlassIcon className="size-4 md:size-3.5" />
-            )}
-          </span>
-          <Input
-            ref={searchInputRef}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={`Search threads`}
-            className="h-10 pl-9 pr-14 text-base md:h-8 md:pl-8 md:pr-8 md:text-xs"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              aria-label="Clear search"
-              className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground md:size-5 max-md:size-11"
-            >
-              <XIcon className="size-4 md:size-3.5 max-md:size-5" />
-            </button>
-          )}
-        </div>
+        <SidebarThreadSearch
+          ref={searchControlRef}
+          value={search}
+          pending={searchPending}
+          onChange={setSearch}
+        />
         <ProjectFilterPopover
           projects={selectedSpace?.projects ?? []}
           filter={projectFilter}
@@ -1149,8 +1163,9 @@ export function SidebarContent({
       )}
 
       <div
+        onScroll={closeThreadSurface}
         className={cn(
-          'flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 md:px-2',
+          'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none px-2.5 md:px-2',
           '[scrollbar-gutter:stable] [scrollbar-width:thin]'
         )}
       >

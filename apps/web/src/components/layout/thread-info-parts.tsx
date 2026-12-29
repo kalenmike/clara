@@ -40,16 +40,19 @@ export function InfoSection({
   label,
   facts,
   note,
+  action,
   className,
   children,
 }: {
   label: string
   facts: InfoFact[]
   note?: string
+  /** A control shown below the facts inside the tip. */
+  action?: ReactNode
   className?: string
   children: ReactNode
 }) {
-  if (facts.length === 0 && !note) return <div className={className}>{children}</div>
+  if (facts.length === 0 && !note && !action) return <div className={className}>{children}</div>
 
   return (
     <InfoTip
@@ -61,6 +64,7 @@ export function InfoSection({
             <InfoRow key={fact.label} {...fact} />
           ))}
           {note && <p className="pt-1 text-muted-foreground">{note}</p>}
+          {action}
         </div>
       }
     >

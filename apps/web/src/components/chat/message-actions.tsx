@@ -18,6 +18,7 @@ import {
   SpeakerHighIcon,
   StopIcon,
 } from '@phosphor-icons/react'
+import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
 
 export type MessageItemActions = {
   onFork: () => void
@@ -71,7 +72,8 @@ export function StarStateIcon({ starred, className }: { starred: boolean; classN
  * reply keeps its full width.
  *
  * Focus reveals it only when `:focus-visible`, so a clicked control does not
- * hold the rail open after the pointer leaves.
+ * hold the rail open after the pointer leaves. Touch layouts use the actions
+ * menu instead, because there is no hover to reveal the rail.
  */
 export function MessageRail({
   actions,
@@ -87,7 +89,8 @@ export function MessageRail({
   /** Omitted for rows that cannot fold. */
   onToggle?: () => void
 }) {
-  if (!actions && !star && !speech && !onToggle) return null
+  const touch = useIsTouchDevice()
+  if (touch || (!actions && !star && !speech && !onToggle)) return null
 
   return (
     <div className="pointer-events-none absolute right-2 bottom-2 z-10 hidden sm:right-4 md:block">
@@ -227,21 +230,29 @@ function RailActions({
   )
 }
 
-/** The same actions behind an overflow menu on narrow layouts. */
+/**
+ * The same actions behind an overflow menu on narrow layouts. Touch layouts
+ * keep the trigger at every width, and tapping the message opens this menu.
+ */
 export function MessageActionMenu({
   actions,
   star,
   speech,
+  open,
+  onOpenChange,
 }: {
   actions?: MessageItemActions
   star?: MessageStar
   speech?: MessageSpeech
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }) {
+  const touch = useIsTouchDevice()
   if (!actions && !star && !speech) return null
 
   return (
-    <div className="absolute right-2 bottom-0 z-10 md:hidden sm:right-4">
-      <DropdownMenu>
+    <div className={cn('absolute right-2 bottom-0 z-10 sm:right-4', !touch && 'md:hidden')}>
+      <DropdownMenu open={open} onOpenChange={onOpenChange}>
         <DropdownMenuTrigger asChild>
           <Button
             type="button"

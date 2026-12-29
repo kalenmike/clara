@@ -35,6 +35,8 @@ export type ClaraThreadState = {
   titleOverride?: string
   archivedAt?: number
   snoozedAt?: number
+  /** When the thread last became a new Inbox item. */
+  inboxAt?: number
   /** When the hub last saw this thread settle; a fallback for `time.idle`. */
   idleAt?: number
   viewedAt?: number
@@ -66,6 +68,7 @@ export type StoredThreadInfo = {
   updatedAt?: number
   archivedAt?: number
   snoozedAt?: number
+  inboxAt?: number
   viewedAt?: number
   unreadAt?: number
   signals?: ClaraThreadMailboxSignals
@@ -76,6 +79,7 @@ type ThreadRow = {
   title_override: string | null
   archived_at: number | null
   snoozed_at: number | null
+  inbox_at: number | null
   idle_at: number | null
   viewed_at: number | null
   unread_at: number | null
@@ -118,7 +122,7 @@ export class HarnessMetadataStore {
   thread(harnessId: string, threadId: string): ClaraThreadState {
     const row = this.db
       .prepare(
-        `SELECT title_override, archived_at, snoozed_at, idle_at, viewed_at, unread_at,
+        `SELECT title_override, archived_at, snoozed_at, inbox_at, idle_at, viewed_at, unread_at,
                 signals_json, metadata_json
            FROM clara_threads WHERE harness_id = ? AND thread_id = ?`
       )
@@ -129,6 +133,7 @@ export class HarnessMetadataStore {
       ...(row.title_override ? { titleOverride: row.title_override } : {}),
       ...(row.archived_at !== null ? { archivedAt: row.archived_at } : {}),
       ...(row.snoozed_at !== null ? { snoozedAt: row.snoozed_at } : {}),
+      ...(row.inbox_at !== null ? { inboxAt: row.inbox_at } : {}),
       ...(row.idle_at !== null ? { idleAt: row.idle_at } : {}),
       ...(row.viewed_at !== null ? { viewedAt: row.viewed_at } : {}),
       ...(row.unread_at !== null ? { unreadAt: row.unread_at } : {}),
@@ -160,8 +165,8 @@ export class HarnessMetadataStore {
         `INSERT INTO clara_threads
            (id, harness_id, thread_id, space_id, project_id, location_id,
             adapter_title, harness_project_id, thread_created_at, thread_updated_at,
-            first_seen_at, last_seen_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            inbox_at, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(harness_id, thread_id) DO UPDATE SET
            space_id = COALESCE(clara_threads.space_id, excluded.space_id),
            project_id = COALESCE(clara_threads.project_id, excluded.project_id),
@@ -174,6 +179,13 @@ export class HarnessMetadataStore {
            harness_project_id = COALESCE(excluded.harness_project_id, clara_threads.harness_project_id),
            thread_created_at = COALESCE(clara_threads.thread_created_at, excluded.thread_created_at),
            thread_updated_at = COALESCE(excluded.thread_updated_at, clara_threads.thread_updated_at),
+           inbox_at = CASE
+             WHEN excluded.inbox_at IS NOT NULL
+              AND excluded.inbox_at > COALESCE(clara_threads.inbox_at, 0)
+              AND excluded.inbox_at > COALESCE(clara_threads.thread_updated_at, 0)
+               THEN excluded.inbox_at
+             ELSE clara_threads.inbox_at
+           END,
            last_seen_at = excluded.last_seen_at`
       )
       .run(
@@ -187,12 +199,13 @@ export class HarnessMetadataStore {
         harnessProjectID,
         createdAt ?? null,
         updatedAt ?? null,
+        updatedAt ?? null,
         now,
         now
       )
     const row = this.db
-      .prepare('SELECT id FROM clara_threads WHERE harness_id = ? AND thread_id = ?')
-      .get(harnessId, threadId) as { id: string } | undefined
+      .prepare('SELECT id, inbox_at FROM clara_threads WHERE harness_id = ? AND thread_id = ?')
+      .get(harnessId, threadId) as { id: string; inbox_at: number | null } | undefined
     if (!row?.id) throw new Error(`Could not record thread ${threadId} on harness ${harnessId}`)
     this.db
       .prepare(
@@ -203,7 +216,11 @@ export class HarnessMetadataStore {
            END,
            harness_project_id = COALESCE(?, harness_project_id),
            thread_created_at = COALESCE(thread_created_at, ?),
-           thread_updated_at = COALESCE(?, thread_updated_at)
+           thread_updated_at = COALESCE(?, thread_updated_at),
+           inbox_at = CASE
+             WHEN ? IS NOT NULL AND ? > COALESCE(inbox_at, 0) THEN ?
+             ELSE inbox_at
+           END
          WHERE thread_id = ? AND deleting = 0`
       )
       .run(
@@ -213,6 +230,9 @@ export class HarnessMetadataStore {
         harnessProjectID,
         createdAt ?? null,
         updatedAt ?? null,
+        row.inbox_at,
+        row.inbox_at,
+        row.inbox_at,
         row.id
       )
     return row.id
@@ -257,7 +277,7 @@ export class HarnessMetadataStore {
       .prepare(
         `SELECT t.harness_id, t.thread_id, t.title_override, t.adapter_title,
                 t.space_id, t.project_id, t.location_id, t.harness_project_id,
-                t.archived_at, t.snoozed_at, t.viewed_at, t.unread_at,
+                t.archived_at, t.snoozed_at, t.inbox_at, t.viewed_at, t.unread_at,
                 t.signals_json, t.metadata_json, t.thread_created_at, t.thread_updated_at,
                 loc.directory AS location_directory,
                 loc.canonical AS location_canonical,
@@ -279,6 +299,7 @@ export class HarnessMetadataStore {
           harness_project_id: string | null
           archived_at: number | null
           snoozed_at: number | null
+          inbox_at: number | null
           viewed_at: number | null
           unread_at: number | null
           signals_json: string
@@ -315,6 +336,7 @@ export class HarnessMetadataStore {
       ...(row.thread_updated_at !== null ? { updatedAt: row.thread_updated_at } : {}),
       ...(row.archived_at !== null ? { archivedAt: row.archived_at } : {}),
       ...(row.snoozed_at !== null ? { snoozedAt: row.snoozed_at } : {}),
+      ...(row.inbox_at !== null ? { inboxAt: row.inbox_at } : {}),
       ...(row.viewed_at !== null ? { viewedAt: row.viewed_at } : {}),
       ...(row.unread_at !== null ? { unreadAt: row.unread_at } : {}),
       ...(signals ? { signals } : {}),
@@ -526,12 +548,20 @@ export class HarnessMetadataStore {
     }
     if (state.snoozedAt !== undefined) metadata.snoozed = true
     else delete metadata.snoozed
+    const activity = finiteTime(thread.time.updated)
+    const inboxed =
+      state.inboxAt === undefined
+        ? thread.time.updated
+        : activity !== undefined
+          ? Math.max(state.inboxAt, activity)
+          : state.inboxAt
     const time = {
       ...thread.time,
       ...(state.archivedAt !== undefined ? { archived: state.archivedAt } : {}),
       ...(idle !== undefined ? { idle } : {}),
       ...(viewed > 0 ? { viewed } : {}),
       ...(state.unreadAt !== undefined ? { unread: state.unreadAt } : {}),
+      inboxed,
     }
     return {
       ...thread,
@@ -593,16 +623,22 @@ export class HarnessMetadataStore {
 
   /** Snoozing an already snoozed thread keeps its original start time. */
   setSnoozed(harnessId: string, threadId: string, snoozed: boolean): void {
+    const now = Date.now()
     this.db
       .prepare(
         `INSERT INTO clara_threads
            (id, harness_id, thread_id, snoozed_at, first_seen_at, last_seen_at)
          VALUES (?, ?, ?, ?, ?, ?)
-         ON CONFLICT(harness_id, thread_id) DO UPDATE SET snoozed_at =
-           CASE WHEN excluded.snoozed_at IS NULL THEN NULL
-                ELSE COALESCE(clara_threads.snoozed_at, excluded.snoozed_at) END`
+         ON CONFLICT(harness_id, thread_id) DO UPDATE SET
+           snoozed_at = CASE WHEN excluded.snoozed_at IS NULL THEN NULL
+                             ELSE COALESCE(clara_threads.snoozed_at, excluded.snoozed_at) END,
+           inbox_at = CASE
+             WHEN excluded.snoozed_at IS NULL AND clara_threads.snoozed_at IS NOT NULL
+               THEN excluded.last_seen_at
+             ELSE clara_threads.inbox_at
+           END`
       )
-      .run(randomUUID(), harnessId, threadId, snoozed ? Date.now() : null, Date.now(), Date.now())
+      .run(randomUUID(), harnessId, threadId, snoozed ? now : null, now, now)
   }
 
   /**
@@ -627,12 +663,14 @@ export class HarnessMetadataStore {
       }>
       const wake = this.db.prepare(
         `UPDATE clara_threads
-            SET snoozed_at = NULL, unread_at = COALESCE(?, unread_at)
+            SET snoozed_at = NULL,
+                unread_at = COALESCE(?, unread_at),
+                inbox_at = ?
           WHERE id = ?`
       )
       for (const row of rows) {
         const draft = parseSignals(row.signals_json)?.last === 'none'
-        wake.run(draft ? null : now, row.id)
+        wake.run(draft ? null : now, now, row.id)
       }
       return rows.map((row) => ({
         publicID: row.id,
@@ -643,14 +681,21 @@ export class HarnessMetadataStore {
   }
 
   setArchived(harnessId: string, threadId: string, archived: boolean): void {
+    const now = Date.now()
     this.db
       .prepare(
         `INSERT INTO clara_threads
            (id, harness_id, thread_id, archived_at, first_seen_at, last_seen_at)
          VALUES (?, ?, ?, ?, ?, ?)
-         ON CONFLICT(harness_id, thread_id) DO UPDATE SET archived_at = excluded.archived_at`
+         ON CONFLICT(harness_id, thread_id) DO UPDATE SET
+           archived_at = excluded.archived_at,
+           inbox_at = CASE
+             WHEN excluded.archived_at IS NULL AND clara_threads.archived_at IS NOT NULL
+               THEN excluded.last_seen_at
+             ELSE clara_threads.inbox_at
+           END`
       )
-      .run(randomUUID(), harnessId, threadId, archived ? Date.now() : null, Date.now(), Date.now())
+      .run(randomUUID(), harnessId, threadId, archived ? now : null, now, now)
   }
 
   /**

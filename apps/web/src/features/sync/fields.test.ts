@@ -12,6 +12,12 @@ import {
   saveOrchestratorMode,
 } from '@/features/orchestration/client-mode'
 import { getActiveSpaces, setActiveSpaces } from '@/features/spaces/active-spaces-store'
+import {
+  INBOX_DIM_DURATIONS_MS,
+  INBOX_DIM_KEY,
+  readInboxDimDuration,
+  saveInboxDimDuration,
+} from '@/features/threads/inbox-dim'
 import { buildStandaloneSyncFields, buildSyncFields } from './fields'
 
 const storage = new Map<string, string>()
@@ -105,6 +111,29 @@ describe('verbosity sync field', () => {
     expect(field!.apply(JSON.stringify({ focus: true }))).toBe(false)
     expect(field!.apply(JSON.stringify({ activity: true }))).toBe(false)
     expect(field!.apply('not-json')).toBe(false)
+  })
+})
+
+describe('Inbox dimming sync field', () => {
+  it('shares the selected duration with the preferences category', () => {
+    storage.clear()
+    saveInboxDimDuration(INBOX_DIM_DURATIONS_MS[2])
+
+    const field = buildSyncFields().preferences.find((item) => item.key === INBOX_DIM_KEY)
+    expect(field).toBeDefined()
+    expect(field!.read()).toBe(String(INBOX_DIM_DURATIONS_MS[2]))
+
+    expect(field!.apply(String(INBOX_DIM_DURATIONS_MS[0]))).toBe(true)
+    expect(readInboxDimDuration()).toBe(INBOX_DIM_DURATIONS_MS[0])
+  })
+
+  it('rejects values that are not offered', () => {
+    storage.clear()
+    const field = buildSyncFields().preferences.find((item) => item.key === INBOX_DIM_KEY)
+
+    expect(field!.apply('not-a-duration')).toBe(false)
+    expect(field!.apply(String(2 * 24 * 60 * 60_000))).toBe(false)
+    expect(field!.read()).toBeNull()
   })
 })
 

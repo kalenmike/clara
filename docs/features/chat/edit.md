@@ -17,8 +17,8 @@ discarded, including after a reload or from another device.
    stops the run, waits for it to settle, and rolls the conversation back to
    that message. The text and attachments return to the composer.
 3. Alternatively, hover any user message and choose **Edit and resend** (the
-   pencil in the message rail; the same action is in the overflow menu on a
-   phone).
+   pencil in the message rail; on a touch screen the same action is in the
+   overflow menu, which also opens by tapping the message).
 4. The composer shows an edit banner. Change the text or attachments, choose
    whether to restore files, then Send. If the message has anything after it,
    confirm the replacement first.

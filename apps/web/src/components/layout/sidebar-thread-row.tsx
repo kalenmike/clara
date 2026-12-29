@@ -1,16 +1,17 @@
 import type { KeyboardEvent, MouseEvent, ReactElement, Ref } from 'react'
 import { Link } from 'react-router'
+import { ArchiveIcon } from '@phosphor-icons/react'
 import type { ClaraThread } from '@clara/api-contract'
-import { HoverCard, HoverCardTrigger } from '@clara/ui/components/hover-card'
+import { PopoverTrigger } from '@clara/ui/components/popover'
 import { SidebarThreadArchiveButton } from '@/components/layout/sidebar-thread-archive-button'
-import {
-  SidebarThreadCard,
-  type SidebarThreadHarness,
-} from '@/components/layout/sidebar-thread-card'
+import type { SidebarThreadHarness } from '@/components/layout/sidebar-thread-card'
 import { SidebarThreadContextMenu } from '@/components/layout/sidebar-thread-context-menu'
+import { SidebarThreadInfo } from '@/components/layout/sidebar-thread-info'
+import { SidebarThreadSwipe } from '@/components/layout/sidebar-thread-swipe'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import type { ThreadBatchAction } from '@/features/threads/thread-menu'
 import type { ThreadStatusKind } from '@/features/threads/thread-status'
+import { useToggleThreadArchive } from '@/features/threads/use-toggle-thread-archive'
 import { formatCompactAge } from '@/lib/format'
 import { isDesktop } from '@/lib/runtime'
 import { cn } from '@clara/ui/lib/utils'
@@ -36,6 +37,12 @@ export function SidebarThreadRow({
   projectName,
   projectLabel,
   supportsHover,
+  dimmed = false,
+  docked,
+  swipeOpen,
+  onSwipeOpenChange,
+  infoOpen,
+  onInfoOpenChange,
 }: {
   thread: ClaraThread
   spaceID: string
@@ -59,8 +66,26 @@ export function SidebarThreadRow({
   /** The project name in the row, set only when the space has several projects. */
   projectLabel?: string
   supportsHover?: boolean
+  dimmed?: boolean
+  /** True when the sidebar is docked at the desktop breakpoint. */
+  docked: boolean
+  swipeOpen: boolean
+  onSwipeOpenChange: (open: boolean) => void
+  infoOpen: boolean
+  onInfoOpenChange: (open: boolean) => void
 }) {
+  const archive = useToggleThreadArchive(thread)
   const saved = thread.saved === true
+  const dimClass = dimmed
+    ? cn(
+        'opacity-55 transition-opacity group-hover/thread:opacity-100 group-has-focus-visible/thread:opacity-100',
+        (selected || bulkSelected) && 'opacity-100'
+      )
+    : undefined
+  const title = thread.title || 'Untitled thread'
+  const archiveLabel = archive.archived ? 'Reopen' : 'Archive'
+  const archiveAriaLabel = `${archive.archived ? 'Reopen' : 'Archive'} thread: ${title}`
+
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0) return
 
@@ -84,6 +109,12 @@ export function SidebarThreadRow({
     }
   }
 
+  const handleSwipeAction = () => {
+    onSwipeOpenChange(false)
+    onInfoOpenChange(false)
+    archive.toggle()
+  }
+
   const link = (
     <Link
       ref={linkRef}
@@ -93,7 +124,7 @@ export function SidebarThreadRow({
       data-sidebar-thread-id={thread.id}
       aria-keyshortcuts="Shift+Enter"
       className={cn(
-        'flex items-start gap-2.5 rounded-md px-2.5 py-2 transition-colors group-hover/thread:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:gap-2 md:px-2 md:py-1.5',
+        'flex items-start gap-2.5 rounded-md py-2 pr-11 pl-2.5 transition-colors group-hover/thread:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:gap-2 md:py-1.5 md:pr-7 md:pl-2',
         selected && 'bg-sidebar-accent',
         bulkSelected &&
           'bg-primary/10 ring-1 ring-inset ring-primary/40 group-hover/thread:bg-primary/15'
@@ -104,19 +135,19 @@ export function SidebarThreadRow({
           <span
             className={cn(
               'min-w-0 flex-1 truncate text-sm font-medium md:text-xs',
-              supportsHover && 'group-hover/thread:pr-6 group-has-focus-visible/thread:pr-6'
+              supportsHover && 'group-hover/thread:pr-6 group-has-focus-visible/thread:pr-6',
+              dimClass
             )}
           >
-            {thread.title || 'Untitled thread'}
+            {title}
           </span>
-          <ThreadStatusIcon
-            status={status}
-            unread={unread}
-            size="sm"
-            subagentsRunning={subagentsRunning}
-          />
         </span>
-        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground md:text-[10px]">
+        <span
+          className={cn(
+            'mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground md:text-[10px]',
+            dimClass
+          )}
+        >
           {projectLabel && (
             <>
               <span className="min-w-0 truncate">{projectLabel}</span>
@@ -138,12 +169,30 @@ export function SidebarThreadRow({
     </Link>
   )
 
-  // The archive button sits beside the link, not in it: a button inside an anchor
-  // is invalid, and its clicks would open the thread.
+  // The status mark and desktop archive control sit beside the link, never
+  // inside it: buttons within an anchor are invalid and would open the thread.
   const row = (
     <div className="group/thread relative" onContextMenu={onContextTarget}>
       {link}
-      {supportsHover && <SidebarThreadArchiveButton thread={thread} />}
+      {supportsHover && <SidebarThreadArchiveButton archive={archive} />}
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label="Thread details"
+          className={cn(
+            'absolute top-2 right-1 z-20 inline-flex size-5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:top-1 md:right-0.5',
+            !supportsHover && "after:absolute after:-inset-3 after:content-['']",
+            infoOpen && 'bg-sidebar-accent text-foreground'
+          )}
+        >
+          <ThreadStatusIcon
+            status={status}
+            unread={unread}
+            size="sm"
+            subagentsRunning={subagentsRunning}
+          />
+        </button>
+      </PopoverTrigger>
     </div>
   )
 
@@ -162,19 +211,35 @@ export function SidebarThreadRow({
       child
     )
 
-  if (!supportsHover) return contextMenu(row)
+  const swipeRow = (
+    <SidebarThreadSwipe
+      open={swipeOpen}
+      onOpenChange={onSwipeOpenChange}
+      actionLabel={archiveLabel}
+      actionAriaLabel={archiveAriaLabel}
+      actionIcon={<ArchiveIcon />}
+      actionPending={archive.pending}
+      actionDisabled={archive.archiving}
+      onAction={handleSwipeAction}
+    >
+      {contextMenu(row)}
+    </SidebarThreadSwipe>
+  )
 
   return (
-    <HoverCard openDelay={350} closeDelay={80}>
-      {contextMenu(<HoverCardTrigger asChild>{row}</HoverCardTrigger>)}
-      <SidebarThreadCard
-        thread={thread}
-        harness={harness}
-        projectName={projectName}
-        status={status}
-        unread={unread}
-        subagentsRunning={subagentsRunning}
-      />
-    </HoverCard>
+    <SidebarThreadInfo
+      thread={thread}
+      harness={harness}
+      projectName={projectName}
+      status={status}
+      unread={unread}
+      subagentsRunning={subagentsRunning}
+      supportsHover={supportsHover ?? false}
+      docked={docked}
+      open={infoOpen}
+      onOpenChange={onInfoOpenChange}
+    >
+      {swipeRow}
+    </SidebarThreadInfo>
   )
 }

@@ -204,14 +204,18 @@ describe('ThreadInfoPanel', () => {
 
     expect(text(html)).toContain('62.2K / 200K 31%')
     expect(html).toContain('aria-valuenow="31"')
-    expect(text(html)).toContain('[Context details: Used 62.2K Limit 200K Max output 64K ]')
+    expect(text(html)).toContain(
+      '[Context details: Used 62.2K Limit 200K Max output 64K Compact context ]'
+    )
   })
 
-  it('offers Compact context only while the thread is idle', () => {
+  it('offers Compact context inside the Context details tip only while the thread is idle', () => {
     const button = (html: string) =>
       html.match(/<button[^>]*>(?:(?!<\/button>).)*Compact context<\/button>/)?.[0]
 
+    expect(text(render())).toMatch(/\[Context details: .*Compact context/)
     expect(button(render())).not.toContain(' disabled=""')
+    expect(button(render())).toContain('w-full')
     expect(button(render({ ...SNAPSHOT, status: { type: 'busy' } }))).toContain(' disabled=""')
   })
 
@@ -326,7 +330,8 @@ describe('ThreadInfoPanel', () => {
     })
 
     expect(html).toContain('aria-label="Copy Thread ID"')
-    expect(html).toContain('aria-label="Copy Directory"')
+    expect(html).toContain('aria-label="Move location: Directory"')
+    expect(html).not.toContain('aria-label="Copy Directory"')
     expect(html).toContain('aria-label="Copy Harness ID"')
     expect(html).not.toContain('Copy Parent ID')
     expect(text(html)).not.toContain('thread-1')
@@ -335,19 +340,22 @@ describe('ThreadInfoPanel', () => {
     expect(html).toContain(`title="${formatDateTime(900_000)}"`)
   })
 
-  it('offers Move location, and Retained records only with a retained log', () => {
+  it('offers Move location from Directory, and Retained records only with a retained log', () => {
     openDetails()
 
-    expect(text(render())).toContain('Move location…')
+    const html = render()
+    expect(html).toMatch(/<button[^>]*aria-label="Move location: Directory"[^>]*>Directory<svg/)
+    expect(text(html)).not.toContain('Move location…')
     expect(text(render())).not.toContain('Retained records…')
     expect(text(render(SNAPSHOT, undefined, THREAD, vi.fn()))).toContain('Retained records…')
   })
 
-  it('lists the IDs together, then Directory with Move location under it', () => {
+  it('lists the IDs together, then Directory without a separate move row', () => {
     openDetails()
     const visible = text(render(SNAPSHOT, undefined, { ...THREAD, parentID: 'parent-1' }))
 
-    expect(visible).toMatch(/Thread ID +Harness ID +Parent ID +Directory +Move location…/)
+    expect(visible).toMatch(/Thread ID +Harness ID +Parent ID +Directory/)
+    expect(visible).not.toContain('Move location')
   })
 
   it('offers the parent ID for a child thread', () => {

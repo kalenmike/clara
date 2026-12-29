@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraThread } from '@clara/api-contract'
 import { HarnessMetadataStore } from '../src/harness/metadata.ts'
 import { SpaceStore } from '../src/spaces/store.ts'
@@ -36,6 +36,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   closeDatabase(db)
   rmSync(dir, { recursive: true, force: true })
 })
@@ -247,6 +248,107 @@ describe('harness thread metadata', () => {
       title: 'Latest adapter title',
       adapterTitle: 'Latest adapter title',
     })
+  })
+
+  it('stamps inbox time only on real snooze returns', () => {
+    vi.useFakeTimers({ now: 1_000 })
+    metadata.setSnoozed('harness-a', 'never', false)
+    expect(metadata.thread('harness-a', 'never').inboxAt).toBeUndefined()
+
+    metadata.setSnoozed('harness-a', 's1', true)
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBeUndefined()
+
+    vi.setSystemTime(2_000)
+    metadata.setSnoozed('harness-a', 's1', false)
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBe(2_000)
+
+    vi.setSystemTime(3_000)
+    metadata.setSnoozed('harness-a', 's1', false)
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBe(2_000)
+
+    metadata.setSnoozed('harness-a', 's1', true)
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBe(2_000)
+
+    vi.setSystemTime(4_000)
+    metadata.setSnoozed('harness-a', 's1', false)
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBe(4_000)
+  })
+
+  it('stamps inbox time only on real archive reopens', () => {
+    vi.useFakeTimers({ now: 1_000 })
+    metadata.setArchived('harness-a', 'never', false)
+    expect(metadata.thread('harness-a', 'never').inboxAt).toBeUndefined()
+
+    metadata.setArchived('harness-a', 's1', true)
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBeUndefined()
+
+    vi.setSystemTime(2_000)
+    metadata.setArchived('harness-a', 's1', false)
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBe(2_000)
+
+    vi.setSystemTime(3_000)
+    metadata.setArchived('harness-a', 's1', false)
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBe(2_000)
+
+    metadata.setArchived('harness-a', 's1', true)
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBe(2_000)
+
+    vi.setSystemTime(4_000)
+    metadata.setArchived('harness-a', 's1', false)
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBe(4_000)
+  })
+
+  it('falls back to the thread updated time for pre-migration rows', () => {
+    const publicID = metadata.ensureThread('harness-a', 's1', undefined, undefined, undefined, {
+      createdAt: 1,
+      updatedAt: 200,
+    })
+    db.prepare('UPDATE clara_threads SET inbox_at = NULL WHERE id = ?').run(publicID)
+
+    const overlaid = metadata.overlayThread('harness-a', {
+      ...thread(),
+      time: { created: 1, updated: 200 },
+    })
+    expect(overlaid.time).toMatchObject({ updated: 200, inboxed: 200 })
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBeUndefined()
+  })
+
+  it('advances inbox time monotonically with newer thread activity', () => {
+    vi.useFakeTimers({ now: 5_000 })
+    const first = metadata.overlayThread('harness-a', {
+      ...thread(),
+      time: { created: 1, updated: 200 },
+    })
+    expect(first.time).toMatchObject({ updated: 200, inboxed: 200 })
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBe(200)
+
+    metadata.setSnoozed('harness-a', 's1', true)
+    metadata.setSnoozed('harness-a', 's1', false)
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBe(5_000)
+
+    const stale = metadata.overlayThread('harness-a', {
+      ...thread(),
+      time: { created: 1, updated: 300 },
+    })
+    expect(stale.time).toMatchObject({ updated: 300, inboxed: 5_000 })
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBe(5_000)
+
+    const newer = metadata.overlayThread('harness-a', {
+      ...thread(),
+      time: { created: 1, updated: 6_000 },
+    })
+    expect(newer.time).toMatchObject({ updated: 6_000, inboxed: 6_000 })
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBe(6_000)
+
+    const repeated = metadata.overlayThread('harness-a', {
+      ...thread(),
+      time: { created: 1, updated: 6_000 },
+    })
+    expect(repeated.time.inboxed).toBe(6_000)
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBe(6_000)
+
+    metadata.setViewed('harness-a', 's1', 6_000)
+    expect(metadata.thread('harness-a', 's1').inboxAt).toBe(6_000)
   })
 
   it('claims a re-keyed harness project on the thread home', () => {

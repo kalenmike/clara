@@ -22,13 +22,29 @@ const THREAD = {
   location: { directory: '/work/doggyfood' },
 } as ClaraThread
 
-function render(projectLabel?: string, thread: ClaraThread = THREAD, supportsHover = false) {
+function render({
+  projectLabel,
+  thread = THREAD,
+  supportsHover = false,
+  dimmed = false,
+  selected = false,
+  swipeOpen = false,
+  infoOpen = false,
+}: {
+  projectLabel?: string
+  thread?: ClaraThread
+  supportsHover?: boolean
+  dimmed?: boolean
+  selected?: boolean
+  swipeOpen?: boolean
+  infoOpen?: boolean
+} = {}) {
   return renderToStaticMarkup(
     <MemoryRouter>
       <SidebarThreadRow
         thread={thread}
         spaceID="space-1"
-        selected={false}
+        selected={selected}
         bulkSelected={false}
         status="idle"
         unread={false}
@@ -41,6 +57,12 @@ function render(projectLabel?: string, thread: ClaraThread = THREAD, supportsHov
         onRequestDelete={vi.fn()}
         projectLabel={projectLabel}
         supportsHover={supportsHover}
+        dimmed={dimmed}
+        docked
+        swipeOpen={swipeOpen}
+        onSwipeOpenChange={vi.fn()}
+        infoOpen={infoOpen}
+        onInfoOpenChange={vi.fn()}
       />
     </MemoryRouter>
   )
@@ -48,7 +70,7 @@ function render(projectLabel?: string, thread: ClaraThread = THREAD, supportsHov
 
 describe('SidebarThreadRow', () => {
   it('shows the project label and relative time in order', () => {
-    const html = render('doggyfood')
+    const html = render({ projectLabel: 'doggyfood' })
 
     expect(html).toContain('doggyfood')
     expect(html.split('·')).toHaveLength(2)
@@ -64,16 +86,19 @@ describe('SidebarThreadRow', () => {
     expect(html).toContain('>now<')
   })
 
-  it('leaves the thread mode to the hover card', () => {
+  it('leaves the thread mode to the info card', () => {
     for (const [kind, label] of [
       ['plan', 'Plan'],
       ['act', 'Act'],
       ['custom', 'Auto'],
     ] as const) {
-      const html = render('doggyfood', {
-        ...THREAD,
-        mode: { kind, label, optionID: kind, planAvailable: true },
-      } as ClaraThread)
+      const html = render({
+        projectLabel: 'doggyfood',
+        thread: {
+          ...THREAD,
+          mode: { kind, label, optionID: kind, planAvailable: true },
+        } as ClaraThread,
+      })
 
       expect(html).not.toContain(`${label} mode`)
     }
@@ -81,7 +106,7 @@ describe('SidebarThreadRow', () => {
 
   it('shortens the update time to match folded messages', () => {
     const updated = Date.now() - 2 * 24 * 60 * 60_000
-    const html = render(undefined, { ...THREAD, time: { created: updated, updated } })
+    const html = render({ thread: { ...THREAD, time: { created: updated, updated } } })
 
     expect(html).toContain('>2d<')
   })
@@ -93,26 +118,64 @@ describe('SidebarThreadRow', () => {
       saved: true,
       history: { source: 'log', status: 'ready' },
     } as ClaraThread
-    const html = render(undefined, saved)
+    const html = render({ thread: saved })
 
     expect(html).toContain('Recovered plan')
     expect(html).toContain('Saved')
     expect(html).toContain('title="Saved on this hub"')
   })
 
-  it('offers quick archive beside the link on hover devices only', () => {
-    expect(render()).not.toContain('Archive thread')
+  it('puts the status details button beside the link, not inside it', () => {
+    const html = render()
 
-    const html = render(undefined, THREAD, true)
+    expect(html).toContain('aria-label="Thread details"')
+    expect(html).toContain('aria-expanded="false"')
+    expect(html.indexOf('</a>')).toBeLessThan(html.indexOf('aria-label="Thread details"'))
+  })
+
+  it('marks the details button expanded while the tapped card is open', () => {
+    const html = render({ infoOpen: true })
+
+    expect(html).toContain('aria-expanded="true"')
+  })
+
+  it('keeps the swipe action hidden and untabbable until the row is revealed', () => {
+    const closed = render()
+    expect(closed).toContain('aria-label="Archive thread: Untitled thread"')
+    expect(closed).toContain('aria-hidden="true" tabindex="-1"')
+    expect(closed).toContain('translate3d(0px, 0, 0)')
+
+    const open = render({ swipeOpen: true })
+    expect(open).toContain('aria-label="Archive thread: Untitled thread"')
+    expect(open).not.toContain('aria-hidden="true" tabindex="-1"')
+    expect(open).toContain('translate3d(-72px, 0, 0)')
+  })
+
+  it('offers quick archive beside the link on hover devices only', () => {
+    expect(render()).not.toContain('aria-label="Archive thread"')
+
+    const html = render({ supportsHover: true })
     expect(html).toContain('aria-label="Archive thread"')
-    expect(html.indexOf('</a>')).toBeLessThan(html.indexOf('<button'))
+    expect(html.indexOf('</a>')).toBeLessThan(html.indexOf('aria-label="Archive thread"'))
+  })
+
+  it('dims the text but not the status icon, and restores full contrast when selected', () => {
+    const dimmed = render({ dimmed: true })
+    expect(dimmed.match(/opacity-55/g)).toHaveLength(2)
+    expect(dimmed).toContain('group-hover/thread:opacity-100')
+
+    const selected = render({ dimmed: true, selected: true })
+    expect(selected).not.toContain('opacity-55')
+    expect(selected.match(/ opacity-100/g)).toHaveLength(2)
   })
 
   it('offers to reopen an archived thread', () => {
     const archived = { ...THREAD, time: { ...THREAD.time, archived: Date.now() } } as ClaraThread
-    const html = render(undefined, archived, true)
+    const html = render({ thread: archived, supportsHover: true })
 
     expect(html).toContain('aria-label="Reopen thread"')
-    expect(html).not.toContain('Archive thread')
+    expect(html).not.toContain('aria-label="Archive thread"')
+    expect(html).toContain('aria-label="Reopen thread: Untitled thread"')
+    expect(html).toContain('>Reopen<')
   })
 })

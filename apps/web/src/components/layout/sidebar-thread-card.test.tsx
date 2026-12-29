@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraThread, ClaraVcsSummary } from '@clara/api-contract'
-import { SidebarThreadCard } from '@/components/layout/sidebar-thread-card'
+import { SidebarThreadCard, SidebarThreadCardBody } from '@/components/layout/sidebar-thread-card'
 import type { ThreadStatusKind } from '@/features/threads/thread-status'
 
 const git = vi.hoisted(() => ({
@@ -93,6 +93,15 @@ describe('SidebarThreadCard', () => {
     expect(html).not.toContain('Fix login redirect')
     expect(html).not.toContain('<button')
     expect(html).not.toContain('1.25')
+  })
+
+  it('renders the shared preview body without a hover host', () => {
+    const html = renderToStaticMarkup(
+      <SidebarThreadCardBody thread={THREAD} projectName="clara" status="review" />
+    )
+
+    expect(html).toContain('>Thread Complete<')
+    expect(html).toContain('clara')
   })
 
   it('shows the project, model, agent, harness, and host', () => {

@@ -133,24 +133,27 @@ function ContextSection({
   ])
 
   return (
-    <div>
-      <InfoSection label="Context details" facts={facts} className="space-y-1.5">
-        <InfoHeading
-          label="Context"
-          detail={`${formatTokens(used)} / ${limit ? formatTokens(limit) : '—'}`}
-          value={percent === undefined ? '—' : `${percent}%`}
-        />
-        {percent !== undefined && <UsageBar label="Context usage" percent={percent} />}
-      </InfoSection>
-      {/* Outside the section, whose tip button covers everything inside it. */}
-      {thread && (
-        <CompactButton
-          key={thread.id}
-          threadID={thread.id}
-          busy={snapshot.status.type !== 'idle'}
-        />
-      )}
-    </div>
+    <InfoSection
+      label="Context details"
+      facts={facts}
+      action={
+        thread && (
+          <CompactButton
+            key={thread.id}
+            threadID={thread.id}
+            busy={snapshot.status.type !== 'idle'}
+          />
+        )
+      }
+      className="space-y-1.5"
+    >
+      <InfoHeading
+        label="Context"
+        detail={`${formatTokens(used)} / ${limit ? formatTokens(limit) : '—'}`}
+        value={percent === undefined ? '—' : `${percent}%`}
+      />
+      {percent !== undefined && <UsageBar label="Context usage" percent={percent} />}
+    </InfoSection>
   )
 }
 
