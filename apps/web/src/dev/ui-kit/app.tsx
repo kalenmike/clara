@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { useTheme } from 'next-themes'
 import { Badge } from '@clara/ui/components/badge'
 import { Notice } from '@clara/ui/patterns/notice'
 import { groupByCategory } from './categories'
@@ -8,13 +7,14 @@ import { filterEntries, type KitFilter } from './filter'
 import { KitCard } from './kit-card'
 import { KitHeader } from './kit-header'
 import { KitToc } from './kit-toc'
+import { useKitTheme } from './use-kit-theme'
 
 const ALL_ENTRIES = UI_KIT_GROUPS.flatMap((group) => group.entries)
 const ALL_CATEGORIES = groupByCategory(ALL_ENTRIES)
 const MISSING_DEMOS = ALL_ENTRIES.filter((entry) => !entry.Demo).length
 
 export function DevUiApp() {
-  const { resolvedTheme, setTheme } = useTheme()
+  const { themeId, themes, chooseTheme, dark, toggleMode } = useKitTheme()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<KitFilter>({ kind: 'all' })
 
@@ -39,8 +39,11 @@ export function DevUiApp() {
         missingDemos={MISSING_DEMOS}
         query={query}
         onQueryChange={changeQuery}
-        dark={resolvedTheme === 'dark'}
-        onToggleTheme={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+        themeId={themeId}
+        themes={themes}
+        onThemeChange={chooseTheme}
+        dark={dark}
+        onToggleTheme={toggleMode}
       />
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <KitToc

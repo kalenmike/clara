@@ -5,11 +5,8 @@ import { IconProvider } from '@clara/ui/patterns/icon-provider'
 import { TooltipProvider } from '@clara/ui/components/tooltip'
 import { ThemeProvider } from '@/providers/theme-provider'
 import { Toaster } from '@/components/sonner'
-import { initColorTheme } from '@/features/theme/color-theme'
 import { THEME_KEY } from '@/lib/storage'
 import { DevUiApp } from './app'
-
-initColorTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
