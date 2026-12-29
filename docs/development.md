@@ -370,13 +370,17 @@ publish artifacts only; build and deploy the registry locally, or dispatch
 The local `dev` source is a signed store under `dist/dev-registry`.
 `pnpm task release test` builds every release channel for the host platform
 only (or selected channels), signs the tree with a local Ed25519 key, refreshes
-the store, and updates the existing shared `dev` source's signing public key:
+the store, and updates the existing shared `dev` source's signing public key.
+`pnpm task registry` serves the existing store at the configured dev URL, and
+`pnpm task registry --build` refreshes it from an all-channel test release first:
 
 ```bash
 clara registry add dev http://<host-ip>:8799/v1 --priority 1000 --trusted --no-check # first time only
 pnpm task release test                         # all channels, host platform only
 pnpm task release test cli adapters            # selected channels
-pnpm task release test --serve                 # also serve at the configured dev URL
+pnpm task registry                             # serve the existing store at the configured dev URL
+pnpm task registry --build                     # build all channels, then serve
+pnpm task registry --build cli adapters        # build selected channels, then serve
 clara update --registry dev                    # check the local test components
 clara upgrade --registry dev --force           # install them from a checkout and restart
 ```
@@ -388,16 +392,16 @@ keep the existing pairing database readable.
 
 The shared registry config (`~/.config/clara/config.json` or
 `$CLARA_CONFIG_DIR/config.json`) must already contain a source named `dev`. The
-configured `dev` URL is the source of truth: `release test` bakes it into the
-store as its base URL, uses its port when serving, and leaves the source URL
-unchanged. If `dev` is missing or disabled, the task fails before building and
-points to the hub panel **Store** or to adding it with
+configured `dev` URL is the source of truth: the tasks bake it into the store
+as its base URL, use its port when serving, and leave the source URL unchanged.
+If `dev` is missing or disabled, the task fails before building and points to
+the hub panel **Store** or to adding it with
 `clara registry add dev http://<host-ip>:8799/v1 --trusted --no-check`; use
-`--no-check` before the first `--serve` because the dev server is not running
-yet, and omit it once a server is running. `release test` does not accept
+`--no-check` before the first `pnpm task registry` because the dev server is
+not running yet, and omit it once a server is running. The tasks do not accept
 `--host` or `--port`.
 
-`--serve` binds loopback for a loopback dev URL (`http://127.0.0.1:<port>/v1`,
+`pnpm task registry` binds loopback for a loopback dev URL (`http://127.0.0.1:<port>/v1`,
 `localhost`, `::1`). A concrete non-loopback URL, such as a LAN
 `http://192.168.1.20:8799/v1`, Tailscale `http://100.x.y.z:8799/v1`, or a
 WireGuard private IP, binds `0.0.0.0` on that port so the host can use its own
@@ -414,9 +418,10 @@ derived from the channel manifest and the newest stable live release, such as
 `0.1.6-dev.1797690600123`: it is newer than the current live version and older
 than the next stable `0.1.6`, so a real release remains clearly newer. The
 version is stamped into the built artifacts and local manifests. The store keeps
-the latest test build per channel and preserves unselected channels; `--serve`
-reuses a server already serving the store at the configured address, or starts
-one after the store refresh. Bare `clara update` and `clara upgrade` resolve
+the latest test build per channel and preserves unselected channels;
+`pnpm task registry` reuses a server already serving the store at the configured
+address, or starts one. `pnpm task registry --build` refreshes the store before
+serving all channels or the selected channels. Bare `clara update` and `clara upgrade` resolve
 configured sources, so a trusted `dev` source at priority `1000` shadows
 `official`; `--registry <id>` restricts one command to a configured signed
 source. Registry HTTP URLs are allowed for loopback and private/local IP
@@ -465,9 +470,9 @@ Leaving a shell keeps the machine running.
 - **Dev registry.** The default never builds: it installs the last
   `pnpm task release test` from this checkout, or from the primary checkout when
   a worktree has none. For a loopback `dev` URL the sandbox serves the mounted
-  store itself, so `--serve` is not needed and a later test release is visible to
-  `clara update` inside it. For any other URL, keep
-  `pnpm task release test --serve` running. The sandbox starts with the `dev`
+  store itself, so `pnpm task registry` is not needed and a later test release
+  is visible to `clara update` inside it. For any other URL, keep
+  `pnpm task registry` running. The sandbox starts with the `dev`
   source in its `config.json`, because the desktop app and adapters resolve
   through that file and would otherwise come from `official`.
 - **Login service.** systemd is PID 1 and the `dev` user has a user manager, so
@@ -525,8 +530,8 @@ Clara has four command surfaces:
   `pnpm task cli install`. This is a breaking command surface: the old top-level
   `ps`, `logs`, `install`, `adapter`, `runner`, `routing`, `desktop`, `tui`, and
   `service` commands are removed.
-- `pnpm task ...` owns checkout workflows: worktrees, deploy, release, desktop
-  and CLI artifacts, the hub headless build, icons, and checkout maintenance.
+- `pnpm task ...` owns developer workflow commands: local checkout maintenance,
+  dev registry serving and test releases, artifacts, deploy, and release.
 - `pnpm dev`, `pnpm dev:*`, and `pnpm docs` run source development servers.
 - Single-purpose build, check, and test scripts stay as direct `pnpm` scripts;
   `pnpm task scripts` lists them by role.
@@ -535,14 +540,17 @@ Clara has four command surfaces:
 
 ### Task workflows
 
-`pnpm task` with no arguments prints the workflow index: the checkout task
-groups only. The direct `pnpm` scripts live behind a separate reference command,
+`pnpm task` with no arguments prints the workflow index grouped into
+**Develop** commands that stay local to the checkout and dev store, **Production**
+commands (`deploy` and `release`) that affect production, and **Reference**.
+The direct `pnpm` scripts live behind the separate `scripts` reference command,
 so the dashboard stays short.
 
 ```bash
+pnpm task registry [-b|--build] [channels...]
 pnpm task deploy web|relay|registry
 pnpm task release status
-pnpm task release test [channels...] [--serve]
+pnpm task release test [channels...]
 pnpm task release adapters [<adapter>] [major|minor|patch]
 pnpm task release desktop|tui|cli <major|minor|patch>
 pnpm task release all <major|minor|patch>

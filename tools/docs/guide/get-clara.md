@@ -106,8 +106,9 @@ the hub panel's **Store**); once it is serving, the normal check works. Source
 commands use the running hub when it is up and fall back to the same local
 config file when it is not; package installs, `clara update`, and `clara upgrade`
 always work without a running hub.
-`pnpm task release test` requires an existing `dev` source and uses its URL and
-port, taking no `--host` or `--port`.
+`pnpm task release test` builds the local dev store and `pnpm task registry`
+serves it (`--build` rebuilds first). Both require an existing `dev` source,
+use its URL and port, and take no `--host` or `--port`.
 
 Every package is published by the `clara` provider, except the core command. Use
 `clara registry install [<registry>/]<provider>/<section>/<product>[@<version>]`

@@ -78,7 +78,7 @@ writeRegistryConfig(config)
 
 `createDevRegistrySource` builds the source object; it does not write the config
 itself. Callers that update an existing `dev` source's signing key
-(`release test` and `dev-store --configure-dev`) require a `dev` source to
+(`release test`, `registry --build`, and `dev-store --configure-dev`) require a `dev` source to
 already exist and preserve its URL, priority, trust, and enabled settings.
 
 URL rules:

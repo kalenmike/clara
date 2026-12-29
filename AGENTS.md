@@ -154,6 +154,7 @@ pnpm task release adapters <major|minor|patch> [--kinds ...] # Bump, tag, and di
 pnpm task release desktop|tui|cli <major|minor|patch> # Bump, tag, and push a desktop, terminal, or command release
 pnpm task release all <major|minor|patch> # Bump every channel in one commit
 pnpm task release registry # Re-dispatch the registry build without a release
+pnpm task registry [--build] # Serve the local dev registry; --build refreshes it with test releases first
 pnpm build:registry # Build the signed official registry tree from every published release
 pnpm check:registry # Verify the registry tree: hash chain, signatures, headers
 pnpm dev:registry   # Build and serve a local dev registry on 127.0.0.1:8799

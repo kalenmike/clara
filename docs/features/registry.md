@@ -63,8 +63,8 @@ The official source keeps every published version, so a coordinate may pin
 - **Source unsigned** — the hash chain verified but no key is configured. This
   is expected for hand-built or legacy local sources; `pnpm task release test`
   signs the dev store and updates the existing `dev` source's public key.
-- **Dev source missing or disabled** — `pnpm task release test` fails before
-  building; add a `dev` source in **Store** or with
+- **Dev source missing or disabled** — `pnpm task release test` and `pnpm task registry`
+  fail before building or serving; add a `dev` source in **Store** or with
   `clara registry add dev http://<host-ip>:8799/v1 --trusted --no-check`, then retry.
 - **Untrusted `clara` packages** — listed as ignored with
   `untrusted-provider-owner`; re-add with `--trusted` only if you trust it.
@@ -106,9 +106,9 @@ clara upgrade [--registry <id>] [--json] [--no-restart] [--force]
 clara upgrade --rollback | --file <archive> --version <v> [--no-restart]
 ```
 
-From a checkout, `pnpm task release test [channels...] [--serve]` builds signed host-only test builds into the local `dev` store as prereleases above current live and below the next stable release. On Linux the desktop test artifact is the raw `clara-desktop` executable from the checkout or Docker build, matching `pnpm task desktop install`, so a test upgrade uses the system WebKitGTK and keeps the existing pairing; official Linux desktop releases remain AppImages.
-It requires an existing `dev` source whose URL becomes the store base URL and serve port and stays unchanged, updates only the source's public key, and takes no `--host` or `--port`; add `--no-check` to `clara registry add dev` before its first server is running.
-`--serve` binds loopback for a loopback URL or `0.0.0.0` on that port for a concrete non-loopback URL, rejects wildcard hosts and `https://`, and warns when serving beyond loopback.
+From a checkout, `pnpm task release test [channels...]` builds signed host-only test builds into the local `dev` store as prereleases above current live and below the next stable release without serving. `pnpm task registry` serves the existing store at the configured `dev` URL, and `pnpm task registry --build` builds all channels (or a selected subset) and then serves. On Linux the desktop test artifact is the raw `clara-desktop` executable from the checkout or Docker build, matching `pnpm task desktop install`, so a test upgrade uses the system WebKitGTK and keeps the existing pairing; official Linux desktop releases remain AppImages.
+The tasks require an existing `dev` source whose URL becomes the store base URL and serve port and stays unchanged, update only the source's public key, and take no `--host` or `--port`; add `--no-check` to `clara registry add dev` before the first `pnpm task registry` because no server is running yet.
+`pnpm task registry` binds loopback for a loopback URL or `0.0.0.0` on that port for a concrete non-loopback URL, rejects wildcard hosts and `https://`, warns when serving beyond loopback, reuses a server already serving the store, and fails clearly when the store has not been built.
 `pnpm build:adapters` + `pnpm dev:registry` remain legacy. `clara upgrade --registry dev` installs the signed test command (pass `--force` from an unpackaged checkout); official build, check, and deploy remain `pnpm build:registry`, `pnpm check:registry`, and `pnpm task deploy registry`.
 
 Run `pnpm task release status` to compare published artifacts with `origin/main`

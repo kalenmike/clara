@@ -119,11 +119,14 @@ packages.
   `https://registry.kalenmichael.com/v1`. It is always present and cannot
   be removed or disabled, though its priority and trust may change.
 - **dev** — an optional local source for development. Add a source named `dev`
-  first. `pnpm task release test --serve` builds signed host-only prereleases
-  from a checkout into the dev store, uses that source's configured URL as the
-  store base URL and serve port, updates only that source's signing public key,
-  and takes no `--host` or `--port`. Before the first run, when no dev
-  server is listening yet, add it in the hub panel's **Store** or with:
+  first. `pnpm task registry --build` builds signed host-only prereleases from a
+  checkout into the dev store (all channels by default, or a selected subset)
+  and serves it, while `pnpm task release test` builds without serving and
+  `pnpm task registry` serves the existing store. They use that source's
+  configured URL as the store base URL and serve port, update only that
+  source's signing public key, and take no `--host` or `--port`. Before the
+  first run, when no dev server is listening yet, add it in the hub panel's
+  **Store** or with:
 
   ```bash
   clara registry add dev http://<host-ip>:8799/v1 --priority 1000 --trusted --no-check
