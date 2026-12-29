@@ -51,8 +51,9 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    `[DONE]`, never moves a thread; archiving also archives non-fork descendants. Inbox orders by `time.inboxed`, when the thread last became a new Inbox item: newer thread activity advances it, and a snooze return or archive reopen sets it to the return time. Archived orders by `time.archived`, falling back to `time.updated`; a centered divider a quarter of the sidebar width separates threads archived since local midnight from older rows, with no lines between older days and no divider when one side is empty. The age under the title still shows the last message time (`time.updated`).
 3. Search filters loaded active and archived threads by title on each keystroke, then asks the server after a 200 ms pause, cancelling older requests, and adds what it finds. The list never returns to placeholders; the search icon spins until the server answers.
    It opens every collapsible section without overwriting saved collapse state, while Inbox stays expanded.
-   Counts stay visible, except an empty Inbox hides its count and shows a muted
-   dotted tray outline; an empty Outbox shows nothing below its zero count.
+   Counts follow each section label after a middle dot (`Attention · 11`) and
+   are omitted at zero; an empty Inbox shows a muted dotted tray outline, and an
+   empty Outbox shows nothing below its heading.
 4. The start-view card lists up to three top-level active threads from the
    Space, newest update first, excluding archived and snoozed rows and including
    drafts. Each row links to its thread. Below the list it shows the Space's
