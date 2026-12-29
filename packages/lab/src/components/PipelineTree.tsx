@@ -11,6 +11,7 @@ import {
 } from '@phosphor-icons/react'
 import { ScrollArea } from '@clara/ui/components/scroll-area'
 import { Button } from '@clara/ui/components/button'
+import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { buildPipelineTree, type PipelineLeaf } from '../lib/pipelines'
 import type { PackageEntryInfo, TargetInfo } from '../types'
@@ -96,9 +97,9 @@ export function PipelineTree({
         </Button>
         {!collapsed ? (
           <div className="min-w-0">
-            <div className="text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+            <Text as="div" size="tiny" tone="muted" weight="semibold" overline>
               Pipelines
-            </div>
+            </Text>
           </div>
         ) : null}
       </div>
@@ -217,8 +218,14 @@ function TreeRow({
         <CaretRightIcon className="size-3 shrink-0 text-muted-foreground" />
       )}
       <span className="text-muted-foreground">{icon}</span>
-      <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
-      {hint ? <span className="shrink-0 text-[10px] text-muted-foreground">{hint}</span> : null}
+      <Text as="span" size="inherit" weight="medium" className="min-w-0 flex-1 truncate">
+        {label}
+      </Text>
+      {hint ? (
+        <Text as="span" size="micro" tone="muted" className="shrink-0">
+          {hint}
+        </Text>
+      ) : null}
     </Button>
   )
 }
@@ -256,9 +263,13 @@ function LeafRow({
       ) : (
         <FlowArrowIcon className="size-3.5 shrink-0" />
       )}
-      <span className="shrink-0 font-medium text-foreground/90">{leaf.id}</span>
+      <Text as="span" size="inherit" weight="medium" className="shrink-0 text-foreground/90">
+        {leaf.id}
+      </Text>
       {leaf.kind === 'entry' ? null : (
-        <span className="min-w-0 truncate text-[11px]">{leaf.name}</span>
+        <Text as="span" size="tiny" className="min-w-0 truncate">
+          {leaf.name}
+        </Text>
       )}
     </Button>
   )

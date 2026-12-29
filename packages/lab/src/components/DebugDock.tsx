@@ -13,6 +13,8 @@ import { Button } from '@clara/ui/components/button'
 import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { Label } from '@clara/ui/components/label'
+import { Heading, InlineCode, Strong, Text } from '@clara/ui/components/typography'
 import { callTool, getRun, getRuns, registerAdapter, setHeartbeat } from '../api'
 import type { LabStream } from '../useLab'
 import type { PreflightResult, RunRow, StatusResult } from '../types'
@@ -276,7 +278,7 @@ export function DebugDock({
         <div className="debug-dock-title">
           <span className="view-kicker">Debug</span>
           <div className="debug-dock-title-row">
-            <h2>Test run</h2>
+            <Heading level={2}>Test run</Heading>
             {selected ? (
               <StatusBadge tone={statusTone(selected.state)}>{selected.state}</StatusBadge>
             ) : null}
@@ -293,9 +295,9 @@ export function DebugDock({
               </span>
             ) : null}
           </div>
-          <p className="muted">
+          <Text as="p" size="inherit" tone="muted">
             Start a lab run and step through it here. Runs is for read-only observation.
-          </p>
+          </Text>
         </div>
         <div className="debug-dock-actions">
           {selectedID ? (
@@ -314,11 +316,11 @@ export function DebugDock({
           <section className="run-start debug-launch">
             <div className="run-start-head">
               <div>
-                <h3>Start a debug run</h3>
-                <p className="muted">
-                  Target <strong>{target || 'Entry router'}</strong> · workspace{' '}
-                  <code>{runtimeWorkspace || 'waiting for the engine'}</code>
-                </p>
+                <Heading level={3}>Start a debug run</Heading>
+                <Text as="p" size="inherit" tone="muted">
+                  Target <Strong>{target || 'Entry router'}</Strong> · workspace{' '}
+                  <InlineCode>{runtimeWorkspace || 'waiting for the engine'}</InlineCode>
+                </Text>
               </div>
             </div>
             {!runnable ? (
@@ -349,18 +351,18 @@ export function DebugDock({
               </Button>
             </div>
             <div className="run-start-meta">
-              <label className="check">
+              <Label className="check font-normal leading-normal">
                 <Checkbox
                   checked={pauseAfterStep}
                   onCheckedChange={(value) => onPauseAfterStepChange(value === true)}
                 />
                 Pause after each step
-              </label>
-              <span className="muted">
-                Origin is recorded as <code>clara-lab / lab / agent</code>.
-              </span>
+              </Label>
+              <Text as="span" size="inherit" tone="muted">
+                Origin is recorded as <InlineCode>clara-lab / lab / agent</InlineCode>.
+              </Text>
               {preflight?.host.strict && !preflight.adapter.ok ? (
-                <span className="tone-warn">
+                <Text as="span" size="inherit" className="tone-warn">
                   This pipeline is strict. The lab will register its adapter when you start.{' '}
                   <Button
                     type="button"
@@ -370,7 +372,7 @@ export function DebugDock({
                   >
                     Settings
                   </Button>
-                </span>
+                </Text>
               ) : null}
             </div>
           </section>
@@ -378,13 +380,17 @@ export function DebugDock({
           {friendly ? (
             <Notice tone="danger" title={`${friendly.title}.`}>
               {friendly.detail}
-              {friendly.hint ? <div className="mt-1 text-xs">{friendly.hint}</div> : null}
+              {friendly.hint ? (
+                <Text as="div" size="xs" className="mt-1">
+                  {friendly.hint}
+                </Text>
+              ) : null}
             </Notice>
           ) : null}
 
           {debug.length ? (
             <div className="debug-run-picker">
-              <label>
+              <Label className="items-stretch font-normal leading-normal">
                 Debug run
                 <Select
                   value={selectedID ? String(selectedID) : undefined}
@@ -401,7 +407,7 @@ export function DebugDock({
                     ))}
                   </SelectContent>
                 </Select>
-              </label>
+              </Label>
               {selected ? (
                 <div className="chips">
                   <span className="chip">{selected.pipeline_ref}</span>
@@ -419,10 +425,14 @@ export function DebugDock({
               <div className="debug-run-head">
                 <div>
                   <div className="work-title">
-                    <h3>Run #{selected.id}</h3>
-                    <span className="muted">{selected.target}</span>
+                    <Heading level={3}>Run #{selected.id}</Heading>
+                    <Text as="span" size="inherit" tone="muted">
+                      {selected.target}
+                    </Text>
                   </div>
-                  <div className="muted">{short(selected.prompt, 180)}</div>
+                  <Text as="div" size="inherit" tone="muted">
+                    {short(selected.prompt, 180)}
+                  </Text>
                 </div>
                 <div className="debug-run-actions">
                   {currentStep ? (
@@ -493,10 +503,10 @@ export function DebugDock({
                     {heartbeat ? 'Pause heartbeats' : 'Resume heartbeats'}
                   </Button>
                 </div>
-                <div className="muted">
+                <Text as="div" size="inherit" tone="muted">
                   Heartbeat holds the lease while you type. Pausing it lets the watchdog retry the
                   step after the stall threshold.
-                </div>
+                </Text>
               </details>
             </>
           ) : (

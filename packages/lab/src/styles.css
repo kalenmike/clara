@@ -927,6 +927,7 @@
 .lab-root .markdown ol {
   margin: 6px 0;
   padding-left: 20px;
+  line-height: inherit;
 }
 
 .lab-root .markdown ul {
@@ -948,6 +949,7 @@
 .lab-root .markdown blockquote {
   border-left: 2px solid var(--markdown-quote-border, var(--lab-border));
   color: var(--markdown-quote, var(--lab-muted));
+  line-height: inherit;
   margin: 8px 0;
   padding-left: 10px;
 }
@@ -972,8 +974,10 @@
   font-weight: 600;
 }
 
-.lab-root .markdown hr {
+.lab-root .markdown hr,
+.lab-root .markdown [data-slot='separator'] {
   border-color: var(--markdown-rule, var(--lab-border));
+  background-color: var(--markdown-rule, var(--lab-border));
   margin: 12px 0;
 }
 

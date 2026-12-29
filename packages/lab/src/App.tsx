@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Notice } from '@clara/ui/patterns/notice'
+import { Heading, InlineCode, Strong, Text } from '@clara/ui/components/typography'
 import { pickDirectory, preflight, reconnect, registerAdapter, removeAdapter } from './api'
 import { Console } from './components/Console'
 import { Icon } from './components/Icon'
@@ -148,8 +149,10 @@ export function App() {
     return (
       <div className="boot">
         <div className="boot-mark">C</div>
-        <h1>Clara Lab</h1>
-        <p className="muted">{stream.error ?? 'Connecting to the lab server…'}</p>
+        <Heading level={1}>Clara Lab</Heading>
+        <Text as="p" size="inherit" tone="muted">
+          {stream.error ?? 'Connecting to the lab server…'}
+        </Text>
       </div>
     )
   }
@@ -169,12 +172,12 @@ export function App() {
       <header className="titlebar">
         <div className="titlebar-brand">
           <span className="titlebar-mark">C</span>
-          <strong>Clara Lab</strong>
+          <Strong>Clara Lab</Strong>
           <span className="titlebar-tag">local tooling</span>
         </div>
         <div className="titlebar-path" title={hostWorkspace || undefined}>
           <Icon name="folder" size={13} />
-          <code>{hostWorkspace || 'No workspace selected'}</code>
+          <InlineCode>{hostWorkspace || 'No workspace selected'}</InlineCode>
         </div>
         <div className="titlebar-meta">{snapshot.engine}</div>
       </header>

@@ -8,6 +8,8 @@ import {
 } from '@clara/ui/components/select'
 import { Textarea } from '@clara/ui/components/textarea'
 import { Input } from '@clara/ui/components/input'
+import { Label } from '@clara/ui/components/label'
+import { Text } from '@clara/ui/components/typography'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { fieldHints, isFieldValues } from '../lib/schema'
 
@@ -71,7 +73,11 @@ function SchemaField({
             </span>
           ) : null}
         </legend>
-        {field.description ? <p className="schema-desc">{field.description}</p> : null}
+        {field.description ? (
+          <Text as="p" size="inherit" className="schema-desc">
+            {field.description}
+          </Text>
+        ) : null}
         <div className="schema-hint">{fieldHints(field).join(' · ')}</div>
         <div className="schema-children">
           {(field.children ?? []).map((child) => (
@@ -96,15 +102,19 @@ function SchemaField({
 
   return (
     <div className={`schema-field${error ? ' has-error' : ''}`}>
-      <label className="schema-label" htmlFor={id}>
+      <Label className="schema-label font-normal leading-normal" htmlFor={id}>
         {field.name}
         {field.required ? (
           <span className="schema-required" aria-hidden="true">
             *
           </span>
         ) : null}
-      </label>
-      {field.description ? <p className="schema-desc">{field.description}</p> : null}
+      </Label>
+      {field.description ? (
+        <Text as="p" size="inherit" className="schema-desc">
+          {field.description}
+        </Text>
+      ) : null}
       <FieldControl
         field={field}
         id={id}

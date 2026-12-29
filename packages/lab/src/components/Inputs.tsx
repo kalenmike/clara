@@ -1,4 +1,5 @@
 import type { StepArtifact, StepInput } from '../types'
+import { Heading, InlineCode, List, ListItem, Strong, Text } from '@clara/ui/components/typography'
 import { JsonView } from './Json'
 
 export function InputList({
@@ -16,35 +17,44 @@ export function InputList({
         inputs.map((input) => (
           <div className="input-item" key={`${input.label}:${input.path}`}>
             <div className="row-between">
-              <strong>{input.label}</strong>
-              <span className="muted">
-                <code>{input.path}</code>
+              <Strong>{input.label}</Strong>
+              <Text as="span" size="inherit" tone="muted">
+                <InlineCode>{input.path}</InlineCode>
                 {input.name !== input.path ? ` · ${input.name}` : ''}
                 {input.status ? ` · ${input.status}` : ''}
-              </span>
+              </Text>
             </div>
             {input.result !== null && input.result !== undefined ? (
               <JsonView value={input.result} maxHeight={220} />
             ) : (
-              <div className="muted">No result recorded yet.</div>
+              <Text as="div" size="inherit" tone="muted">
+                No result recorded yet.
+              </Text>
             )}
           </div>
         ))
       ) : (
-        <div className="muted">{empty}</div>
+        <Text as="div" size="inherit" tone="muted">
+          {empty}
+        </Text>
       )}
 
       {artifacts.length ? (
         <>
-          <h4>Artifacts</h4>
-          <ul className="input-artifacts">
+          <Heading level={4}>Artifacts</Heading>
+          <List className="input-artifacts">
             {artifacts.map((artifact) => (
-              <li key={`${artifact.label}:${artifact.path}`}>
-                <strong>{artifact.label}</strong> <code>{artifact.path}</code>
-                {artifact.exists === false ? <span className="muted"> · missing</span> : null}
-              </li>
+              <ListItem key={`${artifact.label}:${artifact.path}`}>
+                <Strong>{artifact.label}</Strong> <InlineCode>{artifact.path}</InlineCode>
+                {artifact.exists === false ? (
+                  <Text as="span" size="inherit" tone="muted">
+                    {' '}
+                    · missing
+                  </Text>
+                ) : null}
+              </ListItem>
             ))}
-          </ul>
+          </List>
         </>
       ) : null}
     </div>

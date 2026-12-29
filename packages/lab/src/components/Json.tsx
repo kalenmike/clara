@@ -1,4 +1,5 @@
 import { CopyButton as SharedCopyButton } from '@clara/ui/patterns/copy-button'
+import { CodeBlock, Text } from '@clara/ui/components/typography'
 import { json } from '../lib/format'
 
 export function JsonView({
@@ -11,12 +12,20 @@ export function JsonView({
   empty?: string
 }) {
   if (value === undefined || value === null || value === '') {
-    return <div className="muted">{empty}</div>
+    return (
+      <Text as="div" size="inherit" tone="muted">
+        {empty}
+      </Text>
+    )
   }
   return (
-    <pre className="json" style={maxHeight ? { maxHeight } : undefined}>
+    <CodeBlock
+      className="overflow-auto rounded-none border-0 bg-transparent p-0"
+      preClassName="json"
+      style={maxHeight ? { maxHeight } : undefined}
+    >
       {json(value)}
-    </pre>
+    </CodeBlock>
   )
 }
 

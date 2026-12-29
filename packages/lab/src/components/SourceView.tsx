@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
+import { CodeBlock, InlineCode, Text } from '@clara/ui/components/typography'
 import { getSource } from '../api'
 import { CopyButton } from './Json'
 
@@ -34,11 +35,15 @@ export function SourceView({ path }: { path?: string }) {
   return (
     <div className="source">
       <div className="source-head">
-        <code>{path}</code>
+        <InlineCode>{path}</InlineCode>
         <CopyButton value={source.text} />
       </div>
-      {source.truncated ? <div className="muted">Showing the first 512 KB.</div> : null}
-      <pre className="source-code">
+      {source.truncated ? (
+        <Text as="div" size="inherit" tone="muted">
+          Showing the first 512 KB.
+        </Text>
+      ) : null}
+      <CodeBlock className="contents" preClassName="source-code">
         {lines.map((line, index) => (
           <span key={index} className="source-line">
             <span className="source-number">{index + 1}</span>
@@ -46,7 +51,7 @@ export function SourceView({ path }: { path?: string }) {
             {'\n'}
           </span>
         ))}
-      </pre>
+      </CodeBlock>
     </div>
   )
 }

@@ -8,6 +8,8 @@ import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { KeyValue } from '@clara/ui/patterns/key-value'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { Label } from '@clara/ui/components/label'
+import { Heading, InlineCode, Strong, Text } from '@clara/ui/components/typography'
 import { callTool, cancelAllRuns, getRun, getRuns, getRunSnapshot, getStep } from '../api'
 import type { LabStream } from '../useLab'
 import type {
@@ -324,24 +326,24 @@ export function Runs({
       <header className="view-head shrink-0">
         <div>
           <div className="view-kicker">Operations</div>
-          <h1>Runs</h1>
-          <p className="muted">
+          <Heading level={1}>Runs</Heading>
+          <Text as="p" size="inherit" tone="muted">
             Inspect runs and stop runaway work. Debug runs are hidden by default; start and step
             them from the Debug dock on Review.
-          </p>
+          </Text>
         </div>
         <div className="view-head-actions">
           {allActiveCount ? <StatusBadge tone="info">{allActiveCount} active</StatusBadge> : null}
           {!showDebugRuns && hiddenDebugActive ? (
             <StatusBadge tone="warning">{hiddenDebugActive} debug hidden</StatusBadge>
           ) : null}
-          <label className="check runs-debug-toggle">
+          <Label className="check runs-debug-toggle font-normal leading-normal">
             <Checkbox
               checked={showDebugRuns}
               onCheckedChange={(value) => onShowDebugRunsChange(value === true)}
             />
             Show debug runs{debug.length ? ` (${debug.length})` : ''}
-          </label>
+          </Label>
           <Button
             type="button"
             onClick={() => void refreshRuns()}
@@ -364,7 +366,11 @@ export function Runs({
       {friendly ? (
         <Notice tone="danger" title={`${friendly.title}.`} className="mb-2 shrink-0">
           {friendly.detail}
-          {friendly.hint ? <div className="mt-1 text-xs">{friendly.hint}</div> : null}
+          {friendly.hint ? (
+            <Text as="div" size="xs" className="mt-1">
+              {friendly.hint}
+            </Text>
+          ) : null}
         </Notice>
       ) : null}
 
@@ -372,8 +378,10 @@ export function Runs({
         <Card asChild>
           <aside className="run-list">
             <div className="mb-2 flex items-start justify-between gap-2.5">
-              <h3>Runs</h3>
-              <span className="muted">{visible.length}</span>
+              <Heading level={3}>Runs</Heading>
+              <Text as="span" size="inherit" tone="muted">
+                {visible.length}
+              </Text>
             </div>
             <div className="run-list-items">
               {visible.map((run) => (
@@ -387,15 +395,19 @@ export function Runs({
                 >
                   <div className="row-between">
                     <span>
-                      <strong>#{run.id}</strong> {run.target}
+                      <Strong>#{run.id}</Strong> {run.target}
                     </span>
                     <span className="row">
                       {isDebugRun(run) ? <StatusBadge tone="warning">debug</StatusBadge> : null}
                       <StatusBadge tone={statusTone(run.state)}>{run.state}</StatusBadge>
                     </span>
                   </div>
-                  <div className="muted">{short(run.prompt, 90)}</div>
-                  <div className="run-origin muted">{originText(run)}</div>
+                  <Text as="div" size="inherit" tone="muted">
+                    {short(run.prompt, 90)}
+                  </Text>
+                  <Text as="div" size="inherit" tone="muted" className="run-origin">
+                    {originText(run)}
+                  </Text>
                 </Button>
               ))}
               {!visible.length ? (
@@ -422,17 +434,21 @@ export function Runs({
             {selectedStatus?.alerts.length ? (
               <>
                 <div className="mb-2 flex items-start justify-between gap-2.5">
-                  <h3>Alerts</h3>
+                  <Heading level={3}>Alerts</Heading>
                 </div>
                 <div className="alert-list">
                   {selectedStatus.alerts.map((alert) => (
                     <div key={alert.id} className="alert">
                       <div className="row-between">
                         <StatusBadge tone="warning">{alert.kind}</StatusBadge>
-                        <code>#{alert.id}</code>
+                        <InlineCode>#{alert.id}</InlineCode>
                       </div>
-                      <div>{alert.title}</div>
-                      <div className="muted">{alert.body}</div>
+                      <Text as="div" size="inherit">
+                        {alert.title}
+                      </Text>
+                      <Text as="div" size="inherit" tone="muted">
+                        {alert.body}
+                      </Text>
                     </div>
                   ))}
                 </div>
@@ -453,10 +469,14 @@ export function Runs({
                           {selectedRun.state}
                         </StatusBadge>
                         {isDebug ? <StatusBadge tone="warning">debug</StatusBadge> : null}
-                        <h2>Run #{selectedRun.id}</h2>
-                        <span className="muted">{selectedRun.target}</span>
+                        <Heading level={2}>Run #{selectedRun.id}</Heading>
+                        <Text as="span" size="inherit" tone="muted">
+                          {selectedRun.target}
+                        </Text>
                       </div>
-                      <div className="muted">{short(selectedRun.prompt, 180)}</div>
+                      <Text as="div" size="inherit" tone="muted">
+                        {short(selectedRun.prompt, 180)}
+                      </Text>
                     </div>
                     <div className="run-head-actions">
                       <div className="chips">
@@ -527,8 +547,10 @@ export function Runs({
                         {snapshotError} Showing the recorded step list instead.
                       </Notice>
                       <div className="mb-2 flex items-start justify-between gap-2.5">
-                        <h3>Steps</h3>
-                        <span className="muted">click a step for its result, lease, and usage</span>
+                        <Heading level={3}>Steps</Heading>
+                        <Text as="span" size="inherit" tone="muted">
+                          click a step for its result, lease, and usage
+                        </Text>
                       </div>
                       <RunTree
                         steps={selectedStatus.steps}
@@ -541,8 +563,10 @@ export function Runs({
                     <>
                       <div className="rounded-xl border bg-card">
                         <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-                          <h3>Pipeline graph</h3>
-                          <span className="muted">read-only</span>
+                          <Heading level={3}>Pipeline graph</Heading>
+                          <Text as="span" size="inherit" tone="muted">
+                            read-only
+                          </Text>
                           <div className="ml-auto flex flex-wrap items-center gap-1.5">
                             {summary.running ? (
                               <StatusBadge tone="info">{summary.running} running</StatusBadge>
@@ -570,9 +594,14 @@ export function Runs({
                               executedPaths={executedPaths}
                             />
                           ) : (
-                            <div className="grid h-full place-items-center p-6 text-sm text-muted-foreground">
+                            <Text
+                              as="div"
+                              size="sm"
+                              tone="muted"
+                              className="grid h-full place-items-center p-6"
+                            >
                               Loading pinned pipeline…
-                            </div>
+                            </Text>
                           )}
                         </div>
                       </div>
@@ -582,7 +611,7 @@ export function Runs({
                   {selectedStatus.children.length ? (
                     <>
                       <div className="mb-2 flex items-start justify-between gap-2.5">
-                        <h3>Child runs</h3>
+                        <Heading level={3}>Child runs</Heading>
                       </div>
                       <div className="children">
                         {selectedStatus.children.map((child) => (
@@ -604,9 +633,9 @@ export function Runs({
                     title={
                       <>
                         Events{' '}
-                        <span className="text-xs text-muted-foreground">
+                        <Text as="span" size="xs" tone="muted">
                           ({stream.events.filter((event) => event.run_id === selectedID).length})
-                        </span>
+                        </Text>
                       </>
                     }
                     collapsible
@@ -627,30 +656,30 @@ export function Runs({
                         Watchdog tick
                       </Button>
                     </div>
-                    <div className="text-muted-foreground">
+                    <Text as="div" size="inherit" tone="muted">
                       Repairs stalled steps and expired leases. Heartbeat and lease controls live in
                       the Debug dock on Review.
-                    </div>
+                    </Text>
                   </SectionCard>
                 </div>
               </>
             ) : (
               <div className="run-empty">
                 <Icon name="runs" size={28} />
-                <h2>
+                <Heading level={2}>
                   {visible.length
                     ? 'Select a run'
                     : debug.length && !showDebugRuns
                       ? 'Debug runs are hidden'
                       : 'No runs yet'}
-                </h2>
-                <p className="muted">
+                </Heading>
+                <Text as="p" size="inherit" tone="muted">
                   {visible.length
                     ? 'Choose a run from the list to inspect its steps, work orders, and events.'
                     : debug.length && !showDebugRuns
                       ? 'This page shows owned runs by default. Show debug runs to inspect lab tests.'
                       : 'Start a debug run from the Debug dock on Review.'}
-                </p>
+                </Text>
                 {debug.length && !showDebugRuns ? (
                   <Button
                     type="button"

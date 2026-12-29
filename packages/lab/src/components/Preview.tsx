@@ -15,6 +15,7 @@ import {
 } from '@clara/ui/components/select'
 import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
+import { Heading, InlineCode, Strong, Text } from '@clara/ui/components/typography'
 import { ApiError, getDiff, getRuns, preview, type DiffResponse } from '../api'
 import type { CompiledNode, LabPreviewResult, PreflightResult, RunRow } from '../types'
 import type { LabStream } from '../useLab'
@@ -183,19 +184,23 @@ export function Preview({
       <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 pb-2">
         <div className="min-w-0">
           <div className="view-kicker">Review</div>
-          <h1>Pipeline review</h1>
-          <p className="text-xs text-muted-foreground">
+          <Heading level={1}>Pipeline review</Heading>
+          <Text as="p" size="xs" tone="muted">
             {wrapperPreview
               ? 'Wrapper preview — the routed pipeline runs in the slot at runtime.'
               : (pipelineInfo?.description ??
                 'Inspect the compiled graph, select a step, and drive a debug run below.')}
-          </p>
+          </Text>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {reloaded ? (
-            <span className="rounded-full border border-status-success/40 bg-status-success/10 px-2 py-1 text-[10px] text-status-success">
+            <Text
+              as="span"
+              size="micro"
+              className="rounded-full border border-status-success/40 bg-status-success/10 px-2 py-1 text-status-success"
+            >
               files changed · reloaded
-            </span>
+            </Text>
           ) : null}
           <Button
             type="button"
@@ -257,7 +262,11 @@ export function Preview({
       {friendly ? (
         <Notice tone="danger" title={`${friendly.title}.`} className="mb-2 shrink-0">
           {friendly.detail}
-          {friendly.hint ? <div className="mt-1 text-xs">{friendly.hint}</div> : null}
+          {friendly.hint ? (
+            <Text as="div" size="xs" className="mt-1">
+              {friendly.hint}
+            </Text>
+          ) : null}
         </Notice>
       ) : null}
 
@@ -274,10 +283,15 @@ export function Preview({
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
             <div className="min-w-0">
-              <div className="truncate text-xs font-semibold">
+              <Text as="div" size="xs" weight="semibold" className="truncate">
                 {compiled ? (pipelineInfo?.label ?? 'Compiled pipeline') : 'Compiled pipeline'}
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
+              </Text>
+              <Text
+                as="div"
+                size="micro"
+                tone="muted"
+                className="flex flex-wrap items-center gap-1.5"
+              >
                 {target === '' ? <span>Entry router — chooses a pipeline at runtime.</span> : null}
                 {wrapperPreview ? (
                   <span>
@@ -286,17 +300,17 @@ export function Preview({
                 ) : null}
                 {pipelineInfo?.wrappedBy && target ? (
                   <span title="Explicit targets run directly; preview the entry to see the wrapper.">
-                    Routed wrap: <code>{pipelineInfo.wrappedBy}</code>
+                    Routed wrap: <InlineCode>{pipelineInfo.wrappedBy}</InlineCode>
                   </span>
                 ) : null}
-                {compiled ? <code className="font-mono">{compiled.hash}</code> : null}
+                {compiled ? <InlineCode>{compiled.hash}</InlineCode> : null}
                 {result?.stats ? (
                   <span>
                     {result.stats.nodes} nodes · {result.stats.agents} agents ·{' '}
                     {result.stats.scripts} scripts · {result.stats.routes} routes
                   </span>
                 ) : null}
-              </div>
+              </Text>
             </div>
             <div className="ml-auto flex items-center gap-1.5">
               {diagnostics.length ? (
@@ -334,9 +348,14 @@ export function Preview({
                 </Button>
               ) : null}
               {compiled?.root.enforcement ? (
-                <span className="rounded-full border px-2 py-0.5 text-[10px] text-muted-foreground">
+                <Text
+                  as="span"
+                  size="micro"
+                  tone="muted"
+                  className="rounded-full border px-2 py-0.5"
+                >
                   {compiled.root.enforcement}
-                </span>
+                </Text>
               ) : null}
             </div>
           </div>
@@ -363,9 +382,9 @@ export function Preview({
                 rootBadge={wrapperPreview ? '' : 'Entry'}
               />
             ) : (
-              <div className="grid h-full place-items-center p-6 text-sm text-muted-foreground">
+              <Text as="div" size="sm" tone="muted" className="grid h-full place-items-center p-6">
                 Fix the diagnostics above to compile this target.
-              </div>
+              </Text>
             )}
           </div>
         </div>
@@ -452,8 +471,10 @@ export function Preview({
                   {diff.diff.changes.map((change) => (
                     <details key={change.path} className={`diff-item diff-${change.kind}`}>
                       <summary>
-                        <span
-                          className={`rounded-full border px-2 py-0.5 text-[10px] ${
+                        <Text
+                          as="span"
+                          size="micro"
+                          className={`rounded-full border px-2 py-0.5 ${
                             change.kind === 'added'
                               ? 'border-status-success/40 text-status-success'
                               : change.kind === 'removed'
@@ -462,8 +483,8 @@ export function Preview({
                           }`}
                         >
                           {change.kind}
-                        </span>
-                        <code>{change.path}</code>
+                        </Text>
+                        <InlineCode>{change.path}</InlineCode>
                         {compiled ? (
                           <Button
                             type="button"
@@ -486,12 +507,18 @@ export function Preview({
                         <div className="field-diff">
                           {change.fields.map((field) => (
                             <div key={field.field} className="field-diff-row">
-                              <strong>{field.field}</strong>
+                              <Strong>{field.field}</Strong>
                               <div className="field-diff-value">
-                                <span className="muted">run</span> {short(field.before, 220)}
+                                <Text as="span" size="inherit" tone="muted">
+                                  run
+                                </Text>{' '}
+                                {short(field.before, 220)}
                               </div>
                               <div className="field-diff-value">
-                                <span className="muted">now</span> {short(field.after, 220)}
+                                <Text as="span" size="inherit" tone="muted">
+                                  now
+                                </Text>{' '}
+                                {short(field.after, 220)}
                               </div>
                             </div>
                           ))}
@@ -501,9 +528,9 @@ export function Preview({
                   ))}
                 </div>
               ) : (
-                <div className="p-4 text-sm text-muted-foreground">
+                <Text as="div" size="sm" tone="muted" className="p-4">
                   The current files match the pinned run snapshot.
-                </div>
+                </Text>
               )}
             </div>
           ) : null}
