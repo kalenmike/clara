@@ -1,5 +1,4 @@
-import '@fontsource-variable/geist'
-import '../../index.css'
+import './ui-kit.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { IconProvider } from '@clara/ui/patterns/icon-provider'
