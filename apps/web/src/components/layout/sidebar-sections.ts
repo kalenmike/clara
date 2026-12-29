@@ -32,16 +32,21 @@ export function isSidebarSectionAlwaysExpanded(section: SidebarSection): boolean
 }
 
 /**
- * The count beside a section label. Inbox hides its count while empty so the
- * header does not show a bare 0 above "Nothing to review".
+ * The count for a section heading. Empty sections hide the count so no header
+ * shows a bare 0.
  */
-export function sidebarSectionCountLabel(
-  section: { threads: readonly unknown[]; hasMore?: boolean },
-  options: { hideEmpty?: boolean } = {}
-): string | null {
+export function sidebarSectionCountLabel(section: {
+  threads: readonly unknown[]
+  hasMore?: boolean
+}): string | null {
   const count = section.threads.length
-  if (options.hideEmpty && count === 0) return null
+  if (count === 0) return null
   return section.hasMore ? `${count}+` : String(count)
+}
+
+/** The heading text with its count inline after the label, e.g. `Attention · 11`. */
+export function sidebarSectionHeading(label: string, count: string | null): string {
+  return count === null ? label : `${label} · ${count}`
 }
 
 /**

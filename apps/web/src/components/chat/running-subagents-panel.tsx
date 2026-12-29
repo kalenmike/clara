@@ -47,7 +47,7 @@ export function RunningSubagentsPanel({
       className="shrink-0 border-b bg-primary/5"
     >
       <div className={cn(THREAD_COLUMN, 'px-2 md:px-4')}>
-        <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-left text-xs transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-md:min-h-11">
+        <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-left text-xs transition-colors hover:state-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-md:min-h-11">
           <RobotIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate font-medium">
             Waiting on {ordered.length} {ordered.length === 1 ? 'subagent' : 'subagents'}

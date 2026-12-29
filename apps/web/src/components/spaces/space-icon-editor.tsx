@@ -56,7 +56,7 @@ export function SpaceIconEditor({ space }: { space: ClaraSpace }) {
           className={cn(
             'absolute -right-1.5 -bottom-1.5 rounded-full bg-background p-0 text-muted-foreground shadow-xs',
             "before:absolute before:-inset-2.5 before:content-['']",
-            'hover:bg-muted hover:text-foreground dark:bg-background dark:hover:bg-muted'
+            'hover:state-hover hover:text-foreground'
           )}
           onClick={() => setOpen(true)}
         >

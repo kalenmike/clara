@@ -429,8 +429,10 @@ export function MarkdownSelectionProvider({
                             resetExpandHistory()
                           }}
                           className={cn(
-                            'max-w-40 truncate rounded px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
-                            sameRange(node, selection) && 'bg-accent text-foreground'
+                            'max-w-40 truncate rounded px-1.5 py-0.5 text-muted-foreground transition-colors',
+                            sameRange(node, selection)
+                              ? 'state-selected text-foreground'
+                              : 'hover:state-hover hover:text-foreground'
                           )}
                           title={`Select ${node.label}`}
                         >

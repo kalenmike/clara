@@ -230,7 +230,7 @@ function SettingsScreen() {
                       aria-current={active ? 'page' : undefined}
                       className={cn(
                         'gap-2.5 px-2.5 py-2.5',
-                        active && 'bg-accent text-accent-foreground'
+                        active && 'state-selected text-foreground'
                       )}
                     >
                       <item.icon className="size-4" />

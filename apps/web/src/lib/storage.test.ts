@@ -344,7 +344,11 @@ describe('side panel tab storage', () => {
     expect(readSidePanelTab()).toBe('info')
   })
 
-  it('round-trips the Info, Files, and Notes tabs', () => {
+  it('round-trips the Info, Cases, Files, and Notes tabs', () => {
+    saveSidePanelTab('cases')
+    expect(store.get('clara.sidePanelTab')).toBe('cases')
+    expect(readSidePanelTab()).toBe('cases')
+
     saveSidePanelTab('files')
     expect(store.get('clara.sidePanelTab')).toBe('files')
     expect(readSidePanelTab()).toBe('files')

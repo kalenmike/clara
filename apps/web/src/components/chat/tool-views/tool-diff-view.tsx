@@ -152,7 +152,7 @@ function GapRow({
   return (
     <button
       type="button"
-      className="flex w-full bg-muted/40 text-left text-muted-foreground outline-none select-none hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset max-md:min-h-11 max-md:items-center"
+      className="flex w-full bg-muted/40 text-left text-muted-foreground outline-none select-none hover:state-hover hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset max-md:min-h-11 max-md:items-center"
       onClick={(event) => {
         // The row goes away, so keep the keyboard in the diff.
         event.currentTarget.closest<HTMLElement>('[role=region]')?.focus({ preventScroll: true })

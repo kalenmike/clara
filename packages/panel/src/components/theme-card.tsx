@@ -30,7 +30,7 @@ export function ThemeCard() {
                 className={`flex items-center gap-2 rounded-md border px-2.5 py-2 text-left transition ${
                   selected
                     ? 'border-primary bg-primary/10'
-                    : 'border-border bg-card hover:border-ring hover:bg-accent'
+                    : 'border-border bg-card hover:border-ring hover:state-hover'
                 }`}
               >
                 <option.icon className="size-4 shrink-0 text-primary" aria-hidden="true" />

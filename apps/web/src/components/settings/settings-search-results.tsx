@@ -40,7 +40,7 @@ export function SettingsSearchResults({
                 <button
                   type="button"
                   onClick={() => onOpenEntry(entry)}
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left outline-none hover:bg-muted focus-visible:bg-muted"
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left outline-none hover:state-hover focus-visible:state-hover"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{entry.title}</span>

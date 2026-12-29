@@ -121,7 +121,7 @@ export function CaseThreadPickerDialog({
                 const project = threadProjectLabel(thread, projects)
                 return (
                   <li key={`${thread.harnessID ?? 'none'}:${thread.id}`}>
-                    <label className="flex cursor-pointer items-start gap-2.5 px-3 py-2.5 text-xs hover:bg-accent/50">
+                    <label className="flex cursor-pointer items-start gap-2.5 px-3 py-2.5 text-xs hover:state-hover">
                       <Checkbox
                         className="mt-0.5"
                         checked={alreadyLinked || checked}

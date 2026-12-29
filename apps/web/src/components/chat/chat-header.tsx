@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import type { ClaraThread } from '@clara/api-contract'
@@ -32,10 +32,6 @@ import { VERBOSITY_OPTIONS, type Verbosity, type VerbosityLevel } from '@/featur
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { primaryShortcutLabel } from '@/lib/keyboard'
 import { cn } from '@clara/ui/lib/utils'
-
-const ThreadCases = lazy(() =>
-  import('@/components/chat/thread-cases').then((module) => ({ default: module.ThreadCases }))
-)
 import {
   CaretUpDownIcon,
   MagnifyingGlassIcon,
@@ -114,7 +110,7 @@ export function ChatHeader({
                 size="icon-sm"
                 className={cn(
                   'max-md:size-11',
-                  (verbosity.activity || verbosity.debug) && 'bg-accent'
+                  (verbosity.activity || verbosity.debug) && 'state-selected hover:state-selected'
                 )}
               >
                 <SlidersHorizontalIcon className="size-3.5 max-md:size-5" />
@@ -169,7 +165,7 @@ export function ChatHeader({
       variant="ghost"
       size="icon"
       onClick={onToggleInfo}
-      className={cn('size-8 max-md:size-11', infoOpen && 'bg-accent')}
+      className={cn('size-8 max-md:size-11', infoOpen && 'state-selected hover:state-selected')}
     >
       <SidebarSimpleIcon className="size-4 max-md:size-5" />
       <span className="sr-only">Toggle side panel</span>
@@ -214,9 +210,6 @@ export function ChatHeader({
                 />
               )}
               <ThreadParentLink thread={thread} spaceID={spaceID} />
-              <Suspense fallback={null}>
-                <ThreadCases thread={thread} spaceID={spaceID} />
-              </Suspense>
             </div>
           </div>
           <div className="flex flex-1 basis-0 justify-end max-md:hidden">

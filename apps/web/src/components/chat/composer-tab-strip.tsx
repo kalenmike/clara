@@ -229,7 +229,7 @@ function ComposerTabSelector({
             <button
               type="button"
               onClick={() => navigate(returnPath)}
-              className="shrink-0 rounded-md p-2 text-muted-foreground outline-none hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="shrink-0 rounded-md p-2 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={`Go to ${meta.title}`}
             >
               <ArrowBendUpLeftIcon className="size-4" />
@@ -238,7 +238,7 @@ function ComposerTabSelector({
           <button
             type="button"
             onClick={() => onClose(selectedTab.threadID)}
-            className="shrink-0 rounded-md p-2 text-muted-foreground outline-none hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="shrink-0 rounded-md p-2 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={`Close ${meta.title}`}
           >
             <XIcon className="size-4" />
@@ -281,10 +281,10 @@ function ComposerTabButton({
       className={cn(
         'group flex min-w-0 max-w-56 shrink-0 items-center rounded-md border transition-colors',
         current
-          ? 'border-border bg-accent text-accent-foreground'
+          ? 'border-border state-selected text-foreground'
           : selected
-            ? 'border-primary/40 bg-accent/50'
-            : 'border-transparent text-muted-foreground hover:bg-accent/40 hover:text-foreground'
+            ? 'border-primary/40 state-hover'
+            : 'border-transparent text-muted-foreground hover:state-hover hover:text-foreground'
       )}
     >
       <button
@@ -308,7 +308,7 @@ function ComposerTabButton({
                 <button
                   type="button"
                   onClick={() => navigate(returnPath)}
-                  className="shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:bg-background/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:p-2"
+                  className="shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:p-2"
                   aria-label={`Go to ${title}`}
                 >
                   <ArrowBendUpLeftIcon className="size-3 max-md:size-4" />
@@ -322,7 +322,7 @@ function ComposerTabButton({
               <button
                 type="button"
                 onClick={() => onClose(tab.threadID)}
-                className="mr-0.5 shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:bg-background/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:p-2"
+                className="mr-0.5 shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:p-2"
                 aria-label={`Close ${title}`}
               >
                 <XIcon className="size-3 max-md:size-4" />

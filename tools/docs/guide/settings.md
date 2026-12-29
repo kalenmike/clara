@@ -63,7 +63,9 @@ rejected. A theme may set only a few colors; anything it leaves out follows
 Clara. Markdown colors are optional too: keys beginning with `markdown-`
 recolor headings, bold and italic text, links, code, quotes, tables, and rules
 in messages, Markdown files, and Clara Lab without changing the rest of the
-app. Use the bin button on a custom theme to remove it.
+app. Hover and selected highlights follow the active theme's text color, so
+controls stay visible even when a palette uses the same color for a panel and
+its usual highlight. Use the bin button on a custom theme to remove it.
 
 ```json
 {

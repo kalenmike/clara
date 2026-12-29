@@ -26,7 +26,9 @@ export function ThemeModePicker() {
             size="sm"
             onClick={() => setTheme(option.value)}
             aria-pressed={mode === option.value}
-            className={cn(mode === option.value && 'border-foreground/40 bg-accent')}
+            className={cn(
+              mode === option.value && 'border-foreground/40 state-selected hover:state-selected'
+            )}
           >
             <option.icon className="size-4" />
             {option.label}

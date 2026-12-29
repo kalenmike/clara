@@ -175,9 +175,10 @@ Archived sit at the bottom of the sidebar, below a spacer that shrinks as
 sections open. Attention and Working always show; Drafts, Snoozed, and Archived
 appear only while they hold threads. Expanding a section gives it its full
 height without squeezing the others; when the list is taller than the window,
-one scrollbar moves through all five. When Attention is empty, it hides its
-count and shows a muted dotted tray outline instead of rows. An empty Working
-keeps its **0** count and shows nothing below its heading.
+one scrollbar moves through all five. Each section's count follows its label
+after a middle dot, such as **Attention · 11**; a section with no threads shows
+no count. An empty Attention shows a muted dotted tray outline instead of rows,
+and an empty Working shows nothing below its heading.
 
 The sidebar keeps each thread's mailbox section current from live agent activity
 and from the newest messages loaded when you open the thread. A thread with no

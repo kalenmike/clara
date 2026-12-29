@@ -17,7 +17,7 @@ lifecycle states are open and archived.
 ## User flow
 
 1. Open **Cases** from the sidebar for the active Space, or use **Add to case**
-   in a thread header.
+   in the thread's **Cases** sidebar tab.
 2. Create a Case with a name and optional description. A Case can start with no
    threads.
 3. Link threads explicitly. A thread can belong to several Cases, across
@@ -27,7 +27,7 @@ lifecycle states are open and archived.
    entries; each entry records who wrote it and when it was last changed.
 5. Archive, restore, or delete a Case from the Case page's top-right ellipsis
    menu. The Cases list defaults to open Cases and has an Archived view; a
-   thread header shows every Case containing that thread.
+   thread's **Cases** sidebar tab lists its Cases and offers Add to case.
 
 ## Core business rules
 
