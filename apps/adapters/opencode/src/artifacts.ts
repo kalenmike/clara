@@ -1,6 +1,6 @@
 import { homedir } from 'node:os'
 import { join, sep } from 'node:path'
-import type { ArtifactSource } from '@clara/adapter-runtime'
+import { threadWorktree, type ArtifactSource } from '@clara/adapter-runtime'
 import type { ClaraThreadMessage } from '@clara/api-contract'
 import type { OpenCodeAccess } from './opencode.ts'
 
@@ -33,9 +33,12 @@ export async function loadArtifactSource(
     'opencode'
   )
   const state = STATE.map((name) => join(data, name) + sep)
+  const directory = session.location.directory
+  const worktree = threadWorktree(directory, threadID)
   return {
     messages,
-    directory: session.location.directory,
+    directory,
+    ...(worktree ? { worktree } : {}),
     ignore: (path) => state.some((prefix) => path.startsWith(prefix)),
   }
 }
