@@ -344,7 +344,11 @@ describe('side panel tab storage', () => {
     expect(readSidePanelTab()).toBe('info')
   })
 
-  it('round-trips the Info, Activity, and Files tabs', () => {
+  it('round-trips the Info, Related, Activity, and Files tabs', () => {
+    saveSidePanelTab('related')
+    expect(store.get('clara.sidePanelTab')).toBe('related')
+    expect(readSidePanelTab()).toBe('related')
+
     saveSidePanelTab('activity')
     expect(store.get('clara.sidePanelTab')).toBe('activity')
     expect(readSidePanelTab()).toBe('activity')
@@ -358,12 +362,12 @@ describe('side panel tab storage', () => {
     expect(readSidePanelTab()).toBe('info')
   })
 
-  it('maps the retired Notes and Cases tabs to Activity and legacy Terminal, Git, and unknown tabs to Info', () => {
+  it('maps the retired Notes and Cases tabs to Related and legacy Terminal, Git, and unknown tabs to Info', () => {
     store.set('clara.sidePanelTab', 'notes')
-    expect(readSidePanelTab()).toBe('activity')
+    expect(readSidePanelTab()).toBe('related')
 
     store.set('clara.sidePanelTab', 'cases')
-    expect(readSidePanelTab()).toBe('activity')
+    expect(readSidePanelTab()).toBe('related')
 
     store.set('clara.sidePanelTab', 'terminal')
     expect(readSidePanelTab()).toBe('info')

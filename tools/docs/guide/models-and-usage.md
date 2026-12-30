@@ -103,8 +103,8 @@ in the base branch, then the base, `↓N behind` when the base has commits you d
 not, the linked worktree name, and the primary remote when configured. It says **No version control exists.**
 when there is no repository and offers **Retry** when it cannot be read.
 **Changes** always compares the base branch with your working tree, including
-staged, unstaged, and untracked files. The **Activity** tab holds the collapsible **Tool Calls** accordion, followed by
-**Plan**, **Artifacts**, **Links**, **Cases**, and **Notes**. **Commits** lists up to ten commits
+staged, unstaged, and untracked files. The **Related** tab holds **Artifacts**, **Links**, **Cases**, and **Notes**.
+The **Activity** tab holds **Tool Calls**, **Sub-agents**, and **Plan**. **Commits** lists up to ten commits
 since the base branch. Each sub-accordion appears only when it has something to
 list. Tool Calls lists commands and tool calls; select one to open it in the
 conversation. A call the agent moved to the background stays **running** until

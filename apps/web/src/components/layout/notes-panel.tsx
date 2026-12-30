@@ -28,7 +28,7 @@ export function NotesPanel({
   threadID: string
   /** Puts text at the end of the thread's unsent message. */
   onAddToMessage: (text: string) => void
-  /** The scrolling Cases pane that bounds how tall the open editor may grow. */
+  /** The scrolling Related pane that bounds how tall the open editor may grow. */
   viewportRef?: RefObject<HTMLElement | null>
 }) {
   const notes = useThreadNotes(threadID)
