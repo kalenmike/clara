@@ -107,6 +107,11 @@ or message history to preview it. If a clipboard paste contains both text and
 files, the text is pasted and the files are attached. In the desktop app,
 screenshots copied from tools such as Flameshot attach the same way.
 
+Claude Code reads PNG, JPEG, GIF, and WebP images, PDFs, and text files. Pi and
+Codex read those images and text files. If the harness cannot read an attachment,
+the send fails and your draft stays in the composer. The selected model must also
+support images.
+
 ## Dictate with voice input
 
 Voice input is off until you turn it on in **Settings → Voice → Voice
