@@ -14,7 +14,7 @@ The hub owns the speech service, today Blab. Audio can play on the computer
 running the speech service or stream through the hub to the device you are
 using.
 
-## Install Blab and enable the voice service
+## Install and run Blab
 
 Voice output uses Blab, a separate speech server that you install yourself. It
 is not bundled with Clara, the desktop app, or the hub. Blab needs Python 3.11
@@ -31,16 +31,14 @@ own configuration and access token; the hub finds them automatically. You do
 not need to paste an address or token into Clara. The first speech may take a
 moment while the voice model loads.
 
-Clara can start and stop Blab for you as the optional `voice` service when the
-`blab` command is on your PATH (or `CLARA_VOICE_COMMAND` points to it):
+Start Blab yourself and keep it running while you want speech:
 
 ```bash
-clara services voice start
-clara services voice status
+uv run blab
 ```
 
-You can also run Blab yourself (`uv run blab`) and leave the Clara service off.
-The hub still finds a running Blab through its configuration.
+Clara does not start, stop, or list Blab; `clara start` and `clara services`
+leave it alone. The hub finds a running Blab through Blab's own configuration.
 
 ## Turn on voice output
 

@@ -19,7 +19,7 @@ verified package catalog live in [Store](store.md).
 
 ## User flow
 
-1. In **Network**, the **Services** card lists the hub service and optional engine, Lab, panel, web, and voice services with state, endpoint, version, and process, a badge when the saved choice, version, or protocol disagrees, the Start/Stop/Restart actions the current state allows for optional services, Open links, and a bounded log tail. The **Local transport** switch controls the WebSocket browsers and adapters pair with; the card shows the URL, listener state, socket connections, and E2EE connections.
+1. In **Network**, the **Services** card lists the hub service and optional engine, Lab, panel, and web services with state, endpoint, version, and process, a badge when the saved choice, version, or protocol disagrees, the Start/Stop/Restart actions the current state allows for optional services, Open links, and a bounded log tail. The **Local transport** switch controls the WebSocket browsers and adapters pair with; the card shows the URL, listener state, socket connections, and E2EE connections.
 2. **Listen on** chooses **This machine only**, **This machine and local Docker
    containers**, **All interfaces**, or **Custom address**. **Save** to
    rebind only that listener; the card lists any additional loopback, Docker,
