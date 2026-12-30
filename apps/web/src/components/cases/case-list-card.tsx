@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { ArrowUpRightIcon, GitBranchIcon } from '@phosphor-icons/react'
 import type { ClaraCaseSummary } from '@clara/api-contract'
 import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
@@ -7,6 +7,7 @@ import { caseDetailPath, linkedThreadCountLabel } from '@/features/cases/case-pr
 import { formatRelativeTime } from '@/lib/format'
 
 export function CaseListCard({ item }: { item: ClaraCaseSummary }) {
+  const location = useLocation()
   const name = item.name.trim() || 'Untitled case'
   const description = item.description.trim()
 
@@ -16,7 +17,7 @@ export function CaseListCard({ item }: { item: ClaraCaseSummary }) {
       variant="quiet"
       className="group block h-full rounded-popover text-foreground no-underline hover:no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <Link to={caseDetailPath(item.id)}>
+      <Link to={caseDetailPath(item.id)} state={location.state}>
         <Card className="h-full gap-3 py-4 transition-colors group-hover:border-primary/40 group-hover:bg-accent/20">
           <CardHeader className="px-4">
             <div className="flex items-start justify-between gap-2">

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { harnessHostSummary } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import { Text } from '@clara/ui/components/typography'
@@ -10,12 +10,13 @@ import { spaceLabel } from '@/features/spaces/space-list'
 import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
 import { resolveSpaceLocationTarget } from '@/features/projects/project-locations'
 import { useNewThread } from '@/features/threads/use-new-thread'
-import { settingsSpacePath } from '@/lib/routes'
+import { settingsSpacePath, type ReturnRouteState } from '@/lib/routes'
 import { readLastLocation, readLastProject, readLastSpace } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
 import { SpinnerIcon, PlusIcon, GearIcon } from '@phosphor-icons/react'
 
 export function HomePage() {
+  const routeLocation = useLocation()
   const { status } = useClaraConnection()
   const { spaceId } = useParams<{ spaceId?: string }>()
   const spacesQuery = useSpaces()
@@ -78,6 +79,9 @@ export function HomePage() {
     )
   }
 
+  const returnState: ReturnRouteState = {
+    from: routeLocation.pathname + routeLocation.search + routeLocation.hash,
+  }
   const settingsAction = (
     <Button
       asChild
@@ -86,7 +90,11 @@ export function HomePage() {
       className="size-7 max-md:size-11"
       title={`Settings for ${spaceLabel(space)}`}
     >
-      <Link to={settingsSpacePath(space.id)} aria-label={`Settings for ${spaceLabel(space)}`}>
+      <Link
+        to={settingsSpacePath(space.id)}
+        state={returnState}
+        aria-label={`Settings for ${spaceLabel(space)}`}
+      >
         <GearIcon className="size-4 max-md:size-5" />
       </Link>
     </Button>

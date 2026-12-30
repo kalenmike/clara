@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { ArrowsClockwiseIcon } from '@phosphor-icons/react'
 import { toast } from '@clara/ui/components/sonner'
 import type {
@@ -50,6 +50,7 @@ export function CaseDetailPage() {
 function CaseDetailScreen() {
   const { caseID } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const query = useCase(caseID)
   const detail = query.data
   const { space } = useSpace(detail?.case.spaceID)
@@ -76,7 +77,7 @@ function CaseDetailScreen() {
       {!caseID ? (
         <CaseErrorState
           message="The route did not name a Case."
-          onRetry={() => navigate('/activity/cases')}
+          onRetry={() => navigate('/activity/cases', { state: location.state })}
         />
       ) : pending ? (
         <CaseDetailSkeleton />
@@ -85,7 +86,7 @@ function CaseDetailScreen() {
       ) : !detail ? (
         <CaseErrorState
           message="This Case is no longer available."
-          onRetry={() => navigate('/activity/cases')}
+          onRetry={() => navigate('/activity/cases', { state: location.state })}
         />
       ) : (
         <div className="space-y-4">
@@ -111,7 +112,7 @@ function CaseDetailScreen() {
           <CaseDetailView
             detail={detail}
             space={space}
-            onDeleted={() => navigate('/activity/cases')}
+            onDeleted={() => navigate('/activity/cases', { state: location.state })}
           />
         </div>
       )}

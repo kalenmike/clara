@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import {
   activeThreadIDFor,
   forgetActiveThread,
+  lastChatEntryPath,
   rememberActiveThread,
+  rememberChatRoute,
   resetActiveThreads,
   spaceEntryPath,
 } from './active-thread'
@@ -45,6 +47,29 @@ describe('active thread memory', () => {
     rememberActiveThread('space-a', 'thread-1')
     forgetActiveThread('space-a')
     expect(activeThreadIDFor('space-a')).toBeNull()
+  })
+
+  it('remembers the last chat route shown in the session', () => {
+    expect(lastChatEntryPath()).toBe('/')
+    rememberChatRoute('/s/space-a')
+    expect(lastChatEntryPath()).toBe('/s/space-a')
+    rememberChatRoute('/s/space-a/t/thread-1')
+    expect(lastChatEntryPath()).toBe('/s/space-a/t/thread-1')
+    expect(activeThreadIDFor('space-a')).toBe('thread-1')
+    rememberChatRoute('/settings')
+    expect(lastChatEntryPath()).toBe('/s/space-a/t/thread-1')
+  })
+
+  it('falls back to the Space view when the remembered thread is forgotten', () => {
+    rememberChatRoute('/s/space-a/t/thread-1')
+    forgetActiveThread('space-a', 'thread-1')
+    expect(lastChatEntryPath()).toBe('/s/space-a')
+  })
+
+  it('keeps the remembered chat route when another thread is forgotten', () => {
+    rememberChatRoute('/s/space-a/t/thread-2')
+    forgetActiveThread('space-a', 'thread-1')
+    expect(lastChatEntryPath()).toBe('/s/space-a/t/thread-2')
   })
 })
 

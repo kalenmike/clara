@@ -30,7 +30,8 @@ it, and reaches the main destinations without the sidebar.
 5. Destinations follow the sidebar's rules: Lab appears only in the desktop app with a reachable
    engine.
 6. **Chat** appears only on full-window screens. It returns to the thread or Space view the person
-   came from, or to the last-used Space when that is unknown.
+   came from, or to the session's remembered chat route, including the last open thread,
+   when that is unknown.
 7. On phones it sits in the navigation drawer's bottom icon row, below the status bar or
    Dynamic Island. Opening it from the drawer closes the drawer. Full-window screens have
    no sidebar, so the shortcut is the only way to open it there.

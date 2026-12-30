@@ -14,7 +14,7 @@ It is for people writing custom pipelines, not an end-user surface.
 
 ## User flow
 
-1. `clara services lab start` enables and starts the optional lab service; once enabled, top-level `clara start` supervises it with the desired resources. In Clara Desktop, **Lab** appears in the sidebar footer only while the hub reports the engine service reachable; it opens full-window and closes back to chat. If the Lab service is stopped, the screen explains that it must be started and offers **Start Lab** when the hub supervises a local Lab (otherwise it shows the command). If the Lab is running with an error, it shows the readable error and offers **Restart Lab** when controllable. Run `pnpm dev:lab` for the standalone workbench on `127.0.0.1:8791`.
+1. `clara services lab start` enables and starts the optional lab service; once enabled, top-level `clara start` supervises it with the desired resources. In Clara Desktop, **Lab** appears in the sidebar footer only while the hub reports the engine service reachable; it opens full-window and closes back to the chat route it was opened from or the session's remembered thread. If the Lab service is stopped, the screen explains that it must be started and offers **Start Lab** when the hub supervises a local Lab (otherwise it shows the command). If the Lab is running with an error, it shows the readable error and offers **Restart Lab** when controllable. Run `pnpm dev:lab` for the standalone workbench on `127.0.0.1:8791`.
 2. In **Settings**, choose **Files on this machine** and pick the repository as
    the lab sees it. The engine's reported workspace is shown read-only beside it,
    and **Run setup check** reports whether the host path compiles, whether the

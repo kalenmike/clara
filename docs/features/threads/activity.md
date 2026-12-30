@@ -10,7 +10,8 @@ sidebar_position: 4
 
 The Activity surface for the active Space is now the **Cases** page. Choose
 **Cases** from the icon links at the bottom of the sidebar; it opens full-window
-without the Space sidebar, and the header's close button returns to chat. See
+without the Space sidebar, and the header's close button returns to the chat
+route it was opened from or the session's remembered thread. See
 [cases.md](../cases.md) for the Cases list, Case detail, and Case editing
 behavior.
 
@@ -24,7 +25,7 @@ consumers.
 
 1. Choose **Cases** at the bottom of the sidebar. The page opens full-window for
    the active Space without the Space sidebar; the header's close button returns
-   to chat.
+   to the chat route it was opened from or the session's remembered thread.
 2. Read the open Cases list or switch to **Archived**. Choose **New case** to
    create an empty Case, or open a Case card to view its threads and logs.
 3. Use the top-right ellipsis menu on a Case to edit details, archive or

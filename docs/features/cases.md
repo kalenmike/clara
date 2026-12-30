@@ -85,11 +85,7 @@ and updates its timestamp; there is no separate edit-history view.
 ## Open the Cases view
 
 Choose **Cases** (a case icon) at the bottom of the sidebar. It opens full-window
-for the active Space; the header's close button returns to chat. Cases is the
-only view—no Threads tab—with **Open** and **Archived** tabs ordered by most
-recent update. The icon-only Refresh spins while reloading, and each Case card
-is one full-card link showing name, description, thread count, and latest
-activity. The start-view card lists up to three recently updated open Cases above recent threads, hidden when none exist.
+for the active Space; the header's close button returns to the chat route Cases was opened from, or the session's remembered thread when opened directly, and opening a Case or returning to the list keeps that route. Cases is the only view—no Threads tab—with **Open** and **Archived** tabs ordered by most recent update. The icon-only Refresh spins while reloading, and each Case card is one full-card link showing name, description, thread count, and latest activity. The start-view card lists up to three recently updated open Cases above recent threads, hidden when none exist.
 
 The Case detail shows a **Cases / Case name** breadcrumb above the Case header
 instead of a Cases button. Name and description are read-only by default; on an

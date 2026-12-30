@@ -75,8 +75,11 @@ ready plan, amber for a reply, and green while an agent runs. A filled mark is
 unread and a hollow ring is already seen. Choose a Space in that
 section to switch to it; Clara reopens the thread you last had open in that
 Space during the current app session, or its start view when you have not opened
-one there yet. Closing or reloading the client forgets those threads, and they
-never carry over to another client. On a phone the navigation drawer stays open
+one there yet. The same session memory brings you back to the thread you had open
+after you close Settings, Cases, Running, Panel, or Lab, or return with the Clara
+mark; a screen opened from a Space start view returns there instead. Closing or
+reloading the client forgets those threads and routes, and they never carry over
+to another client. On a phone the navigation drawer stays open
 after choosing a Space that opens its start view, so you can pick another or open
 one of its threads. Drag a Space by its icon to reorder the list, or focus
 the Space and press `Alt+ArrowUp` or `Alt+ArrowDown`; reordering does not switch
@@ -444,7 +447,9 @@ superseded rows to the current transcript.
 
 Choose **Cases** in the icon links at the bottom of the sidebar. Cases opens
 full-window, so the Space sidebar is not shown and the header's close button
-returns to chat. It follows the Space you opened last, across all of that Space's
+returns to where you opened it, including the thread you had open; when opened
+directly it returns to the remembered thread. It follows the Space you opened
+last, across all of that Space's
 Projects and harnesses. To switch Spaces, open another one from **Chat** and
 return to Cases.
 

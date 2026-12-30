@@ -15,6 +15,7 @@ import { ConnectionHealth } from '@/components/layout/connection-health'
 import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
 import { MasterControlHost } from '@/components/master-control/master-control'
+import { lastChatEntryPath } from '@/features/spaces/active-thread'
 import { claraBuildStamp, claraSurfaceLabel, claraVersion } from '@/lib/build-info'
 import { isChatPath, isThreadPath, returnRoutePath } from '@/lib/routes'
 import { designPxToRem } from '@/lib/ui-scale'
@@ -35,7 +36,8 @@ export function AppHeader({
   const location = useLocation()
   const { pathname } = location
   const navigate = useNavigate()
-  const closePath = returnRoutePath(location.state)
+  const closePath = returnRoutePath(location.state, lastChatEntryPath())
+  const homePath = isChatPath(pathname) ? pathname : lastChatEntryPath()
   const sidebar = useSidebarWidthState()
   const sidebarOpen = sidebar?.open ?? false
   const hasSidebar = sidebar != null
@@ -85,7 +87,7 @@ export function AppHeader({
           <Tooltip>
             <TooltipTrigger asChild>
               <Link
-                to="/"
+                to={homePath}
                 aria-label="Clara home"
                 className={cn(
                   'flex min-w-0 shrink-0 items-center gap-2 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring',

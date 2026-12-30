@@ -4,6 +4,7 @@ import { ConnectionSplash } from '@/components/connect/connection-splash'
 import { AppHeader } from '@/components/layout/app-header'
 import { requestThreadListFocus } from '@/features/shortcuts/thread-list-focus'
 import { useLeaderCommands } from '@/features/shortcuts/use-leader-commands'
+import { lastChatEntryPath } from '@/features/spaces/active-thread'
 import { returnRoutePath } from '@/lib/routes'
 import { useClaraConnection } from '@clara/sdk-react'
 
@@ -22,7 +23,7 @@ export function FullWindowShell({ children }: { children: ReactNode }) {
   useLeaderCommands({
     'thread-list': () => {
       requestThreadListFocus()
-      navigate(returnRoutePath(location.state))
+      navigate(returnRoutePath(location.state, lastChatEntryPath()))
     },
   })
 

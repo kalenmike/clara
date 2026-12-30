@@ -94,6 +94,14 @@ describe('chatReturnPath', () => {
       expect(chatReturnPath({ pathname: '/hub', state })).toBe('/')
     }
   )
+
+  it('returns to the remembered chat route when history state is absent', () => {
+    const fallback = '/s/space-1/t/thread-1'
+    expect(chatReturnPath({ pathname: '/settings', state: null }, fallback)).toBe(fallback)
+    expect(chatReturnPath({ pathname: '/settings', state: { from: '/running' } }, fallback)).toBe(
+      fallback
+    )
+  })
 })
 
 describe('matchesCommand', () => {
