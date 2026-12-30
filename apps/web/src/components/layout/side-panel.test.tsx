@@ -138,7 +138,7 @@ function panelProps(
 }
 
 function render(
-  tab: 'info' | 'cases' | 'files' = 'info',
+  tab: 'info' | 'activity' | 'files' = 'info',
   props: { resizable?: boolean; onClose?: () => void } = {}
 ) {
   return renderToStaticMarkup(
@@ -165,21 +165,22 @@ describe('SidePanel', () => {
     expect(second.key).toBe('thread-2')
   })
 
-  it('shows only the Info, Cases, and Files tabs', () => {
+  it('shows only the Info, Activity, and Files tabs', () => {
     const html = render('info')
 
     expect(html).toMatch(/role="tab"[^>]*aria-label="Info"/)
-    expect(html).toMatch(/role="tab"[^>]*aria-label="Cases"/)
+    expect(html).toMatch(/role="tab"[^>]*aria-label="Activity"/)
     expect(html).toMatch(/role="tab"[^>]*aria-label="Files"/)
     expect(html.match(/role="tab"/g)).toHaveLength(3)
+    expect(html).not.toContain('Cases')
     expect(html).not.toContain('Notes content')
     expect(html).not.toContain('Links content')
     expect(html).not.toContain('Files content')
   })
 
   it.each([
-    ['info', 'Plan content'],
-    ['cases', 'Artifacts content'],
+    ['info', 'Sub-agents content'],
+    ['activity', 'Artifacts content'],
     ['files', 'Files content'],
   ] as const)('pins the thread actions below the %s tab', (tab, content) => {
     const html = render(tab)
@@ -202,7 +203,7 @@ describe('SidePanel', () => {
     const html = render('info')
     const portal = html.match(/data-portal="panel-tabs">(.*?)<\/section>/)?.[1] ?? ''
 
-    expect(portal).toContain('aria-label="Cases"')
+    expect(portal).toContain('aria-label="Activity"')
     expect(portal).not.toContain('aria-label="Notes"')
     expect(html.match(/role="tablist"/g)).toHaveLength(1)
     expect(html).not.toContain('h-12 shrink-0')
@@ -225,14 +226,14 @@ describe('SidePanel', () => {
   })
 
   it('passes only the thread directory and harness to the Git dock', () => {
-    render('info')
+    render('files')
 
     expect(gitProps.current).toMatchObject({ directory: '/work/repo', harnessID: 'harness-1' })
     expect(gitProps.current).not.toHaveProperty('commitWindow')
   })
 
   it('passes the thread and snapshot details to the Tool Calls dock', () => {
-    render('info')
+    render('activity')
 
     expect(toolCallsProps.current).toMatchObject({
       thread: THREAD,
@@ -241,43 +242,37 @@ describe('SidePanel', () => {
     })
   })
 
-  it('orders the Info sections from Thread info down to Sub-agents and Plan', () => {
+  it('orders the Info sections from Thread info down to Sub-agents', () => {
     const html = render('info')
-    const order = [
-      'Thread info content',
-      'Usage content',
-      'Git content',
-      'Tool Calls content',
-      'Sub-agents content',
-      'Plan content',
-    ]
+    const order = ['Thread info content', 'Usage content', 'Sub-agents content']
     const positions = order.map((text) => html.indexOf(text))
     expect(positions.every((position) => position >= 0)).toBe(true)
     expect(positions).toEqual([...positions].sort((left, right) => left - right))
   })
 
-  it('shows only the file tree on Files', () => {
+  it('shows Git above the file tree on Files', () => {
     const html = render('files')
 
-    expect(html).toContain('Files content')
+    expect(html).toMatch(/Git content.*Files content/)
     expect(html).not.toContain('Artifacts content')
     expect(html).not.toContain('Links content')
     expect(html).not.toContain('Thread info content')
     expect(html).not.toContain('Usage content')
-    expect(html).not.toContain('Git content')
     expect(html).not.toContain('Tool Calls content')
     expect(html).not.toContain('Sub-agents content')
     expect(html).not.toContain('Plan content')
   })
 
-  it('stacks Notes, Cases, Artifacts, and Links on the Cases tab', () => {
-    const html = render('cases')
+  it('stacks Tool Calls, Plan, Artifacts, Links, Cases, and Notes on Activity', () => {
+    const html = render('activity')
 
-    expect(html).toMatch(/Notes content.*Cases content.*Artifacts content.*Links content/)
+    expect(html).toMatch(
+      /Tool Calls content.*Plan content.*Artifacts content.*Links content.*Cases content.*Notes content/
+    )
     expect(html).toContain('data-thread="thread-1"')
     expect(html).not.toContain('Thread info content')
     expect(html).not.toContain('Files content')
     expect(html).not.toContain('Sub-agents content')
-    expect(html).not.toContain('Plan content')
+    expect(html).not.toContain('Git content')
   })
 })

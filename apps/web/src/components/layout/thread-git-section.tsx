@@ -15,8 +15,8 @@ import { formatCount } from '@/lib/format'
 import { ArrowsClockwiseIcon, GitBranchIcon, SpinnerIcon } from '@phosphor-icons/react'
 
 /**
- * One collapsible Git dock for the thread directory; its closed header shows
- * whether the work is in its base branch. The summary stays above
+ * One collapsible Git dock at the top of Files for the thread directory; its
+ * closed header shows whether the work is in its base branch. The summary stays above
  * the collapsed-by-default Changes and Commits sub-accordions, which render only
  * when the repository has something to list; a shortcut request expands Git and
  * Changes without mounting the inactive view.

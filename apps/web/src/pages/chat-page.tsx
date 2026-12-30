@@ -779,7 +779,7 @@ function ChatPageContent() {
   }, [])
 
   const openGitPanel = useCallback(() => {
-    setPanelTab('info')
+    setPanelTab('files')
     setOpenRequest('git')
     setInfoOpen(true)
   }, [])
@@ -868,7 +868,7 @@ function ChatPageContent() {
   }, [searchParams, threadId, setSearchParams])
 
   const toggleTerminal = useCallback(() => {
-    setPanelTab('info')
+    setPanelTab('activity')
     setOpenRequest('toolCalls')
     setInfoOpen(true)
   }, [])

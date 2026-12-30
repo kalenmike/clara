@@ -347,13 +347,13 @@ export function saveTheme(theme: ThemeMode): void {
   window.localStorage.setItem(THEME_KEY, theme)
 }
 
-export type SidePanelTab = 'info' | 'cases' | 'files'
+export type SidePanelTab = 'info' | 'activity' | 'files'
 
 export function readSidePanelTab(): SidePanelTab {
   const value = window.localStorage.getItem('clara.sidePanelTab')
-  // Notes moved into the Cases tab, and legacy terminal and git values map to Info.
-  if (value === 'notes') return 'cases'
-  return value === 'cases' || value === 'files' ? value : 'info'
+  // Notes and Cases moved into the Activity tab, and legacy terminal and git values map to Info.
+  if (value === 'notes' || value === 'cases') return 'activity'
+  return value === 'activity' || value === 'files' ? value : 'info'
 }
 
 export function saveSidePanelTab(tab: SidePanelTab): void {
