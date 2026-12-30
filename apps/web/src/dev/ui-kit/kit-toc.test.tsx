@@ -12,6 +12,7 @@ function entry(id: string, name: string): KitEntry {
     demoPath: `packages/ui/src/components/${id}.demo.tsx`,
     exports: [],
     Demo: null,
+    states: [],
   }
 }
 
