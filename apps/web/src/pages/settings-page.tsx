@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/t
 import { Kbd, Text } from '@clara/ui/components/typography'
 import { ModeCard } from '@/components/settings/mode-card'
 import { AppCard } from '@/components/settings/app-card'
+import { CloseWarningCard } from '@/components/settings/close-warning-card'
 import { CostCard } from '@/components/settings/cost-card'
 import { ModelsCard } from '@/components/settings/models-card'
 import { NotificationsCard } from '@/components/settings/notifications-card'
@@ -282,6 +283,7 @@ function SettingsScreen() {
           <SnoozeCard />
           <InboxDimCard />
           <CostCard />
+          {isDesktop && <CloseWarningCard />}
         </TabsContent>
 
         <TabsContent value="voice" className={SECTION_CLASS}>

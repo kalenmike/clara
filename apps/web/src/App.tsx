@@ -7,6 +7,7 @@ import { ClaraProvider } from '@clara/sdk-react'
 import { AdapterLinkWatcher } from '@/features/harness/adapter-link-watcher'
 import { LiveEvents } from '@/features/events/live-events'
 import { WakeCoordinator } from '@/features/wake/wake-coordinator'
+import { DesktopCloseCoordinator } from '@/features/desktop/desktop-close-coordinator'
 import { installPresenceTracking, readPresenceSnapshot } from '@/features/notifications/presence'
 import { desktopLocalWsUrl } from '@/lib/desktop-runtime'
 import { ThemeProvider } from '@/providers/theme-provider'
@@ -52,6 +53,7 @@ export function App() {
                 <RouterProvider router={router} />
                 <AdapterLinkWatcher />
                 <WakeCoordinator />
+                <DesktopCloseCoordinator />
                 <Toaster position="top-right" />
               </TooltipProvider>
             </LiveEvents>
