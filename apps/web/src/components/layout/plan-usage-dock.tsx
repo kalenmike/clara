@@ -12,7 +12,10 @@ export function PlanUsageDock({ thread }: { thread: ClaraThread | undefined }) {
   const [open, setOpen] = usePersistentAccordion('usage')
   const usage = usePlanUsage(thread)
   if (!usage) return null
-  const highest = Math.round(Math.max(...usage.windows.map((window) => window.usedPercent)))
+  const mostUsed = usage.windows.reduce((highest, window) =>
+    window.usedPercent > highest.usedPercent ? window : highest
+  )
+  const highest = Math.round(mostUsed.usedPercent)
 
   return (
     <SidebarSection
@@ -27,9 +30,9 @@ export function PlanUsageDock({ thread }: { thread: ClaraThread | undefined }) {
           variant="caption"
           tone="muted"
           className="truncate tabular-nums"
-          title={open ? undefined : 'Plan and its most used limit'}
+          title={open ? undefined : `${mostUsed.label} · ${highest}% on ${usage.plan}`}
         >
-          {open ? usage.plan : `${usage.plan} · ${highest}%`}
+          {open ? usage.plan : `${mostUsed.label} · ${highest}%`}
         </Text>
       }
     >

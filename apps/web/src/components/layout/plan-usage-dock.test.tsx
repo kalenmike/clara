@@ -80,14 +80,31 @@ describe('PlanUsageDock', () => {
     expect(html).not.toContain('aria-label="5-hour limit details"')
   })
 
-  it('shows the most used limit when collapsed', () => {
+  it('names the most used limit instead of the plan when collapsed', () => {
     vi.stubGlobal('window', {
       localStorage: { getItem: () => JSON.stringify({ usage: false }) },
     })
     const html = render()
 
     expect(html).toContain('aria-expanded="false"')
-    expect(html).toContain('Claude Max · 100%')
+    expect(html).toContain('Weekly limit · 100%')
+    expect(html).not.toContain('Claude Max ·')
+    expect(html).toContain('title="Weekly limit · 100% on Claude Max"')
+  })
+
+  it('keeps the first limit when two are equally used', () => {
+    query.data = {
+      ...USAGE,
+      windows: [
+        { id: 'rolling', label: 'Rolling limit', usedPercent: 40 },
+        { id: 'weekly', label: 'Weekly limit', usedPercent: 40 },
+      ],
+    }
+    vi.stubGlobal('window', {
+      localStorage: { getItem: () => JSON.stringify({ usage: false }) },
+    })
+
+    expect(render()).toContain('Rolling limit · 40%')
   })
 
   it('renders nothing without a plan or before one loads', () => {
