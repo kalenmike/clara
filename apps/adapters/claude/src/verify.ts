@@ -154,7 +154,7 @@ async function roundTrip(
         },
         onPermission: async () => ({ behavior: 'deny', message: 'Verification is read-only' }),
       })
-      session.send({ text: 'Clara adapter verification', synthetic: true })
+      session.send({ text: 'Clara adapter verification', appendOnly: true })
       await done
     } finally {
       clearTimeout(timer)

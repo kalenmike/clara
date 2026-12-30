@@ -53,6 +53,8 @@ export type SyntheticInput = {
   description?: string
   metadata?: Record<string, ClaraJsonValue>
   delivery?: 'steer' | 'queue'
+  /** `false` records the text for the next prompt instead of running it. */
+  resume?: boolean
 }
 
 export type CommandInput = {
@@ -72,10 +74,9 @@ type TurnInput = {
   model?: string
   agent: string
   permissionMode?: ClaudePermissionMode
-  synthetic: boolean
+  /** Recorded in the transcript without a model reply. */
+  appendOnly: boolean
   compact: boolean
-  syntheticDescription?: string
-  syntheticMetadata?: Record<string, ClaraJsonValue>
 }
 
 type Queued = {
@@ -95,7 +96,7 @@ type ActiveTurn = {
   provider: ClaudeProvider
   agent: string
   permissionMode?: ClaudePermissionMode
-  synthetic: boolean
+  appendOnly: boolean
   compact: boolean
   session?: ClaudeSession
   assistantMessageID?: string
@@ -169,7 +170,7 @@ function newTurn(
     | 'provider'
     | 'agent'
     | 'permissionMode'
-    | 'synthetic'
+    | 'appendOnly'
     | 'compact'
     | 'session'
   >
@@ -270,13 +271,13 @@ export class ClaudeRuntime {
       ...(model ? { model } : {}),
       agent: thread.agent ?? this.config.agent ?? 'claude',
       permissionMode: this.permissionModeFor(thread),
-      synthetic: false,
+      appendOnly: false,
       compact: false,
     }
 
     const active = this.activeTurns.get(threadId)
     if (active) {
-      if (delivery === 'queue' || !active.session || active.synthetic || active.finished) {
+      if (delivery === 'queue' || !active.session || active.appendOnly || active.finished) {
         active.queue.push({ item, input: turnInput })
         this.emit('thread.inbox.enqueued', { threadID: threadId, inboxID: item.id, item })
       } else {
@@ -316,20 +317,40 @@ export class ClaudeRuntime {
       },
       time: { created: Date.now() },
     }
+    const model = this.modelFor(thread)
     const turnInput: TurnInput = {
       text: input.text,
       files: [],
+      ...(model ? { model } : {}),
       agent: thread.agent ?? this.config.agent ?? 'claude',
       permissionMode: this.permissionModeFor(thread),
-      synthetic: true,
+      appendOnly: input.resume === false,
       compact: false,
-      ...(input.description ? { syntheticDescription: input.description } : {}),
-      ...(input.metadata ? { syntheticMetadata: input.metadata } : {}),
     }
     const active = this.activeTurns.get(threadId)
     if (active) {
-      active.queue.push({ item, input: turnInput })
-      this.emit('thread.inbox.enqueued', { threadID: threadId, inboxID: item.id, item })
+      if (
+        turnInput.appendOnly ||
+        delivery === 'queue' ||
+        !active.session ||
+        active.appendOnly ||
+        active.finished
+      ) {
+        active.queue.push({ item, input: turnInput })
+        this.emit('thread.inbox.enqueued', { threadID: threadId, inboxID: item.id, item })
+      } else {
+        active.session.send({
+          text: turnInput.text,
+          priority: 'next',
+          userMessageID: String(item.id),
+        })
+        this.emit('thread.inbox.delivered', {
+          threadID: threadId,
+          inboxID: String(item.id),
+          item,
+        })
+        this.noteSynthetic(threadId, active.directory, item)
+      }
     } else {
       void this.start(threadId, directory, turnInput, item)
     }
@@ -356,7 +377,7 @@ export class ClaudeRuntime {
       ...(model ? { model } : {}),
       agent: thread.agent ?? this.config.agent ?? 'claude',
       permissionMode: this.permissionModeFor(thread),
-      synthetic: false,
+      appendOnly: false,
       compact: true,
     }
     const active = this.activeTurns.get(threadId)
@@ -490,7 +511,7 @@ export class ClaudeRuntime {
   activeThreads(): Record<string, { type: 'running' }> {
     const result: Record<string, { type: 'running' }> = {}
     for (const active of this.activeTurns.values()) {
-      if (!active.synthetic) result[active.threadId] = { type: 'running' }
+      if (!active.appendOnly) result[active.threadId] = { type: 'running' }
     }
     for (const threadId of this.subagentTurns.keys()) result[threadId] = { type: 'running' }
     return result
@@ -687,7 +708,7 @@ export class ClaudeRuntime {
     this.sessions.delete(threadId)
     this.endWork(threadId)
     const active = this.activeTurns.get(threadId)
-    if (active && !active.finished && !active.synthetic && !this.closed) {
+    if (active && !active.finished && !active.appendOnly && !this.closed) {
       this.fail(active, new Error('Claude Code session ended'))
     }
   }
@@ -846,7 +867,7 @@ export class ClaudeRuntime {
         directory: live.directory,
         provider: this.claude.provider(),
         agent: event.subagentType ?? 'claude',
-        synthetic: false,
+        appendOnly: false,
         compact: false,
         session: live.session,
       })
@@ -985,7 +1006,7 @@ export class ClaudeRuntime {
       provider: this.claude.provider(),
       agent: live.agent,
       ...(live.permissionMode ? { permissionMode: live.permissionMode } : {}),
-      synthetic: false,
+      appendOnly: false,
       compact: false,
       session: live.session,
     })
@@ -1021,6 +1042,22 @@ export class ClaudeRuntime {
     return this.onPermission(active, request)
   }
 
+  /** Keep the labels of a delivered synthetic input and announce it. */
+  private noteSynthetic(
+    threadId: string,
+    directory: string,
+    item: ClaraThreadInboxSynthetic
+  ): void {
+    const { text, description, metadata } = item.payload
+    const record = {
+      ...(description ? { description } : {}),
+      ...(metadata ? { metadata } : {}),
+    }
+    // An empty record still marks the entry as synthetic in history.
+    this.threads.recordSynthetic(threadId, { id: String(item.id), directory, record })
+    this.emit('thread.synthetic', { threadID: threadId, text, ...record })
+  }
+
   private async start(
     threadId: string,
     directory: string,
@@ -1034,12 +1071,12 @@ export class ClaudeRuntime {
       provider: this.claude.provider(),
       agent: input.agent,
       permissionMode: input.permissionMode,
-      synthetic: input.synthetic,
+      appendOnly: input.appendOnly,
       compact: input.compact,
     })
     this.activeTurns.set(threadId, active)
 
-    if (!active.synthetic) {
+    if (!active.appendOnly) {
       this.emit('thread.execution.started', { threadID: threadId })
       this.emit('thread.status', { threadID: threadId, status: { type: 'busy' } })
     }
@@ -1048,24 +1085,7 @@ export class ClaudeRuntime {
       inboxID: String(item.id),
       item,
     })
-    if (active.synthetic) {
-      if (input.syntheticDescription || input.syntheticMetadata) {
-        this.threads.recordSynthetic(threadId, {
-          id: String(item.id),
-          directory,
-          record: {
-            ...(input.syntheticDescription ? { description: input.syntheticDescription } : {}),
-            ...(input.syntheticMetadata ? { metadata: input.syntheticMetadata } : {}),
-          },
-        })
-      }
-      this.emit('thread.synthetic', {
-        threadID: threadId,
-        text: input.text,
-        ...(input.syntheticDescription ? { description: input.syntheticDescription } : {}),
-        ...(input.syntheticMetadata ? { metadata: input.syntheticMetadata } : {}),
-      })
-    }
+    if (item.type === 'synthetic') this.noteSynthetic(threadId, directory, item)
     if (active.compact) {
       this.emit('thread.compaction.started', { threadID: threadId, reason: 'manual' })
     }
@@ -1092,11 +1112,11 @@ export class ClaudeRuntime {
           live.session.send({
             text: input.text,
             ...(input.files.length > 0 ? { files: input.files } : {}),
-            ...(input.synthetic ? { synthetic: true } : {}),
+            ...(input.appendOnly ? { appendOnly: true } : {}),
             ...(item.type !== 'compaction' ? { userMessageID: String(item.id) } : {}),
           })
           this.threads.markStarted(threadId)
-          if (active.synthetic) {
+          if (active.appendOnly) {
             const timer = setTimeout(() => {
               if (active.finished) return
               active.finished = true
@@ -1127,7 +1147,7 @@ export class ClaudeRuntime {
     // reopen between prompts when a per-prompt cap is configured. Background
     // work dies with the process, so wait until it has finished.
     if (
-      !active.synthetic &&
+      !active.appendOnly &&
       (this.config.maxTurns || this.config.maxBudgetUsd) &&
       !this.background.running(threadId)
     ) {
@@ -1149,7 +1169,7 @@ export class ClaudeRuntime {
       this.finish(active, event)
       return
     }
-    if (active.finished || active.synthetic) return
+    if (active.finished || active.appendOnly) return
 
     switch (event.type) {
       case 'init':

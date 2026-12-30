@@ -403,11 +403,11 @@ describe('Claude persistent sessions', () => {
     }
   })
 
-  it('sends a synthetic prompt on the live session and reuses it', async () => {
+  it('appends a synthetic input without a run when resume is false', async () => {
     const { gateway, received, threads, runtime } = fixture()
     const thread = await create(threads)
     gateway.script = async (request, emit, input) => {
-      if (input.synthetic) return
+      if (input.appendOnly) return
       emit(result(request.sessionId))
     }
 
@@ -419,6 +419,7 @@ describe('Claude persistent sessions', () => {
       text: '/context',
       description: 'Context',
       metadata,
+      resume: false,
     })
     await waitUntil(() => gateway.sends.length === 2)
 
@@ -426,14 +427,14 @@ describe('Claude persistent sessions', () => {
     expect(gateway.sends[1]?.sessionId).toBe(thread.id)
     expect(gateway.sends[1]?.input).toMatchObject({
       text: '/context',
-      synthetic: true,
+      appendOnly: true,
       userMessageID: item.id,
     })
     expect(received.find((event) => event.type === 'thread.synthetic')).toMatchObject({
       data: { text: '/context', description: 'Context', metadata },
     })
 
-    // Synthetic completion fires on a 750ms timer and does not emit thread.idle.
+    // Append-only completion fires on a 750ms timer and does not emit thread.idle.
     await new Promise((resolve) => setTimeout(resolve, 800))
     await runtime.prompt(thread.id, { text: 'After' })
     await waitForCount(received, 'thread.idle', 2)
@@ -443,5 +444,89 @@ describe('Claude persistent sessions', () => {
     expect(gateway.sends.map((send) => send.input.text)).toEqual(['Hi', '/context', 'After'])
     expect(gateway.closedSessions).toEqual([])
     expect(gateway.activeSessions()).toEqual([thread.id])
+  })
+
+  it.each([true, undefined])(
+    'runs a synthetic approval in Act when resume is %s',
+    async (resume) => {
+      const { gateway, received, store, threads, runtime } = fixture()
+      const thread = await create(threads)
+      gateway.script = async (request, emit, input) => {
+        emit({
+          type: 'assistant',
+          assistantMessageID: `reply-${input.text}`,
+          model: 'sonnet',
+          content: [{ type: 'text', text: `Reply to ${input.text}` }],
+          stopReason: 'end_turn',
+          aborted: false,
+        })
+        emit(result(request.sessionId))
+      }
+
+      await runtime.setMode(thread.id, { mode: 'plan' })
+      await runtime.prompt(thread.id, { text: 'Plan it' })
+      await waitForCount(received, 'thread.idle', 1)
+      await runtime.setMode(thread.id, { mode: 'act' })
+      const modesBeforeSend = [...gateway.permissionModes]
+      received.length = 0
+
+      const metadata = { clara: { kind: 'build-start' } }
+      const item = await runtime.synthetic(thread.id, {
+        text: 'Start',
+        description: 'Starting work',
+        metadata,
+        delivery: 'steer',
+        ...(resume === undefined ? {} : { resume }),
+      })
+      await waitForCount(received, 'thread.idle', 1)
+
+      expect(modesBeforeSend.at(-1)).toEqual({ sessionId: thread.id, mode: 'auto' })
+      expect(gateway.sends[1]?.input).toEqual({ text: 'Start', userMessageID: item.id })
+      expect(count(received, 'thread.execution.started')).toBe(1)
+      expect(count(received, 'thread.execution.succeeded')).toBe(1)
+      expect(received.find((event) => event.type === 'thread.synthetic')).toMatchObject({
+        data: { text: 'Start', description: 'Starting work', metadata },
+      })
+      expect(received.find((event) => event.type === 'thread.text.ended')).toMatchObject({
+        data: { text: 'Reply to Start' },
+      })
+      expect(store.get(thread.id)?.synthetics?.[item.id]).toEqual({
+        description: 'Starting work',
+        metadata,
+      })
+    }
+  )
+
+  it('steers a synthetic input into the running turn and queues one on request', async () => {
+    const { gateway, received, threads, runtime } = fixture()
+    const thread = await create(threads)
+    let finishFirst: (() => void) | undefined
+    gateway.script = async (request, emit, input) => {
+      if (input.text === 'First') finishFirst = () => emit(result(request.sessionId))
+      if (input.text === 'Later') emit(result(request.sessionId))
+    }
+
+    await runtime.prompt(thread.id, { text: 'First' })
+    await waitUntil(() => finishFirst !== undefined)
+    const steered = await runtime.synthetic(thread.id, { text: 'Update the plan' })
+    await runtime.synthetic(thread.id, { text: 'Later', delivery: 'queue' })
+
+    expect(gateway.sends.map((send) => send.input.text)).toEqual(['First', 'Update the plan'])
+    expect(gateway.sends[1]?.input).toEqual({
+      text: 'Update the plan',
+      priority: 'next',
+      userMessageID: steered.id,
+    })
+    expect(count(received, 'thread.synthetic')).toBe(1)
+    expect(count(received, 'thread.inbox.enqueued')).toBe(1)
+
+    finishFirst?.()
+    await waitForCount(received, 'thread.idle', 2)
+    expect(gateway.sends.map((send) => send.input.text)).toEqual([
+      'First',
+      'Update the plan',
+      'Later',
+    ])
+    expect(count(received, 'thread.synthetic')).toBe(2)
   })
 })
