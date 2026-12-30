@@ -1,4 +1,5 @@
 import type { AttentionKind } from '@clara/shared-types'
+import { THREAD_STATUS_TONE } from '@clara/ui/lib/thread-status'
 
 export type AttentionTone = {
   /** The mark or icon itself. */
@@ -20,28 +21,28 @@ export type AttentionTone = {
  */
 export const ATTENTION_TONE: Record<AttentionKind, AttentionTone> = {
   question: {
-    text: 'text-violet-500',
+    text: THREAD_STATUS_TONE.question,
     label: 'text-violet-600 dark:text-violet-400',
     bg: 'bg-violet-500',
     ring: 'ring-violet-500/40',
     border: 'border-violet-500/30',
   },
   error: {
-    text: 'text-red-500',
+    text: THREAD_STATUS_TONE.error,
     label: 'text-red-600 dark:text-red-400',
     bg: 'bg-red-500',
     ring: 'ring-red-500/40',
     border: 'border-red-500/30',
   },
   plan: {
-    text: 'text-blue-500',
+    text: THREAD_STATUS_TONE.plan,
     label: 'text-blue-600 dark:text-blue-400',
     bg: 'bg-blue-500',
     ring: 'ring-blue-500/40',
     border: 'border-blue-500/30',
   },
   review: {
-    text: 'text-amber-500',
+    text: THREAD_STATUS_TONE.review,
     label: 'text-amber-600 dark:text-amber-400',
     bg: 'bg-amber-500',
     ring: 'ring-amber-500/40',

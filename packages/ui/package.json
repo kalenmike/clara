@@ -9,6 +9,8 @@
   "exports": {
     "./components/*": "./src/components/*.tsx",
     "./patterns/*": "./src/patterns/*.tsx",
+    "./blocks/*": "./src/blocks/*.tsx",
+    "./lib/thread-status": "./src/lib/thread-status.tsx",
     "./lib/*": "./src/lib/*.ts"
   },
   "scripts": {

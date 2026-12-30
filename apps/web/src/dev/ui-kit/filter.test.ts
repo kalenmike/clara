@@ -19,6 +19,15 @@ describe('UI kit filtering', () => {
     expect(ids).toContain('radio-group')
     expect(ids).not.toContain('dialog')
     expect(ids).not.toContain('host-resources')
+    expect(ids).not.toContain('thread-sidebar-row')
+  })
+
+  it('filters to the blocks category', () => {
+    const ids = filterEntries(entries, { kind: 'category', id: 'blocks' }, '').map(
+      (entry) => entry.id
+    )
+    expect(ids).toContain('host-resources')
+    expect(ids).toContain('thread-sidebar-row')
   })
 
   it('filters to a single item', () => {
