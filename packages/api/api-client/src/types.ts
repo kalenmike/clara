@@ -88,6 +88,7 @@ import type {
   ClaraServerInfo,
   ClaraThread,
   ClaraThreadActiveOutput,
+  ClaraThreadWaitingOutput,
   ClaraThreadInboxCompaction,
   ClaraThreadInboxInfo,
   ClaraThreadInboxSynthetic,
@@ -1171,6 +1172,10 @@ export type ClaraClient = {
       input?: ClaraThreadActiveInput,
       options?: RequestOptions
     ) => Promise<ClaraThreadActiveOutput>
+    waiting: (
+      input?: { refresh?: boolean },
+      options?: RequestOptions
+    ) => Promise<ClaraThreadWaitingOutput>
     signals: (
       input: ClaraThreadSignalsInput,
       options?: RequestOptions

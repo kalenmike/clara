@@ -100,6 +100,7 @@ import type {
   ClaraServerInfo,
   ClaraThread,
   ClaraThreadActiveOutput,
+  ClaraThreadWaitingOutput,
   ClaraThreadInboxCompaction,
   ClaraThreadInboxInfo,
   ClaraThreadInboxSynthetic,
@@ -1151,6 +1152,11 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
       active: (input, requestOptions) =>
         request<ClaraThreadActiveOutput>('GET', '/v1/threads/active', {
           query: { harnessID: input?.harnessID },
+          options: requestOptions,
+        }),
+      waiting: (input, requestOptions) =>
+        request<ClaraThreadWaitingOutput>('GET', '/v1/threads/waiting', {
+          query: { refresh: input?.refresh },
           options: requestOptions,
         }),
       signals: (input, requestOptions) =>

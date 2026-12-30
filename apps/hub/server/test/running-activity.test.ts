@@ -495,6 +495,53 @@ describe('RunningActivityService', () => {
     expect(result.data.some((item) => item.id === 'task-1')).toBe(false)
   })
 
+  it('reports a thread still waiting on background work after its turn settles', async () => {
+    const { deps, state } = fakeDeps({ background: true })
+    state.active.set('harness-a', new Set())
+    const agent = backgroundWork({ id: 'task-2', name: 'Agent', kind: 'agent' })
+    delete agent.command
+    state.background.set('harness-a', [
+      { threadID: 't1', work: backgroundWork() },
+      { threadID: 't1', work: agent },
+    ])
+    const service = new RunningActivityService(deps)
+
+    expect(await service.waiting({ refresh: true })).toEqual({
+      'public-harness-a-t1': { type: 'background', count: 2 },
+    })
+
+    state.background.set('harness-a', [])
+    expect(await service.waiting({ refresh: true })).toEqual({})
+  })
+
+  it('serves the waiting-threads endpoint', async () => {
+    const { deps, state } = fakeDeps({ background: true })
+    state.active.set('harness-a', new Set())
+    state.background.set('harness-a', [{ threadID: 't1', work: backgroundWork() }])
+    const service = new RunningActivityService(deps)
+    const app = createApiApp({ ...deps, running: () => service }, { token: 'test-token' })
+
+    const response = await app.fetch(
+      new Request('http://hub/v1/threads/waiting?refresh=true', {
+        headers: { authorization: 'Bearer test-token' },
+      })
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      'public-harness-a-t1': { type: 'background', count: 1 },
+    })
+  })
+
+  it('does not report waiting threads without background support', async () => {
+    const { deps, state } = fakeDeps()
+    state.background.set('harness-a', [{ threadID: 't1', work: backgroundWork() }])
+    const service = new RunningActivityService(deps)
+
+    expect(await service.waiting({ refresh: true })).toEqual({})
+    expect(state.backgroundCalls).toBe(0)
+  })
+
   it('does not ask adapters without the capability for background work', async () => {
     const { deps, state } = fakeDeps()
     const service = new RunningActivityService(deps)

@@ -26,6 +26,7 @@ export const queryKeys = {
   spacePresence: (spaceID: string) => ['space-presence', spaceID] as const,
   spaceStats: (spaceID: string | null) => ['space-stats', spaceID ?? 'all', 'space'] as const,
   activeThreads: ['threads', 'active'] as const,
+  waitingThreads: ['threads', 'waiting'] as const,
   activityThreads: ['activity', 'threads'] as const,
   activitySpaceThreads: (spaceID: string | null) =>
     ['activity', 'threads', spaceID ?? 'all'] as const,

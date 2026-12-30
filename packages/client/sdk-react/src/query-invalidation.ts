@@ -64,6 +64,9 @@ export function invalidateForEvent(
         }
       }
       invalidateSoon('activity', queryKeys.activityThreads)
+      if (event.type === 'thread.deleted') {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.waitingThreads })
+      }
       return
 
     case 'thread.metadata.updated':
@@ -173,8 +176,12 @@ export function invalidateForEvent(
     case 'thread.shell.started':
     case 'thread.shell.ended':
     case 'thread.background.started':
+    case 'thread.background.updated':
     case 'thread.background.ended':
       invalidateSoon('running-tools', queryKeys.runningToolsRoot)
+      if (event.type.startsWith('thread.background.')) {
+        invalidateSoon('waiting-threads', queryKeys.waitingThreads)
+      }
       if (
         threadID &&
         (event.type === 'thread.tool.success' || event.type === 'thread.shell.ended')
