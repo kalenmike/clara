@@ -23,7 +23,7 @@ import {
 } from '@clara/adapter-runtime'
 import { EventBus } from './events.ts'
 import type { ClaudeGateway } from './sdk.ts'
-import type { ClaraFormValue, ClaraModelRef } from '@clara/api-contract'
+import type { ClaraFormValue, ClaraJsonValue, ClaraModelRef } from '@clara/api-contract'
 import {
   agentList,
   commandList,
@@ -387,7 +387,9 @@ type PromptBody = {
 type SyntheticBody = {
   text: string
   description?: string
+  metadata?: Record<string, ClaraJsonValue>
   delivery?: 'steer' | 'queue'
+  resume?: boolean
 }
 
 type CommandBody = {

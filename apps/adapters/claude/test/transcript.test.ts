@@ -220,6 +220,16 @@ describe('Claude steered prompts', () => {
     expect(map([steered({ commandMode: 'task-notification' })])).toEqual([])
   })
 
+  it('restores the labels of synthetic input that ran or was steered', () => {
+    const record = { description: 'Started work' }
+    expect(map([user('Start')], { u1: record })).toMatchObject([
+      { id: 'u1', type: 'synthetic', text: 'Start', ...record },
+    ])
+    expect(map([steered()], { 'inbox-1': record })).toMatchObject([
+      { id: 'inbox-1', type: 'synthetic', text: 'Also this', ...record },
+    ])
+  })
+
   it('does not repeat a prompt that also has a user entry', () => {
     expect(map([steered(), user('Also this', { uuid: 'inbox-1' })])).toHaveLength(1)
   })

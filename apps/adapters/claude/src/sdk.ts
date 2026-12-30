@@ -316,7 +316,8 @@ export type ClaudeSendInput = {
   text: string
   files?: string[]
   priority?: 'now' | 'next' | 'later'
-  synthetic?: boolean
+  /** Add the text to the transcript without asking the model to reply. */
+  appendOnly?: boolean
   /** Clara inbox ID, so the transcript user entry keeps the same identity. */
   userMessageID?: string
 }
@@ -720,8 +721,8 @@ export class AgentSdkGateway implements ClaudeGateway {
     return {
       send: (input) => {
         if (closed) return
-        queue.push(makeUserMessage(input, input.priority ?? 'next', input.synthetic === true))
-        if (!input.synthetic) {
+        queue.push(makeUserMessage(input, input.priority ?? 'next', input.appendOnly === true))
+        if (!input.appendOnly) {
           awaitingResult = true
           interrupted = false
         }
@@ -1258,10 +1259,14 @@ export function translateTaskMessage(message: SDKSystemMessageUnion): ClaudeTask
   }
 }
 
-function makeUserMessage(
+/**
+ * Only append-only input is marked synthetic. Claude Code can label synthetic
+ * text as not from the user, which would undercut an approval the person gave.
+ */
+export function makeUserMessage(
   request: { text: string; files?: string[]; userMessageID?: string },
   priority: 'now' | 'next' | 'later',
-  synthetic = false
+  appendOnly = false
 ): SDKUserMessage {
   const text = [request.text, ...(request.files ?? []).map(fileMention)]
     .filter((part) => part.trim().length > 0)
@@ -1271,7 +1276,7 @@ function makeUserMessage(
     message: { role: 'user', content: text },
     parent_tool_use_id: null,
     priority,
-    ...(synthetic ? { isSynthetic: true, shouldQuery: false } : {}),
+    ...(appendOnly ? { isSynthetic: true, shouldQuery: false } : {}),
     // Clara inbox IDs are generated with randomUUID, so they are valid UUIDs.
     uuid: (request.userMessageID ?? randomUUID()) as UUID,
   }
