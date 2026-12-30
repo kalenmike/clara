@@ -92,8 +92,8 @@ not available, such as with an API key, or when the thread uses a model from a
 different provider.
 
 Each bar turns amber above 70% and red above 85%. Hover or tap a limit for its
-exact reset time. When Usage is closed, its header shows the plan and its most
-used limit.
+exact reset time. When Usage is closed, its header names the most used limit and
+its percentage; open it to see the plan.
 
 The **Files** tab holds the collapsible **Git** accordion above the file tree.
 Git opens expanded with a summary that shows the current branch or detached
