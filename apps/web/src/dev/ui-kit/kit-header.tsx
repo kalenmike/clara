@@ -1,13 +1,17 @@
-import { MoonIcon, SunIcon } from '@phosphor-icons/react'
+import { useState } from 'react'
+import { GearIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@clara/ui/components/select'
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@clara/ui/components/dialog'
 import { Heading, Text } from '@clara/ui/components/typography'
+import type { UiSize } from '@clara/ui/lib/ui-size'
+import { KitSettingsFields } from './kit-settings-fields'
 import type { KitRadius } from './use-kit-theme'
 
 type KitHeaderProps = {
@@ -21,60 +25,15 @@ type KitHeaderProps = {
   radius: KitRadius
   radii: readonly { id: KitRadius; label: string }[]
   onRadiusChange: (radius: string) => void
+  uiSize: UiSize
+  onUiSizeChange: (size: string) => void
   dark: boolean
-  onToggleTheme: () => void
-}
-
-function KitHeaderControls({
-  themeId,
-  themes,
-  onThemeChange,
-  radius,
-  radii,
-  onRadiusChange,
-  dark,
-  onToggleTheme,
-}: Omit<KitHeaderProps, 'total' | 'visible' | 'missingDemos' | 'view'>) {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Select value={themeId} onValueChange={onThemeChange}>
-        <SelectTrigger size="sm" aria-label="Color theme" className="w-36">
-          <SelectValue placeholder="Theme" />
-        </SelectTrigger>
-        <SelectContent>
-          {themes.map((theme) => (
-            <SelectItem key={theme.id} value={theme.id}>
-              {theme.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Select value={radius} onValueChange={onRadiusChange}>
-        <SelectTrigger size="sm" aria-label="Corner radius" className="w-28">
-          <SelectValue placeholder="Radius" />
-        </SelectTrigger>
-        <SelectContent>
-          {radii.map((option) => (
-            <SelectItem key={option.id} value={option.id}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Button type="button" variant="outline" size="sm" onClick={onToggleTheme}>
-        {dark ? (
-          <SunIcon className="size-3.5" aria-hidden="true" />
-        ) : (
-          <MoonIcon className="size-3.5" aria-hidden="true" />
-        )}
-        {dark ? 'Light' : 'Dark'}
-      </Button>
-    </div>
-  )
+  onModeChange: (mode: 'light' | 'dark') => void
 }
 
 export function KitHeader(props: KitHeaderProps) {
-  const { total, visible, missingDemos, view, ...controls } = props
+  const { total, visible, missingDemos, view, ...settings } = props
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   return (
     <header className="shrink-0 border-b border-border bg-background px-6 py-4">
@@ -98,8 +57,30 @@ export function KitHeader(props: KitHeaderProps) {
             )}
           </Text>
         </div>
-        <KitHeaderControls {...controls} />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Open UI kit settings"
+          title="UI kit settings"
+          onClick={() => setSettingsOpen(true)}
+        >
+          <GearIcon className="size-4" aria-hidden="true" />
+        </Button>
       </div>
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>UI kit settings</DialogTitle>
+            <DialogDescription>
+              Preview the palette, mode, corner radius, and interface size. These choices stay local
+              to the dev UI kit.
+            </DialogDescription>
+          </DialogHeader>
+          <KitSettingsFields {...settings} />
+          <DialogFooter showCloseButton />
+        </DialogContent>
+      </Dialog>
     </header>
   )
 }

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useTheme } from 'next-themes'
 import { applyColorTheme } from '@/features/theme/color-theme'
+import { applyUiSize, DEFAULT_UI_SIZE, isUiSize, type UiSize } from '@clara/ui/lib/ui-size'
 import { KIT_THEMES } from './themes'
 
 const KIT_THEME_KEY = 'clara.uiKitTheme'
 const KIT_RADIUS_KEY = 'clara.uiKitRadius'
+const KIT_UI_SIZE_KEY = 'clara.uiKitSize'
 
 export type KitRadius = 'sharp' | 'harness' | 'soft'
 
@@ -38,10 +40,21 @@ function initialRadius(): KitRadius {
   return 'harness'
 }
 
+function initialUiSize(): UiSize {
+  try {
+    const stored = window.localStorage.getItem(KIT_UI_SIZE_KEY)
+    if (stored && isUiSize(stored)) return stored
+  } catch {
+    // Storage can be unavailable; fall back to the default interface size.
+  }
+  return DEFAULT_UI_SIZE
+}
+
 export function useKitTheme() {
   const { resolvedTheme, setTheme } = useTheme()
   const [themeId, setThemeId] = useState(initialThemeId)
   const [radius, setRadius] = useState<KitRadius>(initialRadius)
+  const [uiSize, setUiSize] = useState<UiSize>(initialUiSize)
 
   useEffect(() => {
     const theme = KIT_THEMES.find((item) => item.id === themeId) ?? KIT_THEMES[0]
@@ -52,7 +65,8 @@ export function useKitTheme() {
     const root = document.documentElement
     root.style.removeProperty('--radius-base')
     root.dataset.radius = radius
-  }, [themeId, resolvedTheme, radius])
+    applyUiSize(uiSize)
+  }, [themeId, resolvedTheme, radius, uiSize])
 
   const chooseTheme = (next: string) => {
     if (!KIT_THEMES.some((theme) => theme.id === next)) return
@@ -74,7 +88,20 @@ export function useKitTheme() {
     }
   }
 
+  const chooseUiSize = (next: string) => {
+    if (!isUiSize(next)) return
+    setUiSize(next)
+    try {
+      window.localStorage.setItem(KIT_UI_SIZE_KEY, next)
+    } catch {
+      // Without storage the choice lasts until reload.
+    }
+  }
+
   const dark = resolvedTheme === 'dark'
+  const chooseMode = (mode: 'light' | 'dark') => {
+    setTheme(mode)
+  }
 
   return {
     themeId: KIT_THEMES.some((theme) => theme.id === themeId)
@@ -85,7 +112,9 @@ export function useKitTheme() {
     radius,
     radii: KIT_RADII,
     chooseRadius,
+    uiSize,
+    chooseUiSize,
     dark,
-    toggleMode: () => setTheme(dark ? 'light' : 'dark'),
+    chooseMode,
   }
 }
