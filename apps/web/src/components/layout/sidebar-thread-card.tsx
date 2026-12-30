@@ -70,7 +70,7 @@ export type SidebarThreadCardBodyProps = {
   projectName?: string
   status: ThreadStatusKind
   unread?: boolean
-  subagentsRunning?: boolean
+  waiting?: boolean
 }
 
 /**
@@ -84,19 +84,14 @@ export function SidebarThreadCardBody({
   projectName,
   status,
   unread = false,
-  subagentsRunning = false,
+  waiting = false,
 }: SidebarThreadCardBodyProps) {
   const mode = threadModeOf(thread)
 
   return (
     <Text as="div" variant="caption">
       <Text as="div" variant="caption" weight="medium" className="flex h-4 items-center gap-1.5">
-        <ThreadStatusIcon
-          status={status}
-          unread={unread}
-          size="sm"
-          subagentsRunning={subagentsRunning}
-        />
+        <ThreadStatusIcon status={status} unread={unread} size="sm" waiting={waiting} />
         <span className="truncate">{THREAD_STATUS_LABELS[status]}</span>
         <span
           role="img"

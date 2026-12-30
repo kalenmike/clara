@@ -51,16 +51,12 @@ describe('threadStatusMark', () => {
 
   it('pulses an Inbox mark while its delegated sub-agents run', () => {
     for (const status of STATUSES) {
-      expect(threadStatusMark({ status, subagentsRunning: true }).live).toBe(true)
+      expect(threadStatusMark({ status, waiting: true }).live).toBe(true)
     }
   })
 
   it('keeps the fill when delegated sub-agents run', () => {
-    expect(
-      threadStatusMark({ status: 'review', unread: false, subagentsRunning: true }).filled
-    ).toBe(false)
-    expect(
-      threadStatusMark({ status: 'review', unread: true, subagentsRunning: true }).filled
-    ).toBe(true)
+    expect(threadStatusMark({ status: 'review', unread: false, waiting: true }).filled).toBe(false)
+    expect(threadStatusMark({ status: 'review', unread: true, waiting: true }).filled).toBe(true)
   })
 })

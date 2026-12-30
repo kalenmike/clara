@@ -128,7 +128,7 @@ function renderInfo({
       projectName="clara"
       status={status}
       unread={false}
-      subagentsRunning={false}
+      waiting={false}
       supportsHover={supportsHover}
       docked={docked}
       open={open}

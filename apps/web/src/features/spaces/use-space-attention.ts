@@ -8,6 +8,7 @@ import { isSnoozedThread } from '@/features/threads/thread-snooze'
 import { runningSubagentParentIDs } from '@/features/threads/thread-subagents'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useActiveThreads } from '@/features/threads/use-threads'
+import { useWaitingThreads } from '@/features/threads/use-waiting-threads'
 import {
   filterSpaceAttentionThreads,
   SPACE_ATTENTION_FETCH_LIMIT,
@@ -49,6 +50,7 @@ export function useSpaceAttention(space: ClaraSpace, enabled: boolean) {
     [liveThreads]
   )
   const activeQuery = useActiveThreads()
+  const waitingQuery = useWaitingThreads()
   const permissions = useLocationPendingPermissions(locations, {
     refetchInterval: false,
   })
@@ -63,10 +65,11 @@ export function useSpaceAttention(space: ClaraSpace, enabled: boolean) {
         threads,
         signals,
         running: activeQuery.data,
+        waiting: waitingQuery.data,
         awaitingInput,
         runningSubagentParents: runningSubagentParentIDs(liveThreads, activeQuery.data),
       }),
-    [activeQuery.data, awaitingInput, liveThreads, threads, signals]
+    [activeQuery.data, waitingQuery.data, awaitingInput, liveThreads, threads, signals]
   )
 
   return {

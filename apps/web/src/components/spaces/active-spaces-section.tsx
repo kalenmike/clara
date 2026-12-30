@@ -270,7 +270,7 @@ function ActiveSpaceRow({
             status={attention.status}
             unread={attention.unread}
             size="sm"
-            subagentsRunning={attention.subagentsRunning}
+            waiting={attention.waiting}
           />
         )}
       </Button>

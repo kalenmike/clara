@@ -33,7 +33,7 @@ const rows = [
     age: '5m',
     status: 'active',
     unread: true,
-    subagentsRunning: true,
+    waiting: true,
   },
   {
     id: 'plan',
@@ -98,7 +98,7 @@ export default function ThreadSidebarRowDemo() {
             age={row.age}
             status={row.status}
             unread={'unread' in row ? row.unread : false}
-            subagentsRunning={'subagentsRunning' in row ? row.subagentsRunning : false}
+            waiting={'waiting' in row ? row.waiting : false}
             saved={'saved' in row ? row.saved : false}
             selected={'selected' in row ? row.selected : false}
             bulkSelected={'bulkSelected' in row ? row.bulkSelected : false}

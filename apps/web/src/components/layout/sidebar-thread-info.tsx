@@ -41,7 +41,7 @@ export function SidebarThreadInfo({
   projectName,
   status,
   unread,
-  subagentsRunning,
+  waiting,
   supportsHover,
   docked,
   open,
@@ -81,7 +81,7 @@ export function SidebarThreadInfo({
     projectName,
     status,
     unread,
-    subagentsRunning,
+    waiting,
   }
 
   return (

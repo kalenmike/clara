@@ -50,6 +50,7 @@ describe('resolveStartThreadMark', () => {
       running?: boolean
       awaitingInput?: boolean
       subagents?: boolean
+      background?: boolean
       mode?: string
       time?: Partial<ClaraThread['time']>
     } = {}
@@ -62,6 +63,7 @@ describe('resolveStartThreadMark', () => {
     return resolveStartThreadMark(item, {
       signals: new Map(options.signals ? [['t', options.signals]] : []),
       running: options.running ? { t: {} } : {},
+      waiting: options.background ? { t: { type: 'background', count: 1 } } : undefined,
       awaitingInput: new Set(options.awaitingInput ? ['t'] : []),
       runningSubagentParents: new Set(options.subagents ? ['t'] : []),
     })
@@ -89,12 +91,18 @@ describe('resolveStartThreadMark', () => {
     expect(mark({ signals, time: { idle: 5 } })).toEqual({
       status: 'idle',
       unread: false,
-      subagentsRunning: false,
+      waiting: false,
     })
   })
 
   it('reports running sub-agents only for an Inbox thread', () => {
-    expect(mark({ signals: reply, subagents: true }).subagentsRunning).toBe(true)
-    expect(mark({ signals: reply, running: true, subagents: true }).subagentsRunning).toBe(false)
+    expect(mark({ signals: reply, subagents: true }).waiting).toBe(true)
+    expect(mark({ signals: reply, running: true, subagents: true }).waiting).toBe(false)
+  })
+
+  it('keeps background waiting without making the turn active', () => {
+    const marked = mark({ signals: reply, background: true })
+    expect(marked.status).toBe('review')
+    expect(marked.waiting).toBe(true)
   })
 })

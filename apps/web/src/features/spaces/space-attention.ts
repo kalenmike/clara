@@ -1,4 +1,4 @@
-import type { ClaraThread } from '@clara/api-contract'
+import type { ClaraThread, ClaraThreadWaitingOutput } from '@clara/api-contract'
 import type { ThreadMailboxSignals } from '@clara/shared-types'
 import { threadModeOf } from '@/features/chat/thread-mode'
 import { resolveAttentionKind } from '@/features/notifications/attention'
@@ -28,8 +28,8 @@ export type SpaceAttentionSummary = {
   /** The state the space's mark shows, or null when it has nothing to report. */
   status: ThreadStatusKind | null
   unread: boolean
-  /** A thread behind the mark still has a delegated child running. */
-  subagentsRunning: boolean
+  /** A thread behind the mark is still waiting on sub-agents or background work. */
+  waiting: boolean
 }
 
 type MarkCandidate = { status: ThreadStatusKind; unread?: boolean }
@@ -58,6 +58,7 @@ export function summarizeSpaceAttention(input: {
   threads: readonly ClaraThread[]
   signals: ReadonlyMap<string, ThreadMailboxSignals>
   running: Readonly<Record<string, unknown>> | undefined
+  waiting: ClaraThreadWaitingOutput | undefined
   awaitingInput: ReadonlySet<string>
   /** Parents of running children, read outside the primary thread window. */
   runningSubagentParents: ReadonlySet<string>
@@ -72,7 +73,7 @@ export function summarizeSpaceAttention(input: {
       ),
     }),
     unread: isThreadUnread(thread),
-    subagentsRunning: input.runningSubagentParents.has(thread.id),
+    waiting: input.runningSubagentParents.has(thread.id) || Boolean(input.waiting?.[thread.id]),
   }))
 
   for (const candidate of MARK_PRIORITY) {
@@ -86,9 +87,9 @@ export function summarizeSpaceAttention(input: {
     return {
       status: candidate.status,
       unread: matches.some((mark) => mark.unread),
-      subagentsRunning: matches.some((mark) => mark.subagentsRunning),
+      waiting: matches.some((mark) => mark.waiting),
     }
   }
 
-  return { status: null, unread: false, subagentsRunning: false }
+  return { status: null, unread: false, waiting: false }
 }

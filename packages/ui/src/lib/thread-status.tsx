@@ -28,7 +28,7 @@ export const THREAD_STATUS_TONE: Record<ThreadStatusKind, string> = {
 type ThreadStatusMark = {
   /** Unread marks are filled; seen marks are a hollow ring. */
   filled: boolean
-  /** Blocked, running, and sub-agent-backed threads pulse. */
+  /** Blocked, running, and waiting-on-work threads pulse. */
   live: boolean
 }
 
@@ -39,13 +39,12 @@ type ThreadStatusMark = {
 export function threadStatusMark(input: {
   status: ThreadStatusKind
   unread?: boolean
-  /** Delegated children keep the parent's Inbox hue but add the live pulse. */
-  subagentsRunning?: boolean
+  /** Outstanding work beneath the thread keeps its own hue but adds the live pulse. */
+  waiting?: boolean
 }): ThreadStatusMark {
   return {
     filled: input.unread === true,
-    live:
-      input.status === 'question' || input.status === 'active' || input.subagentsRunning === true,
+    live: input.status === 'question' || input.status === 'active' || input.waiting === true,
   }
 }
 
@@ -73,21 +72,22 @@ const RING: Record<ThreadStatusMarkSize, string> = {
  * language, and the same hue always means the same thing.
  *
  * A filled dot is unread and a hollow ring is already seen, for every state.
- * Blocked and running threads pulse without changing their fill, and an Inbox
- * row adds the same pulse while its delegated sub-agents still run.
+ * Blocked and running threads pulse without changing their fill, and a thread
+ * adds the same pulse while it is still waiting on sub-agents or background
+ * work.
  */
 export function ThreadStatusIcon({
   status,
   unread = false,
   size = 'md',
-  subagentsRunning = false,
+  waiting = false,
 }: {
   status: ThreadStatusKind
   unread?: boolean
   size?: ThreadStatusMarkSize
-  subagentsRunning?: boolean
+  waiting?: boolean
 }) {
-  const mark = threadStatusMark({ status, unread, subagentsRunning })
+  const mark = threadStatusMark({ status, unread, waiting })
   const label = `${THREAD_STATUS_LABELS[status]}${unread ? ', unread' : ''}`
 
   return (

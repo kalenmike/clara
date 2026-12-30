@@ -16,13 +16,15 @@ import {
   useInterruptThreadTree,
   useRunningSubagentThreads,
 } from '@/features/threads/use-subagent-threads'
+import { useWaitingThreads } from '@/features/threads/use-waiting-threads'
 import { CircleNotchIcon, MoonIcon, StopCircleIcon } from '@phosphor-icons/react'
 
 /**
  * The run control beside the thread title. It interrupts the live run, or,
  * once that settles, stops every sub-agent still working below the thread
- * after a confirmation. While nothing is running it shows an idle mark that
- * only explains the state through a custom tooltip.
+ * after a confirmation. Background work the thread still waits on keeps the
+ * active mark without offering an interrupt, because there is no per-task
+ * cancellation. While nothing belongs to the thread it shows an idle mark.
  */
 export function ThreadRunControl({
   thread,
@@ -37,13 +39,16 @@ export function ThreadRunControl({
   const interrupt = useInterruptThread(thread.id)
   const stopTree = useInterruptThreadTree(thread.id)
   const runningSubagents = useRunningSubagentThreads(thread)
+  const waitingQuery = useWaitingThreads()
   const [confirmStop, setConfirmStop] = useState(false)
-  const running = active || runningSubagents.length > 0
+  const waiting = waitingQuery.data?.[thread.id]?.count ?? 0
+  const interruptible = active || runningSubagents.length > 0
   const label = active ? 'Stop run' : 'Stop all sub-agents'
+  const waitingLabel = `Waiting for ${waiting} background ${waiting === 1 ? 'task' : 'tasks'}`
 
   return (
     <>
-      {running ? (
+      {interruptible ? (
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -67,10 +72,23 @@ export function ThreadRunControl({
           </TooltipTrigger>
           <TooltipContent>{label}</TooltipContent>
         </Tooltip>
+      ) : waiting > 0 ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span
+              role="img"
+              aria-label={waitingLabel}
+              className="flex size-6 shrink-0 items-center justify-center text-muted-foreground max-md:size-11"
+            >
+              <CircleNotchIcon className="size-3.5 animate-spin [animation-duration:2.5s] motion-reduce:animate-none max-md:size-5" />
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{waitingLabel}</TooltipContent>
+        </Tooltip>
       ) : (
         <InfoTip
           label="Thread idle"
-          content="No run or sub-agents are active."
+          content="No run, sub-agents, or background tasks are active."
           className="flex size-6 shrink-0 items-center justify-center max-md:size-11"
         >
           <MoonIcon className="size-3.5 text-muted-foreground max-md:size-5" />

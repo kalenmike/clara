@@ -62,7 +62,7 @@ export function RecentThreadsCard({ space }: { space: ClaraSpace }) {
             </Text>
           ) : (
             <List plain className="mt-2 space-y-1">
-              {recent.map(({ thread, status, unread, subagentsRunning }) => (
+              {recent.map(({ thread, status, unread, waiting }) => (
                 <ListItem key={thread.id}>
                   <Text as="span" variant="caption" className="block">
                     <TextLink
@@ -75,7 +75,7 @@ export function RecentThreadsCard({ space }: { space: ClaraSpace }) {
                           status={status}
                           unread={unread}
                           size="sm"
-                          subagentsRunning={subagentsRunning}
+                          waiting={waiting}
                         />
                         <span className="min-w-0 flex-1 truncate">
                           {thread.title || 'Untitled thread'}
