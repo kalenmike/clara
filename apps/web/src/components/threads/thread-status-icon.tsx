@@ -1,1 +1,1 @@
-export { ThreadStatusIcon, type ThreadStatusMarkSize } from '@clara/ui/lib/thread-status'
+export { ThreadStatusIcon } from '@clara/ui/lib/thread-status'
