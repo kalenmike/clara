@@ -488,6 +488,11 @@ duration, and description. Its header shows how many are running now, or
 turns on **Activity** verbosity if it is off. **Sub-agents** follows when the
 thread has child runs, then **Plan**; Sub-agents and Plan are described below.
 
+While a background task or sub-agent is still running for this thread, the
+**Activity** icon pulses gently without changing color. It keeps pulsing whether
+**Activity** is open or not, and stops when that work finishes. With reduced
+motion the label and tooltip still say **tasks running**.
+
 ## Sub-agents
 
 When an agent delegates work, the child runs appear in the **Sub-agents**
