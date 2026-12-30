@@ -121,6 +121,15 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       keywords: 'actual estimated missing zero unavailable money tokens usage',
       anchor: 'setting-cost-display',
     },
+    context.isDesktop && {
+      id: 'close-warning',
+      section: 'preferences',
+      title: 'Ask before closing with running threads',
+      description:
+        'When you close Clara, show threads that are still running and let you end them first.',
+      keywords: 'close quit exit running thread warn warning prompt',
+      anchor: 'setting-close-warning',
+    },
     {
       id: 'voice-input',
       section: 'voice',

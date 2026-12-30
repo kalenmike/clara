@@ -71,6 +71,9 @@ describe('settings search', () => {
     expect(find('wake-word')).toEqual(['wake-word'])
     expect(find('wake word')).toEqual(['wake-word'])
     expect(find('hands free')).toEqual(['wake-word'])
+    expect(find('quit')).toEqual([])
+    expect(find('quit', { isDesktop: true })).toEqual(['close-warning'])
+    expect(find('closing running', { isDesktop: true })).toEqual(['close-warning'])
 
     const withoutSync = SETTINGS_SECTIONS.filter((section) => section.value !== 'sync')
     const groups = searchSettings('sync', withoutSync, buildSettingsIndex(context))
