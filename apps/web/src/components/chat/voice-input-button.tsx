@@ -3,13 +3,7 @@ import { Button } from '@clara/ui/components/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { cn } from '@clara/ui/lib/utils'
 import type { DictationInput, DictationPhase } from '@/features/voice/use-dictation'
-
-const HINTS: Record<DictationPhase, string> = {
-  idle: 'Hold to talk, or tap to start and stop',
-  starting: 'Starting the microphone…',
-  listening: 'Listening…',
-  finishing: 'Finishing…',
-}
+import { voiceShortcutLabel } from '@/features/voice/voice-shortcut'
 
 /** Push to talk: hold to dictate, or tap once to start and again to finish. */
 export function VoiceInputButton({
@@ -21,6 +15,12 @@ export function VoiceInputButton({
 }) {
   const listening = phase === 'listening'
   const waiting = phase === 'starting' || phase === 'finishing'
+  const hints: Record<DictationPhase, string> = {
+    idle: `Hold to talk and send, or tap to start and stop (${voiceShortcutLabel()})`,
+    starting: 'Starting the microphone…',
+    listening: 'Listening…',
+    finishing: 'Finishing…',
+  }
 
   return (
     <Tooltip>
@@ -70,7 +70,7 @@ export function VoiceInputButton({
           <span className="sr-only">Voice input</span>
         </Button>
       </TooltipTrigger>
-      <TooltipContent>{HINTS[phase]}</TooltipContent>
+      <TooltipContent>{hints[phase]}</TooltipContent>
     </Tooltip>
   )
 }

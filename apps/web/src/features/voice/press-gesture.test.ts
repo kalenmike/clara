@@ -18,7 +18,7 @@ describe('pressGesture', () => {
         { type: 'press', at: 0 },
         { type: 'release', at: HOLD_MS, listening: true },
       ])
-    ).toEqual({ state: 'idle', actions: ['start', 'stop'] })
+    ).toEqual({ state: 'idle', actions: ['start', 'stop-hold'] })
   })
 
   it('keeps listening after a tap until the next press', () => {

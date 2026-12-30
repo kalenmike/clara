@@ -14,7 +14,7 @@ export type PressEvent =
   /** Listening ended without the button. */
   | { type: 'ended' }
 
-export type PressAction = 'start' | 'stop' | 'cancel' | undefined
+export type PressAction = 'start' | 'stop' | 'stop-hold' | 'cancel' | undefined
 
 export const IDLE_PRESS: PressState = { kind: 'idle' }
 
@@ -42,7 +42,11 @@ export function pressGesture(
         return { state: { kind: 'latched' }, action: undefined }
       }
       // Letting go before listening began must not leave the microphone on.
-      return { state: IDLE_PRESS, action: held && event.listening ? 'stop' : 'cancel' }
+      if (!held) return { state: IDLE_PRESS, action: 'cancel' }
+      if (event.type === 'release' && event.listening) {
+        return { state: IDLE_PRESS, action: 'stop-hold' }
+      }
+      return { state: IDLE_PRESS, action: event.listening ? 'stop' : 'cancel' }
     }
     case 'ended':
       return { state: IDLE_PRESS, action: undefined }

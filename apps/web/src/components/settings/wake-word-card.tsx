@@ -137,7 +137,7 @@ function WakeWordControls() {
           <Text>Send automatically after wake dictation</Text>
           <Text variant="caption" tone="muted" className="mt-0.5">
             Send when silence ends speech started by the wake word. Only a fresh draft with no
-            attachments is sent; manual voice input always stays in the draft.
+            attachments is sent; manual voice input stays in the draft unless held to send.
           </Text>
         </div>
         <Switch

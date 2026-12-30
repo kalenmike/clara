@@ -7,7 +7,7 @@ import {
 } from './dictation-controller'
 import { useVoiceSettings } from './use-voice-settings'
 
-export type { DictationInput, DictationPhase } from './dictation-controller'
+export type { DictationCompletion, DictationInput, DictationPhase } from './dictation-controller'
 
 /** Run voice input for one composer. */
 export function useDictation(handlers: DictationHandlers) {

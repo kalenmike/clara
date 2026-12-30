@@ -111,7 +111,9 @@ import {
 } from '@/features/chat/use-retract-message'
 import type { ComposerEdit } from '@/features/chat/composer-provider'
 import { appendDictation } from '@/features/voice/append-dictation'
-import { useDictation } from '@/features/voice/use-dictation'
+import { canSendHeldDictation } from '@/features/voice/hold-to-send'
+import { useDictation, type DictationCompletion } from '@/features/voice/use-dictation'
+import { useVoiceShortcut } from '@/features/voice/use-voice-shortcut'
 import { canAutoSendWakeDictation } from '@/features/voice/wake-auto-send'
 import { readWakeSettings } from '@/features/wake/wake-settings'
 import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
@@ -425,7 +427,14 @@ export function Composer({
       if (completion.origin === 'wake' && completion.finish === 'silence') {
         return sendWakeDictation(completion.text)
       }
+      if (completion.origin === 'manual') return sendHeldDictation(completion)
     },
+  })
+
+  useVoiceShortcut({
+    enabled: dictation.available,
+    editable: textareaRef,
+    input: dictation.input,
   })
 
   useEffect(() => {
@@ -1092,6 +1101,30 @@ export function Composer({
               : busy
                 ? 'Send and steer the active run'
                 : 'Send and start a run'
+
+  async function sendHeldDictation(completion: DictationCompletion): Promise<void> {
+    const draft = { text: textRef.current, files: filesRef.current }
+    if (
+      !canSendHeldDictation({
+        completion,
+        draft: {
+          text: draft.text,
+          editing: edit != null,
+          hasActiveForm: activeForm != null,
+        },
+      }) ||
+      disabled ||
+      pending ||
+      settingsOnly ||
+      sendRef.current ||
+      !modelReady
+    ) {
+      return
+    }
+    // Keep the dictation session finishing until the normal send path settles,
+    // so the button cannot start a second recording while this one is sending.
+    await sendNow('steer', draft, true)
+  }
 
   async function sendWakeDictation(spoken: string): Promise<void> {
     const wake = readWakeSettings()

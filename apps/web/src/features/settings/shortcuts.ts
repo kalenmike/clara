@@ -15,6 +15,7 @@ export const SETTINGS_SHORTCUTS: ReadonlyArray<readonly [keys: string, action: s
   ['ctrl+p', 'Master Control'],
   ['ctrl+f', 'Find in thread or open file'],
   ['ctrl+t', 'Stage next model variant'],
+  ['ctrl+shift+space', 'Hold to talk and send; tap to dictate'],
   ['alt+1..5', 'Switch to a Spaces slot'],
   ['shift+enter', 'New line'],
 ]
