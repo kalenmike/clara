@@ -20,15 +20,12 @@ row sits in a centered, width-limited column above a muted sender and time line.
 
 ## User flow
 
-1. Open a thread from the sidebar or Settings → Spaces. The app header hosts
-   the title and side-panel toggle. The title
-   sits in the transcript's centered column; a docked right panel continues its
-   left border through the header so the title stays in its column while the
-   panel's tabs and toggle share the header row above it. The toggle shows a
-   right-panel outline whose arrow points left to open and right to close, and
-   it highlights only on hover or focus, never merely because the panel is
-   docked open. A subthread adds a parent link
-   and a linked thread adds a Case icon while Cases are on. Right after the title sits one run control: a muted spinning circle while the thread or its sub-agents work, turning into the red stop icon on hover, focus, or press, and a muted moon while nothing runs. The moon is not an action; hovering or tapping it opens a custom tooltip that explains the idle state.
+1. Open a thread from the sidebar or Settings → Spaces. The app header hosts the title and side-panel toggle. The title
+   sits in the transcript's centered column; a docked right panel continues its left border through the header so the title
+   stays in its column while the panel's tabs and toggle share the header row above it. The toggle is a right-panel outline
+   whose arrow points left to open and right to close; it highlights only on hover or focus, not while the panel is docked
+   open. A subthread adds a parent link and a linked thread adds a Case icon while Cases are on. Right after the title sits
+   one run control: a muted spinning circle while the thread or its sub-agents work, turning into the red stop icon on hover, focus, or press, and a muted moon while nothing runs. The moon is not an action; hovering or tapping it opens a custom tooltip that explains the idle state.
 2. Clara opens the thread at its newest output; sending or the step arrows move it. New output never moves it.
 3. Type in the composer and press Enter. The prompt appears immediately and the
    stop button appears beside the title.
