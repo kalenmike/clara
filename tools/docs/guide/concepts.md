@@ -106,13 +106,14 @@ pushed or up to date with its remote:
   calls, commands, and system reminders.
 - The composer docks to the bottom right. It carries the prompt, slash commands,
   mentions, attachments, and a model and settings picker.
-- The right panel has Info and Files tabs, with collapsible Thread info, Git,
-  Tool Calls, Sub-agents, and Plan accordions on Info. Every
-  accordion remembers whether it is open. Thread info shows
+- The right panel has Info, Activity, and Files tabs. Info holds collapsible
+  Thread info, Usage, and Sub-agents accordions; Activity holds Tool Calls,
+  Plan, Artifacts, Links, Cases, and Notes; and Files holds Git above the file
+  tree. Every accordion remembers whether it is open. Thread info shows
   the model and harness, Context, Cost, and Activity; its folded Details section
   copies the Thread ID, directory, harness ID, and parent ID, and shows created
-  and updated times. Git's summary
-  sits above collapsed Changes and Commits sub-accordions, each scrolling
+  and updated times. Git's summary sits above collapsed Changes and Commits
+  sub-accordions, each scrolling
   past ten lines: the current branch or detached commit, whether its work is in
   the base branch, a behind count when the base is ahead, the worktree, and the
   primary remote when configured.

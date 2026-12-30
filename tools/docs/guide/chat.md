@@ -44,14 +44,15 @@ all collapsed it expands them again, and its icon shows which action comes next.
 The header shows the thread title and thread controls. When the right panel is
 open beside the thread on a wide screen, a divider continues its edge up through
 the header so the title stays with the thread column while the panel's
-**Info**, **Cases**, and **Files** tabs sit in the header row beside
+**Info**, **Activity**, and **Files** tabs sit in the header row beside
 the panel toggle. The toggle is a right-panel outline with an arrow inside it:
 the arrow points left when clicking opens the panel and right when clicking
 closes it. It highlights only on hover or keyboard focus, not while the panel is
-pinned open. The **Cases** tab stacks collapsible **Notes**, **Cases**,
-**Artifacts**, and **Links** sections in that order. **Cases** lists every Case containing the
-thread, with its description, counts, archived state, and a link to open the
-Case, below **Add to case** to link it to another Case or create one.
+pinned open. The **Activity** tab stacks collapsible **Tool Calls**, **Plan**,
+**Artifacts**, **Links**, **Cases**, and **Notes** sections in that order.
+**Cases** lists every Case containing the thread, with its description, counts,
+archived state, and a link to open the Case, below **Add to case** to link it
+to another Case or create one.
 The panel always belongs to the thread on screen: switching threads replaces its
 contents, resets its scroll position, and loads that thread’s Notes instead of
 keeping the previous thread’s panel. On a narrower screen the panel opens as a
@@ -324,7 +325,7 @@ without interrupting the current run.
 
 ## Browse files
 
-The thread panel has three icon tabs: **Info**, **Cases**, and **Files**. The
+The thread panel has three icon tabs: **Info**, **Activity**, and **Files**. The
 selected tab uses a primary-color tint, and unselected tabs are separated by
 subtle dividers. Hover over an icon to see its name and shortcut. **Files** shows the
 thread's directory and loads each directory as you expand it; the search box
@@ -351,6 +352,24 @@ While the thread is working in a linked worktree, **Files** shows that worktree,
 the same copy **Git** reports on, and returns to the thread's directory when the
 worktree is removed.
 
+**Git** sits at the top of **Files**, above the file tree. Its summary sits above
+**Changes** and **Commits** sub-accordions, which start collapsed. Each appears
+only when it has something to list, so a clean branch with no commits, or a
+directory without a repository, shows neither. Each shows a count and scrolls
+past about ten lines. The summary shows the branch and whether its work is
+already in the base branch, then the base, commits behind, worktree, and remote.
+Hover or tap it for the full names and remote URLs. When Git is closed, its
+header shows the branch state. It follows the worktree
+a thread is working in and returns to the thread's directory when that worktree
+is removed. OpenCode, Codex, Claude Code, Pi, and Antigravity threads follow the
+worktree linked to the thread, even after returning to the main checkout;
+Claude Code's own worktree tool and rig's worktree flow do that linking for
+you. **Changes** compares the
+base branch with your working tree, and **Commits** lists up to ten commits
+since the base branch. Files are read-only: Clara opens text files up to a size
+limit, shows a note when a file is truncated, and refuses binary files. Nothing
+is saved from the browser.
+
 The **Files** section folds away from its header. The eye button there shows or
 hides files and folders whose names start with a dot, in the list and in search,
 and Clara remembers your choice. When the directory is under version control,
@@ -376,7 +395,7 @@ press **Changes only** again to see every file.
 
 ## Notes
 
-**Notes**, the first section on the **Cases** tab, is a plain-text scratch pad
+**Notes**, the last section on the **Activity** tab, is a plain-text scratch pad
 for the current thread. Type in the editor
 and Clara saves after a short pause; moving focus away or switching tabs or
 threads saves any pending edit right away, and the next thread gets a fresh
@@ -400,8 +419,8 @@ only, remain on archived threads, and a forked thread starts with an empty note.
 ### Open files shared by the agent
 
 Agents often save plans, reports, and screenshots outside your project. The
-**Artifacts** section at the bottom of the **Cases** tab lists those files and
-project documents or media the agent links in its replies, newest first.
+**Artifacts** section on the **Activity** tab, below **Plan**, lists those files
+and project documents or media the agent links in its replies, newest first.
 
 - Select a document or image to open it in Clara. Other files, such as PDFs,
   download.
@@ -419,7 +438,7 @@ the section, update the harness adapter.
 
 ### Links in the thread
 
-**Links**, below **Artifacts** on the **Cases** tab, collects the external web
+**Links**, below **Artifacts** on the **Activity** tab, collects the external web
 links a thread has shown: links written in your messages or the agent's replies,
 web addresses passed to tools, and HTTP link results. Local files, project
 paths, code blocks, and files already listed under **Artifacts** stay out.
@@ -431,10 +450,10 @@ newest 100 and marks the count with `+`.
 ## The Info tab
 
 **Info** is the default tab. It holds collapsible accordions:
-**Thread info**, **Git**, **Tool Calls**, **Sub-agents**, and **Plan**. They
-appear only on Info and scroll together. Every accordion collapses from
-its header and remembers whether it was open or closed across threads and when
-the panel is closed and reopened.
+**Thread info**, **Usage**, and **Sub-agents**. They appear only on Info and
+scroll together. Every accordion collapses from its header and remembers
+whether it was open or closed across threads and when the panel is closed and
+reopened.
 
 **Thread info** starts with the model and the harness it runs on, then shows
 Context, Cost, Activity, and Details. Context shows the current and limit tokens,
@@ -449,33 +468,20 @@ to copy it, or hover to see the value. It also shows when the thread was created
 and updated. When Thread info itself is closed, its header shows the cost and context
 percentage.
 
-**Git** is a collapsible accordion at the top of Info. Its summary sits above
-**Changes** and **Commits** sub-accordions, which start collapsed. Each appears
-only when it has something to list, so a clean branch with no commits, or a
-directory without a repository, shows neither. Each shows a count and scrolls
-past about ten lines. The summary shows the branch and whether its work is
-already in the base branch, then the base, commits behind, worktree, and remote.
-Hover or tap it for the full names and remote URLs. When Git is closed, its
-header shows the branch state. It follows the worktree
-a thread is working in and returns to the thread's directory when that worktree
-is removed. OpenCode, Codex, Claude Code, Pi, and Antigravity threads follow the
-worktree linked to the thread, even after returning to the main checkout;
-Claude Code's own worktree tool and rig's worktree flow do that linking for
-you. **Changes** compares the
-base branch with your working tree, and **Commits** lists up to ten commits
-since the base branch. Files are read-only: Clara opens text files up to a size
-limit, shows a note when a file is truncated, and refuses binary files. Nothing
-is saved from the browser.
+## The Activity tab
 
-**Tool Calls** is the collapsible accordion below Git on Info. It lists the
-thread's commands and tool calls, each with its status, duration, and
-description. Its header shows how many are running now, or **idle** when none are. Select a call
-to open it in the conversation. Clara turns on **Activity** if it is off.
+**Activity** holds the thread's actions and references. **Tool Calls** comes
+first and lists the thread's commands and tool calls, each with its status,
+duration, and description. Its header shows how many are running now, or
+**idle** when none are. Select a call to open it in the conversation. Clara
+turns on **Activity** verbosity if it is off. **Plan** follows, then
+**Artifacts**, **Links**, **Cases**, and **Notes**; Artifacts, Links, and Notes
+are described above, and Plan below.
 
 ## Sub-agents
 
 When an agent delegates work, the child runs appear in the **Sub-agents**
-accordion on **Info**, below **Tool Calls** and above **Plan**. It is hidden
+accordion on **Info**, below **Usage**. It is hidden
 until a thread has one, and its header shows how many there are and how many are
 running. The Sub-agents and Plan counts stay visible while collapsed, and Plan
 also names the current step. With a plan open, the refresh icon in its header
@@ -486,8 +492,9 @@ runs are active, the **Waiting on subagents** bar above the conversation opens t
 same list without the right panel. Once the parent has settled, the header's
 **Stop all sub-agents** button stops every running run in the thread, including nested ones.
 
-**Plan** shows the to-do list the agent keeps with its harness's own tool. Clara
-doesn't add one, so what you see depends on the harness:
+**Plan**, below **Tool Calls** on **Activity**, shows the to-do list the agent
+keeps with its harness's own tool. Clara doesn't add one, so what you see
+depends on the harness:
 
 - **OpenCode** has a to-do tool, and Plan follows it.
 - **Claude Code** gives some models a to-do tool and not others. Plan follows it

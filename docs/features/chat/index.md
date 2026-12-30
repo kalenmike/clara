@@ -32,7 +32,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    A prompt counts as sent once the harness accepts it, not when the reply starts. Until then it is dimmed and reads **Waiting for agent**, **Queued**, or **Draft**.
 4. Assistant text streams in. Choose **Activity** or **Debug** in the composer
    header's Verbosity menu to see reasoning, tool calls, shell commands, and
-   notices. The **Tool Calls** accordion on the right panel's Info tab watches commands separately.
+   notices. The **Tool Calls** accordion on the right panel's Activity tab watches commands separately.
 5. Tool calls appear as cards that expand to show input, output, duration, and status when **Activity** is on.
 6. Use the stop button to interrupt a run, or to confirm a recursive stop while
    waiting on sub-agents; the spinning working icon turns into the stop icon on hover, and the idle moon replaces it when all work ends. Sending steers the agent; the send menu queues the prompt.
