@@ -205,7 +205,7 @@ function ChatPageContent() {
   ])
   const harnessName = harnessKindLabel(harness?.kind) || undefined
   const canRetract = harnessSupports(harness, 'threads.retract')
-  useMarkThreadViewed(thread)
+  useMarkThreadViewed(thread, location.key)
   const snapshot = useChatSnapshot(threadId ?? '')
   useActiveThreadStatus(threadId ?? '')
   const activeThreadsQuery = useActiveThreads()
