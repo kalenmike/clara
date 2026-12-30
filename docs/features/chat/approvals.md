@@ -12,7 +12,8 @@ than fake prompts.
 ## User flow
 
 1. When a tool needs approval, a permission card appears above the message list
-   with **Allow once**, **Always allow**, and **Reject**. The card starts expanded
+   with **Allow once**, **Always allow**, and **Reject**. See
+   [always allow](always-allow.md) for what it remembers. The card starts expanded
    and folds to its header with a click while the request stays pending.
 2. A collapsed **Agent's thinking** disclosure on the same card expands to the
    reasoning that led to the request. It is available whether or not internal

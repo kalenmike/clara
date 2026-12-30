@@ -10,13 +10,14 @@ row sits in a centered, width-limited column above a muted sender and time line.
 
 ## Read when
 
-| Document                     | Read when…                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------------- |
-| [approvals.md](approvals.md) | You are working on permission prompts, thinking, questions, or the plan handoff |
-| [composer.md](composer.md)   | You are working on the prompt box, its tabs, attachments, or send menu          |
-| [history.md](history.md)     | You are working on page loading, hidden steps, scroll, or Find in thread        |
-| [fork.md](fork.md)           | You are working on forking a thread or forwarding a message                     |
-| [edit.md](edit.md)           | You are working on retracting, editing, or undoing a sent message               |
+| Document                           | Read when…                                                                      |
+| ---------------------------------- | ------------------------------------------------------------------------------- |
+| [approvals.md](approvals.md)       | You are working on permission prompts, thinking, questions, or the plan handoff |
+| [always-allow.md](always-allow.md) | You are working on what an always reply remembers                               |
+| [composer.md](composer.md)         | You are working on the prompt box, its tabs, attachments, or send menu          |
+| [history.md](history.md)           | You are working on page loading, hidden steps, scroll, or Find in thread        |
+| [fork.md](fork.md)                 | You are working on forking a thread or forwarding a message                     |
+| [edit.md](edit.md)                 | You are working on retracting, editing, or undoing a sent message               |
 
 ## User flow
 
@@ -27,8 +28,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    open. A subthread adds a parent link and a linked thread adds a Case icon while Cases are on. Right after the title sits
    one run control: a muted spinning circle while the thread or its sub-agents work, turning into the red stop icon on hover, focus, or press, and a muted moon while nothing runs. The moon is not an action; hovering or tapping it opens a custom tooltip that explains the idle state.
 2. Clara opens the thread at its newest output; sending or the step arrows move it. New output never moves it.
-3. Type in the composer and press Enter. The prompt appears immediately and the
-   stop button appears beside the title.
+3. Type in the composer and press Enter. The prompt appears immediately and the stop button appears beside the title.
    A prompt counts as sent once the harness accepts it, not when the reply starts. Until then it is dimmed and reads **Waiting for agent**, **Queued**, or **Draft**.
 4. Assistant text streams in. Choose **Activity** or **Debug** in the composer
    header's Verbosity menu to see reasoning, tool calls, shell commands, and

@@ -283,6 +283,8 @@ export type ClaudePermissionRequest = {
   input: Record<string, unknown>
   toolUseID: string
   suggestions?: unknown[]
+  /** Claude Code saves no rule for this request, so it must not offer one. */
+  suppressAlwaysAllow?: boolean
   title?: string
   description?: string
   agentID?: string
@@ -989,6 +991,7 @@ export class AgentSdkGateway implements ClaudeGateway {
           input,
           toolUseID: options.toolUseID,
           ...(options.suggestions ? { suggestions: options.suggestions } : {}),
+          ...(options.suppressAlwaysAllowRule ? { suppressAlwaysAllow: true } : {}),
           ...(options.title ? { title: options.title } : {}),
           ...(options.description ? { description: options.description } : {}),
           ...(options.agentID ? { agentID: options.agentID } : {}),

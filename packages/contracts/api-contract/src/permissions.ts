@@ -20,7 +20,10 @@ export const claraPermissionRequestSchema = passthroughObject({
   threadID: z.string(),
   action: z.string(),
   resources: z.array(z.string()),
+  /** What an "always" reply remembers, in the harness's own terms. */
   save: z.array(z.string()).optional(),
+  /** False when the harness cannot remember an "always" reply. Absent means it can. */
+  alwaysAvailable: z.boolean().optional(),
   metadata: z.record(z.string(), claraJsonValueSchema).optional(),
   source: claraPermissionSourceSchema.optional(),
   message: z.string().optional(),

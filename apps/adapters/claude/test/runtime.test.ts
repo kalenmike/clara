@@ -351,6 +351,8 @@ describe('Claude runtime', () => {
     await runtime.prompt(threadId, { text: 'Edit it' })
     const asked = await waitFor(received, 'permission.asked')
     if (asked.type !== 'permission.asked') throw new Error('missing permission event')
+    expect(asked.data.save).toEqual(['Accept Edits mode for this thread', 'Bash(ls:*)'])
+    expect(asked.data).not.toHaveProperty('alwaysAvailable')
     await runtime.replyPermission(threadId, asked.data.id, 'always')
     await waitFor(received, 'thread.idle')
 
@@ -358,6 +360,91 @@ describe('Claude runtime', () => {
       behavior: 'allow',
       updatedInput: { file_path: 'a.ts' },
       updatedPermissions: [sessionMode, localRule],
+    })
+  })
+
+  const rule = {
+    type: 'addRules',
+    rules: [{ toolName: 'EnterWorktree' }],
+    behavior: 'allow',
+    destination: 'session',
+  }
+  it.each([
+    ['offers no rule', {}],
+    ['offers an empty list', { suggestions: [] }],
+    ['suppresses the rule', { suggestions: [rule], suppressAlwaysAllow: true }],
+  ])('does not offer always when Claude Code %s', async (_name, extra) => {
+    const { gateway, received, threads, runtime } = fixture()
+    const { id: threadId } = await create(threads)
+    let decision: unknown
+    gateway.script = async (request) => {
+      decision = await request.onPermission({
+        id: 'permission',
+        toolName: 'EnterWorktree',
+        input: { path: '/tmp/w' },
+        toolUseID: 't1',
+        signal: new AbortController().signal,
+        ...extra,
+      })
+    }
+    await runtime.prompt(threadId, { text: 'Enter it' })
+    const asked = await waitFor(received, 'permission.asked')
+    if (asked.type !== 'permission.asked') throw new Error('missing permission event')
+    expect(asked.data.alwaysAvailable).toBe(false)
+    expect(asked.data).not.toHaveProperty('save')
+
+    // An older client can still send always; it must not save a rule.
+    await runtime.replyPermission(threadId, asked.data.id, 'always')
+    await expect
+      .poll(() => decision)
+      .toEqual({ behavior: 'allow', updatedInput: { path: '/tmp/w' } })
+  })
+
+  it('moves the thread to Act when a plan is approved', async () => {
+    const { gateway, received, threads, runtime } = fixture()
+    const { id: threadId } = await create(threads)
+    let decision: unknown
+    gateway.script = async (request) => {
+      decision = await request.onPermission({
+        id: 'permission',
+        toolName: 'ExitPlanMode',
+        input: { plan: 'Do it' },
+        toolUseID: 't1',
+        signal: new AbortController().signal,
+      })
+    }
+    await runtime.prompt(threadId, { text: 'Plan it' })
+    const asked = await waitFor(received, 'permission.asked')
+    if (asked.type !== 'permission.asked') throw new Error('missing permission event')
+    await runtime.replyPermission(threadId, asked.data.id, 'once')
+    await expect
+      .poll(() => decision)
+      .toMatchObject({
+        behavior: 'allow',
+        updatedPermissions: [{ type: 'setMode', mode: 'auto', destination: 'session' }],
+      })
+  })
+
+  it('clears the card when Claude Code withdraws a request', async () => {
+    const { gateway, received, threads, runtime } = fixture()
+    const { id: threadId } = await create(threads)
+    const abort = new AbortController()
+    gateway.script = async (request) => {
+      await request.onPermission({
+        id: 'permission',
+        toolName: 'Bash',
+        input: { command: 'ls' },
+        toolUseID: 't1',
+        signal: abort.signal,
+      })
+    }
+    await runtime.prompt(threadId, { text: 'Run it' })
+    await waitFor(received, 'permission.asked')
+    expect(runtime.permissions()).toHaveLength(1)
+    abort.abort()
+    expect(runtime.permissions()).toEqual([])
+    expect(await waitFor(received, 'permission.replied')).toMatchObject({
+      data: { threadID: threadId, reply: 'reject' },
     })
   })
 })

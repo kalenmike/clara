@@ -536,3 +536,20 @@ it('lists a guide explicitly linked by Codex and opens it as an artifact', async
     data: { encoding: 'utf8', content: '# Codex setup guide' },
   })
 })
+
+it('approves for the session on an always reply', async () => {
+  const events = await observe()
+  await request('/threads', 'POST', { location: { directory: process.cwd() } })
+  const path = '/threads/test-thread'
+  await request(`${path}/prompt`, 'POST', { text: 'first' })
+  await expect.poll(() => runtime.permissions().length).toBe(1)
+  const approval = runtime.permissions()[0]
+  expect(
+    await request(`${path}/permissions/${approval.id}/reply`, 'POST', { decision: 'always' })
+  ).toHaveProperty('status', 204)
+  await expect.poll(() => events.some(({ type }) => type === 'thread.idle')).toBe(true)
+  // The fake app server echoes the native decision it received.
+  expect(
+    events.filter(({ type }) => type === 'thread.text.delta').map(({ data }) => data.delta)
+  ).toEqual(['acceptForSession'])
+})
