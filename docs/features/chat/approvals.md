@@ -12,7 +12,9 @@ than fake prompts.
 ## User flow
 
 1. When a tool needs approval, a permission card appears above the message list
-   with **Allow once**, **Always allow**, and **Reject**. The card starts expanded
+   with **Allow once**, **Always allow**, and **Reject**. The card says what
+   **Always allow** covers when the harness reports it, and leaves the button out
+   when the harness cannot remember the answer. The card starts expanded
    and folds to its header with a click while the request stays pending.
 2. A collapsed **Agent's thinking** disclosure on the same card expands to the
    reasoning that led to the request. It is available whether or not internal
@@ -78,7 +80,27 @@ than fake prompts.
    synthetic approval with steering, which gives the agent context without
    repeating the draft or adding a fake prompt.
 
+7. **Always allow** keeps the harness's own scope, and Clara never widens it:
+
+   | Harness     | What is remembered                                  | How long                                               |
+   | ----------- | --------------------------------------------------- | ------------------------------------------------------ |
+   | Claude Code | The rules it suggests, often only the exact command | Local project settings, or the thread for mode changes |
+   | OpenCode    | The pattern it suggests, such as `touch *`          | Saved by OpenCode; survives a restart                  |
+   | Codex       | The same command                                    | The Codex session; an adapter restart asks again       |
+   | Pi          | The identical confirmation title and message        | The thread, until the adapter restarts                 |
+   | Antigravity | The identical tool and input                        | The thread, until the adapter restarts                 |
+
+8. Claude Code requests that carry no rule, or that Claude Code marks as not
+   rememberable, set `alwaysAvailable: false`. Entering a worktree outside
+   `.claude/worktrees/` and approving a plan are two of them, and they ask every
+   time in every permission mode.
+9. Approving a Claude Code plan moves the thread to Act, the configured write
+   mode, whichever mode it had before Plan.
+
 ## Edge cases
+
+- **Request withdrawn by Claude Code, or left open when its run ends** — the card
+  is removed and reported as rejected.
 
 - **Permission rejected** — the request disappears and the agent continues or
   fails according to its own behavior.
@@ -130,6 +152,8 @@ than fake prompts.
 - Form with message: `thread.prompt({ ..., resume: false })` admits the message
   first, then the selected form is answered, and a failed reply cancels the item
   through `thread.inbox.cancel`
+- Always scope: `save` and `alwaysAvailable` on `ClaraPermissionRequest`; a
+  missing `alwaysAvailable` means the harness can remember the reply
 - Request cards: `src/components/chat/request-card.tsx` renders the header
   toggle, per-card expanded state, and top-anchored reveal shared by the
   draft-start, question, and permission cards; the permission card itself is

@@ -405,7 +405,7 @@ mode. Files, VCS, and git queries run inside the adapter.
 | Harness session list | Claude transcripts merged with the adapter's sidecar catalog                              |
 | Messages             | Transcript entries grouped by API message id; tool results fold in                        |
 | Streaming            | Agent SDK stream events translated to one Clara step per API response                     |
-| Approvals            | `canUseTool` → Clara permission cards                                                     |
+| Approvals            | `canUseTool` → Clara permission cards; suggested rules → `save`; plan approval → Act      |
 | Clarifying questions | `AskUserQuestion` → Clara forms                                                           |
 | Commands             | Claude slash commands, including plugin commands; terminal-only ones hide                 |
 | Skills               | User, project-level, and plugin `SKILL.md` files; built-ins also appear as commands       |
