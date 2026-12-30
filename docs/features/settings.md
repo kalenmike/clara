@@ -13,7 +13,9 @@ common controls in view and hides the detail rows that most people leave alone.
 
 1. Open **Settings** from the icon links at the bottom of the Space sidebar. It
    opens as a full-window surface: the Space sidebar and its banners are not
-   shown, and the header's close button returns to chat.
+   shown, and the header's close button returns to the chat route Settings was opened
+   from, or to the session's remembered thread when opened directly. Switching sections
+   or opening a Space detail keeps that return route.
 2. The page opens on **Appearance** with mode, color theme, and the
    **Use animated background** switch.
    **Browse themes** opens the registry gallery; **Import theme** adds a file.

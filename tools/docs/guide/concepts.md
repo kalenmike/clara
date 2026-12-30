@@ -97,7 +97,8 @@ pushed or up to date with its remote:
 - **Cases** (with a case/briefcase icon), **Panel**, **Lab** (desktop only),
   and **Settings** are icon links at the bottom of the sidebar. They open
   full-window without the Space sidebar, and the header's close button returns
-  to chat. A warning dot on **Panel** means a harness linked to the current
+  to the thread or Space view you opened them from, or the session's remembered
+  thread when opened directly. A warning dot on **Panel** means a harness linked to the current
   Space is outdated or unexpectedly offline; open the panel to inspect or mute
   it.
 - The thread renders prompts and replies as Markdown. Each message has a sender,
