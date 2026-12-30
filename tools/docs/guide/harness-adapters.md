@@ -296,20 +296,30 @@ under a supervisor.
 
 ### OpenCode
 
-The adapter prefers a reachable OpenCode server from the optional URL,
-`OPENCODE_URL`, or OpenCode's `service.json`. If no server answers, it finds the
-installed `opencode` command (or the configured binary path) and starts a
-private local server on loopback. If a configured server is later unreachable,
-the adapter logs the reason and switches to the local server; that fallback
-stays active until the adapter restarts. The adapter log states whether the
-active server is the configured server or the private local server, and live
-updates reconnect when that choice changes. Connection status changes are
-logged at info level, and fallback and experimental-version warnings at warn
-level. If neither a server nor a binary is
-found, the installer asks for the OpenCode URL, username, and password, then
-retests before saving. Any OpenCode version is attempted, but the adapter logs
-that support is experimental when the reported version is outside the tested
-2.1.x line.
+The adapter uses the machine's local OpenCode background service
+(`opencode serve --service`, registered in OpenCode's `service.json`) for local
+sources: the optional URL or `OPENCODE_URL` left unset, a URL discovered from
+that registration, or the local default service URL. If the background service
+is not running, the adapter starts it with `opencode service start` and
+connects to the freshly registered URL and password. It reads the registration
+dynamically, so when OpenCode restarts, replaces, or upgrades the service, the
+adapter follows the new endpoint and live updates reconnect. The adapter log
+states whether the active server is the configured server, the local service,
+or a managed private server, with PID and URL where available. Connection
+status changes are logged at info level, and fallback and experimental-version
+warnings at warn level.
+
+A managed private server on loopback is only a fallback when no local
+background service can be started (for example an older or unsupported OpenCode
+CLI or a disabled service) or when an explicit configured server URL is
+unreachable. If neither a server nor a binary is found, the installer asks for
+the OpenCode URL, username, and password, then retests before saving. The
+fallback is not permanent: on health probes the adapter rechecks the configured
+or local background server and switches back when it is reachable, waiting for
+active runs on the private server to finish first. Authentication and HTTP
+errors do not trigger fallback, and the adapter stops only the private server it
+started. Any OpenCode version is attempted, but the adapter logs that support is
+experimental when the reported version is outside the tested 2.1.x line.
 
 The same command also installs the Clara orchestration binding: the `clara`
 agent, the policy plugin, and an entry for that plugin in the OpenCode
@@ -690,8 +700,9 @@ and offers only **Delete**, which removes it and its metadata permanently.
   replaces the traffic columns with **Error**, **Logs** explains
   which harness and host failed, and the panel keeps a **Retry** action. Start
   the harness (for example the OpenCode server) on the adapter machine, then
-  retry; if an OpenCode binary is installed, the adapter logs and starts its
-  local fallback on its own. Clara pauses that harness's event stream while it is unreachable, so
+  retry; if the local OpenCode background service is down, the adapter starts it
+  on its own, and starts a private local fallback when no background service can
+  be started. Clara pauses that harness's event stream while it is unreachable, so
   there is no reconnect loop; the stream and the notification clear on their own
   when the harness answers again. The web client shows **Harness unreachable**
   with **Fix** for the open Space.

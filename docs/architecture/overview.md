@@ -98,11 +98,17 @@ inside `apps/adapters/opencode` and `tools/lab`, and pins
 inside `apps/adapters/claude`. The Pi adapter has no versioned SDK dependency:
 it runs the installed `pi` binary over JSONL RPC, so it follows the user's Pi
 release. The Antigravity adapter does the same with `agy acp`, tested on 1.6.x. Codex uses the installed Codex CLI 0.180.0 or later via
-`codex app-server` over stdio. The OpenCode adapter also starts the machine's installed `opencode`
-command as a private local fallback server when no configured server answers;
-it attempts any version and logs an experimental warning outside the tested
-2.1.x line. The hub has no harness SDK. The
-`/v1` DTOs and OpenAPI components are Clara-owned in `@clara/api-contract`; the
+`codex app-server` over stdio. The OpenCode adapter uses the machine's local
+OpenCode background service (`opencode serve --service`, registered in the
+user's OpenCode state `service.json`) for local sources, starting it with
+`opencode service start` when needed and following service replacements or
+upgrades. It starts the installed `opencode` command as a managed private
+server only as a fallback when no local background service can be started or a
+configured server is unreachable, and returns to the reachable configured or
+local background server on health probes. It attempts any version and logs an
+experimental warning outside the tested 2.1.x line. The hub has no harness
+SDK. The `/v1` DTOs and OpenAPI components are Clara-owned in
+`@clara/api-contract`; the
 web and SDK never import the harness client. Before bumping either side:
 
 1. Check the server's `/openapi.json` for endpoint or payload changes.
