@@ -151,7 +151,6 @@ function Panel({
                 now={clock}
                 onChanged={refresh}
                 setup={onboarding.setup}
-                preferences={onboarding.preferences}
                 onOpenSetup={onboarding.openSetup}
                 onOpenReconfigure={onboarding.openReconfigure}
                 onOpenGuide={onboarding.openGuide}

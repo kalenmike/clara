@@ -81,6 +81,13 @@ export function serviceDesiredMismatch(
   return service.state === 'running' && !service.desired
 }
 
+/** The actions that can change a service from its current state. */
+export function serviceActions(state: ClaraServiceSnapshot['state']): ClaraServiceAction[] {
+  if (state === 'stopped') return ['start']
+  if (state === 'running') return ['stop', 'restart']
+  return ['start', 'stop', 'restart']
+}
+
 /** Only HTTP browser surfaces get an Open link. */
 export function serviceOpenUrl(service: ClaraServiceSnapshot): string | undefined {
   if (service.name !== 'panel' && service.name !== 'lab' && service.name !== 'web') return undefined

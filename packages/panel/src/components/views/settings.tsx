@@ -1,6 +1,6 @@
 import type { PanelSnapshot } from '@clara/shared-types'
 import { usePanelCapabilities } from '../../lib/capabilities-context.ts'
-import type { SetupPreferences, SetupState } from '../../lib/onboarding.ts'
+import type { SetupState } from '../../lib/onboarding.ts'
 import { AgentCard, ConfigCard } from '../overview-cards.tsx'
 import { PeekCard } from '../peek-card.tsx'
 import { SetupCard } from '../setup-card.tsx'
@@ -12,7 +12,6 @@ export function SettingsView({
   now,
   onChanged,
   setup,
-  preferences,
   onOpenSetup,
   onOpenReconfigure,
   onOpenGuide,
@@ -21,7 +20,6 @@ export function SettingsView({
   now: number
   onChanged: () => void
   setup: SetupState
-  preferences: SetupPreferences
   onOpenSetup: () => void
   onOpenReconfigure: () => void
   onOpenGuide: () => void
@@ -43,7 +41,6 @@ export function SettingsView({
       </div>
       <SetupCard
         setup={setup}
-        preferences={preferences}
         onOpenSetup={onOpenSetup}
         onOpenReconfigure={onOpenReconfigure}
         onOpenGuide={onOpenGuide}

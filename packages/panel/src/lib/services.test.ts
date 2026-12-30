@@ -5,6 +5,7 @@ import {
   fetchServiceLogs,
   fetchServices,
   runServiceAction,
+  serviceActions,
   serviceDesiredMismatch,
   serviceLabel,
   serviceOpenUrl,
@@ -168,5 +169,14 @@ describe('serviceDesiredMismatch', () => {
     expect(serviceDesiredMismatch({ desired: true, state: 'failed' })).toBe(false)
     expect(serviceDesiredMismatch({ desired: true, state: 'stopped' })).toBe(true)
     expect(serviceDesiredMismatch({ desired: false, state: 'running' })).toBe(true)
+  })
+})
+
+describe('serviceActions', () => {
+  it('offers what a settled state allows and everything for an unsettled one', () => {
+    expect(serviceActions('stopped')).toEqual(['start'])
+    expect(serviceActions('running')).toEqual(['stop', 'restart'])
+    expect(serviceActions('failed')).toEqual(['start', 'stop', 'restart'])
+    expect(serviceActions('degraded')).toEqual(['start', 'stop', 'restart'])
   })
 })

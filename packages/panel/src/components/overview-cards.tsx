@@ -86,9 +86,6 @@ export function AgentCard({
       }
     >
       <div className="space-y-1">
-        <KeyValue label="External connections">
-          {agent.stopped ? 'Off by admin setting' : 'Enabled per feature'}
-        </KeyValue>
         <KeyValue label="Version">
           {agent.version} <Muted>· protocol {agent.protocol}</Muted>
         </KeyValue>
@@ -173,11 +170,6 @@ export function LocalCard({
             {masked ? null : <CopyButton value={local.url} label="Copy URL" />}
           </span>
         </KeyValue>
-        <KeyValue label="Host" mono>
-          {masked ? PEEK_MASK : `${local.host}:${local.port}`}
-        </KeyValue>
-        <KeyValue label="Desired">{local.desired ? 'On' : 'Off'}</KeyValue>
-        <KeyValue label="Effective">{local.effective ? 'On' : 'Off'}</KeyValue>
         <KeyValue label="Socket connections">{local.connections}</KeyValue>
         <KeyValue label="E2EE sessions">{sessions}</KeyValue>
         <LocalAccessControl local={local} config={config} onChanged={onChanged} />
@@ -231,7 +223,8 @@ function LocalAccessControl({
       .finally(() => setSaving(false))
   }
 
-  const addresses = local.addresses ?? []
+  // The WebSocket row above already shows the primary address.
+  const addresses = (local.addresses ?? []).filter((address) => address.url !== local.url)
   const wildcard = mode === 'lan' || (mode === 'custom' && custom.trim() === '0.0.0.0')
   return (
     <>
@@ -344,7 +337,7 @@ export function RelayCard({
     locked: !allowRelayToggle,
     reason: RELAY_TRANSPORT_LOCK_REASON,
   })
-  const { masked, redact } = usePeek()
+  const { redact } = usePeek()
   const tone: StatusTone =
     relay.status === 'online'
       ? 'success'
@@ -395,22 +388,6 @@ export function RelayCard({
       <div className="space-y-1">
         {relay.configured ? (
           <>
-            <KeyValue label="Relay URL" mono>
-              <span className="inline-flex flex-wrap items-center justify-end gap-2">
-                <span>{masked ? PEEK_MASK : relay.url}</span>
-                {relay.urlSource ? <SourceTag source={sourceLabel(relay.urlSource)} /> : null}
-              </span>
-            </KeyValue>
-            <KeyValue label="Room">
-              <span className="inline-flex flex-wrap items-center justify-end gap-2">
-                <Text as="span" variant="caption" font="mono">
-                  {masked ? PEEK_MASK : relay.room}
-                </Text>
-                {relay.roomSource ? <SourceTag source={sourceLabel(relay.roomSource)} /> : null}
-              </span>
-            </KeyValue>
-            <KeyValue label="Desired">{relay.desired ? 'On' : 'Off'}</KeyValue>
-            <KeyValue label="Effective">{relay.effective ? 'On' : 'Off'}</KeyValue>
             <KeyValue label="Connected">
               {relay.connectedSince ? formatRelative(relay.connectedSince, now) : 'Not connected'}
             </KeyValue>
@@ -418,9 +395,6 @@ export function RelayCard({
               {relay.lastChangedAt ? formatRelative(relay.lastChangedAt, now) : '—'}
             </KeyValue>
             <KeyValue label="Reconnect attempts">{relay.reconnectAttempts ?? 0}</KeyValue>
-            <KeyValue label="Hub token">
-              {relay.agentTokenConfigured ? 'Configured' : 'Missing'}
-            </KeyValue>
             {relay.error ? <Notice>{redact(relay.error)}</Notice> : null}
             {relay.lastError ? <Notice>{redact(relay.lastError)}</Notice> : null}
           </>
@@ -489,8 +463,6 @@ export function PushCard({
       }
     >
       <div className="space-y-1">
-        <KeyValue label="Desired">{push.desired ? 'On' : 'Off'}</KeyValue>
-        <KeyValue label="Effective">{push.effective ? 'On' : 'Off'}</KeyValue>
         <KeyValue label="Subscriptions">{push.subscriptions}</KeyValue>
         <KeyValue label="Delivery problems">{push.failing}</KeyValue>
         <KeyValue label="VAPID key">

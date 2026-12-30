@@ -15,7 +15,6 @@ type OnboardingController = {
   open: boolean
   mode: SetupModalMode
   setup: SetupState
-  preferences: SetupPreferences
   openSetup: () => void
   openReconfigure: () => void
   openGuide: () => void
@@ -100,7 +99,6 @@ export function useOnboarding(snapshot: PanelSnapshot | undefined): OnboardingCo
     open,
     mode,
     setup,
-    preferences,
     openSetup,
     openReconfigure,
     openGuide,

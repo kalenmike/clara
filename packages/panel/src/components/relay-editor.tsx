@@ -8,6 +8,7 @@ import type { PanelRelayTransport } from '@clara/shared-types'
 import { RELAY_TARGET_LOCK_REASON, usePanelCapabilities } from '../lib/capabilities-context.ts'
 import { formatTimestamp, sourceLabel } from '../lib/format.ts'
 import { getPanelHubClient } from '../lib/hub-api.ts'
+import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { Notice } from '@clara/ui/patterns/notice'
 import { InlineConfirm } from './inline-confirm.tsx'
@@ -28,7 +29,7 @@ export function RelayEditor({
   relay: PanelRelayTransport
   onChanged: () => void
 }) {
-  const { redact } = usePeek()
+  const { masked, redact } = usePeek()
   const { allowRelayTargetEdit } = usePanelCapabilities()
   const targetLocked = !allowRelayTargetEdit
   const tokenErrorId = useId()
@@ -157,6 +158,8 @@ export function RelayEditor({
           {relay.urlSource ? <SourceTag source={sourceLabel(relay.urlSource)} /> : null}
         </span>
         <Input
+          type={masked ? 'password' : 'text'}
+          autoComplete="off"
           value={url}
           onChange={(event) => setUrl(event.target.value)}
           disabled={urlFromEnv || targetLocked || pending !== undefined}
@@ -170,7 +173,7 @@ export function RelayEditor({
         <span className="flex min-w-0 items-center gap-2">
           <span>Room</span>
           <Text as="span" variant="caption" font="mono" className="truncate text-foreground">
-            {relay.room ?? 'Generated on first save'}
+            {relay.room ? (masked ? PEEK_MASK : relay.room) : 'Generated on first save'}
           </Text>
           {relay.roomSource ? <SourceTag source={sourceLabel(relay.roomSource)} /> : null}
         </span>
@@ -207,7 +210,7 @@ export function RelayEditor({
             agentFromEnv
               ? 'Provided by the environment'
               : relay.agentTokenConfigured
-                ? 'Saved — leave blank to keep'
+                ? 'Saved. Leave blank to keep.'
                 : 'Required'
           }
           className="mt-1 font-mono"

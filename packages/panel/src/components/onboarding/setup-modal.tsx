@@ -69,7 +69,7 @@ export function SetupModal({
       ? 'Reconfigure Clara'
       : 'Finish setting up Clara'
   const description = isGuide
-    ? 'What the hub, adapters, relay, and paired clients do.'
+    ? undefined
     : mode === 'reconfigure'
       ? 'Change the connection path or update the harness and client pairing.'
       : 'Choose how devices connect, pair your harness, then pair a client.'
@@ -104,9 +104,11 @@ export function SetupModal({
               <Heading level={2} id="panel-setup-title" variant="reading" className="leading-snug">
                 {title}
               </Heading>
-              <Text variant="caption" tone="muted" className="mt-1">
-                {description}
-              </Text>
+              {description ? (
+                <Text variant="caption" tone="muted" className="mt-1">
+                  {description}
+                </Text>
+              ) : null}
             </div>
             <Button
               type="button"
@@ -188,17 +190,13 @@ export function SetupModal({
             ) : step === 'client' ? (
               <ClientStep snapshot={snapshot} setup={setup} now={now} onChanged={onChanged} />
             ) : (
-              <GuideStep snapshot={snapshot} setup={setup} />
+              <GuideStep snapshot={snapshot} setup={setup} showHeading={!isGuide} />
             )}
           </div>
 
           <footer className="panel-setup-foot">
             <div>
-              {isGuide ? (
-                <Button type="button" variant="outline" onClick={onFinish}>
-                  Close
-                </Button>
-              ) : (
+              {isGuide ? null : (
                 <Button
                   type="button"
                   variant="link"
