@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CommandIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { cn } from '@clara/ui/lib/utils'
 import { MasterControlDialog } from '@/components/master-control/master-control-dialog'
 import {
@@ -9,43 +10,45 @@ import {
 } from '@/features/master-control/master-control'
 import { primaryShortcutLabel } from '@/lib/keyboard'
 
-/** Lets the drawer's button open the one dialog that the app header owns. */
+/** Lets any sidebar trigger open the one dialog that the shell owns. */
 const OPEN_EVENT = 'clara:open-master-control'
 
-function MasterControlButton({ className, onClick }: { className?: string; onClick: () => void }) {
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      className={cn('size-11 shrink-0 md:size-8', className)}
-      onClick={onClick}
-      title={`Master Control (${primaryShortcutLabel('P')})`}
-      aria-haspopup="dialog"
-      aria-keyshortcuts="Control+P Meta+P"
-    >
-      <CommandIcon className="size-5 md:size-4" />
-      <span className="sr-only">Open Master Control</span>
-    </Button>
-  )
-}
-
 /**
- * Button for the mobile navigation drawer. The drawer closes first, so the
- * dialog replaces it instead of stacking on top.
+ * Trigger for the sidebar icon row. In the mobile drawer `onBeforeOpen` closes
+ * the drawer first, so the dialog replaces it instead of stacking on top.
  */
-export function DrawerMasterControlButton({ onCloseDrawer }: { onCloseDrawer?: () => void }) {
+export function MasterControlButton({ onBeforeOpen }: { onBeforeOpen?: () => void }) {
+  const shortcut = primaryShortcutLabel('P')
   return (
-    <MasterControlButton
-      onClick={() => {
-        onCloseDrawer?.()
-        window.dispatchEvent(new Event(OPEN_EVENT))
-      }}
-    />
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn(
+            'flex h-11 w-auto min-w-11 flex-1 items-center justify-center rounded-control text-muted-foreground md:h-8 md:min-w-0',
+            'outline-none focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-ring',
+            'hover:state-hover hover:text-foreground'
+          )}
+          onClick={() => {
+            onBeforeOpen?.()
+            window.dispatchEvent(new Event(OPEN_EVENT))
+          }}
+          aria-label={`Master Control (${shortcut})`}
+          aria-haspopup="dialog"
+          aria-keyshortcuts="Control+P Meta+P"
+        >
+          <CommandIcon className="size-5 md:size-4" />
+          <span className="sr-only">Open Master Control</span>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="top">Master Control ({shortcut})</TooltipContent>
+    </Tooltip>
   )
 }
 
-/** Header button, shortcut, and dialog for the app-wide command panel. */
-export function MasterControl({ buttonClassName }: { buttonClassName?: string }) {
+/** Shortcut, open event, and dialog for the app-wide command panel. */
+export function MasterControlHost() {
   const [open, setOpen] = useState(false)
   const openRef = useRef(open)
   openRef.current = open
@@ -72,10 +75,5 @@ export function MasterControl({ buttonClassName }: { buttonClassName?: string })
     }
   }, [])
 
-  return (
-    <>
-      <MasterControlButton className={buttonClassName} onClick={() => setOpen(true)} />
-      {open && <MasterControlDialog onClose={() => setOpen(false)} />}
-    </>
-  )
+  return open ? <MasterControlDialog onClose={() => setOpen(false)} /> : null
 }

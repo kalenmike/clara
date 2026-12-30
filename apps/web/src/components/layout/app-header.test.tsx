@@ -75,18 +75,12 @@ describe('AppHeader', () => {
     expect(html).toContain('--side-panel-width:30rem')
   })
 
-  it('offers Master Control on thread and full-window routes', () => {
+  it('leaves Master Control to the sidebar on every screen', () => {
     for (const pathname of ['/s/space-1/t/thread-1', '/settings']) {
-      expect(render(pathname)).toContain('aria-keyshortcuts="Control+P Meta+P"')
+      const html = render(pathname)
+      expect(html).not.toContain('aria-keyshortcuts="Control+P Meta+P"')
+      expect(html).not.toContain('Open Master Control')
     }
-  })
-
-  it('leaves Master Control to the drawer on phones that have one', () => {
-    const button = (html: string) =>
-      /<button[^>]*aria-keyshortcuts="Control\+P[^>]*>/.exec(html)?.[0]
-
-    expect(button(render('/s/space-1/t/thread-1', () => {}))).toContain('max-md:hidden')
-    expect(button(render('/settings'))).not.toContain('max-md:hidden')
   })
 
   it('omits the divider outside thread routes', () => {

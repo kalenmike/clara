@@ -14,7 +14,7 @@ import {
 import { ConnectionHealth } from '@/components/layout/connection-health'
 import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
-import { MasterControl } from '@/components/master-control/master-control'
+import { MasterControlHost } from '@/components/master-control/master-control'
 import { claraBuildStamp, claraSurfaceLabel, claraVersion } from '@/lib/build-info'
 import { isChatPath, isThreadPath, returnRoutePath } from '@/lib/routes'
 import { designPxToRem } from '@/lib/ui-scale'
@@ -58,6 +58,7 @@ export function AppHeader({
       className="relative z-30 shrink-0 border-b bg-background pt-[var(--safe-top)]"
       style={hasHeaderStyle ? headerStyle : undefined}
     >
+      <MasterControlHost />
       <div className={cn('flex h-12 items-center', hasSidebar ? 'px-3 md:px-0' : 'px-3 md:px-4')}>
         <div
           className={cn(
@@ -114,8 +115,6 @@ export function AppHeader({
           </Tooltip>
 
           <ConnectionHealth className={cn(hideMobileHealth && 'max-md:hidden')} />
-          {/* With a drawer, phones reach Master Control from the drawer header instead. */}
-          <MasterControl buttonClassName={cn(onOpenNav && 'max-md:hidden')} />
         </div>
 
         <div
