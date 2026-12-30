@@ -539,7 +539,10 @@ registry deploy is pending.
 
 `release all` bumps every channel in one commit, `release registry` re-dispatches
 the registry workflow without a release, and adding `--registry` to a release
-rebuilds the registry after it publishes.
+rebuilds the registry after it publishes. `release cli` and `release all` build
+and smoke the packaged command on this machine before they commit or tag, so a
+binary that cannot start never gets a tag; they need Bun, and `--skip-smoke`
+bypasses the check.
 
 Every deploy target builds first: `web` runs `pnpm build --filter @clara/web` so
 only the web client and its dependency graph are rebuilt, `relay` bundles the
