@@ -4,7 +4,9 @@ import {
   buildOutline,
   describeSelection,
   expandRange,
+  outermostBlocksInRange,
   rangeForBlock,
+  reduceRange,
   sameRange,
   sectionByStart,
   sectionPath,
@@ -195,5 +197,110 @@ describe('selection text', () => {
   it('compares ranges', () => {
     expect(sameRange({ start: 1, end: 2 }, { start: 1, end: 2 })).toBe(true)
     expect(sameRange({ start: 1, end: 2 }, { start: 1, end: 3 })).toBe(false)
+  })
+})
+
+const nestedSource = [
+  '## Steps',
+  '',
+  '1. first',
+  '2. second',
+  '   - inner a',
+  '   - inner b',
+  '3. third',
+  '',
+  '> quoted line',
+  '> more quote',
+].join('\n')
+
+function span(text: string, tag: string): MarkdownBlock {
+  const start = nestedSource.indexOf(text)
+  if (start === -1) throw new Error(`missing fixture text: ${text}`)
+  return { start, end: start + text.length, tag, label: text.split('\n')[0] }
+}
+
+const list = span('1. first\n2. second\n   - inner a\n   - inner b\n3. third', 'ol')
+const first = span('1. first', 'li')
+const second = span('2. second\n   - inner a\n   - inner b', 'li')
+const innerList = span('- inner a\n   - inner b', 'ul')
+const innerA = span('- inner a', 'li')
+const innerB = span('- inner b', 'li')
+const third = span('3. third', 'li')
+const quote = span('> quoted line\n> more quote', 'blockquote')
+const quoteText = span('quoted line\n> more quote', 'p')
+const nestedBlocks: MarkdownBlock[] = [
+  { ...span('## Steps', 'h2'), level: 2 },
+  list,
+  first,
+  second,
+  innerList,
+  innerA,
+  innerB,
+  third,
+  quote,
+  quoteText,
+]
+const nested = buildOutline(nestedBlocks, nestedSource.length)
+
+describe('nested blocks', () => {
+  it('selects one list item alone', () => {
+    expect(rangeForBlock(nested, second)).toEqual({ start: second.start, end: second.end })
+    expect(sliceSelection(nestedSource, first)).toBe('1. first')
+  })
+
+  it('expands an inner item step by step to the whole part', () => {
+    const steps: (typeof innerA)[] = []
+    let range: { start: number; end: number } | null = innerA
+    while (range) {
+      range = expandRange(nested, range)
+      if (range) steps.push({ ...innerA, ...range })
+    }
+    expect(steps.map(({ start, end }) => ({ start, end }))).toEqual([
+      { start: innerList.start, end: innerList.end },
+      { start: second.start, end: second.end },
+      { start: list.start, end: list.end },
+      { start: 0, end: nestedSource.length },
+    ])
+  })
+
+  it('reduces back toward the picked block', () => {
+    const whole = { start: 0, end: nestedSource.length }
+    expect(reduceRange(nested, whole, innerA)).toEqual({ start: list.start, end: list.end })
+    expect(reduceRange(nested, list, innerA)).toEqual({ start: second.start, end: second.end })
+    expect(reduceRange(nested, innerList, innerA)).toEqual({
+      start: innerA.start,
+      end: innerA.end,
+    })
+    expect(reduceRange(nested, innerA, innerA)).toBeNull()
+    expect(reduceRange(nested, first, innerA)).toBeNull()
+  })
+
+  it('removes the indent and quote marker from a nested slice', () => {
+    expect(sliceSelection(nestedSource, innerList)).toBe('- inner a\n- inner b')
+    expect(sliceSelection(nestedSource, second)).toBe('2. second\n   - inner a\n   - inner b')
+    expect(sliceSelection(nestedSource, quoteText)).toBe('quoted line\nmore quote')
+  })
+
+  it('describes items without counting what they contain', () => {
+    expect(describeSelection(nested, nestedBlocks, second)).toBe('List item')
+    expect(describeSelection(nested, nestedBlocks, list)).toBe('List')
+    expect(describeSelection(nested, nestedBlocks, { start: first.start, end: second.end })).toBe(
+      '2 list items'
+    )
+    expect(outermostBlocksInRange(nestedBlocks, list)).toEqual([list])
+  })
+
+  it('keeps a heading inside a block out of the sections', () => {
+    const text = '- # loud\n- quiet'
+    const inner: MarkdownBlock = { start: 2, end: 8, tag: 'h1', level: 1, label: 'loud' }
+    const items: MarkdownBlock[] = [
+      { start: 0, end: text.length, tag: 'ul', label: 'loud' },
+      { start: 0, end: 8, tag: 'li', label: 'loud' },
+      inner,
+      { start: 9, end: text.length, tag: 'li', label: 'quiet' },
+    ]
+    const tree = buildOutline(items, text.length)
+    expect(sectionByStart(tree, inner.start)).toBeUndefined()
+    expect(rangeForBlock(tree, inner)).toEqual({ start: 2, end: 8 })
   })
 })

@@ -24,7 +24,9 @@ import {
   expandRange,
   headingLevel,
   rangeForBlock,
+  reduceRange,
   sameRange,
+  sectionByStart,
   sectionPath,
   sliceSelection,
   tagLabel,
@@ -45,7 +47,7 @@ import {
   CursorTextIcon,
 } from '@phosphor-icons/react'
 
-type PartBlock = MarkdownBlock & { element: HTMLElement }
+type PartBlock = MarkdownBlock & { element: HTMLElement; parent?: PartBlock }
 
 type RegisteredPart = {
   source: string
@@ -76,17 +78,16 @@ export const SelectionBarSlotContext = createContext<HTMLElement | null>(null)
 const SELECTED = 'data-md-selected'
 const PREVIEW = 'data-md-preview'
 
-function topLevelElements(root: HTMLElement): HTMLElement[] {
-  return Array.from(root.children).filter(
-    (child): child is HTMLElement =>
-      child instanceof HTMLElement && child.hasAttribute('data-md-start')
-  )
+/** Every block with source offsets, outer blocks before the ones inside them. */
+function blockElements(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>('[data-md-start]'))
 }
 
 function readPart(source: string, element: HTMLElement): RegisteredPart {
   const blocks: PartBlock[] = []
+  const byElement = new Map<Element, PartBlock>()
 
-  for (const child of topLevelElements(element)) {
+  for (const child of blockElements(element)) {
     const start = Number(child.dataset.mdStart)
     const end = Number(child.dataset.mdEnd)
     if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) continue
@@ -98,7 +99,10 @@ function readPart(source: string, element: HTMLElement): RegisteredPart {
         ? child.querySelector('pre')?.textContent
         : child.textContent) ?? ''
     const label = text.replace(/\s+/g, ' ').trim().slice(0, 80)
-    const block: PartBlock = { start, end, tag, level, label, element: child }
+    const outer = child.parentElement?.closest('[data-md-start]')
+    const parent = outer ? byElement.get(outer) : undefined
+    const block: PartBlock = { start, end, tag, level, label, element: child, parent }
+    byElement.set(child, block)
 
     child.tabIndex = 0
     child.setAttribute('role', 'button')
@@ -113,10 +117,14 @@ function readPart(source: string, element: HTMLElement): RegisteredPart {
 
 function hoverBlock(part: RegisteredPart, target: EventTarget | null): PartBlock | null {
   if (!(target instanceof Element)) return null
-  let node: Element | null = target
-  while (node && node.parentElement !== part.element) node = node.parentElement
+  // The smallest block under the pointer; Expand reaches the ones around it.
+  const node = target.closest('[data-md-selectable]')
   if (!node || !part.element.contains(node)) return null
   return part.blocks.find((block) => block.element === node) ?? null
+}
+
+function inRange(block: MarkdownRange, range: MarkdownRange): boolean {
+  return block.start >= range.start && block.end <= range.end
 }
 
 function paint(
@@ -126,7 +134,8 @@ function paint(
 ): void {
   if (!part) return
   for (const block of part.blocks) {
-    if (range && block.start >= range.start && block.end <= range.end) {
+    // Paint the outermost blocks only, so nested ones do not stack highlights.
+    if (range && inRange(block, range) && !(block.parent && inRange(block.parent, range))) {
       block.element.setAttribute(attribute, 'true')
     } else {
       block.element.removeAttribute(attribute)
@@ -150,8 +159,10 @@ export function MarkdownSelectionProvider({
 }) {
   const barSlot = useContext(SelectionBarSlotContext)
   const parts = useRef(new Map<number, RegisteredPart>())
-  const previewRef = useRef<{ part: number; range: MarkdownRange } | null>(null)
+  const previewRef = useRef<{ part: number; range: MarkdownRange; block: PartBlock } | null>(null)
   const selectionRef = useRef<ReplySelection | null>(null)
+  /** The block last picked, which Reduce narrows back toward. */
+  const [anchor, setAnchor] = useState<ReplySelection | null>(null)
   const [selection, setSelection] = useState<ReplySelection | null>(null)
   const [expandHistory, setExpandHistory] = useState<ReplySelection[]>([])
   const [hover, setHover] = useState<{ label: string; top: number; left: number } | null>(null)
@@ -214,19 +225,21 @@ export function MarkdownSelectionProvider({
         clearPreview()
         return
       }
-      if (previewRef.current?.part === index && previewRef.current.range.start === block.start)
-        return
+      if (previewRef.current?.part === index && previewRef.current.block === block) return
 
       const previous = previewRef.current
       paint(previous ? parts.current.get(previous.part) : undefined, PREVIEW, null)
       const range = rangeForBlock(part.outline, block)
       paint(part, PREVIEW, range)
-      previewRef.current = { part: index, range }
+      previewRef.current = { part: index, range, block }
 
       const rect = block.element.getBoundingClientRect()
       const above = rect.top > 44
       setHover({
-        label: block.level ? `Section · ${block.label}` : tagLabel(block.tag),
+        label:
+          block.level && sectionByStart(part.outline, block.start)
+            ? `Section · ${block.label}`
+            : tagLabel(block.tag),
         top: above ? rect.top - 30 : rect.bottom + 6,
         left: Math.min(Math.max(8, rect.left), window.innerWidth - 220),
       })
@@ -254,6 +267,7 @@ export function MarkdownSelectionProvider({
       const current = selectionRef.current
       const next = extend && current?.part === index ? unionRange(current, clicked) : clicked
       updateSelection({ part: index, ...next })
+      setAnchor({ part: index, start: block.start, end: block.end })
       resetExpandHistory()
       clearPreview()
     },
@@ -316,6 +330,7 @@ export function MarkdownSelectionProvider({
     previewRef.current = null
     selectionRef.current = null
     setSelection((value) => (value === null ? value : null))
+    setAnchor((value) => (value === null ? value : null))
     setExpandHistory((value) => (value.length === 0 ? value : []))
     setHover((value) => (value === null ? value : null))
   }, [active])
@@ -347,11 +362,20 @@ export function MarkdownSelectionProvider({
     updateSelection({ part: selection.part, ...next })
   }
 
+  const narrower =
+    part && selection && anchor?.part === selection.part
+      ? reduceRange(part.outline, selection, anchor)
+      : null
+  const canReduce = expandHistory.length > 0 || narrower !== null
+
   const reduce = () => {
     const previous = expandHistory[expandHistory.length - 1]
-    if (!previous) return
-    setExpandHistory((stack) => stack.slice(0, -1))
-    updateSelection(previous)
+    if (previous) {
+      setExpandHistory((stack) => stack.slice(0, -1))
+      updateSelection(previous)
+      return
+    }
+    if (selection && narrower) updateSelection({ part: selection.part, ...narrower })
   }
 
   const copy = async () => {
@@ -426,7 +450,7 @@ export function MarkdownSelectionProvider({
                         aria-hidden="true"
                         className="size-3.5 shrink-0 text-primary"
                       />
-                      <span className="truncate">Click a block or section to select</span>
+                      <span className="truncate">Click an item, block, or section to select</span>
                     </Text>
                   ) : path.length > 0 ? (
                     path.map((node, index) => (
@@ -498,7 +522,7 @@ export function MarkdownSelectionProvider({
                     variant="outline"
                     size="xs"
                     onClick={reduce}
-                    disabled={expandHistory.length === 0}
+                    disabled={!canReduce}
                   >
                     <CaretDownIcon className="size-3" />
                     Reduce

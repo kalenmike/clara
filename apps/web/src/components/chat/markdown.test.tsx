@@ -116,6 +116,14 @@ describe('Markdown tables', () => {
   })
 })
 
+describe('Markdown lists', () => {
+  it('gives each list item its own source range for selection', () => {
+    const html = render('1. one\n2. two\n   - inner')
+    expect(html.match(/data-md-tag="li"/g)).toHaveLength(3)
+    expect(html).toMatch(/<li[^>]*data-md-start="7"[^>]*data-md-end="24"/)
+  })
+})
+
 describe('Markdown line breaks', () => {
   it('keeps single newlines soft by default', () => {
     const html = render('first line\nsecond line')
