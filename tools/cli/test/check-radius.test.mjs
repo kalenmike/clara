@@ -62,6 +62,13 @@ it('allows semantic roles, shapes, and structural inherit', (t) => {
   expect(findRadiusViolations(root)).toEqual([])
 })
 
+it('checks every UI surface root', (t) => {
+  const root = workspace(t)
+  write(root, 'tools/lab/src/example.tsx', 'const x = "rounded-lg"\n')
+  const found = findRadiusViolations(root)
+  expect(found.some((violation) => violation.file === 'tools/lab/src/example.tsx')).toBe(true)
+})
+
 it('ignores files outside the shared UI surfaces', (t) => {
   const root = workspace(t)
   write(root, 'apps/hub/server/src/example.ts', 'const rounded = "rounded-lg"\n')

@@ -42,6 +42,20 @@ function hasRule(violations, ruleName, from, to) {
   )
 }
 
+it('a UI surface may not declare a second primitive library', (t) => {
+  const root = fixture(t, {
+    'apps/web/package.json': JSON.stringify({ dependencies: { '@base-ui/react': '^1.0.0' } }),
+    'packages/panel/package.json': JSON.stringify({ devDependencies: { clsx: '^2.0.0' } }),
+    'tools/lab/package.json': JSON.stringify({ dependencies: { '@clara/ui': 'workspace:*' } }),
+  })
+
+  const violations = findResidualViolations(root)
+
+  expect(violations.some((value) => value.includes('apps/web/package.json'))).toBeTruthy()
+  expect(violations.some((value) => value.includes('packages/panel/package.json'))).toBeTruthy()
+  expect(violations.some((value) => value.includes('tools/lab/package.json'))).toBeFalsy()
+})
+
 it('the SDK may not import React', async (t) => {
   const root = fixture(t, {
     'packages/client/sdk/package.json': JSON.stringify({ dependencies: { react: '^19.0.0' } }),

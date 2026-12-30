@@ -5,6 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
+import claraUiPlugin from './tools/cli/src/lib/eslint-plugin-clara-ui.mjs'
+import { UI_SURFACE_GLOBS, UI_SURFACE_TEST_IGNORES } from './tools/cli/src/lib/ui-surfaces.mjs'
 
 export default defineConfig([
   globalIgnores([
@@ -74,13 +76,7 @@ export default defineConfig([
     },
   },
   {
-    files: [
-      'apps/web/**/*.{ts,tsx}',
-      'apps/hub/panel/**/*.{ts,tsx}',
-      'packages/panel/**/*.{ts,tsx}',
-      'packages/lab/**/*.{ts,tsx}',
-      'tools/lab/**/*.{ts,tsx}',
-    ],
+    files: UI_SURFACE_GLOBS,
     rules: {
       // Controls come from the shared UI kit; surfaces never import a
       // primitive library directly or reach into the kit's source tree.
@@ -107,7 +103,24 @@ export default defineConfig([
           ],
           patterns: [
             {
-              group: ['@radix-ui/*'],
+              group: [
+                '@radix-ui/*',
+                '@base-ui/*',
+                '@base-ui-components/*',
+                '@headlessui/*',
+                '@ariakit/*',
+                '@chakra-ui/*',
+                '@mantine/*',
+                '@mui/*',
+                '@react-spectrum/*',
+                '@emotion/*',
+                'antd',
+                'react-aria-components',
+                'styled-components',
+                'tailwind-variants',
+                'tailwind-merge',
+                'clsx',
+              ],
               message: 'Use the shared primitives from @clara/ui/components/*.',
             },
             {
@@ -121,30 +134,18 @@ export default defineConfig([
     },
   },
   {
-    files: [
-      'apps/web/**/*.{ts,tsx}',
-      'apps/hub/panel/**/*.{ts,tsx}',
-      'packages/panel/**/*.{ts,tsx}',
-      'packages/lab/**/*.{ts,tsx}',
-      'tools/lab/**/*.{ts,tsx}',
-    ],
-    ignores: ['**/*.test.{ts,tsx}', '**/*.test-utils.{ts,tsx}', '**/*.spec.{ts,tsx}'],
+    files: UI_SURFACE_GLOBS,
+    ignores: UI_SURFACE_TEST_IGNORES,
+    plugins: { 'clara-ui': claraUiPlugin },
     rules: {
-      // A surface never implements its own controls or raw typography.
-      // Add a shared component/pattern to packages/ui instead.
+      'clara-ui/no-surface-elements': 'error',
+      'clara-ui/no-surface-interactive-role': 'error',
+      'clara-ui/no-surface-dynamic-elements': 'error',
+      'clara-ui/no-surface-inline-typography': 'error',
+      // Typography comes from the shared kit; surface code may not set font
+      // sizes directly through Tailwind.
       'no-restricted-syntax': [
         'error',
-        {
-          selector: 'JSXOpeningElement[name.name=/^(button|input|select|textarea|dialog)$/]',
-          message:
-            'Use a shared control from @clara/ui/components/*; add a kit component if none fits.',
-        },
-        {
-          selector:
-            'JSXOpeningElement[name.name=/^(h[1-6]|p|label|a|ul|ol|li|blockquote|pre|code|kbd|strong|em|mark|del|table|thead|tbody|tfoot|tr|th|td|dl|dt|dd|hr)$/]',
-          message:
-            'Use shared typography or table primitives from @clara/ui/components/*; add a kit component if none fits.',
-        },
         {
           selector:
             'Literal[value=/(?:^|\\s)(?:[^\\s]*:)?text-(?:(?:micro|caption|body|reading|heading|title|display|xs|sm|base|lg|xl|[2-9]xl)|\\[(?:length:)?[0-9.]+(?:px|rem|em|pt|ch|ex|vw|vh|vmin|vmax|%)\\])/]',
