@@ -40,6 +40,41 @@ export function KitCard({ entry }: { entry: KitEntry }) {
           </Notice>
         )}
       </div>
+      {entry.states.length > 0 ? (
+        <section
+          aria-labelledby={`kit-states-${entry.id}`}
+          className="flex flex-col gap-3 border-t border-border pt-4"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <Heading level={5} id={`kit-states-${entry.id}`}>
+              States
+            </Heading>
+            <Text as="span" variant="caption" tone="muted">
+              Flat preview · non-interactive
+            </Text>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {entry.states.map((state, index) => {
+              const State = state.render
+              return (
+                <div key={`${state.label}-${index}`} className="min-w-0">
+                  <Text as="p" variant="micro" tone="muted" className="mb-1">
+                    {state.label}
+                  </Text>
+                  <div
+                    inert
+                    className="min-w-0 rounded-popover border border-border bg-muted/30 p-3"
+                  >
+                    <DemoErrorBoundary name={`${entry.name} · ${state.label}`}>
+                      <State />
+                    </DemoErrorBoundary>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      ) : null}
     </Card>
   )
 }

@@ -275,6 +275,15 @@ that shows its primary states. The coverage test in
 `apps/web/src/dev/ui-kit/coverage.test.ts` fails when a module has no demo or a
 demo is orphaned, so adding a component includes adding its demo.
 
+A demo can also attach flat state previews to its default export:
+`Object.assign(Demo, { states: [{ label, render }] })`, where each `render` is a
+prop-less component. The kit card renders those states below the interactive
+demo as labelled, inert tiles with their own error boundaries, so popup
+surfaces can be inspected on the page without opening them. Popup and overlay
+demos should provide these states and build them from the shared surface
+classes in `packages/ui/src/lib/surface-skins.ts` rather than copying the popup
+skin, so the flat specimens stay in sync with the live components.
+
 Run `pnpm dev:web` and open `/__ui` for the standalone dev-only UI root. It
 auto-discovers the component, pattern, and block modules, renders each demo
 inside an error boundary, lists exports, and supports search plus light/dark

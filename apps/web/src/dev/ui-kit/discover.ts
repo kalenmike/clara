@@ -1,5 +1,10 @@
 import type { ComponentType } from 'react'
 
+export type KitDemoState = {
+  label: string
+  render: ComponentType
+}
+
 export type KitEntry = {
   id: string
   name: string
@@ -7,10 +12,12 @@ export type KitEntry = {
   demoPath: string
   exports: string[]
   Demo: ComponentType | null
+  states: readonly KitDemoState[]
 }
 
 type ModuleMap = Record<string, Record<string, unknown>>
-type DemoMap = Record<string, { default?: ComponentType }>
+type DemoComponent = ComponentType & { states?: unknown }
+type DemoMap = Record<string, { default?: DemoComponent }>
 
 const componentModules = import.meta.glob('../../../../../packages/ui/src/components/*.tsx', {
   eager: true,
@@ -42,6 +49,23 @@ function titleFor(id: string): string {
     .join(' ')
 }
 
+function isDemoState(value: unknown): value is { label: string; render: ComponentType } {
+  if (typeof value !== 'object' || value === null) return false
+  const candidate = value as { label?: unknown; render?: unknown }
+  return (
+    typeof candidate.label === 'string' &&
+    candidate.label.length > 0 &&
+    typeof candidate.render === 'function'
+  )
+}
+
+export function parseDemoStates(demo: unknown): readonly KitDemoState[] {
+  if (typeof demo !== 'function') return []
+  const states = (demo as DemoComponent).states
+  if (!Array.isArray(states)) return []
+  return states.filter(isDemoState).map(({ label, render }) => ({ label, render }))
+}
+
 function toEntries(modules: ModuleMap, demos: DemoMap): KitEntry[] {
   return Object.entries(modules)
     .filter(([path]) => !path.endsWith('.demo.tsx'))
@@ -58,6 +82,7 @@ function toEntries(modules: ModuleMap, demos: DemoMap): KitEntry[] {
           .filter((name) => name !== 'default')
           .sort(),
         Demo: typeof demo === 'function' ? demo : null,
+        states: parseDemoStates(demo),
       }
     })
 }

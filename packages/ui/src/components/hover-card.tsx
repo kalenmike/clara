@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { cn } from '../lib/utils'
+import { hoverCardSurfaceClass } from '../lib/surface-skins'
 import { HoverCard as HoverCardPrimitive } from 'radix-ui'
 
 function HoverCard({ ...props }: React.ComponentProps<typeof HoverCardPrimitive.Root>) {
@@ -25,7 +26,8 @@ function HoverCardContent({
         side={side}
         sideOffset={sideOffset}
         className={cn(
-          'z-50 w-64 origin-(--radix-hover-card-content-transform-origin) rounded-popover bg-popover p-3 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+          'z-50 origin-(--radix-hover-card-content-transform-origin) outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+          hoverCardSurfaceClass,
           className
         )}
         {...props}

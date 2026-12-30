@@ -1,3 +1,5 @@
+import { cn } from '../lib/utils'
+import { popoverSurfaceClass } from '../lib/surface-skins'
 import { Button } from './button'
 import {
   Popover,
@@ -8,7 +10,19 @@ import {
   PopoverTrigger,
 } from './popover'
 
-export default function PopoverDemo() {
+function PopoverOpenState() {
+  return (
+    <div data-slot="popover-content" className={cn(popoverSurfaceClass, 'mx-auto w-full max-w-72')}>
+      <PopoverHeader>
+        <PopoverTitle>Share thread</PopoverTitle>
+        <PopoverDescription>Anyone with the link can view this thread.</PopoverDescription>
+      </PopoverHeader>
+      <Button size="sm">Copy link</Button>
+    </div>
+  )
+}
+
+function PopoverDemo() {
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -24,3 +38,7 @@ export default function PopoverDemo() {
     </Popover>
   )
 }
+
+export default Object.assign(PopoverDemo, {
+  states: [{ label: 'Open', render: PopoverOpenState }],
+})
