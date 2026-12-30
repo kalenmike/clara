@@ -73,8 +73,12 @@ the running mark, never a question, plan, failure, or unread mark. These are the
 same marks threads use: violet for a question, red for a failed run, blue for a
 ready plan, amber for a reply, and green while an agent runs. A filled mark is
 unread and a hollow ring is already seen. Choose a Space in that
-section to switch to it; on a phone the navigation drawer stays open after you
-choose a Space, so you can pick another or open one of its threads. Drag a Space by its icon to reorder the list, or focus
+section to switch to it; Clara reopens the thread you last had open in that
+Space during the current app session, or its start view when you have not opened
+one there yet. Closing or reloading the client forgets those threads, and they
+never carry over to another client. On a phone the navigation drawer stays open
+after choosing a Space that opens its start view, so you can pick another or open
+one of its threads. Drag a Space by its icon to reorder the list, or focus
 the Space and press `Alt+ArrowUp` or `Alt+ArrowDown`; reordering does not switch
 the Space you are viewing. Press `Alt+1` through `Alt+5` to open the Space in
 that slot; the numbers follow this saved order, and they even work while the
@@ -84,8 +88,9 @@ your other devices, turn on **Settings → Sync → Spaces** on each one. **Spac
 its search, filter, and new-thread controls, with a divider between them. Every active Space
 stays visible, including one that does not have any threads yet; the filter
 beside **New space** in Settings → Spaces reveals archived Spaces. Choosing a
-Space opens its start view, where you can start a new thread or pick up recent
-work. The settings button beside **New thread** opens that Space's settings; it
+Space opens its remembered thread or, without one, its start view, where you can
+start a new thread or pick up recent work. The settings button beside **New
+thread** opens that Space's settings; it
 stays available when the selected Location's harness is offline, so you can
 check what is going on. The
 placeholder sits over a faint, palette-colored rain where each glyph falls

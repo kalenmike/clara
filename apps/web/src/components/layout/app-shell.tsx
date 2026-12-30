@@ -19,7 +19,8 @@ import {
   subscribeThreadListFocus,
 } from '@/features/shortcuts/thread-list-focus'
 import { useLeaderCommands } from '@/features/shortcuts/use-leader-commands'
-import { isThreadPath } from '@/lib/routes'
+import { rememberActiveThread } from '@/features/spaces/active-thread'
+import { isThreadPath, threadRouteAt } from '@/lib/routes'
 import { UpdateBanner } from '@/components/pwa/update-banner'
 import { ConnectedProviders } from '@/providers/connected-providers'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -30,6 +31,9 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const composerOpen = isThreadPath(location.pathname)
   const previousPathnameRef = useRef(location.pathname)
+  const threadRoute = threadRouteAt(location.pathname)
+  const threadSpaceID = threadRoute?.spaceID
+  const threadID = threadRoute?.threadID
 
   useEffect(() => {
     const previousPathname = previousPathnameRef.current
@@ -38,6 +42,11 @@ export function AppShell() {
       setMobileOpen(false)
     }
   }, [location.pathname])
+
+  useEffect(() => {
+    if (!threadSpaceID || !threadID) return
+    rememberActiveThread(threadSpaceID, threadID)
+  }, [threadID, threadSpaceID])
 
   useEffect(() => {
     const reveal = () => {
