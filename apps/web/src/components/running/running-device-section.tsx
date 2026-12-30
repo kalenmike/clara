@@ -1,5 +1,4 @@
 import type { ClaraRunningHarness, ClaraRunningTool, ClaraSpace } from '@clara/api-contract'
-import { Badge } from '@clara/ui/components/badge'
 import { Card } from '@clara/ui/components/card'
 import { List, Text } from '@clara/ui/components/typography'
 import { HostResourceDevice } from '@clara/ui/patterns/host-resources'
@@ -38,19 +37,19 @@ export function RunningDeviceSection({
     <section aria-label={device.hostname} className="space-y-1.5">
       <Card className="gap-0 overflow-hidden py-0">
         <div className="px-4 py-3">
-          {device.isLocalMachine ? (
-            <div className="mb-2">
-              <Badge variant="secondary" size="micro">
-                This machine
-              </Badge>
-            </div>
-          ) : null}
           <HostResourceDevice
             hostname={device.hostname}
             connectionType={device.connectionType}
             status={device.status}
             resources={device.resources}
             now={now}
+            badge={
+              device.isLocalMachine ? (
+                <Text as="span" variant="caption" tone="muted">
+                  This machine
+                </Text>
+              ) : undefined
+            }
           />
         </div>
         {tools && tools.length > 0 ? (

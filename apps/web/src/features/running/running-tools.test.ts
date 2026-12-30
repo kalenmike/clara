@@ -638,22 +638,20 @@ describe('running page copy', () => {
   it('matches empty copy to the selected view and scope', () => {
     expect(runningEmptyCopy('commands', 'local', false)).toEqual({
       title: 'Nothing is running',
-      description: 'Commands appear here while they run on this machine in your pinned Spaces.',
+      description: 'Commands appear here while they run on this machine.',
     })
     expect(runningEmptyCopy('commands', 'all', true)).toEqual({
       title: 'No commands are running',
-      description:
-        'Other tools are active on this machine and remote devices in your pinned Spaces.',
+      description: 'Other tools are active on this machine and remote devices.',
     })
     expect(runningEmptyCopy('tools', 'remote', false)).toEqual({
       title: 'Nothing is running',
-      description:
-        'Commands and tool calls appear here while they run on remote devices in your pinned Spaces.',
+      description: 'Commands and tool calls appear here while they run on remote devices.',
     })
     expect(runningEmptyCopy('threads', 'all', false)).toEqual({
       title: 'No Threads are running',
       description:
-        'Running Threads, including subagents, appear here while they work on this machine and remote devices in your pinned Spaces.',
+        'Running Threads, including subagents, appear here while they work on this machine and remote devices.',
     })
     expect(runningNoDevicesCopy('remote').title).toBe('No online remote devices')
     expect(runningNoDevicesCopy('all').title).toBe('No online devices')

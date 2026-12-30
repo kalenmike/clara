@@ -111,7 +111,6 @@ function RunningScreen() {
     view === 'threads'
       ? selection.threads.length
       : selection.active.length + selection.waiting.length
-  const showCounts = !(view === 'threads' && !selection.threadsAvailable)
   const failingHarnesses = harnesses.filter(
     (harness) => harness.online && !harness.ok && harness.message
   )
@@ -120,6 +119,11 @@ function RunningScreen() {
   const checkingLocal = localMachine.status === 'loading'
   const contentLoading = checkingLocal || (runningQuery.isLoading && response === undefined)
 
+  const showCounts =
+    !pending &&
+    !contentLoading &&
+    !initialError &&
+    !(view === 'threads' && !selection.threadsAvailable)
   const description = runningPageDescription(view, scope)
 
   return (
@@ -144,8 +148,30 @@ function RunningScreen() {
         </Button>
       }
     >
+      {pending || currentSpace ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <ScopeToggle scope={scope} onScope={setScope} />
+            <ViewToggle view={view} onView={setView} />
+          </div>
+          {showCounts ? (
+            <Text
+              as="div"
+              variant="caption"
+              tone="muted"
+              className="flex items-center gap-2 tabular-nums"
+            >
+              <span>{selection.counts.running} running</span>
+              {selection.counts.waiting > 0 ? (
+                <Badge variant="outline">{selection.counts.waiting} waiting</Badge>
+              ) : null}
+            </Text>
+          ) : null}
+        </div>
+      ) : null}
+
       {pending ? (
-        <RunningSkeleton />
+        <RunningSkeleton label={runningLoadingLabel(view, scope, checkingLocal)} />
       ) : !currentSpace ? (
         <NoSpaces />
       ) : initialError ? (
@@ -156,25 +182,6 @@ function RunningScreen() {
         />
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <ScopeToggle scope={scope} onScope={setScope} />
-              <ViewToggle view={view} onView={setView} />
-            </div>
-            {showCounts ? (
-              <Text as="div" variant="caption" tone="muted" className="flex items-center gap-2">
-                <Badge variant="secondary" className="tabular-nums">
-                  {selection.counts.running} running
-                </Badge>
-                {selection.counts.waiting > 0 ? (
-                  <Badge variant="outline" className="tabular-nums">
-                    {selection.counts.waiting} waiting
-                  </Badge>
-                ) : null}
-              </Text>
-            ) : null}
-          </div>
-
           {runningQuery.isError && (
             <Text
               as="div"
@@ -210,7 +217,7 @@ function RunningScreen() {
           )}
 
           {contentLoading ? (
-            <RunningLoading label={runningLoadingLabel(view, scope, checkingLocal)} />
+            <RunningSkeleton label={runningLoadingLabel(view, scope, checkingLocal)} />
           ) : scope === 'local' && localMachine.status === 'unavailable' ? (
             <RunningLocalUnavailable onShowRemote={() => setScope('remote')} />
           ) : (
@@ -370,7 +377,7 @@ function WaitingSection({
           Waiting for you
         </Heading>
         <Text as="p" variant="caption" tone="muted" className="mt-0.5">
-          Approvals pause these calls, so they are not running yet.
+          These calls need your approval.
         </Text>
       </div>
       <Card className="gap-0 overflow-hidden py-0">
@@ -430,21 +437,6 @@ function RunningEmpty({
   )
 }
 
-function RunningLoading({ label }: { label: string }) {
-  return (
-    <Text
-      as="div"
-      role="status"
-      variant="caption"
-      tone="muted"
-      className="flex items-center gap-2 rounded-popover border border-dashed px-4 py-3"
-    >
-      <SpinnerIcon className="size-3.5 shrink-0 animate-spin" />
-      {label}
-    </Text>
-  )
-}
-
 function NoSpaces() {
   const location = useLocation()
   return (
@@ -470,12 +462,25 @@ function NoSpaces() {
   )
 }
 
-function RunningSkeleton() {
+/** Device cards for every loading phase, so the page keeps its shape. */
+function RunningSkeleton({ label }: { label: string }) {
   return (
-    <div className="space-y-4">
-      <Skeleton className="h-8 w-64" />
-      <Skeleton className="h-28 w-full" />
-      <Skeleton className="h-28 w-full" />
+    <div role="status" className="space-y-5">
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: 2 }).map((_, index) => (
+        <Card key={index} aria-hidden="true" className="gap-0 overflow-hidden py-0">
+          <div className="space-y-3 px-4 py-3">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-full" />
+          </div>
+          <div className="space-y-2 border-t px-4 py-3">
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-3 w-1/3" />
+          </div>
+        </Card>
+      ))}
     </div>
   )
 }

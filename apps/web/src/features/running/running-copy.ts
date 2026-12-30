@@ -25,24 +25,24 @@ export function runningEmptyCopy(
   if (view === 'threads') {
     return {
       title: 'No Threads are running',
-      description: `Running Threads, including subagents, appear here while they work on ${location} in your pinned Spaces.`,
+      description: `Running Threads, including subagents, appear here while they work on ${location}.`,
     }
   }
   if (view === 'tools') {
     return {
       title: 'Nothing is running',
-      description: `Commands and tool calls appear here while they run on ${location} in your pinned Spaces.`,
+      description: `Commands and tool calls appear here while they run on ${location}.`,
     }
   }
   if (hasHiddenTools) {
     return {
       title: 'No commands are running',
-      description: `Other tools are active on ${location} in your pinned Spaces.`,
+      description: `Other tools are active on ${location}.`,
     }
   }
   return {
     title: 'Nothing is running',
-    description: `Commands appear here while they run on ${location} in your pinned Spaces.`,
+    description: `Commands appear here while they run on ${location}.`,
   }
 }
 

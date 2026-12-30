@@ -1,12 +1,13 @@
 import { Link } from 'react-router'
 import type { ClaraSpace } from '@clara/api-contract'
 import { SpinnerIcon } from '@phosphor-icons/react'
-import { ListItem, Text, TextLink } from '@clara/ui/components/typography'
+import { ListItem, Text } from '@clara/ui/components/typography'
 import {
   runningThreadContext,
   runningThreadPathForThread,
   type RunningThreadItem,
 } from '@/features/running/running-tools'
+import { cn } from '@clara/ui/lib/utils'
 import { formatDuration } from '@/lib/format'
 import { RunningSubagentChip } from './running-subagent-chip'
 
@@ -26,7 +27,17 @@ export function RunningThreadRow({
   const updated = formatDuration(thread.time.updated, now)
 
   return (
-    <ListItem className="flex items-start gap-3 px-4 py-3">
+    <ListItem
+      className={cn('relative flex items-start gap-3 px-4 py-3', path && 'hover:state-hover')}
+    >
+      {path ? (
+        <Link
+          to={path}
+          title={title}
+          aria-label={title}
+          className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        />
+      ) : null}
       <span
         className="mt-0.5 flex size-4 shrink-0 items-center justify-center text-emerald-500"
         aria-hidden="true"
@@ -37,28 +48,14 @@ export function RunningThreadRow({
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex items-start gap-3">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-            {path ? (
-              <Text as="span" variant="caption" className="min-w-0 max-w-full">
-                <TextLink
-                  asChild
-                  variant="quiet"
-                  className="block min-w-0 max-w-full truncate font-medium text-foreground underline-offset-2"
-                >
-                  <Link to={path} title={title}>
-                    {title}
-                  </Link>
-                </TextLink>
-              </Text>
-            ) : (
-              <Text
-                as="span"
-                variant="caption"
-                weight="medium"
-                className="min-w-0 max-w-full truncate text-foreground"
-              >
-                {title}
-              </Text>
-            )}
+            <Text
+              as="span"
+              variant="caption"
+              weight="medium"
+              className="min-w-0 max-w-full truncate text-foreground"
+            >
+              {title}
+            </Text>
             {item.isSubagent ? <RunningSubagentChip /> : null}
           </div>
           <Text
@@ -78,13 +75,8 @@ export function RunningThreadRow({
           tone="muted"
           className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
         >
-          <span className="text-emerald-500">Running</span>
-          {context ? (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="truncate">{context}</span>
-            </>
-          ) : null}
+          <span className="sr-only">Running</span>
+          {context ? <span className="truncate">{context}</span> : null}
         </Text>
       </div>
     </ListItem>
