@@ -100,7 +100,10 @@ Open the menu (three dots) at the top right of the Case page:
 Choose **Cases** in the icon links at the bottom of the sidebar. The page opens
 full-window and follows the active Space. **Open** shows current Cases and
 **Archived** shows Cases you put away. Cases are ordered by recent activity.
-Choose **Refresh** to reload the list; its icon spins while it loads.
+Choose **Refresh** to reload the list; its icon spins while it loads. On the
+start view, the card below **New thread** also shows up to three recently
+updated open Cases above the recent threads, with a link to each Case; that
+section is hidden when the Space has no open Cases.
 
 Each card shows the Case name, description, and how many threads it includes.
 The whole card opens the Case, where its threads and Logs are stacked full

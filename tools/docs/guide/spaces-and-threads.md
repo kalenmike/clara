@@ -351,7 +351,10 @@ is not recognized.
 ## Recent threads on the start view
 
 The card below **New thread** lists up to three recent threads in the selected
-Space, newest updates first. Choose a row to open that thread.
+Space, newest updates first. Choose a row to open that thread. When the Space
+has open Cases, the card also shows up to three recently updated Cases above the
+recent threads, each linking to its Case and showing when it last changed; the
+Cases section is hidden when there are none.
 
 The colored mark before each title is the same one the sidebar shows. Its color
 tells you whether the thread is running, has a question, failed, has a plan
