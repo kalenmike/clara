@@ -1,7 +1,7 @@
 export type CloseWarningClient = {
   thread: {
     active: () => Promise<Record<string, unknown>>
-    interrupt: (input: { threadID: string }) => Promise<unknown>
+    interrupt: (input: { threadID: string; reason?: 'client-closed' }) => Promise<unknown>
   }
 }
 
@@ -59,7 +59,7 @@ export async function endActiveThreads(
   if (targets.length === 0) return { ok: true, remaining: 0 }
 
   const results = await Promise.allSettled(
-    targets.map((threadID) => client.thread.interrupt({ threadID }))
+    targets.map((threadID) => client.thread.interrupt({ threadID, reason: 'client-closed' }))
   )
   const rejected = new Set<string>()
   results.forEach((result, index) => {

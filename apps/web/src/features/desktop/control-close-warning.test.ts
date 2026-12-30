@@ -205,8 +205,8 @@ describe('close warning end flow', () => {
 
     const ending = controller.endThreads()
     await vi.waitFor(() => expect(interrupt).toHaveBeenCalledTimes(2))
-    expect(interrupt).toHaveBeenCalledWith({ threadID: 'a' })
-    expect(interrupt).toHaveBeenCalledWith({ threadID: 'b' })
+    expect(interrupt).toHaveBeenCalledWith({ threadID: 'a', reason: 'client-closed' })
+    expect(interrupt).toHaveBeenCalledWith({ threadID: 'b', reason: 'client-closed' })
     expect(controller.getState()?.ending).toBe(true)
     expect(calls).toEqual(['acknowledge:1'])
 
@@ -230,7 +230,7 @@ describe('close warning end flow', () => {
     await controller.endThreads()
 
     expect(interrupt).toHaveBeenCalledOnce()
-    expect(interrupt).toHaveBeenCalledWith({ threadID: 'b' })
+    expect(interrupt).toHaveBeenCalledWith({ threadID: 'b', reason: 'client-closed' })
     expect(calls).toEqual(['acknowledge:1', 'finish:1'])
   })
 
@@ -314,7 +314,10 @@ describe('close warning end flow', () => {
     await controller.endThreads()
 
     expect(active).toHaveBeenCalledTimes(5)
-    expect(interrupt.mock.calls).toEqual([[{ threadID: 'a' }], [{ threadID: 'b' }]])
+    expect(interrupt.mock.calls).toEqual([
+      [{ threadID: 'a', reason: 'client-closed' }],
+      [{ threadID: 'b', reason: 'client-closed' }],
+    ])
     expect(calls).toEqual(['acknowledge:1', 'finish:1'])
     expect(controller.getState()).toBeNull()
   })

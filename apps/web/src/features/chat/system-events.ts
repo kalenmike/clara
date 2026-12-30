@@ -10,8 +10,9 @@ import {
   type BackgroundTask,
 } from '@clara/shared-types'
 
-/** Synthetic inputs Clara writes for one-click actions. */
-export type ClaraEventKind = 'plan-request' | 'plan-update' | 'build-start' | 'draft-start'
+/** Synthetic inputs Clara writes for one-click actions and resumed runs. */
+export type ClaraEventKind =
+  'plan-request' | 'plan-update' | 'build-start' | 'draft-start' | 'run-resume'
 
 /** Every system event Clara can render in the transcript. */
 export type SystemEventKind =
@@ -48,6 +49,7 @@ const CLARA_TITLES: Record<ClaraEventKind, string> = {
   'plan-update': 'Plan',
   'build-start': 'Confirmation',
   'draft-start': 'Confirmation',
+  'run-resume': 'Resumed',
 }
 
 const CLARA_LABELS: Record<ClaraEventKind, string> = {
@@ -55,6 +57,7 @@ const CLARA_LABELS: Record<ClaraEventKind, string> = {
   'plan-update': 'Requested a plan update',
   'build-start': 'Started work',
   'draft-start': 'Started saved draft',
+  'run-resume': 'Resumed after an interruption',
 }
 
 const CLARA_PREVIEWS: Partial<Record<ClaraEventKind, string>> = {

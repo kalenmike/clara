@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useClaraConnection } from '@clara/sdk-react'
 import { CloseWarningDialog } from '@/components/desktop/close-warning-dialog'
+import { isDesktop } from '@/lib/runtime'
 import { readCloseWarningPreference, saveCloseWarningPreference } from './close-warning-settings'
 import {
   createCloseWarningController,
@@ -25,6 +26,19 @@ export function DesktopCloseCoordinator() {
   clientRef.current = client
   const [state, setState] = useState<CloseWarningState>(null)
   const controllerRef = useRef<CloseWarningController | null>(null)
+
+  // Lets the hub resume threads that an earlier close ended. An older hub has no
+  // route, and a failed report is sent again with the next connection.
+  const reportedOpen = useRef(false)
+  useEffect(() => {
+    if (!client || !isDesktop || reportedOpen.current) return
+    client.threadResume.clientOpened().then(
+      () => {
+        reportedOpen.current = true
+      },
+      () => undefined
+    )
+  }, [client])
 
   // Keeps the shell guard informed at startup and whenever the preference changes.
   useCloseWarning()
