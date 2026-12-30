@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Button } from '@clara/ui/components/button'
+import { SidePanelToggleIcon } from '@clara/ui/components/side-panel-toggle-icon'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { Text } from '@clara/ui/components/typography'
 import { ClaraMark } from '@/components/brand/clara-mark'
@@ -20,7 +21,7 @@ import { claraBuildStamp, claraSurfaceLabel, claraVersion } from '@/lib/build-in
 import { isChatPath, isThreadPath, returnRoutePath } from '@/lib/routes'
 import { designPxToRem } from '@/lib/ui-scale'
 import { cn } from '@clara/ui/lib/utils'
-import { ListIcon, SidebarSimpleIcon, XIcon } from '@phosphor-icons/react'
+import { ListIcon, XIcon } from '@phosphor-icons/react'
 
 /**
  * Fixed chrome for every connected surface. One row keeps the Clara mark, the
@@ -129,9 +130,16 @@ export function AppHeader({
               aria-controls="app-sidebar-pane"
               aria-expanded={sidebar.open}
               title={sidebar.open ? 'Hide sidebar' : 'Show sidebar'}
-              className="hidden size-8 shrink-0 md:inline-flex"
+              className={cn(
+                'hidden size-8 shrink-0 md:inline-flex',
+                // Sit at the sidebar column's edge, or after the logo without one.
+                sidebar.open ? 'ml-auto' : 'ml-2',
+                // The arrow shows the state, so keep the fill for hover only,
+                // matching the side panel toggle.
+                'aria-expanded:bg-none! aria-expanded:hover:state-hover!'
+              )}
             >
-              <SidebarSimpleIcon className="size-4" />
+              <SidePanelToggleIcon side="left" open={sidebar.open} />
               <span className="sr-only">{sidebar.open ? 'Hide sidebar' : 'Show sidebar'}</span>
             </Button>
           )}

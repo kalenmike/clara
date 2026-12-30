@@ -5,11 +5,19 @@ export default function SidePanelToggleIconDemo() {
     <div className="flex items-center gap-6">
       <span className="flex items-center gap-2 text-body">
         <SidePanelToggleIcon open />
-        <span>Open</span>
+        <span>Right open</span>
       </span>
       <span className="flex items-center gap-2 text-body">
         <SidePanelToggleIcon open={false} />
-        <span>Closed</span>
+        <span>Right closed</span>
+      </span>
+      <span className="flex items-center gap-2 text-body">
+        <SidePanelToggleIcon side="left" open />
+        <span>Left open</span>
+      </span>
+      <span className="flex items-center gap-2 text-body">
+        <SidePanelToggleIcon side="left" open={false} />
+        <span>Left closed</span>
       </span>
     </div>
   )
