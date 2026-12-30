@@ -7,10 +7,10 @@ const RETRY_BASE_MS = 5_000
 const RETRY_MAX_MS = 5 * 60_000
 const BATCH_SIZE = 8
 
-export type ScheduledJobOutcome =
+type ScheduledJobOutcome =
   { type: 'done' } | { type: 'defer'; at: number } | { type: 'retry'; error?: string }
 
-export type ScheduledJobContext = {
+type ScheduledJobContext = {
   jobID: string
   attempt: number
   now: number

@@ -11,7 +11,7 @@ import type { ScheduledJobStore } from '../jobs/store.ts'
 import type { ClaraDatabase } from '../store/database.ts'
 import { UsageReminderStore, type UsageReminderRecord } from './reminder-store.ts'
 
-export const USAGE_REMINDER_JOB = 'usage.limit-reset'
+const USAGE_REMINDER_JOB = 'usage.limit-reset'
 
 const CHECK_MS = 60_000
 const CHECK_MAX_MS = 30 * 60_000

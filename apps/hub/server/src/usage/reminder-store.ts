@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { SqliteStatement } from '@clara/sqlite'
 import type { ClaraDatabase } from '../store/database.ts'
 
-export type UsageReminderStatus = 'pending' | 'sent' | 'cancelled' | 'expired'
+type UsageReminderStatus = 'pending' | 'sent' | 'cancelled' | 'expired'
 
 export type UsageReminderRecord = {
   id: string

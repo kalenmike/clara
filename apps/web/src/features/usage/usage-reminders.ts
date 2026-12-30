@@ -6,7 +6,7 @@ export type UsageReminderIdentity = {
   windowID: string
 }
 
-export const usageRemindersRoot = ['usage-reminders'] as const
+const usageRemindersRoot = ['usage-reminders'] as const
 
 export function usageRemindersKey(harnessID: string | undefined) {
   return [...usageRemindersRoot, harnessID ?? 'none'] as const

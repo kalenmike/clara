@@ -2,7 +2,7 @@ import { ATTENTION_LABELS, type AttentionKind } from '@clara/shared-types'
 
 const DETAIL_MAX = 180
 
-export type AttentionPushNotificationPayload = {
+type AttentionPushNotificationPayload = {
   v: 1
   kind: AttentionKind
   threadID: string

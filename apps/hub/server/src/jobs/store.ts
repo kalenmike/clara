@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { SqliteStatement } from '@clara/sqlite'
 import type { ClaraDatabase } from '../store/database.ts'
 
-export type ScheduledJobStatus = 'pending' | 'leased' | 'completed' | 'failed'
+type ScheduledJobStatus = 'pending' | 'leased' | 'completed' | 'failed'
 
 export type ScheduledJob = {
   id: string
