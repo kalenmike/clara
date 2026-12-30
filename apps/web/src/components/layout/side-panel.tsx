@@ -102,7 +102,7 @@ function ThreadSidePanel({
   const headerSlot = useAppHeaderSlot()
   if (!panel) throw new Error('SidePanel must be used inside SidePanelWidthProvider')
   const { width, dragging, handleProps } = panel
-  const activityViewportRef = useRef<HTMLDivElement>(null)
+  const relatedViewportRef = useRef<HTMLDivElement>(null)
   // A docked panel shares the app header's row with its toggle; a sheet covers
   // the header, so it keeps the tabs beside its own close button.
   const tabsNode = resizable ? (headerSlot?.panelTabsNode ?? null) : null
@@ -186,12 +186,38 @@ function ThreadSidePanel({
           </div>
         </TabsContent>
         <TabsContent
-          ref={activityViewportRef}
-          value="activity"
+          ref={relatedViewportRef}
+          value="related"
           className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none [scrollbar-width:thin]"
         >
-          {/* Tool Calls, Sub-agents, Plan, Artifacts, Links, Cases, and Notes stack here; an open note grows with its text up to this pane's height. */}
+          {/* Artifacts, Links, Cases, and Notes stack here; an open note grows with its text up to this pane's height. */}
           <div className="flex shrink-0 flex-col [&>section:first-child]:border-t-0">
+            <ArtifactsPanel thread={thread} selectedID={selectedArtifact} onOpen={onOpenArtifact} />
+            <LinksPanel messages={messages} />
+            {tab === 'related' && (
+              <Suspense
+                fallback={
+                  <Text variant="caption" tone="muted" className="shrink-0 border-t px-3 py-2">
+                    Loading Cases…
+                  </Text>
+                }
+              >
+                <CasesPanel thread={thread} spaceID={spaceID} />
+              </Suspense>
+            )}
+            <NotesPanel
+              threadID={thread.id}
+              onAddToMessage={onAddToMessage}
+              viewportRef={relatedViewportRef}
+            />
+          </div>
+        </TabsContent>
+        <TabsContent
+          value="activity"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-none [scrollbar-width:thin]"
+        >
+          {/* Tool Calls, Sub-agents, and Plan stack here. */}
+          <div className="flex flex-col [&>section:first-child]:border-t-0">
             <ToolCallsDock
               thread={thread}
               messages={messages}
@@ -206,24 +232,6 @@ function ThreadSidePanel({
               messages={messages}
               draft={draft}
               busy={snapshot.status.type !== 'idle'}
-            />
-            <ArtifactsPanel thread={thread} selectedID={selectedArtifact} onOpen={onOpenArtifact} />
-            <LinksPanel messages={messages} />
-            {tab === 'activity' && (
-              <Suspense
-                fallback={
-                  <Text variant="caption" tone="muted" className="shrink-0 border-t px-3 py-2">
-                    Loading Cases…
-                  </Text>
-                }
-              >
-                <CasesPanel thread={thread} spaceID={spaceID} />
-              </Suspense>
-            )}
-            <NotesPanel
-              threadID={thread.id}
-              onAddToMessage={onAddToMessage}
-              viewportRef={activityViewportRef}
             />
           </div>
         </TabsContent>

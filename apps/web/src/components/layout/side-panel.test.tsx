@@ -138,7 +138,7 @@ function panelProps(
 }
 
 function render(
-  tab: 'info' | 'activity' | 'files' = 'info',
+  tab: 'info' | 'related' | 'activity' | 'files' = 'info',
   props: { resizable?: boolean; onClose?: () => void } = {}
 ) {
   return renderToStaticMarkup(
@@ -165,13 +165,14 @@ describe('SidePanel', () => {
     expect(second.key).toBe('thread-2')
   })
 
-  it('shows only the Info, Activity, and Files tabs', () => {
+  it('shows Info, Related, Activity, and Files tabs in that order', () => {
     const html = render('info')
+    const labels = [...html.matchAll(/aria-label="(Info|Related|Activity|Files)"/g)].map(
+      (match) => match[1]
+    )
 
-    expect(html).toMatch(/role="tab"[^>]*aria-label="Info"/)
-    expect(html).toMatch(/role="tab"[^>]*aria-label="Activity"/)
-    expect(html).toMatch(/role="tab"[^>]*aria-label="Files"/)
-    expect(html.match(/role="tab"/g)).toHaveLength(3)
+    expect(labels).toEqual(['Info', 'Related', 'Activity', 'Files'])
+    expect(html.match(/role="tab"/g)).toHaveLength(4)
     expect(html).not.toContain('Cases')
     expect(html).not.toContain('Notes content')
     expect(html).not.toContain('Links content')
@@ -180,7 +181,8 @@ describe('SidePanel', () => {
 
   it.each([
     ['info', 'Thread info content'],
-    ['activity', 'Artifacts content'],
+    ['related', 'Notes content'],
+    ['activity', 'Plan content'],
     ['files', 'Files content'],
   ] as const)('pins the thread actions below the %s tab', (tab, content) => {
     const html = render(tab)
@@ -203,7 +205,7 @@ describe('SidePanel', () => {
     const html = render('info')
     const portal = html.match(/data-portal="panel-tabs">(.*?)<\/section>/)?.[1] ?? ''
 
-    expect(portal).toContain('aria-label="Activity"')
+    expect(portal).toContain('aria-label="Related"')
     expect(portal).not.toContain('aria-label="Notes"')
     expect(html.match(/role="tablist"/g)).toHaveLength(1)
     expect(html).not.toContain('h-12 shrink-0')
@@ -262,17 +264,32 @@ describe('SidePanel', () => {
     expect(html).not.toContain('Tool Calls content')
     expect(html).not.toContain('Sub-agents content')
     expect(html).not.toContain('Plan content')
+    expect(html).not.toContain('Notes content')
   })
 
-  it('stacks Tool Calls, Sub-agents, Plan, Artifacts, Links, Cases, and Notes on Activity', () => {
-    const html = render('activity')
+  it('stacks Artifacts, Links, Cases, and Notes on Related', () => {
+    const html = render('related')
 
-    expect(html).toMatch(
-      /Tool Calls content.*Sub-agents content.*Plan content.*Artifacts content.*Links content.*Cases content.*Notes content/
-    )
+    expect(html).toMatch(/Artifacts content.*Links content.*Cases content.*Notes content/)
     expect(html).toContain('data-thread="thread-1"')
     expect(html).not.toContain('Thread info content')
     expect(html).not.toContain('Files content')
     expect(html).not.toContain('Git content')
+    expect(html).not.toContain('Tool Calls content')
+    expect(html).not.toContain('Sub-agents content')
+    expect(html).not.toContain('Plan content')
+  })
+
+  it('stacks Tool Calls, Sub-agents, and Plan on Activity', () => {
+    const html = render('activity')
+
+    expect(html).toMatch(/Tool Calls content.*Sub-agents content.*Plan content/)
+    expect(html).not.toContain('Thread info content')
+    expect(html).not.toContain('Files content')
+    expect(html).not.toContain('Git content')
+    expect(html).not.toContain('Artifacts content')
+    expect(html).not.toContain('Links content')
+    expect(html).not.toContain('Cases content')
+    expect(html).not.toContain('Notes content')
   })
 })
