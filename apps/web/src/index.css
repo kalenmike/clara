@@ -33,6 +33,16 @@ body,
 }
 
 /*
+ * Sidebar item navigation focuses the row's real control. Paint the same
+ * interaction layer as pointer hover so the focused row is unmistakable
+ * without mirroring focus into React state or adding per-row listeners.
+ */
+[data-navigation-item]:focus,
+[data-navigation-focus]:focus {
+  background-image: linear-gradient(var(--state-hover), var(--state-hover));
+}
+
+/*
  * Top inset shared by every full-bleed surface (app header, drawers, the
  * full-screen composer, toasts). An installed phone app draws behind the
  * status bar, and iOS can report `0` for `env()` right after a PWA launch, so
