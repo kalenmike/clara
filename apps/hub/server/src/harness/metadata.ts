@@ -35,7 +35,7 @@ export type ClaraThreadState = {
   titleOverride?: string
   archivedAt?: number
   snoozedAt?: number
-  /** When the thread last became a new Inbox item. */
+  /** When the thread last became a new Attention item. */
   inboxAt?: number
   /** When the hub last saw this thread settle; a fallback for `time.idle`. */
   idleAt?: number

@@ -24,7 +24,7 @@ export function registerActivityRoutes(
     describeRoute({
       tags: ['activity'],
       operationId: 'listActivityThreads',
-      summary: 'List Inbox and Outbox threads across paired harnesses',
+      summary: 'List Attention and Working threads across paired harnesses',
       responses: responses(
         jsonResponse(
           resolver(claraActivityThreadsResponseSchema),

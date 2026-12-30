@@ -64,7 +64,7 @@ describe('Clara API client', () => {
     expect(fake.requests[0]?.url).toBe('http://clara.api/v1/spaces/s1/projects/p1?mode=propagate')
   })
 
-  it('reads inbox and outbox activity across paired harnesses', async () => {
+  it('reads attention and working activity across paired harnesses', async () => {
     const fake = fakeFetch(() => json({ data: [], harnesses: [] }))
     const client = createClaraClient({ fetch: fake.fetch })
 

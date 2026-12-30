@@ -250,7 +250,7 @@ describe('harness thread metadata', () => {
     })
   })
 
-  it('stamps inbox time only on real snooze returns', () => {
+  it('stamps attention time only on real snooze returns', () => {
     vi.useFakeTimers({ now: 1_000 })
     metadata.setSnoozed('harness-a', 'never', false)
     expect(metadata.thread('harness-a', 'never').inboxAt).toBeUndefined()
@@ -274,7 +274,7 @@ describe('harness thread metadata', () => {
     expect(metadata.thread('harness-a', 's1').inboxAt).toBe(4_000)
   })
 
-  it('stamps inbox time only on real archive reopens', () => {
+  it('stamps attention time only on real archive reopens', () => {
     vi.useFakeTimers({ now: 1_000 })
     metadata.setArchived('harness-a', 'never', false)
     expect(metadata.thread('harness-a', 'never').inboxAt).toBeUndefined()
@@ -313,7 +313,7 @@ describe('harness thread metadata', () => {
     expect(metadata.thread('harness-a', 's1').inboxAt).toBeUndefined()
   })
 
-  it('advances inbox time monotonically with newer thread activity', () => {
+  it('advances attention time monotonically with newer thread activity', () => {
     vi.useFakeTimers({ now: 5_000 })
     const first = metadata.overlayThread('harness-a', {
       ...thread(),

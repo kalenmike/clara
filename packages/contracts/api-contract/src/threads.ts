@@ -281,7 +281,7 @@ export const claraThreadSchema = passthroughObject({
     /** Hub-owned marker set when a person marks the thread unread. */
     unread: z.number().optional(),
     archived: z.number().optional(),
-    /** When the thread last became a new Inbox item, including a return from Snoozed or Archived. */
+    /** When the thread last became a new Attention item, including a return from Snoozed or Archived. */
     inboxed: z.number().optional(),
   }),
   title: z.string().optional(),

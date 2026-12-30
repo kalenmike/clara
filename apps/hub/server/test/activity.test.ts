@@ -419,7 +419,7 @@ type ActivityBody = {
 }
 
 describe('activity threads', () => {
-  it('lists inbox and outbox threads from every online harness in a stable order', async () => {
+  it('lists attention and working threads from every online harness in a stable order', async () => {
     const fake = fakeHarness()
     const api = createTestApi(fake.harness)
 
