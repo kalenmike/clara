@@ -90,6 +90,12 @@ export async function deleteConversation(binary: string, id: string): Promise<vo
   await runAgy(binary, ['conversations', 'clean', '--yes', id])
 }
 
+/** The warning for a version outside the tested line. */
+export function antigravityVersionWarning(version: string | undefined): string | undefined {
+  if (!version || version.startsWith(TESTED_LINE)) return undefined
+  return `Antigravity ${version} is outside the tested ${TESTED_LINE}x line; some features may not work`
+}
+
 function check(binary: string): Check {
   const cached = checks.get(binary)
   if (cached && Date.now() - cached.at < PROBE_CACHE_MS) return cached
@@ -102,11 +108,8 @@ function check(binary: string): Check {
     acp: help?.status === 0 && `${help.stdout}${help.stderr}`.includes('Agent Client Protocol'),
     at: Date.now(),
   }
-  if (version && !version.startsWith(TESTED_LINE) && cached?.version !== version) {
-    createLogger('adapter').warn(
-      `Antigravity ${version} is outside the tested ${TESTED_LINE}x line; some features may not work`
-    )
-  }
+  const warning = antigravityVersionWarning(version)
+  if (warning && cached?.version !== version) createLogger('adapter').warn(warning)
   checks.set(binary, result)
   return result
 }

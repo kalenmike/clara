@@ -12,6 +12,7 @@ import {
   checkInterfaceUpgrade,
   interfaceInstalledVersion,
 } from '../upgrades/plan.ts'
+import { adapterIssuesFooter } from '../upgrades/footer.ts'
 import { assertRegistrySelection, errorText } from '../upgrades/registry.ts'
 import {
   checkReport,
@@ -20,6 +21,7 @@ import {
   type UpgradeEntry,
   type UpgradeReport,
 } from '../upgrades/types.ts'
+import type { AdapterKind } from '../adapters/registry.ts'
 import type { InterfaceKind } from '../release/interfaces.ts'
 import { resolvePaths, type ClaraPaths } from '../paths.ts'
 import { resolvePorts } from '../ports.ts'
@@ -285,6 +287,13 @@ export async function runUpgradeCommand(args: readonly string[]): Promise<number
     if (missing.length > 0) {
       console.error(failure(`${missing.length} component(s) had a failed update check.`))
     }
+    const footer = adapterIssuesFooter(
+      reports
+        .filter((report) => report.kind === 'adapter')
+        .map((report) => ({ ...report, kind: report.name as AdapterKind })),
+      paths
+    )
+    if (footer) console.log(`\n${footer}`)
   }
   return failed ? 1 : 0
 }

@@ -2,7 +2,11 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { deleteConversation, parseInstallOptions } from '../src/discover.ts'
+import {
+  antigravityVersionWarning,
+  deleteConversation,
+  parseInstallOptions,
+} from '../src/discover.ts'
 import { isHarnessState } from '../src/threads.ts'
 import { fake, fixture } from './fixture.ts'
 
@@ -28,6 +32,14 @@ function setup() {
   }
   return { ...base, ...adapter, request }
 }
+
+describe('Antigravity version warning', () => {
+  it('names a version outside the tested line and stays quiet otherwise', () => {
+    expect(antigravityVersionWarning('1.6.4')).toBeUndefined()
+    expect(antigravityVersionWarning(undefined)).toBeUndefined()
+    expect(antigravityVersionWarning('1.7.0')).toContain('outside the tested 1.6.x line')
+  })
+})
 
 describe('Antigravity adapter HTTP surface', () => {
   it('reports health and plan limits without letting agy update itself', async () => {

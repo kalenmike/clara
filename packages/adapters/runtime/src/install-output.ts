@@ -134,7 +134,7 @@ function writeInstallLog(
     ]
     appendFileSync(path, `${lines.join('\n')}\n`, { mode: 0o600 })
   } catch (cause) {
-    console.error(`warn could not write ${path}: ${message(cause)}`)
+    console.error(`${yellow('!')} could not write ${path}: ${message(cause)}`)
   }
 }
 

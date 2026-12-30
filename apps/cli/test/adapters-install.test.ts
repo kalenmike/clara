@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DockerResult, DockerRunner } from '../src/adapters/container.ts'
 import { ChecksumError } from '@clara/adapter-artifact'
 import type {
@@ -544,6 +544,79 @@ describe('adapter install', () => {
     })
     expect(report).toEqual({ kind: 'opencode', from: '1.2.3', to: '2.0.0', changed: true })
     expect(readAdapterState(paths).adapters.opencode?.version).toBe('2.0.0')
+  })
+
+  it('collects adapter warnings and a failed start instead of printing them', async () => {
+    const fixture = await registryServer()
+    const paths = tempPaths()
+    await installAdapter({ kind: 'opencode', target: 'linux-x64' }, deps(fixture, paths))
+
+    fixture.state.version = '2.0.0'
+    const report = await upgradeAdapter(
+      'opencode',
+      deps(fixture, paths, {
+        result: (args) => {
+          if (args.includes('--help')) return { code: 0, stderr: '' }
+          if (args.includes('install')) {
+            return {
+              code: 0,
+              stderr: '\u001b[33m!\u001b[39m The harness is not signed in\nother noise\n',
+            }
+          }
+          return args.includes('start')
+            ? { code: 1, stderr: 'port in use' }
+            : { code: 0, stderr: '' }
+        },
+      }),
+      { target: 'linux-x64' }
+    )
+    expect(report).toEqual({
+      kind: 'opencode',
+      from: '1.2.3',
+      to: '2.0.0',
+      changed: true,
+      warnings: ['The harness is not signed in'],
+      startError: 'port in use',
+    })
+  })
+
+  it.each([
+    { name: 'an upgrade hides', upgrade: true },
+    { name: 'a first install prints', upgrade: false },
+  ])('$name the adapter stderr', async ({ upgrade }) => {
+    const fixture = await registryServer()
+    const paths = tempPaths()
+    const real: InstallDeps = {
+      ...deps(fixture, paths, {
+        extract: ({ dest }) =>
+          writeFileSync(
+            join(dest, 'clara-adapter-opencode'),
+            '#!/bin/sh\necho "--reuse-pairing"\necho "! not signed in" >&2\n'
+          ),
+      }),
+      captureOutput: true,
+    }
+    delete real.runBinary
+    await installAdapter(
+      { kind: 'opencode', target: 'linux-x64', start: false },
+      deps(fixture, paths)
+    )
+    const write = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+    try {
+      if (upgrade) {
+        const report = await upgradeAdapter('opencode', real, { target: 'linux-x64', start: false })
+        expect(report.warnings).toEqual(['not signed in'])
+        expect(write).not.toHaveBeenCalled()
+      } else {
+        await installAdapter(
+          { kind: 'opencode', target: 'linux-x64', pairCode: 'code', force: true, start: false },
+          real
+        )
+        expect(write.mock.calls.map(([chunk]) => String(chunk)).join('')).toContain('not signed in')
+      }
+    } finally {
+      write.mockRestore()
+    }
   })
 
   it('reinstalls at the same version without a new pairing', async () => {

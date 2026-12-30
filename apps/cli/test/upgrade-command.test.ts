@@ -270,6 +270,46 @@ describe('clara upgrade', () => {
     expect(output.errors).toEqual([])
   })
 
+  it('names only the adapters with issues in a footer', async () => {
+    const pi = { ...adapterEntry(), name: 'pi' }
+    const claude = { ...adapterEntry(), name: 'claude' }
+    const plan = { entries: [adapterEntry(), pi, claude], set: fakeRegistrySet }
+    mocks.collectUpgradePlan.mockResolvedValue(plan)
+    mocks.upgradeAdapter.mockImplementation(async (kind: string) => ({
+      kind,
+      from: '1.0.0',
+      to: '2.0.0',
+      changed: true,
+      ...(kind === 'opencode' ? { warnings: ['secret detail'] } : {}),
+      ...(kind === 'pi' ? { startError: 'port in use' } : {}),
+    }))
+    const text = captureConsole()
+    let code: number
+    try {
+      code = await runUpgradeCommand([])
+    } finally {
+      text.restore()
+    }
+    expect(code).toBe(0)
+    const footer = text.logs.join('\n').split('Some adapters reported issues.')[1]
+    expect(footer).toContain(join('adapters', 'opencode', 'install.log'))
+    expect(footer).toContain('did not start; run `clara adapters log pi`')
+    expect(footer).not.toContain('claude')
+    expect(text.logs.join('\n')).not.toContain('secret detail')
+
+    const output = captureConsole()
+    try {
+      await runUpgradeCommand(['--json'])
+    } finally {
+      output.restore()
+    }
+    expect(JSON.parse(output.logs.join('\n')).reports).toEqual([
+      expect.objectContaining({ name: 'opencode', warnings: ['secret detail'] }),
+      expect.objectContaining({ name: 'pi', startError: 'port in use' }),
+      expect.not.objectContaining({ warnings: expect.anything() }),
+    ])
+  })
+
   it('prints All up to date and applies nothing when every component is current', async () => {
     mocks.collectUpgradePlan.mockResolvedValue({
       entries: [

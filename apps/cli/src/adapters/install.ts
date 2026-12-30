@@ -12,6 +12,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
+import { stripVTControlCharacters } from 'node:util'
 import { archiveFormat, extractArchive } from '@clara/adapter-artifact'
 import {
   compareVersions,
@@ -80,6 +81,8 @@ export type InstallDeps = {
   onPhase?: (phase: 'pairing' | 'starting' | 'stopping') => void
   /** Keep adapter setup output out of the terminal; the CLI shows its own summary. */
   captureOutput?: boolean
+  /** Receive the adapter's warnings instead of streaming its output to the terminal. */
+  onWarning?: (message: string) => void
 }
 
 export type InstallRequest = {
@@ -111,6 +114,10 @@ export type UpgradeReport = {
   changed: boolean
   /** The install reran at the same version. */
   reinstalled?: boolean
+  /** Warnings the adapter printed; it also writes them to its install log. */
+  warnings?: string[]
+  /** Why the new version did not start, when the install itself succeeded. */
+  startError?: string
   error?: string
 }
 
@@ -215,12 +222,12 @@ export async function installAdapter(
 
   if (request.pairCode) {
     deps.onPhase?.('pairing')
-    const result = await runAdapterCommand(
+    const result = await runSetupCommand(
       deps,
       command,
       ['install', '--pair', request.pairCode, ...(record.installArgs ?? [])],
       request.kind,
-      { env: provenanceEnv, captureStdout: deps.captureOutput }
+      provenanceEnv
     )
     if (result.code !== 0) {
       record = { ...record, lastError: failureText('install', result) }
@@ -231,12 +238,12 @@ export async function installAdapter(
     saveAdapterRecord(record, paths)
   } else if (request.reusePairing) {
     deps.onPhase?.('pairing')
-    const result = await runAdapterCommand(
+    const result = await runSetupCommand(
       deps,
       command,
       ['install', '--reuse-pairing', ...(record.installArgs ?? [])],
       request.kind,
-      { env: provenanceEnv, captureStdout: deps.captureOutput }
+      provenanceEnv
     )
     if (result.code !== 0) {
       record = { ...record, lastError: failureText('reinstall', result) }
@@ -247,9 +254,7 @@ export async function installAdapter(
 
   if (request.start !== false) {
     deps.onPhase?.('starting')
-    const result = await runAdapterCommand(deps, command, ['start'], request.kind, {
-      captureStdout: deps.captureOutput,
-    })
+    const result = await runSetupCommand(deps, command, ['start'], request.kind)
     if (result.code !== 0) {
       record = { ...record, lastError: failureText('start', result) }
       saveAdapterRecord(record, paths)
@@ -634,11 +639,19 @@ export async function upgradeAdapter(
   const candidate = options.candidate ?? check.candidate
   if (!candidate) throw new Error(`The registry does not publish ${kind}.`)
   const target = options.target ?? (isAdapterTarget(record.platform) ? record.platform : undefined)
+  // An upgrade reports many components, so it collects adapter warnings for the
+  // caller to summarize instead of letting each adapter write to the terminal.
+  const warnings: string[] = []
+  const setupDeps: InstallDeps = {
+    ...deps,
+    onWarning: (message) => {
+      warnings.push(message)
+      deps.onWarning?.(message)
+    },
+  }
   if (existsSync(adapterEntryPath(record))) {
     deps.onPhase?.('stopping')
-    await runAdapterCommand(deps, adapterCommand(record), ['stop'], kind, {
-      captureStdout: deps.captureOutput,
-    })
+    await runSetupCommand(setupDeps, adapterCommand(record), ['stop'], kind)
   }
   const next = await installAdapter(
     {
@@ -651,7 +664,7 @@ export async function upgradeAdapter(
       ...(record.installArgs ? { installArgs: record.installArgs } : {}),
       ...(options.start !== undefined ? { start: options.start } : {}),
     },
-    deps
+    setupDeps
   )
   const changed = record.version !== next.version
   return {
@@ -660,6 +673,8 @@ export async function upgradeAdapter(
     to: next.version,
     changed,
     ...(changed ? {} : { reinstalled: true }),
+    ...(warnings.length > 0 ? { warnings } : {}),
+    ...(next.lastError ? { startError: next.lastError } : {}),
   }
 }
 
@@ -764,6 +779,31 @@ export async function runAdapterCommand(
   options: RunOptions = {}
 ): Promise<BinaryResult> {
   return runAdapterBinary(deps, command.command, [...command.args, ...args], kind, options)
+}
+
+/** Run a setup step, collecting its warnings when the caller asked for them. */
+async function runSetupCommand(
+  deps: InstallDeps,
+  command: AdapterCommand,
+  args: readonly string[],
+  kind: AdapterKind,
+  env?: NodeJS.ProcessEnv
+): Promise<BinaryResult> {
+  const { onWarning } = deps
+  const result = await runAdapterCommand(deps, command, args, kind, {
+    ...(env ? { env } : {}),
+    ...(onWarning ? { capture: true } : { captureStdout: deps.captureOutput }),
+  })
+  if (onWarning) for (const warning of adapterWarnings(result.stderr)) onWarning(warning)
+  return result
+}
+
+/** The adapter runtime prints each warning to stderr as `! <message>`. */
+function adapterWarnings(stderr: string): string[] {
+  return stripVTControlCharacters(stderr)
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith('! '))
+    .map((line) => line.slice(2).trim())
 }
 
 export type RunOptions = {

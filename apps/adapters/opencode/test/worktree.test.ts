@@ -17,7 +17,7 @@ import {
 const INFO = {
   protocol: 3,
   adapter: { name: 'opencode', version: '0.1.0' },
-  harness: { kind: 'opencode', version: '2.1.1' },
+  harness: { kind: 'opencode', version: '2.5.1' },
   capabilities: { threads: true },
 }
 

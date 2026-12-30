@@ -33,18 +33,18 @@ describe('OpenCode command fallback discovery', () => {
 
   it('reads a version from the installed binary', () => {
     const dir = mkdtempSync(join(tmpdir(), 'clara-opencode-version-'))
-    const binary = executableScript(dir, 'opencode', 'echo "opencode v2.5.1"')
-    expect(readOpenCodeVersion(binary)).toBe('2.5.1')
+    const binary = executableScript(dir, 'opencode', 'echo "opencode v2.1.1"')
+    expect(readOpenCodeVersion(binary)).toBe('2.1.1')
   })
 
-  it('warns for untested or unknown versions and stays quiet for 2.1.x', () => {
-    expect(openCodeVersionWarning('2.1.1')).toBeUndefined()
-    expect(openCodeVersionWarning('2.1.0')).toBeUndefined()
-    expect(openCodeVersionWarning('2.5.1')).toBe(
-      'OpenCode 2.5.1 is experimental; this adapter was only tested on OpenCode 2.1.x.'
+  it('warns for untested or unknown versions and stays quiet for 2.5.x', () => {
+    expect(openCodeVersionWarning('2.5.1')).toBeUndefined()
+    expect(openCodeVersionWarning('2.5.0')).toBeUndefined()
+    expect(openCodeVersionWarning('2.1.1')).toBe(
+      'OpenCode 2.1.1 is experimental; this adapter was only tested on OpenCode 2.5.x.'
     )
     expect(openCodeVersionWarning(undefined)).toContain('experimental')
-    expect(openCodeVersionWarning(undefined)).toContain('2.1.x')
+    expect(openCodeVersionWarning(undefined)).toContain('2.5.x')
   })
 
   it('stores the binary beside a reachable server', async () => {
@@ -53,7 +53,7 @@ describe('OpenCode command fallback discovery', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
-        jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+        jsonResponse({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
       )
     )
 
@@ -77,13 +77,13 @@ describe('OpenCode command fallback discovery', () => {
         url: 'http://127.0.0.1:4777',
         password: 'svc-secret',
         pid: 42,
-        version: '2.1.1',
+        version: '2.5.1',
       })
     )
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
-        jsonResponse({ version: '2.1.1', pid: 42, urls: [], paths: { tmp: '/tmp' } })
+        jsonResponse({ version: '2.5.1', pid: 42, urls: [], paths: { tmp: '/tmp' } })
       )
     )
     const previousState = process.env.XDG_STATE_HOME
@@ -121,7 +121,7 @@ describe('OpenCode command fallback discovery', () => {
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
         requests.push(String(input instanceof Request ? input.url : input))
-        return jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+        return jsonResponse({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
       })
     )
     const previousState = process.env.XDG_STATE_HOME

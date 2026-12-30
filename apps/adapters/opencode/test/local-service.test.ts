@@ -1,9 +1,13 @@
+import { spawn } from 'node:child_process'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { fileURLToPath } from 'node:url'
 import { EventEmitter } from 'node:events'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
-import type { ChildProcess, spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   createLocalServiceGateway,
@@ -86,7 +90,7 @@ function writeServiceFile(stateHome: string, value: unknown): void {
   writeFileSync(join(dir, 'service.json'), body)
 }
 
-function serviceFetch(password: string, version = '2.1.1') {
+function serviceFetch(password: string, version = '2.5.1') {
   return createFakeFetch((request) => {
     const expected = `Basic ${Buffer.from(`opencode:${password}`).toString('base64')}`
     if (request.headers.get('authorization') !== expected) {
@@ -117,14 +121,14 @@ describe('OpenCode local service registration', () => {
       password: 'secret',
       pid: 42,
       id: 'service-id',
-      version: '2.1.1',
+      version: '2.5.1',
     })
     expect(readLocalServiceRegistration(env)).toEqual({
       url: 'http://127.0.0.1:4096',
       password: 'secret',
       pid: 42,
       id: 'service-id',
-      version: '2.1.1',
+      version: '2.5.1',
     })
 
     writeServiceFile(stateHome, '{')
@@ -174,7 +178,7 @@ describe('OpenCode local service registration', () => {
 
     const probed = await probeLocalService(registration, 500, { fetch })
     expect(probed.gateway.activeBackend.mode).toBe('service')
-    expect(probed.probe).toMatchObject({ ok: true, code: 'ok', version: '2.1.1' })
+    expect(probed.probe).toMatchObject({ ok: true, code: 'ok', version: '2.5.1' })
   })
 
   it('uses an already-running registration without spawning', async () => {
@@ -183,7 +187,7 @@ describe('OpenCode local service registration', () => {
       url: 'http://127.0.0.1:4999',
       password: 'svc-secret',
       pid: 42,
-      version: '2.1.1',
+      version: '2.5.1',
     }
     writeServiceFile(stateHome, registration)
     const { fetch } = serviceFetch('svc-secret')
@@ -200,11 +204,11 @@ describe('OpenCode local service registration', () => {
     expect(calls).toHaveLength(0)
     expect(result.ok).toBe(true)
     if (!result.ok) throw new Error(result.message)
-    expect(result.probe).toMatchObject({ ok: true, code: 'ok', version: '2.1.1' })
+    expect(result.probe).toMatchObject({ ok: true, code: 'ok', version: '2.5.1' })
     expect(result.endpoint.registration).toEqual(registration)
     expect(result.endpoint.url).toBe('http://127.0.0.1:4999')
     expect(result.endpoint.pid).toBe(42)
-    expect(result.endpoint.version).toBe('2.1.1')
+    expect(result.endpoint.version).toBe('2.5.1')
     expect(result.endpoint.gateway.activeBackend).toEqual({
       mode: 'service',
       url: 'http://127.0.0.1:4999',
@@ -221,7 +225,7 @@ describe('OpenCode local service registration', () => {
           url: 'http://127.0.0.1:5010',
           password: 'started-secret',
           pid: 77,
-          version: '2.1.1',
+          version: '2.5.1',
         })
         child.exit(0)
       }, 15)
@@ -248,9 +252,50 @@ describe('OpenCode local service registration', () => {
     if (!result.ok) throw new Error(result.message)
     expect(result.endpoint.url).toBe('http://127.0.0.1:5010')
     expect(result.endpoint.pid).toBe(77)
-    expect(result.endpoint.version).toBe('2.1.1')
+    expect(result.endpoint.version).toBe('2.5.1')
     expect(result.endpoint.registration.password).toBe('started-secret')
   })
+
+  it('keeps the process alive while a detached service becomes ready', async () => {
+    const stateHome = tempStateHome()
+    const server = createServer((_request, response) => {
+      response.setHeader('content-type', 'application/json')
+      response.end(JSON.stringify({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } }))
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const { port } = server.address() as AddressInfo
+    // `opencode service start` returns before the service it launched is ready.
+    const module = fileURLToPath(new URL('../src/local-service.ts', import.meta.url))
+    const script = `
+      import { spawn } from 'node:child_process'
+      const { ensureLocalService } = await import(${JSON.stringify(module)})
+      const result = await ensureLocalService('/usr/bin/env', {
+        startupTimeoutMs: 10_000,
+        spawn: (_command, _args, options) => spawn(process.execPath, ['-e', ''], options),
+      })
+      console.log(JSON.stringify({ ok: result.ok, url: result.endpoint?.url }))
+    `
+    const child = spawn(
+      process.execPath,
+      ['--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', script],
+      { env: { ...process.env, XDG_STATE_HOME: stateHome }, stdio: ['ignore', 'pipe', 'pipe'] }
+    )
+    let stdout = ''
+    let stderr = ''
+    child.stdout.on('data', (chunk) => (stdout += String(chunk)))
+    child.stderr.on('data', (chunk) => (stderr += String(chunk)))
+    const exited = new Promise<number | null>((resolve) => child.once('close', resolve))
+    const url = `http://127.0.0.1:${port}`
+    const ready = setTimeout(() => writeServiceFile(stateHome, { url, version: '2.5.1' }), 2_000)
+    try {
+      expect(await exited, stderr).toBe(0)
+      expect(JSON.parse(stdout)).toEqual({ ok: true, url })
+    } finally {
+      clearTimeout(ready)
+      child.kill()
+      server.close()
+    }
+  }, 20_000)
 
   it('fails fast when the service command exits non-zero and redacts passwords', async () => {
     const stateHome = tempStateHome()

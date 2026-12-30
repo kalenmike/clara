@@ -1,7 +1,7 @@
 /** The OpenCode line the pinned @opencode/client surface was tested against. */
-const TESTED_OPENCODE_VERSION = '2.1.x'
+const TESTED_OPENCODE_VERSION = '2.5.x'
 
-const TESTED_VERSION_PATTERN = /^2\.1(?:\.|$)/
+const TESTED_VERSION_PATTERN = /^2\.5(?:\.|$)/
 
 function isTestedOpenCodeVersion(version: string): boolean {
   return TESTED_VERSION_PATTERN.test(version.trim())
@@ -9,7 +9,7 @@ function isTestedOpenCodeVersion(version: string): boolean {
 
 /**
  * Any OpenCode version is attempted, but the adapter is only verified against
- * the pinned 2.1.x line. Return the log line for an untested version.
+ * the pinned 2.5.x line. Return the log line for an untested version.
  */
 export function openCodeVersionWarning(version: string | undefined): string | undefined {
   if (!version) {

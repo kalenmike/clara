@@ -20,6 +20,7 @@ import { detectRole } from '../state/role.ts'
 import { runRunnerStart } from './runner.ts'
 import { requireHubClient } from '../hub/api.ts'
 import { adapterInstallGuard, pairingGuard } from './role-guard.ts'
+import { adapterIssuesFooter } from '../upgrades/footer.ts'
 import { assertRegistrySelection } from '../upgrades/registry.ts'
 import { dim, green } from '../ui/color.ts'
 import { formatBytes, muted, success, warn } from '../ui/index.ts'
@@ -180,6 +181,8 @@ export async function runAdapterUpgrade(args: readonly string[]): Promise<number
         },
       ])
     )
+    const footer = adapterIssuesFooter(reports, paths)
+    if (footer) console.log(`\n${footer}`)
   }
   if (!parsed.flags.has('--no-start')) {
     for (const report of reports) {

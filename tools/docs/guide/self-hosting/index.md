@@ -24,7 +24,7 @@ flowchart LR
 ## What you need
 
 - A machine that can run a harness and its adapter. This release includes the
-  OpenCode 2.1.x adapter.
+  OpenCode 2.5.x adapter.
 - Node 22 and pnpm 11 for a checkout install, or the packaged `clara` command.
 - A checkout of this repository.
 - Optional: a Cloudflare account and a domain for remote access.

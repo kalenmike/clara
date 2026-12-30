@@ -33,6 +33,10 @@ export type UpgradeReport = UpgradeCheck & {
   status: 'upgraded' | 'up-to-date' | 'failed' | 'skipped'
   from?: string
   to?: string
+  /** Warnings an adapter reported while it was upgraded. */
+  warnings?: string[]
+  /** Why an upgraded adapter did not start. */
+  startError?: string
 }
 
 export type UpgradeCheckReport = {

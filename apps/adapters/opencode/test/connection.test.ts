@@ -100,7 +100,7 @@ function writeServiceRegistration(dir: string, input: ServiceRegistration = {}):
     join(dir, 'opencode', 'service.json'),
     JSON.stringify({
       id: input.id ?? 'service-1',
-      version: input.version ?? '2.5.1',
+      version: input.version ?? '2.1.1',
       url: input.url ?? LOCAL_SERVICE_URL,
       pid: input.pid ?? 5000,
       password: input.password ?? 'testpass',
@@ -130,7 +130,7 @@ function serviceFailureSpawn() {
   })
 }
 
-function managedFetch(version = '2.1.1', password = 'testpass') {
+function managedFetch(version = '2.5.1', password = 'testpass') {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : String(input))
     const headers = new Headers(init?.headers)
@@ -175,7 +175,7 @@ function options(
 describe('OpenCodeService', () => {
   it('uses a reachable primary server without starting a local child', async () => {
     const fetch = vi.fn(async () =>
-      jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+      jsonResponse({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
     )
     const { spawn, children, calls } = fakeSpawn()
     const logs: string[] = []
@@ -186,11 +186,11 @@ describe('OpenCodeService', () => {
 
     const probe = await service.probe(500)
 
-    expect(probe).toMatchObject({ ok: true, version: '2.1.1' })
+    expect(probe).toMatchObject({ ok: true, version: '2.5.1' })
     expect(calls).toHaveLength(0)
     expect(children).toHaveLength(0)
     expect(logs).toEqual([
-      'OpenCode connection: configured server http://primary.test (OpenCode 2.1.1)',
+      'OpenCode connection: configured server http://primary.test (OpenCode 2.5.1)',
     ])
     expect(service.activeBackend).toEqual({ mode: 'configured', url: 'http://primary.test' })
     await service.close()
@@ -198,7 +198,7 @@ describe('OpenCodeService', () => {
 
   it('logs an experimental warning for an untested primary version', async () => {
     const fetch = vi.fn(async () =>
-      jsonResponse({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+      jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
     )
     const { spawn } = fakeSpawn()
     const logs: string[] = []
@@ -213,15 +213,15 @@ describe('OpenCodeService', () => {
     expect(first.ok).toBe(true)
     expect(second.ok).toBe(true)
     expect(logs).toEqual([
-      'OpenCode connection: configured server http://primary.test (OpenCode 2.5.1)',
-      'OpenCode 2.5.1 is experimental; this adapter was only tested on OpenCode 2.1.x.',
+      'OpenCode connection: configured server http://primary.test (OpenCode 2.1.1)',
+      'OpenCode 2.1.1 is experimental; this adapter was only tested on OpenCode 2.5.x.',
     ])
     await service.close()
   })
 
   it('logs connection selection at info, warnings at warn, and failures at error', async () => {
     const fetch = vi.fn(async () =>
-      jsonResponse({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+      jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
     )
     const { spawn } = fakeSpawn()
     const entries: { message: string; level: string }[] = []
@@ -235,11 +235,11 @@ describe('OpenCodeService', () => {
     expect((await configured.probe(500)).ok).toBe(true)
     expect(entries).toEqual([
       {
-        message: 'OpenCode connection: configured server http://primary.test (OpenCode 2.5.1)',
+        message: 'OpenCode connection: configured server http://primary.test (OpenCode 2.1.1)',
         level: 'info',
       },
       {
-        message: 'OpenCode 2.5.1 is experimental; this adapter was only tested on OpenCode 2.1.x.',
+        message: 'OpenCode 2.1.1 is experimental; this adapter was only tested on OpenCode 2.5.x.',
         level: 'warn',
       },
     ])
@@ -302,7 +302,7 @@ describe('OpenCodeService', () => {
 
     const probe = await service.probe(500)
 
-    expect(probe).toMatchObject({ ok: true, version: '2.1.1' })
+    expect(probe).toMatchObject({ ok: true, version: '2.5.1' })
     expect(calls).toHaveLength(0)
     expect(service.activeBackend).toEqual({
       mode: 'service',
@@ -330,7 +330,7 @@ describe('OpenCodeService', () => {
 
     const probe = await service.probe(500)
 
-    expect(probe).toMatchObject({ ok: true, version: '2.1.1' })
+    expect(probe).toMatchObject({ ok: true, version: '2.5.1' })
     expect(calls).toHaveLength(1)
     expect(calls[0]?.command).toBe('/fake/opencode')
     expect(calls[0]?.args).toEqual(['service', 'start'])
@@ -404,7 +404,7 @@ describe('OpenCodeService', () => {
     const first = await service.probe(500)
     const second = await service.probe(500)
 
-    expect(first).toMatchObject({ ok: true, version: '2.1.1' })
+    expect(first).toMatchObject({ ok: true, version: '2.5.1' })
     expect(second.ok).toBe(true)
     expect(calls).toHaveLength(1)
     expect(calls[0]?.command).toBe('/fake/opencode')
@@ -440,7 +440,7 @@ describe('OpenCodeService', () => {
     const first = await service.probe(500)
     const second = await service.probe(500)
 
-    expect(first).toMatchObject({ ok: true, version: '2.1.1' })
+    expect(first).toMatchObject({ ok: true, version: '2.5.1' })
     expect(second.ok).toBe(true)
     expect(changes).toEqual([
       {
@@ -470,7 +470,7 @@ describe('OpenCodeService', () => {
       const url = new URL(input instanceof Request ? input.url : String(input))
       if (url.hostname === 'primary.test') {
         if (!primaryUp) throw new TypeError('fetch failed')
-        return jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+        return jsonResponse({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
       }
       return managed(input, init)
     })
@@ -499,7 +499,7 @@ describe('OpenCodeService', () => {
       current: { mode: 'configured', url: 'http://primary.test' },
     })
     expect(logs).toContain(
-      'OpenCode connection: reconnected to configured server http://primary.test (OpenCode 2.1.1)'
+      'OpenCode connection: reconnected to configured server http://primary.test (OpenCode 2.5.1)'
     )
     await service.close()
   })
@@ -512,7 +512,7 @@ describe('OpenCodeService', () => {
       const url = new URL(input instanceof Request ? input.url : String(input))
       if (url.hostname === 'primary.test') {
         if (!primaryUp) throw new TypeError('fetch failed')
-        return jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+        return jsonResponse({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
       }
       if (url.pathname === '/api/session/active') {
         return jsonResponse({ data: activeSessions })
@@ -587,7 +587,7 @@ describe('OpenCodeService', () => {
 
   it('does not re-notify or re-log when routine probes keep the same backend', async () => {
     const fetch = vi.fn(async () =>
-      jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+      jsonResponse({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
     )
     const { spawn } = fakeSpawn()
     const logs: string[] = []
@@ -604,7 +604,7 @@ describe('OpenCodeService', () => {
 
     expect(changes).toEqual([])
     expect(logs).toEqual([
-      'OpenCode connection: configured server http://primary.test (OpenCode 2.1.1)',
+      'OpenCode connection: configured server http://primary.test (OpenCode 2.5.1)',
     ])
     await service.close()
   })
@@ -645,7 +645,7 @@ describe('OpenCodeService', () => {
       if (headers.get('authorization') !== expected) {
         return jsonResponse({ _tag: 'UnauthorizedError', message: 'unauthorized' }, 401)
       }
-      return jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+      return jsonResponse({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
     })
     const { spawn } = fakeSpawn([SERVER_LINE, 'server password printed-pass'])
     const logs: string[] = []
@@ -656,7 +656,7 @@ describe('OpenCodeService', () => {
 
     const probe = await service.probe(500)
 
-    expect(probe).toMatchObject({ ok: true, version: '2.1.1' })
+    expect(probe).toMatchObject({ ok: true, version: '2.5.1' })
     expect(logs.some((line) => line.includes('printed-pass'))).toBe(false)
     await service.close()
   })
@@ -670,7 +670,7 @@ describe('OpenCodeService', () => {
       if (headers.get('authorization') !== expected) {
         return jsonResponse({ _tag: 'UnauthorizedError', message: 'unauthorized' }, 401)
       }
-      return jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+      return jsonResponse({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
     })
     const { spawn } = fakeSpawn([SERVER_LINE, 'server password wrong-secret'])
     const logs: string[] = []

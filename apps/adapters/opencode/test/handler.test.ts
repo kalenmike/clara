@@ -21,7 +21,7 @@ import {
 const INFO = {
   protocol: 3,
   adapter: { name: 'opencode', version: '0.1.0' },
-  harness: { kind: 'opencode', version: '2.1.1' },
+  harness: { kind: 'opencode', version: '2.5.1' },
   capabilities: { threads: true },
 }
 
@@ -208,14 +208,14 @@ describe('adapter handler', () => {
 
   it('returns the live health probe', async () => {
     const { fetch } = createFakeFetch(() =>
-      jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+      jsonResponse({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
     )
     const app = createApp(fetch)
 
     const response = await app.request('/harness/v1/health')
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ ok: true, code: 'ok', version: '2.1.1' })
+    expect(await response.json()).toMatchObject({ ok: true, code: 'ok', version: '2.5.1' })
   })
 
   it('maps thread query parameters into the typed SDK call', async () => {

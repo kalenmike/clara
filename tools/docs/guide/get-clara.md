@@ -400,8 +400,9 @@ rejected.
 It upgrades the command first, then interfaces and adapters, and restarts a
 running stack on the new command unless you pass `--no-restart`. The login
 service follows the active install. Up-to-date components are skipped, and any
-per-component failure is reported with exit status 1. `--registry <id>` restricts
-the upgrade to one configured source, and `--json` prints the report for scripts.
+per-component failure is reported with exit status 1. When an adapter upgrades
+but reports a warning or does not start, a footer names the adapter and the log to
+check. `--registry <id>` restricts the upgrade to one configured source, and `--json` prints the report for scripts.
 `clara upgrade --rollback` and `clara upgrade --file <archive> --version <v>`
 (with optional `--no-restart`) are exclusive core-maintenance modes.
 
