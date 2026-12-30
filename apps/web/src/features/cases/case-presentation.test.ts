@@ -8,7 +8,7 @@ import type {
 import {
   CASE_LOG_CATEGORY_SUGGESTIONS,
   caseActorLabel,
-  caseArchiveNotice,
+  caseCloseNotice,
   caseContainsThread,
   caseDeleteNotice,
   caseDetailPath,
@@ -190,22 +190,22 @@ describe('case notices and empty copy', () => {
 
   it('describes empty views without promising auto-created Cases', () => {
     expect(caseEmptyTitle(true)).toBe('No Cases yet')
-    expect(caseEmptyTitle(true, 'archived')).toBe('No archived Cases')
+    expect(caseEmptyTitle(true, 'closed')).toBe('No closed Cases')
     expect(caseEmptyTitle(false)).toBe('No Space selected')
     expect(caseEmptyDescription(true)).toContain('Create a Case')
     expect(caseEmptyDescription(true)).not.toMatch(/automatically|started from a thread/i)
-    expect(caseEmptyDescription(true, 'archived')).toContain('Restore')
+    expect(caseEmptyDescription(true, 'closed')).toContain('Reopen')
     expect(caseEmptyDescription(false)).toContain('Space')
   })
 
-  it('states that deleting or archiving never modifies linked threads', () => {
+  it('states that deleting or closing never modifies linked threads', () => {
     const deleteCopy = caseDeleteNotice('Migration')
     expect(deleteCopy).toContain('"Migration"')
     expect(deleteCopy).toContain('Linked threads are never modified or deleted')
 
-    const archiveCopy = caseArchiveNotice('Migration')
-    expect(archiveCopy).toContain('read-only')
-    expect(archiveCopy).toContain('Linked threads are never modified')
+    const closeCopy = caseCloseNotice('Migration')
+    expect(closeCopy).toContain('read-only')
+    expect(closeCopy).toContain('Linked threads are never modified')
 
     const removeCopy = caseThreadRemoveWarning('Parent thread')
     expect(removeCopy).toContain('"Parent thread"')

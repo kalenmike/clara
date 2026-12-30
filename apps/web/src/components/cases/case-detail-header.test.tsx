@@ -61,13 +61,13 @@ describe('CaseDetailHeader', () => {
     expect(html).toContain('Save')
   })
 
-  it('renders an archived Case read-only without inputs or edit controls', () => {
-    const html = render(detail({ archivedAt: 5 }), true)
+  it('renders a closed Case read-only without inputs or edit controls', () => {
+    const html = render(detail({ closedAt: 5 }), true)
 
-    expect(html).toContain('Archived')
+    expect(html).toContain('Closed')
     expect(html).toContain('Research options')
     expect(html).toContain('Compare the approaches.')
-    expect(html).toContain('Archived Cases are read-only.')
+    expect(html).toContain('Closed Cases are read-only.')
     expect(html).not.toContain('<input')
     expect(html).not.toContain('<textarea')
     expect(html).not.toContain('Save')

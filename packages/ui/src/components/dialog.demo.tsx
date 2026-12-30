@@ -28,13 +28,13 @@ function EditProfileDetails() {
   )
 }
 
-const longList = Array.from({ length: 14 }, (_, index) => `Archived case ${index + 1}`)
+const longList = Array.from({ length: 14 }, (_, index) => `Closed case ${index + 1}`)
 
 function LongDialogDetails() {
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Pick an archived case</DialogTitle>
+        <DialogTitle>Pick a closed case</DialogTitle>
         <DialogDescription>
           The list scrolls inside its frame while the footer stays reachable.
         </DialogDescription>

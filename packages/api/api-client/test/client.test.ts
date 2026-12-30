@@ -422,11 +422,11 @@ describe('Clara Cases API client', () => {
     const fake = fakeFetch(() => json({ data: [] }))
     const client = createClaraClient({ fetch: fake.fetch })
 
-    await expect(client.cases.list({ space: 's1', view: 'archived', limit: 10 })).resolves.toEqual({
+    await expect(client.cases.list({ space: 's1', view: 'closed', limit: 10 })).resolves.toEqual({
       data: [],
     })
     expect(fake.requests[0]?.method).toBe('GET')
-    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/cases?space=s1&view=archived&limit=10')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/cases?space=s1&view=closed&limit=10')
   })
 
   it('lists and reads thread artifacts', async () => {
@@ -442,20 +442,20 @@ describe('Clara Cases API client', () => {
     ])
   })
 
-  it('reads, updates, archives, and unarchives one case', async () => {
+  it('reads, updates, closes, and reopens one case', async () => {
     const fake = fakeFetch(() => json(detail))
     const client = createClaraClient({ fetch: fake.fetch })
 
     await client.cases.get({ caseID: 'c/1' })
     await client.cases.update({ caseID: 'c/1', name: 'Renamed', description: 'Updated' })
-    await client.cases.archive({ caseID: 'c/1' })
-    await client.cases.unarchive({ caseID: 'c/1' })
+    await client.cases.close({ caseID: 'c/1' })
+    await client.cases.reopen({ caseID: 'c/1' })
 
     expect(fake.requests.map((request) => `${request.method} ${request.url}`)).toEqual([
       'GET http://clara.api/v1/cases/c%2F1',
       'PATCH http://clara.api/v1/cases/c%2F1',
-      'POST http://clara.api/v1/cases/c%2F1/archive',
-      'POST http://clara.api/v1/cases/c%2F1/unarchive',
+      'POST http://clara.api/v1/cases/c%2F1/close',
+      'POST http://clara.api/v1/cases/c%2F1/reopen',
     ])
     expect(JSON.parse(fake.requests[1]?.body ?? '{}')).toEqual({
       name: 'Renamed',

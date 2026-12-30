@@ -66,7 +66,7 @@ describe('CaseThreadsSection', () => {
     expect(html).toContain('subthreads automatically')
   })
 
-  it('hides add and remove controls for an archived Case', () => {
+  it('hides add and remove controls for a closed Case', () => {
     const html = render({ threads: [root, child], readOnly: true })
 
     expect(html).toContain('Root thread')

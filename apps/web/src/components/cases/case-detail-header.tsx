@@ -33,7 +33,7 @@ export function CaseDetailHeader({
   actions?: ReactNode
 }) {
   const item = detail.case
-  const archived = item.archivedAt !== undefined
+  const closed = item.closedAt !== undefined
   const [name, setName] = useState(item.name)
   const [description, setDescription] = useState(item.description)
   const nameID = useId()
@@ -46,7 +46,7 @@ export function CaseDetailHeader({
 
   const dirty = name !== item.name || description !== item.description
   const canSave = Boolean(name.trim()) && dirty && !pending
-  const showForm = editing && !archived
+  const showForm = editing && !closed
 
   return (
     <Card className="py-4">
@@ -58,9 +58,9 @@ export function CaseDetailHeader({
             tone="muted"
             className="flex flex-wrap items-center gap-2"
           >
-            {archived && (
+            {closed && (
               <Badge variant="outline" size="micro">
-                Archived
+                Closed
               </Badge>
             )}
             <span>updated {formatRelativeTime(item.updatedAt)}</span>
@@ -146,11 +146,11 @@ export function CaseDetailHeader({
           </>
         )}
       </CardHeader>
-      {archived && (
+      {closed && (
         <CardContent className="px-4">
           <Text as="p" variant="caption" tone="muted">
-            Archived Cases are read-only. Restore this Case to edit its details, link threads, or
-            add logs.
+            Closed Cases are read-only. Reopen this Case to edit its details, link threads, or add
+            logs.
           </Text>
         </CardContent>
       )}

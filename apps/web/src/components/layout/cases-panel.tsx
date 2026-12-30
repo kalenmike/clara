@@ -99,7 +99,7 @@ export function CasesPanel({
           {cases.map((item) => {
             const name = item.name.trim() || 'Untitled case'
             const description = item.description.trim()
-            const archived = item.archivedAt !== undefined
+            const closed = item.closedAt !== undefined
             return (
               <ListItem key={item.id} className="rounded-popover border bg-background/40 p-2.5">
                 <div className="flex items-start justify-between gap-2">
@@ -120,9 +120,9 @@ export function CasesPanel({
                       <ArrowUpRightIcon className="mt-0.5 size-3 shrink-0 text-muted-foreground" />
                     </Link>
                   </TextLink>
-                  {archived && (
+                  {closed && (
                     <Badge variant="secondary" size="micro" className="shrink-0">
-                      Archived
+                      Closed
                     </Badge>
                   )}
                 </div>

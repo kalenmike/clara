@@ -73,13 +73,13 @@ describe('CasesPanel', () => {
 
   afterEach(() => vi.unstubAllGlobals())
 
-  it('lists every containing Case with its details and archive state', () => {
+  it('lists every containing Case with its details and closed state', () => {
     state.data = [
       summary(),
       summary({
         id: 'case/2',
-        name: 'Archived research',
-        archivedAt: 4,
+        name: 'Closed research',
+        closedAt: 4,
         description: '',
         logCount: 1,
       }),
@@ -91,9 +91,9 @@ describe('CasesPanel', () => {
     expect(html).toContain('Research options')
     expect(html).toContain('Compare the viable approaches.')
     expect(html).toContain('href="/activity/cases/case%2F2"')
-    expect(html).toContain('Archived research')
+    expect(html).toContain('Closed research')
     expect(html).toContain('No description.')
-    expect(html).toContain('Archived')
+    expect(html).toContain('Closed')
     expect(html).toContain('1 log entry')
     expect(html).toContain('2 linked threads')
     expect(html).toContain('Add to case')
