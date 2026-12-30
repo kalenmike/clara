@@ -31,7 +31,7 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    composer before focusing the editor.
 7. When a question form waits, select its card above the editor. Send answers it
    with an optional message; Skip sits left of the send controls. A finished plan replaces the
-   card with Start work in the send menu. See [approvals.md](approvals.md).
+   card with Start work in the send menu. Question cards and edit/rollback notices sit centred in the transcript column while their bands span the composer. See [approvals.md](approvals.md).
 
 ## Core business rules
 

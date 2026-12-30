@@ -40,6 +40,7 @@ import {
 } from '@clara/ui/components/dropdown-menu'
 import { Separator } from '@clara/ui/components/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
+import { ComposerNoticeBar } from '@/components/chat/composer-notice-bar'
 import { ComposerPaletteDialog } from '@/components/chat/composer-palette-dialog'
 import { ComposerRequestList } from '@/components/chat/composer-request-list'
 import { ModePill } from '@/components/chat/mode-pill'
@@ -1118,12 +1119,9 @@ export function Composer({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {edit ? (
-        <Text
-          as="div"
-          variant="caption"
-          className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b bg-amber-500/10 px-3 py-2 max-md:px-2"
+        <ComposerNoticeBar
+          icon={<PencilIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />}
         >
-          <PencilIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
           <span className="min-w-0 flex-1">
             Editing this message. Sending replaces it and removes everything after it.
           </span>
@@ -1144,14 +1142,13 @@ export function Composer({
           >
             Cancel
           </Button>
-        </Text>
+        </ComposerNoticeBar>
       ) : revert ? (
-        <Text
-          as="div"
-          variant="caption"
-          className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b bg-amber-500/10 px-3 py-2 max-md:px-2"
+        <ComposerNoticeBar
+          icon={
+            <ArrowCounterClockwiseIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+          }
         >
-          <ArrowCounterClockwiseIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
           <span className="min-w-0 flex-1">
             Messages after this point are rolled back. Sending replaces them.
           </span>
@@ -1175,7 +1172,7 @@ export function Composer({
           >
             Discard messages
           </Button>
-        </Text>
+        </ComposerNoticeBar>
       ) : null}
 
       <div className="relative flex min-h-0 flex-1 flex-col">
