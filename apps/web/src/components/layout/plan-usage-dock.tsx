@@ -1,8 +1,9 @@
-import type { ClaraPlanUsageWindow, ClaraThread } from '@clara/api-contract'
+import type { ClaraPlanUsage, ClaraPlanUsageWindow, ClaraThread } from '@clara/api-contract'
 import { Text } from '@clara/ui/components/typography'
 import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
 import { GaugeIcon } from '@phosphor-icons/react'
 import { InfoHeading, InfoSection, UsageBar } from '@/components/layout/thread-info-parts'
+import { UsageReminderAction } from '@/features/usage/usage-reminder-action'
 import { usePlanUsage } from '@/features/usage/use-plan-usage'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { formatDateTime, formatRelativeTime } from '@/lib/format'
@@ -38,7 +39,7 @@ export function PlanUsageDock({ thread }: { thread: ClaraThread | undefined }) {
     >
       <Text as="div" variant="caption" className="space-y-3">
         {usage.windows.map((window) => (
-          <UsageWindow key={window.id} window={window} />
+          <UsageWindow key={window.id} thread={thread} usage={usage} window={window} />
         ))}
       </Text>
     </SidebarSection>
@@ -46,13 +47,26 @@ export function PlanUsageDock({ thread }: { thread: ClaraThread | undefined }) {
 }
 
 /** One limit on one line above its bar, with the exact reset time in its tip. */
-function UsageWindow({ window }: { window: ClaraPlanUsageWindow }) {
+function UsageWindow({
+  thread,
+  usage,
+  window,
+}: {
+  thread: ClaraThread | undefined
+  usage: ClaraPlanUsage
+  window: ClaraPlanUsageWindow
+}) {
   const percent = Math.round(window.usedPercent)
   const { limited, resetsAt } = window
+  const action =
+    thread && limited && resetsAt !== undefined ? (
+      <UsageReminderAction thread={thread} usage={usage} window={window} />
+    ) : undefined
   return (
     <InfoSection
       label={`${window.label} details`}
       facts={resetsAt === undefined ? [] : [{ label: 'Resets', value: formatDateTime(resetsAt) }]}
+      action={action}
       className="space-y-1.5"
     >
       <InfoHeading
