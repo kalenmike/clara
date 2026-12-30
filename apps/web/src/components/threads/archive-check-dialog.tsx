@@ -18,7 +18,7 @@ import {
 } from '@/features/threads/archive-check-store'
 
 /** The prompt **Ask the agent to finish** sends in place of archiving. */
-export const FINISH_WORK_PROMPT =
+const FINISH_WORK_PROMPT =
   'Before this thread is archived, finish the work: commit any uncommitted changes, merge the branch into its base branch, and remove the worktree and branch once they are merged. Tell me if anything stops you.'
 
 /**
