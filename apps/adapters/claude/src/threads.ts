@@ -154,6 +154,18 @@ export class ThreadService {
       const current = byID.get(thread.id) ?? {}
       byID.set(thread.id, { ...current, stored: thread })
     }
+    // A session that moved into a worktree leaves the project's listing, and
+    // with it the only copy of a title Claude Code generated.
+    await Promise.all(
+      [...byID.values()].map(async (record) => {
+        const { stored } = record
+        if (record.info || !stored || !stored.started || stored.title) return
+        const info = await this.claude
+          .getSessionInfo(stored.id, stored.directory)
+          .catch(() => undefined)
+        if (info) record.info = info
+      })
+    )
 
     const providerID = this.claude.provider().id
     let threads = [...byID.values()].map(({ info, stored }) =>
