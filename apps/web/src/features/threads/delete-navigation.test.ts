@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest'
-import { deleteNavigationPath } from './delete-navigation'
+import { beforeEach, describe, expect, it } from 'vitest'
+import {
+  activeThreadIDFor,
+  rememberActiveThread,
+  resetActiveThreads,
+} from '@/features/spaces/active-thread'
+import { deleteNavigationPath, forgetDeletedActiveThreads } from './delete-navigation'
 
 const thread = { id: 'thread-1', spaceID: 'space-1' }
 const other = { id: 'thread-2', spaceID: 'space-1' }
@@ -33,5 +38,31 @@ describe('deleteNavigationPath', () => {
 
   it('falls back to the Space on the active route when the record omits it', () => {
     expect(deleteNavigationPath('/s/space-9/t/thread-1', [{ id: 'thread-1' }])).toBe('/s/space-9')
+  })
+})
+
+describe('forgetDeletedActiveThreads', () => {
+  beforeEach(() => {
+    resetActiveThreads()
+  })
+
+  it('forgets the deleted thread in its Space and keeps other Spaces', () => {
+    rememberActiveThread('space-1', 'thread-1')
+    rememberActiveThread('space-2', 'thread-2')
+    forgetDeletedActiveThreads('/s/space-1', [thread])
+    expect(activeThreadIDFor('space-1')).toBeNull()
+    expect(activeThreadIDFor('space-2')).toBe('thread-2')
+  })
+
+  it('does not clear a newer active thread with the same Space', () => {
+    rememberActiveThread('space-1', 'thread-2')
+    forgetDeletedActiveThreads('/s/space-1/t/thread-2', [thread])
+    expect(activeThreadIDFor('space-1')).toBe('thread-2')
+  })
+
+  it('uses the active route Space when the deleted record omits it', () => {
+    rememberActiveThread('space-9', 'thread-1')
+    forgetDeletedActiveThreads('/s/space-9/t/thread-1', [{ id: 'thread-1' }])
+    expect(activeThreadIDFor('space-9')).toBeNull()
   })
 })

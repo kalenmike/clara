@@ -12,7 +12,7 @@ import type {
   ClaraThreadMessage,
   ClaraThreadMessageUser,
 } from '@clara/api-contract'
-import { chatStore } from '@clara/sdk'
+import { chatStore, ClaraApiError } from '@clara/sdk'
 import { harnessKindLabel, isPersonMessage } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -89,6 +89,7 @@ import { harnessSupports } from '@/features/harness/capabilities'
 import { threadFromHistory } from '@/features/history/history-threads'
 import { useHistoryThreadLookup } from '@/features/history/use-history-threads'
 import { resolveSpaceLocationTarget } from '@/features/projects/project-locations'
+import { forgetActiveThread } from '@/features/spaces/active-thread'
 import { useHarnesses, useSpace } from '@/features/spaces/use-spaces'
 import { discardEmptyDraft } from '@/features/threads/empty-draft'
 import { planMessageFork } from '@/features/threads/fork'
@@ -174,6 +175,24 @@ function ChatPageContent() {
     return threadFromHistory(historyFallbackEntry, directory)
   }, [historyFallbackEntry, space, threadQuery.isError])
   const activeThread = thread ?? historyFallbackThread
+  const threadNotFound =
+    threadQuery.error instanceof ClaraApiError &&
+    (threadQuery.error.status === 404 || threadQuery.error.code === 'thread_unknown') &&
+    !routeHistoryEntry &&
+    !historyLookup.loading &&
+    !historyFallbackThread
+
+  useEffect(() => {
+    if (!spaceId || !threadId) return
+    if (activeThread) {
+      if (activeThread.spaceID && activeThread.spaceID !== spaceId) {
+        forgetActiveThread(spaceId, threadId)
+      }
+      return
+    }
+    if (threadNotFound) forgetActiveThread(spaceId, threadId)
+  }, [activeThread, spaceId, threadId, threadNotFound])
+
   const lastProjectID = space ? readLastProject(space.id) : null
   const lastLocationID = lastProjectID ? readLastLocation(lastProjectID) : null
   const locationTarget = useMemo(
