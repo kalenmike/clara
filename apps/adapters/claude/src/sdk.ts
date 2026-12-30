@@ -20,6 +20,7 @@ import {
 } from '@anthropic-ai/claude-agent-sdk'
 import type { ClaudeConfig, ClaudePermissionMode } from './config.ts'
 import { AdapterError, toAdapterError } from './errors.ts'
+import type { ClaudePromptFile } from './prompt-files.ts'
 import { toClaudePlanUsage } from './usage.ts'
 import { worktreeHooks } from './worktree-hooks.ts'
 import {
@@ -314,7 +315,7 @@ export type ClaudeSessionRequest = {
 
 export type ClaudeSendInput = {
   text: string
-  files?: string[]
+  files?: ClaudePromptFile[]
   priority?: 'now' | 'next' | 'later'
   /** Add the text to the transcript without asking the model to reply. */
   appendOnly?: boolean
@@ -1264,31 +1265,25 @@ export function translateTaskMessage(message: SDKSystemMessageUnion): ClaudeTask
  * text as not from the user, which would undercut an approval the person gave.
  */
 export function makeUserMessage(
-  request: { text: string; files?: string[]; userMessageID?: string },
+  request: { text: string; files?: ClaudePromptFile[]; userMessageID?: string },
   priority: 'now' | 'next' | 'later',
   appendOnly = false
 ): SDKUserMessage {
-  const text = [request.text, ...(request.files ?? []).map(fileMention)]
-    .filter((part) => part.trim().length > 0)
-    .join('\n\n')
+  const files = request.files ?? []
+  const mentions = files.flatMap((file) => (file.type === 'mention' ? [file.text] : []))
+  const blocks = files.flatMap((file) => (file.type === 'mention' ? [] : [file]))
+  const text = [request.text, ...mentions].filter((part) => part.trim().length > 0).join('\n\n')
+  // Claude Code looks for slash commands and @ mentions in the last text block.
+  const content =
+    blocks.length > 0 ? [...blocks, ...(text ? [{ type: 'text' as const, text }] : [])] : text
   return {
     type: 'user',
-    message: { role: 'user', content: text },
+    message: { role: 'user', content },
     parent_tool_use_id: null,
     priority,
     ...(appendOnly ? { isSynthetic: true, shouldQuery: false } : {}),
     // Clara inbox IDs are generated with randomUUID, so they are valid UUIDs.
     uuid: (request.userMessageID ?? randomUUID()) as UUID,
-  }
-}
-
-function fileMention(uri: string): string {
-  try {
-    const url = new URL(uri)
-    if (url.protocol === 'file:') return `@${decodeURIComponent(url.pathname)}`
-    return `@${uri}`
-  } catch {
-    return `@${uri}`
   }
 }
 
