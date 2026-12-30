@@ -13,12 +13,16 @@ import { UI_SURFACE_GLOBS, UI_SURFACE_TEST_IGNORES } from './tools/cli/src/lib/u
 const MAX_FILE_LINES = 1000
 const COUNTED_LINES = { skipBlankLines: true, skipComments: true }
 
-// Files that were over the ceiling when it was introduced. Each is held at the
-// size it had then, so it can shrink but not grow. Remove an entry once its
-// file is under the ceiling; never add one.
+// Files that were over the ceiling when it was introduced. Each is held near
+// the size it had then, so it can shrink but not grow. The headroom absorbs
+// small edits from branches that merge without seeing each other. Remove an
+// entry once its file is under the ceiling; never add one.
+const OVERSIZED_HEADROOM_LINES = 25
 const oversizedFileCeilings = Object.entries(oversizedFiles).map(([file, max]) => ({
   files: [file],
-  rules: { 'clara-size/max-lines': ['error', { ...COUNTED_LINES, max }] },
+  rules: {
+    'clara-size/max-lines': ['error', { ...COUNTED_LINES, max: max + OVERSIZED_HEADROOM_LINES }],
+  },
 }))
 
 export default defineConfig([

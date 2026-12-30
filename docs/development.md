@@ -616,7 +616,9 @@ files are exempt.
 
 The files that were already over 1,000 lines when the limit was added are
 listed in `tools/cli/src/lib/oversized-files.json` with the size each had then.
-A listed file fails lint as soon as it grows past that size.
+A listed file fails lint once it grows more than 25 lines past that size. The
+margin absorbs small edits from branches that merge without seeing each other;
+it is not room to grow into.
 
 - When you split a listed file, lower its number, or remove the entry once the
   file is under 1,000 lines.
