@@ -24,6 +24,12 @@ const patternModules = import.meta.glob('../../../../../packages/ui/src/patterns
 const patternDemos = import.meta.glob('../../../../../packages/ui/src/patterns/*.demo.tsx', {
   eager: true,
 }) as unknown as DemoMap
+const blockModules = import.meta.glob('../../../../../packages/ui/src/blocks/*.tsx', {
+  eager: true,
+}) as unknown as ModuleMap
+const blockDemos = import.meta.glob('../../../../../packages/ui/src/blocks/*.demo.tsx', {
+  eager: true,
+}) as unknown as DemoMap
 
 function moduleId(path: string): string {
   return (path.split('/').pop() ?? path).replace(/\.tsx$/, '')
@@ -59,6 +65,7 @@ function toEntries(modules: ModuleMap, demos: DemoMap): KitEntry[] {
 export const UI_KIT_ENTRIES: KitEntry[] = [
   ...toEntries(componentModules, componentDemos),
   ...toEntries(patternModules, patternDemos),
+  ...toEntries(blockModules, blockDemos),
 ].sort((left, right) => left.id.localeCompare(right.id))
 
 export function displayPath(path: string): string {

@@ -65,6 +65,7 @@ const CATEGORY_BY_MODULE: Record<string, CategoryId> = {
   tabs: 'composites',
   tooltip: 'composites',
   'host-resources': 'blocks',
+  'thread-sidebar-row': 'blocks',
 }
 
 export function categoryOf(moduleId: string): CategoryId {

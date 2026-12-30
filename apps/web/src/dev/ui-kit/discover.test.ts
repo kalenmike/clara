@@ -9,15 +9,17 @@ describe('UI kit discovery', () => {
     expect(ids).toEqual([...ids].sort((left, right) => left.localeCompare(right)))
   })
 
-  it('covers modules from both components and patterns', () => {
+  it('covers modules from components, patterns, and blocks', () => {
     const paths = UI_KIT_ENTRIES.map((entry) => entry.path)
     expect(paths.some((path) => path.includes('/packages/ui/src/components/'))).toBe(true)
     expect(paths.some((path) => path.includes('/packages/ui/src/patterns/'))).toBe(true)
+    expect(paths.some((path) => path.includes('/packages/ui/src/blocks/'))).toBe(true)
 
     const ids = UI_KIT_ENTRIES.map((entry) => entry.id)
     expect(ids).toContain('button')
     expect(ids).toContain('copy-button')
     expect(ids).toContain('host-resources')
+    expect(ids).toContain('thread-sidebar-row')
     expect(ids.some((id) => id.endsWith('.demo'))).toBe(false)
   })
 

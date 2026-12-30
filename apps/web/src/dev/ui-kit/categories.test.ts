@@ -20,19 +20,21 @@ describe('UI kit categories', () => {
     expect(uncategorized).toEqual([])
   })
 
-  it('uses every declared category and puts host-resources in blocks', () => {
+  it('uses every declared category and puts the blocks in blocks', () => {
     const used = new Set(entries.map((entry) => categoryOf(entry.id)))
     const unused = KIT_CATEGORIES.filter((category) => !used.has(category.id)).map(
       (category) => category.id
     )
     expect(unused).toEqual([])
     expect(categoryOf('host-resources')).toBe('blocks')
+    expect(categoryOf('thread-sidebar-row')).toBe('blocks')
   })
 
   it('has the agreed module counts per group', () => {
     const groups = groupByCategory(entries)
     const counts = Object.fromEntries(groups.map((group) => [group.id, group.entries.length]))
-    expect(counts).toEqual({ primitives: 16, composites: 26, blocks: 1 })
+    expect(counts).toEqual({ primitives: 16, composites: 26, blocks: 2 })
+    expect(entries).toHaveLength(44)
   })
 
   it('groups every entry once in category order', () => {
