@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { CloseBehavior } from './close-warning-settings'
 import {
   createCloseWarningController,
   endActiveThreads,
@@ -25,16 +26,16 @@ function fakeClient(
   return { client, active, interrupt }
 }
 
-function setup(options: { preference?: boolean; client?: CloseWarningClient | null } = {}) {
-  const preference = { enabled: options.preference ?? true }
+function setup(options: { preference?: CloseBehavior; client?: CloseWarningClient | null } = {}) {
+  const preference = { behavior: options.preference ?? 'ask' }
   const client = { current: options.client ?? null }
   const calls: string[] = []
   const states: CloseWarningState[] = []
   const controller = createCloseWarningController({
-    readPreference: () => preference.enabled,
-    disablePreference: () => {
-      preference.enabled = false
-      calls.push('disablePreference')
+    readPreference: () => preference.behavior,
+    savePreference: (behavior) => {
+      preference.behavior = behavior
+      calls.push(`save:${behavior}`)
     },
     getClient: () => client.current,
     onChange: (state) => states.push(state),
@@ -46,9 +47,9 @@ function setup(options: { preference?: boolean; client?: CloseWarningClient | nu
 }
 
 describe('close warning automatic close paths', () => {
-  it('finishes immediately when the preference is off', async () => {
+  it('finishes immediately when the preference leaves threads running', async () => {
     const { client, active } = fakeClient([{ a: { type: 'running' } }])
-    const { controller, calls, states } = setup({ preference: false, client })
+    const { controller, calls, states } = setup({ preference: 'leave', client })
 
     await controller.handleCloseRequest(1)
 
@@ -58,7 +59,7 @@ describe('close warning automatic close paths', () => {
   })
 
   it('finishes immediately when no hub client is available', async () => {
-    const { controller, calls, states } = setup({ preference: true, client: null })
+    const { controller, calls, states } = setup({ preference: 'ask', client: null })
 
     await controller.handleCloseRequest(2)
 
@@ -98,6 +99,7 @@ describe('close warning automatic close paths', () => {
         requestId: 5,
         activeCount: 2,
         dontAskAgain: false,
+        automatic: false,
         ending: false,
         remaining: null,
       },
@@ -108,10 +110,10 @@ describe('close warning automatic close paths', () => {
 
 describe('close warning prompt actions', () => {
   async function openPrompt(
-    options: { preference?: boolean; active?: Record<string, unknown> } = {}
+    options: { preference?: CloseBehavior; active?: Record<string, unknown> } = {}
   ) {
     const { client, active, interrupt } = fakeClient([options.active ?? { a: { type: 'running' } }])
-    const context = setup({ preference: options.preference ?? true, client })
+    const context = setup({ preference: options.preference ?? 'ask', client })
     await context.controller.handleCloseRequest(1)
     return { ...context, active, interrupt, client }
   }
@@ -123,7 +125,7 @@ describe('close warning prompt actions', () => {
     context.controller.cancel()
 
     expect(context.calls).toEqual(['acknowledge:1', 'cancel:1'])
-    expect(context.preference.enabled).toBe(true)
+    expect(context.preference.behavior).toBe('ask')
     expect(context.controller.getState()).toBeNull()
   })
 
@@ -131,13 +133,13 @@ describe('close warning prompt actions', () => {
     const unchecked = await openPrompt()
     unchecked.controller.closeKeepingRunning()
     expect(unchecked.calls).toEqual(['acknowledge:1', 'finish:1'])
-    expect(unchecked.preference.enabled).toBe(true)
+    expect(unchecked.preference.behavior).toBe('ask')
 
     const checked = await openPrompt()
     checked.controller.setDontAskAgain(true)
     checked.controller.closeKeepingRunning()
-    expect(checked.calls).toEqual(['acknowledge:1', 'disablePreference', 'finish:1'])
-    expect(checked.preference.enabled).toBe(false)
+    expect(checked.calls).toEqual(['acknowledge:1', 'save:leave', 'finish:1'])
+    expect(checked.preference.behavior).toBe('leave')
   })
 
   it('ignores a duplicate close request while a dialog or fetch is active', async () => {
@@ -214,8 +216,8 @@ describe('close warning end flow', () => {
     await ending
 
     expect(active).toHaveBeenCalledTimes(3)
-    expect(calls).toEqual(['acknowledge:1', 'disablePreference', 'finish:1'])
-    expect(preference.enabled).toBe(false)
+    expect(calls).toEqual(['acknowledge:1', 'save:end', 'finish:1'])
+    expect(preference.behavior).toBe('end')
     expect(controller.getState()).toBeNull()
   })
 
@@ -252,11 +254,12 @@ describe('close warning end flow', () => {
       requestId: 1,
       activeCount: 1,
       dontAskAgain: true,
+      automatic: false,
       ending: false,
       remaining: 1,
     })
     expect(calls).toEqual(['acknowledge:1'])
-    expect(preference.enabled).toBe(true)
+    expect(preference.behavior).toBe('ask')
   })
 
   it('treats a fulfilled interrupt that is still active as remaining', async () => {
@@ -286,12 +289,12 @@ describe('close warning end flow', () => {
     await controller.handleCloseRequest(1)
     controller.setDontAskAgain(true)
     await controller.endThreads()
-    expect(preference.enabled).toBe(true)
+    expect(preference.behavior).toBe('ask')
 
     controller.closeAnyway()
 
-    expect(calls).toEqual(['acknowledge:1', 'disablePreference', 'finish:1'])
-    expect(preference.enabled).toBe(false)
+    expect(calls).toEqual(['acknowledge:1', 'save:leave', 'finish:1'])
+    expect(preference.behavior).toBe('leave')
     expect(controller.getState()).toBeNull()
   })
 
@@ -332,6 +335,43 @@ describe('close warning end flow', () => {
     expect(interrupt).not.toHaveBeenCalled()
     expect(controller.getState()?.remaining).toBe(2)
     expect(calls).toEqual(['acknowledge:1'])
+  })
+})
+
+describe('close warning automatic end', () => {
+  it('ends threads and closes without a choice', async () => {
+    const { client, interrupt } = fakeClient([{ a: {} }, { a: {} }, {}])
+    const { controller, calls, states } = setup({ preference: 'end', client })
+
+    await controller.handleCloseRequest(1)
+
+    expect(interrupt).toHaveBeenCalledWith({ threadID: 'a' })
+    expect(states.some((state) => state?.automatic && state.ending)).toBe(true)
+    expect(calls).toEqual(['acknowledge:1', 'finish:1'])
+    expect(controller.getState()).toBeNull()
+  })
+
+  it('closes when nothing is running or no client is available', async () => {
+    for (const client of [fakeClient([{}]).client, null]) {
+      const { controller, calls, states } = setup({ preference: 'end', client })
+      await controller.handleCloseRequest(1)
+      expect(calls).toEqual(['acknowledge:1', 'finish:1'])
+      expect(states).toEqual([])
+    }
+  })
+
+  it('stays open after a failure and leaves running for that close only', async () => {
+    const { client } = fakeClient([{ a: {} }])
+    const { controller, calls, preference } = setup({ preference: 'end', client })
+
+    await controller.handleCloseRequest(1)
+
+    expect(controller.getState()).toMatchObject({ automatic: true, ending: false, remaining: 1 })
+    expect(calls).toEqual(['acknowledge:1'])
+
+    controller.closeAnyway()
+    expect(calls).toEqual(['acknowledge:1', 'finish:1'])
+    expect(preference.behavior).toBe('end')
   })
 })
 

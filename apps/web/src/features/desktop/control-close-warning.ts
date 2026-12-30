@@ -1,3 +1,5 @@
+import type { CloseBehavior } from './close-warning-settings'
+
 export type CloseWarningClient = {
   thread: {
     active: () => Promise<Record<string, unknown>>
@@ -9,6 +11,8 @@ type CloseWarningPrompt = {
   requestId: number
   activeCount: number
   dontAskAgain: boolean
+  /** The saved preference ends threads without asking. */
+  automatic: boolean
   ending: boolean
   /** Set after an end attempt leaves threads running. */
   remaining: number | null
@@ -19,8 +23,9 @@ export type CloseWarningState = CloseWarningPrompt | null
 export type EndActiveThreadsResult = { ok: true; remaining: 0 } | { ok: false; remaining: number }
 
 export type CloseWarningDeps = {
-  readPreference: () => boolean
-  disablePreference: () => void
+  readPreference: () => CloseBehavior
+  /** Remember the closing action the user chose with "Don't ask again". */
+  savePreference: (behavior: Exclude<CloseBehavior, 'ask'>) => void
   getClient: () => CloseWarningClient | null
   onChange: (state: CloseWarningState) => void
   acknowledge: (requestId: number) => unknown
@@ -102,9 +107,9 @@ export function createCloseWarningController(deps: CloseWarningDeps): CloseWarni
     }
   }
 
-  const disablePreference = () => {
+  const savePreference = (behavior: Exclude<CloseBehavior, 'ask'>) => {
     try {
-      deps.disablePreference()
+      deps.savePreference(behavior)
     } catch {
       // A failed preference save must not stop the close request from finishing.
     }
@@ -119,7 +124,7 @@ export function createCloseWarningController(deps: CloseWarningDeps): CloseWarni
   const closeCurrent = () => {
     const current = state
     if (disposed || !current || current.ending) return
-    if (current.dontAskAgain) disablePreference()
+    if (current.dontAskAgain) savePreference('leave')
     activeRequestId = null
     emit(null)
     fire(() => deps.finish(current.requestId))
@@ -132,7 +137,8 @@ export function createCloseWarningController(deps: CloseWarningDeps): CloseWarni
       activeRequestId = requestId
       fire(() => deps.acknowledge(requestId))
 
-      if (!deps.readPreference()) {
+      const behavior = deps.readPreference()
+      if (behavior === 'leave') {
         finishWithoutPrompt(requestId)
         return
       }
@@ -161,9 +167,11 @@ export function createCloseWarningController(deps: CloseWarningDeps): CloseWarni
         requestId,
         activeCount,
         dontAskAgain: false,
+        automatic: behavior === 'end',
         ending: false,
         remaining: null,
       })
+      if (behavior === 'end') await controller.endThreads()
     },
 
     setDontAskAgain(checked) {
@@ -197,7 +205,7 @@ export function createCloseWarningController(deps: CloseWarningDeps): CloseWarni
 
       if (disposed || activeRequestId !== requestId) return
       if (result.ok) {
-        if (dontAskAgain) disablePreference()
+        if (dontAskAgain) savePreference('end')
         activeRequestId = null
         emit(null)
         fire(() => deps.finish(requestId))

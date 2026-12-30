@@ -61,6 +61,7 @@ const BASE: CloseWarningDialogProps = {
   activeCount: 1,
   remaining: null,
   dontAskAgain: false,
+  automatic: false,
   ending: false,
   onDontAskAgainChange: vi.fn(),
   onEndAndClose: vi.fn(),
@@ -95,7 +96,7 @@ describe('CloseWarningDialog copy', () => {
       'This thread is still running on your adapters. Choose whether to end it or leave it running when Clara closes.'
     )
     expect(html).toContain('Don’t ask again')
-    expect(html).toContain('Turns this warning off in Settings → Preferences.')
+    expect(html).toContain('Remembers the option you choose. Change it in Settings → Preferences.')
     expect(html).toContain('End thread')
     expect(html).toContain('Leave running')
     expect(html).not.toContain('>Cancel</button>')
@@ -132,6 +133,26 @@ describe('CloseWarningDialog copy', () => {
     expect(buttonIsDisabled(ending, 'Leave running')).toBe(true)
     expect(buttonIsDisabled(ending, 'Ending thread…')).toBe(true)
     expect(/<input[^>]*disabled/.test(ending)).toBe(true)
+  })
+})
+
+describe('CloseWarningDialog automatic end', () => {
+  it('shows progress without offering a choice to remember', () => {
+    const html = render({ activeCount: 2, automatic: true, ending: true })
+
+    expect(html).toContain('Clara will close once these threads stop.')
+    expect(html).not.toContain('Choose whether to end')
+    expect(html).toContain('Ending threads…')
+    expect(html).not.toContain('Don’t ask again')
+  })
+
+  it('offers the usual actions after a failure', () => {
+    const html = render({ activeCount: 2, automatic: true, remaining: 2 })
+
+    expect(html).toContain('Choose whether to end them')
+    expect(html).toContain('Try again')
+    expect(html).toContain('Leave running')
+    expect(html).not.toContain('Don’t ask again')
   })
 })
 
