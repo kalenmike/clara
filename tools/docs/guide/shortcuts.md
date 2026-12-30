@@ -14,20 +14,20 @@ typing in a text field, except where noted.
 Press `ctrl+x` with focus outside a text field. Clara waits two seconds for the
 next key.
 
-| Key     | Action                                                |
-| ------- | ----------------------------------------------------- |
-| `n`     | New thread and focus its composer tab                 |
-| `l`     | Space thread list                                     |
-| `s`     | Open the right panel on Info and expand Thread info   |
-| `f`     | Open the Files tab on its tree                        |
-| `g`     | Open the right panel on Info and expand Git's Changes |
-| `` ` `` | Open Info and expand Tool Calls                       |
-| `m`     | Model picker (restores the composer)                  |
-| `a`     | Mode and agent settings (restores the composer)       |
-| `c`     | Compact the context                                   |
-| `y`     | Copy the last reply                                   |
-| `h`     | Fold or open every message                            |
-| `t`     | Toggle light and dark mode                            |
+| Key     | Action                                              |
+| ------- | --------------------------------------------------- |
+| `n`     | New thread and focus its composer tab               |
+| `l`     | Space thread list                                   |
+| `s`     | Open the right panel on Info and expand Thread info |
+| `f`     | Open the Files tab on its tree                      |
+| `g`     | Open Files and expand Git's Changes                 |
+| `` ` `` | Open Activity and expand Tool Calls                 |
+| `m`     | Model picker (restores the composer)                |
+| `a`     | Mode and agent settings (restores the composer)     |
+| `c`     | Compact the context                                 |
+| `y`     | Copy the last reply                                 |
+| `h`     | Fold or open every message                          |
+| `t`     | Toggle light and dark mode                          |
 
 The leader expires silently after two seconds. An unknown key resets it.
 

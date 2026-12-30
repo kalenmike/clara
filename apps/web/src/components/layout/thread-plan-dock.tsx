@@ -18,7 +18,7 @@ type ThreadPlanDockProps = {
   busy: boolean
 }
 
-/** The agent's todo list, the last section on Info. */
+/** The agent's todo list, below Tool Calls on Activity. */
 export function ThreadPlanDock(props: ThreadPlanDockProps) {
   // A request belongs to one thread, so switching threads starts over.
   return <PlanDock key={props.thread?.id ?? 'none'} {...props} />

@@ -344,10 +344,10 @@ describe('side panel tab storage', () => {
     expect(readSidePanelTab()).toBe('info')
   })
 
-  it('round-trips the Info, Cases, and Files tabs', () => {
-    saveSidePanelTab('cases')
-    expect(store.get('clara.sidePanelTab')).toBe('cases')
-    expect(readSidePanelTab()).toBe('cases')
+  it('round-trips the Info, Activity, and Files tabs', () => {
+    saveSidePanelTab('activity')
+    expect(store.get('clara.sidePanelTab')).toBe('activity')
+    expect(readSidePanelTab()).toBe('activity')
 
     saveSidePanelTab('files')
     expect(store.get('clara.sidePanelTab')).toBe('files')
@@ -358,9 +358,12 @@ describe('side panel tab storage', () => {
     expect(readSidePanelTab()).toBe('info')
   })
 
-  it('maps the retired Notes tab to Cases and legacy Terminal, Git, and unknown tabs to Info', () => {
+  it('maps the retired Notes and Cases tabs to Activity and legacy Terminal, Git, and unknown tabs to Info', () => {
     store.set('clara.sidePanelTab', 'notes')
-    expect(readSidePanelTab()).toBe('cases')
+    expect(readSidePanelTab()).toBe('activity')
+
+    store.set('clara.sidePanelTab', 'cases')
+    expect(readSidePanelTab()).toBe('activity')
 
     store.set('clara.sidePanelTab', 'terminal')
     expect(readSidePanelTab()).toBe('info')

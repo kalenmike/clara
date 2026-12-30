@@ -3,11 +3,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/to
 import { Text } from '@clara/ui/components/typography'
 import type { SidePanelTab } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
-import { BriefcaseIcon, FilesIcon, InfoIcon, type Icon } from '@phosphor-icons/react'
+import { FilesIcon, InfoIcon, PulseIcon, type Icon } from '@phosphor-icons/react'
 
 const TABS: { value: SidePanelTab; label: string; icon: Icon; shortcut?: string }[] = [
   { value: 'info', label: 'Info', icon: InfoIcon, shortcut: 'ctrl+x s' },
-  { value: 'cases', label: 'Cases', icon: BriefcaseIcon },
+  { value: 'activity', label: 'Activity', icon: PulseIcon },
   { value: 'files', label: 'Files', icon: FilesIcon, shortcut: 'ctrl+x f' },
 ]
 

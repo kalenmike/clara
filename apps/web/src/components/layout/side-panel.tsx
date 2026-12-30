@@ -102,7 +102,7 @@ function ThreadSidePanel({
   const headerSlot = useAppHeaderSlot()
   if (!panel) throw new Error('SidePanel must be used inside SidePanelWidthProvider')
   const { width, dragging, handleProps } = panel
-  const casesViewportRef = useRef<HTMLDivElement>(null)
+  const activityViewportRef = useRef<HTMLDivElement>(null)
   // A docked panel shares the app header's row with its toggle; a sheet covers
   // the header, so it keeps the tabs beside its own close button.
   const tabsNode = resizable ? (headerSlot?.panelTabsNode ?? null) : null
@@ -183,12 +183,16 @@ function ThreadSidePanel({
               onOpenRecords={onOpenRecords}
             />
             <PlanUsageDock thread={thread} />
-            <ThreadGitSection
-              directory={threadGitDirectory(thread)}
-              harnessID={thread?.harnessID}
-              openRequested={openRequest === 'git'}
-              onOpenRequestHandled={onOpenRequestHandled}
-            />
+            <SubagentDock thread={thread} spaceID={spaceID} />
+          </div>
+        </TabsContent>
+        <TabsContent
+          ref={activityViewportRef}
+          value="activity"
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none [scrollbar-width:thin]"
+        >
+          {/* Tool Calls, Plan, Artifacts, Links, Cases, and Notes stack here; an open note grows with its text up to this pane's height. */}
+          <div className="flex shrink-0 flex-col [&>section:first-child]:border-t-0">
             <ToolCallsDock
               thread={thread}
               messages={messages}
@@ -197,28 +201,15 @@ function ThreadSidePanel({
               onOpenRequestHandled={onOpenRequestHandled}
               onSelectCall={onSelectToolCall}
             />
-            <SubagentDock thread={thread} spaceID={spaceID} />
             <ThreadPlanDock
               thread={thread}
               messages={messages}
               draft={draft}
               busy={snapshot.status.type !== 'idle'}
             />
-          </div>
-        </TabsContent>
-        <TabsContent
-          ref={casesViewportRef}
-          value="cases"
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none [scrollbar-width:thin]"
-        >
-          {/* Notes, Cases, Artifacts, and Links stack here; an open note grows with its text up to this pane's height. */}
-          <div className="flex shrink-0 flex-col [&>section:first-child]:border-t-0">
-            <NotesPanel
-              threadID={thread.id}
-              onAddToMessage={onAddToMessage}
-              viewportRef={casesViewportRef}
-            />
-            {tab === 'cases' && (
+            <ArtifactsPanel thread={thread} selectedID={selectedArtifact} onOpen={onOpenArtifact} />
+            <LinksPanel messages={messages} />
+            {tab === 'activity' && (
               <Suspense
                 fallback={
                   <Text variant="caption" tone="muted" className="shrink-0 border-t px-3 py-2">
@@ -229,16 +220,25 @@ function ThreadSidePanel({
                 <CasesPanel thread={thread} spaceID={spaceID} />
               </Suspense>
             )}
-            <ArtifactsPanel thread={thread} selectedID={selectedArtifact} onOpen={onOpenArtifact} />
-            <LinksPanel messages={messages} />
+            <NotesPanel
+              threadID={thread.id}
+              onAddToMessage={onAddToMessage}
+              viewportRef={activityViewportRef}
+            />
           </div>
         </TabsContent>
         <TabsContent
           value="files"
           className="min-h-0 flex-1 overflow-y-auto overscroll-none [scrollbar-width:thin]"
         >
-          {/* Further Files sections stack here, as they do on Info. */}
+          {/* Git and Files stack here; further Files sections follow the same pattern. */}
           <div className="flex flex-col [&>section:first-child]:border-t-0">
+            <ThreadGitSection
+              directory={threadGitDirectory(thread)}
+              harnessID={thread?.harnessID}
+              openRequested={openRequest === 'git'}
+              onOpenRequestHandled={onOpenRequestHandled}
+            />
             <FilesPanel
               directory={directory}
               selectedFile={selectedFile}

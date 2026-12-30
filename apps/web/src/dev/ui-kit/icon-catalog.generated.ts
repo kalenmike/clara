@@ -903,7 +903,7 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     name: 'PulseIcon',
     label: 'Pulse',
     Icon: PulseIcon,
-    sources: ['panel'],
+    sources: ['web', 'panel'],
   },
   {
     name: 'PuzzlePieceIcon',
