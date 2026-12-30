@@ -242,7 +242,7 @@ describe('Markdown find highlights', () => {
     ])
     const html = renderToStaticMarkup(
       <FindHighlightProvider ranges={findRanges} currentMatchID="hit" reveal={null}>
-        <Markdown segmentPrefix="msg:text" speech={{ plan, contentIndex: 0 }}>
+        <Markdown segmentPrefix="msg:text" speechPlan={plan} contentIndex={0}>
           {markdown}
         </Markdown>
       </FindHighlightProvider>
@@ -269,7 +269,9 @@ describe('Markdown find highlights', () => {
     const markdown = 'Before\n\n```ts\nconst x = 1\n```\n\nAfter'
     const plan = buildSpeechPlan('m1', [{ contentIndex: 0, text: markdown }])
     const html = renderToStaticMarkup(
-      <Markdown speech={{ plan, contentIndex: 0 }}>{markdown}</Markdown>
+      <Markdown speechPlan={plan} contentIndex={0}>
+        {markdown}
+      </Markdown>
     )
 
     expect(html).toContain('const x = 1')

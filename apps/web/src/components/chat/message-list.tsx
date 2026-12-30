@@ -7,10 +7,7 @@ import { Button } from '@clara/ui/components/button'
 import { Text } from '@clara/ui/components/typography'
 import { Separator } from '@clara/ui/components/separator'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
-import { HiddenActivityRow } from '@/components/chat/hidden-activity-row'
-import type { MessageStar } from '@/components/chat/message-actions'
-import { MessageItem } from '@/components/chat/message-item'
-import { SystemEventRow } from '@/components/chat/system-event-row'
+import { TimelineRow, type TimelineRowHandlers } from '@/components/chat/timeline-row'
 import {
   LOAD_OLDER_THRESHOLD,
   nextFillStep,
@@ -36,9 +33,7 @@ import {
   READER_INPUT_WINDOW,
   wheelUpMovesTranscript,
 } from '@/features/chat/scroll-input'
-import { canForwardMessage } from '@/features/threads/forward'
 import { starID } from '@/features/chat/starred-timeline'
-import { messageSpeechFor } from '@/features/voice-output/message-speech'
 import type { TimelineItem } from '@/features/chat/timeline'
 import { timelineSender } from '@/features/chat/timeline-sender'
 import { toolCallRowIndex, type ToolCallTarget } from '@/features/chat/tool-calls'
@@ -772,12 +767,49 @@ export function MessageList({
   }, [toolCallTarget, items, virtualizer])
 
   /** Every delivered row can be starred; a prompt still waiting cannot. */
-  const starFor = (item: TimelineItem): MessageStar | undefined => {
+  const starredFor = (item: TimelineItem): boolean | undefined => {
     const id = starID(item)
     if (!id || !onToggleStar) return undefined
     if (item.type === 'message' && !canActOnMessage(item.message)) return undefined
-    return { starred: starredIDs.has(id), onToggle: () => onToggleStar(id) }
+    return starredIDs.has(id)
   }
+
+  // Rows hold these handlers for their whole life and reach the newest props
+  // through the ref, so a handler changing upstream renders no row.
+  const latest = useRef({
+    onToggleMessage,
+    onForkMessage,
+    onForwardMessage,
+    onAddSelection,
+    onEditMessage,
+    onUndoMessage,
+    onToggleStar,
+    onToggleSpeech,
+  })
+  latest.current = {
+    onToggleMessage,
+    onForkMessage,
+    onForwardMessage,
+    onAddSelection,
+    onEditMessage,
+    onUndoMessage,
+    onToggleStar,
+    onToggleSpeech,
+  }
+  const rowHandlers = useMemo<TimelineRowHandlers>(
+    () => ({
+      toggleMessage: (id) => latest.current.onToggleMessage(id),
+      forkMessage: (message) => latest.current.onForkMessage(message),
+      forwardMessage: (message, text) => latest.current.onForwardMessage(message, text),
+      addSelection: (text) => latest.current.onAddSelection(text),
+      editMessage: (message) => latest.current.onEditMessage(message),
+      undoMessage: (message) => latest.current.onUndoMessage(message),
+      toggleStar: (id) => latest.current.onToggleStar?.(id),
+      toggleSpeech: (message) => latest.current.onToggleSpeech?.(message),
+      toggleSelecting: (id) => setSelectingID((current) => (current === id ? null : id)),
+    }),
+    []
+  )
 
   /** The reader took hold of the view, so nothing else may keep moving it. */
   const takeOver = () => {
@@ -936,16 +968,8 @@ export function MessageList({
           {virtualizer.getVirtualItems().map((item) => {
             const entry = items[item.index]
             if (!entry) return null
-            const star = starFor(entry)
-            const speech =
-              speechEnabled && onToggleSpeech && entry.type === 'message'
-                ? messageSpeechFor({
-                    message: entry.message,
-                    available: true,
-                    speakingMessageID,
-                    onToggle: onToggleSpeech,
-                  })
-                : undefined
+            const message = entry.type === 'message' ? entry.message : undefined
+            const actionable = message !== undefined && canActOnMessage(message)
             const next = items[item.index + 1]
             const grouped = next && timelineSender(next) === timelineSender(entry)
             return (
@@ -967,64 +991,31 @@ export function MessageList({
                 )}
                 style={{ top: item.start }}
               >
-                {entry.type === 'message' ? (
-                  <MessageItem
-                    message={entry.message}
-                    streaming={streaming && item.index === lastMessageIndex}
-                    verbosity={verbosity}
-                    usageSummary={entry.usageSummary}
-                    displayCost={entry.displayCost}
-                    pending={pendingStates.get(entry.message.id)}
-                    collapsed={collapsedIDs.has(entry.message.id)}
-                    onUndo={
-                      entry.message.id === undoMessageID
-                        ? () => onUndoMessage(entry.message)
-                        : undefined
-                    }
-                    undoPending={undoPending}
-                    modelName={modelName}
-                    directory={directory}
-                    star={star}
-                    speech={speech}
-                    revealToolID={
-                      toolCallTarget?.messageID === entry.message.id
-                        ? toolCallTarget.toolID
-                        : undefined
-                    }
-                    actions={
-                      canActOnMessage(entry.message)
-                        ? {
-                            onFork: () => onForkMessage(entry.message),
-                            onForward: () => onForwardMessage(entry.message),
-                            onEdit: () => onEditMessage(entry.message),
-                            onForwardSelection: (text) => onForwardMessage(entry.message, text),
-                            onAddSelection,
-                            onSelect: () =>
-                              setSelectingID((current) =>
-                                current === entry.message.id ? null : entry.message.id
-                              ),
-                            canFork,
-                            canForward: canForwardMessage(entry.message),
-                            canEdit: canEditMessage(entry.message),
-                            canSelect:
-                              entry.message.type === 'assistant' &&
-                              !collapsedIDs.has(entry.message.id) &&
-                              canForwardMessage(entry.message),
-                            selecting: selectingID === entry.message.id,
-                            // A running thread never blocks the rail. Forking
-                            // and forwarding leave the source untouched, and
-                            // editing already interrupts the run when needed.
-                            disabled: actionsDisabled,
-                          }
-                        : undefined
-                    }
-                    onToggle={() => onToggleMessage(entry.message.id)}
-                  />
-                ) : entry.type === 'hidden-activity' ? (
-                  <HiddenActivityRow usageSummary={entry.usageSummary} />
-                ) : (
-                  <SystemEventRow event={entry.event} star={star} />
-                )}
+                <TimelineRow
+                  entry={entry}
+                  handlers={rowHandlers}
+                  streaming={streaming && item.index === lastMessageIndex}
+                  verbosity={verbosity}
+                  pending={message ? pendingStates.get(message.id) : undefined}
+                  collapsed={message !== undefined && collapsedIDs.has(message.id)}
+                  undoable={message !== undefined && message.id === undoMessageID}
+                  undoPending={undoPending}
+                  modelName={modelName}
+                  directory={directory}
+                  starred={starredFor(entry)}
+                  speechEnabled={speechEnabled && onToggleSpeech !== undefined}
+                  speaking={message !== undefined && speakingMessageID === message.id}
+                  revealToolID={
+                    message && toolCallTarget?.messageID === message.id
+                      ? toolCallTarget.toolID
+                      : undefined
+                  }
+                  actionable={actionable}
+                  canFork={canFork}
+                  canEdit={actionable && canEditMessage(message)}
+                  selecting={message !== undefined && selectingID === message.id}
+                  actionsDisabled={actionsDisabled}
+                />
               </div>
             )
           })}

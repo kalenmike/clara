@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 
 import type { ClaraThreadMessageAssistantTool } from '@clara/api-contract'
 import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
@@ -10,7 +10,7 @@ import { TOOL_TONE_CLASSES, toolTone } from '@/features/chat/tool-tone'
 import { formatDuration } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 
-export function ToolCard({
+export const ToolCard = memo(function ToolCard({
   tool,
   messageID,
   directory,
@@ -68,4 +68,4 @@ export function ToolCard({
       <ToolCallBody tool={tool} messageID={messageID} />
     </ActivityDisclosure>
   )
-}
+})

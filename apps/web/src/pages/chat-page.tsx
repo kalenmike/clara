@@ -110,6 +110,7 @@ import { speechPlanForMessage, speechTextForMessage } from '@/features/voice-out
 import { useAutoSpeak } from '@/features/voice-output/use-auto-speak'
 import { useVoiceOutput } from '@/features/voice-output/use-voice-output'
 import { useCollapsedMessages } from '@/hooks/use-collapsed-messages'
+import { sameSet, useSharedStructure, useStable } from '@/hooks/use-stable'
 import { useKeybinds } from '@/hooks/use-keybinds'
 import type { SidePanelSection } from '@/hooks/use-section-open-request'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -290,7 +291,7 @@ function ChatPageContent() {
     [modelsQuery.data]
   )
   const awaitingInput = thread?.signals?.awaitingInput ?? false
-  const timeline = useMemo(
+  const builtTimeline = useMemo(
     () =>
       buildTimeline(allMessages, {
         verbosity,
@@ -311,6 +312,9 @@ function ChatPageContent() {
       verbosity,
     ]
   )
+  // Each build makes new rows. Carrying the unchanged ones over lets a streamed
+  // token reach only the row it belongs to.
+  const timeline = useSharedStructure(builtTimeline)
   const timelineMessages = useMemo(() => messagesOf(timeline), [timeline])
   const voiceOutput = useVoiceOutput()
   const {
@@ -321,12 +325,21 @@ function ChatPageContent() {
     speakingMessageID,
   } = voiceOutput
   const expandMessageRef = useRef<(id: string) => void>(() => {})
+  /**
+   * Handlers read the transcript when they run. Depending on it instead would
+   * give every handler a new identity on each streamed token.
+   */
+  const allMessagesRef = useRef(allMessages)
+  allMessagesRef.current = allMessages
+  const liveMessages = useCallback(
+    () => (threadId ? chatStore.getSnapshot(threadId).messages : []),
+    [threadId]
+  )
   const speakAssistantReply = useCallback(
     (fallbackText: string, messageID: string) => {
-      const live = threadId ? chatStore.getSnapshot(threadId).messages : []
       const message =
-        live.find((candidate) => candidate.id === messageID) ??
-        allMessages.find((candidate) => candidate.id === messageID)
+        liveMessages().find((candidate) => candidate.id === messageID) ??
+        allMessagesRef.current.find((candidate) => candidate.id === messageID)
       const text = (message ? speechPlanForMessage(message)?.text : undefined) ?? fallbackText
       if (!text?.trim()) return
       expandMessageRef.current(messageID)
@@ -336,7 +349,7 @@ function ChatPageContent() {
         onError: (error) => toast.error('Could not speak reply', { description: error.message }),
       })
     },
-    [allMessages, speakOutput, threadId]
+    [liveMessages, speakOutput]
   )
   const { markSeen: markMessageSeen } = useAutoSpeak({
     threadID: threadId ?? null,
@@ -411,7 +424,7 @@ function ChatPageContent() {
   })
   const { openFind, closeFind, showAll, starredOnly } = find
   /** Null unless the starred view is on. */
-  const starredTimeline = useMemo(
+  const builtStarredTimeline = useMemo(
     () =>
       starredOnly
         ? filterStarred(
@@ -434,6 +447,7 @@ function ChatPageContent() {
       starredOnly,
     ]
   )
+  const starredTimeline = useSharedStructure(builtStarredTimeline)
   const shownMessages = useMemo(
     () => (starredTimeline ? messagesOf(starredTimeline) : timelineMessages),
     [starredTimeline, timelineMessages]
@@ -523,9 +537,9 @@ function ChatPageContent() {
     spaceID: spaceId,
     space: space ?? null,
   })
-  const serverMessageIDs = useMemo(
-    () => new Set(snapshot.messages.map((message) => message.id)),
-    [snapshot.messages]
+  const serverMessageIDs = useStable(
+    useMemo(() => new Set(snapshot.messages.map((message) => message.id)), [snapshot.messages]),
+    sameSet
   )
   const canActOnMessage = useCallback(
     (message: ClaraThreadMessage) => serverMessageIDs.has(message.id),
@@ -534,10 +548,10 @@ function ChatPageContent() {
   const handleForkThread = useCallback(() => forkThread({}), [forkThread])
   const handleForkMessage = useCallback(
     (message: ClaraThreadMessage) => {
-      const boundary = planMessageFork(snapshot.messages, message.id)
+      const boundary = planMessageFork(liveMessages(), message.id)
       if (boundary) forkThread(boundary)
     },
-    [forkThread, snapshot.messages]
+    [forkThread, liveMessages]
   )
   const handleForwardMessage = useCallback(
     (message: ClaraThreadMessage, text?: string) => requestForward({ message, text }),
@@ -563,10 +577,10 @@ function ChatPageContent() {
         messageID: message.id,
         text: message.text,
         files: promptFilesFromUserMessage(message),
-        laterCount: laterMessageCount(snapshot.messages, message.id),
+        laterCount: laterMessageCount(liveMessages(), message.id),
       })
     },
-    [beginEdit, spaceId, threadId, snapshot.messages]
+    [beginEdit, liveMessages, spaceId, threadId]
   )
 
   const canEditMessage = useCallback(
@@ -616,7 +630,7 @@ function ChatPageContent() {
           messageID: message.id,
           text: message.text,
           files: promptFilesFromUserMessage(message),
-          laterCount: laterMessageCount(snapshot.messages, message.id),
+          laterCount: laterMessageCount(liveMessages(), message.id),
         })
         toast.success(
           result.kind === 'cancelled' ? 'Queued message cancelled' : 'Message retracted',
@@ -636,7 +650,7 @@ function ChatPageContent() {
         })
       }
     },
-    [beginEdit, restoreRetracted, retract, threadId, snapshot.messages, spaceId]
+    [beginEdit, liveMessages, restoreRetracted, retract, threadId, spaceId]
   )
 
   /**
@@ -758,14 +772,14 @@ function ChatPageContent() {
   /** After a stop, offer the prompt that started the run for correction. */
   const handleStopped = useCallback(() => {
     if (!canRetract) return
-    const last = [...snapshot.messages].reverse().find((message) => isPersonMessage(message))
+    const last = liveMessages().findLast((message) => isPersonMessage(message))
     if (!last) return
     toast('Run stopped', {
       id: 'run-stopped',
       duration: 8000,
       action: { label: 'Edit last message', onClick: () => requestEdit(last) },
     })
-  }, [canRetract, requestEdit, snapshot.messages])
+  }, [canRetract, liveMessages, requestEdit])
   const handledSent = useRef(0)
 
   useEffect(() => {
@@ -925,7 +939,7 @@ function ChatPageContent() {
   }, [currentModel, nextModel, thread?.model, threadId, setStagedModel])
 
   const copyLastReply = useCallback(() => {
-    const last = [...snapshot.messages].reverse().find((message) => message.type === 'assistant')
+    const last = liveMessages().findLast((message) => message.type === 'assistant')
     if (!last || last.type !== 'assistant') return
     const text = last.content
       .filter((part) => part.type === 'text')
@@ -935,7 +949,7 @@ function ChatPageContent() {
     if (!text) return
     void navigator.clipboard.writeText(text)
     toast.success('Copied last reply')
-  }, [snapshot.messages])
+  }, [liveMessages])
 
   useKeybinds({
     onNewThread: startNew,

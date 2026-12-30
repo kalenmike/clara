@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import type { ClaraModelRef, ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
 import { Composer } from '@/components/chat/composer'
 import type { DraftSettings } from '@/components/chat/model-picker'
@@ -21,7 +21,8 @@ const COMPOSER_SHAPE_MS = 150
 /** The height transition plus a frame, so a stray scrollbar cannot flash. */
 const COMPOSER_HEIGHT_SETTLE_MS = 170
 
-export function ComposerPanel({
+/** Memoized so a token streaming into the transcript does not render the composer. */
+export const ComposerPanel = memo(function ComposerPanel({
   harnessID,
   onSwitchDraftLocation,
 }: {
@@ -41,7 +42,7 @@ export function ComposerPanel({
       onSwitchDraftLocation={onSwitchDraftLocation}
     />
   )
-}
+})
 
 function ConnectedComposer({
   threadID,
