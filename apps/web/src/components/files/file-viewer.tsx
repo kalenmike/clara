@@ -9,11 +9,11 @@ import {
   type ReactNode,
 } from 'react'
 import { Button } from '@clara/ui/components/button'
-import { Tabs, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { Markdown } from '@/components/chat/markdown'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
+import { FileDock, FileDockButton, FileDockTabs } from '@/components/files/file-dock'
 import { FileSelectionBar } from '@/components/files/file-selection-bar'
 import { ImagePreview } from '@/components/files/image-preview'
 import { SvgPreview } from '@/components/files/svg-preview'
@@ -40,6 +40,11 @@ import {
   ArrowUDownLeftIcon,
   MagnifyingGlassIcon,
 } from '@phosphor-icons/react'
+
+const VIEW_TABS = [
+  { value: 'preview', label: 'Preview', icon: <EyeIcon /> },
+  { value: 'source', label: 'Source', icon: <CodeIcon /> },
+] as const
 
 const CodeViewer = lazy(() => import('./code-viewer'))
 
@@ -100,7 +105,7 @@ export function FileView({
   notice?: string
   /** Why a file without text cannot be shown. */
   binaryNotice?: string
-  /** Extra toolbar buttons. */
+  /** Extra `FileDockButton`s. */
   actions?: ReactNode
 }) {
   const [wrap, setWrap] = useState(false)
@@ -207,69 +212,44 @@ export function FileView({
               {formatBytes(data.size)}
             </Text>
           )}
-          {previewKind && (
-            <Tabs value={view} onValueChange={changeView}>
-              <TabsList aria-label="File view" className="max-md:h-11! max-md:p-0!">
-                <TabsTrigger
-                  value="preview"
-                  title="Preview"
-                  icon={<EyeIcon className="size-3.5 max-md:size-5" />}
-                  className="max-md:w-11"
-                >
-                  <span className="max-md:sr-only">Preview</span>
-                </TabsTrigger>
-                <TabsTrigger
-                  value="source"
-                  title="Source"
-                  icon={<CodeIcon className="size-3.5 max-md:size-5" />}
-                  className="max-md:w-11"
-                >
-                  <span className="max-md:sr-only">Source</span>
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-          )}
-          {canFind && (
-            <Button
-              variant={open ? 'secondary' : 'ghost'}
-              size="icon-sm"
-              onClick={(event) => handleOpenFind(event.currentTarget)}
-              title="Find in file"
-              aria-keyshortcuts="Control+F Meta+F"
-              className="max-md:size-11"
-            >
-              <MagnifyingGlassIcon className="size-3.5 max-md:size-5" />
-              <span className="sr-only">Find in file</span>
-            </Button>
-          )}
-          {showSource && (
-            <Button
-              variant={wrap ? 'secondary' : 'ghost'}
-              size="icon-sm"
-              onClick={() => setWrap((value) => !value)}
-              title={wrap ? 'Disable line wrap' : 'Wrap long lines'}
-              className="max-md:size-11"
-            >
-              <ArrowUDownLeftIcon className="size-3.5 max-md:size-5" />
-              <span className="sr-only">{wrap ? 'Disable line wrap' : 'Wrap long lines'}</span>
-            </Button>
-          )}
-          {actions}
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => void file.refetch()}
-            disabled={file.isFetching}
-            title="Reload file"
-            className="max-md:size-11"
-          >
-            {file.isFetching ? (
-              <SpinnerIcon className="size-3.5 animate-spin max-md:size-5" />
-            ) : (
-              <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
+          <FileDock label="File controls">
+            {/* Source-only controls lead, so the tabs stay put when the view changes. */}
+            {canFind && (
+              <FileDockButton
+                label="Find in file"
+                active={open}
+                onClick={(event) => handleOpenFind(event.currentTarget)}
+                aria-keyshortcuts="Control+F Meta+F"
+              >
+                <MagnifyingGlassIcon />
+              </FileDockButton>
             )}
-            <span className="sr-only">Reload file</span>
-          </Button>
+            {showSource && (
+              <FileDockButton
+                label={wrap ? 'Disable line wrap' : 'Wrap long lines'}
+                active={wrap}
+                onClick={() => setWrap((value) => !value)}
+              >
+                <ArrowUDownLeftIcon />
+              </FileDockButton>
+            )}
+            {previewKind && (
+              <FileDockTabs
+                label="File view"
+                value={view}
+                onValueChange={changeView}
+                tabs={VIEW_TABS}
+              />
+            )}
+            {actions}
+            <FileDockButton
+              label="Reload file"
+              onClick={() => void file.refetch()}
+              disabled={file.isFetching}
+            >
+              {file.isFetching ? <SpinnerIcon className="animate-spin" /> : <ArrowsClockwiseIcon />}
+            </FileDockButton>
+          </FileDock>
         </div>
       </div>
 

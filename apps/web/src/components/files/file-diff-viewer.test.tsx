@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ClaraFileDiff } from '@clara/api-contract'
+import { TooltipProvider } from '@clara/ui/components/tooltip'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FileDiffViewer } from '@/components/files/file-diff-viewer'
 
@@ -31,9 +32,11 @@ function entry(patch: string, over: Partial<ClaraFileDiff> = {}): ClaraFileDiff 
 
 function render() {
   return renderToStaticMarkup(
-    <QueryClientProvider client={new QueryClient()}>
-      <FileDiffViewer directory="/repo" path="src/a.ts" onViewFile={vi.fn()} onClose={vi.fn()} />
-    </QueryClientProvider>
+    <TooltipProvider>
+      <QueryClientProvider client={new QueryClient()}>
+        <FileDiffViewer directory="/repo" path="src/a.ts" onViewFile={vi.fn()} onClose={vi.fn()} />
+      </QueryClientProvider>
+    </TooltipProvider>
   )
 }
 

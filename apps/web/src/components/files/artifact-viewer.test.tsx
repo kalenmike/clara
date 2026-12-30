@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { TooltipProvider } from '@clara/ui/components/tooltip'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ArtifactViewer } from '@/components/files/artifact-viewer'
 
@@ -11,7 +12,9 @@ vi.mock('@/features/files/use-artifacts', () => ({
 
 const render = () =>
   renderToStaticMarkup(
-    <ArtifactViewer threadID="t1" artifactID="a1" onSend={vi.fn()} onClose={vi.fn()} />
+    <TooltipProvider>
+      <ArtifactViewer threadID="t1" artifactID="a1" onSend={vi.fn()} onClose={vi.fn()} />
+    </TooltipProvider>
   )
 
 describe('ArtifactViewer', () => {
@@ -66,6 +69,6 @@ describe('ArtifactViewer', () => {
     const html = render()
     expect(html).toContain('too large')
     expect(html).not.toContain('Copy image')
-    expect(html).not.toContain('title="Download"')
+    expect(html).not.toContain('>Download<')
   })
 })
