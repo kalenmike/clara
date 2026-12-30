@@ -28,6 +28,7 @@ import {
   updateRegistrySource,
 } from '../lib/registry.ts'
 import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
+import { ListSkeleton } from './list-skeleton.tsx'
 import { RegistrySourceDialog } from './registry-source-dialog.tsx'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { Notice } from '@clara/ui/patterns/notice'
@@ -170,7 +171,11 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
           </Text>
         </div>
 
-        {list.length === 0 && !loading ? (
+        {!sources ? (
+          error ? null : (
+            <ListSkeleton label="Loading registry sources" rows={2} rowClassName="h-24" />
+          )
+        ) : list.length === 0 ? (
           <EmptyState>
             No registry source is configured. Add one to install adapters and themes.
           </EmptyState>

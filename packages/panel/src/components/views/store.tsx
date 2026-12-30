@@ -19,6 +19,7 @@ import {
   storeSectionUpdates,
   type StoreSectionFilter,
 } from '../../lib/store.ts'
+import { ListSkeleton } from '../list-skeleton.tsx'
 import { RegistrySourcesCard } from '../registry-sources-card.tsx'
 import { View } from '../shell/view.tsx'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
@@ -181,19 +182,24 @@ export function StoreView({
               <Text as="span" role="status" aria-live="polite" variant="micro" tone="muted">
                 {catalog
                   ? `${matching.length} shown · checked ${formatTimestamp(catalog.checkedAt)}`
-                  : 'Reading the verified catalog…'}
+                  : null}
               </Text>
             </div>
           </CardHeader>
 
-          {matching.length === 0 ? (
+          {!catalog && !error ? (
+            <ListSkeleton
+              label="Loading packages"
+              rows={5}
+              rowClassName="h-16"
+              className="space-y-2 px-3"
+            />
+          ) : matching.length === 0 ? (
             <div className="p-3">
               <EmptyState>
-                {loading
-                  ? 'Reading the verified registry catalog…'
-                  : packages.length === 0
-                    ? 'No verified package is available. Check the registry sources below.'
-                    : 'No package matches this filter and search.'}
+                {packages.length === 0
+                  ? 'No verified package is available. Check the registry sources below.'
+                  : 'No package matches this filter and search.'}
               </EmptyState>
             </div>
           ) : (

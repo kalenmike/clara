@@ -23,6 +23,7 @@ import {
   type ServiceName,
 } from '../lib/services.ts'
 import { useServices } from '../lib/use-services.ts'
+import { ListSkeleton } from './list-skeleton.tsx'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
@@ -92,9 +93,9 @@ export function ServicesCard({ active, onChanged }: { active: boolean; onChanged
     >
       <div className="space-y-1">
         {!services.data ? (
-          <EmptyState>
-            {services.loading ? 'Reading service status…' : 'Service status is not loaded yet.'}
-          </EmptyState>
+          services.error ? null : (
+            <ListSkeleton label="Loading services" rows={6} rowClassName="h-16" />
+          )
         ) : (
           <List plain className="divide-y divide-border" aria-label="Hub services">
             {rows.map((service) => (
@@ -363,9 +364,7 @@ function ServiceLogs({ name }: { name: ServiceName }) {
       {error ? (
         <Notice tone="danger">{redact(error)}</Notice>
       ) : loading && !data ? (
-        <Text role="status" variant="caption" tone="muted">
-          Loading logs…
-        </Text>
+        <ListSkeleton label="Loading logs" rows={1} rowClassName="h-64" />
       ) : lines.length === 0 ? (
         <EmptyState>No log lines for this service yet.</EmptyState>
       ) : (

@@ -3,17 +3,16 @@ import { Button } from '@clara/ui/components/button'
 import { usePeek } from '../../lib/peek-context.tsx'
 import { INTERFACE_KINDS, interfaceStatusFor } from '../../lib/interfaces.ts'
 import { useInterfaces } from '../../lib/use-interfaces.ts'
+import { ListSkeleton } from '../list-skeleton.tsx'
 import { InterfaceCard } from '../interface-card.tsx'
 import { View } from '../shell/view.tsx'
 import { CopyButton } from '@clara/ui/patterns/copy-button'
 import { Notice } from '@clara/ui/patterns/notice'
-import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { InlineCode, Text } from '@clara/ui/components/typography'
 
 export function InterfacesView({ active }: { active: boolean }) {
   const { redact } = usePeek()
   const state = useInterfaces({ active })
-  const installed = state.interfaces?.filter((status) => status.installed).length
 
   return (
     <View
@@ -23,11 +22,6 @@ export function InterfacesView({ active }: { active: boolean }) {
       description="Desktop and terminal interfaces installed on the hub machine."
       actions={
         <>
-          {installed !== undefined ? (
-            <StatusBadge tone={installed > 0 ? 'success' : 'neutral'}>
-              {installed} installed
-            </StatusBadge>
-          ) : null}
           <Button
             type="button"
             variant="outline"
@@ -65,23 +59,28 @@ export function InterfacesView({ active }: { active: boolean }) {
             ) : null}
           </Notice>
         ) : null}
-        {state.loading && !state.interfaces ? (
-          <Notice tone="info">Reading installed interfaces…</Notice>
-        ) : null}
-
-        <div className="grid items-start gap-3 md:grid-cols-2">
-          {INTERFACE_KINDS.map((kind) => (
-            <InterfaceCard
-              key={kind}
-              kind={kind}
-              status={interfaceStatusFor(state.interfaces, kind)}
-              pending={state.pending}
-              failure={state.failure}
-              feedback={state.feedback}
-              onMutate={state.mutate}
-            />
-          ))}
-        </div>
+        {state.interfaces ? (
+          <div className="grid items-start gap-3 md:grid-cols-2">
+            {INTERFACE_KINDS.map((kind) => (
+              <InterfaceCard
+                key={kind}
+                kind={kind}
+                status={interfaceStatusFor(state.interfaces, kind)}
+                pending={state.pending}
+                failure={state.failure}
+                feedback={state.feedback}
+                onMutate={state.mutate}
+              />
+            ))}
+          </div>
+        ) : state.error ? null : (
+          <ListSkeleton
+            label="Loading installed interfaces"
+            rows={INTERFACE_KINDS.length}
+            rowClassName="h-72 rounded-popover"
+            className="grid gap-3 md:grid-cols-2"
+          />
+        )}
       </div>
     </View>
   )
