@@ -74,7 +74,7 @@ export function HomePage() {
     return (
       <EmptyThreadView
         title="Add a project"
-        description="This space has no projects yet. Add a device and a project from Settings → Spaces."
+        description="Add a device and a project in Settings → Spaces."
       />
     )
   }
@@ -115,8 +115,7 @@ export function HomePage() {
 
   return (
     <EmptyThreadView
-      title="What's next on the list?"
-      description="Give Clara something to work on!"
+      title="Start a thread"
       actionLabel={`New thread`}
       actionIcon={<PlusIcon className="size-4" />}
       onAction={() => startNew()}
