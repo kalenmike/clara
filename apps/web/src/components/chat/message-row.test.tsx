@@ -73,12 +73,17 @@ describe('MessageRow rail', () => {
     expect(order).toEqual([...order].sort((a, b) => a - b))
   })
 
-  it.each([true, false])('anchors to the bottom-right corner when collapsed is %s', (collapsed) => {
-    const html = renderRow({ actions, collapsed, onToggle: () => {} })
+  it.each([true, false])(
+    'pins the bottom-right action strip within the row when collapsed is %s',
+    (collapsed) => {
+      const html = renderRow({ actions, collapsed, onToggle: () => {} })
 
-    expect(html).toContain('absolute right-2 bottom-2')
-    expect(html).not.toContain('sticky')
-  })
+      expect(html).toContain('pointer-events-none absolute inset-0 z-10 flex flex-col justify-end')
+      expect(html).toContain('sticky bottom-0 flex justify-end px-2 pb-2 sm:px-4')
+      expect(html).not.toContain('absolute right-2 bottom-2')
+      expect(html).not.toContain('absolute right-2 bottom-0')
+    }
+  )
 
   it('points the fold caret up while expanded', () => {
     expect(renderRow({ collapsed: false, onToggle: () => {} })).toContain('-rotate-90')
@@ -135,8 +140,8 @@ describe('MessageRow rail', () => {
     const html = renderRow({ actions, onToggle: () => {} })
     const menu = html.match(/<div class="([^"]*)"><button[^>]*aria-label="Message actions"/)?.[1]
 
-    expect(menu).toContain('right-2 bottom-0')
     expect(menu).not.toContain('md:hidden')
+    expect(html).toContain('sticky bottom-0 flex justify-end px-2 pb-2 sm:px-4')
     expect(html).not.toContain('title="Fork from this message"')
     expect(html).toContain('thread-message-content pointer-events-auto')
   })

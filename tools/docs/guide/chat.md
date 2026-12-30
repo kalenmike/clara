@@ -312,9 +312,13 @@ adjustment. Start work is hidden while a question is waiting.
 
 **Fork** at the bottom of the right panel forks the whole thread; an empty draft has no Fork button. Each user or assistant message
 shows its fork and forward actions and the fold arrow in a bar at its
-bottom-right corner while you hover it. The bar is in the same place whether the
-message is collapsed or expanded. On a phone or tablet, tap the message to open
-the same actions menu, or use its overflow button. Links, buttons, and selected
+bottom-right corner while you hover it. If the message continues below the
+composer, the bar waits just above the composer at the same right edge so you
+can reach the actions without scrolling to the message's end; it returns to the
+message's bottom as that bottom comes into view and stays with that message
+when either scrolls away. The bar is in the same place whether the message is
+collapsed or expanded. On a phone or tablet, tap the message to open the same
+actions menu, or use its overflow button. Links, buttons, and selected
 text keep their own tap behavior. **Select part** on a long reply lets you pick one
 paragraph, list, code block, table, quote, or heading section. The bar above
 the thread then copies the slice, forwards it into a new thread, or adds it to the current

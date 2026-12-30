@@ -8,6 +8,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { Text } from '@clara/ui/components/typography'
 import {
+  MessageActionLayer,
   MessageActionMenu,
   MessageRail,
   StarStateIcon,
@@ -238,20 +239,22 @@ export function MessageRow({
           </div>
         </div>
 
-        <MessageRail
-          actions={actions}
-          star={star}
-          speech={speech}
-          collapsed={collapsed}
-          onToggle={collapsible ? onToggle : undefined}
-        />
-        <MessageActionMenu
-          actions={actions}
-          star={star}
-          speech={speech}
-          open={menuOpen}
-          onOpenChange={setMenuOpen}
-        />
+        <MessageActionLayer>
+          <MessageRail
+            actions={actions}
+            star={star}
+            speech={speech}
+            collapsed={collapsed}
+            onToggle={collapsible ? onToggle : undefined}
+          />
+          <MessageActionMenu
+            actions={actions}
+            star={star}
+            speech={speech}
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+          />
+        </MessageActionLayer>
       </article>
     </Collapsible>
   )
