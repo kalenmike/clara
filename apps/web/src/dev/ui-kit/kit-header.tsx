@@ -1,6 +1,5 @@
-import { MagnifyingGlassIcon, MoonIcon, SunIcon } from '@phosphor-icons/react'
+import { MoonIcon, SunIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
-import { Input } from '@clara/ui/components/input'
 import {
   Select,
   SelectContent,
@@ -15,8 +14,6 @@ type KitHeaderProps = {
   total: number
   visible: number
   missingDemos: number
-  query: string
-  onQueryChange: (value: string) => void
   view?: string
   themeId: string
   themes: readonly { id: string; name: string }[]
@@ -29,8 +26,6 @@ type KitHeaderProps = {
 }
 
 function KitHeaderControls({
-  query,
-  onQueryChange,
   themeId,
   themes,
   onThemeChange,
@@ -39,27 +34,9 @@ function KitHeaderControls({
   onRadiusChange,
   dark,
   onToggleTheme,
-  showSearch,
-}: Omit<KitHeaderProps, 'total' | 'visible' | 'missingDemos' | 'view'> & {
-  showSearch: boolean
-}) {
+}: Omit<KitHeaderProps, 'total' | 'visible' | 'missingDemos' | 'view'>) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {showSearch ? (
-        <div className="relative">
-          <MagnifyingGlassIcon
-            className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Filter components or exports"
-            aria-label="Filter components"
-            className="w-64 pl-8"
-          />
-        </div>
-      ) : null}
       <Select value={themeId} onValueChange={onThemeChange}>
         <SelectTrigger size="sm" aria-label="Color theme" className="w-36">
           <SelectValue placeholder="Theme" />
@@ -121,7 +98,7 @@ export function KitHeader(props: KitHeaderProps) {
             )}
           </Text>
         </div>
-        <KitHeaderControls {...controls} showSearch={!view} />
+        <KitHeaderControls {...controls} />
       </div>
     </header>
   )

@@ -1,10 +1,10 @@
-import { categoryOf, type CategoryId } from './categories'
+import { categoryOf, type GroupId } from './categories'
 import type { KitEntry } from './discover'
 import type { KitViewId } from './views'
 
 export type KitFilter =
   | { kind: 'all' }
-  | { kind: 'category'; id: CategoryId }
+  | { kind: 'category'; id: GroupId }
   | { kind: 'item'; id: string }
   | { kind: 'view'; id: KitViewId }
 
