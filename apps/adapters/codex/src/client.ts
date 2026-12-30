@@ -1,6 +1,4 @@
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import { createInterface } from 'node:readline'
-import { AdapterError } from '@clara/adapter-runtime'
+import { AdapterError, LineProcess, PendingRequests } from '@clara/adapter-runtime'
 
 type RequestID = string | number
 type Message = {
@@ -10,17 +8,11 @@ type Message = {
   result?: unknown
   error?: { code: number; message: string }
 }
-type Pending = {
-  resolve: (value: unknown) => void
-  reject: (error: Error) => void
-  timeout: NodeJS.Timeout
-}
-
 export class AppServer {
-  private child?: ChildProcessWithoutNullStreams
+  private process?: LineProcess
   private ready?: Promise<void>
   private nextID = 0
-  private readonly pending = new Map<number, Pending>()
+  private readonly pending = new PendingRequests<number>()
 
   private readonly binary: string
   private readonly version: string
@@ -53,36 +45,33 @@ export class AppServer {
     this.send({ id, error: { code: -32601, message: 'Unsupported Codex server request' } })
   }
 
+  /** Stop the App Server: SIGTERM, then SIGKILL if it does not exit. */
   close(): void {
-    this.child?.kill()
+    void this.process?.close(0)
   }
 
   private async start(): Promise<void> {
-    const child = spawn(this.binary, ['app-server'], { windowsHide: true })
-    this.child = child
-    // Codex can log protocol results and local paths to stderr.
-    child.stderr.resume()
-    const lines = createInterface({ input: child.stdout })
     const disconnect = () => {
-      if (this.child !== child) return
-      delete this.child
+      if (this.process !== child) return
+      delete this.process
       delete this.ready
-      lines.close()
-      for (const request of this.pending.values()) {
-        clearTimeout(request.timeout)
-        request.reject(new AdapterError(503, 'codex_offline', 'Codex App Server disconnected'))
-      }
-      this.pending.clear()
+      this.pending.failAll(new AdapterError(503, 'codex_offline', 'Codex App Server disconnected'))
       this.onExit()
     }
-    child.once('error', disconnect)
-    child.once('exit', disconnect)
-    child.stdin.on('error', () => {
-      disconnect()
-      child.kill()
+    // Codex can log protocol results and local paths to stderr, so it is not logged.
+    const child: LineProcess = new LineProcess({
+      binary: this.binary,
+      args: ['app-server'],
+      onLine: (line) => this.receive(line),
+      onExit: disconnect,
+      onError: () => {
+        disconnect()
+        void child.close(0)
+      },
     })
-    lines.on('line', (line) => this.receive(line))
+    this.process = child
     try {
+      await child.ready()
       await this.call('initialize', {
         clientInfo: { name: 'clara', title: 'Clara', version: this.version },
         capabilities: { experimentalApi: true },
@@ -90,28 +79,26 @@ export class AppServer {
       this.send({ method: 'initialized' })
     } catch (error) {
       disconnect()
-      child.kill()
+      void child.close(0)
       throw error
     }
   }
 
   private call(method: string, params: object, timeoutMs = 25_000): Promise<unknown> {
-    if (!this.child) {
+    if (!this.process) {
       throw new AdapterError(503, 'codex_offline', 'Codex App Server is offline')
     }
     const id = ++this.nextID
-    return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        this.pending.delete(id)
-        reject(new AdapterError(504, 'codex_timeout', `Codex timed out on ${method}`))
-      }, timeoutMs)
-      this.pending.set(id, { resolve, reject, timeout })
-      this.send({ id, method, params })
+    const answer = this.pending.add(id, {
+      timeoutMs,
+      timeout: () => new AdapterError(504, 'codex_timeout', `Codex timed out on ${method}`),
     })
+    this.send({ id, method, params })
+    return answer
   }
 
   private send(message: Message): void {
-    this.child?.stdin.write(`${JSON.stringify(message)}\n`)
+    this.process?.write(message)
   }
 
   private receive(line: string): void {
@@ -127,10 +114,8 @@ export class AppServer {
       return
     }
     if (typeof message.id !== 'number') return
-    const request = this.pending.get(message.id)
+    const request = this.pending.take(message.id)
     if (!request) return
-    this.pending.delete(message.id)
-    clearTimeout(request.timeout)
     if (message.error) {
       request.reject(new AdapterError(400, 'codex_error', message.error.message))
     } else {

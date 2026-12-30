@@ -1,10 +1,8 @@
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { LineProcess, PendingRequests } from '@clara/adapter-runtime'
 import { createLogger } from '@clara/logging'
 import type { PiThinkingLevel, PiTrust } from '../config.ts'
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000
-const MAX_LINE_BYTES = 64 * 1024 * 1024
-const STDERR_TAIL_BYTES = 16 * 1024
 
 export type PiRpcRecord = Record<string, unknown> & { type: string }
 
@@ -78,94 +76,58 @@ export class PiRpcError extends Error {
   }
 }
 
-type Pending = {
-  command: string
-  resolve: (value: unknown) => void
-  reject: (cause: unknown) => void
-  timer: NodeJS.Timeout
-}
-
 /**
- * One long-lived `pi --mode rpc` child. stdout is strict JSONL: never use
- * readline here, because it also splits on U+2028 and U+2029.
+ * One long-lived `pi --mode rpc` child, speaking strict JSONL over stdio.
  */
 export class PiRpcClient {
-  private readonly child: ChildProcessWithoutNullStreams
+  private readonly process: LineProcess
   private readonly requestTimeoutMs: number
-  private readonly pending = new Map<string, Pending>()
+  private readonly pending = new PendingRequests<string>()
   private readonly eventListeners = new Set<(event: PiRpcRecord) => void>()
   private readonly uiListeners = new Set<(request: PiUiRequest) => void>()
   private readonly exitListeners = new Set<(code: number | null, signal: string | null) => void>()
-  private buffer = ''
   private counter = 0
-  private stderr = ''
-  private closed = false
-  private exited = false
-  private closing = false
-  private exitCode: number | null = null
-  private exitSignal: string | null = null
 
-  private constructor(child: ChildProcessWithoutNullStreams, requestTimeoutMs: number) {
+  private constructor(options: PiRpcOptions) {
     const logger = createLogger('adapter')
-    this.child = child
-    this.requestTimeoutMs = requestTimeoutMs
-    child.stdout.setEncoding('utf8')
-    child.stdout.on('data', (chunk: string) => this.receive(chunk))
-    child.stderr.setEncoding('utf8')
-    child.stderr.on('data', (chunk: string) => {
-      this.stderr = (this.stderr + chunk).slice(-STDERR_TAIL_BYTES)
-      logger.debug(chunk.trimEnd())
-    })
-    child.on('error', (cause) => this.failAll(cause))
-    child.on('exit', (code, signal) => {
-      this.exited = true
-      this.exitCode = code
-      this.exitSignal = signal
-      this.failAll(new PiRpcError(this.exitMessage()))
-      for (const listener of this.exitListeners) {
-        try {
-          listener(code, signal)
-        } catch {
-          // Listener failures must not hide the exit.
+    this.requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS
+    this.process = new LineProcess({
+      binary: options.binary,
+      args: rpcArgs(options),
+      cwd: options.cwd,
+      env: options.env,
+      onLine: (line) => this.consume(line),
+      onStderr: (chunk) => logger.debug(chunk.trimEnd()),
+      onError: (cause) => this.pending.failAll(cause),
+      onExit: (code, signal) => {
+        this.pending.failAll(new PiRpcError(this.process.describe('Pi')))
+        for (const listener of this.exitListeners) {
+          try {
+            listener(code, signal)
+          } catch {
+            // Listener failures must not hide the exit.
+          }
         }
-      }
+      },
     })
   }
 
-  static start(options: PiRpcOptions): Promise<PiRpcClient> {
-    const args = rpcArgs(options)
-    return new Promise((resolve, reject) => {
-      let child: ChildProcessWithoutNullStreams
-      try {
-        child = spawn(options.binary, args, {
-          cwd: options.cwd,
-          env: options.env,
-          stdio: ['pipe', 'pipe', 'pipe'],
-        })
-      } catch (cause) {
-        reject(cause)
-        return
-      }
-      const client = new PiRpcClient(child, options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS)
-      const fail = (cause: unknown) => reject(cause)
-      child.once('error', fail)
-      child.once('spawn', () => {
-        child.off('error', fail)
-        resolve(client)
-      })
-    })
+  static async start(options: PiRpcOptions): Promise<PiRpcClient> {
+    const client = new PiRpcClient(options)
+    await client.process.ready()
+    return client
   }
 
   get pid(): number | undefined {
-    return this.child.pid
+    return this.process.pid
   }
 
   get alive(): boolean {
-    return !this.closed && !this.exited && !this.closing
+    return this.process.alive
   }
 
   get stderrTail(): string {
-    return this.stderr.trim()
+    return this.process.stderrTail
   }
 
   onEvent(listener: (event: PiRpcRecord) => void): () => void {
@@ -187,91 +149,29 @@ export class PiRpcClient {
     command: Record<string, unknown>,
     timeoutMs = this.requestTimeoutMs
   ): Promise<T> {
-    if (!this.alive) return Promise.reject(new PiRpcError(this.exitMessage()))
+    if (!this.alive) return Promise.reject(new PiRpcError(this.process.describe('Pi')))
     const id = `clara-${++this.counter}`
-    const record = { ...command, id }
     const name = typeof command.type === 'string' ? command.type : 'command'
-    return new Promise<T>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pending.delete(id)
-        reject(new PiRpcError(`Pi did not answer ${name} within ${timeoutMs}ms`))
-      }, timeoutMs)
-      timer.unref?.()
-      this.pending.set(id, {
-        command: name,
-        resolve: (value) => resolve(value as T),
-        reject,
-        timer,
-      })
-      this.send(record, reject)
+    const answer = this.pending.add<T>(id, {
+      label: name,
+      timeoutMs,
+      timeout: () => new PiRpcError(`Pi did not answer ${name} within ${timeoutMs}ms`),
     })
+    if (!this.process.write({ ...command, id })) {
+      this.pending.take(id)?.reject(new PiRpcError(this.process.describe('Pi')))
+    }
+    return answer
   }
 
   /** Respond to an `extension_ui_request` dialog. */
   respond(record: Record<string, unknown>): void {
-    this.send({ type: 'extension_ui_response', ...record }, () => {})
+    this.process.write({ type: 'extension_ui_response', ...record })
   }
 
+  /** Closing stdin lets Pi finish on its own before it is signalled. */
   async close(graceMs = 3_000): Promise<void> {
-    if (this.closed || this.exited) {
-      this.finishClose()
-      return
-    }
-    this.closing = true
-    this.failAll(new PiRpcError('The Pi process is closing'))
-    try {
-      this.child.stdin.end()
-    } catch {
-      // Already closed.
-    }
-    if (await waitForExit(this.child, graceMs)) return
-    try {
-      this.child.kill('SIGTERM')
-    } catch {
-      // Already gone.
-    }
-    if (await waitForExit(this.child, 2_000)) return
-    try {
-      this.child.kill('SIGKILL')
-    } catch {
-      // Already gone.
-    }
-    await waitForExit(this.child, 1_000)
-  }
-
-  private finishClose(): void {
-    this.closed = true
-    for (const listener of this.exitListeners) {
-      try {
-        listener(this.exitCode, this.exitSignal)
-      } catch {
-        // Already closing.
-      }
-    }
-  }
-
-  private send(record: Record<string, unknown>, reject: (cause: unknown) => void): void {
-    try {
-      this.child.stdin.write(`${JSON.stringify(record)}\n`)
-    } catch (cause) {
-      reject(cause)
-    }
-  }
-
-  private receive(chunk: string): void {
-    this.buffer += chunk
-    for (;;) {
-      const newline = this.buffer.indexOf('\n')
-      if (newline < 0) break
-      const line = this.buffer.slice(0, newline).replace(/\r$/, '')
-      this.buffer = this.buffer.slice(newline + 1)
-      if (!line.trim()) continue
-      this.consume(line)
-    }
-    if (this.buffer.length > MAX_LINE_BYTES) {
-      this.buffer = ''
-      this.failAll(new PiRpcError('Pi wrote a protocol line larger than the adapter limit'))
-    }
+    this.pending.failAll(new PiRpcError('The Pi process is closing'))
+    await this.process.close(graceMs)
   }
 
   private consume(line: string): void {
@@ -313,21 +213,17 @@ export class PiRpcClient {
   }
 
   private settle(response: PiRpcResponse): void {
-    let id = typeof response.id === 'string' ? response.id : undefined
-    if (!id) {
-      const candidate = [...this.pending.entries()].find(([, pending]) => {
-        return pending.command === response.command
-      })
-      id = candidate?.[0]
-    }
-    if (!id) return
-    const pending = this.pending.get(id)
+    const id =
+      typeof response.id === 'string'
+        ? response.id
+        : response.command !== undefined
+          ? this.pending.findByLabel(response.command)
+          : undefined
+    const pending = id ? this.pending.take(id) : undefined
     if (!pending) return
-    this.pending.delete(id)
-    clearTimeout(pending.timer)
     if (response.success === false) {
       pending.reject(
-        new PiRpcError(response.error ?? `Pi rejected ${response.command ?? pending.command}`, {
+        new PiRpcError(response.error ?? `Pi rejected ${response.command ?? pending.label}`, {
           ...(response.command ? { command: response.command } : {}),
           ...(response.data !== undefined ? { data: response.data } : {}),
         })
@@ -335,25 +231,6 @@ export class PiRpcClient {
       return
     }
     pending.resolve(response.data)
-  }
-
-  private failAll(cause: unknown): void {
-    for (const [id, pending] of this.pending) {
-      this.pending.delete(id)
-      clearTimeout(pending.timer)
-      pending.reject(cause)
-    }
-  }
-
-  private exitMessage(): string {
-    const tail = this.stderr.trim()
-    const reason =
-      this.exitCode !== null
-        ? `exited with code ${this.exitCode}`
-        : this.exitSignal
-          ? `exited on ${this.exitSignal}`
-          : 'is not running'
-    return `Pi ${reason}${tail ? `: ${tail}` : ''}`
   }
 }
 
@@ -392,20 +269,4 @@ export async function probePiRpc(
   } finally {
     await client.close(2_000)
   }
-}
-
-function waitForExit(child: ChildProcessWithoutNullStreams, timeoutMs: number): Promise<boolean> {
-  if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve(true)
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      child.off('exit', onExit)
-      resolve(false)
-    }, timeoutMs)
-    timer.unref?.()
-    const onExit = () => {
-      clearTimeout(timer)
-      resolve(true)
-    }
-    child.once('exit', onExit)
-  })
 }
