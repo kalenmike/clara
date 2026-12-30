@@ -62,10 +62,10 @@ describe('cases contract', () => {
     ).toBe(true)
   })
 
-  it('allows an archived case with no links or logs', () => {
+  it('allows a closed case with no links or logs', () => {
     expect(
       claraCaseDetailSchema.safeParse({
-        case: { ...summary, archivedAt: 5, explicitThreadCount: 0, threadCount: 0, logCount: 0 },
+        case: { ...summary, closedAt: 5, explicitThreadCount: 0, threadCount: 0, logCount: 0 },
         threads: [],
         logs: [],
       }).success
@@ -103,9 +103,9 @@ describe('cases contract', () => {
 
   it('validates list filters', () => {
     expect(
-      claraCaseListQuerySchema.safeParse({ space: 's1', view: 'archived', limit: 20 }).success
+      claraCaseListQuerySchema.safeParse({ space: 's1', view: 'closed', limit: 20 }).success
     ).toBe(true)
     expect(claraCaseListQuerySchema.safeParse({}).success).toBe(true)
-    expect(claraCaseListQuerySchema.safeParse({ view: 'closed' }).success).toBe(false)
+    expect(claraCaseListQuerySchema.safeParse({ view: 'archived' }).success).toBe(false)
   })
 })

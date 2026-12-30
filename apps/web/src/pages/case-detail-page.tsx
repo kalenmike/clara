@@ -130,7 +130,7 @@ function CaseDetailView({
   onDeleted: () => void
 }) {
   const caseID = detail.case.id
-  const archived = detail.case.archivedAt !== undefined
+  const closed = detail.case.closedAt !== undefined
   const update = useUpdateCase()
   const addThreads = useAddCaseThreads()
   const removeThread = useRemoveCaseThread()
@@ -175,7 +175,7 @@ function CaseDetailView({
             detail={detail}
             onDeleted={onDeleted}
             onEdit={
-              !archived && !editing
+              !closed && !editing
                 ? () => {
                     update.reset()
                     setEditing(true)
@@ -190,7 +190,7 @@ function CaseDetailView({
         <CaseThreadsSection
           threads={detail.threads}
           spaceID={detail.case.spaceID}
-          readOnly={archived}
+          readOnly={closed}
           onAdd={() => setPickerOpen(true)}
           onRemove={(thread) => {
             removeThread.reset()
@@ -201,7 +201,7 @@ function CaseDetailView({
         <CaseLogsSection
           logs={detail.logs}
           spaceID={detail.case.spaceID}
-          readOnly={archived}
+          readOnly={closed}
           onAdd={async (input) => {
             await createLog.mutateAsync({ caseID, ...input })
             toast.success('Log entry added')
@@ -217,7 +217,7 @@ function CaseDetailView({
         />
       </div>
 
-      {!archived && (
+      {!closed && (
         <CaseThreadPickerDialog
           open={pickerOpen}
           onOpenChange={setPickerOpen}

@@ -69,12 +69,12 @@ export function updateCase(client: CaseClient, caseID: string, input: ClaraCaseU
   return client.cases.update({ caseID, ...input })
 }
 
-export function archiveCase(client: CaseClient, caseID: string) {
-  return client.cases.archive({ caseID })
+export function closeCase(client: CaseClient, caseID: string) {
+  return client.cases.close({ caseID })
 }
 
-export function unarchiveCase(client: CaseClient, caseID: string) {
-  return client.cases.unarchive({ caseID })
+export function reopenCase(client: CaseClient, caseID: string) {
+  return client.cases.reopen({ caseID })
 }
 
 export function removeCase(client: CaseClient, caseID: string) {

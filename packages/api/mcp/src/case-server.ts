@@ -34,7 +34,7 @@ const CASE_SERVER_INSTRUCTIONS = `You can read and contribute to Clara Cases lin
 
 Use clara_cases_list to find open Cases that include this thread, then clara_case_get before writing so you understand the existing notes. Append an entry only when the user asks you to record something or when the conversation produces a deliberate summary, decision, update, question, or next step that belongs in the Case. Never log every turn.
 
-Entries are attributed to you automatically. You can edit only entries you created. You cannot create, link, archive, or delete Cases or change human entries.`
+Entries are attributed to you automatically. You can edit only entries you created. You cannot create, link, close, or delete Cases or change human entries.`
 
 export function createClaraCaseServer(backend: CaseAgentBackend, version = '0.1.0'): McpServer {
   const server = new McpServer(

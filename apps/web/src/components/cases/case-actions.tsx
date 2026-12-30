@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  ArchiveIcon,
+  CheckCircleIcon,
   ArrowCounterClockwiseIcon,
   DotsThreeOutlineIcon,
   PencilIcon,
@@ -17,13 +17,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
-import { caseArchiveNotice, caseDeleteNotice } from '@/features/cases/case-presentation'
-import { useArchiveCase, useDeleteCase, useUnarchiveCase } from '@/features/cases/use-cases'
+import { caseCloseNotice, caseDeleteNotice } from '@/features/cases/case-presentation'
+import { useCloseCase, useDeleteCase, useReopenCase } from '@/features/cases/use-cases'
 import { errorMessage } from '@/lib/errors'
 
-type ConfirmKind = 'archive' | 'delete' | null
+type ConfirmKind = 'close' | 'delete' | null
 
-/** Edit, archive, restore, and delete controls for one Case. */
+/** Edit, close, reopen, and delete controls for one Case. */
 export function CaseActions({
   detail,
   onDeleted,
@@ -34,46 +34,46 @@ export function CaseActions({
   onEdit?: () => void
 }) {
   const caseID = detail.case.id
-  const archived = detail.case.archivedAt !== undefined
+  const closed = detail.case.closedAt !== undefined
   const [dialog, setDialog] = useState<ConfirmKind>(null)
-  const archive = useArchiveCase()
-  const unarchive = useUnarchiveCase()
+  const close = useCloseCase()
+  const reopen = useReopenCase()
   const remove = useDeleteCase()
 
-  const busy = archive.isPending || unarchive.isPending || remove.isPending
+  const busy = close.isPending || reopen.isPending || remove.isPending
   const actionError =
-    dialog === 'archive' ? archive.error : dialog === 'delete' ? remove.error : unarchive.error
+    dialog === 'close' ? close.error : dialog === 'delete' ? remove.error : reopen.error
   const name = detail.case.name.trim() || 'Untitled case'
 
   const openDialog = (kind: ConfirmKind) => {
-    archive.reset()
-    unarchive.reset()
+    close.reset()
+    reopen.reset()
     remove.reset()
     setDialog(kind)
   }
 
-  const restore = () => {
-    unarchive.mutate(
+  const reopenCase = () => {
+    reopen.mutate(
       { caseID },
       {
-        onSuccess: () => toast.success('Case restored'),
+        onSuccess: () => toast.success('Case reopened'),
         onError: (cause) =>
-          toast.error('Could not restore the Case', { description: errorMessage(cause) }),
+          toast.error('Could not reopen the Case', { description: errorMessage(cause) }),
       }
     )
   }
 
   const confirm = () => {
-    if (dialog === 'archive') {
-      archive.mutate(
+    if (dialog === 'close') {
+      close.mutate(
         { caseID },
         {
           onSuccess: () => {
-            toast.success('Case archived')
+            toast.success('Case closed')
             setDialog(null)
           },
           onError: (cause) =>
-            toast.error('Could not archive the Case', { description: errorMessage(cause) }),
+            toast.error('Could not close the Case', { description: errorMessage(cause) }),
         }
       )
       return
@@ -114,13 +114,13 @@ export function CaseActions({
               <PencilIcon className="size-3.5" /> Edit details
             </DropdownMenuItem>
           )}
-          {archived ? (
-            <DropdownMenuItem onSelect={restore} disabled={busy}>
-              <ArrowCounterClockwiseIcon className="size-3.5" /> Restore Case
+          {closed ? (
+            <DropdownMenuItem onSelect={reopenCase} disabled={busy}>
+              <ArrowCounterClockwiseIcon className="size-3.5" /> Reopen Case
             </DropdownMenuItem>
           ) : (
-            <DropdownMenuItem onSelect={() => openDialog('archive')} disabled={busy}>
-              <ArchiveIcon className="size-3.5" /> Archive Case
+            <DropdownMenuItem onSelect={() => openDialog('close')} disabled={busy}>
+              <CheckCircleIcon className="size-3.5" /> Close Case
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
@@ -136,15 +136,15 @@ export function CaseActions({
 
       <CaseConfirmDialog
         open={dialog !== null}
-        title={dialog === 'delete' ? 'Delete this Case?' : 'Archive this Case?'}
+        title={dialog === 'delete' ? 'Delete this Case?' : 'Close this Case?'}
         description={
           dialog === 'delete'
             ? caseDeleteNotice(detail.case.name)
-            : caseArchiveNotice(detail.case.name)
+            : caseCloseNotice(detail.case.name)
         }
-        confirmLabel={dialog === 'delete' ? 'Delete Case' : 'Archive Case'}
+        confirmLabel={dialog === 'delete' ? 'Delete Case' : 'Close Case'}
         destructive={dialog === 'delete'}
-        pending={dialog === 'delete' ? remove.isPending : archive.isPending}
+        pending={dialog === 'delete' ? remove.isPending : close.isPending}
         error={actionError ? errorMessage(actionError) : undefined}
         onOpenChange={(open) => {
           if (!open) setDialog(null)
