@@ -18,6 +18,7 @@ import {
   SpeakerHighIcon,
   StopIcon,
 } from '@phosphor-icons/react'
+import type { ReactNode } from 'react'
 import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
 
 export type MessageItemActions = {
@@ -65,11 +66,28 @@ export function StarStateIcon({ starred, className }: { starred: boolean; classN
 }
 
 /**
+ * Keeps a row's actions reachable while the row continues below the transcript.
+ * The layer spans the row without taking flow space, so it does not change the
+ * virtualizer's measurements. Its child strip sits at the row's bottom while
+ * that bottom is visible, then sticks to the transcript's bottom edge, which is
+ * directly above the composer, until the row's bottom arrives. The row bounds
+ * keep the strip from showing for a row that is offscreen.
+ */
+export function MessageActionLayer({ children }: { children: ReactNode }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-end">
+      <div className="sticky bottom-0 flex justify-end px-2 pb-2 sm:px-4">{children}</div>
+    </div>
+  )
+}
+
+/**
  * The hover controls in a message's bottom-right corner: its actions, then the
  * fold caret. They sit at one fixed offset above the row's bottom edge, folded
- * or open and at any scroll position, so they never touch the divider between
- * messages. They float over the detail line rather than taking a column, so the
- * reply keeps its full width.
+ * or open, so they never touch the divider between messages. When the bottom
+ * is below the transcript, the action layer pins them above the composer at
+ * the same horizontal position. They float over the detail line rather than
+ * taking a column, so the reply keeps its full width.
  *
  * Focus reveals it only when `:focus-visible`, so a clicked control does not
  * hold the rail open after the pointer leaves. Touch layouts use the actions
@@ -93,7 +111,7 @@ export function MessageRail({
   if (touch || (!actions && !star && !speech && !onToggle)) return null
 
   return (
-    <div className="pointer-events-none absolute right-2 bottom-2 z-10 hidden sm:right-4 md:block">
+    <div className="pointer-events-none hidden md:block">
       <div className="flex items-center gap-px rounded-popover border border-border/60 bg-background/95 opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover/row:pointer-events-auto group-hover/row:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100">
         {speech ? (
           <Button
@@ -251,7 +269,7 @@ export function MessageActionMenu({
   if (!actions && !star && !speech) return null
 
   return (
-    <div className={cn('absolute right-2 bottom-0 z-10 sm:right-4', !touch && 'md:hidden')}>
+    <div className={cn('pointer-events-auto', !touch && 'md:hidden')}>
       <DropdownMenu open={open} onOpenChange={onOpenChange}>
         <DropdownMenuTrigger asChild>
           <Button

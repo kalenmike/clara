@@ -2,7 +2,12 @@ import { useState } from 'react'
 
 import type { BackgroundTask } from '@clara/shared-types'
 import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
-import { MessageActionMenu, MessageRail, type MessageStar } from '@/components/chat/message-actions'
+import {
+  MessageActionLayer,
+  MessageActionMenu,
+  MessageRail,
+  type MessageStar,
+} from '@/components/chat/message-actions'
 import { canOpenMessageActions } from '@/components/chat/message-tap'
 import { StarredMark } from '@/components/chat/message-row'
 import { Markdown } from '@/components/chat/markdown'
@@ -110,8 +115,10 @@ export function BackgroundTaskRow({
           </div>
         </ActivityDisclosure>
       </div>
-      <MessageRail star={star} collapsed={!open} />
-      <MessageActionMenu star={star} open={menuOpen} onOpenChange={setMenuOpen} />
+      <MessageActionLayer>
+        <MessageRail star={star} collapsed={!open} />
+        <MessageActionMenu star={star} open={menuOpen} onOpenChange={setMenuOpen} />
+      </MessageActionLayer>
     </article>
   )
 }
