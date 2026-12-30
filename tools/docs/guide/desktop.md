@@ -205,8 +205,8 @@ a dictation app that turns speech into text on your computer.
 1. Open Hex and finish its setup.
 2. In Clara, open **Settings → Voice → Voice input**, choose **Hex**, and
    turn on **Use voice input**.
-3. In the composer, hold the microphone button while you talk, or tap it to start
-   and again to finish.
+3. In the composer, hold the microphone button while you talk, then release to
+   send, or tap it to start and again to keep the words in the draft.
 
 Hex sends the text straight to Clara, so it does not matter which field is
 focused. The microphone menu changes the microphone Hex uses everywhere. If you

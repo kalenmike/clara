@@ -47,10 +47,11 @@ available.
    replaced with a fallback and noted in the card.
 6. Optional: turn on **Send automatically after wake dictation**. It is off by
    default. When on, silence after your wake-started speech sends the message
-   only if the draft contains just those new words and no attachments. Manual
-   microphone dictation, an existing draft you added to, edits during dictation,
-   or stopping the microphone yourself never send automatically; the words stay
-   in the draft.
+   only if the draft contains just those new words and no attachments. This wake
+   setting never sends for manual dictation, an existing draft you added to,
+   edits during dictation, or stopping the microphone yourself; those words stay
+   in the draft. Holding the microphone or voice shortcut to send is a separate
+   manual gesture described in [Dictate with voice input](composer.md#dictate-with-voice-input).
 7. Open a thread and say your wake phrase. Clara starts the normal voice-input
    session in the active composer, so the microphone button shows listening.
    Clara asks Blab to monitor that speech, so pausing after you speak ends the

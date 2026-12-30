@@ -169,8 +169,8 @@ synced.
   keeps its pause/resume behavior. Words append to the draft. An optional
   **Send automatically after wake dictation** switch, off by default, sends a
   fresh wake-started draft after silence, but never a draft with existing text,
-  attachments, edits, or a waiting question; manual voice input never sends
-  automatically. The microphone is used only while listening or monitoring,
+  attachments, edits, or a waiting question. Manual voice input stays in the
+  draft unless you hold the microphone or shortcut to send. The microphone is used only while listening or monitoring,
   audio stays on this computer and never goes to your hub or relay, and the
   choice stays on this device. See [Wake word](wake-word.md).
 

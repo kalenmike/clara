@@ -23,13 +23,17 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
    selection; Delete or Backspace starts the delete confirmation.
 9. Press `ctrl+f` (`Command+F` on a Mac) in an open thread to open Find in thread; the composer
    accepts it, and pressing it again refocuses and selects the current query.
+10. Hold `ctrl+shift+space` (`Command+Shift+Space` on a Mac), speak, and release to
+    send voice input. Tap to start listening and tap again to keep the words in the
+    draft. It yields to overlays, other text fields, editors, and the terminal.
 
 ## Core business rules
 
 1. The leader is `ctrl+x` and expires after 2 seconds. It only starts when focus is outside a text field.
-2. Shortcuts do not fire while typing in an input, textarea, or contenteditable element, except
-   mode cycling (Tab in the message box), `ctrl+t`, the Space slots, [Master Control](master-control.md)
-   (`ctrl+p`/`Command+P`), and Find in thread (`ctrl+f`/`Command+F` from the composer).
+2. Shortcuts do not fire in text fields, except Tab mode cycling, `ctrl+t`, Space slots,
+   [Master Control](master-control.md) (`ctrl+p`/`Command+P`), Find (`ctrl+f`/`Command+F`), and
+   the [voice shortcut](voice-input.md) (`ctrl+shift+space`/`Command+Shift+Space`). The last two
+   work in the thread's composer field.
 3. Tab stages the next Plan/Act mode while the message box has focus and keeps focus there
    instead of indenting. Tab outside the composer is normal focus traversal. Staged choices
    apply with the next send.
@@ -105,42 +109,38 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
 <details>
 <summary>Routes, data, and references</summary>
 
-| Keys                            | Action                                                                |
-| ------------------------------- | --------------------------------------------------------------------- |
-| `ctrl+x` `n`                    | New thread                                                            |
-| `ctrl+x` `l`                    | Space thread list                                                     |
-| `ctrl+x` `m`                    | Model picker                                                          |
-| `ctrl+x` `a`                    | Mode and agent settings                                               |
-| `ctrl+x` `c`                    | Compact context                                                       |
-| `ctrl+x` `s`                    | Open panel and expand Thread info                                     |
-| `ctrl+x` `f`                    | Open panel on Files (tree)                                            |
-| `ctrl+x` `g`                    | Open panel on Git Changes                                             |
-| `ctrl+x` `` ` ``                | Open Tool Calls                                                       |
-| `ctrl+x` `h`                    | Collapse messages                                                     |
-| `ctrl+x` `t`                    | Toggle light/dark mode                                                |
-| `ctrl+x` `y`                    | Copy last reply                                                       |
-| `tab`                           | Stage the next Plan/Act mode in the message box                       |
-| `ctrl+t`                        | Stage next model variant                                              |
-| `ctrl+f` / `command+f`          | Find in thread, or in the open file (refocuses and selects the query) |
-| `ctrl+p` / `command+p`          | Open or close Master Control                                          |
-| `escape`                        | Close a menu or dialog, or cancel a part selection                    |
-| `shift+enter`                   | Newline in the composer; extend the selected sidebar range            |
-| `delete` / `backspace`          | Open bulk delete for selected sidebar threads                         |
-| `alt+1` … `alt+5`               | Open the Space in that sidebar slot                                   |
-| `alt+arrowup` / `alt+arrowdown` | Move the focused Space in the Spaces section                          |
+| Keys                                       | Action                                                                |
+| ------------------------------------------ | --------------------------------------------------------------------- |
+| `ctrl+x` `n`                               | New thread                                                            |
+| `ctrl+x` `l`                               | Space thread list                                                     |
+| `ctrl+x` `m`                               | Model picker                                                          |
+| `ctrl+x` `a`                               | Mode and agent settings                                               |
+| `ctrl+x` `c`                               | Compact context                                                       |
+| `ctrl+x` `s`                               | Open panel and expand Thread info                                     |
+| `ctrl+x` `f`                               | Open panel on Files (tree)                                            |
+| `ctrl+x` `g`                               | Open panel on Git Changes                                             |
+| `ctrl+x` `` ` ``                           | Open Tool Calls                                                       |
+| `ctrl+x` `h`                               | Collapse messages                                                     |
+| `ctrl+x` `t`                               | Toggle light/dark mode                                                |
+| `ctrl+x` `y`                               | Copy last reply                                                       |
+| `tab`                                      | Stage the next Plan/Act mode in the message box                       |
+| `ctrl+t`                                   | Stage next model variant                                              |
+| `ctrl+f` / `command+f`                     | Find in thread, or in the open file (refocuses and selects the query) |
+| `ctrl+shift+space` / `command+shift+space` | Hold to talk and send; tap to dictate                                 |
+| `ctrl+p` / `command+p`                     | Open or close Master Control                                          |
+| `escape`                                   | Close a menu or dialog, or cancel a part selection                    |
+| `shift+enter`                              | Newline in the composer; extend the selected sidebar range            |
+| `delete` / `backspace`                     | Open bulk delete for selected sidebar threads                         |
+| `alt+1` … `alt+5`                          | Open the Space in that sidebar slot                                   |
+| `alt+arrowup` / `alt+arrowdown`            | Move the focused Space in the Spaces section                          |
 
-`ctrl+x` only starts the leader outside text fields; inside one it stays the browser's cut. On
-touch devices Enter inserts a newline and the Send button submits. In the sidebar, Shift+Enter
-extends the range from the anchor; Delete and Backspace open the confirmation only outside text
-fields and open dialogs. `Alt+ArrowUp`/`Alt+ArrowDown` reorder a focused Space in
-`clara.activeSpaces` without switching it. `Alt+1` through `Alt+5` read that order from the
-rendered sidebar list, open the matching Space, and wait while a dialog or menu is open. In an
-open thread, `ctrl+f`/`command+f` belongs to the transcript, or to the open file while the file
-viewer replaces it; it yields to dialogs, the terminal, and open menu, select, popover, sheet, or
-hover-card overlays. The composer and the file viewer's read-only editor accept it, and Settings
-lists it as **Find in thread or open file**. See [chat history](chat/history.md) and the [thread panel](thread-panel.md).
+`ctrl+x` only starts the leader outside text fields. In an open thread, `ctrl+f`/`command+f`
+belongs to the transcript, or to the open file while the file viewer replaces it; it yields to
+dialogs, the terminal, and menus, selects, popovers, sheets, and hover cards. The composer and the
+file viewer's read-only editor accept it. See [chat history](chat/history.md) and the [thread panel](thread-panel.md).
 
-- Hooks: `src/hooks/use-keybinds.ts`, `src/features/spaces/use-space-shortcuts.ts`
+- Hooks: `src/hooks/use-keybinds.ts`, `src/features/spaces/use-space-shortcuts.ts`,
+  `src/features/voice/use-voice-shortcut.ts`
 - Find: `src/features/find/*`, `src/features/chat/use-thread-find.ts`, `src/features/files/use-file-find.ts`,
   `src/components/find/find-bar.tsx`, `src/components/chat/thread-find-bar.tsx`, `src/components/files/code-find.ts`, `src/pages/chat-page.tsx`
 - Keyboard helpers: `src/lib/keyboard.ts` (`spaceShortcutIndex`, `isTextEntryTarget`)

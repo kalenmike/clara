@@ -5,9 +5,9 @@
 Wake word starts voice input when a person says a configured wake phrase in Clara Desktop. It is off
 by default, uses the local Blab server to listen on this computer, and never sends audio to the hub
 or relay. For wake-started dictation, Clara opts in to Blab silence endpointing so speech finishes
-on silence; manual microphone dictation keeps its push-to-talk/toggle flow. An optional device-local
-setting sends a fresh wake-started draft after silence; manual voice input and older drafts are
-never sent automatically.
+on silence; manual microphone dictation keeps its push-to-talk/toggle flow, including hold-to-send.
+An optional device-local setting sends a fresh wake-started draft after silence; it never sends
+older drafts, and it is separate from the explicit manual hold gesture.
 
 ## User flow
 
@@ -48,7 +48,8 @@ never sent automatically.
    append to the active thread's draft; Send, Enter, and the send menu stay blocked while listening
    or finishing. Events are ignored while wake is paused, monitoring, dictating, or no composer is
    available. Duplicate wake events and duplicate terminal events for the same dictation generation
-   are ignored. Manual microphone dictation never sends automatically.
+   are ignored. The wake setting never applies to manual microphone dictation; a manual hold sends
+   only through its own explicit release gesture.
 5. Wake-started dictation sends `monitor` instead of `pause`, so Blab keeps the wake stream open
    while listening for speech and silence. On terminal silence Clara asks that same controller to
    finish, as the stop control does, but calls `stop("silence")` only for the `silence` reason after
@@ -64,8 +65,8 @@ never sent automatically.
    composer's normal send path and guards. It requires a successful transcript, the `silence` finish
    reason, and a draft containing exactly the new spoken words with no files, editing, or waiting
    form; a spoken slash command is left in the draft. Existing text or attachments, edits during
-   dictation, manual dictation, and every other finish reason leave the draft untouched. A blocked
-   or failed send stays in the draft with no automatic retry.
+   dictation, tap-finished manual dictation, and every other finish reason leave the draft
+   untouched. A blocked or failed wake send stays in the draft with no automatic retry.
 8. Audio is captured only while the listener is listening, is never stored or forwarded, and stays
    on the local machine. Only wake/control events carrying model, score, timestamp, speech, or
    silence metadata cross the Blab WebSocket. Blab suppresses detections while its speech output is
