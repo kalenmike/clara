@@ -30,10 +30,10 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    shape; Expand goes fullscreen from there, and selecting a tab restores the
    composer before focusing the editor.
 7. When a question form waits, select its card above the editor. Send answers it
-   with an optional message; Skip sits left of the send controls. A finished plan replaces the
-   card with Start work in the send menu. The question band and an edit or rollback
-   notice span the composer, while their cards, fields, text, and buttons stay
-   centred in the transcript column. See [approvals.md](approvals.md).
+   with an optional message; Skip sits left of the send controls. A finished
+   plan replaces the card with Start work in the send menu. Question cards and
+   edit or rollback notices stay centred in the transcript column while their
+   bands span the composer. See [approvals.md](approvals.md).
 
 ## Core business rules
 
