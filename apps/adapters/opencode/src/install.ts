@@ -260,15 +260,14 @@ export async function installOpenCodeAdapter(options: InstallOptions): Promise<I
       )
     } else {
       const reason = probe.message ? `${probe.code}: ${probe.message}` : probe.code
-      warnings.push(`OpenCode server ${openCode.url} is unreachable (${reason}).`)
       if (openCode.opencodePath) {
-        warnings.push(
-          `The adapter will fall back to the local OpenCode binary ${openCode.opencodePath} when the server stays unreachable.`
-        )
+        // The adapter starts the local binary by itself, so this needs no action.
         actions.push(
-          `fall back to local OpenCode ${openCode.opencodePath} when ${openCode.url} is unreachable`
+          `fall back to local OpenCode ${openCode.opencodePath}: ${openCode.url} is unreachable (${reason})`
         )
         probeVersion = readOpenCodeVersion(openCode.opencodePath)
+      } else {
+        warnings.push(`OpenCode server ${openCode.url} is unreachable (${reason}).`)
       }
       summary.push(`OpenCode server ${openCode.url} was not reachable`)
     }

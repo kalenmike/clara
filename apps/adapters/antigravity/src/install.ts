@@ -33,6 +33,7 @@ import {
 } from './config.ts'
 import { ANTIGRAVITY_CAPABILITIES } from './capabilities.ts'
 import {
+  antigravityVersionWarning,
   deleteConversation,
   probeAntigravity,
   resolveAntigravityConfig,
@@ -92,6 +93,8 @@ export async function installAntigravity(
   const found = `Antigravity ${probe.version ?? '(unknown version)'} at ${binary}`
   const actions = [`use ${found}`]
   const warnings: string[] = []
+  const versionWarning = antigravityVersionWarning(probe.version)
+  if (versionWarning) warnings.push(versionWarning)
   const summary = [`Found ${found}`]
 
   const identity = loadIdentity()
