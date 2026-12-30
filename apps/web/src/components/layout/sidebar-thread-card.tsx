@@ -44,6 +44,16 @@ export const SIDEBAR_THREAD_CARD_DOCKED = {
   collisionPadding: { bottom: 8 },
 } as const
 
+/**
+ * The same docked position measured from the status button, which sits 2px in
+ * from the row's end and 4px below its top.
+ */
+export const SIDEBAR_THREAD_CARD_HOVER_DOCKED = {
+  ...SIDEBAR_THREAD_CARD_DOCKED,
+  sideOffset: SIDE_OFFSET + 2,
+  alignOffset: ALIGN_OFFSET - 4,
+} as const
+
 /** Drawer/mobile placement: flip above or below the row and stay in the viewport. */
 export const SIDEBAR_THREAD_CARD_MOBILE = {
   side: 'bottom',

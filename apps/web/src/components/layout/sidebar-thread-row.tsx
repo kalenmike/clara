@@ -4,6 +4,7 @@ import { ArchiveIcon } from '@phosphor-icons/react'
 import type { ClaraThread } from '@clara/api-contract'
 import { ThreadSidebarRow } from '@clara/ui/blocks/thread-sidebar-row'
 import { Button } from '@clara/ui/components/button'
+import { HoverCardTrigger } from '@clara/ui/components/hover-card'
 import { PopoverTrigger } from '@clara/ui/components/popover'
 import type { SidebarThreadHarness } from '@/components/layout/sidebar-thread-card'
 import { SidebarThreadContextMenu } from '@/components/layout/sidebar-thread-context-menu'
@@ -121,8 +122,8 @@ export function SidebarThreadRow({
           {link.children}
         </Link>
       )}
-      renderDetailsTrigger={(trigger) => (
-        <PopoverTrigger asChild>
+      renderDetailsTrigger={(trigger) => {
+        const button = (
           <Button
             type="button"
             variant="ghost"
@@ -132,8 +133,13 @@ export function SidebarThreadRow({
           >
             {trigger.children}
           </Button>
-        </PopoverTrigger>
-      )}
+        )
+        return (
+          <PopoverTrigger asChild>
+            {supportsHover ? <HoverCardTrigger asChild>{button}</HoverCardTrigger> : button}
+          </PopoverTrigger>
+        )
+      }}
     />
   )
 

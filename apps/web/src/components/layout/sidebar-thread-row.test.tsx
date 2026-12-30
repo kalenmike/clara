@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
@@ -10,6 +11,14 @@ vi.mock('@/features/threads/use-threads', () => ({
 
 vi.mock('@/features/threads/use-archive-threads', () => ({
   useArchiveThreads: () => ({ mutate: vi.fn() }),
+}))
+
+vi.mock('@clara/ui/components/hover-card', () => ({
+  HoverCard: ({ children }: { children: ReactNode }) => children,
+  HoverCardContent: () => null,
+  HoverCardTrigger: ({ children }: { children: ReactNode }) => (
+    <span data-hover-trigger="">{children}</span>
+  ),
 }))
 
 const THREAD = {
@@ -140,6 +149,14 @@ describe('SidebarThreadRow', () => {
     expect(html).toContain('aria-label="Thread details"')
     expect(html).toContain('aria-expanded="false"')
     expect(html.indexOf('</a>')).toBeLessThan(html.indexOf('aria-label="Thread details"'))
+  })
+
+  it('opens the hover card from the status button only', () => {
+    expect(render()).not.toContain('data-hover-trigger')
+
+    const html = render({ supportsHover: true })
+    expect(html.match(/data-hover-trigger/g)).toHaveLength(1)
+    expect(html).toMatch(/data-hover-trigger=""><button[^>]*aria-label="Thread details"/)
   })
 
   it('marks the details button expanded while the tapped card is open', () => {
