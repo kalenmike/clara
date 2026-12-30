@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 46
+export const SCHEMA_VERSION = 48
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1716,6 +1716,66 @@ const MIGRATIONS: Migration[] = [
 
       CREATE INDEX IF NOT EXISTS clara_case_agent_tokens_thread
         ON clara_case_agent_tokens(harness_id, thread_id);
+    `)
+  },
+  /**
+   * Durable scheduled work, owned by the hub service. A job names a registered
+   * handler kind; payloads are typed data, never executable code. The queue is
+   * the source of truth and timers only wake the worker.
+   */
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS scheduled_jobs (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        dedupe_key TEXT NOT NULL,
+        due_at INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        failures INTEGER NOT NULL DEFAULT 0,
+        max_failures INTEGER NOT NULL DEFAULT 5,
+        lease_until INTEGER,
+        last_error TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        UNIQUE (kind, dedupe_key)
+      );
+
+      CREATE INDEX IF NOT EXISTS scheduled_jobs_due
+        ON scheduled_jobs(status, due_at, lease_until);
+    `)
+  },
+  /**
+   * One open reminder per exhausted plan limit. The reset time is a target that
+   * can move; the adapter, provider, plan, and window identify the limit across
+   * sessions. History is separate from the partial unique index so a later
+   * reset can arm a fresh reminder.
+   */
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS usage_reminders (
+        id TEXT PRIMARY KEY,
+        harness_id TEXT NOT NULL,
+        directory TEXT,
+        provider_id TEXT NOT NULL,
+        plan TEXT NOT NULL,
+        window_id TEXT NOT NULL,
+        window_label TEXT NOT NULL,
+        resets_at INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        notified_at INTEGER,
+        last_error TEXT
+      );
+
+      CREATE UNIQUE INDEX IF NOT EXISTS usage_reminders_open
+        ON usage_reminders(harness_id, provider_id, plan, window_id)
+        WHERE status = 'pending';
+
+      CREATE INDEX IF NOT EXISTS usage_reminders_harness
+        ON usage_reminders(harness_id, status);
     `)
   },
 ]

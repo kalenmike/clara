@@ -102,6 +102,10 @@ import { publishThreadMetadata } from '../threads/metadata-event.ts'
 import { SnoozeExpiry } from '../threads/snooze-expiry.ts'
 import { ThreadStarsStore } from '../threads/stars.ts'
 import { ModelFavoritesStore } from '../models/favorites.ts'
+import { ScheduledJobScheduler } from '../jobs/scheduler.ts'
+import { ScheduledJobStore } from '../jobs/store.ts'
+import { UsageReminderService } from '../usage/reminders.ts'
+import { readAdapterPlanUsage } from '../usage/read.ts'
 import { HarnessOfflineError, HarnessValidationError } from '../harness/types.ts'
 import { broadcast, LocalTransport } from '../local-server.ts'
 import { PanelControlError } from '../panel/controls.ts'
@@ -269,6 +273,8 @@ export class RuntimeController {
   private readonly snoozeExpiry: SnoozeExpiry
   private readonly pushMonitor?: PushMonitor
   private pushMonitorRunning = false
+  private readonly jobScheduler?: ScheduledJobScheduler
+  private readonly usageReminders?: UsageReminderService
   private readonly errors = new Map<FeatureName, string>()
   private readonly trafficMeter: TrafficMeter
   private readonly serviceControl: () => LocalServiceControl | undefined
@@ -424,6 +430,7 @@ export class RuntimeController {
       threadNotes: () => this.threadNotes,
       threadStars: () => this.threadStars,
       modelFavorites: () => this.modelFavorites,
+      usageReminders: () => this.usageReminders,
       log: options.log,
     }
     this.api = createApiApp(apiDeps, { token: options.apiToken })
@@ -526,6 +533,21 @@ export class RuntimeController {
           this.localAgent.deskHoldActive() || (this.relayAgent?.deskHoldActive() ?? false),
         suppressForOrchestratorClients: (thread) =>
           this.orchestration.effective && thread.metadata?.automation === true,
+        log: options.log,
+      })
+    }
+    if (options.database && options.push) {
+      const jobs = new ScheduledJobStore(options.database)
+      const scheduler = new ScheduledJobScheduler({ store: jobs, log: options.log })
+      this.jobScheduler = scheduler
+      this.usageReminders = new UsageReminderService({
+        db: options.database,
+        jobs,
+        scheduler,
+        push: options.push,
+        readUsage: (input, signal) => readAdapterPlanUsage(options.harness, input, signal),
+        adapterLabel: (harnessID) => options.harness.connection(harnessID)?.label ?? 'your adapter',
+        adapterPresent: (harnessID) => options.harness.connection(harnessID) !== undefined,
         log: options.log,
       })
     }
@@ -864,6 +886,8 @@ export class RuntimeController {
       })
     }, 15_000)
     this.orchestrationTimer.unref?.()
+    this.usageReminders?.reconcile()
+    this.jobScheduler?.start()
     this.snoozeExpiry.start()
     if (settings.orchestration) void this.startOrchestrationAtBoot()
 
@@ -1866,6 +1890,7 @@ export class RuntimeController {
     this.options.voice?.close()
     this.relayClient?.close()
     this.stopPushMonitor()
+    this.jobScheduler?.stop()
     await this.historyService?.stop()
     this.stopEventHub()
     await this.sshLinks?.closeAll()

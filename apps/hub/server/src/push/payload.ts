@@ -2,7 +2,7 @@ import { ATTENTION_LABELS, type AttentionKind } from '@clara/shared-types'
 
 const DETAIL_MAX = 180
 
-export type PushNotificationPayload = {
+export type AttentionPushNotificationPayload = {
   v: 1
   kind: AttentionKind
   threadID: string
@@ -11,6 +11,19 @@ export type PushNotificationPayload = {
   url: string
   tag: string
 }
+
+/** A hub schedule can notify without belonging to any thread. */
+export type LimitResetPushNotificationPayload = {
+  v: 1
+  kind: 'limit-reset'
+  title: string
+  body: string
+  url: string
+  tag: string
+}
+
+export type PushNotificationPayload =
+  AttentionPushNotificationPayload | LimitResetPushNotificationPayload
 
 export function buildPushPayload(input: {
   kind: AttentionKind
@@ -30,6 +43,25 @@ export function buildPushPayload(input: {
     body: attentionBody(input.kind, name, suffix),
     url: input.url,
     tag: `clara:${input.threadID}`,
+  }
+}
+
+export function buildLimitResetPayload(input: {
+  reminderID: string
+  windowLabel: string
+  plan: string
+  adapterLabel: string
+}): LimitResetPushNotificationPayload {
+  const label = clip(input.windowLabel) || 'Usage limit'
+  const plan = clip(input.plan) || 'your plan'
+  const adapter = clip(input.adapterLabel) || 'your adapter'
+  return {
+    v: 1,
+    kind: 'limit-reset',
+    title: `${label} available again`,
+    body: `${label} on ${plan} for ${adapter} is available to use again.`,
+    url: '/',
+    tag: `clara:usage-reminder:${input.reminderID}`,
   }
 }
 

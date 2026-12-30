@@ -25,6 +25,7 @@ import { registerControlRoutes } from './routes/controls.ts'
 import { registerCaseRoutes } from './routes/cases.ts'
 import { registerAgentCaseRoutes } from './routes/cases-agent.ts'
 import { registerCatalogRoutes } from './routes/catalog.ts'
+import { registerUsageReminderRoutes } from './routes/usage-reminders.ts'
 import { registerDirectoryRoutes } from './routes/directories.ts'
 import { registerEventRoutes } from './routes/events.ts'
 import { registerFileRoutes } from './routes/files.ts'
@@ -138,6 +139,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerCaseRoutes(app, deps)
   registerAgentCaseRoutes(app, deps)
   registerCatalogRoutes(app, deps)
+  registerUsageReminderRoutes(app, deps)
   registerDirectoryRoutes(app, deps)
   registerFileRoutes(app, deps)
   registerGitRoutes(app, deps)
