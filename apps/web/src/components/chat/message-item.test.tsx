@@ -53,13 +53,13 @@ function assistantMessage(): ClaraThreadMessageAssistant {
   }
 }
 
-function userMessageWithFile(name: string): ClaraThreadMessageUser {
+function userMessageWithFile(name: string, data = ''): ClaraThreadMessageUser {
   return {
     id: 'user-1',
     type: 'user',
     time: { created: 1 },
     text: 'see attached',
-    files: [{ name, data: '', mime: 'image/png', source: { type: 'inline' } }],
+    files: [{ name, data, mime: 'image/png', source: { type: 'inline' } }],
   }
 }
 
@@ -731,6 +731,23 @@ describe('user message attachments', () => {
     expect(html).toContain('max-w-full')
     expect(html).toMatch(/<span class="[^"]*truncate[^"]*">[^<]*\.png<\/span>/)
     expect(html).toContain(`title="${name}"`)
+  })
+
+  it('uses an image attachment as a hover preview trigger', () => {
+    const image = renderMarkup(
+      <MessageItem
+        message={userMessageWithFile('shot.png', 'AQID')}
+        streaming={false}
+        verbosity={BASE}
+      />
+    )
+    const plain = renderMarkup(
+      <MessageItem message={userMessageWithFile('shot.png')} streaming={false} verbosity={BASE} />
+    )
+
+    const trigger = /<span[^>]*data-slot="hover-card-trigger"[^>]*data-state="closed"[^>]*>/
+    expect(image).toMatch(trigger)
+    expect(plain).not.toMatch(trigger)
   })
 })
 

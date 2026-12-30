@@ -41,6 +41,7 @@ import {
 import { Separator } from '@clara/ui/components/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { ComposerNoticeBar } from '@/components/chat/composer-notice-bar'
+import { ImageAttachmentHover } from '@/components/chat/image-attachment-hover'
 import { ComposerPaletteDialog } from '@/components/chat/composer-palette-dialog'
 import { ComposerRequestList } from '@/components/chat/composer-request-list'
 import { ModePill } from '@/components/chat/mode-pill'
@@ -65,6 +66,7 @@ import {
   removeToken,
   replaceTokenQuery,
 } from '@/features/chat/composer-palette'
+import { promptFileImageSource } from '@/features/chat/attachment-image'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
 import {
@@ -1235,27 +1237,32 @@ export function Composer({
 
           {files.length > 0 && (
             <div className="flex shrink-0 flex-wrap gap-1.5 border-b px-3 py-2 max-md:gap-2">
-              {files.map((file, index) => (
-                <Badge
-                  key={`${file.name}-${index}`}
-                  variant="secondary"
-                  size="micro"
-                  title={file.name}
-                  className="max-w-full gap-1 max-md:h-9 max-md:overflow-visible"
-                >
-                  <FileTextIcon className="size-3 shrink-0" />
-                  <span className="min-w-0 truncate">{file.name ?? 'file'}</span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
-                    className="relative ml-1 size-3 shrink-0 rounded-full p-0 hover:bg-none! hover:bg-background/50 max-md:size-7 max-md:after:absolute max-md:after:-inset-2 max-md:after:content-['']"
-                  >
-                    <XIcon className="size-3 max-md:size-4" />
-                  </Button>
-                </Badge>
-              ))}
+              {files.map((file, index) => {
+                const name = file.name ?? 'file'
+                const image = promptFileImageSource(file)
+                return (
+                  <ImageAttachmentHover key={`${file.name}-${index}`} source={image} name={name}>
+                    <Badge
+                      variant="secondary"
+                      size="micro"
+                      title={image ? undefined : name}
+                      className="max-w-full gap-1 max-md:h-9 max-md:overflow-visible"
+                    >
+                      <FileTextIcon className="size-3 shrink-0" />
+                      <span className="min-w-0 truncate">{name}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
+                        className="relative ml-1 size-3 shrink-0 rounded-full p-0 hover:bg-none! hover:bg-background/50 max-md:size-7 max-md:after:absolute max-md:after:-inset-2 max-md:after:content-['']"
+                      >
+                        <XIcon className="size-3 max-md:size-4" />
+                      </Button>
+                    </Badge>
+                  </ImageAttachmentHover>
+                )
+              })}
             </div>
           )}
 

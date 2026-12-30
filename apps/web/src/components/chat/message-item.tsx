@@ -14,6 +14,7 @@ import { CodeBlock as KitCodeBlock, Text } from '@clara/ui/components/typography
 import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
 import { GuardianDecision, GuardianRequest } from '@/components/chat/codex-guardian'
 import { HighlightedText } from '@/components/chat/highlighted-text'
+import { ImageAttachmentHover } from '@/components/chat/image-attachment-hover'
 import { useFindHighlight, useFindReveal, useSegmentRanges } from '@/components/chat/find-highlight'
 import { InlineMarkdown, Markdown } from '@/components/chat/markdown'
 import { MarkdownSelectionProvider } from '@/components/chat/markdown-selection'
@@ -26,6 +27,7 @@ import { MessageRow } from '@/components/chat/message-row'
 import { SystemRow } from '@/components/chat/system-event-row'
 import { ToolCard } from '@/components/chat/tool-card'
 import { useCodeTokens } from '@/components/code/use-code-tokens'
+import { messageFileImageSource } from '@/features/chat/attachment-image'
 import { guardianDecision, guardianRequest, isCodexGuardian } from '@/features/chat/codex-guardian'
 import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
 import {
@@ -307,17 +309,19 @@ function UserMessage({
         <div className="mt-2 flex flex-wrap gap-1">
           {message.files?.map((file, index) => {
             const name = file.name ?? 'file'
+            const image = messageFileImageSource(file)
             return (
-              <Badge
-                key={index}
-                variant="secondary"
-                size="micro"
-                title={name}
-                className="max-w-full gap-1"
-              >
-                <FileTextIcon className="size-3" />
-                <span className="min-w-0 truncate">{name}</span>
-              </Badge>
+              <ImageAttachmentHover key={index} source={image} name={name}>
+                <Badge
+                  variant="secondary"
+                  size="micro"
+                  title={image ? undefined : name}
+                  className="max-w-full gap-1"
+                >
+                  <FileTextIcon className="size-3" />
+                  <span className="min-w-0 truncate">{name}</span>
+                </Badge>
+              </ImageAttachmentHover>
             )
           })}
         </div>
