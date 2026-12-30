@@ -172,7 +172,7 @@ function PendingSettings({
           onSelectVariant={setVariant}
         />
       </ModelBrowser>
-      <div className="flex shrink-0 justify-end gap-2 border-t px-4 py-2.5">
+      <div className="flex shrink-0 justify-end gap-2 px-4 py-2.5">
         <Button
           type="button"
           variant="ghost"
