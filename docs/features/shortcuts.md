@@ -9,8 +9,9 @@ shows the keys for the current level.
 ## User flow
 
 1. Press `ctrl+shift+x` (`command+shift+x` on a Mac) anywhere while Clara has focus, including
-   inside the composer and other text fields. Clara waits two seconds for the next key and, unless
-   the Show shortcut hints switch is off, shows the available next keys at the bottom center.
+   inside the composer and other text fields. Clara shows the available next keys in aligned columns
+   at the bottom center until you run one or press Escape. With the Show shortcut hints switch off,
+   it waits two seconds for the next key instead.
 2. Press `n` to create a thread and focus its composer tab, `l` to focus the thread
    list, `b` to show or hide the left sidebar, `p` to open or close the right panel,
    `s` to expand Thread info, `f` for Files, `g` for Git, or `` ` `` for the terminal.
@@ -32,8 +33,8 @@ shows the keys for the current level.
 
 ## Core business rules
 
-1. The leader is `ctrl+shift+x` (`command+shift+x` on a Mac) and expires after 2 seconds from any
-   key in the sequence. It listens in capture on the whole app, so it starts on every screen and
+1. The leader is `ctrl+shift+x` (`command+shift+x` on a Mac) and stays armed while the
+   hint panel shows. With hints off it expires 2 seconds after any key in the sequence. It listens in capture on the whole app, so it starts on every screen and
    inside text fields, the file editor, and the terminal without taking `ctrl+x` cut or a browser
    shortcut. A modifier pressed alone does not advance or cancel it; another chord cancels the
    leader before that chord runs.
@@ -62,15 +63,16 @@ shows the keys for the current level.
    `clara.activeSpaces`, and never switch the open Space.
 9. `ctrl+f`/`Command+F` is owned by the active thread transcript while a conversation is shown. It works from the composer but yields to dialogs, editors, the terminal, and open menus, selects, popovers, sheets, and other overlays; outside a thread or with a file viewer open it leaves the browser default. Shift, Alt, composition, and already prevented events do not trigger it. Pressing it again while find is open refocuses and selects the query; inside the find bar Enter goes to the next match, Shift+Enter to the previous, and Escape closes it and returns focus.
 10. Sidebar navigation is scoped to the left sidebar and right panel regions. One delegated key handler resolves the focused item; regions and items add no per-row listeners. Up/Down move focus between semantic items marked in the DOM, lazily walking only as far as the next reachable item and letting native focus reveal it while painting the row's usual hover layer through CSS; hidden, collapsed, and disabled items are skipped, action icons stay on Tab, and boundaries do not wrap or scroll the outer page. Left closes only a focused open disclosure trigger; Right opens only a focused closed one. Right on a thread row opens a persistent, non-focus-stealing card, and Left or Escape dismisses it before any disclosure action. Text entry, the editor, terminal, tabs, selects, sliders, resize separators, and explicitly marked native-key controls keep their keys. `j`/`k`/`h`/`l` mirror the arrows only when the synced `clara.vimNavigation` preference is on (off by default) and never fire in text entry. `b` and `p` toggle the desktop sidebar and right panel; hiding a focused pane sends focus to its toggle, while opening waits. The mobile drawer and panel sheet keep their behavior.
-11. The hint panel is a non-interactive tree: a branch swaps it to that child level and adds the followed key to its breadcrumb; a leaf runs and closes it. Unknown keys, Escape, blur, another chord, and the timeout close it. It never takes focus or pointer events, sits bottom-center lifted above a docked composer (bottom of a maximized one) below dialogs and menus, respects reduced motion, and follows `clara.shortcutHints` (on by default, synced). The leader still runs commands when hints are off; outside the thread screen only the app-wide theme toggle has a handler.
+11. The hint panel is a non-interactive tree: a branch swaps it to that child level and adds the followed key to its breadcrumb; a leaf runs and closes it. Only a completed command, Escape, another chord, or turning hints off closes it; unknown keys are consumed and leave it open, and time and window blur do not affect it. With hints off, unknown keys, blur, and the timeout also reset the leader. Keys sit in a fixed column beside their descriptions, in a three-column grid (two below `sm`). It never takes focus or pointer events, sits bottom-center lifted above a docked composer (bottom of a maximized one) below dialogs and menus, respects reduced motion, and follows `clara.shortcutHints` (on by default, synced). The leader still runs commands when hints are off; outside the thread screen only the app-wide theme toggle has a handler.
 
 ## Edge cases
 
-- **Leader pressed alone** — the sequence and panel disappear after two seconds.
+- **Leader pressed alone** — the panel stays until a command or Escape; with hints off, the sequence
+  expires after two seconds.
 - **Leader inside a text field** — it works there; `ctrl+x` still cuts. A modifier alone leaves it
   armed; another chord cancels it and runs that chord instead.
-- **Leader then unknown key** — the key is consumed without typing or its own action, the panel
-  closes, and the leader resets.
+- **Leader then unknown key** — the key is consumed without typing or its own action, and the
+  panel stays open for another try. With hints off, the leader resets.
 - **Running agent** — Escape does not interrupt; use the stop button beside the thread title.
 - **Focused sidebar details** — Vim letters are inert until enabled. Right does not stack cards; Left, Escape, focus leaving the row, or the row disappearing closes the card first. Up/Down stop at the first and last items without scrolling the thread or page. Native-key controls keep their keys. Hiding a focused pane sends focus to its toggle; opening waits.
 - **Menu open in the composer** — Escape closes the menu first, and Tab selects the highlighted
