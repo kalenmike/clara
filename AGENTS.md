@@ -322,12 +322,18 @@ step.
   - Body: explain why and any user-visible behavior change; wrap at 72.
 - Add the harness and yourself as co-authors on every commit you create, in a
   trailer block after a blank line below the body:
-  - `Co-authored-by: OpenCode <noreply@opencode.ai>` comes first, then
-  - `Co-authored-by: <model name> <model address>` using the name the harness
-    reports in its model section, not the provider or model ID. Derive the
-    address from the vendor's convention; for example
+  - `Co-authored-by: <harness name> <harness address>` comes first, naming the
+    harness or agent you are actually running in, not a fixed one. Use that
+    harness's own attribution address; for example
+    `OpenCode <noreply@opencode.ai>` or `Claude Code <noreply@anthropic.com>`.
+  - `Co-authored-by: <model name> <model address>` comes next, using the name
+    the harness reports in its model section, not the provider or model ID.
+    Derive the address from the vendor's convention; for example
     `DeepSeek V4.1 Flash <flash-v41@deepseek.ai>`.
-  - Never add a co-author for a human who did not work on the change.
+  - When the harness supplies its own attribution trailer, use that trailer as
+    written instead of adding a second line for the same harness or model.
+  - Never name a harness or model that did not make the commit, and never add
+    a co-author for a human who did not work on the change.
 - Commit separable docs and capability updates on their own, e.g.
   `docs(chat): describe the plan-ready panel`. Fold docs into the feature commit
   only when they are not separable.
@@ -344,6 +350,14 @@ feat(web): show plan-ready panel in the thread side panel
 
 Keep the plan summary visible while the user reviews the task list.
 
+Co-authored-by: <harness name> <harness address>
+Co-authored-by: <model name> <model address>
+```
+
+For a commit made in OpenCode running DeepSeek V4.1 Flash, that trailer block
+reads:
+
+```text
 Co-authored-by: OpenCode <noreply@opencode.ai>
 Co-authored-by: DeepSeek V4.1 Flash <flash-v41@deepseek.ai>
 ```
@@ -428,5 +442,5 @@ is never published.
    `tools/docs/guide/`.
 5. No secrets, generated output, or unrelated files are staged.
 6. Work is committed as coherent Conventional Commits, each carrying the
-   OpenCode and model co-author trailers; `git status` shows only intentionally
-   uncommitted follow-up work.
+   co-author trailers for the harness and model that made it; `git status`
+   shows only intentionally uncommitted follow-up work.
