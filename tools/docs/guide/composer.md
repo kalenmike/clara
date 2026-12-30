@@ -102,7 +102,8 @@ thread. If the thread never loaded, only sending waits until it is available.
 
 Use the paperclip, paste an image, or paste files from the clipboard. Attachments
 appear as removable chips. If a clipboard paste contains both text and files,
-the text is pasted and the files are attached.
+the text is pasted and the files are attached. In the desktop app, screenshots
+copied from tools such as Flameshot attach the same way.
 
 ## Dictate with voice input
 
