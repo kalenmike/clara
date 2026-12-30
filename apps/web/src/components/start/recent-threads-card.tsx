@@ -46,51 +46,51 @@ export function RecentThreadsCard({ space }: { space: ClaraSpace }) {
           </List>
         </section>
       )}
-      <Text as="div" variant="body" weight="medium" className="flex items-center gap-1.5">
-        <ClockCounterClockwiseIcon className="size-4 text-muted-foreground" />
-        Recent threads
-      </Text>
-      {pending && recent.length === 0 ? (
-        <Text as="p" variant="caption" tone="muted" className="mt-2">
-          Loading recent threads…
-        </Text>
-      ) : isError && recent.length === 0 ? (
-        <Text as="p" variant="caption" tone="muted" className="mt-2">
-          Could not load recent threads.
-        </Text>
-      ) : recent.length === 0 ? (
-        <Text as="p" variant="caption" tone="muted" className="mt-2">
-          No recent threads yet.
-        </Text>
-      ) : (
-        <List plain className="mt-2 space-y-1">
-          {recent.map(({ thread, status, unread, subagentsRunning }) => (
-            <ListItem key={thread.id}>
-              <Text as="span" variant="caption" className="block">
-                <TextLink
-                  asChild
-                  variant="quiet"
-                  className="flex items-center gap-2 rounded-control px-2 py-1.5 text-foreground no-underline hover:no-underline transition-colors hover:state-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                >
-                  <Link to={`/s/${space.id}/t/${thread.id}`}>
-                    <ThreadStatusIcon
-                      status={status}
-                      unread={unread}
-                      size="sm"
-                      subagentsRunning={subagentsRunning}
-                    />
-                    <span className="min-w-0 flex-1 truncate">
-                      {thread.title || 'Untitled thread'}
-                    </span>
-                    <Text as="span" variant="micro" tone="muted" className="shrink-0">
-                      {formatCompactAge(thread.time.updated)}
-                    </Text>
-                  </Link>
-                </TextLink>
-              </Text>
-            </ListItem>
-          ))}
-        </List>
+      {(recent.length > 0 || pending || isError) && (
+        <section aria-label="Recent threads">
+          <Text as="div" variant="body" weight="medium" className="flex items-center gap-1.5">
+            <ClockCounterClockwiseIcon className="size-4 text-muted-foreground" />
+            Recent threads
+          </Text>
+          {pending && recent.length === 0 ? (
+            <Text as="p" variant="caption" tone="muted" className="mt-2">
+              Loading recent threads…
+            </Text>
+          ) : isError && recent.length === 0 ? (
+            <Text as="p" variant="caption" tone="muted" className="mt-2">
+              Could not load recent threads.
+            </Text>
+          ) : (
+            <List plain className="mt-2 space-y-1">
+              {recent.map(({ thread, status, unread, subagentsRunning }) => (
+                <ListItem key={thread.id}>
+                  <Text as="span" variant="caption" className="block">
+                    <TextLink
+                      asChild
+                      variant="quiet"
+                      className="flex items-center gap-2 rounded-control px-2 py-1.5 text-foreground no-underline hover:no-underline transition-colors hover:state-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      <Link to={`/s/${space.id}/t/${thread.id}`}>
+                        <ThreadStatusIcon
+                          status={status}
+                          unread={unread}
+                          size="sm"
+                          subagentsRunning={subagentsRunning}
+                        />
+                        <span className="min-w-0 flex-1 truncate">
+                          {thread.title || 'Untitled thread'}
+                        </span>
+                        <Text as="span" variant="micro" tone="muted" className="shrink-0">
+                          {formatCompactAge(thread.time.updated)}
+                        </Text>
+                      </Link>
+                    </TextLink>
+                  </Text>
+                </ListItem>
+              ))}
+            </List>
+          )}
+        </section>
       )}
       <Text as="p" variant="caption" tone="muted" className="mt-2 flex items-center gap-1.5">
         {working ? (
