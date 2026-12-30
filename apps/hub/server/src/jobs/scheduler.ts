@@ -125,7 +125,7 @@ export class ScheduledJobScheduler {
       return
     }
 
-    let context: ScheduledJobContext = {
+    const context: ScheduledJobContext = {
       jobID: job.id,
       attempt: job.attempts,
       now: this.now(),
