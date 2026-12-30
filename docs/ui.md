@@ -165,7 +165,7 @@ stroke.
 | -------------------- | --------------------------------------------------------------------------------------------------------- |
 | `StatusBadge`        | Neutral, success, warning, danger, and info badges from `--status-*`                                      |
 | `Notice`             | Inline success, warning, danger, or info message with an icon                                             |
-| `EmptyState`         | Dashed empty panel with optional title, description, and action                                           |
+| `EmptyState`         | Compact dashed empty panel with optional icon, title, description, and action                             |
 | `KeyValue`           | Label to value row used by detail lists                                                                   |
 | `InfoTip`            | Supporting facts for a block, opened by mouse hover, tap, or keyboard; wrap only non-interactive content  |
 | `CopyButton`         | Clipboard action with Copied and Failed states                                                            |

@@ -27,7 +27,7 @@ lifecycle states are open and archived.
    entries; each entry records who wrote it and when it was last changed.
 5. Archive, restore, or delete a Case from the Case page's top-right ellipsis
    menu. The Cases list defaults to open Cases and has an Archived view; a
-   thread's **Cases** accordion in the sidebar tab lists its Cases and offers Add to case.
+   thread's **Cases** accordion in the sidebar tab lists its Cases; its header plus opens Add to case.
 
 ## Core business rules
 

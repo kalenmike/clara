@@ -4,8 +4,8 @@ type MeasurableEditor = Pick<HTMLTextAreaElement, 'scrollHeight' | 'scrollTop' |
 
 /**
  * Sizes the editor to its content. The textarea's rows attribute supplies the
- * five-line floor while height is auto, so short notes keep that baseline and
- * long notes grow until flexbox caps the section.
+ * one-line floor while height is auto, so an empty note stays a single line and
+ * longer notes grow until flexbox caps the section.
  */
 export function fitNotesEditorHeight(editor: MeasurableEditor): number {
   const scrollTop = editor.scrollTop

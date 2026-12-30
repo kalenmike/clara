@@ -8,6 +8,7 @@ import {
 } from '@clara/ui/components/dropdown-menu'
 import { cn } from '@clara/ui/lib/utils'
 import { List, ListItem, Text } from '@clara/ui/components/typography'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
 import {
   ArrowsClockwiseIcon,
@@ -98,12 +99,17 @@ export function ArtifactsPanel({
             </Button>
           }
         />
-      ) : (
+      ) : query.isPending ? (
         <Text variant="caption" tone="muted" className="px-1.5">
-          {query.isPending
-            ? 'Loading…'
-            : 'No artifacts yet. Files the agent makes outside the project show here.'}
+          Loading…
         </Text>
+      ) : (
+        <EmptyState
+          icon={<PackageIcon />}
+          title="No artifacts yet"
+          description="Files the agent makes show here."
+          className="mx-1.5"
+        />
       )}
     </SidebarSection>
   )
