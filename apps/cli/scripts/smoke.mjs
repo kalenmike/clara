@@ -4,6 +4,7 @@
 // stop with no pid files.
 // Everything runs against temporary Clara directories and ports chosen by Node,
 // so the smoke test never touches a real install or a default port.
+// `--strict` fails instead of skipping when Bun is missing.
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -29,6 +30,12 @@ async function main() {
   } else {
     const bun = process.env.BUN_BIN?.trim() || 'bun'
     if (!hasCommand(bun)) {
+      // A release gate must not pass because nothing ran.
+      if (process.argv.includes('--strict')) {
+        console.error(`clara smoke: \`${bun}\` is not installed, and --strict forbids skipping.`)
+        process.exitCode = 1
+        return
+      }
       console.log(`Skipping the package smoke test: \`${bun}\` is not installed.`)
       return
     }
@@ -58,48 +65,33 @@ async function main() {
 
   let started = false
   try {
+    const { specs, ports } = await supervisedServices(env)
     const expectedVersion = expectVersion(env)
-    expectStopped(env)
+    expectStopped(env, specs)
 
     started = true
     const start = cli(env, ['start'])
-    if (start.status !== 0) throw failure(`clara start exited ${start.status}`, env, start)
+    if (start.status !== 0) throw failure(`clara start exited ${start.status}`, env, start, specs)
     const startServices = cli(env, ['services', 'start'])
     if (startServices.status !== 0) {
-      throw failure(`clara services start exited ${startServices.status}`, env, startServices)
+      throw failure(
+        `clara services start exited ${startServices.status}`,
+        env,
+        startServices,
+        specs
+      )
     }
     console.log('Stack started.')
 
-    const engine = await getJson(`http://127.0.0.1:${enginePort}/health`)
-    expect(engine.ok === true, 'the engine health endpoint did not report ok')
-    expect(
-      engine.service === 'clara-engine',
-      `the engine health endpoint reported ${engine.service}`
-    )
-    expectVersionMatch(engine, 'engine', expectedVersion)
-
-    const hub = await getJson(`http://127.0.0.1:${panelBackendPort}/health`)
-    expect(hub.ok === true, 'the hub health endpoint did not report ok')
-    expect(hub.service === 'clara-server', `the hub health endpoint reported ${hub.service}`)
-    expectVersionMatch(hub, 'hub', expectedVersion)
-
-    const panelHealth = await getJson(`http://127.0.0.1:${panelPort}/health`)
-    expect(panelHealth.ok === true, 'the panel health endpoint did not report ok')
-    expect(
-      panelHealth.service === 'clara-panel',
-      `the panel health endpoint reported ${panelHealth.service}`
-    )
-    expectVersionMatch(panelHealth, 'panel', expectedVersion)
-
-    const web = await getJson(`http://127.0.0.1:${webPort}/healthz`)
-    expect(web.ok === true, 'the web health endpoint did not report ok')
-    expect(web.service === 'clara-web', `the web health endpoint reported ${web.service}`)
-    expectVersionMatch(web, 'web', expectedVersion)
-
-    const lab = await getJson(`http://127.0.0.1:${labPort}/api/health`)
-    expect(lab.ok === true, 'the lab health endpoint did not report ok')
-    expect(lab.service === 'clara-lab', `the lab health endpoint reported ${lab.service}`)
-    expectVersionMatch(lab, 'lab', expectedVersion)
+    for (const spec of specs) {
+      const health = await getJson(`${spec.url(ports)}${spec.healthPath}`)
+      expect(health.ok === true, `the ${spec.label} health endpoint did not report ok`)
+      expect(
+        health.service === spec.serviceId,
+        `the ${spec.label} health endpoint reported ${health.service}`
+      )
+      expectVersionMatch(health, spec.label, expectedVersion)
+    }
 
     const bridgedLab = await getJsonWithToken(
       `http://127.0.0.1:${localPort}/v1/lab/health`,
@@ -117,7 +109,7 @@ async function main() {
     console.log('Health endpoints, the lab bridge, and the panel shell are served.')
 
     const stop = cli(env, ['stop'])
-    if (stop.status !== 0) throw failure(`clara stop exited ${stop.status}`, env, stop)
+    if (stop.status !== 0) throw failure(`clara stop exited ${stop.status}`, env, stop, specs)
     started = false
 
     for (const file of ['services.json', 'supervisor.pid', 'engine.pid']) {
@@ -140,6 +132,24 @@ async function main() {
     } catch {
       // A leftover temporary directory must not hide the smoke result.
     }
+  }
+}
+
+/**
+ * The supervised services and their endpoints, read from the same specs the
+ * command is built from, so adding or removing a service needs no edit here.
+ */
+async function supervisedServices(env) {
+  try {
+    const { SPECS, START_ORDER } = await import('../src/service/specs.ts')
+    const { resolvePorts } = await import('../src/ports.ts')
+    return { specs: START_ORDER.map((name) => SPECS[name]), ports: resolvePorts(env) }
+  } catch (cause) {
+    throw new Error(
+      `the service specs could not be loaded (Node 22.18 or newer is required): ${
+        cause instanceof Error ? cause.message : String(cause)
+      }`
+    )
   }
 }
 
@@ -179,16 +189,16 @@ function expectVersionMatch(health, label, expected) {
   )
 }
 
-function expectStopped(env) {
+function expectStopped(env, specs) {
   const result = cli(env, ['status', '--json'])
   if (result.status !== 0) throw failure(`clara status --json exited ${result.status}`, env, result)
   const report = parseJson(result.stdout, 'clara status --json')
   expect(Array.isArray(report.services), 'the status report has no services')
-  const expected = ['hub', 'engine', 'lab', 'panel', 'web', 'voice']
+  const expected = specs.map((spec) => spec.name)
   const listed = report.services.map((service) => service.name)
   expect(
     listed.length === expected.length && expected.every((name) => listed.includes(name)),
-    `the status report listed ${listed.length} services (${listed.join(', ')})`
+    `the status report listed ${listed.join(', ')}; expected ${expected.join(', ')}`
   )
   for (const service of report.services) {
     expect(service.state === 'stopped', `${service.name} is ${service.state} before start`)
@@ -313,13 +323,13 @@ function expect(condition, message) {
   if (!condition) throw new Error(message)
 }
 
-function failure(message, env, result) {
+function failure(message, env, result, specs = []) {
   const lines = [message]
   if (result?.stdout?.trim()) lines.push(result.stdout.trimEnd())
   if (result?.stderr?.trim()) lines.push(result.stderr.trimEnd())
-  for (const service of ['engine', 'hub', 'panel', 'web', 'lab', 'voice']) {
-    const tail = readTail(join(env.CLARA_DATA_DIR, 'logs', `${service}.log`))
-    if (tail) lines.push(`--- ${service} ---`, tail)
+  for (const spec of specs) {
+    const tail = readTail(join(env.CLARA_DATA_DIR, 'logs', `${spec.name}.log`))
+    if (tail) lines.push(`--- ${spec.name} ---`, tail)
   }
   return new Error(lines.join('\n'))
 }

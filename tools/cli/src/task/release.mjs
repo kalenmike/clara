@@ -34,7 +34,7 @@ import {
   setCargoPackageVersion,
   setManifestVersion,
 } from '../lib/release-sources.mjs'
-import { fail, root, runNode } from '../lib/router.mjs'
+import { fail, root, runNode, runPnpm } from '../lib/router.mjs'
 import { git, gitOutput } from '../lib/worktree.mjs'
 import { releaseStatusCommand } from './release-status.mjs'
 import { releaseTestCommand } from './release-test.mjs'
@@ -42,6 +42,7 @@ import { releaseTestCommand } from './release-test.mjs'
 const ADAPTER_SCRIPT = join(root, 'tools/adapters/release.mjs')
 const REGISTRY_WORKFLOW = 'registry-releases.yml'
 const DEFAULT_MODEL_CO_AUTHOR = 'DeepSeek V4.1 Flash <flash-v41@deepseek.ai>'
+const HOST_SMOKE_COMMAND = 'pnpm --filter @clara/cli run smoke --strict'
 const ALL_TARGET_IDS = [...CLIENT_CHANNELS, ...ADAPTER_KINDS]
 
 const notes = [
@@ -81,6 +82,7 @@ const CHANNEL_NOTES = {
   cli: [
     'Bumps `apps/cli/package.json`, then pushes `v<version>`, which triggers `.github/workflows/package-releases.yml`.',
     'The root package.json is the repository/tooling version, not the command release source.',
+    'Builds and smokes the packaged command on this machine before it commits or tags; `--skip-smoke` bypasses that.',
   ],
   desktop: [
     'Bumps `apps/desktop/package.json`, `apps/desktop/src-tauri/tauri.conf.json`, `apps/desktop/src-tauri/Cargo.toml`, and `apps/desktop/src-tauri/Cargo.lock` together.',
@@ -117,6 +119,7 @@ function parseChannelArgs(args, id) {
         'dry-run': { type: 'boolean', default: false },
         'no-wait': { type: 'boolean', default: false },
         registry: { type: 'boolean', default: false },
+        'skip-smoke': { type: 'boolean', default: false },
       },
     })
   } catch (error) {
@@ -124,6 +127,9 @@ function parseChannelArgs(args, id) {
   }
 
   const { values, positionals } = parsed
+  if (values['skip-smoke'] && id !== 'cli') {
+    fail(`${id}: --skip-smoke only applies to the cli and all releases.`, 2)
+  }
   const hasExact = values.version !== undefined
   if (hasExact && positionals.length > 0) {
     fail(`${id}: pass either a bump level or --version, not both.`, 2)
@@ -144,6 +150,7 @@ function parseChannelArgs(args, id) {
     dryRun: values['dry-run'],
     noWait: values['no-wait'],
     registry: values.registry,
+    skipSmoke: values['skip-smoke'],
   }
 }
 
@@ -295,6 +302,7 @@ function parseAllArgs(args) {
         'dry-run': { type: 'boolean', default: false },
         'no-wait': { type: 'boolean', default: false },
         registry: { type: 'boolean', default: false },
+        'skip-smoke': { type: 'boolean', default: false },
       },
     })
   } catch (error) {
@@ -320,6 +328,7 @@ function parseAllArgs(args) {
     dryRun: values['dry-run'],
     noWait: values['no-wait'],
     registry: values.registry,
+    skipSmoke: values['skip-smoke'],
   }
 }
 
@@ -431,6 +440,7 @@ async function releaseChannel(id, args) {
 
   requireReleasePreflight([plan.tag])
   if (waitForRelease) requireGh()
+  if (id === 'cli') requireHostSmoke(options)
 
   const commit = commitPlans([plan], commitMessage)
   const pushedAt = Date.now()
@@ -599,6 +609,7 @@ async function releaseAll(args) {
 
   requireReleasePreflight(tags)
   requireGh()
+  requireHostSmoke(options)
 
   const commit = commitPlans(plans, commitMessage)
   const pushedAt = Date.now()
@@ -851,6 +862,7 @@ function printChannelPlan({ plan, commitMessage, wait, registry }) {
   printCommitMessage(commitMessage)
   console.log('')
   console.log('Would run:')
+  if (plan.id === 'cli') console.log(`  ${HOST_SMOKE_COMMAND}`)
   console.log(`  git tag -a ${plan.tag} -m "${plan.target.label} ${plan.next}"`)
   console.log('  git push origin main')
   console.log(`  git push origin ${plan.tag}`)
@@ -888,6 +900,7 @@ function printMultiPlan({
   printCommitMessage(commitMessage)
   console.log('')
   console.log('Would run:')
+  if (plans.some((plan) => plan.id === 'cli')) console.log(`  ${HOST_SMOKE_COMMAND}`)
   for (const plan of plans) {
     console.log(`  git tag -a ${plan.tag} -m "${plan.target.label} ${plan.next}"`)
   }
@@ -976,6 +989,31 @@ function requireReleasePreflight(tagArg) {
     if (remote.stdout.trim()) {
       fail(`Tag ${tag} already exists on origin. Choose another version.`)
     }
+  }
+}
+
+/**
+ * Build and smoke the packaged command on this machine before anything is
+ * committed or tagged. A tag that fails the same check in CI publishes nothing
+ * and still has to be replaced by a new version.
+ */
+function requireHostSmoke({ skipSmoke }) {
+  if (skipSmoke) {
+    console.log('--skip-smoke: not running the packaged-command smoke test before tagging.')
+    return
+  }
+  console.log('')
+  console.log('Running the packaged-command smoke test before tagging...')
+  const status = runPnpm(['--filter', '@clara/cli', 'run', 'smoke', '--strict'])
+  if (status !== 0) {
+    fail(
+      'The packaged-command smoke test failed; nothing was committed, tagged, or pushed. ' +
+        'Fix it, or pass --skip-smoke to release anyway.'
+    )
+  }
+  const dirty = gitOutput(['status', '--porcelain'], root).trim()
+  if (dirty) {
+    fail(`The smoke test left the working tree dirty; nothing was tagged.\n\n${dirty}`)
   }
 }
 
@@ -1211,7 +1249,7 @@ function channelCommand(id) {
     name: id,
     group: 'Production',
     summary: CHANNEL_SUMMARIES[id],
-    usage: '(major|minor|patch | --version <semver>) [--dry-run] [--no-wait] [--registry]',
+    usage: `(major|minor|patch | --version <semver>) [--dry-run] [--no-wait] [--registry]${id === 'cli' ? ' [--skip-smoke]' : ''}`,
     options: [
       {
         flags: '--version <semver>',
@@ -1223,6 +1261,14 @@ function channelCommand(id) {
         flags: '--registry',
         description: 'Wait for the release, then dispatch registry-releases.yml',
       },
+      ...(id === 'cli'
+        ? [
+            {
+              flags: '--skip-smoke',
+              description: 'Tag without the packaged-command smoke test on this machine',
+            },
+          ]
+        : []),
     ],
     examples: CHANNEL_EXAMPLES[id],
     notes: CHANNEL_NOTES[id],
@@ -1285,9 +1331,13 @@ const releaseCommand = {
       name: 'all',
       group: 'Production',
       summary: 'Bump and release every channel in one commit',
-      usage: 'major|minor|patch [--dry-run] [--no-wait] [--registry]',
+      usage: 'major|minor|patch [--dry-run] [--no-wait] [--registry] [--skip-smoke]',
       options: [
         { flags: '--dry-run', description: 'Print every version, tag, and dispatch plan' },
+        {
+          flags: '--skip-smoke',
+          description: 'Tag without the packaged-command smoke test on this machine',
+        },
         { flags: '--no-wait', description: 'Push and dispatch without watching the workflows' },
         { flags: '--registry', description: 'Dispatch registry-releases.yml after every release' },
       ],
@@ -1299,6 +1349,7 @@ const releaseCommand = {
       notes: [
         'Bumps cli, desktop, tui, opencode, claude, pi, antigravity, and codex from their own package versions.',
         'Creates one commit and one tag per target, then pushes main before the tags.',
+        'Builds and smokes the packaged command on this machine before it commits or tags; `--skip-smoke` bypasses that.',
       ],
       run: releaseAll,
     },

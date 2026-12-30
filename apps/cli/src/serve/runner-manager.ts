@@ -8,7 +8,7 @@ import {
   writeHubManagerPid,
 } from '../runner/hub-control.ts'
 import { probe } from '../service/probe.ts'
-import { probeExpectation, SPECS } from '../service/specs.ts'
+import { SPECS } from '../service/specs.ts'
 
 const CONTROL_POLL_MS = 5_000
 
@@ -22,10 +22,7 @@ export async function serveRunnerManager(paths: ClaraPaths): Promise<number> {
   const env = process.env
   const health = async (): Promise<boolean> => {
     const spec = SPECS.engine
-    const result = await probe(
-      `${spec.url(resolvePorts(env))}${spec.healthPath}`,
-      probeExpectation(spec)
-    )
+    const result = await probe(`${spec.url(resolvePorts(env))}${spec.healthPath}`, spec.serviceId)
     return result.ok
   }
 

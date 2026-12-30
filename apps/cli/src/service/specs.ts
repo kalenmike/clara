@@ -1,15 +1,12 @@
 import { SERVICE_START_ORDER, SERVICE_STOP_ORDER, runnerWorkspace } from '@clara/service-control'
 import type { ServiceName } from '../ports.ts'
 import { portFor, type Ports } from '../ports.ts'
-import type { ProbeExpectation } from './probe.ts'
 
 export type ServiceSpec = {
   name: ServiceName
   label: string
   serviceId: string
   healthPath: string
-  /** Alternate identity for a service with its own health payload shape. */
-  healthExpectation?: ProbeExpectation
   port: (ports: Ports) => number
   url: (ports: Ports) => string
   env: (ports: Ports) => NodeJS.ProcessEnv
@@ -95,30 +92,11 @@ export const SPECS: Record<ServiceName, ServiceSpec> = {
     url: (ports) => `http://127.0.0.1:${portFor('web', ports)}`,
     env: (ports) => ({ CLARA_WEB_PORT: String(portFor('web', ports)) }),
   },
-  voice: {
-    name: 'voice',
-    label: 'voice',
-    serviceId: 'blab',
-    healthPath: '/health',
-    healthExpectation: { field: 'name', value: 'blab', statusOk: true },
-    port: (ports) => portFor('voice', ports),
-    url: (ports) => `http://127.0.0.1:${portFor('voice', ports)}`,
-    env: (ports) => ({ CLARA_VOICE_PORT: String(portFor('voice', ports)) }),
-  },
-}
-
-export function probeExpectation(spec: ServiceSpec): string | ProbeExpectation {
-  return spec.healthExpectation ?? spec.serviceId
 }
 
 export function isServiceName(value: string): value is ServiceName {
   return (
-    value === 'hub' ||
-    value === 'panel' ||
-    value === 'engine' ||
-    value === 'web' ||
-    value === 'lab' ||
-    value === 'voice'
+    value === 'hub' || value === 'panel' || value === 'engine' || value === 'web' || value === 'lab'
   )
 }
 

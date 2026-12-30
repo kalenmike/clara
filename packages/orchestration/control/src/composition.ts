@@ -8,13 +8,9 @@ const COMPOSITION_SCHEMA_VERSION = 1
 export type OptionalServiceName = Exclude<ServiceName, 'hub'>
 export type RunnerName = 'hub'
 
-export const OPTIONAL_SERVICES: readonly OptionalServiceName[] = [
-  'engine',
-  'lab',
-  'panel',
-  'web',
-  'voice',
-]
+export const OPTIONAL_SERVICES: readonly OptionalServiceName[] = ['engine', 'lab', 'panel', 'web']
+/** Service names an older composition file may still carry. */
+const RETIRED_SERVICES: readonly string[] = ['voice']
 export const RUNNER_NAMES: readonly RunnerName[] = ['hub']
 
 export const ADAPTER_KINDS = ['opencode', 'claude', 'pi', 'antigravity', 'codex'] as const
@@ -34,7 +30,7 @@ export type Composition = {
 export function defaultComposition(): Composition {
   return {
     schemaVersion: COMPOSITION_SCHEMA_VERSION,
-    services: { engine: false, lab: false, panel: false, web: false, voice: false },
+    services: { engine: false, lab: false, panel: false, web: false },
     adapters: { opencode: false, claude: false, pi: false, antigravity: false, codex: false },
     runners: { hub: false },
   }
@@ -70,11 +66,13 @@ function parseServices(value: unknown): Composition['services'] | undefined {
     lab: false,
     panel: false,
     web: false,
-    voice: false,
   }
   if (value === undefined) return result
   if (!isRecord(value)) return undefined
   for (const [key, entry] of Object.entries(value)) {
+    // Older releases supervised Blab as `voice`. Drop the saved choice instead
+    // of rejecting the file, which would reset every other choice to off.
+    if (RETIRED_SERVICES.includes(key)) continue
     if (!(OPTIONAL_SERVICES as readonly string[]).includes(key)) return undefined
     if (typeof entry !== 'boolean') return undefined
     result[key as OptionalServiceName] = entry

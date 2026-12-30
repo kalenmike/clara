@@ -1,11 +1,3 @@
-export type ProbeExpectation = {
-  /** Health body field that names the service. Defaults to `service`. */
-  field?: 'service' | 'name'
-  value: string
-  /** When true, a `status` field must equal `ok`. */
-  statusOk?: boolean
-}
-
 export type ProbeResult = {
   ok: boolean
   status?: number
@@ -16,19 +8,9 @@ export type ProbeResult = {
 /** Ask a service whether it is the process we expected on this port. */
 export async function probe(
   url: string,
-  serviceIdOrExpectation: string | ProbeExpectation,
+  serviceId: string,
   timeoutMs = 1_200
 ): Promise<ProbeResult> {
-  const expected: Required<Pick<ProbeExpectation, 'field' | 'value'>> & {
-    statusOk?: boolean
-  } =
-    typeof serviceIdOrExpectation === 'string'
-      ? { field: 'service', value: serviceIdOrExpectation }
-      : {
-          field: serviceIdOrExpectation.field ?? 'service',
-          value: serviceIdOrExpectation.value,
-          ...(serviceIdOrExpectation.statusOk ? { statusOk: true } : {}),
-        }
   try {
     const response = await fetch(url, {
       headers: { accept: 'application/json' },
@@ -37,11 +19,8 @@ export async function probe(
     if (!response.ok)
       return { ok: false, status: response.status, error: `HTTP ${response.status}` }
     const body = (await response.json()) as Record<string, unknown>
-    if (body[expected.field] !== expected.value)
+    if (body.service !== serviceId)
       return { ok: false, status: response.status, body, error: 'foreign' }
-    if (expected.statusOk && body.status !== 'ok') {
-      return { ok: false, status: response.status, body, error: 'not-ready' }
-    }
     return { ok: true, status: response.status, body }
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) }
