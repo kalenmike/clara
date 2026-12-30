@@ -38,9 +38,9 @@ lifecycle states are open and archived.
    Case never archives or deletes threads. Deleting a thread removes its links
    but keeps Cases and logs. Removing a link never removes a thread.
 3. **Thread membership follows explicit links and the thread tree.** Only direct
-   links are stored. A linked thread includes every current descendant. A
-   subthread created later appears automatically. A thread linked directly and
-   also included through an ancestor stays linked if the direct link is removed.
+   links are stored. A linked thread includes every current descendant; later
+   subthreads join shortly after the harness reports them. A thread linked directly
+   and through an ancestor stays included if the direct link is removed.
 4. **Cases are Space-scoped and Project-free.** Threads can come from different
    Projects in the Case's Space, but not from another Space.
 5. **Archived means read-only.** An archived Case accepts no edits, links, logs,
@@ -104,6 +104,7 @@ Threads and Logs stack full width, Threads first.
 
 ## Edge cases
 
+- **Harness slow or offline** — Cases work from the hub's record; new subthreads join later.
 - **No threads** — a Case can hold notes on its own.
 - **Thread deleted or archived** — deletion removes its links; archiving keeps
   membership and marks the thread archived. Cases and logs stay.
@@ -134,9 +135,12 @@ Threads and Logs stack full width, Threads first.
   `ClaraCaseThread`, `ClaraCaseLog`, and `ClaraCaseActor`. Linked threads report
   `explicit` and `inheritedFrom`; authors store kind, ID, and name.
 - Data: Cases, explicit links, and logs live in SQLite. Descendant membership is
-  computed from the current thread tree and never stored. The migration removed
+  computed on every read from `clara_threads.parent_thread_id`. The migration removed
   old auto-created Cases, revisions, steps, summarizer settings, and related
   panel settings without touching threads or messages.
+- Reads never wait on a harness. They start a background subthread refresh, at most
+  every 30 s per linked thread; `thread.created` below a link refreshes at once. An
+  agent in no recorded tree waits up to 5 s for one refresh before it is denied.
 - Agent access uses a thread-scoped credential. Tools list and read open Cases
   containing that thread, append logs, and edit the same agent's logs. The hub
   enforces scope from the credential, not from tool arguments.
