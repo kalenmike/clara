@@ -89,10 +89,10 @@ pairing; ask for a fresh code.
 ## Manage this device
 
 - **Settings → Reconnect** proves the transport again without forgetting the
-  device. The stream-health control in the app header offers the same action: it
-  stays hidden while the stream is live and shows a **Retry** control when the
-  connection is opening, reconnecting, or offline. On a phone it sits in the
-  navigation drawer beside the Clara logo.
+  device. The hub-connection control in the app header offers the same action:
+  it stays hidden while the hub is connected, shows **Reconnecting** while the
+  connection opens, and shows **Retry** when it has dropped. Harness problems do
+  not show it. On a phone it sits in the navigation drawer beside the Clara logo.
 - **Settings → Disconnect** removes the device from this browser and returns to
   the connect screen. The device stays listed on the hub until the host revokes
   it.

@@ -98,7 +98,8 @@ row sits in a centered, width-limited column above a muted sender and time line.
 
 - **Provider failure** — a failed turn shows its structured error, HTTP status, and a plain-language
   next step, even while **Activity** is off. The error stays attached after a reload.
-- **Stream disconnect** — the health indicator becomes **Retry**, the provider reconnects, and missed queries refetch.
+- **Hub disconnect** — the header control becomes **Retry**, the transport reconnects, and missed queries refetch.
+- **Harness stream drop** — the stream reconnects on its own and missed queries refetch; the header control stays hidden while the hub is connected.
 - **Thread missing** — a "Thread not found" state returns to the Space view in Settings.
 - **Empty draft** — the New message view replaces the message list; the composer
   stays open and the right panel's thread actions offer **Delete**.
