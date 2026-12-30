@@ -450,8 +450,7 @@ newest 100 and marks the count with `+`.
 ## The Info tab
 
 **Info** is the default tab. It holds collapsible accordions:
-**Thread info**, **Usage**, and **Sub-agents**. They appear only on Info and
-scroll together. Every accordion collapses from its header and remembers
+**Thread info** and **Usage**. They appear only on Info and scroll together. Every accordion collapses from its header and remembers
 whether it was open or closed across threads and when the panel is closed and
 reopened.
 
@@ -474,14 +473,15 @@ percentage.
 first and lists the thread's commands and tool calls, each with its status,
 duration, and description. Its header shows how many are running now, or
 **idle** when none are. Select a call to open it in the conversation. Clara
-turns on **Activity** verbosity if it is off. **Plan** follows, then
-**Artifacts**, **Links**, **Cases**, and **Notes**; Artifacts, Links, and Notes
-are described above, and Plan below.
+turns on **Activity** verbosity if it is off. **Sub-agents** follows when the
+thread has child runs, then **Plan**, **Artifacts**, **Links**, **Cases**, and
+**Notes**; Artifacts, Links, and Notes are described above, and Sub-agents and
+Plan below.
 
 ## Sub-agents
 
 When an agent delegates work, the child runs appear in the **Sub-agents**
-accordion on **Info**, below **Usage**. It is hidden
+accordion on **Activity**, below **Tool Calls**. It is hidden
 until a thread has one, and its header shows how many there are and how many are
 running. The Sub-agents and Plan counts stay visible while collapsed, and Plan
 also names the current step. With a plan open, the refresh icon in its header
@@ -492,7 +492,7 @@ runs are active, the **Waiting on subagents** bar above the conversation opens t
 same list without the right panel. Once the parent has settled, the header's
 **Stop all sub-agents** button stops every running run in the thread, including nested ones.
 
-**Plan**, below **Tool Calls** on **Activity**, shows the to-do list the agent
+**Plan**, below **Sub-agents** on **Activity**, shows the to-do list the agent
 keeps with its harness's own tool. Clara doesn't add one, so what you see
 depends on the harness:
 
