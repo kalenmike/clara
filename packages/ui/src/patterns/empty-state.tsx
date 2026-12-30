@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
+import { Text } from '../components/typography'
 import { cn } from '../lib/utils'
 
+/** Compact dashed placeholder; every part is optional. */
 export function EmptyState({
   title,
   description,
@@ -18,16 +20,38 @@ export function EmptyState({
 }) {
   return (
     <div
+      data-slot="empty-state"
       className={cn(
-        'flex flex-col items-center justify-center gap-1 rounded-popover border border-dashed border-border px-4 py-3.5 text-center text-body text-muted-foreground',
+        'flex flex-col items-center justify-center gap-0.5 rounded-popover border border-dashed border-border px-3 py-2 text-center text-caption text-muted-foreground',
         className
       )}
     >
-      {icon ? <span className="[&_svg]:size-4">{icon}</span> : null}
-      {title ? <p className="font-medium text-foreground">{title}</p> : null}
-      {description ? <p>{description}</p> : null}
-      {children ? <div>{children}</div> : null}
-      {action ? <div className="mt-2">{action}</div> : null}
+      {icon || title ? (
+        <div className="flex max-w-full items-center justify-center gap-1.5">
+          {icon ? (
+            <span className="shrink-0 [&_svg]:size-3.5" aria-hidden="true">
+              {icon}
+            </span>
+          ) : null}
+          {title ? (
+            <Text
+              as="div"
+              variant="caption"
+              weight="medium"
+              className="min-w-0 break-words text-foreground"
+            >
+              {title}
+            </Text>
+          ) : null}
+        </div>
+      ) : null}
+      {description ? (
+        <Text as="div" variant="caption" tone="muted" className="max-w-full break-words">
+          {description}
+        </Text>
+      ) : null}
+      {children ? <div className="max-w-full">{children}</div> : null}
+      {action ? <div className="mt-1.5">{action}</div> : null}
     </div>
   )
 }
