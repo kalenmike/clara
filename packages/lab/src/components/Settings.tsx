@@ -17,6 +17,7 @@ import {
 import type { LabSnapshot, PreflightResult } from '../types'
 import { friendlyError } from '../lib/errors'
 import { Icon } from './Icon'
+import { UiSizeControl } from './UiSizeControl'
 
 export function SettingsView({
   snapshot,
@@ -101,6 +102,8 @@ export function SettingsView({
       ) : null}
 
       <div className="settings-grid">
+        <UiSizeControl />
+
         <section className="settings-section">
           <div className="section-head">
             <div>

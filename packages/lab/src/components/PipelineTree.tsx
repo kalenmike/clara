@@ -208,7 +208,7 @@ function TreeRow({
         'flex h-auto w-full items-center justify-start gap-1.5 rounded-control py-1.5 pr-2 text-left font-normal hover:state-hover',
         muted ? 'text-muted-foreground' : 'text-foreground'
       )}
-      style={{ paddingLeft: 6 + depth * 14 }}
+      style={{ paddingLeft: `${(6 + depth * 14) / 16}rem` }}
       onClick={onClick}
       aria-expanded={open}
     >
@@ -252,7 +252,7 @@ function LeafRow({
           ? 'state-selected text-foreground'
           : 'text-muted-foreground hover:state-hover hover:text-foreground'
       )}
-      style={{ paddingLeft: 6 + depth * 14 + 12 }}
+      style={{ paddingLeft: `${(6 + depth * 14 + 12) / 16}rem` }}
       onClick={() => onSelect(leaf.ref)}
       title={leaf.description ?? leaf.name}
     >
