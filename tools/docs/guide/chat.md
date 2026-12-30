@@ -352,8 +352,9 @@ when either scrolls away. The bar is in the same place whether the message is
 collapsed or expanded. On a phone or tablet, tap the message to open the same
 actions menu, or use its overflow button. Links, buttons, and selected
 text keep their own tap behavior. **Select part** on a long reply lets you pick one
-paragraph, list, code block, table, quote, or heading section. The bar above
-the thread then copies the slice, forwards it into a new thread, or adds it to the current
+paragraph, list, single bullet or numbered item, code block, table, quote, or
+heading section. **Expand** and **Reduce** in the bar above the thread grow or
+shrink the selection one level at a time, and the bar then copies the slice, forwards it into a new thread, or adds it to the current
 composer after any text already there. When more than one Project in the Space
 is active, forwarding asks which Project to start the new thread in; with one
 active Project it uses it automatically. Fork and forward stay available while the
