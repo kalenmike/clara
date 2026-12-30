@@ -1,6 +1,7 @@
 import type { ClaraForm } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { FormFields } from '@/components/chat/form-fields'
+import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import {
   type ComposerRequestAnswers,
   type ComposerRequestSelection,
@@ -43,8 +44,8 @@ export function ComposerRequestList({
       : null
 
   return (
-    <div className="shrink-0 border-b bg-muted/20">
-      <div className="space-y-1.5 p-2">
+    <div className="shrink-0 border-b bg-muted/20 px-2">
+      <div className={cn(THREAD_COLUMN, 'space-y-1.5 py-2')}>
         {forms.map((form) => {
           const selected = selectedFormID === form.id
           const formAnswers = answers[form.id] ?? {}
