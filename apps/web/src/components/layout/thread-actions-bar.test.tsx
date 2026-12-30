@@ -63,6 +63,28 @@ describe('ThreadActionsBar', () => {
     ])
   })
 
+  it('matches the bottom bar height and button sizes', () => {
+    const html = renderToStaticMarkup(
+      <ThreadActionsBar
+        thread={{ id: 'thread-1' } as ClaraThread}
+        draft={false}
+        working={false}
+        onFork={vi.fn()}
+        forkPending={false}
+        onDeleted={vi.fn()}
+      />
+    )
+    const section = /<section[^>]*aria-label="Thread actions"[^>]*>/.exec(html)?.[0] ?? ''
+    expect(section).toContain('h-[var(--bottom-bar-height)]')
+
+    const buttons = [...html.matchAll(/<button([^>]*)>/g)].map(([, attributes]) => attributes ?? '')
+    expect(buttons).toHaveLength(4)
+    for (const button of buttons) {
+      expect(button).toMatch(/class="[^"]*\b(?:h-8|size-8)\b/)
+      expect(button).toMatch(/class="[^"]*\b(?:max-md:h-11|max-md:size-11)\b/)
+    }
+  })
+
   it('offers Unsnooze on a snoozed thread', () => {
     state.snoozed = true
 

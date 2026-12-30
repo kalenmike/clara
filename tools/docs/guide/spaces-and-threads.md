@@ -267,7 +267,8 @@ the run.
 ## Snooze, archive, and reopen
 
 - The buttons at the bottom of the right panel **Fork**, **Snooze**, delete, or
-  **Archive** the open thread. They stay in place on every tab. An archived
+  **Archive** the open thread. They stay in place on every tab and match the
+  height of the buttons along the bottom of the app. An archived
   thread shows **Reopen** instead of Snooze and Archive. A thread that is still
   working hides **Snooze**, and an empty draft offers only the delete button.
 - On a touch screen, swipe a thread row left to reveal **Archive**, or **Reopen**

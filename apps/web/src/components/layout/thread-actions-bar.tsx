@@ -68,8 +68,11 @@ export function ThreadActionsBar({
   }
 
   return (
-    <section aria-label="Thread actions" className="@container shrink-0 border-t px-2 py-1.5">
-      <div className="flex items-center gap-1">
+    <section
+      aria-label="Thread actions"
+      className="@container flex h-[var(--bottom-bar-height)] shrink-0 items-center border-t px-2"
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-1">
         {!draft && (
           <ActionButton icon={<GitForkIcon />} onClick={onFork} disabled={forkPending}>
             Fork
@@ -87,11 +90,11 @@ export function ThreadActionsBar({
         <Button
           ref={deleteRef}
           variant="ghost"
-          size="icon-xs"
+          size="icon"
           onClick={() => setDeleteTarget(thread)}
           title="Delete thread"
           className={cn(
-            'shrink-0 text-muted-foreground hover:text-destructive max-md:size-11',
+            'text-muted-foreground hover:text-destructive max-md:size-11',
             draft && 'ml-auto'
           )}
         >
@@ -147,11 +150,11 @@ function ActionButton({
   return (
     <Button
       variant={variant}
-      size="xs"
+      size="sm"
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'px-1.5 max-md:h-11 max-md:px-2.5',
+        'h-8 px-2 max-md:h-11 max-md:px-2.5',
         variant === 'ghost' && 'text-muted-foreground hover:text-foreground',
         className
       )}
