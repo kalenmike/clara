@@ -2,13 +2,7 @@ import { useNavigate } from 'react-router'
 import { toast } from '@clara/ui/components/sonner'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Button } from '@clara/ui/components/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@clara/ui/components/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
 import { Separator } from '@clara/ui/components/separator'
 import { Text } from '@clara/ui/components/typography'
 import { harnessHostSummary } from '@clara/shared-types'
@@ -51,9 +45,6 @@ export function ServerCard({ simplified }: { simplified: boolean }) {
         <CardTitle variant="body" className="flex items-center gap-2">
           <HardDrivesIcon className="size-4" /> Server
         </CardTitle>
-        {!simplified && (
-          <CardDescription>The hub and harness this browser is connected to.</CardDescription>
-        )}
       </CardHeader>
       <CardContent className="space-y-3">
         {!simplified && (

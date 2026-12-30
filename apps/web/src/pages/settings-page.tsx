@@ -190,7 +190,6 @@ function SettingsScreen() {
       // halfway down the previous view.
       key={location.pathname}
       title="Settings"
-      description={`Spaces, appearance, preferences, voice, models, notifications,${showSync ? ' sync,' : ''}${isTouchDevice ? '' : ' shortcuts,'} and advanced options.`}
       actions={spacesActive ? undefined : <SettingsFilter />}
       contentClassName="max-w-6xl"
     >

@@ -3,6 +3,7 @@ import { useMemo, useState, useSyncExternalStore } from 'react'
 import type { ClaraModel } from '@clara/api-contract'
 import { harnessHostSummary } from '@clara/shared-types'
 import { Badge } from '@clara/ui/components/badge'
+import { Skeleton } from '@clara/ui/components/skeleton'
 import { Button } from '@clara/ui/components/button'
 import { Heading, Text } from '@clara/ui/components/typography'
 import {
@@ -46,6 +47,20 @@ const FILTERS: Array<{ value: PriceFilter; label: string }> = [
   { value: 'free', label: 'Free' },
   { value: 'paid', label: 'Paid' },
 ]
+
+/** Matches the collapsed `ModelProviderRow` list. */
+function ProviderRowsSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-label={label} className="divide-y rounded-popover border">
+      {Array.from({ length: 3 }).map((_, index) => (
+        <div key={index} className="flex h-10 items-center justify-between gap-2 px-3">
+          <Skeleton className="h-3 w-40" />
+          <Skeleton className="h-4 w-8" />
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export function ModelsCard() {
   const catalog = useCatalogHarness()
@@ -159,9 +174,11 @@ export function ModelsCard() {
                     <span className="truncate">
                       {[harness.label, host].filter(Boolean).join(' · ')}
                     </span>
-                    <Badge variant={harness.online ? 'secondary' : 'outline'} className="ml-2">
-                      {harness.online ? 'Online' : 'Offline'}
-                    </Badge>
+                    {!harness.online && (
+                      <Badge variant="outline" className="ml-2">
+                        Offline
+                      </Badge>
+                    )}
                   </SelectItem>
                 )
               })}
@@ -229,13 +246,7 @@ export function ModelsCard() {
         )}
 
         {catalog.pending && catalog.harnesses.length === 0 && (
-          <Text
-            variant="caption"
-            tone="muted"
-            className="rounded-popover border border-dashed px-3 py-6 text-center"
-          >
-            Loading harnesses…
-          </Text>
+          <ProviderRowsSkeleton label="Loading harnesses" />
         )}
 
         {catalog.harnesses.length === 0 && !catalog.pending && !catalog.error && (
@@ -257,9 +268,7 @@ export function ModelsCard() {
                 <Heading level={3} variant="body" className="leading-5">
                   {harness.label}
                 </Heading>
-                <Badge variant={harness.online ? 'secondary' : 'outline'}>
-                  {harness.online ? 'Online' : 'Offline'}
-                </Badge>
+                {!harness.online && <Badge variant="outline">Offline</Badge>}
                 <Text as="span" variant="caption" tone="muted">
                   {section.visibleCount} of {section.enabledModels.length} visible
                 </Text>
@@ -296,13 +305,7 @@ export function ModelsCard() {
               </div>
 
               {modelsResult?.isPending && (
-                <Text
-                  variant="caption"
-                  tone="muted"
-                  className="rounded-popover border border-dashed px-3 py-4 text-center"
-                >
-                  Loading {harness.label} models…
-                </Text>
+                <ProviderRowsSkeleton label={`Loading ${harness.label} models`} />
               )}
 
               {modelsResult?.isError && (

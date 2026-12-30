@@ -55,7 +55,6 @@ const CHOICES: Array<{
 
 export function ModeCard() {
   const { settings, update } = useDefaultMode()
-  const selected = CHOICES.find((choice) => choice.value === settings.choice) ?? CHOICES[0]
 
   return (
     <Card id="setting-default-mode">
@@ -63,10 +62,7 @@ export function ModeCard() {
         <CardTitle variant="body" className="flex items-center gap-2">
           <ThreadModeIcon kind="plan" className="size-4" /> Default mode
         </CardTitle>
-        <CardDescription>
-          Choose how a new thread starts. Existing threads keep their mode. Plan is used only where
-          the harness supports it.
-        </CardDescription>
+        <CardDescription>Existing threads keep their mode.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-1.5">
@@ -103,10 +99,12 @@ export function ModeCard() {
             </SelectContent>
           </Select>
         </div>
-        <Text variant="caption" tone="muted">
-          {selected.description} “Last used” resolves per harness; when that mode is gone, the
-          thread falls back to Plan, then Act if Plan is unavailable.
-        </Text>
+        {settings.choice === 'last' && (
+          <Text variant="caption" tone="muted">
+            If a harness no longer offers its last used mode, the thread starts in Plan, or in Act
+            when Plan is unavailable.
+          </Text>
+        )}
       </CardContent>
     </Card>
   )

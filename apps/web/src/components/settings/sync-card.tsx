@@ -135,9 +135,6 @@ export function SyncCard() {
             <Text as="div" variant="caption" weight="medium" tone="muted" overline>
               Single setting
             </Text>
-            <Text variant="caption" tone="muted" className="mt-1">
-              Shared on its own, outside the groups above.
-            </Text>
           </div>
           {SYNC_STANDALONE_INFO.map((info) => {
             const checked = standaloneEnabled[info.id]
@@ -201,8 +198,7 @@ export function SyncCard() {
         )}
 
         <Text variant="caption" tone="muted">
-          Each device chooses its own categories and single-setting shares. Turning one off stops
-          syncing it here but leaves the value the hub already stored.
+          Turning one off stops syncing it here but leaves the value the hub already stored.
         </Text>
       </CardContent>
     </Card>

@@ -1,5 +1,4 @@
 import type { ClaraModel } from '@clara/api-contract'
-import { Badge } from '@clara/ui/components/badge'
 import { Text } from '@clara/ui/components/typography'
 import { formatTokens } from '@/lib/format'
 import { formatPricePerMillion, isFreeModel } from '@/features/models/visibility'
@@ -23,18 +22,17 @@ export function ModelDetails({ model }: { model: ClaraModel }) {
   const context = model.limit.context
   const inputLimit = model.limit.input
   const outputLimit = model.limit.output
+  const facts = [
+    capabilities.tools && 'tools',
+    reasoning?.supported && 'reasoning',
+    capabilities.temperature && 'temperature',
+    input.length > 0 && `in: ${input.join(', ')}`,
+    output.length > 0 && `out: ${output.join(', ')}`,
+  ].filter(Boolean)
 
   return (
     <Text as="div" variant="micro" tone="muted" className="space-y-1.5 pl-3 sm:pl-8">
-      <div className="flex flex-wrap items-center gap-1">
-        {capabilities.tools && <Badge variant="outline">tools</Badge>}
-        {reasoning?.supported && <Badge variant="outline">reasoning</Badge>}
-        {capabilities.temperature && <Badge variant="outline">temperature</Badge>}
-        {input.length > 0 && <Badge variant="secondary">in: {input.join(', ')}</Badge>}
-        {output.length > 0 && <Badge variant="secondary">out: {output.join(', ')}</Badge>}
-        {free ? <Badge variant="secondary">free</Badge> : <Badge variant="secondary">paid</Badge>}
-        {model.status !== 'active' && <Badge variant="destructive">{model.status}</Badge>}
-      </div>
+      {facts.length > 0 && <div>{facts.join(' · ')}</div>}
 
       <Text as="div" variant="inherit" font="mono" className="flex flex-wrap gap-x-3 gap-y-1">
         <span>context {formatTokens(context)}</span>

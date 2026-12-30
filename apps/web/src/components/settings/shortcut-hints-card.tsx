@@ -1,11 +1,5 @@
 import { LightbulbIcon } from '@phosphor-icons/react'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@clara/ui/components/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
 import { Switch } from '@clara/ui/components/switch'
 import { Text } from '@clara/ui/components/typography'
 import { leaderShortcutLabel } from '@/features/shortcuts/catalog'
@@ -20,10 +14,6 @@ export function ShortcutHintsCard() {
         <CardTitle variant="body" className="flex items-center gap-2">
           <LightbulbIcon className="size-4" /> Shortcut hints
         </CardTitle>
-        <CardDescription>
-          Show the next keys in a panel at the bottom of the screen after you press the leader
-          shortcut.
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex items-center justify-between gap-4">
@@ -36,9 +26,6 @@ export function ShortcutHintsCard() {
           </div>
           <Switch checked={enabled} onCheckedChange={setEnabled} aria-label="Show shortcut hints" />
         </div>
-        <Text variant="caption" tone="muted">
-          When preference sync is on, this choice follows you to your other clients.
-        </Text>
       </CardContent>
     </Card>
   )

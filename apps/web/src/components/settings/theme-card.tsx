@@ -1,13 +1,7 @@
 import { useState } from 'react'
 
 import { Button } from '@clara/ui/components/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@clara/ui/components/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
 import { Separator } from '@clara/ui/components/separator'
 import { Switch } from '@clara/ui/components/switch'
 import { Text } from '@clara/ui/components/typography'
@@ -37,10 +31,6 @@ export function ThemeCard() {
         <CardTitle variant="body" className="flex items-center gap-2">
           <PaletteIcon className="size-4" /> Appearance
         </CardTitle>
-        <CardDescription>
-          Choose a color theme, light or dark mode, whether the background is animated, and how
-          large the interface and message text appear.
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <ThemeModePicker />
@@ -72,9 +62,7 @@ export function ThemeCard() {
         </div>
 
         <Text variant="caption" tone="muted">
-          Every color theme has a light and dark variant. System follows your device setting. Custom
-          themes are stored on this device; with Theme sync on, your hub stores them for your other
-          devices.
+          Custom themes stay on this device unless Theme sync is on.
         </Text>
 
         <Separator />

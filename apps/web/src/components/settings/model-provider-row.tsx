@@ -58,9 +58,13 @@ export function ModelProviderRow({
               {models.length} {models.length === 1 ? 'model' : 'models'}
             </Text>
             {providerHidden ? (
-              <Badge variant="outline">hidden</Badge>
+              <Text as="span" variant="micro" tone="muted" className="shrink-0">
+                · hidden
+              </Text>
             ) : hiddenCount > 0 ? (
-              <Badge variant="secondary">{hiddenCount} hidden</Badge>
+              <Text as="span" variant="micro" tone="muted" className="shrink-0">
+                · {hiddenCount} hidden
+              </Text>
             ) : null}
           </Button>
         </CollapsibleTrigger>

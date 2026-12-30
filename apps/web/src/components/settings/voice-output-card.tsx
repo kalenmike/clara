@@ -382,10 +382,7 @@ function VoiceOutputControls() {
       </div>
 
       <Text variant="caption" tone="muted">
-        Voice output uses the speech service configured on your Clara hub. With This device
-        playback, audio streams from the hub to this browser or app. With Speech service device,
-        audio plays on the computer running the speech service and is never streamed. This setting
-        is stored only in this browser or app.
+        This setting is stored only in this browser or app.
       </Text>
     </>
   )

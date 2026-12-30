@@ -1,11 +1,14 @@
 import type { ClaraThemeCatalogEntry } from '@clara/api-contract'
 import type { ThemeDefinition, ThemeParseError } from '@clara/theme'
 import { Button } from '@clara/ui/components/button'
+import { Skeleton } from '@clara/ui/components/skeleton'
 import { Text } from '@clara/ui/components/typography'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { themeLabel } from '@/features/theme/theme-gallery'
 import { ThemePreview } from './theme-preview'
 import { SpinnerIcon, ShieldWarningIcon } from '@phosphor-icons/react'
+
+const PLACEHOLDER_THEME: ThemeDefinition = { name: 'Loading', light: {}, dark: {} }
 
 export type ThemePreviewState =
   | { state: 'loading' }
@@ -43,11 +46,7 @@ export function ThemeGalleryCard({
           ) : shadowed ? (
             <StatusBadge tone="warning">shadowed</StatusBadge>
           ) : null}
-          {entry.signed ? (
-            <StatusBadge tone="success">signed</StatusBadge>
-          ) : (
-            <StatusBadge tone="warning">unsigned</StatusBadge>
-          )}
+          {!entry.signed ? <StatusBadge tone="warning">unsigned</StatusBadge> : null}
           {entry.stale ? <StatusBadge tone="warning">cached</StatusBadge> : null}
         </div>
       </div>
@@ -63,14 +62,17 @@ export function ThemeGalleryCard({
             preview.errors.map((item) => `${item.path} ${item.message}`).join('; ')}
         </Text>
       ) : (
-        <Text
-          as="div"
-          variant="micro"
-          tone="muted"
-          className="flex h-16 items-center justify-center rounded-popover border border-border"
-        >
-          Loading preview…
-        </Text>
+        <div role="status" aria-label="Loading preview" className="relative">
+          {/* Hidden samples hold the exact preview height at every text size. */}
+          <div aria-hidden="true" className="invisible grid grid-cols-2 gap-1.5">
+            <ThemePreview theme={PLACEHOLDER_THEME} mode="light" />
+            <ThemePreview theme={PLACEHOLDER_THEME} mode="dark" />
+          </div>
+          <div className="absolute inset-0 grid grid-cols-2 gap-1.5">
+            <Skeleton className="rounded-popover" />
+            <Skeleton className="rounded-popover" />
+          </div>
+        </div>
       )}
 
       {shadowed && entry.shadowedBy ? (

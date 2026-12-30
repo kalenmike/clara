@@ -1,12 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@clara/ui/components/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@clara/ui/components/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
 import { Separator } from '@clara/ui/components/separator'
 import { Text } from '@clara/ui/components/typography'
 import { clearCachedAppDataWithFeedback } from '@/features/updates/clear-cached-app-data'
@@ -38,11 +32,6 @@ export function AppCard({ simplified }: { simplified: boolean }) {
         <CardTitle variant="body" className="flex items-center gap-2">
           <ArrowsClockwiseIcon className="size-4" /> App
         </CardTitle>
-        {!simplified && (
-          <CardDescription>
-            The installed Clara build, and a way out of a stale one.
-          </CardDescription>
-        )}
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex items-start justify-between gap-4">
