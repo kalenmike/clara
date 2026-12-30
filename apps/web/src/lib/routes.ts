@@ -7,6 +7,10 @@ export function spaceHomePath(spaceID: string): string {
   return `/s/${encodeURIComponent(spaceID)}`
 }
 
+export function threadPath(spaceID: string, threadID: string): string {
+  return `${spaceHomePath(spaceID)}/t/${encodeURIComponent(threadID)}`
+}
+
 /**
  * Where to go after closing a thread: its space start view when known, so the
  * open space stays explicit and never re-resolves from ambient state.
@@ -24,17 +28,18 @@ export type ReturnRouteState = { from?: string }
 
 /**
  * Where a full-window destination's close button returns. Sidebar links carry
- * the chat route they came from so closing lands back on that Thread; direct
- * visits and invalid values fall back to chat.
+ * the chat route they came from; direct visits and invalid values fall back to
+ * the remembered chat route, then chat.
  */
-export function returnRoutePath(state: unknown): string {
-  if (!state || typeof state !== 'object') return CHAT_PATH
-  const from = (state as ReturnRouteState).from
-  if (typeof from !== 'string' || !from.startsWith('/') || from.startsWith('//')) {
-    return CHAT_PATH
-  }
-  const pathname = from.split(/[?#]/, 1)[0] ?? from
-  return isChatPath(pathname) ? from : CHAT_PATH
+export function returnRoutePath(state: unknown, fallback: string = CHAT_PATH): string {
+  const from = state && typeof state === 'object' ? (state as ReturnRouteState).from : undefined
+  return chatRoute(from) ?? chatRoute(fallback) ?? CHAT_PATH
+}
+
+function chatRoute(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return null
+  const pathname = value.split(/[?#]/, 1)[0] ?? value
+  return isChatPath(pathname) ? value : null
 }
 
 /** Routes that keep the space sidebar and the thread header. */

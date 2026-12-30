@@ -28,6 +28,7 @@ import {
   parseThreadReference,
 } from '@/features/master-control/master-control'
 import { useOpenThread } from '@/features/master-control/use-open-thread'
+import { lastChatEntryPath } from '@/features/spaces/active-thread'
 import { labEngineReachable } from '@/lib/desktop-lab'
 import type { ReturnRouteState } from '@/lib/routes'
 import { isDesktop } from '@/lib/runtime'
@@ -52,7 +53,7 @@ export function MasterControlDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
 
   const dark = resolvedTheme === 'dark'
-  const chatPath = chatReturnPath(location)
+  const chatPath = chatReturnPath(location, lastChatEntryPath())
   // Moving between full-window screens keeps the thread the person came from.
   const returnState: ReturnRouteState = {
     from: chatPath ?? location.pathname + location.search + location.hash,

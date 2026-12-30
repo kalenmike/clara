@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { ArrowsClockwiseIcon, BriefcaseIcon, PlusIcon } from '@phosphor-icons/react'
 import type { ClaraCaseDetail, ClaraCaseView } from '@clara/api-contract'
 import { CaseListCard } from '@/components/cases/case-list-card'
@@ -41,6 +41,7 @@ export function CasesPage() {
 
 function CasesScreen() {
   const navigate = useNavigate()
+  const location = useLocation()
   const spacesQuery = useSpaces()
   const archivedQuery = useArchivedSpaces()
   const spaces = useMemo(
@@ -151,7 +152,9 @@ function CasesScreen() {
               action={
                 !space ? (
                   <Button asChild size="sm" variant="outline">
-                    <Link to={SETTINGS_SPACES_PATH}>Browse spaces</Link>
+                    <Link to={SETTINGS_SPACES_PATH} state={location.state}>
+                      Browse spaces
+                    </Link>
                   </Button>
                 ) : view === 'archived' ? (
                   <Button size="sm" variant="outline" onClick={() => setView('open')}>
@@ -185,7 +188,9 @@ function CasesScreen() {
         open={createOpen}
         onOpenChange={setCreateOpen}
         space={space}
-        onCreated={(detail: ClaraCaseDetail) => navigate(caseDetailPath(detail.case.id))}
+        onCreated={(detail: ClaraCaseDetail) =>
+          navigate(caseDetailPath(detail.case.id), { state: location.state })
+        }
       />
     </PageShell>
   )

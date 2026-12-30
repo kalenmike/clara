@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   activeThreadIDFor,
+  lastChatEntryPath,
   rememberActiveThread,
+  rememberChatRoute,
   resetActiveThreads,
 } from '@/features/spaces/active-thread'
 import { deleteNavigationPath, forgetDeletedActiveThreads } from './delete-navigation'
@@ -64,5 +66,11 @@ describe('forgetDeletedActiveThreads', () => {
     rememberActiveThread('space-9', 'thread-1')
     forgetDeletedActiveThreads('/s/space-9/t/thread-1', [{ id: 'thread-1' }])
     expect(activeThreadIDFor('space-9')).toBeNull()
+  })
+
+  it('falls back to the deleted thread Space when it was the remembered chat route', () => {
+    rememberChatRoute('/s/space-1/t/thread-1')
+    forgetDeletedActiveThreads('/s/space-1/t/thread-1', [thread])
+    expect(lastChatEntryPath()).toBe('/s/space-1')
   })
 })

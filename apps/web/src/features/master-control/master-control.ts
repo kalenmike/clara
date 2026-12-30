@@ -62,10 +62,13 @@ export function threadLookupError(error: unknown): string {
 
 /**
  * Where the Chat command goes: the chat route the person came from, or the
- * start view of the last Space. Null when a chat route is already open.
+ * remembered session route. Null when a chat route is already open.
  */
-export function chatReturnPath(location: { pathname: string; state: unknown }): string | null {
-  return isChatPath(location.pathname) ? null : returnRoutePath(location.state)
+export function chatReturnPath(
+  location: { pathname: string; state: unknown },
+  fallback?: string
+): string | null {
+  return isChatPath(location.pathname) ? null : returnRoutePath(location.state, fallback)
 }
 
 /** Every word of the query must appear in the command's label or keywords. */

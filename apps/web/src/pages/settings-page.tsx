@@ -160,17 +160,17 @@ function SettingsScreen() {
   const selectTab = (value: SettingsTab) => {
     search('')
     if (value === 'spaces') {
-      navigate(SETTINGS_SPACES_PATH)
+      navigate(SETTINGS_SPACES_PATH, { state: location.state })
       return
     }
     setTab(value)
-    if (spacesActive) navigate(SETTINGS_PATH)
+    if (spacesActive) navigate(SETTINGS_PATH, { state: location.state })
   }
 
   const openEntry = (entry: SettingsSearchEntry) => {
     if (entry.spaceID) {
       search('')
-      navigate(settingsSpacePath(entry.spaceID))
+      navigate(settingsSpacePath(entry.spaceID), { state: location.state })
       return
     }
     if (entry.detail && simplified) setSimplified(false)

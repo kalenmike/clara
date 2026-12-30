@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import type { ClaraRunningHarness, ClaraRunningTool, ClaraSpace } from '@clara/api-contract'
 import { FullWindowShell } from '@/components/layout/full-window-shell'
 import { PageShell } from '@/components/layout/page-shell'
@@ -35,6 +35,7 @@ import {
 import { useLocalMachine } from '@/features/running/use-local-machine'
 import { useRunningTools } from '@/features/running/use-running-tools'
 import { addActiveSpace } from '@/features/spaces/active-spaces'
+import { lastChatEntryPath } from '@/features/spaces/active-thread'
 import { resolveActiveSpace } from '@/features/spaces/active-space'
 import { useActiveSpaces } from '@/features/spaces/use-active-spaces'
 import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
@@ -445,6 +446,7 @@ function RunningLoading({ label }: { label: string }) {
 }
 
 function NoSpaces() {
+  const location = useLocation()
   return (
     <div className="flex flex-col items-center justify-center rounded-popover border border-dashed p-12 text-center">
       <TerminalWindowIcon className="size-6 text-muted-foreground" />
@@ -455,11 +457,13 @@ function NoSpaces() {
         Open a Space from Chat to see the commands running in its Projects.
       </Text>
       <Button asChild size="sm" variant="outline" className="mt-4">
-        <Link to="/">Go to Chat</Link>
+        <Link to={lastChatEntryPath()}>Go to Chat</Link>
       </Button>
       <Text as="span" variant="caption" className="mt-2">
         <TextLink asChild variant="quiet" className="text-muted-foreground underline-offset-2">
-          <Link to={SETTINGS_SPACES_PATH}>Manage Spaces</Link>
+          <Link to={SETTINGS_SPACES_PATH} state={location.state}>
+            Manage Spaces
+          </Link>
         </TextLink>
       </Text>
     </div>

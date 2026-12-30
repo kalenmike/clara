@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppHeader } from '@/components/layout/app-header'
+import { rememberChatRoute, resetActiveThreads } from '@/features/spaces/active-thread'
 
 const state = vi.hoisted(() => ({
   sidebar: { width: 240, open: true, toggle: () => {} } as {
@@ -42,6 +43,10 @@ function render(pathname: string, onOpenNav?: () => void) {
     </MemoryRouter>
   )
 }
+
+afterEach(() => {
+  resetActiveThreads()
+})
 
 describe('AppHeader', () => {
   it('aligns the header divider with a docked right panel on a thread', () => {
@@ -92,6 +97,19 @@ describe('AppHeader', () => {
     const html = render('/settings')
 
     expect(html).not.toContain('data-region="side-panel-header"')
+  })
+
+  it('sends the Clara home link to the remembered thread from a full-window surface', () => {
+    rememberChatRoute('/s/space-1/t/thread-1')
+    const html = render('/settings')
+
+    expect(html).toContain('href="/s/space-1/t/thread-1"')
+  })
+
+  it('keeps the Clara home link on the current chat route', () => {
+    const html = render('/s/space-1/t/thread-1')
+
+    expect(html).toContain('href="/s/space-1/t/thread-1"')
   })
 
   it('shows the desktop sidebar toggle and releases its column when collapsed', () => {

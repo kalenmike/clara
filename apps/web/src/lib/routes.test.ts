@@ -5,11 +5,18 @@ import {
   returnRoutePath,
   spaceHomeOrChatPath,
   spaceHomePath,
+  threadPath,
 } from './routes'
 
 describe('spaceHomePath', () => {
   it('encodes the project ID', () => {
     expect(spaceHomePath('s/a b')).toBe('/s/s%2Fa%20b')
+  })
+})
+
+describe('threadPath', () => {
+  it('encodes both IDs', () => {
+    expect(threadPath('s/a b', 'thread/1')).toBe('/s/s%2Fa%20b/t/thread%2F1')
   })
 })
 
@@ -74,5 +81,21 @@ describe('returnRoutePath', () => {
     expect(returnRoutePath({ from: '//example.com/s/space-1' })).toBe('/')
     expect(returnRoutePath({ from: '/running' })).toBe('/')
     expect(returnRoutePath({ from: '/settings' })).toBe('/')
+  })
+
+  it('uses the provided remembered chat route when state is missing or invalid', () => {
+    const fallback = '/s/space-1/t/thread-1'
+    expect(returnRoutePath(null, fallback)).toBe(fallback)
+    expect(returnRoutePath({}, fallback)).toBe(fallback)
+    expect(returnRoutePath({ from: '/running' }, fallback)).toBe(fallback)
+  })
+
+  it('prefers valid history state over the remembered route', () => {
+    expect(returnRoutePath({ from: '/s/space-2' }, '/s/space-1/t/thread-1')).toBe('/s/space-2')
+  })
+
+  it('ignores an invalid fallback route', () => {
+    expect(returnRoutePath(null, '/settings')).toBe('/')
+    expect(returnRoutePath(null, 'https://example.com')).toBe('/')
   })
 })
