@@ -41,6 +41,27 @@ describe('Claude threads', () => {
     expect(listed.data.find((thread) => thread.id === sessionId)?.title).toBe('From Claude')
   })
 
+  it('keeps the generated title of a thread that moved into a worktree', async () => {
+    const { gateway, threads } = service()
+    const created = await threads.create({ location: { directory: '/tmp' } })
+    threads.markStarted(created.id)
+    gateway.sessions = [
+      {
+        sessionId: created.id,
+        summary: 'Named by Claude',
+        lastModified: Date.now(),
+        createdAt: Date.now(),
+        cwd: '/tmp/worktrees/task',
+      },
+    ]
+    // The project's own listing no longer holds the session.
+    gateway.listSessions = async () => []
+
+    const listed = await threads.list({ project: '/tmp' })
+
+    expect(listed.data.find((thread) => thread.id === created.id)?.title).toBe('Named by Claude')
+  })
+
   it('writes the harness default model for a new thread', async () => {
     const { gateway, threads } = service()
     gateway.defaultModelValue = 'claude-sonnet-4-5'
