@@ -76,12 +76,6 @@ infra/docker                         Desktop build image, OpenCode adapter conta
 ```bash
 pnpm task                     # Workflow index: checkout, deploy, release, and artifacts
 pnpm task scripts             # Show grouped direct pnpm scripts
-rig session start <name>      # Create a task worktree under ../clara-worktrees
-rig session list              # List task worktrees
-rig session attach <name>     # Link an existing task worktree to the current Clara thread
-rig session finish            # Run session gates from inside the task worktree
-rig session close <name>      # Merge and remove a finished task worktree
-rig project show              # Show the resolved rig config for this repository
 pnpm dev            # Web on :5173 and the hub service on :8788
 pnpm dev:web        # Web only
 pnpm tui            # Full-screen terminal client
@@ -194,30 +188,20 @@ pnpm task hub headless # Headless hub archive with install helpers, under dist/h
 Every new unit of work starts in a rig session worktree. Do not edit the
 primary checkout or commit on `main`.
 
-1. From the primary checkout, run `rig session start <name>`. This creates
-   `../clara-worktrees/<name>` on branch `task/<name>`, installs dependencies,
-   and prunes stale worktree metadata. A name is optional and slugified, but
-   name parallel work explicitly.
-2. Move the OpenCode agent session (the harness session) into the printed directory (or `cd` there) and do
-   all edits, tests, and commits there. In a Claude Code, Pi, or Antigravity thread, `start`
-   links the worktree to the thread so Clara's Git panel follows it. When you
-   continue an existing worktree from another thread, run
-   `rig session attach <name>` first.
+1. From the primary checkout, run `rig session start <name>`.
+2. Move into the printed worktree and do all edits, tests, and commits there.
+   For OpenCode, move the session; for other harnesses, `cd` there. Use
+   `rig session attach <name>` when continuing another thread's worktree.
 3. Commit your edits, then run `rig session finish` from inside the worktree.
-   It runs the configured session gates (`pnpm check` and `pnpm build`) and
-   requires a clean tree.
-4. Move back to the primary checkout and run `rig session close <name>`. It
-   requires a finished session, merges into `main` with a no-ff commit, and
-   removes the worktree and deletes the branch. It skips gates that already
-   passed for the current commit and does not push. If it is run from inside
-   the worktree, cleanup is left pending; run `rig session cleanup <name>` from
-   the primary checkout afterwards.
+4. Move back to the primary checkout and run `rig session close <name>`.
+
+Rig owns the worktree root, branch prefix, install command, gates, and
+merge/close behavior; `rig project show` prints the resolved project config.
+See the rig session workflow skill and [docs/development.md](docs/development.md)
+for command behavior and edge cases.
 
 Never merge by hand, never reuse a task worktree for unrelated work, and never
-create a task worktree outside `../clara-worktrees` (override through the rig
-project config `worktreesDir` or `RIG_WORKTREES_DIR`). See
-[docs/development.md](docs/development.md) and run `rig project show` for the
-resolved project settings.
+create a task worktree outside the configured worktree root.
 
 ## Harness contract
 
@@ -341,9 +325,10 @@ step.
   slice, a refactor, a test batch, a docs update, or a tooling change.
 - Split by concern, not by file. If the subject needs "and" to join unrelated
   work, split the commit.
-- Keep every commit buildable. Run `pnpm typecheck` (or the affected package
-  test) before intermediate commits and `pnpm check` before the final commit of
-  a feature request.
+- Keep every commit buildable. Run targeted typechecks or tests for what you
+  touch as you work. Run session gates through rig (`rig check run`, or
+  `rig session finish` after committing), not by invoking the gate scripts
+  manually, so results are recorded against the commit.
 - Use Conventional Commits: `<type>(<scope>): <subject>`. A `commit-msg` hook
   runs commitlint on every commit and rejects a non-conforming header.
   - Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`, `build`,
@@ -444,10 +429,11 @@ is never published.
 
 ## Definition of done
 
-1. `pnpm check` passes.
-2. `pnpm build` succeeds. The desktop shell is outside that build; run
-   `pnpm desktop:build` when your change touches the client shell and
-   `pnpm hub:binary` when it touches the hub executable.
+1. The rig session gates pass via `rig session finish`; the concrete gate
+   commands come from the rig project config (`rig project show`).
+2. Any extra build outside those gates succeeds: run `pnpm desktop:build`
+   when your change touches the client shell and `pnpm hub:binary` when it
+   touches the hub executable.
 3. The touched screen works against a live target harness, through the
    affected transport. For the included adapters, that means OpenCode 2.1.x,
    Claude Code 2.1.325, Pi 1.5.x, or Antigravity 1.6.x.
