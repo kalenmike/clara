@@ -33,14 +33,14 @@ export async function showTestDesktopNotification(): Promise<boolean> {
   if (readNotificationPermission() !== 'granted') return false
 
   // A test mirrors a live Ready for Review alert, including its sound when
-  // Inbox sounds and that state's switch are enabled.
+  // Attention sounds and that state's switch are enabled.
   const settings = readNotificationSettings()
   if (settings.sounds && settings.soundKinds.plan) {
     playAttentionSound('plan', settings.volume, true)
   }
 
   const title = 'Clara · Test'
-  const body = 'Desktop notifications are working. Inbox alerts will look like this.'
+  const body = 'Desktop notifications are working. Attention alerts will look like this.'
   if (nativeNotificationsAvailable()) {
     return showNativeNotification({
       title,

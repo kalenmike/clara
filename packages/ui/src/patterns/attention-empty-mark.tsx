@@ -1,7 +1,7 @@
 import { cn } from '../lib/utils'
 
-/** A muted dotted tray marks an empty Inbox; other empty sections stay blank. */
-export function InboxEmptyMark({
+/** A muted dotted tray marks an empty Attention section; other empty sections stay blank. */
+export function AttentionEmptyMark({
   label = 'Nothing to review',
   className,
 }: {

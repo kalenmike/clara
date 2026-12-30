@@ -7,7 +7,7 @@ import type { ThreadProjectGroup } from '@/features/threads/thread-project-group
 
 /**
  * One project's collapsible heading and rows inside a mailbox section. The
- * heading is a full-width row so it reads as a group boundary, while the Inbox
+ * heading is a full-width row so it reads as a group boundary, while the Attention
  * heading carries a New thread action.
  */
 export function SidebarProjectGroup({

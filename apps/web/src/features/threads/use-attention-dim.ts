@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import type { ClaraThread } from '@clara/api-contract'
 import {
-  inboxDimSchedule,
-  readInboxDimDuration,
-  saveInboxDimDuration,
-  subscribeInboxDimDuration,
-  type InboxDimDurationMs,
-} from '@/features/threads/inbox-dim'
+  attentionDimSchedule,
+  readAttentionDimDuration,
+  saveAttentionDimDuration,
+  subscribeAttentionDimDuration,
+  type AttentionDimDurationMs,
+} from '@/features/threads/attention-dim'
 
 /** Browsers clamp longer timeouts; longer waits wake once and arm the remainder. */
 const MAX_TIMEOUT_MS = 2_147_483_647
 
-export function useInboxDimDuration() {
+export function useAttentionDimDuration() {
   const durationMs = useSyncExternalStore(
-    subscribeInboxDimDuration,
-    readInboxDimDuration,
-    readInboxDimDuration
+    subscribeAttentionDimDuration,
+    readAttentionDimDuration,
+    readAttentionDimDuration
   )
 
-  const setDurationMs = useCallback((next: InboxDimDurationMs) => {
-    saveInboxDimDuration(next)
+  const setDurationMs = useCallback((next: AttentionDimDurationMs) => {
+    saveAttentionDimDuration(next)
   }, [])
 
   return { durationMs, setDurationMs }
@@ -29,13 +29,13 @@ export function useInboxDimDuration() {
  * Dim thresholds are resolved on render and one timer waits for the nearest
  * future boundary. There is no clock tick while nothing changes.
  */
-export function useInboxDimmedIDs(
+export function useAttentionDimmedIDs(
   threads: readonly ClaraThread[],
-  durationMs: InboxDimDurationMs
+  durationMs: AttentionDimDurationMs
 ): ReadonlySet<string> {
   const [now, setNow] = useState(() => Date.now())
   const refresh = useCallback(() => setNow(Date.now()), [])
-  const { dimmed, next } = inboxDimSchedule(threads, durationMs, now)
+  const { dimmed, next } = attentionDimSchedule(threads, durationMs, now)
 
   useEffect(() => {
     if (next === null) return

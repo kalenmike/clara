@@ -8,8 +8,8 @@ import {
 
 describe('projectGroupKey', () => {
   it('scopes the group to its space, section, and project', () => {
-    expect(projectGroupKey('space_1', 'inbox', 'project_a')).toBe('space_1:inbox:project_a')
-    expect(projectGroupKey(null, 'outbox', 'other')).toBe('no-space:outbox:other')
+    expect(projectGroupKey('space_1', 'attention', 'project_a')).toBe('space_1:attention:project_a')
+    expect(projectGroupKey(null, 'working', 'other')).toBe('no-space:working:other')
   })
 })
 
@@ -37,7 +37,7 @@ describe('collapsed project group storage', () => {
 
   it('keeps distinct non-empty keys from an array', () => {
     expect(normalizeCollapsedProjectGroups(['b', '', 'a', 'b', 3, null])).toEqual(['b', 'a'])
-    expect(normalizeCollapsedProjectGroups('space:inbox:project')).toEqual([])
+    expect(normalizeCollapsedProjectGroups('space:attention:project')).toEqual([])
   })
 
   it('reads an unknown or malformed value as no collapsed groups', () => {
@@ -50,10 +50,29 @@ describe('collapsed project group storage', () => {
     expect(readCollapsedProjectGroups()).toEqual([])
   })
 
-  it('round-trips collapsed keys and removes the key when empty', () => {
-    saveCollapsedProjectGroups(['space:inbox:project_a', 'space:inbox:other'])
+  it('reads keys saved under the earlier section names', () => {
+    store.set(
+      'clara.collapsedProjectGroups',
+      JSON.stringify([
+        'space:inbox:project_a',
+        'no-space:outbox:other',
+        'space:attention:project_a',
+      ])
+    )
 
-    expect(readCollapsedProjectGroups()).toEqual(['space:inbox:project_a', 'space:inbox:other'])
+    expect(readCollapsedProjectGroups()).toEqual([
+      'space:attention:project_a',
+      'no-space:working:other',
+    ])
+  })
+
+  it('round-trips collapsed keys and removes the key when empty', () => {
+    saveCollapsedProjectGroups(['space:attention:project_a', 'space:attention:other'])
+
+    expect(readCollapsedProjectGroups()).toEqual([
+      'space:attention:project_a',
+      'space:attention:other',
+    ])
 
     saveCollapsedProjectGroups([])
     expect(store.has('clara.collapsedProjectGroups')).toBe(false)

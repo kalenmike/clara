@@ -31,7 +31,7 @@ import { SettingsFilter } from '@/components/settings/settings-filter'
 import { SettingsSearchField } from '@/components/settings/settings-search-field'
 import { SettingsSearchResults } from '@/components/settings/settings-search-results'
 import { SnoozeCard } from '@/components/settings/snooze-card'
-import { InboxDimCard } from '@/components/settings/inbox-dim-card'
+import { AttentionDimCard } from '@/components/settings/attention-dim-card'
 import { NavigationSettingsCard } from '@/components/settings/navigation-settings-card'
 import { ShortcutHintsCard } from '@/components/settings/shortcut-hints-card'
 import { SyncCard } from '@/components/settings/sync-card'
@@ -286,7 +286,7 @@ function SettingsScreen() {
           <YoloCard />
           <SnoozeCard />
           <ThreadResumeCard />
-          <InboxDimCard />
+          <AttentionDimCard />
           <CostCard />
           {isDesktop && <CloseWarningCard />}
         </TabsContent>

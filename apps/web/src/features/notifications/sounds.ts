@@ -146,7 +146,7 @@ function playMotif(notes: Note[], volume: number): void {
   )
 }
 
-/** Play the sound for an inbox state. */
+/** Play the sound for an Attention state. */
 export function playAttentionSound(kind: AttentionKind, volume: number, force = false): void {
   const now = Date.now()
   if (!force && now - (lastPlayed.get(kind) ?? 0) < MIN_REPEAT_MS) return

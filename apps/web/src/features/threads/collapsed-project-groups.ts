@@ -22,13 +22,25 @@ export function normalizeCollapsedProjectGroups(value: unknown): string[] {
   return next
 }
 
+const LEGACY_SECTION_IDS: Record<string, string> = { inbox: 'attention', outbox: 'working' }
+
+/** Keys saved before the sections were renamed carry the mailbox names. */
+function migrateSectionID(key: string): string {
+  return key.replace(
+    /^([^:]+):(inbox|outbox):/,
+    (_match, space: string, section: string) => `${space}:${LEGACY_SECTION_IDS[section]}:`
+  )
+}
+
 /** The project groups a person has collapsed in the sidebar. */
 export function readCollapsedProjectGroups(): string[] {
   if (typeof window === 'undefined') return []
   const raw = window.localStorage.getItem(COLLAPSED_PROJECT_GROUPS_KEY)
   if (!raw) return []
   try {
-    return normalizeCollapsedProjectGroups(JSON.parse(raw) as unknown)
+    return normalizeCollapsedProjectGroups(
+      normalizeCollapsedProjectGroups(JSON.parse(raw) as unknown).map(migrateSectionID)
+    )
   } catch {
     return []
   }

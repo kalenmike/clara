@@ -29,7 +29,10 @@ import {
 import { useNotificationPermission } from '@/features/notifications/use-notification-permission'
 import { useNotificationSettings } from '@/features/notifications/use-notification-settings'
 import { playAttentionSound, playDoneSound } from '@/features/notifications/sounds'
-import { DESK_IDLE_OPTIONS_MS, simplifiedInboxSoundPatch } from '@/features/notifications/settings'
+import {
+  DESK_IDLE_OPTIONS_MS,
+  simplifiedAttentionSoundPatch,
+} from '@/features/notifications/settings'
 import { soundAnchor } from '@/features/settings/search'
 import { useClaraPush } from '@clara/sdk-react'
 import { isDesktop } from '@/lib/runtime'
@@ -70,8 +73,8 @@ export function NotificationsCard({
   // previous thread has it enabled so it can still be switched off.
   const showDesktop = !isTouchDevice || settings.desktop
 
-  const toggleInboxSounds = (enabled: boolean) => {
-    update(simplified ? simplifiedInboxSoundPatch(enabled) : { sounds: enabled })
+  const toggleAttentionSounds = (enabled: boolean) => {
+    update(simplified ? simplifiedAttentionSoundPatch(enabled) : { sounds: enabled })
   }
 
   const toggleSound = (kind: AttentionKind, enabled: boolean) => {
@@ -112,7 +115,7 @@ export function NotificationsCard({
           </>
         )}
 
-        <div id="setting-inbox-sounds" className="flex items-center justify-between gap-4">
+        <div id="setting-attention-sounds" className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             {settings.sounds ? (
               <SpeakerHighIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -120,16 +123,16 @@ export function NotificationsCard({
               <BellSlashIcon className="size-4 shrink-0 text-muted-foreground" />
             )}
             <div>
-              <Text>Inbox notification sounds</Text>
+              <Text>Attention notification sounds</Text>
               <Text variant="caption" tone="muted" className="mt-0.5">
-                Play a distinct sound for each Inbox state.
+                Play a distinct sound for each Attention state.
               </Text>
             </div>
           </div>
           <Switch
             checked={settings.sounds}
-            onCheckedChange={toggleInboxSounds}
-            aria-label="Inbox notification sounds"
+            onCheckedChange={toggleAttentionSounds}
+            aria-label="Attention notification sounds"
           />
         </div>
 

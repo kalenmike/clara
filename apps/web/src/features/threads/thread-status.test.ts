@@ -49,7 +49,7 @@ describe('threadStatusMark', () => {
     }
   })
 
-  it('pulses an Inbox mark while its delegated sub-agents run', () => {
+  it('pulses an Attention mark while its delegated sub-agents run', () => {
     for (const status of STATUSES) {
       expect(threadStatusMark({ status, waiting: true }).live).toBe(true)
     }

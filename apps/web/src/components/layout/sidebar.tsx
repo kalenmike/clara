@@ -115,7 +115,10 @@ import {
 } from '@/features/threads/thread-subagents'
 import { isThreadUnread } from '@/features/threads/thread-unread'
 import { useArchiveThreads } from '@/features/threads/use-archive-threads'
-import { useInboxDimDuration, useInboxDimmedIDs } from '@/features/threads/use-inbox-dim'
+import {
+  useAttentionDimDuration,
+  useAttentionDimmedIDs,
+} from '@/features/threads/use-attention-dim'
 import { useDeleteThreads } from '@/features/threads/use-delete-threads'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useActiveThreads, useArchivedThreads, useThreads } from '@/features/threads/use-threads'
@@ -546,18 +549,18 @@ export function SidebarContent({
   const threadMenuStates = useMemo(() => {
     const states = new Map<string, ThreadMenuState>()
     for (const thread of grouped.drafts) states.set(thread.id, { draft: true })
-    for (const thread of grouped.outbox) states.set(thread.id, { working: true })
+    for (const thread of grouped.working) states.set(thread.id, { working: true })
     return states
   }, [grouped])
 
-  const { durationMs: inboxDimDurationMs } = useInboxDimDuration()
-  const dimmedInboxIDs = useInboxDimmedIDs(grouped.inbox, inboxDimDurationMs)
+  const { durationMs: attentionDimDurationMs } = useAttentionDimDuration()
+  const dimmedAttentionIDs = useAttentionDimmedIDs(grouped.attention, attentionDimDurationMs)
 
   const sections = useMemo<SidebarSectionView[]>(
     () => [
-      { id: 'inbox', label: sidebarSectionLabel('inbox'), threads: grouped.inbox },
+      { id: 'attention', label: sidebarSectionLabel('attention'), threads: grouped.attention },
       { id: 'drafts', label: sidebarSectionLabel('drafts'), threads: grouped.drafts },
-      { id: 'outbox', label: sidebarSectionLabel('outbox'), threads: grouped.outbox },
+      { id: 'working', label: sidebarSectionLabel('working'), threads: grouped.working },
       { id: 'snoozed', label: sidebarSectionLabel('snoozed'), threads: grouped.snoozed },
       {
         id: 'archived',
@@ -1027,9 +1030,9 @@ export function SidebarContent({
     )
     const status = resolveThreadStatus({
       active: Boolean(activeQuery.data?.[thread.id]),
-      attention: section.id === 'inbox' || attention === 'question' ? attention : null,
+      attention: section.id === 'attention' || attention === 'question' ? attention : null,
     })
-    const watchUnread = section.id === 'inbox' || section.id === 'outbox'
+    const watchUnread = section.id === 'attention' || section.id === 'working'
     const unread = watchUnread && isThreadUnread(thread)
     const location = findThreadLocation(thread, spaceLocationList)
     const connection = harnesses.find((harness) => harness.harnessID === thread.harnessID)
@@ -1049,7 +1052,7 @@ export function SidebarContent({
     const projectLabel = showProjectLabels && section.id !== 'drafts' ? projectName : undefined
     const waiting =
       Boolean(waitingQuery.data?.[thread.id]) ||
-      (section.id === 'inbox' && runningSubagentParents.has(thread.id))
+      (section.id === 'attention' && runningSubagentParents.has(thread.id))
     threadInfoEntriesRef.current.set(thread.id, {
       thread,
       harness,
@@ -1096,7 +1099,7 @@ export function SidebarContent({
         projectName={projectName}
         projectLabel={projectLabel}
         supportsHover={supportsHover}
-        dimmed={section.id === 'inbox' && dimmedInboxIDs.has(thread.id)}
+        dimmed={section.id === 'attention' && dimmedAttentionIDs.has(thread.id)}
         docked={dockedSidebar}
         swipeOpen={swipeOpen}
         onSwipeOpenChange={(open) => {
@@ -1154,7 +1157,7 @@ export function SidebarContent({
             onOpenChange={(next) => {
               if (!searching) setProjectGroupOpen(key, next)
             }}
-            showAdd={section.id === 'inbox'}
+            showAdd={section.id === 'attention'}
             addDisabled={createPending || !group.project?.locations.some(canStartIn)}
             onAddThread={() => {
               if (group.project) startNew(group.project)

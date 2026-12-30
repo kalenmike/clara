@@ -56,7 +56,7 @@ describe('desktop notification permission', () => {
     expect(invoke).toHaveBeenCalledWith('show_desktop_notification', {
       request: {
         title: 'Clara · Test',
-        body: 'Desktop notifications are working. Inbox alerts will look like this.',
+        body: 'Desktop notifications are working. Attention alerts will look like this.',
         kind: 'plan',
         extra: { threadID: 'test', kind: 'plan' },
       },
@@ -68,7 +68,7 @@ describe('desktop notification permission', () => {
     )
   })
 
-  it('keeps the test sound silent when inbox sounds are muted', async () => {
+  it('keeps the test sound silent when Attention sounds are muted', async () => {
     saveNotificationSettings({ ...DEFAULT_NOTIFICATION_SETTINGS, sounds: false })
     const invoke = vi.fn().mockResolvedValue(undefined)
     installDesktopWindow(invoke)
@@ -77,7 +77,7 @@ describe('desktop notification permission', () => {
     expect(playAttentionSound).not.toHaveBeenCalled()
   })
 
-  it('sends inbox alerts with the thread URL and kind for routing and severity', async () => {
+  it('sends Attention alerts with the thread URL and kind for routing and severity', async () => {
     const invoke = vi.fn().mockResolvedValue(undefined)
     installDesktopWindow(invoke)
 

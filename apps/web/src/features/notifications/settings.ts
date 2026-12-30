@@ -20,8 +20,8 @@ const DESK_IDLE_DEFAULT_MS = 5 * 60_000
 const DESK_IDLE_MIN_MS = 60_000
 const DESK_IDLE_MAX_MS = 60 * 60_000
 
-/** Simplified settings expose one inbox sound switch; apply it to every state. */
-export function allInboxSoundKinds(enabled: boolean): NotificationSettings['soundKinds'] {
+/** Simplified settings expose one Attention sound switch; apply it to every state. */
+export function allAttentionSoundKinds(enabled: boolean): NotificationSettings['soundKinds'] {
   const soundKinds = {} as Record<AttentionKind, boolean>
   for (const kind of ATTENTION_KINDS) soundKinds[kind] = enabled
   return soundKinds
@@ -30,13 +30,13 @@ export function allInboxSoundKinds(enabled: boolean): NotificationSettings['soun
 export const DEFAULT_SOUND_VOLUME = 0.7
 
 /**
- * Simplified settings hide the volume slider, so turning the single Inbox
+ * Simplified settings hide the volume slider, so turning the single Attention
  * switch back on restores a comfortable level rather than an old muted volume.
  */
-export function simplifiedInboxSoundPatch(enabled: boolean): Partial<NotificationSettings> {
+export function simplifiedAttentionSoundPatch(enabled: boolean): Partial<NotificationSettings> {
   return {
     sounds: enabled,
-    soundKinds: allInboxSoundKinds(enabled),
+    soundKinds: allAttentionSoundKinds(enabled),
     ...(enabled ? { volume: DEFAULT_SOUND_VOLUME } : {}),
   }
 }

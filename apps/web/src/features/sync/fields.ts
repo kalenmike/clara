@@ -16,10 +16,10 @@ import {
 } from '@/features/notifications/settings'
 import { ORCHESTRATOR_MODE_KEY, saveOrchestratorMode } from '@/features/orchestration/client-mode'
 import {
-  INBOX_DIM_KEY,
-  parseInboxDimDuration,
-  saveInboxDimDuration,
-} from '@/features/threads/inbox-dim'
+  ATTENTION_DIM_KEY,
+  parseAttentionDimDuration,
+  saveAttentionDimDuration,
+} from '@/features/threads/attention-dim'
 import {
   COST_DISPLAY_KEY,
   isCostDisplaySource,
@@ -191,17 +191,17 @@ function costDisplayField(): SyncField {
   }
 }
 
-function inboxDimField(): SyncField {
+function attentionDimField(): SyncField {
   return {
-    key: INBOX_DIM_KEY,
+    key: ATTENTION_DIM_KEY,
     read: () => {
-      const duration = parseInboxDimDuration(readRaw(INBOX_DIM_KEY))
+      const duration = parseAttentionDimDuration(readRaw(ATTENTION_DIM_KEY))
       return duration === null ? null : String(duration)
     },
     apply: (value) => {
-      const duration = parseInboxDimDuration(value)
+      const duration = parseAttentionDimDuration(value)
       if (duration === null) return false
-      saveInboxDimDuration(duration)
+      saveAttentionDimDuration(duration)
       return true
     },
   }
@@ -421,7 +421,7 @@ export function buildSyncFields(overrides: SyncFieldOverrides = {}): SyncFieldGr
       defaultModeField(),
       lastModeField(),
       costDisplayField(),
-      inboxDimField(),
+      attentionDimField(),
       shortcutHintsField(),
       vimNavigationField(),
       verbosityField(),

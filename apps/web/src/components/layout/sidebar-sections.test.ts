@@ -10,9 +10,9 @@ import {
 } from './sidebar-sections'
 
 const sections = [
-  { id: 'inbox' as const, label: 'Attention', threads: [] as string[] },
+  { id: 'attention' as const, label: 'Attention', threads: [] as string[] },
   { id: 'drafts' as const, label: 'Drafts', threads: [] as string[] },
-  { id: 'outbox' as const, label: 'Working', threads: [] as string[] },
+  { id: 'working' as const, label: 'Working', threads: [] as string[] },
   { id: 'snoozed' as const, label: 'Snoozed', threads: [] as string[] },
   { id: 'archived' as const, label: 'Archived', threads: [] as string[] },
 ]
@@ -20,9 +20,9 @@ const sections = [
 const ids = (list: readonly { id: string }[]) => list.map((section) => section.id)
 
 describe('sidebarSectionLabel', () => {
-  it('shows Attention and Working for the Inbox and Outbox sections', () => {
-    expect(sidebarSectionLabel('inbox')).toBe('Attention')
-    expect(sidebarSectionLabel('outbox')).toBe('Working')
+  it('labels the attention and working sections', () => {
+    expect(sidebarSectionLabel('attention')).toBe('Attention')
+    expect(sidebarSectionLabel('working')).toBe('Working')
     expect(sidebarSectionLabel('drafts')).toBe('Drafts')
     expect(sidebarSectionLabel('snoozed')).toBe('Snoozed')
     expect(sidebarSectionLabel('archived')).toBe('Archived')
@@ -30,25 +30,25 @@ describe('sidebarSectionLabel', () => {
 })
 
 describe('splitSidebarSections', () => {
-  it('keeps Inbox and Drafts in the scrolling list', () => {
-    expect(ids(splitSidebarSections(sections).primary)).toEqual(['inbox', 'drafts'])
+  it('keeps Attention and Drafts in the scrolling list', () => {
+    expect(ids(splitSidebarSections(sections).primary)).toEqual(['attention', 'drafts'])
   })
 
-  it('pins Outbox, Snoozed, and Archived in display order', () => {
-    expect(ids(splitSidebarSections(sections).pinned)).toEqual(['outbox', 'snoozed', 'archived'])
+  it('pins Working, Snoozed, and Archived in display order', () => {
+    expect(ids(splitSidebarSections(sections).pinned)).toEqual(['working', 'snoozed', 'archived'])
   })
 
   it('marks only the bottom mailbox ids as pinned', () => {
-    expect(isPinnedSidebarSection('inbox')).toBe(false)
+    expect(isPinnedSidebarSection('attention')).toBe(false)
     expect(isPinnedSidebarSection('drafts')).toBe(false)
-    expect(isPinnedSidebarSection('outbox')).toBe(true)
+    expect(isPinnedSidebarSection('working')).toBe(true)
     expect(isPinnedSidebarSection('snoozed')).toBe(true)
     expect(isPinnedSidebarSection('archived')).toBe(true)
   })
 
-  it('keeps Inbox always expanded and the other sections collapsible', () => {
-    expect(isSidebarSectionAlwaysExpanded('inbox')).toBe(true)
-    expect(isSidebarSectionAlwaysExpanded('outbox')).toBe(false)
+  it('keeps Attention always expanded and the other sections collapsible', () => {
+    expect(isSidebarSectionAlwaysExpanded('attention')).toBe(true)
+    expect(isSidebarSectionAlwaysExpanded('working')).toBe(false)
     expect(isSidebarSectionAlwaysExpanded('drafts')).toBe(false)
     expect(isSidebarSectionAlwaysExpanded('snoozed')).toBe(false)
     expect(isSidebarSectionAlwaysExpanded('archived')).toBe(false)
@@ -56,8 +56,8 @@ describe('splitSidebarSections', () => {
 
   it('preserves the given order within each group', () => {
     const reversed = [...sections].reverse()
-    expect(ids(splitSidebarSections(reversed).primary)).toEqual(['drafts', 'inbox'])
-    expect(ids(splitSidebarSections(reversed).pinned)).toEqual(['archived', 'snoozed', 'outbox'])
+    expect(ids(splitSidebarSections(reversed).primary)).toEqual(['drafts', 'attention'])
+    expect(ids(splitSidebarSections(reversed).pinned)).toEqual(['archived', 'snoozed', 'working'])
   })
 })
 
@@ -86,15 +86,15 @@ describe('sidebarSectionHeading', () => {
 })
 
 describe('visibleSidebarSections', () => {
-  it('keeps Inbox and Outbox when every section is empty', () => {
-    expect(ids(visibleSidebarSections(sections))).toEqual(['inbox', 'outbox'])
+  it('keeps Attention and Working when every section is empty', () => {
+    expect(ids(visibleSidebarSections(sections))).toEqual(['attention', 'working'])
   })
 
   it('shows each other section as soon as it holds a thread', () => {
     const withRows = sections.map((section) =>
       section.id === 'drafts' ? { ...section, threads: ['draft-1'] } : section
     )
-    expect(ids(visibleSidebarSections(withRows))).toEqual(['inbox', 'drafts', 'outbox'])
+    expect(ids(visibleSidebarSections(withRows))).toEqual(['attention', 'drafts', 'working'])
   })
 
   it('keeps the given order and hides only the empty optional sections', () => {
@@ -103,6 +103,11 @@ describe('visibleSidebarSections', () => {
         ? { ...section, threads: [`${section.id}-1`] }
         : section
     )
-    expect(ids(visibleSidebarSections(mixed))).toEqual(['inbox', 'outbox', 'snoozed', 'archived'])
+    expect(ids(visibleSidebarSections(mixed))).toEqual([
+      'attention',
+      'working',
+      'snoozed',
+      'archived',
+    ])
   })
 })

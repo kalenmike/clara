@@ -12,6 +12,7 @@ import {
   normalizeActiveSpaceIDs,
   readGroupThreadsByProject,
   readProjectFilter,
+  readSidebarSections,
   readSidePanelAccordions,
   readSidePanelTab,
   saveGroupThreadsByProject,
@@ -418,5 +419,37 @@ describe('side panel tab storage', () => {
 
     store.set('clara.sidePanelAccordions', JSON.stringify({ threadInfo: 'no', git: false }))
     expect(readSidePanelAccordions()).toMatchObject({ threadInfo: true, git: false })
+  })
+})
+
+describe('sidebar section storage', () => {
+  const store = new Map<string, string>()
+
+  beforeEach(() => {
+    store.clear()
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (name: string) => store.get(name) ?? null,
+        setItem: (name: string, value: string) => {
+          store.set(name, value)
+        },
+      },
+    })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('reads state saved under the earlier section names', () => {
+    store.set('clara.sidebarSections', JSON.stringify({ inbox: true, outbox: false }))
+
+    expect(readSidebarSections()).toMatchObject({ attention: true, working: false })
+  })
+
+  it('prefers the current section names over the earlier ones', () => {
+    store.set('clara.sidebarSections', JSON.stringify({ outbox: false, working: true }))
+
+    expect(readSidebarSections().working).toBe(true)
   })
 })

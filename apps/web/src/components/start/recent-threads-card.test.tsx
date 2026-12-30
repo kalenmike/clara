@@ -8,7 +8,7 @@ import { RecentThreadsCard } from '@/components/start/recent-threads-card'
 const state = vi.hoisted(() => ({
   recent: [] as (StartThreadMark & { thread: ClaraThread })[],
   cases: [] as ClaraCaseSummary[],
-  outboxCount: 0,
+  workingCount: 0,
   pending: false,
   isError: false,
 }))
@@ -45,7 +45,7 @@ describe('RecentThreadsCard', () => {
         waiting: false,
       },
     ]
-    state.outboxCount = 2
+    state.workingCount = 2
     state.pending = false
     state.isError = false
 
@@ -82,7 +82,7 @@ describe('RecentThreadsCard', () => {
         waiting: false,
       },
     ]
-    state.outboxCount = 0
+    state.workingCount = 0
     state.pending = false
     state.isError = false
 
@@ -99,7 +99,7 @@ describe('RecentThreadsCard', () => {
   it('hides the empty threads section and keeps the progress line', () => {
     state.recent = []
     state.cases = []
-    state.outboxCount = 0
+    state.workingCount = 0
     state.pending = false
     state.isError = false
 
@@ -114,7 +114,7 @@ describe('RecentThreadsCard', () => {
   it('keeps the threads header while loading or when loading failed', () => {
     state.recent = []
     state.cases = []
-    state.outboxCount = 0
+    state.workingCount = 0
     state.pending = true
     state.isError = false
 

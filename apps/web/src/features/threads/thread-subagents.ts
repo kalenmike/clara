@@ -44,7 +44,7 @@ export function threadListState({
 
 /**
  * Parent threads with a delegated child run still active. Sub-agent rows stay
- * out of the mailbox, so the parent keeps its Inbox mark and only adds the
+ * out of the mailbox, so the parent keeps its Attention mark and only adds the
  * live pulse.
  */
 export function runningSubagentParentIDs(
