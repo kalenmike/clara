@@ -197,6 +197,23 @@ shared token and allow the remote bridge on the lab host. The
 Clara Lab is not part of the browser app or the home-screen install. It is
 available in Clara Desktop only.
 
+## Close with running threads
+
+Turn on **Settings → Preferences → Ask before closing with running threads**
+to review active work before the window closes. When you close the window or
+quit Clara, it checks every connected adapter.
+
+- **End threads and close** stops every running thread, including threads
+  started from another device, and then closes.
+- **Close, keep running** closes the window and leaves the threads running.
+- **Cancel** returns to Clara.
+- **Don’t ask again** turns the preference off after you choose a closing
+  option.
+
+If Clara could not stop some threads, it says how many are still running and
+lets you try again, close anyway, or cancel. The setting applies to this app
+installation only; browser tabs and the home-screen app do not ask.
+
 ## Dictate with Hex
 
 On Linux, the composer's microphone button can use Hex,

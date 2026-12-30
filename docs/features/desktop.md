@@ -133,7 +133,7 @@ adapter install sidecar. Adapter installs run through hub-server.
   `focus_main_window`; the identifier is `com.kalenmichael.clara`, and changing
   it resets the webview's stored pairing. Notifications embed
   `icons/128x128.png` in the app cache for a `file://` URI and emit
-  `notification-action` on click.
+  `notification-action` on click. The close guard owns `set_close_guard`, `acknowledge_close_request`, `cancel_close_request`, and `finish_close`; window close and app quit share one pending request and emit `clara-close-requested` with its ID, allowing an unacknowledged close after a two-second fallback so an unresponsive webview cannot trap the app.
 - The shell exposes `hub_runtime` through `withGlobalTauri`, and `apps/web/src/lib/desktop-runtime.ts` asks for the live local `wsUrl` on boot and reconnect. `local_hostname` feeds `desktopHostname()`, cached per app session with failures uncached, for Running's local match; browsers never read hostnames.
 - The desktop web build installs a document-level external-link router from `apps/web/src/lib/desktop-links.ts`. It resolves `http`, `https`, and `mailto` anchors outside the app origin and sends them through the shell's `open_external_url` command with `withGlobalTauri`, covering chat Markdown, tool output, forms, onboarding, the hub panel, and Lab; browsers keep their `target="_blank"` new-tab behavior. `open_external_url`, navigation interception, and the new-window handler share the same scheme gate in `lib.rs`.
 - `/hub` renders `@clara/panel`; every view calls hub `/v1/*` directly over E2EE via
