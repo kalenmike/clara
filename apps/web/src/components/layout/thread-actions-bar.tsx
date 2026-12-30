@@ -42,15 +42,14 @@ export function ThreadActionsBar({
   const deleteRef = useRef<HTMLButtonElement>(null)
   const remove = useDeleteThread()
   const snooze = useToggleThreadSnooze(thread)
-  const archive = useToggleThreadArchive(thread)
-
-  const toggleArchive = () => {
-    if (!archive.archived) {
+  // The chime waits for the archive itself, not the completion check before it.
+  const archive = useToggleThreadArchive(thread, {
+    onArchive: () => {
       const settings = readNotificationSettings()
       if (settings.uiSounds) playDoneSound(settings.volume)
-    }
-    archive.toggle()
-  }
+    },
+  })
+  const toggleArchive = archive.toggle
 
   const confirmDelete = async () => {
     if (!deleteTarget) return

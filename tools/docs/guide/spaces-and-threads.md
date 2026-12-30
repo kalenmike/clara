@@ -297,6 +297,14 @@ the run.
   height of the buttons along the bottom of the app. An archived
   thread shows **Reopen** instead of Snooze and Archive. A thread that is still
   working hides **Snooze**, and an empty draft offers only the delete button.
+- Before it archives a thread, Clara checks whether the work is finished. If
+  there are files that are not committed, commits that are not in the branch
+  the work started from, a worktree that still exists, or an agent that is
+  still working, it lists them and asks. Choose **Archive anyway**, **Ask the
+  agent to finish** to have the agent commit, merge, and clean up instead, or
+  **Cancel**. Finished work archives without a question, and so does a thread
+  whose machine is offline. Work that was squash-merged or rebased still
+  counts as not merged. Archiving a selection of threads skips the check.
 - On a touch screen, swipe a thread row left to reveal **Archive**, or **Reopen**
   for an archived thread, then tap the revealed button. Swiping right, scrolling,
   or opening another thread closes it; a swipe alone never archives.

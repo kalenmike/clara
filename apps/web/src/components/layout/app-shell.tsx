@@ -26,6 +26,7 @@ import {
 import { rememberChatRoute } from '@/features/spaces/active-thread'
 import { isThreadPath } from '@/lib/routes'
 import { UpdateBanner } from '@/components/pwa/update-banner'
+import { ArchiveCheckDialog } from '@/components/threads/archive-check-dialog'
 import { ConnectedProviders } from '@/providers/connected-providers'
 import { useClaraConnection } from '@clara/sdk-react'
 
@@ -86,6 +87,7 @@ export function AppShell() {
   return (
     <ConnectedProviders>
       <MoveThreadDialogHost />
+      <ArchiveCheckDialog />
       <SidebarWidthProvider>
         <SidebarPaneCommands />
         <SidePanelWidthProvider>
