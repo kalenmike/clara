@@ -221,7 +221,7 @@ function ChatPageContent() {
     targetLocation?.harnessKind,
   ])
   const harnessName = harnessKindLabel(harness?.kind) || undefined
-  const canRetract = harnessSupports(harness, 'threads.retract')
+  const canRetract = harnessSupports(harness, 'threads.retract') && !thread?.readOnly
   useMarkThreadViewed(thread, location.key)
   const snapshot = useChatSnapshot(threadId ?? '')
   useActiveThreadStatus(threadId ?? '')
@@ -1204,7 +1204,7 @@ function ChatPageContent() {
                             undoPending={retract.isPending}
                             canActOnMessage={canActOnMessage}
                             canEditMessage={canEditMessage}
-                            canFork
+                            canFork={!activeThread.readOnly}
                             actionsDisabled={forkPending || forwardPending}
                             modelName={modelName}
                             directory={directory}

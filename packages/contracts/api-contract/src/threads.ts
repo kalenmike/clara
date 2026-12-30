@@ -242,6 +242,11 @@ export const claraThreadSchema = passthroughObject({
    * adapter reconnects and are never reported as running.
    */
   saved: z.boolean().optional(),
+  /**
+   * True when the harness only lets this thread be read and stopped, such as a
+   * sub-agent run that has no harness session of its own to continue.
+   */
+  readOnly: z.boolean().optional(),
   /** Hub capture state for a row served from saved history. */
   history: claraThreadMessagesHistorySchema.optional(),
   /**

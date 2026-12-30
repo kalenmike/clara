@@ -69,7 +69,7 @@ export function useComposerTarget(threadID: string) {
     menuMode,
     planReady,
     // A failed background refetch keeps the cached thread, so only a thread that
-    // never loaded blocks sending.
-    disabled: threadQuery.isError && !thread,
+    // never loaded blocks sending, along with one its harness only lets us read.
+    disabled: (threadQuery.isError && !thread) || thread?.readOnly === true,
   }
 }

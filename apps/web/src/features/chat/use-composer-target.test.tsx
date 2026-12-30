@@ -54,6 +54,10 @@ describe('useComposerTarget', () => {
     expect(readDisabled(await failedThreadClient(thread))).toBe(false)
   })
 
+  it('is disabled on a thread its harness only lets us read', async () => {
+    expect(readDisabled(await failedThreadClient({ ...thread, readOnly: true }))).toBe(true)
+  })
+
   it('is disabled when the thread never loaded', async () => {
     expect(readDisabled(await failedThreadClient())).toBe(true)
   })

@@ -109,6 +109,20 @@ describe('ThreadActionsBar', () => {
     expect(labels({ draft: true }).map(({ label }) => label)).toEqual(['Delete thread'])
   })
 
+  it('offers nothing on a read-only sub-agent run', () => {
+    const html = renderToStaticMarkup(
+      <ThreadActionsBar
+        thread={{ id: 'thread-1', readOnly: true } as ClaraThread}
+        draft={false}
+        working={false}
+        onFork={vi.fn()}
+        forkPending={false}
+        onDeleted={vi.fn()}
+      />
+    )
+    expect(html).toBe('')
+  })
+
   it('holds Fork and Archive while their requests are pending', () => {
     state.archiving = true
 

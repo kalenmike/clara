@@ -67,6 +67,9 @@ export function ThreadActionsBar({
     onDeleted(target)
   }
 
+  // A read-only sub-agent run lives and is deleted with its parent.
+  if (thread.readOnly) return null
+
   return (
     <section
       aria-label="Thread actions"
