@@ -683,6 +683,14 @@ polls this endpoint rather than expecting a cross-harness event stream.
 threads the harness reports as running and accepts the same optional space or
 project scope, so an older cached client still works.
 
+`GET /v1/threads/waiting` returns the threads that still own running background
+work after their turn settles, as `{ [threadID]: { type: "background", count } }`.
+It is separate from `/v1/threads/active`: a waiting thread has no interruptible
+turn, but clients pulse its existing status mark and keep it visibly active.
+The hub derives it from the same harness background snapshots and live
+`thread.background.*` events that feed Running, and only asks adapters that
+advertise the `background` capability.
+
 `GET /v1/activity/running-tools` returns in-flight tool rows plus per-harness
 status. Each harness entry carries structured `hostInfo` and, when a live
 sample is available, `resources` from the shared host-metrics cache also used

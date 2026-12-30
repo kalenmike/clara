@@ -217,9 +217,9 @@ and each collapsed heading on this device. Each Attention heading has a **+**
 button that starts a new thread in that Project when its machine is online.
 
 Each row ends its title line with one status mark that says why it needs you, or
-why it is quiet; [Concepts](concepts.md) explains the colors. An Attention row
-keeps
-its hue and pulses while its delegated sub-agents are still running.
+why it is quiet; [Concepts](concepts.md) explains the colors. A row keeps its
+hue and pulses while its delegated sub-agents are still running or a background
+task it started is still working.
 
 Below the title, a row shows when it last changed in a short form, such as `5m`,
 `3h`, or `2d`, then the month and day after a week. When the Space has
