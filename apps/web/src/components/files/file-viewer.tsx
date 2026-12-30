@@ -214,7 +214,7 @@ export function FileView({
                   value="preview"
                   title="Preview"
                   icon={<EyeIcon className="size-3.5 max-md:size-5" />}
-                  className="max-md:w-10"
+                  className="max-md:w-11"
                 >
                   <span className="max-md:sr-only">Preview</span>
                 </TabsTrigger>
@@ -222,7 +222,7 @@ export function FileView({
                   value="source"
                   title="Source"
                   icon={<CodeIcon className="size-3.5 max-md:size-5" />}
-                  className="max-md:w-10"
+                  className="max-md:w-11"
                 >
                   <span className="max-md:sr-only">Source</span>
                 </TabsTrigger>
