@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from 'react'
 import { CircleNotchIcon, DesktopIcon, TerminalWindowIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Checkbox } from '@clara/ui/components/checkbox'
+import { Disclosure, DisclosureSummary } from '@clara/ui/components/disclosure'
 import { Input } from '@clara/ui/components/input'
 import type {
   ClaraInterfaceAction,
@@ -30,7 +31,7 @@ import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { SectionCard } from '@clara/ui/patterns/section-card'
 import { Label } from '@clara/ui/components/label'
-import { Heading, InlineCode, Text } from '@clara/ui/components/typography'
+import { InlineCode, Text } from '@clara/ui/components/typography'
 
 export function InterfaceCard({
   kind,
@@ -137,113 +138,124 @@ export function InterfaceCard({
       }
     >
       <div className="space-y-1">
-        <div className="min-w-0">
-          <KeyValue label="Installed">{status.installed ? 'Yes' : 'No'}</KeyValue>
-          <KeyValue label="Version" mono>
-            {status.version ? `v${status.version}` : '—'}
-          </KeyValue>
-          <KeyValue label="Platform" mono>
-            {status.platform ?? '—'}
-          </KeyValue>
-          <KeyValue label="Path" mono title={status.path}>
-            {status.path ? redact(status.path) : '—'}
-          </KeyValue>
-          {kind === 'tui' ? (
-            <KeyValue label="Link" mono title={status.link}>
-              {status.link ? redact(status.link) : '—'}
+        {status.installed ? (
+          <div className="min-w-0">
+            <KeyValue label="Platform" mono>
+              {status.platform ?? '—'}
             </KeyValue>
-          ) : null}
-          <KeyValue label="Installed at">{formatTimestamp(status.installedAt)}</KeyValue>
-          <KeyValue label="Provenance" mono title={status.registryUrl}>
-            {redact(interfaceProvenance(status))}
-          </KeyValue>
-        </div>
+            <KeyValue label="Path" mono title={status.path}>
+              {status.path ? redact(status.path) : '—'}
+            </KeyValue>
+            {kind === 'tui' ? (
+              <KeyValue label="Link" mono title={status.link}>
+                {status.link ? redact(status.link) : '—'}
+              </KeyValue>
+            ) : null}
+            <KeyValue label="Installed at">{formatTimestamp(status.installedAt)}</KeyValue>
+            <KeyValue label="Provenance" mono title={status.registryUrl}>
+              {redact(interfaceProvenance(status))}
+            </KeyValue>
+          </div>
+        ) : null}
 
-        <div className="mt-3 rounded-popover border border-border bg-muted/20 p-2.5">
-          <Heading level={3} variant="caption" className="leading-normal">
-            Action options
-          </Heading>
-          <Text variant="micro" tone="muted" className="mt-0.5">
-            Registry and base URL are mutually exclusive. Install accepts version, target, bin dir,
-            and optional. Upgrade accepts registry or base URL and bin dir. Uninstall accepts purge.
-          </Text>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            <OptionInput
-              label="Registry"
-              value={draft.registryId}
-              onChange={field('registryId')}
-              placeholder="official"
-            />
-            <OptionInput
-              label="Base URL"
-              value={draft.baseUrl}
-              onChange={field('baseUrl')}
-              placeholder="https://registry.example/v1"
-            />
-            <OptionInput
-              label="Version"
-              value={draft.version}
-              onChange={field('version')}
-              placeholder="1.2.3"
-            />
-            <OptionInput
-              label="Target"
-              value={draft.target}
-              onChange={field('target')}
-              placeholder="linux-x64"
-            />
-            <OptionInput
-              label="Bin directory"
-              value={draft.binDir}
-              onChange={field('binDir')}
-              placeholder="/home/you/.local/bin"
-            />
-          </div>
-          <div className="mt-2 flex flex-wrap gap-3">
-            <Label variant="caption" className="flex items-center gap-2 leading-4 font-normal">
-              <Checkbox
-                checked={draft.optional}
-                onCheckedChange={(checked) =>
-                  setDraft((current) => ({ ...current, optional: checked === true }))
-                }
-                disabled={pendingFor('install')}
-                aria-label="Skip install when no build exists"
+        <Disclosure className="mt-3 rounded-popover border border-border">
+          <DisclosureSummary className="cursor-pointer px-2.5 py-1.5">
+            <Text as="span" variant="caption" weight="medium">
+              Options
+            </Text>
+          </DisclosureSummary>
+          <div className="border-t border-border p-2.5">
+            <Text variant="micro" tone="muted">
+              Set a registry or a base URL, not both. Version and target apply to install only.
+            </Text>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              <OptionInput
+                label="Registry"
+                value={draft.registryId}
+                onChange={field('registryId')}
+                placeholder="official"
               />
-              Optional install
-            </Label>
-            <Label variant="caption" className="flex items-center gap-2 leading-4 font-normal">
-              <Checkbox
-                checked={draft.purge}
-                onCheckedChange={(checked) =>
-                  setDraft((current) => ({ ...current, purge: checked === true }))
-                }
-                disabled={pendingFor('uninstall')}
-                aria-label="Purge pairing and cached data on uninstall"
+              <OptionInput
+                label="Base URL"
+                value={draft.baseUrl}
+                onChange={field('baseUrl')}
+                placeholder="https://registry.example/v1"
               />
-              Purge on uninstall
-            </Label>
+              <OptionInput
+                label="Version"
+                value={draft.version}
+                onChange={field('version')}
+                placeholder="1.2.3"
+              />
+              <OptionInput
+                label="Target"
+                value={draft.target}
+                onChange={field('target')}
+                placeholder="linux-x64"
+              />
+              <OptionInput
+                label="Bin directory"
+                value={draft.binDir}
+                onChange={field('binDir')}
+                placeholder="/home/you/.local/bin"
+              />
+            </div>
+            <div className="mt-2 flex flex-wrap gap-3">
+              <Label variant="caption" className="flex items-center gap-2 leading-4 font-normal">
+                <Checkbox
+                  checked={draft.optional}
+                  onCheckedChange={(checked) =>
+                    setDraft((current) => ({ ...current, optional: checked === true }))
+                  }
+                  disabled={pendingFor('install')}
+                  aria-label="Skip if no build exists"
+                />
+                Skip if no build exists
+              </Label>
+              <Label variant="caption" className="flex items-center gap-2 leading-4 font-normal">
+                <Checkbox
+                  checked={draft.purge}
+                  onCheckedChange={(checked) =>
+                    setDraft((current) => ({ ...current, purge: checked === true }))
+                  }
+                  disabled={pendingFor('uninstall')}
+                  aria-label="Uninstall also deletes pairing and cached data"
+                />
+                Uninstall also deletes pairing and cached data
+              </Label>
+            </div>
+            {status.installed ? (
+              <div className="mt-3">
+                <ActionButton
+                  action="install"
+                  label="Reinstall with these options"
+                  pending={pending}
+                  busy={pendingFor('install')}
+                  onClick={prepare}
+                />
+              </div>
+            ) : null}
           </div>
-        </div>
+        </Disclosure>
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {(['install', 'upgrade', 'uninstall'] as const).map((action) => (
-            <Button
-              key={action}
-              type="button"
-              variant={action === 'uninstall' ? 'destructive' : 'outline'}
-              size="xs"
-              onClick={() => prepare(action)}
-              disabled={pending !== undefined}
-            >
-              {pendingFor(action) ? (
-                <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
-              ) : null}
-              {interfaceActionLabel(action)}
-            </Button>
-          ))}
-          <Text as="span" variant="micro" font="mono" tone="muted" className="ml-auto break-all">
-            {redact(previewCommand)}
-          </Text>
+          {(status.installed ? (['upgrade', 'uninstall'] as const) : (['install'] as const)).map(
+            (action) => (
+              <ActionButton
+                key={action}
+                action={action}
+                label={interfaceActionLabel(action)}
+                pending={pending}
+                busy={pendingFor(action)}
+                onClick={prepare}
+              />
+            )
+          )}
+          {status.installed ? null : (
+            <Text as="span" variant="micro" font="mono" tone="muted" className="ml-auto break-all">
+              {redact(previewCommand)}
+            </Text>
+          )}
         </div>
       </div>
 
@@ -268,6 +280,33 @@ export function InterfaceCard({
         onConfirm={confirm}
       />
     </SectionCard>
+  )
+}
+
+function ActionButton({
+  action,
+  label,
+  pending,
+  busy,
+  onClick,
+}: {
+  action: ClaraInterfaceAction
+  label: string
+  pending?: string
+  busy: boolean
+  onClick: (action: ClaraInterfaceAction) => void
+}) {
+  return (
+    <Button
+      type="button"
+      variant={action === 'uninstall' ? 'destructive' : 'outline'}
+      size="xs"
+      onClick={() => onClick(action)}
+      disabled={pending !== undefined}
+    >
+      {busy ? <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" /> : null}
+      {label}
+    </Button>
   )
 }
 

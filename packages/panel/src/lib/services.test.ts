@@ -5,6 +5,8 @@ import {
   fetchServiceLogs,
   fetchServices,
   runServiceAction,
+  serviceActions,
+  serviceDesiredMismatch,
   serviceLabel,
   serviceOpenUrl,
   serviceProtocolLabel,
@@ -156,5 +158,25 @@ describe('service requests', () => {
       'POST /v1/services/engine/restart',
       'GET /v1/services/engine/logs?tail=50',
     ])
+  })
+})
+
+describe('serviceDesiredMismatch', () => {
+  it('flags only a settled state that disagrees with the saved choice', () => {
+    expect(serviceDesiredMismatch({ desired: true, state: 'running' })).toBe(false)
+    expect(serviceDesiredMismatch({ desired: false, state: 'stopped' })).toBe(false)
+    expect(serviceDesiredMismatch({ desired: true, state: 'starting' })).toBe(false)
+    expect(serviceDesiredMismatch({ desired: true, state: 'failed' })).toBe(false)
+    expect(serviceDesiredMismatch({ desired: true, state: 'stopped' })).toBe(true)
+    expect(serviceDesiredMismatch({ desired: false, state: 'running' })).toBe(true)
+  })
+})
+
+describe('serviceActions', () => {
+  it('offers what a settled state allows and everything for an unsettled one', () => {
+    expect(serviceActions('stopped')).toEqual(['start'])
+    expect(serviceActions('running')).toEqual(['stop', 'restart'])
+    expect(serviceActions('failed')).toEqual(['start', 'stop', 'restart'])
+    expect(serviceActions('degraded')).toEqual(['start', 'stop', 'restart'])
   })
 })

@@ -10,7 +10,7 @@ never reaches the browser.
 
 ## User flow
 
-1. On the hub, sign in to the panel and choose **Clients → Pair Client**, or run
+1. On the hub, sign in to the panel and choose **Clients → Pair client**, or run
    `clara clients pair` on the hub machine. Choose **Relay** or **Local** (or pass
    `--no-relay`) and create the link: the dialog or terminal shows a QR, **Open
    Link**, the expiry, and **Copy code** / **Copy link**, and reads **Waiting to
@@ -80,7 +80,7 @@ paths, transport choices, and adapter failure modes.
 - **Expired or used code** — Clara rejects it before connecting or the hub
   refuses enrollment; create a fresh code in the panel.
 - **Adapter code pasted** — the connect screen names it and points at
-  **Clients → Pair Client** or `clara clients pair`; adapter codes only install
+  **Clients → Pair client** or `clara clients pair`; adapter codes only install
   an adapter.
 - **Fingerprint mismatch** — the enrollment reports it; request a fresh code.
 - **Hub unreachable** — a relay `401` means the grant is wrong, expired, or

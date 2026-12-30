@@ -141,7 +141,7 @@ panel title bar.
 
 Sensitive values such as device IDs, paths, endpoints, relay rooms, and thread
 IDs are shown by default. Open **Settings → Sensitive data** and turn off
-**Reveal sensitive data** to mask them, for example before a screen share. The
+**Show sensitive data** to mask them, for example before a screen share. The
 browser remembers the choice. **Refresh** is the first item
 on the left of the status bar.
 

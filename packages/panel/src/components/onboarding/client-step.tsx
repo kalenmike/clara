@@ -39,11 +39,10 @@ export function ClientStep({
     <div className="space-y-4">
       <div>
         <Heading level={3} variant="body" className="leading-normal">
-          Pair a client
+          Pair client
         </Heading>
         <Text variant="caption" tone="muted" className="mt-1">
-          Create a one-time link or QR code, then open it on the phone, tablet, or browser you want
-          to use. The code enrolls one device.
+          Create a one-time link, then open it on the phone or browser you want to use.
         </Text>
       </div>
 
@@ -72,8 +71,7 @@ function PairedClients({ devices, webUrl }: { devices: PanelSnapshot['devices'];
       <div className="flex items-start gap-2 rounded-popover border border-border bg-muted p-3">
         <QrCodeIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <Text as="span" variant="caption">
-          No client is paired yet. Create a code below, or dismiss this setup and use Clients → Pair
-          Client later.
+          No client is paired yet. You can also do this later from Clients.
         </Text>
       </div>
     )

@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { ArchiveBoxIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
@@ -11,6 +11,7 @@ import {
   type PanelHistorySetting,
 } from '../lib/history-setting.ts'
 import { usePeek } from '../lib/peek-context.tsx'
+import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { Toggle, type ToggleState } from './panel-widgets.tsx'
@@ -35,6 +36,7 @@ export function HistoryCard({
 }) {
   const toggleState = useHistorySetting(history, onChanged)
   const policyState = useHistoryPolicy(policy, onChanged)
+  const [confirmClear, setConfirmClear] = useState(false)
   const { redact } = usePeek()
   const pending = toggleState.pending || policyState.pending !== undefined
   const error = toggleState.error ?? policyState.error
@@ -54,7 +56,6 @@ export function HistoryCard({
     <SectionCard
       as="section"
       title="Retained thread history"
-      description="Record thread transcripts on this hub"
       icon={<ArchiveBoxIcon className="size-4" aria-hidden="true" />}
       action={
         <StatusBadge tone={history.enabled ? 'success' : 'neutral'}>
@@ -80,16 +81,11 @@ export function HistoryCard({
     >
       <div className="space-y-1">
         <Text variant="caption" tone="muted">
-          When enabled, the hub records thread transcripts locally and transcript reads come from
-          the hub instead of the adapter. Off by default; turning it off stops new captures without
-          deleting existing transcripts.
+          Saves thread transcripts on this hub. Turning it off keeps the ones already saved.
         </Text>
 
         {history.enabled ? (
-          <form
-            className="mt-2 flex flex-wrap items-end gap-3 rounded-popover border border-border px-2.5 py-2"
-            onSubmit={submitPolicy}
-          >
+          <form className="mt-2 flex flex-wrap items-end gap-3 " onSubmit={submitPolicy}>
             <Label
               variant="caption"
               className="block min-w-32 flex-1 space-y-1 leading-normal font-normal"
@@ -107,7 +103,7 @@ export function HistoryCard({
                 disabled={pending}
               />
               <Text as="span" variant="caption" tone="muted" className="block">
-                0 disables sealing.
+                0 never seals.
               </Text>
             </Label>
             <Label
@@ -127,7 +123,7 @@ export function HistoryCard({
                 disabled={pending}
               />
               <Text as="span" variant="caption" tone="muted" className="block">
-                0 keeps history.
+                0 keeps it forever.
               </Text>
             </Label>
             <div className="flex items-center gap-2">
@@ -139,14 +135,25 @@ export function HistoryCard({
                 size="sm"
                 variant="outline"
                 disabled={pending}
-                onClick={policyState.clearAll}
+                onClick={() => setConfirmClear(true)}
               >
-                {policyState.pending === 'clear' ? 'Clearing…' : 'Clear all saved history'}
+                Clear all saved history
               </Button>
             </div>
           </form>
         ) : null}
       </div>
+      <ConfirmDialog
+        open={confirmClear}
+        title="Clear all saved history?"
+        description="This permanently deletes every saved transcript on this hub. Live threads are not affected."
+        confirmLabel="Clear history"
+        pendingLabel="Clearing…"
+        pending={policyState.pending === 'clear'}
+        danger
+        onOpenChange={setConfirmClear}
+        onConfirm={() => policyState.clearAll(() => setConfirmClear(false))}
+      />
     </SectionCard>
   )
 }

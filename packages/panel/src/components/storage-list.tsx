@@ -22,7 +22,6 @@ export function StorageCard({ storage, now }: { storage: PanelStorageEntry[]; no
     <SectionCard
       as="section"
       title="Storage"
-      description="Files the hub service reads and writes, never their contents"
       icon={<HardDriveIcon className="size-4" aria-hidden="true" />}
       action={
         <span title={summary.title}>
@@ -40,21 +39,20 @@ export function StorageCard({ storage, now }: { storage: PanelStorageEntry[]; no
                     <Text as="span" variant="body" weight="medium">
                       {entry.label}
                     </Text>
-                    <StatusBadge tone={toneFor(entry.status)}>
-                      {healthLabel(entry.status)}
-                    </StatusBadge>
-                    <Text
-                      as="span"
-                      variant="caption"
-                      className={
-                        entry.readable === false
-                          ? 'text-amber-700 dark:text-amber-300'
-                          : 'text-muted-foreground'
-                      }
-                    >
-                      {entry.readable === false ? 'not readable' : 'readable'} ·{' '}
-                      {entry.writable ? 'writable' : 'read-only'}
-                    </Text>
+                    {entry.status === 'ok' ? null : (
+                      <StatusBadge tone={toneFor(entry.status)}>
+                        {healthLabel(entry.status)}
+                      </StatusBadge>
+                    )}
+                    {entry.readable === false || !entry.writable ? (
+                      <Text
+                        as="span"
+                        variant="caption"
+                        className="text-amber-700 dark:text-amber-300"
+                      >
+                        {entry.readable === false ? 'Not readable' : 'Read-only'}
+                      </Text>
+                    ) : null}
                   </div>
                   <Text variant="caption" font="mono" tone="muted" className="mt-1 break-all">
                     {masked ? PEEK_MASK : entry.path}

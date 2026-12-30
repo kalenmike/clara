@@ -121,7 +121,7 @@ does not handle them: open the `.exe` or `.dmg` from the build output.
 
 Pairing works the same way as the browser:
 
-1. Open the hub panel and choose **Clients → Pair Client**.
+1. Open the hub panel and choose **Clients → Pair client**.
 2. Copy the pairing code.
 3. Open Clara, paste the code on the connect screen, and connect.
 
@@ -156,7 +156,7 @@ connection switch that carries this app, and relay target or room changes.
 appears in its place; the transport switch and relay edits are hidden because
 they would cut or redirect the app's own connection. Use the hub host's own
 served panel or `clara network offline --yes` from the hub host CLI when you
-need to take connections offline. **Reveal sensitive data** lives under
+need to take connections offline. **Show sensitive data** lives under
 Settings, and **Refresh** sits first in the status bar.
 
 ### First run

@@ -24,7 +24,7 @@ registry with `pnpm dev:registry`.
 
 ## User flow
 
-1. In **Devices**, choose **Pair Harness**, pick a harness card, then a **Target** in the filterable Local/Remote list. Local lists **Hub machine** and the hub machine's Docker containers; Remote lists **BYO Network**, hub SSH hosts from the hub machine's `~/.ssh/config`, hub SSH links, and manual SSH. Empty sources are hidden, and the target list comes from the hub, not the panel's client machine.
+1. In **Devices**, choose **Pair harness**, pick a harness card, then a **Target** in the filterable Local/Remote list. Local lists **Hub machine** and the hub machine's Docker containers; Remote lists **BYO Network**, hub SSH hosts from the hub machine's `~/.ssh/config`, hub SSH links, and manual SSH. Empty sources are hidden, and the target list comes from the hub, not the panel's client machine.
 2. **Advanced** holds **Connection mode**, the conditional **WebSocket URL**, and **Harness Configuration**. Relay is offered only when the hub has a configured, effective relay; SSH targets default to Relay when usable and otherwise Forward. Direct needs a hub listener and host/port. SSH reverse forward is offered for every SSH target (hub SSH hosts, hub links, manual SSH) with a remote-port field (default 8788). Manual SSH Forward creates or reuses one hub link and port, derives `ws://127.0.0.1:<remotePort>/ws`, and is controlled in **Devices**. Claude Code, Pi, Antigravity, Codex, and OpenCode binary paths and the OpenCode URL (default `http://127.0.0.1:4096`) are optional.
 3. The hub resolves the manifest from the verified registry and returns a one-time code, command, and `clara://adapter` link in a collapsed **Pairing details**; it never accepts a manifest or command from the panel. For a hub target (Hub machine, a hub Docker container, or SSH), the panel starts a hub-server install job and streams its log; the install button reads **via SSH** for every SSH target, **in Docker** for a hub container, and **on the hub machine** for a local target. The job can be cancelled, times out, and reports the adapter state and log on failure. A browser-only or BYO Network user uses the generated command; Clara Desktop is not required for Hub machine, Docker, or SSH installs.
 4. The script verifies and installs the archive, runs the installer, starts the adapter, and waits for an authenticated hub link.
@@ -79,7 +79,7 @@ registry with `pnpm dev:registry`.
   connected adapter whose harness fails `/health` shows **Error** in the
   traffic columns, pauses its stream, and clears on recovery.
 - **Wrong or stale code** — an expired, used, or wrong-kind code is rejected and
-  the web points to the harness machine or **Clients → Pair Client**.
+  the web points to the harness machine or **Clients → Pair client**.
 - **Adapter offline** — the panel replaces traffic columns with **Offline**, `/v1` returns
   `harness_offline`, and the adapter retries with backoff. Turning **Warn when offline** off reads
   **Expected offline**; protocol warnings stay active. The open Space raises a **Harness unavailable**

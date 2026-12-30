@@ -11,7 +11,6 @@ import type { PanelNotification } from '../../lib/notifications.ts'
 import { usePeek } from '../../lib/peek-context.tsx'
 import { EventsCard } from '../events-list.tsx'
 import { View } from '../shell/view.tsx'
-import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { List, ListItem, Text } from '@clara/ui/components/typography'
 
 /**
@@ -30,26 +29,9 @@ export function LogsView({
   onSelect: (target: PanelNotification['target']) => void
 }) {
   const { redact } = usePeek()
-  const errors = notifications.filter((item) => item.tone === 'error').length
-  const warnings = notifications.length - errors
 
   return (
-    <View
-      id="logs"
-      kicker="Attention"
-      title="Logs"
-      description="Current issues the hub needs you to resolve and the in-memory events it has recorded. Each notification opens the view that fixes it."
-      actions={
-        notifications.length === 0 ? (
-          <StatusBadge tone="success">All clear</StatusBadge>
-        ) : (
-          <>
-            {errors > 0 ? <StatusBadge tone="danger">{errors} error</StatusBadge> : null}
-            {warnings > 0 ? <StatusBadge tone="warning">{warnings} warning</StatusBadge> : null}
-          </>
-        )
-      }
-    >
+    <View id="logs" title="Logs">
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         {notifications.length === 0 ? (
           <Card className="flex flex-col items-center gap-2 p-6 text-center">
@@ -58,10 +40,7 @@ export function LogsView({
               aria-hidden="true"
             />
             <Text variant="body" weight="medium">
-              No notifications
-            </Text>
-            <Text variant="caption" tone="muted">
-              The hub and its connections are healthy.
+              Nothing needs attention
             </Text>
           </Card>
         ) : (
@@ -88,11 +67,11 @@ export function LogsView({
                           weight="semibold"
                           className="panel-notification-title"
                         >
+                          <span className="sr-only">
+                            {item.tone === 'error' ? 'Error: ' : 'Warning: '}
+                          </span>
                           {item.title}
                         </Text>
-                        <StatusBadge tone={item.tone === 'error' ? 'danger' : 'warning'}>
-                          {item.tone === 'error' ? 'Error' : 'Warning'}
-                        </StatusBadge>
                       </span>
                       {item.detail ? (
                         <Text

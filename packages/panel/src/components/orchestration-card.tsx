@@ -70,7 +70,6 @@ export function OrchestrationCard({
     <SectionCard
       as="section"
       title="Orchestration"
-      description="Package runs, worker sessions, and result delivery"
       icon={<FlowArrowIcon className="size-4" aria-hidden="true" />}
       action={
         <StatusBadge tone={tone}>
@@ -96,16 +95,16 @@ export function OrchestrationCard({
     >
       <div className="space-y-1">
         <Text variant="caption" tone="muted">
-          When on, the hub service keeps a local orchestration service running at{' '}
-          <InlineCode className="break-all">{orchestration.url}</InlineCode>. Worker sessions are
-          grouped separately in Clara and their pushes stay quiet.
+          Runs packages through the engine at{' '}
+          <InlineCode className="break-all">{orchestration.url}</InlineCode>. Worker threads do not
+          send notifications.
         </Text>
 
-        <Text variant="caption" tone="muted" className="pt-2">
-          {managedElsewhere
-            ? 'This instance was not started from the panel. Stop it with the command that started it.'
-            : `State: ${STATE_LABELS[orchestration.state]}. Turning it off stops only a local instance started from this data directory.`}
-        </Text>
+        {managedElsewhere ? (
+          <Text variant="caption" tone="muted" className="pt-2">
+            Started outside the panel. Stop it with the command that started it.
+          </Text>
+        ) : null}
 
         {orchestration.effective && routing ? (
           <RoutingSettingsCard

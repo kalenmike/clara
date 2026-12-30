@@ -58,7 +58,6 @@ describe('PluginsView', () => {
     const html = render()
 
     expect(html).toContain('id="plugins-title"')
-    expect(html).toContain('Extensions')
     expect(html).toContain('Plugins')
     expect(html).toContain('Orchestration')
     expect(html).toContain('Engine routing')

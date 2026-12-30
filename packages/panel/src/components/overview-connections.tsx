@@ -57,20 +57,19 @@ export function ActiveClientsCard({
               >
                 Active clients
               </Heading>
-              <StatusBadge tone={active > 0 ? 'info' : 'neutral'}>{active} active</StatusBadge>
+              <Text as="span" variant="caption" tone="muted">
+                {active}
+              </Text>
               {pairing > 0 ? <StatusBadge tone="warning">{pairing} pairing</StatusBadge> : null}
             </div>
-            <Text variant="caption" tone="muted">
-              Live end-to-end encrypted browser sessions
-            </Text>
           </div>
           <Button type="button" size="sm" variant="outline" onClick={onPair}>
-            Pair a client
+            Pair client
           </Button>
         </CardHeader>
         <CardContent>
           {visible.length === 0 ? (
-            <EmptyState>No clients are connected right now.</EmptyState>
+            <EmptyState>No clients are connected.</EmptyState>
           ) : (
             <TableContainer className="-mx-1 overflow-x-auto">
               <Table size="caption" className="min-w-[26.25rem] border-collapse text-left">
@@ -102,19 +101,7 @@ export function ActiveClientsCard({
                         key={`${client.transport}:${client.sid}`}
                         className="border-t border-border"
                       >
-                        <TableCell className="px-1 py-2">
-                          <StatusBadge
-                            tone={
-                              client.transport === 'local'
-                                ? 'info'
-                                : client.transport === 'forward'
-                                  ? 'success'
-                                  : 'neutral'
-                            }
-                          >
-                            {client.transport}
-                          </StatusBadge>
-                        </TableCell>
+                        <TableCell className="px-1 py-2 capitalize">{client.transport}</TableCell>
                         <TableCell className="px-1 py-2">
                           {client.kind === 'enroll' ? (
                             <StatusBadge tone="warning">Pairing</StatusBadge>
@@ -187,21 +174,18 @@ export function ActiveAdaptersCard({
               >
                 Active adapters
               </Heading>
-              <StatusBadge tone={clients.length > 0 ? 'info' : 'neutral'}>
-                {clients.length} connected
-              </StatusBadge>
+              <Text as="span" variant="caption" tone="muted">
+                {clients.length}
+              </Text>
             </div>
-            <Text variant="caption" tone="muted">
-              Live end-to-end encrypted adapter sessions
-            </Text>
           </div>
           <Button type="button" size="sm" variant="outline" onClick={onPair}>
-            Pair a harness
+            Pair harness
           </Button>
         </CardHeader>
         <CardContent>
           {visible.length === 0 ? (
-            <EmptyState>No harness adapter is connected right now.</EmptyState>
+            <EmptyState>No adapters are connected.</EmptyState>
           ) : (
             <TableContainer className="-mx-1 overflow-x-auto">
               <Table size="caption" className="min-w-[26.25rem] border-collapse text-left">
@@ -231,19 +215,7 @@ export function ActiveAdaptersCard({
                         key={`${client.transport}:${client.sid}`}
                         className="border-t border-border"
                       >
-                        <TableCell className="px-1 py-2">
-                          <StatusBadge
-                            tone={
-                              client.transport === 'local'
-                                ? 'info'
-                                : client.transport === 'forward'
-                                  ? 'success'
-                                  : 'neutral'
-                            }
-                          >
-                            {client.transport}
-                          </StatusBadge>
-                        </TableCell>
+                        <TableCell className="px-1 py-2 capitalize">{client.transport}</TableCell>
                         <TableCell className="px-1 py-2">
                           <Text as="div" variant="inherit" weight="medium">
                             {identity}

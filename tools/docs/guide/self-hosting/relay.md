@@ -184,7 +184,7 @@ Keep that value stable: every pairing code is scoped to it.
 
 Confirm the relay card is connected, and set **Web URL** to the public HTTPS URL.
 `CLARA_PAIRING_BASE_URL` overrides the panel value. When the relay is configured
-and effective, **Devices → Pair Harness** offers **Relay** and SSH targets default
+and effective, **Devices → Pair harness** offers **Relay** and SSH targets default
 to it; otherwise SSH targets default to **SSH reverse forward**.
 
 ## If another hub takes the room
@@ -223,7 +223,7 @@ device then receives a thirty-day grant that the hub refreshes on every connect.
 
 ## Pair a remote device
 
-Open **Clients → Pair Client** in the hub panel and scan the QR or open the
+Open **Clients → Pair client** in the hub panel and scan the QR or open the
 link on the phone. You can also run:
 
 ```bash

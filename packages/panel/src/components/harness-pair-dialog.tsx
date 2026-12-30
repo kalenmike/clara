@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { NativeDialog } from '@clara/ui/components/native-dialog'
 import type { PanelSnapshot } from '@clara/shared-types'
 import { useHarnessPairing } from '../lib/use-harness-pairing.ts'
-import { HarnessSelectPortalProvider } from './harness-select-portal.tsx'
+import { PanelSelectPortalProvider } from './panel-select-portal.tsx'
 import { HarnessPairContent, HarnessPairFooter, HarnessPairHeader } from './harness-pair-views.tsx'
 
 export function HarnessPairDialog({
@@ -40,7 +40,7 @@ export function HarnessPairDialog({
       className="panel-setup-dialog panel-pair-dialog"
       aria-labelledby="panel-harness-pair-title"
     >
-      <HarnessSelectPortalProvider container={dialogElement}>
+      <PanelSelectPortalProvider container={dialogElement}>
         <div className="panel-setup-card">
           <HarnessPairHeader pending={flow.pending} onClose={() => void flow.close()} />
           <div className="panel-setup-body">
@@ -48,7 +48,7 @@ export function HarnessPairDialog({
           </div>
           <HarnessPairFooter flow={flow} />
         </div>
-      </HarnessSelectPortalProvider>
+      </PanelSelectPortalProvider>
     </NativeDialog>
   )
 }

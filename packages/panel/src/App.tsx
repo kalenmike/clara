@@ -3,6 +3,7 @@ import { WarningCircleIcon, CircleNotchIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Card } from '@clara/ui/components/card'
 import { Toaster } from '@clara/ui/components/sonner'
+import { Skeleton } from '@clara/ui/components/skeleton'
 import { Heading, Text } from '@clara/ui/components/typography'
 import type { PanelSnapshot } from '@clara/shared-types'
 import { collectSecrets } from './lib/peek.ts'
@@ -147,10 +148,8 @@ function Panel({
             <div className="panel-view-slot" hidden={tab !== 'settings'}>
               <SettingsView
                 snapshot={data}
-                now={clock}
                 onChanged={refresh}
                 setup={onboarding.setup}
-                preferences={onboarding.preferences}
                 onOpenSetup={onboarding.openSetup}
                 onOpenReconfigure={onboarding.openReconfigure}
                 onOpenGuide={onboarding.openGuide}
@@ -238,16 +237,21 @@ function LoginLoading() {
   )
 }
 
+/** The Overview layout, so its content replaces the placeholders in place. */
 function LoadingState() {
   return (
-    <div
-      className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
-      aria-busy="true"
-      aria-label="Loading hub status"
-    >
-      {Array.from({ length: 7 }, (_, index) => (
-        <Card key={index} className="h-40 animate-pulse" />
-      ))}
+    <div className="panel-view" role="status" aria-label="Loading hub status">
+      <Skeleton className="h-8 w-36" />
+      <div className="panel-health-grid">
+        {Array.from({ length: 7 }, (_, index) => (
+          <Skeleton key={index} className="h-24" />
+        ))}
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <Skeleton className="h-48 rounded-popover" />
+        <Skeleton className="h-48 rounded-popover" />
+      </div>
+      <Skeleton className="h-48 rounded-popover" />
     </div>
   )
 }
@@ -264,11 +268,10 @@ function ErrorState({ error, onRetry }: { error?: string; onRetry: () => void })
           {error ?? 'The panel API did not answer.'}
         </Text>
         <Button type="button" variant="outline" onClick={onRetry} className="mt-4">
-          <CircleNotchIcon className="size-3.5" aria-hidden="true" />
           Try again
         </Button>
         <Text variant="caption" tone="muted" className="mt-3">
-          Make sure the hub service and hub panel are running.
+          Check that the hub service is running.
         </Text>
       </div>
     </Card>

@@ -8,9 +8,9 @@ import { SelectContent } from '@clara/ui/components/select'
  * of its z-index. Mounting the menu inside the dialog keeps it above the dialog
  * content.
  */
-const HarnessSelectPortalContext = createContext<HTMLElement | null>(null)
+const PanelSelectPortalContext = createContext<HTMLElement | null>(null)
 
-export function HarnessSelectPortalProvider({
+export function PanelSelectPortalProvider({
   container,
   children,
 }: {
@@ -18,19 +18,19 @@ export function HarnessSelectPortalProvider({
   children: ReactNode
 }) {
   return (
-    <HarnessSelectPortalContext.Provider value={container}>
+    <PanelSelectPortalContext.Provider value={container}>
       {children}
-    </HarnessSelectPortalContext.Provider>
+    </PanelSelectPortalContext.Provider>
   )
 }
 
-/** A select menu that stays above the harness pairing dialog. */
-export function HarnessSelectContent({
+/** A select menu that stays above the native dialog it opens from. */
+export function PanelSelectContent({
   position = 'popper',
   align = 'start',
   ...props
 }: Omit<ComponentProps<typeof SelectContent>, 'container'>) {
-  const container = useContext(HarnessSelectPortalContext)
+  const container = useContext(PanelSelectPortalContext)
   return (
     <SelectContent
       {...props}

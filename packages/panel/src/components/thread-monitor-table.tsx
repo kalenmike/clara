@@ -4,6 +4,7 @@ import type { PanelThread, PanelThreadState } from '@clara/shared-types'
 import { formatRelative, formatTimestamp, shortId } from '../lib/format.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
+import { Button } from '@clara/ui/components/button'
 import { CopyButton } from '@clara/ui/patterns/copy-button'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { KeyValue } from '@clara/ui/patterns/key-value'
@@ -62,7 +63,7 @@ export function ThreadMonitorTable({
             <TableHead scope="col" className="px-2 py-2">
               Updated
             </TableHead>
-            <TableHead scope="col" className="w-8 px-2 py-2" />
+            <TableHead className="w-8 px-2 py-2" aria-hidden="true" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -112,9 +113,21 @@ function ThreadRow({
           <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
         </TableCell>
         <TableCell className="max-w-[20rem] px-2 py-2">
-          <Text as="div" variant="inherit" weight="medium" className="truncate">
-            {thread.title?.trim() || '(untitled thread)'}
-          </Text>
+          <Button
+            type="button"
+            variant="ghost"
+            aria-expanded={open}
+            className="h-auto max-w-full justify-start p-0 text-left hover:bg-transparent active:translate-y-0"
+            onClick={(event) => {
+              // The row handles pointer clicks on its other cells.
+              event.stopPropagation()
+              onToggle()
+            }}
+          >
+            <Text as="span" variant="caption" weight="medium" className="truncate">
+              {thread.title?.trim() || '(untitled thread)'}
+            </Text>
+          </Button>
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
             <InlineCode className="text-muted-foreground">
               {masked ? PEEK_MASK : shortId(thread.id)}

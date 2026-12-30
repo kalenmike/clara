@@ -11,20 +11,14 @@ import { usePeek } from '../../lib/peek-context.tsx'
 import { HubPowerButton } from '../hub-power-button.tsx'
 import { HarnessPairDialog } from '../harness-pair-dialog.tsx'
 import { ActiveAdaptersCard, ActiveClientsCard } from '../overview-connections.tsx'
+import { EventLevelBadge } from '../events-list.tsx'
 import { HealthTiles } from '../overview-health.tsx'
 import { PairClientDialog } from '../pair-client-dialog.tsx'
 import { View } from '../shell/view.tsx'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { Notice } from '@clara/ui/patterns/notice'
-import { StatusBadge, type StatusTone } from '@clara/ui/patterns/status-badge'
 import { CardLink } from '../panel-widgets.tsx'
-import { Heading, List, ListItem, Text } from '@clara/ui/components/typography'
-
-const EVENT_TONE: Record<PanelEvent['level'], StatusTone> = {
-  info: 'neutral',
-  warn: 'warning',
-  error: 'danger',
-}
+import { Heading, List, ListItem } from '@clara/ui/components/typography'
 
 export function OverviewView({
   snapshot,
@@ -51,9 +45,7 @@ export function OverviewView({
   return (
     <View
       id="overview"
-      kicker="Hub"
       title="Overview"
-      description="Live state of the hub, its devices, and the connections paired clients use."
       actions={
         embedded ? (
           <Button type="button" variant="outline" onClick={onLogout}>
@@ -135,19 +127,16 @@ function RecentActivity({
             >
               Recent activity
             </Heading>
-            <Text variant="caption" tone="muted">
-              In-memory events since the hub service started
-            </Text>
           </div>
         </CardHeader>
         <CardContent>
           {recent.length === 0 ? (
-            <EmptyState>No activity has been recorded yet.</EmptyState>
+            <EmptyState>No activity since the hub started.</EmptyState>
           ) : (
             <List ordered plain className="panel-mini-list">
               {recent.map((event, index) => (
                 <ListItem key={`${event.at}:${index}`} className="panel-mini-row">
-                  <StatusBadge tone={EVENT_TONE[event.level]}>{event.level}</StatusBadge>
+                  {event.level === 'info' ? null : <EventLevelBadge level={event.level} />}
                   <span className="min-w-0 flex-1 break-words">{redact(event.message)}</span>
                   <time className="panel-mini-time" dateTime={event.at}>
                     {formatRelative(event.at, now)}

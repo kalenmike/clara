@@ -13,6 +13,7 @@ import {
 import type { PanelThread, PanelThreadHarness, PanelThreadsResponse } from '@clara/shared-types'
 import { usePeek } from '../../lib/peek-context.tsx'
 import { usePanelThreads } from '../../lib/use-panel-threads.ts'
+import { ListSkeleton } from '../list-skeleton.tsx'
 import { ThreadMonitorTable } from '../thread-monitor-table.tsx'
 import { View } from '../shell/view.tsx'
 import { Notice } from '@clara/ui/patterns/notice'
@@ -41,21 +42,20 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
   return (
     <View
       id="threads"
-      kicker="Agents"
       title="Threads"
-      description="Live and recently idle threads across every paired harness. Use this to find runaway or forgotten work."
       actions={
         <>
-          <StatusBadge tone={running > 0 ? 'info' : 'neutral'}>{running} running</StatusBadge>
-          <StatusBadge tone={online > 0 ? 'success' : 'neutral'}>
-            {online}/{data?.harnesses.length ?? 0} online
-          </StatusBadge>
+          {data ? (
+            <Text as="span" variant="caption" tone="muted">
+              {running} running · {online}/{data.harnesses.length} harnesses online
+            </Text>
+          ) : null}
           <Button type="button" variant="outline" onClick={refresh} disabled={!active}>
             <ArrowsClockwiseIcon
               className={`size-3.5 ${refreshing ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
-            <span className="panel-button-label">{refreshing ? 'Refreshing' : 'Refresh'}</span>
+            <span className="panel-button-label">Refresh</span>
           </Button>
         </>
       }
@@ -67,7 +67,16 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
           </Notice>
         ) : null}
 
-        <HarnessSummary harnesses={data?.harnesses ?? []} />
+        {data ? (
+          <HarnessSummary harnesses={data.harnesses} />
+        ) : loading ? (
+          <ListSkeleton
+            label="Loading harnesses"
+            rows={2}
+            rowClassName="h-20 rounded-popover"
+            className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3"
+          />
+        ) : null}
 
         <Card>
           <CardHeader className="flex flex-wrap items-end justify-between gap-3">
@@ -84,7 +93,7 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
                 <Input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Filter by title, agent, directory, ID, or harness"
+                  placeholder="Filter threads"
                   className="pl-7"
                 />
               </Label>
@@ -129,16 +138,24 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
             </div>
             <Text as="div" variant="caption" tone="muted" className="flex items-center gap-2">
               <ListChecksIcon className="size-3.5" aria-hidden="true" />
-              {threads.length} shown
-              {data?.truncated ? ' · capped' : ''}
+              {data ? `${threads.length} shown${data.truncated ? ' · capped' : ''}` : 'Loading'}
             </Text>
           </CardHeader>
 
-          <ThreadMonitorTable
-            threads={threads}
-            now={now}
-            empty={emptyMessage(data, loading, Boolean(search), harnessID !== 'all')}
-          />
+          {!data && loading ? (
+            <ListSkeleton
+              label="Loading threads"
+              rows={6}
+              rowClassName="h-11"
+              className="space-y-2 px-(--card-spacing)"
+            />
+          ) : (
+            <ThreadMonitorTable
+              threads={threads}
+              now={now}
+              empty={emptyMessage(data, Boolean(search), harnessID !== 'all')}
+            />
+          )}
         </Card>
       </div>
     </View>
@@ -147,15 +164,8 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
 
 function HarnessSummary({ harnesses }: { harnesses: PanelThreadHarness[] }) {
   const { redact } = usePeek()
-  if (harnesses.length === 0) {
-    return (
-      <Card className="px-3 py-2.5">
-        <Text variant="caption" tone="muted">
-          No harness is paired. Add one from Harness.
-        </Text>
-      </Card>
-    )
-  }
+  // The table below explains an empty list.
+  if (harnesses.length === 0) return null
 
   return (
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -226,17 +236,16 @@ function filterThreads(threads: PanelThread[], search: string): PanelThread[] {
 
 function emptyMessage(
   data: PanelThreadsResponse | undefined,
-  loading: boolean,
   hasSearch: boolean,
   harnessFiltered: boolean
 ): string {
-  if (!data) return loading ? 'Reading threads from paired harnesses…' : 'No thread data available.'
-  if (data.harnesses.length === 0) return 'No harness is paired. Add one from Harness.'
+  if (!data) return 'Threads could not be loaded.'
+  if (data.harnesses.length === 0) return 'No harness is paired. Pair one from Devices.'
   if (data.harnesses.every((harness) => harness.code === 'disabled')) {
-    return 'Harness access is disabled. Enable it from Harness, then refresh.'
+    return 'Harness access is disabled. Turn it on, then refresh.'
   }
   if (!data.harnesses.some((harness) => harness.online)) {
-    return 'No paired harness is online. Start an adapter and refresh.'
+    return 'No paired harness is online. Start an adapter from Devices.'
   }
   if (hasSearch || harnessFiltered || data.threads.length === 0) {
     return 'No threads match these filters.'

@@ -15,6 +15,7 @@ import {
   fetchRegistrySources,
   isOfficialRegistrySource,
   registrySourceDraft,
+  registrySourceBadges,
   registrySourceStatusLabel,
   registrySourceStatusTone,
   replaceRegistrySource,
@@ -148,6 +149,23 @@ describe('registry source validation', () => {
     expect(registrySourceStatusTone('stale')).toBe('warning')
     expect(registrySourceStatusTone('invalid')).toBe('danger')
     expect(registrySourceStatusTone('disabled')).toBe('neutral')
+  })
+
+  it('badges only what is unusual about a source, once each', () => {
+    const healthy = { status: 'ok', enabled: true, trusted: true, signed: true } as const
+    const labels = (source: Parameters<typeof registrySourceBadges>[0]) =>
+      registrySourceBadges(source).map((badge) => badge.label)
+
+    expect(labels(healthy)).toEqual([])
+    expect(labels({ ...healthy, status: 'unchecked', signed: undefined })).toEqual(['Not checked'])
+    expect(labels({ ...healthy, status: 'unsigned', signed: false, trusted: false })).toEqual([
+      'Unsigned',
+      'Untrusted',
+    ])
+    expect(labels({ ...healthy, status: 'disabled', enabled: false, stale: true })).toEqual([
+      'Disabled',
+      'Cached',
+    ])
   })
 
   it('replaces one source without dropping the rest', () => {

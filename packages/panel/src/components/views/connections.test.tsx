@@ -137,9 +137,7 @@ describe('ConnectionsView', () => {
     expect(html).toContain('Services')
     expect(html).toContain('Traffic')
     expect(html).toContain('Storage')
-    expect(html).toContain(
-      'Loopback, relay, push, client sync, traffic, and storage. Each switch saves immediately.'
-    )
+    expect(html).toContain('>Network</h1>')
   })
 
   it('no longer renders orchestration, engine routing, cases, or retained history', () => {

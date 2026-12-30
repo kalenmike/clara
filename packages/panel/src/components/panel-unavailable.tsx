@@ -1,4 +1,4 @@
-import { CircleNotchIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { WarningCircleIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Card } from '@clara/ui/components/card'
 import { Heading, Text } from '@clara/ui/components/typography'
@@ -14,11 +14,9 @@ export function PanelUnavailable({ onRetry }: { onRetry: () => void }) {
             {PANEL_UNAVAILABLE_MESSAGE}
           </Heading>
           <Text variant="caption" tone="muted" className="mt-1">
-            The hub is running, but its panel service is not. Start or enable the panel service,
-            then try again.
+            Start or enable the panel service, then try again.
           </Text>
           <Button type="button" variant="outline" onClick={onRetry} className="mt-4">
-            <CircleNotchIcon className="size-3.5" aria-hidden="true" />
             Try again
           </Button>
         </main>

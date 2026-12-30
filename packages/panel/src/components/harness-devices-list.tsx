@@ -104,10 +104,7 @@ export function HarnessDevicesList({
 
       {!harnesses.some((item) => !item.forgottenAt) && forgotten.length === 0 ? (
         <DeviceCard>
-          <EmptyState>
-            No harness adapter is paired yet. Use Pair Harness, then install the adapter on the
-            machine that runs it. Each device appears here with its adapters.
-          </EmptyState>
+          <EmptyState>No harness adapter is paired yet. Choose Pair harness to add one.</EmptyState>
         </DeviceCard>
       ) : null}
       {devices.length > 0 || forgotten.length > 0 ? (

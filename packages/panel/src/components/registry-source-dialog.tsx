@@ -85,10 +85,7 @@ export function RegistrySourceDialog({
           <DialogTitle>
             {mode === 'create' ? 'Add a registry source' : 'Edit registry source'}
           </DialogTitle>
-          <DialogDescription>
-            The hub reads and verifies this source. Higher priority wins when two sources publish
-            the same package.
-          </DialogDescription>
+          <DialogDescription>The hub verifies every package before offering it.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
@@ -109,8 +106,7 @@ export function RegistrySourceDialog({
               className="font-mono"
             />
             <Text as="span" variant="micro" tone="muted" weight="normal">
-              Lowercase letters, numbers, and dashes. `official` is the hosted source; `dev` is the
-              local registry.
+              Lowercase letters, numbers, and dashes.
             </Text>
             {errors.id ? <FieldError>{errors.id}</FieldError> : null}
           </Label>
@@ -138,7 +134,7 @@ export function RegistrySourceDialog({
               className="w-32 font-mono"
             />
             <Text as="span" variant="micro" tone="muted" weight="normal">
-              A higher number wins. The local `dev` source defaults to 1000.
+              The higher number wins when two sources publish the same package.
             </Text>
             {errors.priority ? <FieldError>{errors.priority}</FieldError> : null}
           </Label>

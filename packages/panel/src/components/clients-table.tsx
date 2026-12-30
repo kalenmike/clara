@@ -49,18 +49,19 @@ export function ClientsTable({
     <SectionCard
       as="section"
       title="Connected clients"
-      description="Live end-to-end encrypted browser connections linked to paired devices"
       icon={<UsersIcon className="size-4" aria-hidden="true" />}
       action={
         <span className="inline-flex items-center gap-1">
-          <StatusBadge tone={active > 0 ? 'info' : 'neutral'}>{active} active</StatusBadge>
+          <Text as="span" variant="caption" tone="muted">
+            {active}
+          </Text>
           {pairing > 0 ? <StatusBadge tone="warning">{pairing} pairing</StatusBadge> : null}
         </span>
       }
     >
       <div className="space-y-1">
         {clients.length === 0 ? (
-          <EmptyState>No paired clients are connected right now.</EmptyState>
+          <EmptyState>No clients are connected.</EmptyState>
         ) : (
           <TableContainer className="-mx-1 overflow-x-auto">
             <Table size="caption" className="min-w-[70rem] border-collapse text-left">
@@ -117,19 +118,7 @@ export function ClientsTable({
                     key={`${client.transport}:${client.sid}`}
                     className="border-t border-border"
                   >
-                    <TableCell className="px-1 py-2">
-                      <StatusBadge
-                        tone={
-                          client.transport === 'local'
-                            ? 'info'
-                            : client.transport === 'forward'
-                              ? 'success'
-                              : 'neutral'
-                        }
-                      >
-                        {client.transport}
-                      </StatusBadge>
-                    </TableCell>
+                    <TableCell className="px-1 py-2 capitalize">{client.transport}</TableCell>
                     <TableCell className="px-1 py-2" title={masked ? undefined : client.sid}>
                       <Text as="span" variant="inherit" font="mono">
                         {masked ? PEEK_MASK : shortId(client.sid)}
@@ -207,13 +196,6 @@ export function ClientsTable({
             </Table>
           </TableContainer>
         )}
-        <Text variant="caption" tone="muted" className="pt-2">
-          Each connection gets a random ID. A pairing connection closes once enrollment completes;
-          it carries no device until then. For paired devices, compare the short device id or
-          fingerprint with Paired devices when labels match; the fingerprint identifies the key
-          without revealing it. Harness adapter connections are listed under Harness. Traffic
-          counters are omitted while monitoring is off.
-        </Text>
       </div>
     </SectionCard>
   )
