@@ -207,6 +207,10 @@ and from the newest messages loaded when you open the thread. A thread with no
 saved mailbox summary yet stays in Attention until you open it or new activity
 arrives; Clara does not load its messages just to sort the sidebar.
 
+On a wide screen, the toggle at the right edge of the sidebar's header hides the
+sidebar. It mirrors the right panel's toggle: the arrow points left when clicking
+hides the sidebar and right when clicking shows it.
+
 The filter beside the sidebar search also has a **Group by project** switch.
 Turn it on and every section splits into project headings in your Space's
 order, named with the Project's custom name, label, or folder name;
