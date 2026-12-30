@@ -97,7 +97,8 @@ It does nothing while another dialog or menu is open.
 
 Click or Tab into a sidebar, then use `Up` and `Down` to move focus through its
 threads, headings, files, and other selectable rows. The focused row scrolls into
-view; `Up` and `Down` do not scroll the sidebar on their own. `Right` opens the
+view and shows the same highlight as hovering it; `Up` and `Down` do not scroll
+the sidebar on their own. `Right` opens the
 details for the focused item, and `Left` closes them. On a thread, `Right` opens
 its information card and `Left` or `Escape` closes it. On a section or folder
 heading, `Right` expands it and `Left` collapses it.
