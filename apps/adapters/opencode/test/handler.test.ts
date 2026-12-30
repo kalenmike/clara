@@ -45,6 +45,22 @@ const HARNESS_SESSION = {
 }
 
 describe('adapter handler', () => {
+  it('passes an always reply through to OpenCode', async () => {
+    const { fetch, requests } = createFakeFetch(() => emptyResponse(204))
+    const response = await createApp(fetch).request(
+      '/harness/v1/threads/s1/permissions/per_1/reply',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ decision: 'always' }),
+      }
+    )
+
+    expect(response.status).toBe(204)
+    expect(requests[0]?.url.pathname).toBe('/api/session/s1/permission/per_1/reply')
+    expect(JSON.parse(requests[0]?.body ?? '')).toEqual({ decision: 'always' })
+  })
+
   it('archives every thread in a project record', async () => {
     const { fetch, requests } = createFakeFetch((request) => {
       if (request.method === 'GET') return jsonResponse({ data: [SESSION], cursor: {} })
