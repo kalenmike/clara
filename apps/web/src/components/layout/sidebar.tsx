@@ -37,6 +37,11 @@ import {
 } from '@/components/layout/sidebar-thread-search'
 import { ThreadActionDialog } from '@/components/threads/thread-action-dialog'
 import { useLocationPendingPermissions } from '@/features/chat/use-permissions'
+import {
+  subscribeThreadListFocus,
+  takeThreadListFocusRequest,
+  threadListFocusOrder,
+} from '@/features/shortcuts/thread-list-focus'
 import { threadModeOf } from '@/features/chat/thread-mode'
 import { resolveAttentionKind } from '@/features/notifications/attention'
 import { countRunningCommands } from '@/features/running/running-tools'
@@ -601,6 +606,39 @@ export function SidebarContent({
 
   const projectOrderedIDsRef = useRef(projectOrderedIDs)
   projectOrderedIDsRef.current = projectOrderedIDs
+
+  const focusThreadList = useCallback(() => {
+    const ordered = threadListFocusOrder(
+      params.threadId,
+      renderedIDsRef.current,
+      projectOrderedIDsRef.current
+    )
+    for (const id of ordered) {
+      const row = rowRefs.current.get(id)
+      if (row) {
+        row.focus()
+        return
+      }
+    }
+    searchControlRef.current?.focus()
+  }, [params.threadId])
+
+  useEffect(() => {
+    const tryFocus = () => {
+      const wide = window.matchMedia('(min-width: 768px)').matches
+      const sheetOpen = Boolean(document.querySelector('[data-slot="sheet-content"]'))
+      if (scope === 'sidebar' ? !wide : !sheetOpen) return
+      if (!takeThreadListFocusRequest()) return
+      focusThreadList()
+    }
+
+    const unsubscribe = subscribeThreadListFocus(tryFocus)
+    const frame = requestAnimationFrame(tryFocus)
+    return () => {
+      unsubscribe()
+      cancelAnimationFrame(frame)
+    }
+  }, [focusThreadList, scope])
 
   const select = useCallback((id: string) => {
     setSelection({ anchorID: id, selectedIDs: new Set() })

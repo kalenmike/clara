@@ -3,7 +3,6 @@ import { useLeaderCommands } from '@/features/shortcuts/use-leader-commands'
 
 type KeybindActions = {
   onNewThread?: () => void
-  onThreads?: () => void
   onThreadInfo?: () => void
   onOpenFiles?: () => void
   onOpenGit?: () => void
@@ -24,7 +23,6 @@ type KeybindActions = {
 export function useKeybinds(actions: KeybindActions) {
   useLeaderCommands({
     'new-thread': actions.onNewThread,
-    'thread-list': actions.onThreads,
     'model-picker': actions.onOpenModels,
     'agent-settings': actions.onOpenAgents,
     compact: actions.onCompact,

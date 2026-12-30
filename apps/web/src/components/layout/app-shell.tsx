@@ -13,6 +13,12 @@ import { Sidebar, SidebarContent } from '@/components/layout/sidebar'
 import { SidePanelWidthProvider } from '@/components/layout/side-panel-width'
 import { SidebarWidthProvider } from '@/components/layout/sidebar-width'
 import { ComposerHeaderSlotProvider } from '@/features/chat/composer-header-slot'
+import {
+  hasPendingThreadListFocus,
+  requestThreadListFocus,
+  subscribeThreadListFocus,
+} from '@/features/shortcuts/thread-list-focus'
+import { useLeaderCommands } from '@/features/shortcuts/use-leader-commands'
 import { isThreadPath } from '@/lib/routes'
 import { UpdateBanner } from '@/components/pwa/update-banner'
 import { ConnectedProviders } from '@/providers/connected-providers'
@@ -32,6 +38,18 @@ export function AppShell() {
       setMobileOpen(false)
     }
   }, [location.pathname])
+
+  useEffect(() => {
+    const reveal = () => {
+      if (window.matchMedia('(min-width: 768px)').matches) return
+      setMobileOpen(true)
+    }
+    const unsubscribe = subscribeThreadListFocus(reveal)
+    if (hasPendingThreadListFocus()) reveal()
+    return unsubscribe
+  }, [])
+
+  useLeaderCommands({ 'thread-list': requestThreadListFocus })
 
   if (status === 'connecting') {
     return <ConnectionSplash label="Connecting to the hub…" />

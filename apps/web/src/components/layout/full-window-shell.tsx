@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
-import { Navigate, useLocation } from 'react-router'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import { ConnectionSplash } from '@/components/connect/connection-splash'
 import { AppHeader } from '@/components/layout/app-header'
+import { requestThreadListFocus } from '@/features/shortcuts/thread-list-focus'
+import { useLeaderCommands } from '@/features/shortcuts/use-leader-commands'
+import { returnRoutePath } from '@/lib/routes'
 import { useClaraConnection } from '@clara/sdk-react'
 
 /**
@@ -14,6 +17,14 @@ import { useClaraConnection } from '@clara/sdk-react'
 export function FullWindowShell({ children }: { children: ReactNode }) {
   const { status, booting } = useClaraConnection()
   const location = useLocation()
+  const navigate = useNavigate()
+
+  useLeaderCommands({
+    'thread-list': () => {
+      requestThreadListFocus()
+      navigate(returnRoutePath(location.state))
+    },
+  })
 
   if (booting) return <ConnectionSplash label="Checking connection…" />
   if (status === 'connecting') return <ConnectionSplash label="Connecting to the hub…" />
