@@ -13,7 +13,7 @@ import type {
   ClaraThreadMessageUser,
 } from '@clara/api-contract'
 import { chatStore, ClaraApiError } from '@clara/sdk'
-import { harnessKindLabel, isPersonMessage } from '@clara/shared-types'
+import { harnessKindLabel, isPersonMessage, readCommand } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import {
   Dialog,
@@ -570,7 +570,11 @@ function ChatPageContent() {
 
   const canEditMessage = useCallback(
     (message: ClaraThreadMessage) =>
-      canRetract && isPersonMessage(message) && serverMessageIDs.has(message.id),
+      canRetract &&
+      isPersonMessage(message) &&
+      // The composer cannot replace a message with a command.
+      !readCommand(message) &&
+      serverMessageIDs.has(message.id),
     [canRetract, serverMessageIDs]
   )
 

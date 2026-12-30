@@ -49,7 +49,7 @@ discarded, including after a reload or from another device.
 4. A staged rollback is part of the thread. It survives a reload and appears on
    every client, and sending any prompt commits it. The composer therefore keeps
    a rollback banner visible until the person sends, undoes, or discards it.
-5. The message is a plain prompt. Editing disables commands, queued delivery,
+5. The message is a plain prompt, not one that ran a command. Editing disables commands, queued delivery,
    **Save as draft**, **Start work**, and the send menu; a form must be answered
    or skipped before a replacement can be sent.
 6. Files are conversation-only by default. **Restore files** in the edit banner

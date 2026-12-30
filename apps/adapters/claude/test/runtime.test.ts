@@ -107,6 +107,26 @@ describe('Claude runtime', () => {
     expect((await threads.get(threadId)).cost).toBe(0.01)
   })
 
+  it('records the command on the prompt that ran it', async () => {
+    const { gateway, received, threads, runtime } = fixture()
+    const { id: threadId } = await create(threads)
+    gateway.script = async () => {}
+    await runtime.command(threadId, { name: 'review', text: ' for web ' })
+    await waitFor(received, 'thread.inbox.delivered')
+
+    expect(gateway.sends[0]?.input.text).toBe('/review for web')
+    expect(received.find((event) => event.type === 'thread.inbox.delivered')).toMatchObject({
+      data: {
+        item: {
+          payload: {
+            text: '/review for web',
+            metadata: { command: { name: 'review', arguments: 'for web' } },
+          },
+        },
+      },
+    })
+  })
+
   it('gives every step its own usage instead of zeros or the turn total', async () => {
     const { gateway, received, threads, runtime } = fixture()
     const thread = await create(threads)

@@ -48,7 +48,8 @@ export function SystemRow({
   tone: SystemTone
   time: number
   message: string
-  detail?: string
+  /** Shown under the message once the row opens. Text keeps its line breaks. */
+  detail?: React.ReactNode
   star?: MessageStar
 }) {
   const [open, setOpen] = useState(false)
@@ -76,10 +77,12 @@ export function SystemRow({
       <Text as="p" className="break-words whitespace-pre-wrap">
         {message}
       </Text>
-      {detail ? (
+      {typeof detail === 'string' ? (
         <Text as="p" tone="muted" className="mt-2 break-words whitespace-pre-wrap">
           {detail}
         </Text>
+      ) : detail ? (
+        <div className="mt-2">{detail}</div>
       ) : null}
     </MessageRow>
   )

@@ -1,9 +1,27 @@
+import { stripVTControlCharacters } from 'node:util'
 import type { ClaraJsonValue, ClaraMessageOrigin } from '@clara/api-contract'
 
 /** Claude Code's prefix on input a host sent without a typed prompt. */
 const NON_USER_PREFIX = /^\[MESSAGE FROM NON-USER SOURCE - NOT USER INPUT\]\r?\n/
 
 const INTERRUPT_MARKER = /^\[Request interrupted by user(?: for tool use)?\]$/
+
+/** The tags Claude Code writes around a slash command, in either order. */
+const COMMAND_ENVELOPE =
+  /^(?:\s*<command-(name|message)>[^<]*<\/command-\1>){1,2}(?:\s*<command-args>([\s\S]*)<\/command-args>)?\s*$/
+
+const LOCAL_OUTPUT = /^\s*<local-command-(stdout|stderr)>([\s\S]*)<\/local-command-\1>\s*$/
+
+const LOCAL_CAVEAT = /^\s*<local-command-caveat>[\s\S]*<\/local-command-caveat>\s*$/
+
+const SKILL_HEADER = /^Base directory for this skill: [^\n]*\n*/
+
+/** The command a prompt ran, stored as `metadata.command` for clients. */
+export type MessageCommand = {
+  /** The name without its leading slash. */
+  name: string
+  arguments?: string
+}
 
 export type InjectedEntry = {
   origin?: unknown
@@ -72,6 +90,48 @@ export function classifyInjected(entry: InjectedEntry, text: string): Injected |
 
 export function stripNonUserPrefix(text: string): string {
   return text.replace(NON_USER_PREFIX, '')
+}
+
+/**
+ * Read the envelope Claude Code stores in place of a slash command. Prompts
+ * record a source and the envelope does not, so tags the person pastes stay
+ * their own text.
+ */
+export function readCommandEnvelope(
+  entry: InjectedEntry,
+  text: string
+): MessageCommand | undefined {
+  if (!unsourced(entry)) return undefined
+  const envelope = COMMAND_ENVELOPE.exec(text)
+  const name = textOf(/<command-name>\s*\/?([^<]*)<\/command-name>/.exec(text)?.[1])
+  if (!envelope || !name) return undefined
+  const args = textOf(envelope[2])
+  return { name, ...(args ? { arguments: args } : {}) }
+}
+
+/** What the person typed to run a command. */
+export function commandText(command: MessageCommand): string {
+  return `/${command.name}${command.arguments ? ` ${command.arguments}` : ''}`
+}
+
+/**
+ * Read what a built-in command printed. Returns empty text for output with
+ * nothing to show, and for the caveat Claude Code writes for the model.
+ */
+export function readLocalCommandOutput(entry: InjectedEntry, text: string): string | undefined {
+  if (!unsourced(entry)) return undefined
+  if (LOCAL_CAVEAT.test(text)) return ''
+  const output = LOCAL_OUTPUT.exec(text)
+  return output ? stripVTControlCharacters(output[2] ?? '').trim() : undefined
+}
+
+/** The instructions of a skill, without the directory line written for the model. */
+export function readSkillInstructions(text: string): string | undefined {
+  return SKILL_HEADER.test(text) ? text.replace(SKILL_HEADER, '').trim() : undefined
+}
+
+function unsourced(entry: InjectedEntry): boolean {
+  return entry.origin == null && entry.promptSource === undefined
 }
 
 /**

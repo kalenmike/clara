@@ -9,7 +9,15 @@ import {
   type ClaraThreadMessageAssistantTool,
   type ClaraTokenUsage,
 } from '@clara/api-contract'
-import { classifyInjected, readTaskNotification, stripNonUserPrefix } from './injected.ts'
+import {
+  classifyInjected,
+  commandText,
+  readCommandEnvelope,
+  readLocalCommandOutput,
+  readSkillInstructions,
+  readTaskNotification,
+  stripNonUserPrefix,
+} from './injected.ts'
 import { emptyTokens, type SyntheticRecord } from './store.ts'
 import { TaskList } from './task-list.ts'
 
@@ -168,6 +176,8 @@ export function mapTranscript(
     string,
     { message: ClaraThreadMessageAssistant; part: ClaraThreadMessageAssistantTool }
   >()
+  /** Names of the commands the person ran, by entry UUID. */
+  const commands = new Map<string, string>()
   let clock = fallbackStart
   let index = 0
   /**
@@ -317,6 +327,51 @@ export function mapTranscript(
         time: { created: time },
         text: stripNonUserPrefix(raw),
         ...own,
+      })
+      continue
+    }
+
+    const command = sawToolResult ? undefined : readCommandEnvelope(entry, raw)
+    if (command) {
+      if (uuid) commands.set(uuid, command.name)
+      messages.push({
+        id: uuid ?? `user-${index}`,
+        type: 'user',
+        time: { created: time },
+        text: commandText(command),
+        metadata: { command },
+        ...(files.length > 0 ? { files } : {}),
+      })
+      continue
+    }
+
+    const output = sawToolResult ? undefined : readLocalCommandOutput(entry, raw)
+    if (output !== undefined) {
+      if (output) {
+        messages.push({
+          id: uuid ?? `synthetic-${index}`,
+          type: 'synthetic',
+          time: { created: time },
+          text: output,
+          origin: { kind: 'harness' },
+        })
+      }
+      continue
+    }
+
+    // A skill the person ran loads as the entry right after its command. One
+    // the model loads already has a tool call, so it stays an untagged notice.
+    const skill =
+      entry.isMeta === true && entry.parentUuid ? commands.get(entry.parentUuid) : undefined
+    const instructions = skill ? readSkillInstructions(raw) : undefined
+    if (skill && instructions !== undefined) {
+      messages.push({
+        id: uuid ?? `skill-${index}`,
+        type: 'skill',
+        time: { created: time },
+        skill,
+        name: skill,
+        text: instructions,
       })
       continue
     }

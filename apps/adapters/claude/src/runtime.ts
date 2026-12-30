@@ -22,6 +22,7 @@ import {
 import { BackgroundWorkTracker } from './background.ts'
 import type { ClaudeConfig, ClaudePermissionMode } from './config.ts'
 import { AdapterError } from './errors.ts'
+import { commandText } from './injected.ts'
 import { actPermissionMode, modeOptionsFor, permissionModeFor, threadModeFor } from './mode.ts'
 import type { EventBus } from './events.ts'
 import type { ClaudeProvider } from './provider.ts'
@@ -44,6 +45,7 @@ export type PromptInput = {
   files?: unknown[]
   agents?: unknown[]
   skills?: unknown[]
+  metadata?: Record<string, ClaraJsonValue>
   delivery?: 'steer' | 'queue'
   resume?: boolean
 }
@@ -261,6 +263,7 @@ export class ClaudeRuntime {
       payload: {
         text: input.text,
         ...(input.files ? { files: filesPayload(input.files) } : {}),
+        ...(input.metadata ? { metadata: input.metadata } : {}),
       },
       time: { created: Date.now() },
     }
@@ -391,9 +394,11 @@ export class ClaudeRuntime {
   }
 
   async command(threadId: string, input: CommandInput): Promise<void> {
-    const text = `/${input.name}${input.text?.trim() ? ` ${input.text}` : ''}`
+    const args = input.text?.trim()
+    const command = { name: input.name, ...(args ? { arguments: args } : {}) }
     await this.prompt(threadId, {
-      text,
+      text: commandText(command),
+      metadata: { command },
       ...(input.files ? { files: input.files } : {}),
       ...(input.delivery ? { delivery: input.delivery } : {}),
     })

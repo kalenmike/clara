@@ -3,6 +3,7 @@ import type {
   ClaraThreadMessageAssistantTool,
   ClaraThreadMessageUser,
 } from '@clara/api-contract'
+import { readCommand } from '@clara/shared-types'
 import { guardianDecision, isCodexGuardian } from '@/features/chat/codex-guardian'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { normalizePath } from '@/lib/path'
@@ -36,13 +37,14 @@ export interface VerbCount {
 }
 
 /**
- * The summary of a collapsed message. Prose is Markdown; an
+ * The summary of a collapsed message. Prose is Markdown; a command is its name and arguments; an
  * error or count is literal text; one tool call is its name and argument; several tool calls are verb counts.
  * Prose that came with tool calls carries their counts too.
  */
 export type MessagePreview =
   | { kind: 'markdown'; text: string; omitted: boolean; verbs?: readonly VerbCount[] }
   | { kind: 'text'; text: string; omitted: boolean }
+  | { kind: 'command'; name: string; text: string; omitted: boolean }
   | { kind: 'call'; name: string; detail: string }
   | { kind: 'verbs'; verbs: readonly VerbCount[] }
 
@@ -78,6 +80,10 @@ export function endsWithEllipsis(text: string): boolean {
 }
 
 export function userPreview(message: ClaraThreadMessageUser): MessagePreview {
+  const command = readCommand(message)
+  if (command) {
+    return { kind: 'command', name: command.name, ...firstProseLine(command.arguments ?? '') }
+  }
   const prose = firstProseLine(message.text)
   if (prose.text) return { kind: 'markdown', text: prose.text, omitted: prose.omitted }
   const files = message.files?.length ?? 0
