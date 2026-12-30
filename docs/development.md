@@ -2,73 +2,30 @@
 
 ## Summary
 
-All new work starts in a rig session worktree. The primary checkout is the
-place to create worktrees, run repository-wide commands, and land finished
-work; it is not the place to edit or commit.
-
-Task worktrees live under `../clara-worktrees` next to the repository. The rig
-project config in `~/.config/rig/config.json` holds this repository's settings;
-`rig project show` prints the resolved effective config. Each task gets one
-branch named `task/<name>` and one directory named after the task.
+All new work starts in a [rig](#task-worktrees) session worktree. The primary
+checkout is the place to create worktrees, run repository-wide commands, and
+land finished work; it is not the place to edit or commit.
 
 ## Task worktrees
 
-The `session` in these commands is the developer worktree command; it is
-unrelated to a Clara Thread.
+Start with `rig session start <name>` and follow what it prints. Rig documents
+its own commands and edge cases in `rig describe` and its session workflow
+skill, and `rig project show` prints this repository's settings, including the
+gates and merge behavior. The `session` in these commands is unrelated to a
+Clara Thread.
 
-```bash
-rig session start my-change   # create, install, and link the thread
-rig session list              # name, state, git state, branch, path
-rig session attach my-change  # link to the current Clara thread
-rig session finish            # run check/build gates from inside the worktree
-rig session close my-change   # merge and remove a finished task worktree
-```
+### Thread links
 
-`start` must run from the primary checkout. It refuses a dirty primary tree,
-creates the worktree from `HEAD` (or `--base <ref>`), installs dependencies with
-`pnpm install --frozen-lockfile --prefer-offline`, links the worktree to the
-Clara thread that ran the command, prunes stale worktree metadata, and prints
-the path. Pass `--no-install` to skip the install. A task name is optional; it
-is slugified, and without one rig generates a timestamped name.
-
-Move the OpenCode session (the harness session) into the printed directory, or `cd` there. Do all
-edits, tests, and commits in the worktree. Do not reuse a worktree for a
-different task.
-
-Claude Code, Pi, and Antigravity cannot move into a worktree, and OpenCode
-often returns its session to main before closing, so `start` links the worktree
-to the Clara thread that ran the command and the thread's Git panel follows it.
-Claude Code, Pi, and Antigravity set `CLARA_THREAD_ID`; OpenCode exposes its
-session ID as `OPENCODE_SESSION_ID`, which rig also checks when
-`CLARA_THREAD_ID` is unset. Codex writes the same link when its adapter observes
-a command in a linked worktree. Without a thread ID, `start` skips the link. Use
-`attach` to link an existing worktree, for example when a new thread continues
-the work.
-See [harness-protocol.md](architecture/harness-protocol.md#thread-worktrees) for
-the file another repository's script can write. Existing `task/*` worktrees are
-discovered from Git, so worktrees created before the rig migration can still be
-listed and closed.
-
-Commit your edits in the worktree, then run `rig session finish` from inside
-it. It runs the configured session gates, `pnpm check` and `pnpm build`,
-requires a clean worktree, and records the finished state.
-
-Move back to the primary checkout and run `rig session close <name>`. It:
-
-1. requires a finished session and clean worktree and primary checkout;
-2. skips the gates when the same commands already passed for the current
-   commit;
-3. merges `task/<name>` into the recorded base branch (normally `main`) with a
-   no-ff merge commit by default;
-4. removes the worktree and deletes the branch. It does not push.
-
-If the merge conflicts, rig pre-checks and aborts it, leaving the worktree and
-branch in place. If a check or build fails, finish leaves the session unfinished
-and the worktree in place. A finished task worktree with no commits is removed
-without merging. If close is run from inside the worktree, cleanup is left
-pending; run `rig session cleanup <name>` from the primary checkout afterwards.
-
-The recorded base branch is the merge target. Normally that is `main`.
+`start` links the worktree to the Clara thread that ran it, so the thread's Git
+panel follows the worktree even when the harness session stays in, or returns
+to, the primary checkout. Claude Code, Pi, and Antigravity set
+`CLARA_THREAD_ID`; OpenCode exposes its session ID as `OPENCODE_SESSION_ID`,
+which rig also checks when `CLARA_THREAD_ID` is unset. Codex writes the same
+link when its adapter observes a command in a linked worktree. Without a thread
+ID, `start` skips the link. Use `rig session attach <name>` to link an existing
+worktree, for example when a new thread continues the work. See
+[harness-protocol.md](architecture/harness-protocol.md#thread-worktrees) for the
+file another repository's script can write.
 
 ## Incremental builds
 
