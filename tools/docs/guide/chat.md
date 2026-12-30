@@ -51,8 +51,8 @@ closes it. It highlights only on hover or keyboard focus, not while the panel is
 pinned open. The **Related** tab stacks collapsible **Artifacts**, **Links**,
 **Cases**, and **Notes** sections in that order. **Cases** lists every Case
 containing the thread, with its description, counts, archived state, and a link
-to open the Case, below **Add to case** to link it to another Case or create
-one. The **Activity** tab stacks collapsible **Tool Calls**, **Sub-agents**, and
+to open the Case; the plus in its header (**Add to case**) links the thread to
+another Case or creates one. The **Activity** tab stacks collapsible **Tool Calls**, **Sub-agents**, and
 **Plan** sections in that order.
 The panel always belongs to the thread on screen: switching threads replaces its
 contents, resets its scroll position, and loads that thread’s Notes instead of
@@ -419,7 +419,7 @@ press **Changes only** again to see every file.
 for the current thread. Type in the editor
 and Clara saves after a short pause; moving focus away or switching tabs or
 threads saves any pending edit right away, and the next thread gets a fresh
-panel with its own note instead of adding to the previous one. The editor starts at five lines and
+panel with its own note instead of adding to the previous one. The editor starts at one line and
 grows with the note until it reaches the height of the side panel, then scrolls
 inside itself. The section header shows when it is saving, how long ago it saved,
 or that a save failed with **Retry**, and it folds the note away. Clearing the

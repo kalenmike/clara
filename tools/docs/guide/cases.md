@@ -16,8 +16,8 @@ same threads, descriptions, and logs.
 ## Create a Case
 
 Choose **Cases** from the icon links at the bottom of the sidebar, or open the
-**Cases** section in the **Related** tab of a thread's right sidebar and choose **Add to case → Create new
-Case**.
+**Cases** section in the **Related** tab of a thread's right sidebar and choose the plus in its header
+(**Add to case**), then **Create new Case**.
 
 1. Choose **New case**.
 2. Enter a name and an optional description.
@@ -41,7 +41,7 @@ they can come from different Projects and harnesses. Select one or more and
 confirm.
 
 A thread can belong to several Cases. The same **Add to case** action is
-available in the thread's **Cases** section on the **Related** tab. That action can link the thread
+the plus in the header of the thread's **Cases** section on the **Related** tab. That action can link the thread
 to an existing Case or create a new Case containing it.
 
 Linking a thread automatically includes all of its subthreads, including
