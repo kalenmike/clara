@@ -225,7 +225,7 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     name: 'ArrowClockwiseIcon',
     label: 'Arrow Clockwise',
     Icon: ArrowClockwiseIcon,
-    sources: ['web', 'panel'],
+    sources: ['web', 'panel', 'lab'],
   },
   {
     name: 'ArrowCounterClockwiseIcon',
@@ -405,7 +405,7 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     name: 'CheckIcon',
     label: 'Check',
     Icon: CheckIcon,
-    sources: ['shared', 'web', 'panel'],
+    sources: ['shared', 'web', 'panel', 'lab'],
   },
   {
     name: 'CircleDashedIcon',
@@ -477,7 +477,7 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     name: 'CopyIcon',
     label: 'Copy',
     Icon: CopyIcon,
-    sources: ['shared', 'web'],
+    sources: ['shared', 'web', 'lab'],
   },
   {
     name: 'CpuIcon',
@@ -591,7 +591,7 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     name: 'FolderIcon',
     label: 'Folder',
     Icon: FolderIcon,
-    sources: ['web'],
+    sources: ['web', 'lab'],
   },
   {
     name: 'FolderOpenIcon',
@@ -633,13 +633,13 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     name: 'GearSixIcon',
     label: 'Gear Six',
     Icon: GearSixIcon,
-    sources: ['panel'],
+    sources: ['panel', 'lab'],
   },
   {
     name: 'GitBranchIcon',
     label: 'Git Branch',
     Icon: GitBranchIcon,
-    sources: ['web'],
+    sources: ['web', 'lab'],
   },
   {
     name: 'GitCommitIcon',
@@ -777,7 +777,7 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     name: 'MagnifyingGlassIcon',
     label: 'Magnifying Glass',
     Icon: MagnifyingGlassIcon,
-    sources: ['shared', 'web', 'panel'],
+    sources: ['shared', 'web', 'panel', 'lab'],
   },
   {
     name: 'MagnifyingGlassMinusIcon',
@@ -867,7 +867,7 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     name: 'PlayIcon',
     label: 'Play',
     Icon: PlayIcon,
-    sources: ['web', 'panel'],
+    sources: ['web', 'panel', 'lab'],
   },
   {
     name: 'PlugsConnectedIcon',
@@ -903,7 +903,7 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     name: 'PulseIcon',
     label: 'Pulse',
     Icon: PulseIcon,
-    sources: ['web', 'panel'],
+    sources: ['web', 'panel', 'lab'],
   },
   {
     name: 'PuzzlePieceIcon',
@@ -1065,7 +1065,7 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     name: 'StopIcon',
     label: 'Stop',
     Icon: StopIcon,
-    sources: ['web', 'panel'],
+    sources: ['web', 'panel', 'lab'],
   },
   {
     name: 'StorefrontIcon',
@@ -1089,7 +1089,7 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     name: 'TerminalIcon',
     label: 'Terminal',
     Icon: TerminalIcon,
-    sources: ['web'],
+    sources: ['web', 'lab'],
   },
   {
     name: 'TerminalWindowIcon',
@@ -1137,7 +1137,7 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     name: 'WarningIcon',
     label: 'Warning',
     Icon: WarningIcon,
-    sources: ['shared', 'web', 'panel'],
+    sources: ['shared', 'web', 'panel', 'lab'],
   },
   {
     name: 'WaveformIcon',
@@ -1173,6 +1173,6 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     name: 'XIcon',
     label: 'X',
     Icon: XIcon,
-    sources: ['shared', 'web', 'panel'],
+    sources: ['shared', 'web', 'panel', 'lab'],
   },
 ]
