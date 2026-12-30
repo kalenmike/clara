@@ -105,7 +105,7 @@ export function CasesPanel({
                     variant="quiet"
                     className="inline-flex min-w-0 items-start gap-1 text-inherit"
                   >
-                    <Link to={caseDetailPath(item.id)}>
+                    <Link to={caseDetailPath(item.id)} data-navigation-item="">
                       <Text
                         as="span"
                         variant="caption"

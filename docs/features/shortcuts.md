@@ -28,7 +28,7 @@ shows the keys for the current level.
    dialogs, or part selections, or Delete and Backspace for a selected sidebar range.
 9. Hold `ctrl+shift+space` (`command+shift+space` on a Mac) to send voice input, or tap to
    dictate into the draft.
-10. Click or Tab into either sidebar: Up/Down scroll, Right opens details, Left closes them. Right on a thread opens its information card; Left or Escape closes it. Focused section and folder headings expand and collapse with Right/Left. With Vim navigation enabled, `j`/`k` and `h`/`l` mirror the arrows.
+10. Click or Tab into either sidebar: Up/Down move focus between its selectable items, Right opens details, and Left closes them. Right on a thread opens its information card; Left or Escape closes it. Focused section and folder headings expand and collapse with Right/Left. With Vim navigation enabled, `j`/`k` and `h`/`l` mirror the arrows.
 
 ## Core business rules
 
@@ -61,7 +61,7 @@ shows the keys for the current level.
 8. `Alt+ArrowUp`/`Alt+ArrowDown` move the focused Space, persist the order in
    `clara.activeSpaces`, and never switch the open Space.
 9. `ctrl+f`/`Command+F` is owned by the active thread transcript while a conversation is shown. It works from the composer but yields to dialogs, editors, the terminal, and open menus, selects, popovers, sheets, and other overlays; outside a thread or with a file viewer open it leaves the browser default. Shift, Alt, composition, and already prevented events do not trigger it. Pressing it again while find is open refocuses and selects the query; inside the find bar Enter goes to the next match, Shift+Enter to the previous, and Escape closes it and returns focus.
-10. Sidebar navigation is scoped to the left sidebar and right panel regions. One delegated key handler resolves the focused item; regions and items add no per-row listeners. Up/Down scroll the nearest vertical scroller without moving focus or chaining to the outer page. Left closes only a focused open disclosure trigger; Right opens only a focused closed one. Right on a thread row opens a persistent, non-focus-stealing card, and Left or Escape dismisses it before any disclosure action. Text entry, the editor, terminal, tabs, selects, sliders, resize separators, and explicitly marked native-key controls keep their keys. `j`/`k`/`h`/`l` mirror the arrows only when the synced `clara.vimNavigation` preference is on (off by default) and never fire in text entry. `b` and `p` toggle the desktop sidebar and right panel; hiding a focused pane sends focus to its toggle, while opening waits. The mobile drawer and panel sheet keep their behavior.
+10. Sidebar navigation is scoped to the left sidebar and right panel regions. One delegated key handler resolves the focused item; regions and items add no per-row listeners. Up/Down move focus between semantic items marked in the DOM, lazily walking only as far as the next reachable item and letting native focus reveal it; hidden, collapsed, and disabled items are skipped, action icons stay on Tab, and boundaries do not wrap or scroll the outer page. Left closes only a focused open disclosure trigger; Right opens only a focused closed one. Right on a thread row opens a persistent, non-focus-stealing card, and Left or Escape dismisses it before any disclosure action. Text entry, the editor, terminal, tabs, selects, sliders, resize separators, and explicitly marked native-key controls keep their keys. `j`/`k`/`h`/`l` mirror the arrows only when the synced `clara.vimNavigation` preference is on (off by default) and never fire in text entry. `b` and `p` toggle the desktop sidebar and right panel; hiding a focused pane sends focus to its toggle, while opening waits. The mobile drawer and panel sheet keep their behavior.
 11. The hint panel is a non-interactive tree: a branch swaps it to that child level and adds the followed key to its breadcrumb; a leaf runs and closes it. Unknown keys, Escape, blur, another chord, and the timeout close it. It never takes focus or pointer events, sits bottom-center lifted above a docked composer (bottom of a maximized one) below dialogs and menus, respects reduced motion, and follows `clara.shortcutHints` (on by default, synced). The leader still runs commands when hints are off; outside the thread screen only the app-wide theme toggle has a handler.
 
 ## Edge cases
@@ -72,7 +72,7 @@ shows the keys for the current level.
 - **Leader then unknown key** — the key is consumed without typing or its own action, the panel
   closes, and the leader resets.
 - **Running agent** — Escape does not interrupt; use the stop button beside the thread title.
-- **Focused sidebar details** — Vim letters are inert until enabled. Right does not stack cards; Left, Escape, focus leaving the row, or the row disappearing closes the card first. A scroll key at the region boundary does not move the thread or page. Native-key controls keep their keys. Hiding a focused pane sends focus to its toggle; opening waits.
+- **Focused sidebar details** — Vim letters are inert until enabled. Right does not stack cards; Left, Escape, focus leaving the row, or the row disappearing closes the card first. Up/Down stop at the first and last items without scrolling the thread or page. Native-key controls keep their keys. Hiding a focused pane sends focus to its toggle; opening waits.
 - **Menu open in the composer** — Escape closes the menu first, and Tab selects the highlighted
   item instead of cycling agents.
 - **Browser-reserved keys** — the browser or desktop shell may intercept `ctrl+t` or
@@ -100,33 +100,33 @@ shows the keys for the current level.
 <details>
 <summary>Routes, data, and references</summary>
 
-| Keys                                                                      | Action                                                                                   |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `ctrl+shift+x` `n`                                                        | New thread                                                                               |
-| `ctrl+shift+x` `l`                                                        | Focus the thread list                                                                    |
-| `ctrl+shift+x` `b`                                                        | Show or hide the desktop sidebar                                                         |
-| `ctrl+shift+x` `p`                                                        | Open or close the right panel                                                            |
-| `ctrl+shift+x` `m`                                                        | Model picker                                                                             |
-| `ctrl+shift+x` `a`                                                        | Mode and agent settings                                                                  |
-| `ctrl+shift+x` `c`                                                        | Compact context                                                                          |
-| `ctrl+shift+x` `s`                                                        | Open panel and expand Thread info                                                        |
-| `ctrl+shift+x` `f`                                                        | Open panel on Files (tree)                                                               |
-| `ctrl+shift+x` `g`                                                        | Open panel on Git                                                                        |
-| `ctrl+shift+x` `` ` ``                                                    | Open Tool Calls                                                                          |
-| `ctrl+shift+x` `h`                                                        | Collapse messages                                                                        |
-| `ctrl+shift+x` `t`                                                        | Toggle light/dark mode                                                                   |
-| `ctrl+shift+x` `y`                                                        | Copy last reply                                                                          |
-| `tab`                                                                     | Stage the next Plan/Act mode in the message box                                          |
-| `ctrl+t`                                                                  | Stage next model variant                                                                 |
-| `ctrl+f` / `command+f`                                                    | Find in thread, or in the open file (refocuses and selects the query)                    |
-| `ctrl+shift+space` / `command+shift+space`                                | Hold to talk and send; tap to dictate                                                    |
-| `ctrl+p` / `command+p`                                                    | Open or close Master Control                                                             |
-| `escape`                                                                  | Close a menu or dialog, or cancel a part selection                                       |
-| `shift+enter`                                                             | Newline in the composer; extend the selected sidebar range                               |
-| `delete` / `backspace`                                                    | Open bulk delete for selected sidebar threads                                            |
-| `alt+1` … `alt+5`                                                         | Open the Space in that sidebar slot                                                      |
-| `alt+arrowup` / `alt+arrowdown`                                           | Move the focused Space in the Spaces section                                             |
-| `arrowup` / `arrowdown`, `k` / `j`; `arrowright` / `arrowleft`, `l` / `h` | Scroll the focused sidebar; open or close focused details (Vim keys need the preference) |
+| Keys                                                                      | Action                                                                                       |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `ctrl+shift+x` `n`                                                        | New thread                                                                                   |
+| `ctrl+shift+x` `l`                                                        | Focus the thread list                                                                        |
+| `ctrl+shift+x` `b`                                                        | Show or hide the desktop sidebar                                                             |
+| `ctrl+shift+x` `p`                                                        | Open or close the right panel                                                                |
+| `ctrl+shift+x` `m`                                                        | Model picker                                                                                 |
+| `ctrl+shift+x` `a`                                                        | Mode and agent settings                                                                      |
+| `ctrl+shift+x` `c`                                                        | Compact context                                                                              |
+| `ctrl+shift+x` `s`                                                        | Open panel and expand Thread info                                                            |
+| `ctrl+shift+x` `f`                                                        | Open panel on Files (tree)                                                                   |
+| `ctrl+shift+x` `g`                                                        | Open panel on Git                                                                            |
+| `ctrl+shift+x` `` ` ``                                                    | Open Tool Calls                                                                              |
+| `ctrl+shift+x` `h`                                                        | Collapse messages                                                                            |
+| `ctrl+shift+x` `t`                                                        | Toggle light/dark mode                                                                       |
+| `ctrl+shift+x` `y`                                                        | Copy last reply                                                                              |
+| `tab`                                                                     | Stage the next Plan/Act mode in the message box                                              |
+| `ctrl+t`                                                                  | Stage next model variant                                                                     |
+| `ctrl+f` / `command+f`                                                    | Find in thread, or in the open file (refocuses and selects the query)                        |
+| `ctrl+shift+space` / `command+shift+space`                                | Hold to talk and send; tap to dictate                                                        |
+| `ctrl+p` / `command+p`                                                    | Open or close Master Control                                                                 |
+| `escape`                                                                  | Close a menu or dialog, or cancel a part selection                                           |
+| `shift+enter`                                                             | Newline in the composer; extend the selected sidebar range                                   |
+| `delete` / `backspace`                                                    | Open bulk delete for selected sidebar threads                                                |
+| `alt+1` … `alt+5`                                                         | Open the Space in that sidebar slot                                                          |
+| `alt+arrowup` / `alt+arrowdown`                                           | Move the focused Space in the Spaces section                                                 |
+| `arrowup` / `arrowdown`, `k` / `j`; `arrowright` / `arrowleft`, `l` / `h` | Move focus through the sidebar; open or close focused details (Vim keys need the preference) |
 
 `ctrl+shift+x` (`command+shift+x` on a Mac) starts the leader everywhere in Clara and leaves `ctrl+x` cut alone. In an open thread, `ctrl+f`/`command+f`
 belongs to the transcript, or to the open file while the file viewer replaces it; it yields to

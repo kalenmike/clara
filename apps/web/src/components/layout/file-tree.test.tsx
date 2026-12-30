@@ -81,12 +81,13 @@ describe('FileTree', () => {
     expect(html.match(/role="presentation"/g)).toHaveLength(1)
   })
 
-  it('marks folder triggers as disclosures and leaves file rows alone', () => {
+  it('marks folders as disclosures while every file row is a navigation item', () => {
     const html = render()
     const readme = html.match(/<button[^>]*title="README\.md"[^>]*>/)?.[0] ?? ''
 
     expect(html.match(/data-navigation-disclosure=""/g)).toHaveLength(3)
     expect(readme).not.toContain('data-navigation-disclosure')
+    expect(readme).toContain('data-navigation-item=""')
   })
 
   it('lists dot folders only while hidden files are shown', () => {

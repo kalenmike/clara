@@ -169,6 +169,7 @@ function FolderChildren({
               className={ROW}
               style={indentStyle(depth)}
               data-navigation-disclosure=""
+              data-navigation-item=""
               aria-expanded={expanded}
               title={child.path}
             >
@@ -225,6 +226,7 @@ function ChangeRow({
         variant="ghost"
         size="sm"
         onClick={() => onOpen(file)}
+        data-navigation-item=""
         className={cn(ROW, flat && 'pl-1.5', selected && SELECTED)}
         style={flat ? undefined : iconStyle(depth)}
         aria-current={selected || undefined}

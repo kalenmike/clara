@@ -185,7 +185,6 @@ function ThreadSidePanel({
         )}
         <TabsContent
           value="info"
-          data-navigation-scroll={tab === 'info' ? '' : undefined}
           className="min-h-0 flex-1 overflow-y-auto overscroll-none [scrollbar-width:thin]"
         >
           <div className="flex flex-col [&>section:first-child]:border-t-0">
@@ -203,7 +202,6 @@ function ThreadSidePanel({
         <TabsContent
           ref={relatedViewportRef}
           value="related"
-          data-navigation-scroll={tab === 'related' ? '' : undefined}
           className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none [scrollbar-width:thin]"
         >
           {/* Artifacts, Links, Cases, and Notes stack here; an open note grows with its text up to this pane's height. */}
@@ -230,7 +228,6 @@ function ThreadSidePanel({
         </TabsContent>
         <TabsContent
           value="activity"
-          data-navigation-scroll={tab === 'activity' ? '' : undefined}
           className="min-h-0 flex-1 overflow-y-auto overscroll-none [scrollbar-width:thin]"
         >
           {/* Tool Calls, Sub-agents, and Plan stack here. */}
@@ -254,7 +251,6 @@ function ThreadSidePanel({
         </TabsContent>
         <TabsContent
           value="files"
-          data-navigation-scroll={tab === 'files' ? '' : undefined}
           className="min-h-0 flex-1 overflow-y-auto overscroll-none [scrollbar-width:thin]"
         >
           {/* Git and Files stack here; further Files sections follow the same pattern. */}

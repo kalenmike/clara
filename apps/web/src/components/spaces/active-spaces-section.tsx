@@ -222,6 +222,7 @@ function ActiveSpaceRow({
         type="button"
         variant="ghost"
         size="sm"
+        data-navigation-item=""
         onClick={(event) => {
           if (dragMoved.current) {
             dragMoved.current = false

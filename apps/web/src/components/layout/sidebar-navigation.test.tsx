@@ -224,7 +224,7 @@ vi.mock('@/hooks/use-media-query', () => ({
 }))
 
 describe('sidebar navigation region', () => {
-  it('makes both sidebar surfaces a non-tabbable region with one scroll owner', () => {
+  it('makes both sidebar surfaces a non-tabbable navigation region', () => {
     for (const scope of ['sidebar', 'drawer'] as const) {
       const html = renderToStaticMarkup(
         <MemoryRouter>
@@ -232,12 +232,10 @@ describe('sidebar navigation region', () => {
         </MemoryRouter>
       )
       const region = html.match(/<div[^>]*data-navigation-region=""[^>]*>/)?.[0] ?? ''
-      const scroller = html.match(/<div[^>]*data-navigation-scroll=""[^>]*>/)?.[0] ?? ''
 
       expect(region).toContain('tabindex="-1"')
       expect(region).toContain('focus-visible:ring-2')
-      expect(html.match(/data-navigation-scroll=""/g)).toHaveLength(1)
-      expect(scroller).toContain('overflow-y-auto')
+      expect(html).not.toContain('data-navigation-scroll')
     }
   })
 

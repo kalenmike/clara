@@ -100,12 +100,18 @@ export function SidebarThreadInfo({
         <PopoverAnchor asChild>
           {supportsHover ? (
             <HoverCardTrigger asChild>
-              <div data-navigation-info="" onPointerLeave={() => setHoverSuppressed(false)}>
+              <div
+                data-navigation-item=""
+                data-navigation-info=""
+                onPointerLeave={() => setHoverSuppressed(false)}
+              >
                 {children}
               </div>
             </HoverCardTrigger>
           ) : (
-            <div data-navigation-info="">{children}</div>
+            <div data-navigation-item="" data-navigation-info="">
+              {children}
+            </div>
           )}
         </PopoverAnchor>
         {supportsHover && (

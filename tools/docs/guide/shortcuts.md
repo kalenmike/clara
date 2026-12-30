@@ -95,17 +95,19 @@ It does nothing while another dialog or menu is open.
 
 ## Sidebar navigation
 
-Click or Tab into a sidebar, then use the arrow keys without leaving the item you
-are on. `Up` and `Down` scroll that sidebar; they do not move focus. `Right` opens
-the details for the focused item, and `Left` closes them. On a thread, `Right`
-opens its information card and `Left` or `Escape` closes it. On a section or
-folder heading, `Right` expands it and `Left` collapses it.
+Click or Tab into a sidebar, then use `Up` and `Down` to move focus through its
+threads, headings, files, and other selectable rows. The focused row scrolls into
+view; `Up` and `Down` do not scroll the sidebar on their own. `Right` opens the
+details for the focused item, and `Left` closes them. On a thread, `Right` opens
+its information card and `Left` or `Escape` closes it. On a section or folder
+heading, `Right` expands it and `Left` collapses it.
 
 Turn on **Use Vim navigation keys** in **Settings → Shortcuts** to use `j` and
-`k` for scrolling and `h` and `l` for closing and opening details. The keys match
-the arrow keys and never act while you are typing. Text fields, editors, menus,
-tabs, sliders, and resize handles keep their normal keys. Sidebar panes are not
-collapsed with the arrow keys; use the leader shortcuts `b` and `p` above.
+`k` for moving through rows and `h` and `l` for closing and opening details. The
+keys match the arrow keys and never act while you are typing. Text fields,
+editors, menus, tabs, sliders, and resize handles keep their normal keys.
+Sidebar panes are not collapsed with the arrow keys; use the leader shortcuts
+`b` and `p` above.
 
 ## Sidebar selection
 
