@@ -1,5 +1,6 @@
 mod artifacts;
 mod blab;
+mod clipboard;
 mod dictation;
 mod notification;
 mod onboarding;
@@ -167,7 +168,9 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .invoke_handler(tauri::generate_handler![
+            clipboard::clipboard_image,
             local_hostname,
             hub_runtime,
             adapter_take_link,
