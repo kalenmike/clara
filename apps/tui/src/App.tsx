@@ -10,6 +10,7 @@ import { Header } from './components/Header.tsx'
 import { HintBar } from './components/HintBar.tsx'
 import { Palette } from './components/Palette.tsx'
 import { PairingScreen } from './components/PairingScreen.tsx'
+import { permissionDecision } from './state/permission.ts'
 import { PermissionPrompt } from './components/PermissionPrompt.tsx'
 import { PickerPane } from './components/PickerPane.tsx'
 import { QuestionPrompt } from './components/QuestionPrompt.tsx'
@@ -216,13 +217,8 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
     }
 
     if (controller.permission) {
-      if (input === '1' || input === 'a') {
-        void controller.replyPermission(controller.permission.id, 'once')
-      } else if (input === '2' || input === 'A') {
-        void controller.replyPermission(controller.permission.id, 'always')
-      } else if (input === '3' || input === 'r') {
-        void controller.replyPermission(controller.permission.id, 'reject')
-      }
+      const decision = permissionDecision(input, controller.permission)
+      if (decision) void controller.replyPermission(controller.permission.id, decision)
       return
     }
 
