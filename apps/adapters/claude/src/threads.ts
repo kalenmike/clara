@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import type { MessageListInput, ThreadListInput } from '@clara/adapter-runtime'
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, join, sep } from 'node:path'
@@ -38,25 +39,6 @@ const MAX_PAGE = 100
 const MAX_SYNTHETICS = 200
 const PROJECT_CACHE_MS = 5_000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-export type ThreadListInput = {
-  project?: string
-  directory?: string
-  search?: string
-  limit?: number
-  order?: 'asc' | 'desc'
-  cursor?: string
-  parentID?: string
-  archived?: boolean
-  subpath?: string
-}
-
-export type MessageListInput = {
-  order?: 'asc' | 'desc'
-  limit?: number
-  cursor?: string
-  type?: string
-}
 
 export type CreateThreadInput = {
   id?: string

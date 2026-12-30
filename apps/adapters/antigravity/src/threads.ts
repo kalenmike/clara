@@ -1,4 +1,5 @@
 import { existsSync, realpathSync } from 'node:fs'
+import type { MessageListInput, ThreadListInput } from '@clara/adapter-runtime'
 import { homedir } from 'node:os'
 import { basename, join, relative, sep } from 'node:path'
 import type {
@@ -23,25 +24,6 @@ import { emptyTokens } from './usage.ts'
 const MAX_PAGE = 100
 const LIST_CACHE_MS = 1_000
 const MAX_TRANSCRIPTS = 20
-
-export type ThreadListInput = {
-  project?: string
-  directory?: string
-  search?: string
-  limit?: number
-  order?: 'asc' | 'desc'
-  cursor?: string
-  parentID?: string
-  archived?: boolean
-  subpath?: string
-}
-
-export type MessageListInput = {
-  order?: 'asc' | 'desc'
-  limit?: number
-  cursor?: string
-  type?: string
-}
 
 export type CreateThreadInput = {
   title?: string

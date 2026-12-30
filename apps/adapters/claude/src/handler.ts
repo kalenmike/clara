@@ -1,26 +1,15 @@
-import { realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { Hono, type Context } from 'hono'
-import { booleanQuery, jsonBody, numberQuery } from '@clara/adapter-runtime'
+import { Hono } from 'hono'
+import {
+  booleanQuery,
+  directoryQuery,
+  jsonBody,
+  messageListQuery,
+  registerHostRoutes,
+  threadListQuery,
+} from '@clara/adapter-runtime'
 import type { AdapterInfo } from '@clara/adapter-runtime'
-import {
-  AdapterError,
-  createHostDirectory,
-  findFiles,
-  listDirectory,
-  listHostDirectories,
-  readTextFile,
-  registerArtifactRoutes,
-} from '@clara/adapter-runtime'
-import {
-  gitLog,
-  repositoryInfo,
-  vcsBase,
-  vcsDiff,
-  vcsInfo,
-  vcsStatus,
-  vcsSummary,
-} from '@clara/adapter-runtime'
+import { AdapterError, registerArtifactRoutes } from '@clara/adapter-runtime'
 import { EventBus } from '@clara/adapter-runtime'
 import type { ClaudeGateway } from './sdk.ts'
 import type { ClaraFormValue, ClaraJsonValue, ClaraModelRef } from '@clara/api-contract'
@@ -32,13 +21,7 @@ import {
   referenceList,
   skillList,
 } from './catalog.ts'
-import type {
-  CreateThreadInput,
-  MessageListInput,
-  ThreadListInput,
-  ThreadService,
-  UpdateThreadInput,
-} from './threads.ts'
+import type { CreateThreadInput, ThreadService, UpdateThreadInput } from './threads.ts'
 import { subagentReadOnly } from './threads.ts'
 import { parseSubagentThreadID } from './subagents.ts'
 import type { ClaudeRuntime } from './runtime.ts'
@@ -89,8 +72,6 @@ export function createAdapterApp(context: AdapterContext): Hono {
     })
   })
 
-  app.get('/harness/v1/locations', async (c) => c.json(await location(c)))
-
   app.get('/harness/v1/projects', async (c) =>
     c.json(await context.threads.projects(booleanQuery(c, 'archived') ?? false))
   )
@@ -107,7 +88,7 @@ export function createAdapterApp(context: AdapterContext): Hono {
   app.delete('/harness/v1/projects/:projectID', (c) => c.json({ affected: 0 }))
 
   app.get('/harness/v1/threads', async (c) =>
-    c.json(await context.threads.list(threadListInput(c)))
+    c.json(await context.threads.list(threadListQuery(c)))
   )
   app.post('/harness/v1/threads', async (c) =>
     c.json(await context.threads.create(await jsonBody<CreateThreadInput>(c)))
@@ -163,7 +144,7 @@ export function createAdapterApp(context: AdapterContext): Hono {
   app.post('/harness/v1/threads/:threadID/view', (c) => c.body(null, 204))
 
   app.get('/harness/v1/threads/:threadID/messages', async (c) =>
-    c.json(await context.threads.messages(c.req.param('threadID'), messageListInput(c)))
+    c.json(await context.threads.messages(c.req.param('threadID'), messageListQuery(c)))
   )
 
   registerArtifactRoutes(app, (threadID) => context.threads.artifacts(threadID))
@@ -249,102 +230,36 @@ export function createAdapterApp(context: AdapterContext): Hono {
   })
   app.get('/harness/v1/permissions', (c) =>
     c.json({
-      location: { directory: directory(c) },
-      data: context.runtime.permissions(directory(c) || undefined),
+      location: { directory: directoryQuery(c) },
+      data: context.runtime.permissions(directoryQuery(c) || undefined),
     })
   )
 
   app.get('/harness/v1/agents', async (c) => {
-    const location = directory(c)
+    const location = directoryQuery(c)
     return c.json(agentList(await context.claude.catalog(location || process.cwd()), location))
   })
   app.get('/harness/v1/models', async (c) => {
-    const location = directory(c)
+    const location = directoryQuery(c)
     return c.json(modelList(await context.claude.catalog(location || process.cwd()), location))
   })
   app.get('/harness/v1/providers', async (c) => {
-    const location = directory(c)
+    const location = directoryQuery(c)
     const catalog = await context.claude.catalog(location || process.cwd())
     return c.json(providerList(catalog.provider, location))
   })
   app.get('/harness/v1/commands', async (c) => {
-    const location = directory(c)
+    const location = directoryQuery(c)
     return c.json(commandList(await context.claude.catalog(location || process.cwd()), location))
   })
   app.get('/harness/v1/skills', async (c) => {
-    const location = directory(c)
+    const location = directoryQuery(c)
     return c.json(skillList(await context.claude.catalog(location || process.cwd()), location))
   })
   app.get('/harness/v1/usage', async (c) => c.json({ data: await context.claude.planUsage() }))
-  app.get('/harness/v1/references', (c) => c.json(referenceList(directory(c))))
+  app.get('/harness/v1/references', (c) => c.json(referenceList(directoryQuery(c))))
 
-  app.get('/harness/v1/files/find', (c) => {
-    const location = requiredDirectory(c)
-    const type = c.req.query('type')
-    return c.json({
-      location: { directory: location },
-      data: findFiles({
-        directory: location,
-        query: c.req.query('query') ?? '',
-        ...(type === 'file' || type === 'directory' ? { type } : {}),
-        ...(numberQuery(c, 'limit') !== undefined ? { limit: numberQuery(c, 'limit') } : {}),
-      }),
-    })
-  })
-
-  app.get('/harness/v1/files/list', (c) => {
-    const location = requiredDirectory(c)
-    const path = c.req.query('path')
-    const { entries, truncated } = listDirectory({
-      directory: location,
-      ...(path ? { path } : {}),
-    })
-    return c.json({ location: { directory: location }, data: entries, truncated })
-  })
-
-  app.get('/harness/v1/files/read', (c) => {
-    const location = requiredDirectory(c)
-    return c.json({
-      location: { directory: location },
-      data: readTextFile({ directory: location, path: c.req.query('path') ?? '' }),
-    })
-  })
-
-  app.get('/harness/v1/directories', (c) => {
-    const path = c.req.query('path')
-    return c.json(listHostDirectories(path ? { path } : {}))
-  })
-
-  app.post('/harness/v1/directories', async (c) => {
-    const body = await jsonBody<{ parent?: string; path?: string }>(c)
-    return c.json(createHostDirectory({ parent: body.parent ?? '', path: body.path ?? '' }))
-  })
-
-  app.get('/harness/v1/vcs', async (c) => c.json(await vcsInfo(requiredDirectory(c))))
-  app.get('/harness/v1/vcs/base', async (c) => c.json(await vcsBase(requiredDirectory(c))))
-  app.get('/harness/v1/vcs/status', async (c) => c.json(await vcsStatus(requiredDirectory(c))))
-  app.get('/harness/v1/vcs/summary', async (c) => c.json(await vcsSummary(requiredDirectory(c))))
-  app.get('/harness/v1/vcs/diff', async (c) => {
-    const mode = c.req.query('mode')
-    if (mode !== 'working' && mode !== 'branch' && mode !== 'committed') {
-      throw new AdapterError(400, 'invalid_request', 'A valid VCS diff mode is required')
-    }
-    return c.json(
-      await vcsDiff(requiredDirectory(c), {
-        mode,
-        ...(c.req.query('base') ? { base: c.req.query('base') } : {}),
-        ...(numberQuery(c, 'context') !== undefined ? { context: numberQuery(c, 'context') } : {}),
-      })
-    )
-  })
-
-  app.get('/harness/v1/git/log', async (c) =>
-    c.json(
-      await gitLog(requiredDirectory(c), {
-        base: c.req.query('base') ?? '',
-      })
-    )
-  )
+  registerHostRoutes(app)
 
   app.get('/harness/v1/events', (c) => context.events.stream(c.req.raw.signal))
 
@@ -397,65 +312,4 @@ type CommandBody = {
   text?: string
   files?: unknown[]
   delivery?: 'steer' | 'queue'
-}
-
-function directory(c: Context): string {
-  return c.req.query('directory') ?? c.req.query('location[directory]') ?? ''
-}
-
-function requiredDirectory(c: Context): string {
-  const value = directory(c)
-  if (!value) throw new AdapterError(400, 'invalid_request', 'A directory is required')
-  return value
-}
-
-function threadListInput(c: Context): ThreadListInput {
-  const order = c.req.query('order')
-  return {
-    ...(c.req.query('project') ? { project: c.req.query('project') } : {}),
-    ...(c.req.query('directory') ? { directory: c.req.query('directory') } : {}),
-    ...(c.req.query('search') ? { search: c.req.query('search') } : {}),
-    ...(numberQuery(c, 'limit') !== undefined ? { limit: numberQuery(c, 'limit') } : {}),
-    ...(order === 'asc' || order === 'desc' ? { order } : {}),
-    ...(c.req.query('cursor') ? { cursor: c.req.query('cursor') } : {}),
-    ...(c.req.query('parentID') ? { parentID: c.req.query('parentID') } : {}),
-    ...(booleanQuery(c, 'archived') !== undefined ? { archived: booleanQuery(c, 'archived') } : {}),
-    ...(c.req.query('subpath') ? { subpath: c.req.query('subpath') } : {}),
-  }
-}
-
-function messageListInput(c: Context): MessageListInput {
-  const order = c.req.query('order')
-  return {
-    ...(order === 'asc' || order === 'desc' ? { order } : {}),
-    ...(numberQuery(c, 'limit') !== undefined ? { limit: numberQuery(c, 'limit') } : {}),
-    ...(c.req.query('cursor') ? { cursor: c.req.query('cursor') } : {}),
-    ...(c.req.query('type') ? { type: c.req.query('type') } : {}),
-  }
-}
-
-async function location(c: Context) {
-  const requested = directory(c)
-  if (!requested) throw new AdapterError(400, 'invalid_request', 'A directory is required')
-  let canonical: string
-  try {
-    canonical = realpathSync(requested)
-  } catch {
-    throw new AdapterError(
-      404,
-      'LocationNotFoundError',
-      `The directory ${requested} does not exist on the harness machine`,
-      { directory: requested }
-    )
-  }
-  const repository = await repositoryInfo(canonical)
-  return {
-    directory: requested,
-    ...(repository ? { repository } : {}),
-    harnessProject: {
-      id: canonical,
-      directory: canonical,
-      canonical,
-    },
-  }
 }

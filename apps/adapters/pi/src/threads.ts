@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto'
+import type { MessageListInput, ThreadListInput } from '@clara/adapter-runtime'
 import {
   appendFileSync,
   existsSync,
@@ -29,25 +30,6 @@ const MAX_PAGE = 100
 const PROJECT_CACHE_MS = 5_000
 const SESSION_ID = /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/
 const AGENT = 'pi'
-
-export type ThreadListInput = {
-  project?: string
-  directory?: string
-  search?: string
-  limit?: number
-  order?: 'asc' | 'desc'
-  cursor?: string
-  parentID?: string
-  archived?: boolean
-  subpath?: string
-}
-
-export type MessageListInput = {
-  order?: 'asc' | 'desc'
-  limit?: number
-  cursor?: string
-  type?: string
-}
 
 export type CreateThreadInput = {
   id?: string
