@@ -120,11 +120,15 @@ describe('AppHeader', () => {
     expect(closed).toContain('aria-expanded="false"')
     expect(closed).toContain('Show sidebar')
     expect(closed).not.toContain('--sidebar-width')
+    expect(closed).toContain('data-direction="right"')
+    expect(closed).not.toContain('ml-auto')
 
     state.sidebar = { width: 240, open: true, toggle: () => {} }
     const open = render('/s/space-1/t/thread-1')
     expect(open).toContain('aria-expanded="true"')
     expect(open).toContain('Hide sidebar')
     expect(open).toContain('--sidebar-width:15rem')
+    expect(open).toContain('data-direction="left"')
+    expect(open).toContain('ml-auto')
   })
 })
