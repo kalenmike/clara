@@ -267,6 +267,8 @@ function startLocalService(options: StartLocalServiceOptions): Promise<LocalServ
         fail(timeoutMessage(), true)
         return
       }
+      // Keep this timer referenced: once the start command exits, nothing else
+      // holds the adapter process open while the service comes up.
       pollTimer = setTimeout(
         () => {
           void poll().catch((cause: unknown) => {
@@ -275,7 +277,6 @@ function startLocalService(options: StartLocalServiceOptions): Promise<LocalServ
         },
         Math.min(options.pollIntervalMs, remaining)
       )
-      pollTimer.unref?.()
     }
 
     void poll().catch((cause: unknown) => {
