@@ -183,6 +183,8 @@ device, runners }`, where `engine` is `{ url, reachable, error, route? }` and
   `metadata.backgroundTask` (`status`, `taskID`, `toolUseID`, `outputFile`,
   `command`, `note`, `result`, all optional) and readable `text`. Adapters keep
   the `description` and `metadata` of synthetic input across history reads.
+- `POST /threads/:id/synthetic` runs the model, or steers the active run with
+  `delivery: 'steer'`. `resume: false` admits the text without starting a run.
 - `GET /threads/background` (capability `background`) lists running
   background work as `{ data: [{ threadID, work }] }`, where `work` is a
   `ClaraBackgroundWork`: a tool call that keeps executing after it returned
