@@ -3,12 +3,13 @@ import type { ClaraThread, ClaraThreadArchiveResponse } from '@clara/api-contrac
 import { queryKeys } from '@clara/sdk'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearArchiveCheck, useArchiveCheckRequest } from './archive-check-store'
 import { finishArchiveJob, readPendingArchives, startArchiveJob } from './pending-archive'
 import { useThread } from './use-threads'
 import { useToggleThreadArchive } from './use-toggle-thread-archive'
 
 const mocks = vi.hoisted(() => ({
-  client: { thread: { archiveMany: vi.fn(), update: vi.fn() } },
+  client: { thread: { archiveMany: vi.fn(), update: vi.fn() }, vcs: { summary: vi.fn() } },
   toast: { success: vi.fn(), error: vi.fn() },
 }))
 
@@ -18,7 +19,11 @@ vi.mock('@clara/sdk-react', () => ({
 
 vi.mock('@clara/ui/components/sonner', () => ({ toast: mocks.toast }))
 
-const THREAD = { id: 'a', time: { created: 1, updated: 1 } } as ClaraThread
+const THREAD = {
+  id: 'a',
+  location: { directory: '/repo' },
+  time: { created: 1, updated: 1 },
+} as ClaraThread
 
 /** Render a hook once and return what it gave the component. */
 function read<T>(queryClient: QueryClient, useHook: () => T): T {
@@ -37,6 +42,9 @@ function read<T>(queryClient: QueryClient, useHook: () => T): T {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  clearArchiveCheck()
+  // No repository state: the completion check has nothing to report.
+  mocks.client.vcs.summary.mockResolvedValue({ data: null })
 })
 
 describe('useToggleThreadArchive', () => {
@@ -59,6 +67,35 @@ describe('useToggleThreadArchive', () => {
     answer({ jobID: 'job', failed: ['a'] })
     await vi.waitFor(() => expect(readPendingArchives().has('a')).toBe(false))
     expect(mocks.toast.error).toHaveBeenCalledOnce()
+  })
+
+  it('asks before archiving work that has not landed, then archives on request', async () => {
+    mocks.client.vcs.summary.mockResolvedValue({
+      data: { branch: { default: 'main' }, base: null, dirty: true, changedFiles: 2, ahead: 0 },
+    })
+    mocks.client.thread.archiveMany.mockResolvedValue({ jobID: 'job', failed: [] })
+    const queryClient = new QueryClient()
+    const onArchive = vi.fn()
+
+    read(queryClient, () => useToggleThreadArchive(THREAD, { onArchive })).toggle()
+
+    const request = await vi.waitFor(() => {
+      const current = read(queryClient, useArchiveCheckRequest)
+      expect(current).not.toBeNull()
+      return current!
+    })
+    expect(request.findings).toEqual(['2 files not committed'])
+    expect(onArchive).not.toHaveBeenCalled()
+    expect(mocks.client.thread.archiveMany).not.toHaveBeenCalled()
+
+    request.proceed()
+
+    expect(onArchive).toHaveBeenCalledOnce()
+    await vi.waitFor(() =>
+      expect(mocks.client.thread.archiveMany).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ threadIDs: ['a'] })
+      )
+    )
   })
 
   it('still reopens through a thread update', async () => {

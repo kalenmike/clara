@@ -13,6 +13,10 @@ vi.mock('@/features/threads/use-archive-threads', () => ({
   useArchiveThreads: () => ({ mutate: vi.fn() }),
 }))
 
+vi.mock('@/features/threads/use-archive-check', () => ({
+  useArchiveCheck: () => () => Promise.resolve([]),
+}))
+
 vi.mock('@clara/ui/components/hover-card', () => ({
   HoverCard: ({ children }: { children: ReactNode }) => children,
   HoverCardContent: () => null,
