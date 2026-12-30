@@ -11,8 +11,9 @@ sidebar_position: 7
 The composer's model button opens the model window. It lists only models the
 server has enabled and that you have not hidden, and the icon beside each model
 matches its harness. On a new thread, the icons at the top switch between the
-harnesses on that device; a dimmed one is offline. The model's variants and the
-harness's modes sit beside the list. Choose **Done** to use your choices from the
+harnesses on that device; a dimmed one is offline. The selected tab has a
+primary-color tint, while unselected tabs are separated by subtle dividers. The
+model's variants and the harness's modes sit beside the list. Choose **Done** to use your choices from the
 next send, or **Cancel** to drop them. When the thread already has a model,
 the picker opens with that model's provider at the top and the model first in
 its group; choosing another model does not reshuffle the open list.

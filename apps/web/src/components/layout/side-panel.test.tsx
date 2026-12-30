@@ -216,6 +216,14 @@ describe('SidePanel', () => {
     expect(html).toMatch(/role="tablist".*Close panel.*Thread info content/)
   })
 
+  it('keeps the panel tab rail content-sized and left-aligned', () => {
+    const html = render('info')
+    const tablist = html.match(/<div[^>]*role="tablist"[^>]*class="([^"]*)"/)?.[1] ?? ''
+
+    expect(tablist).toContain('justify-start')
+    expect(tablist).not.toContain('flex-1')
+  })
+
   it('passes only the thread directory and harness to the Git dock', () => {
     render('info')
 

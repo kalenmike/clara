@@ -209,13 +209,21 @@ export function FileView({
           )}
           {previewKind && (
             <Tabs value={view} onValueChange={changeView}>
-              <TabsList aria-label="File view" className="max-md:h-11!">
-                <TabsTrigger value="preview" title="Preview" className="max-md:w-10">
-                  <EyeIcon className="size-3.5 max-md:size-5" />
+              <TabsList aria-label="File view" className="max-md:h-11! max-md:p-0!">
+                <TabsTrigger
+                  value="preview"
+                  title="Preview"
+                  icon={<EyeIcon className="size-3.5 max-md:size-5" />}
+                  className="max-md:w-11"
+                >
                   <span className="max-md:sr-only">Preview</span>
                 </TabsTrigger>
-                <TabsTrigger value="source" title="Source" className="max-md:w-10">
-                  <CodeIcon className="size-3.5 max-md:size-5" />
+                <TabsTrigger
+                  value="source"
+                  title="Source"
+                  icon={<CodeIcon className="size-3.5 max-md:size-5" />}
+                  className="max-md:w-11"
+                >
                   <span className="max-md:sr-only">Source</span>
                 </TabsTrigger>
               </TabsList>

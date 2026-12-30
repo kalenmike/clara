@@ -1,9 +1,14 @@
 'use client'
 
 import * as React from 'react'
-import { cva, type VariantProps } from 'class-variance-authority'
+import { cva } from 'class-variance-authority'
 import { cn } from '../lib/utils'
+import { Separator } from './separator'
 import { Tabs as TabsPrimitive } from 'radix-ui'
+
+type TabsOrientation = 'horizontal' | 'vertical'
+
+const TabsOrientationContext = React.createContext<TabsOrientation>('horizontal')
 
 function Tabs({
   className,
@@ -11,58 +16,109 @@ function Tabs({
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Root>) {
   return (
-    <TabsPrimitive.Root
-      data-slot="tabs"
-      data-orientation={orientation}
-      className={cn('group/tabs flex gap-2 data-horizontal:flex-col', className)}
-      {...props}
-    />
+    <TabsOrientationContext.Provider value={orientation}>
+      <TabsPrimitive.Root
+        data-slot="tabs"
+        data-orientation={orientation}
+        className={cn('group/tabs flex gap-2 data-horizontal:flex-col', className)}
+        {...props}
+      />
+    </TabsOrientationContext.Provider>
   )
 }
 
 const tabsListVariants = cva(
-  'group/tabs-list inline-flex w-fit items-center justify-center rounded-control p-[3px] text-muted-foreground group-data-horizontal/tabs:h-8 group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col data-[variant=line]:rounded-none',
+  [
+    'group/tabs-list inline-flex w-fit items-center justify-center rounded-control bg-muted p-1 text-muted-foreground',
+    'data-[orientation=horizontal]:h-10 data-[orientation=horizontal]:flex-row',
+    'data-[orientation=vertical]:h-fit data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch',
+    '[&>[data-slot=tabs-trigger][aria-selected=true]+[data-slot=tabs-separator]]:opacity-0',
+    '[&>[data-slot=tabs-separator]:has(+[data-slot=tabs-trigger][aria-selected=true])]:opacity-0',
+  ].join(' ')
+)
+
+function TabsSeparator() {
+  return (
+    <span data-slot="tabs-separator" className="flex h-4 shrink-0 self-center transition-opacity">
+      <Separator orientation="vertical" className="h-full" />
+    </span>
+  )
+}
+
+function TabsList({
+  className,
+  children,
+  separators = true,
+  ...props
+}: React.ComponentProps<typeof TabsPrimitive.List> & {
+  /** Insert decorative separators between direct items; disable for composite items with actions. */
+  separators?: boolean
+}) {
+  const orientation = React.useContext(TabsOrientationContext)
+  const items = React.Children.toArray(children)
+
+  return (
+    <TabsPrimitive.List
+      data-slot="tabs-list"
+      data-orientation={orientation}
+      className={cn(tabsListVariants(), className)}
+      {...props}
+    >
+      {separators && orientation === 'horizontal'
+        ? items.flatMap((item, index) =>
+            index === 0 ? [item] : [<TabsSeparator key={`tabs-separator-${index}`} />, item]
+          )
+        : children}
+    </TabsPrimitive.List>
+  )
+}
+
+const tabsTriggerVariants = cva(
+  [
+    'relative inline-flex min-w-0 flex-none items-center justify-center gap-1.5 rounded-control px-3 py-1.5 text-body font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none select-none',
+    'hover:text-foreground aria-selected:bg-primary/10 aria-selected:text-primary aria-selected:hover:text-primary',
+    'focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
+    'disabled:pointer-events-none disabled:opacity-50',
+    'group-data-[orientation=horizontal]/tabs-list:h-full',
+    'group-data-[orientation=vertical]/tabs-list:h-auto group-data-[orientation=vertical]/tabs-list:w-full group-data-[orientation=vertical]/tabs-list:justify-start group-data-[orientation=vertical]/tabs-list:py-2',
+    "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  ].join(' '),
   {
     variants: {
-      variant: {
-        default: 'bg-muted',
-        line: 'gap-1 bg-transparent',
+      iconOnly: {
+        true: 'px-2',
+        false: '',
       },
     },
     defaultVariants: {
-      variant: 'default',
+      iconOnly: false,
     },
   }
 )
 
-function TabsList({
+function TabsTrigger({
   className,
-  variant = 'default',
+  icon,
+  children,
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.List> & VariantProps<typeof tabsListVariants>) {
-  return (
-    <TabsPrimitive.List
-      data-slot="tabs-list"
-      data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
-      {...props}
-    />
-  )
-}
+}: React.ComponentProps<typeof TabsPrimitive.Trigger> & { icon?: React.ReactNode }) {
+  const hasLabel =
+    children !== undefined && children !== null && children !== false && children !== ''
+  const iconOnly = icon !== undefined && icon !== null && !hasLabel
 
-function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
     <TabsPrimitive.Trigger
-      data-slot="tabs-trigger"
-      className={cn(
-        "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-control border border-transparent px-1.5 py-0.5 text-body font-medium whitespace-nowrap text-foreground/60 transition-all group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 dark:text-muted-foreground dark:hover:text-foreground group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        'group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent',
-        'data-active:bg-background data-active:text-foreground dark:data-active:border-input dark:data-active:bg-input/30 dark:data-active:text-foreground',
-        'after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-active:after:opacity-100',
-        className
-      )}
       {...props}
-    />
+      data-slot="tabs-trigger"
+      className={cn(tabsTriggerVariants({ iconOnly }), className)}
+    >
+      {icon !== undefined && icon !== null ? (
+        <span data-slot="tabs-icon" className="inline-flex shrink-0 items-center justify-center">
+          {icon}
+        </span>
+      ) : null}
+      {children}
+    </TabsPrimitive.Trigger>
   )
 }
 

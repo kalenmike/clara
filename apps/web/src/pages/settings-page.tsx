@@ -245,13 +245,13 @@ function SettingsScreen() {
           )}
 
           {menuTabs.length > 0 && (
-            <TabsList
-              aria-label="Settings sections"
-              className="hidden gap-0.5 p-1 sm:flex sm:w-full sm:flex-col sm:items-stretch"
-            >
+            <TabsList aria-label="Settings sections" className="hidden sm:flex sm:w-full">
               {menuTabs.map((item) => (
-                <TabsTrigger key={item.value} value={item.value} className="gap-2.5 px-3 py-2">
-                  <item.icon className="size-4" />
+                <TabsTrigger
+                  key={item.value}
+                  value={item.value}
+                  icon={<item.icon className="size-4" />}
+                >
                   {item.label}
                 </TabsTrigger>
               ))}

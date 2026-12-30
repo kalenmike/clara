@@ -65,6 +65,18 @@ Tooltips paint the `--popover` surface (`bg-popover text-popover-foreground`)
 with the same ring and shadow as popovers and dropdowns, so they follow the
 active palette and mode instead of inverting to a light chip in dark mode.
 
+`Tabs` has one shared look across surfaces: the selected trigger paints a
+`--primary` tint with primary text and icon and uses `rounded-control` so the
+active theme radius applies. Both orientations sit on a muted rounded rail with
+default inset padding, so the selected tab floats inside it. Horizontal lists
+divide adjacent unselected triggers with the shared `Separator`; vertical lists
+omit the separators. `TabsTrigger` takes an optional `icon` and optional
+children; icon-only triggers need an accessible name through `aria-label` or
+`aria-labelledby`. `TabsList` inserts the horizontal separators itself; pass
+`separators={false}` when items are composite wrappers with their own actions.
+Trigger state follows `aria-selected`, so a list keeps its selected styling when
+portalled outside the root.
+
 The one theme-coupled component is `sonner`. The shared `Toaster` takes a
 `theme` prop; the web client maps next-themes to it in
 `apps/web/src/components/sonner.tsx`, and hosts set their own `position` when

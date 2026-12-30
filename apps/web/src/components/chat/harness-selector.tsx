@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ClaraHarnessConnection } from '@clara/api-contract'
 import { harnessKindLabel } from '@clara/shared-types'
-import { Button } from '@clara/ui/components/button'
+import { Tabs, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import { Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { HarnessIcon } from '@/components/harness/harness-icon'
@@ -14,15 +14,18 @@ import {
 import { LockKeyIcon, StarIcon, WifiSlashIcon } from '@phosphor-icons/react'
 
 const ALL_LABEL = 'All harnesses'
+const ALL_VALUE = 'all'
+const FAVORITES_VALUE = 'favorites'
+const HARNESS_VALUE = 'harness'
+const LIST_CLASS = 'h-10! min-w-0 shrink-0 max-md:h-11! max-md:p-0!'
+const TRIGGER_CLASS = 'w-10 flex-none max-md:w-11'
 
-const TAB_CLASS =
-  'group/harness relative flex h-9 w-10 shrink-0 items-center justify-center rounded-control text-muted-foreground outline-none hover:bg-none! hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset aria-pressed:text-foreground max-md:size-11'
-
-function Underline() {
+function FavoriteIcon({ selected }: { selected: boolean }) {
   return (
-    <span
+    <StarIcon
       aria-hidden="true"
-      className="absolute inset-x-1 -bottom-px h-0.5 bg-primary opacity-0 transition-opacity group-aria-pressed/harness:opacity-100"
+      weight={selected ? 'fill' : 'regular'}
+      className="size-4 max-md:size-5"
     />
   )
 }
@@ -75,16 +78,33 @@ export function HarnessTabs({
   const [previewed, setPreviewed] = useState<string | null>(null)
   const ready = options.filter((option) => option.status === 'ready')
   const showAll = ready.length > 1
+  const activeValue = favorites?.selected
+    ? FAVORITES_VALUE
+    : (selected ?? (showAll ? ALL_VALUE : ''))
   const captionFor = (kind: string | undefined) => {
     const option = options.find((item) => item.kind === kind)
     if (option) return harnessOptionSummary(option)
     return showAll ? ALL_LABEL : 'No harness is available'
   }
   const caption =
-    previewed === 'favorites' || (previewed === null && favorites?.selected)
+    previewed === FAVORITES_VALUE || (previewed === null && favorites?.selected)
       ? 'Favorites'
-      : captionFor(previewed === null ? selected : previewed === 'all' ? undefined : previewed)
-  const harnessSelection = !favorites?.selected
+      : captionFor(previewed === null ? selected : previewed === ALL_VALUE ? undefined : previewed)
+
+  const change = (value: string) => {
+    if (value === FAVORITES_VALUE) {
+      favorites?.onSelect()
+      return
+    }
+    if (value === ALL_VALUE) {
+      onSelect(undefined)
+      return
+    }
+    const option = options.find((item) => item.kind === value)
+    if (!option) return
+    setPreviewed(value)
+    if (option.status === 'ready') onSelect(value)
+  }
 
   const preview = (key: string) => ({
     onPointerEnter: () => setPreviewed(key),
@@ -98,76 +118,60 @@ export function HarnessTabs({
 
   return (
     <div className="flex min-w-0 items-center gap-3 border-b px-3 pt-1.5">
-      {favorites ? (
-        <Button
-          variant="ghost"
-          size="icon"
-          type="button"
-          aria-label="Favorites"
-          aria-pressed={favorites.selected}
-          className={TAB_CLASS}
-          onClick={favorites.onSelect}
-          {...preview('favorites')}
-        >
-          <StarIcon
-            aria-hidden="true"
-            weight={favorites.selected ? 'fill' : 'regular'}
-            className={cn('size-4 max-md:size-5', favorites.selected && 'text-primary')}
-          />
-          <Underline />
-        </Button>
-      ) : null}
-      <div role="group" aria-label="Harness" className="flex min-w-0 shrink-0 items-center gap-0.5">
-        {showAll && (
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            aria-label={ALL_LABEL}
-            aria-pressed={harnessSelection && selected === undefined}
-            className={TAB_CLASS}
-            onClick={() => onSelect(undefined)}
-            {...preview('all')}
-          >
-            <HarnessCluster kinds={ready.map((option) => option.kind)} />
-            <Underline />
-          </Button>
-        )}
-        {options.map((option) => {
-          const available = option.status === 'ready'
-          return (
-            <Button
-              key={option.kind}
-              variant="ghost"
-              size="icon"
-              type="button"
-              aria-label={harnessOptionSummary(option)}
-              aria-pressed={harnessSelection && selected === option.kind}
-              aria-disabled={!available}
-              className={cn(TAB_CLASS, !available && 'cursor-not-allowed')}
-              onClick={() => {
-                setPreviewed(option.kind)
-                if (available) onSelect(option.kind)
-              }}
-              {...preview(option.kind)}
-            >
-              <HarnessIcon
-                kind={option.kind}
-                className={cn('size-4 max-md:size-5', !available && 'opacity-40 grayscale')}
+      <Tabs value={activeValue} onValueChange={change} activationMode="manual" className="contents">
+        <TabsList aria-label="Harness" className={LIST_CLASS}>
+          {favorites ? (
+            <TabsTrigger
+              value={FAVORITES_VALUE}
+              aria-controls={undefined}
+              aria-label="Favorites"
+              icon={<FavoriteIcon selected={favorites.selected} />}
+              className={TRIGGER_CLASS}
+              {...preview(FAVORITES_VALUE)}
+            />
+          ) : null}
+          {showAll ? (
+            <TabsTrigger
+              value={ALL_VALUE}
+              aria-controls={undefined}
+              aria-label={ALL_LABEL}
+              icon={<HarnessCluster kinds={ready.map((option) => option.kind)} />}
+              className={TRIGGER_CLASS}
+              {...preview(ALL_VALUE)}
+            />
+          ) : null}
+          {options.map((option) => {
+            const available = option.status === 'ready'
+            return (
+              <TabsTrigger
+                key={option.kind}
+                value={option.kind}
+                aria-controls={undefined}
+                aria-label={harnessOptionSummary(option)}
+                aria-disabled={!available}
+                icon={
+                  <span className="relative block size-4 max-md:size-5">
+                    <HarnessIcon
+                      kind={option.kind}
+                      className={cn('size-4 max-md:size-5', !available && 'opacity-40 grayscale')}
+                    />
+                    {!available && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -right-1 -bottom-1 rounded-full bg-popover p-px"
+                      >
+                        <WifiSlashIcon className="size-3" />
+                      </span>
+                    )}
+                  </span>
+                }
+                className={cn(TRIGGER_CLASS, !available && 'cursor-not-allowed')}
+                {...preview(option.kind)}
               />
-              {!available && (
-                <span
-                  aria-hidden="true"
-                  className="absolute right-1 bottom-1 rounded-full bg-popover p-px"
-                >
-                  <WifiSlashIcon className="size-3" />
-                </span>
-              )}
-              <Underline />
-            </Button>
-          )
-        })}
-      </div>
+            )
+          })}
+        </TabsList>
+      </Tabs>
       <Text as="span" variant="caption" tone="muted" className="min-w-0 truncate">
         {caption}
       </Text>
@@ -194,22 +198,22 @@ export function HarnessIdentity({
     if (!favorites) return null
     return (
       <div className="flex min-w-0 items-center gap-3 border-b px-3 pt-1.5">
-        <Button
-          variant="ghost"
-          size="icon"
-          type="button"
-          aria-label="Favorites"
-          aria-pressed={favorites.selected}
-          className={TAB_CLASS}
-          onClick={favorites.onSelect}
+        <Tabs
+          value={favorites.selected ? FAVORITES_VALUE : ''}
+          onValueChange={favorites.onSelect}
+          activationMode="manual"
+          className="contents"
         >
-          <StarIcon
-            aria-hidden="true"
-            weight={favorites.selected ? 'fill' : 'regular'}
-            className={cn('size-4 max-md:size-5', favorites.selected && 'text-primary')}
-          />
-          <Underline />
-        </Button>
+          <TabsList aria-label="Harness" className={LIST_CLASS}>
+            <TabsTrigger
+              value={FAVORITES_VALUE}
+              aria-controls={undefined}
+              aria-label="Favorites"
+              icon={<FavoriteIcon selected={favorites.selected} />}
+              className={TRIGGER_CLASS}
+            />
+          </TabsList>
+        </Tabs>
       </div>
     )
   }
@@ -220,41 +224,40 @@ export function HarnessIdentity({
       : `${harnessKindLabel(harness.kind)} · ${harnesses.filter(isHarnessReady).length} of ${harnesses.length} online`
 
   if (favorites) {
+    const change = (value: string) => {
+      if (value === FAVORITES_VALUE) favorites.onSelect()
+      else if (value === HARNESS_VALUE) favorites.onSelectHarness()
+    }
     return (
       <div className="flex min-w-0 items-center gap-3 border-b px-3 pt-1.5">
-        <div className="flex min-w-0 shrink-0 items-center gap-0.5">
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            aria-label="Favorites"
-            aria-pressed={favorites.selected}
-            className={TAB_CLASS}
-            onClick={favorites.onSelect}
-          >
-            <StarIcon
-              aria-hidden="true"
-              weight={favorites.selected ? 'fill' : 'regular'}
-              className={cn('size-4 max-md:size-5', favorites.selected && 'text-primary')}
+        <Tabs
+          value={favorites.selected ? FAVORITES_VALUE : HARNESS_VALUE}
+          onValueChange={change}
+          activationMode="manual"
+          className="contents"
+        >
+          <TabsList aria-label="Harness" className={LIST_CLASS}>
+            <TabsTrigger
+              value={FAVORITES_VALUE}
+              aria-controls={undefined}
+              aria-label="Favorites"
+              icon={<FavoriteIcon selected={favorites.selected} />}
+              className={TRIGGER_CLASS}
             />
-            <Underline />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            aria-label={label}
-            aria-pressed={!favorites.selected}
-            className={TAB_CLASS}
-            onClick={favorites.onSelectHarness}
-          >
-            <HarnessIcon
-              kind={harness.kind}
-              className={cn('size-4 max-md:size-5', !ready && 'opacity-40 grayscale')}
+            <TabsTrigger
+              value={HARNESS_VALUE}
+              aria-controls={undefined}
+              aria-label={label}
+              icon={
+                <HarnessIcon
+                  kind={harness.kind}
+                  className={cn('size-4 max-md:size-5', !ready && 'opacity-40 grayscale')}
+                />
+              }
+              className={TRIGGER_CLASS}
             />
-            <Underline />
-          </Button>
-        </div>
+          </TabsList>
+        </Tabs>
         <Text
           as="span"
           variant="caption"

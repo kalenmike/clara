@@ -1,9 +1,11 @@
+import { Fragment } from 'react'
 import { useNavigate } from 'react-router'
 
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { Button } from '@clara/ui/components/button'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@clara/ui/components/select'
 import { Separator } from '@clara/ui/components/separator'
+import { Tabs, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { Text } from '@clara/ui/components/typography'
 import { useComposerTabStatus } from '@/features/chat/use-composer-tab-status'
@@ -58,22 +60,38 @@ export function ComposerTabStrip({
       )}
     >
       {isDesktop ? (
-        <div
-          role="tablist"
-          aria-label="Open composer threads"
-          className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        <Tabs
+          value={selectedThreadID ?? ''}
+          onValueChange={onSelect}
+          activationMode="manual"
+          className="contents"
         >
-          {tabs.map((tab) => (
-            <ComposerTabButton
-              key={tab.threadID}
-              tab={tab}
-              current={tab.threadID === currentThreadID}
-              selected={tab.threadID === selectedThreadID}
-              onSelect={onSelect}
-              onClose={onClose}
-            />
-          ))}
-        </div>
+          <TabsList
+            aria-label="Open composer threads"
+            separators={false}
+            className="h-auto! min-w-0 flex-1 justify-start gap-0 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {tabs.map((tab, index) => {
+              const previous = tabs[index - 1]
+              const selected = tab.threadID === selectedThreadID
+              const previousSelected = previous?.threadID === selectedThreadID
+              return (
+                <Fragment key={tab.threadID}>
+                  {previous && !selected && !previousSelected ? (
+                    <span className="flex h-4 shrink-0 self-center">
+                      <Separator orientation="vertical" className="h-full" />
+                    </span>
+                  ) : null}
+                  <ComposerTabButton
+                    tab={tab}
+                    current={tab.threadID === currentThreadID}
+                    onClose={onClose}
+                  />
+                </Fragment>
+              )
+            })}
+          </TabsList>
+        </Tabs>
       ) : (
         <ComposerTabSelector
           tabs={tabs}
@@ -272,14 +290,10 @@ function ComposerTabOption({ tab }: { tab: ComposerTab }) {
 function ComposerTabButton({
   tab,
   current,
-  selected,
-  onSelect,
   onClose,
 }: {
   tab: ComposerTab
   current: boolean
-  selected: boolean
-  onSelect: (threadID: string) => void
   onClose: (threadID: string) => void
 }) {
   const navigate = useNavigate()
@@ -287,32 +301,22 @@ function ComposerTabButton({
   const returnPath = composerReturnPath(tab)
 
   return (
-    <div
-      className={cn(
-        'group flex min-w-0 max-w-56 shrink-0 items-center rounded-control border transition-colors',
-        current
-          ? 'border-border state-selected text-foreground'
-          : selected
-            ? 'border-primary/40 state-hover'
-            : 'border-transparent text-muted-foreground hover:state-hover hover:text-foreground'
-      )}
-    >
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        role="tab"
-        aria-selected={selected}
-        onClick={() => onSelect(tab.threadID)}
+    <div className="flex min-w-0 max-w-56 shrink-0 items-center gap-0.5">
+      <TabsTrigger
+        value={tab.threadID}
+        aria-controls={undefined}
+        icon={<ThreadStatusIcon status={status} unread={unread} />}
         title={title}
-        className="flex h-auto min-w-0 flex-1 items-center justify-start gap-1.5 rounded-control px-2 py-1.5 text-left font-normal outline-none hover:bg-none! hover:text-inherit focus-visible:ring-2 focus-visible:ring-ring"
+        className={cn(
+          'h-auto min-w-0 flex-1 justify-start gap-1.5 px-2 py-1.5 font-normal',
+          current && 'text-foreground'
+        )}
       >
-        <ThreadStatusIcon status={status} unread={unread} />
         <Text as="span" variant="caption" weight="medium" className="min-w-0 truncate">
           {title}
         </Text>
         <ComposerTabRequestBadge count={requestCount} kind={requestKind} />
-      </Button>
+      </TabsTrigger>
 
       {!current && (
         <>

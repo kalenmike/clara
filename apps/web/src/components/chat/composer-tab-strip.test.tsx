@@ -28,14 +28,17 @@ vi.mock('@/features/chat/composer-header-slot', () => ({
 }))
 vi.mock('@/hooks/use-media-query', () => ({ useMediaQuery: () => state.desktop }))
 
-function render() {
+function render(
+  tabs = [{ threadID: 'thread-1', spaceID: 'project-1' }],
+  selectedThreadID = 'thread-1'
+) {
   return renderToStaticMarkup(
     <TooltipProvider>
       <ComposerTabStrip
-        tabs={[{ threadID: 'thread-1', spaceID: 'project-1' }]}
+        tabs={tabs}
         mode="pinned"
         currentThreadID={undefined}
-        selectedThreadID="thread-1"
+        selectedThreadID={selectedThreadID}
         onSelect={vi.fn()}
         onClose={vi.fn()}
         onToggleExpand={vi.fn()}
@@ -83,6 +86,22 @@ describe('ComposerTabStrip', () => {
     expect(html).not.toContain('border-l')
     expect(divider).toContain('h-4')
     expect(divider).toContain('self-center')
+  })
+
+  it('tints the selected tab and separates adjacent unselected tabs', () => {
+    const html = render(
+      [
+        { threadID: 'thread-1', spaceID: 'project-1' },
+        { threadID: 'thread-2', spaceID: 'project-1' },
+        { threadID: 'thread-3', spaceID: 'project-1' },
+      ],
+      'thread-1'
+    )
+
+    expect(html.match(/role="tab"/g)).toHaveLength(3)
+    expect(html.match(/aria-selected="true"/g)).toHaveLength(1)
+    expect(html.match(/<span class="flex h-4 shrink-0 self-center">/g)).toHaveLength(1)
+    expect(html).toContain('aria-selected:bg-primary/10')
   })
 
   it('keeps the collapse control on the mobile layout', () => {
