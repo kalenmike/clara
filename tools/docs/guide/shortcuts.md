@@ -22,7 +22,7 @@ panel does not take focus or block clicks, and it leaves `ctrl+x` cut unchanged.
 | Key     | Action                                              |
 | ------- | --------------------------------------------------- |
 | `n`     | New thread and focus its composer tab               |
-| `l`     | Space thread list                                   |
+| `l`     | Focus the thread list in the sidebar                |
 | `s`     | Open the right panel on Info and expand Thread info |
 | `f`     | Open the Files tab on its tree                      |
 | `g`     | Open Files and expand Git                           |
