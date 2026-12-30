@@ -51,7 +51,7 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
    `metadata.snoozed`. Every single-thread archive shows the result before the
    hub answers. If the hub cannot archive the thread, it returns to its section
    with one toast, and the typed draft is kept. Sending and Reopen wait until
-   the archive settles.
+   the archive settles. A single-thread archive first reads the thread's Git state and asks only on a known finding: uncommitted files, commits outside the base branch, a worktree still on disk, or a run still working. The dialog offers **Archive anyway**, **Ask the agent to finish** (a prompt to commit, merge, and clean up, in place of archiving), and **Cancel**. Landed or unreadable work, and a harness silent for 2.5 seconds, archive without asking; bulk archives are not checked.
 5. Snoozed threads leave Inbox, Outbox, and Drafts. Sending a reply, starting work, requesting a plan, running a command, saving a draft, or answering a permission or question clears the snooze marker. The same actions clear an archive marker first, so an archived thread that resumes work returns to Inbox or Outbox. Snoozed threads do not trigger desktop notifications or inbox sounds. When the snooze time ends, the hub clears the marker itself and marks the thread unread, except an empty draft; the thread then returns to Inbox, Outbox, or Drafts by the usual mailbox rules. The time is one hub-wide value measured from the first snooze, so changing it also applies to threads already snoozed.
 6. **Reopen** clears the archived flag and any snooze metadata without changing
    the title, and restores its sub-agent tree. It works while idle and adds no
@@ -80,6 +80,7 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 ## Edge cases
 
 - **Nothing is online** — the New button is disabled and says why.
+- **Squash-merged or rebased work** — its commits still count as outside the base, so Archive asks.
 - **Folder missing** — a Project whose folder is gone counts as offline for New.
 - **Draft linked to a Case** — the project picker is hidden; the Case fixes it.
 - **Switching project or harness on an unsent draft** — the replacement thread keeps the
