@@ -145,6 +145,6 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 - Start-view card: `src/components/start/recent-threads-card.tsx`, `src/features/threads/use-start-threads.ts`.
 - Unread: `isThreadUnread` honors `time.unread`, then compares `time.idle` with
   `time.viewed`. The hub stamps `clara_threads.idle_at` on `thread.idle` and supplies it when a harness reports no idle time (Claude Code, Pi, Antigravity). `useMarkThreadViewed` reports the newest idle watermark, or none to clear only a manual mark, and the hub then publishes `thread.viewed`. Landing on a thread, including through a notification link, counts as viewing while the page is visible even before the window reports focus; a later unread turn in an already open unfocused page waits for focus. A successful report also invalidates the local thread and list queries. The row menu writes `client.thread.update({ unread: true })`, which the hub announces as `thread.metadata.updated`.
-- Related: [lifecycle](lifecycle.md), [spaces](spaces.md), [history](history.md), [activity](activity.md), [chat](../chat/index.md).
+- Related: [lifecycle](lifecycle.md), [resuming](resume.md), [spaces](spaces.md), [history](history.md), [activity](activity.md), [chat](../chat/index.md).
 
 </details>

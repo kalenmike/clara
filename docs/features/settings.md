@@ -72,7 +72,7 @@ common controls in view and hides the detail rows that most people leave alone.
    Space's start view. The settings button beside New thread on the start view
    opens the selected Space's detail directly. See [spaces](threads/spaces.md).
 10. **Appearance** hosts the registry theme gallery; it filters by source and provider and imports a custom theme, including shadowed-aware rules. See [theme](theme.md).
-11. **Snooze time** is a hub setting, not a device preference, so it applies to every client and is not part of settings sync. See [thread lifecycle](threads/lifecycle.md).
+11. **Resume interrupted threads** is an off-by-default hub setting; see [resuming](threads/resume.md). **Snooze time** is also a hub setting, not a device preference, so it applies to every client and is not part of settings sync. See [thread lifecycle](threads/lifecycle.md).
 12. Search matches every typed word against a setting's text, related words, and
     section name. It covers Space names, installed themes, and shortcuts, but
     not individual models, and skips settings this device does not show.

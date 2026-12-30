@@ -147,6 +147,9 @@ all happen here. See [Spaces and threads](spaces-and-threads.md).
   Act when the harness has no Plan mode.
 - **Snooze time** — how long a snoozed thread stays away before it returns to
   your Inbox. It applies to all your devices.
+- **Resume interrupted threads** — off by default. When an adapter comes back,
+  Clara continues the threads that were cut off when it stopped. See
+  [Resume interrupted threads](spaces-and-threads.md#resume-interrupted-threads).
 - **Inbox dimming** — **Dim Inbox threads after**. Older Inbox rows fade in the
   sidebar after a day, three days, a week, two weeks, or thirty days, or stay at
   full strength with **Off**. Dimming changes only their appearance; it never
