@@ -1,5 +1,5 @@
 /** The root font size the interface is designed against. */
-export const DESIGN_ROOT_FONT_SIZE = 16
+const DESIGN_ROOT_FONT_SIZE = 16
 
 /** Convert a design px measurement into the rem length that scales with the UI. */
 export function designPxToRem(px: number): string {
