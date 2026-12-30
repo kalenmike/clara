@@ -55,6 +55,10 @@ vi.mock('@/components/chat/thread-parent-link', () => ({
   ThreadParentLink: () => null,
 }))
 
+vi.mock('@/components/chat/yolo-badge', () => ({
+  YoloBadge: () => null,
+}))
+
 vi.mock('@/components/chat/thread-run-control', () => ({
   ThreadRunControl: ({ active }: { active: boolean }) =>
     active ? <button>Stop run</button> : <span role="img" aria-label="Thread idle" />,

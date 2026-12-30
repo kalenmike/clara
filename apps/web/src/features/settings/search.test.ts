@@ -37,6 +37,7 @@ describe('settings search', () => {
     expect(find('background animation')).toEqual(['animated-background'])
     expect(find('display COST')).toEqual(['cost-display', 'sync:preferences'])
     expect(find('snooze')).toEqual(['snooze-time'])
+    expect(find('auto approve')).toEqual(['yolo'])
     expect(find('shortcut hints').sort()).toEqual(['shortcut-hints', 'sync:preferences'])
     expect(find('which key')).toEqual(['shortcut-hints'])
   })

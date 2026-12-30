@@ -39,6 +39,7 @@ import { ThemeCard } from '@/components/settings/theme-card'
 import { VoiceInputCard } from '@/components/settings/voice-input-card'
 import { VoiceOutputCard } from '@/components/settings/voice-output-card'
 import { WakeWordCard } from '@/components/settings/wake-word-card'
+import { YoloCard } from '@/components/settings/yolo-card'
 import { useNotificationSettings } from '@/features/notifications/use-notification-settings'
 import { revealSetting } from '@/features/settings/reveal-setting'
 import {
@@ -281,6 +282,7 @@ function SettingsScreen() {
 
         <TabsContent value="preferences" className={SECTION_CLASS}>
           <ModeCard />
+          <YoloCard />
           <SnoozeCard />
           <InboxDimCard />
           <CostCard />
