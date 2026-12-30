@@ -101,6 +101,7 @@ actions (or accept `--yes`), and read tokens only from standard input with
 ```bash
 clara features [--json]
 clara features <harness|local|relay|push> <on|off> [--json]
+clara yolo [status|on|off] [--json]
 clara network status [--json]
 clara network offline --yes | online [--json]
 clara network config [set] [--local-access <mode>] [--bind-host <host>]

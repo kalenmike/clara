@@ -14,6 +14,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
 | ---------------------------------- | ------------------------------------------------------------------------------- |
 | [approvals.md](approvals.md)       | You are working on permission prompts, thinking, questions, or the plan handoff |
 | [always-allow.md](always-allow.md) | You are working on what an always reply remembers                               |
+| [yolo.md](yolo.md)                 | You are working on approving every permission automatically                     |
 | [composer.md](composer.md)         | You are working on the prompt box, its tabs, attachments, or send menu          |
 | [history.md](history.md)           | You are working on page loading, hidden steps, scroll, or Find in thread        |
 | [fork.md](fork.md)                 | You are working on forking a thread or forwarding a message                     |
@@ -38,8 +39,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    waiting on sub-agents; the spinning working icon turns into the stop icon on hover, and the idle moon replaces it when all work ends. Sending steers the agent; the send menu queues the prompt.
 7. Click a message header to fold it; the composer header button folds or opens
    every message. The Verbosity menu beside it chooses detail levels.
-8. While delegated child runs are active, a slim **Waiting on N subagents** bar sits
-   above the saved-draft and permission cards; expand it to open a run. Archive or
+8. While delegated child runs are active, a slim **Waiting on N subagents** bar sits above the saved-draft and permission cards; expand it to open a run. Archive or
    **Reopen** the thread and its sub-agent tree from the right panel's thread
    actions; prompts and questions pause the thread; see [approvals.md](approvals.md).
 9. Choose **Undo** beside **You** on a new prompt, or **Edit and resend** on any

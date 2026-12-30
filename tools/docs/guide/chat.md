@@ -259,6 +259,22 @@ Code enters a worktree outside its own folder.
 The card header folds the panel while the request stays pending. **Agent's
 thinking** expands the reasoning that led to the request.
 
+## Approve everything with YOLO
+
+Turn on **YOLO** in **Settings → Preferences** to let agents work without
+stopping for permission. Clara approves every request from every harness on this
+hub, even with no Clara window open, and a **YOLO** badge stays in the chat
+header. You can also use `clara yolo on` or `/yolo` in the terminal client.
+
+:::warning
+Agents can run any command and edit any file they ask to, and a Claude Code plan
+goes straight into work without your review.
+:::
+
+Questions still wait for you, and rules that deny a tool in the harness still
+apply. Turning YOLO off brings the prompts back. If Clara cannot approve a
+request, the usual panel appears.
+
 ## Answer a question
 
 Agent questions appear as cards in the composer, centered with the messages

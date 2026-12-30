@@ -108,8 +108,8 @@ than fake prompts.
 ## Out of scope
 
 - Editing or deleting an answer after it is submitted
-- Permission policies, per-tool allowlists, or remembered approvals beyond the
-  harness's own always-allow
+- Permission policies or per-tool allowlists beyond the harness's own
+  [always allow](always-allow.md); [YOLO](yolo.md) approves everything
 - Starting a plan from anywhere other than the composer send menu
 
 ## Known gaps
