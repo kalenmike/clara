@@ -31,7 +31,7 @@ export function ShortcutHintsCard() {
             <Text>Show shortcut hints</Text>
             <Text variant="caption" tone="muted" className="mt-0.5">
               Works anywhere in Clara, including while typing. Press {leaderShortcutLabel()} to show
-              the keys for two seconds.
+              the keys until you run a shortcut or press Escape.
             </Text>
           </div>
           <Switch checked={enabled} onCheckedChange={setEnabled} aria-label="Show shortcut hints" />

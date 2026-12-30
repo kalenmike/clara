@@ -13,9 +13,11 @@ inside text fields too.
 ## The leader key
 
 Press `ctrl+shift+x` (`command+shift+x` on a Mac) anywhere while Clara has focus,
-including inside the composer and other text fields. Clara waits two seconds for the
-next key. While it waits, a panel at the bottom center of the screen shows the
-available next keys and a short name for each. Pressing a branch key switches the
+including inside the composer and other text fields. A panel at the
+bottom center of the screen lists the available next keys in columns, with a short
+name beside each. It stays open until you run a shortcut or press Escape; a key that
+is not listed does nothing. While it is open, letters you type go to the panel, not
+the message box. Pressing a branch key switches the
 panel to that level; pressing an action key runs it and closes the panel. The hint
 panel does not take focus or block clicks, and it leaves `ctrl+x` cut unchanged.
 
@@ -36,9 +38,9 @@ panel does not take focus or block clicks, and it leaves `ctrl+x` cut unchanged.
 | `h`     | Fold or open every message                          |
 | `t`     | Toggle light and dark mode                          |
 
-The leader expires silently after two seconds. An unknown key resets it. Turn off
-**Show shortcut hints** in **Settings → Shortcuts** if you prefer the leader to run
-without showing the panel.
+Turn off **Show shortcut hints** in **Settings → Shortcuts** if you prefer the leader
+to run without showing the panel. It then expires silently after two seconds, and an
+unknown key resets it.
 
 ## Direct keys
 
