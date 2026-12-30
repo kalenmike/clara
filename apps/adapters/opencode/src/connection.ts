@@ -1,6 +1,15 @@
 import { createLogger, type LogLevel } from '@clara/logging'
 import type { OpenCodeConfig } from './config.ts'
 import { findOpenCodeBinary } from './discover.ts'
+import {
+  ensureLocalService,
+  probeLocalService,
+  createLocalServiceGateway,
+  readLocalServiceRegistration,
+  type LocalServiceEndpoint,
+  type LocalServiceRegistration,
+  type LocalServiceStartResult,
+} from './local-service.ts'
 import { AdapterError } from './errors.ts'
 import {
   OpenCodeGateway,
@@ -16,6 +25,11 @@ import { openCodeVersionWarning } from './version.ts'
 const logger = createLogger('adapter')
 const DEFAULT_RESTART_DELAY_MS = 1_000
 const DEFAULT_RESTART_MAX_DELAY_MS = 30_000
+const LOCAL_SERVICE_BACKOFF_BASE_MS = 5_000
+const LOCAL_SERVICE_BACKOFF_MAX_MS = 60_000
+const SWITCH_ACTIVE_TIMEOUT_MS = 500
+const LOCAL_SERVICE_PROBE_CAP_MS = 1_000
+const DEFAULT_LOCAL_SERVICE_PORTS = new Set(['49374', '49375'])
 
 type SpawnFn = typeof import('node:child_process').spawn
 
@@ -36,21 +50,36 @@ export type OpenCodeServiceOptions = {
 
 type ProbeOptions = { start?: boolean }
 
+type LocalServiceMode =
+  | { status: 'ok'; endpoint: LocalServiceEndpoint; probe: OpenCodeProbe }
+  | { status: 'pending'; message: string }
+  | { status: 'failed'; message: string }
+
 /**
- * Owns the adapter's connection to OpenCode: a configured server first, then a
- * sticky fallback to an adapter-managed local `opencode serve` child when that
- * server is unreachable. The fallback stays active until the adapter restarts.
+ * Owns the adapter's connection to OpenCode: a configured server first, then
+ * the local OpenCode background service or an adapter-managed local server.
+ * Local service discovery and replacement are followed dynamically; a private
+ * managed server is only a fallback and is never sticky.
  */
 export class OpenCodeService implements OpenCodeAccess {
   private readonly config: OpenCodeConfig
   private readonly options: OpenCodeServiceOptions
   private readonly log: OpenCodeLog
   private readonly primary: OpenCodeGateway | undefined
-  private mode: 'configured' | 'managed'
+  private readonly preferLocalService: boolean
+  private mode: 'configured' | 'service' | 'managed' | 'idle'
   private binary: string | undefined
   private managedServer: ManagedOpenCodeServer | undefined
   private serverBinary: string | undefined
   private managedStarting: Promise<OpenCodeGateway | undefined> | undefined
+  private serviceGateway: OpenCodeGateway | undefined
+  private serviceRegistrationKey: string | undefined
+  private serviceBackend: OpenCodeBackend | undefined
+  private localServiceStarting: Promise<LocalServiceStartResult> | undefined
+  private localServiceAttempts = 0
+  private nextLocalServiceAttemptAt = 0
+  private lastLocalServiceFailure: string | undefined
+  private lastLoggedLocalServiceFailure: string | undefined
   private noBinaryLogged = false
   private readonly warnedVersions = new Set<string>()
   private lastStartFailure: string | undefined
@@ -69,16 +98,19 @@ export class OpenCodeService implements OpenCodeAccess {
     this.config = config
     this.options = options
     this.log = options.log ?? ((message, level = 'info') => logger[level](message))
-    this.mode = config.url ? 'configured' : 'managed'
+    this.binary = (options.findBinary ?? findOpenCodeBinary)(config.opencodePath, options.env)
     this.primary = config.url
       ? this.makeGateway(config.url, config.username, config.password)
       : undefined
+    this.preferLocalService = this.detectLocalServicePreference(config, options.env)
     if (this.primary) {
+      this.mode = 'configured'
       this.activeGatewayRef = this.primary
       this.lastBackend = { mode: 'configured', url: this.primaryUrl() }
       this.generation = 1
+    } else {
+      this.mode = 'idle'
     }
-    this.binary = (options.findBinary ?? findOpenCodeBinary)(config.opencodePath, options.env)
   }
 
   get client() {
@@ -90,8 +122,14 @@ export class OpenCodeService implements OpenCodeAccess {
       const url = this.primaryUrl()
       return url ? { mode: 'configured', url } : undefined
     }
-    const endpoint = this.managedServer?.currentEndpoint()
-    return endpoint ? backendFromEndpoint(endpoint) : undefined
+    if (this.mode === 'service') {
+      return this.serviceBackend ? { ...this.serviceBackend } : undefined
+    }
+    if (this.mode === 'managed') {
+      const endpoint = this.managedServer?.currentEndpoint()
+      return endpoint ? backendFromEndpoint(endpoint) : undefined
+    }
+    return undefined
   }
 
   onBackendChange(listener: OpenCodeBackendChangeListener): () => void {
@@ -104,34 +142,15 @@ export class OpenCodeService implements OpenCodeAccess {
   async probe(timeoutMs = 2_000, options: ProbeOptions = {}): Promise<OpenCodeProbe> {
     const started = Date.now()
     const run = options.start !== false
-    if (this.mode === 'managed') return this.probeManaged(timeoutMs, started, run)
-    const primary = this.primary
-    if (!primary) return this.unreachable(started, 'No OpenCode server is configured')
-    const result = await primary.probe(timeoutMs)
-    if (result.ok) {
-      this.logConfiguredBackend(result.version)
-      this.warnVersion(result.version)
-      return result
+    if (this.closed) return this.unreachable(started, 'The adapter is shutting down')
+
+    if (this.mode === 'configured') {
+      if (this.preferLocalService) return this.probeLocalServiceMode(timeoutMs, started, run)
+      return this.probeConfiguredMode(timeoutMs, started, run)
     }
-    if (!run || (result.code !== 'unreachable' && result.code !== 'timeout')) {
-      return result
-    }
-    const binary = this.binary ?? this.resolveBinary()
-    if (!binary) {
-      if (!this.noBinaryLogged) {
-        this.noBinaryLogged = true
-        this.log(
-          `OpenCode server ${this.primaryUrl()} is unreachable (${describeProbe(result)}); ` +
-            'no OpenCode binary was found for a local fallback.',
-          'error'
-        )
-      }
-      return result
-    }
-    this.fallbackReason = describeProbe(result)
-    this.mode = 'managed'
-    this.binary = binary
-    return this.probeManaged(timeoutMs, started, true)
+    if (this.mode === 'service') return this.probeActiveService(timeoutMs, started, run)
+    if (this.mode === 'managed') return this.probeManagedMode(timeoutMs, started, run)
+    return this.probeLocalServiceMode(timeoutMs, started, run)
   }
 
   async reload(timeoutMs = 5_000): Promise<void> {
@@ -149,19 +168,269 @@ export class OpenCodeService implements OpenCodeAccess {
     await this.managedServer?.stop().catch(() => undefined)
   }
 
-  private makeGateway(url: string, username?: string, password?: string): OpenCodeGateway {
-    return new OpenCodeGateway({
-      url,
-      username: username || 'opencode',
-      ...(password ? { password } : {}),
-      ...(this.options.fetch ? { fetch: this.options.fetch } : {}),
+  private async probeConfiguredMode(
+    timeoutMs: number,
+    started: number,
+    run: boolean
+  ): Promise<OpenCodeProbe> {
+    const primary = this.primary
+    if (!primary) return this.unreachable(started, 'No OpenCode server is configured')
+    const result = await primary.probe(timeoutMs)
+    if (result.ok) {
+      this.logConfiguredBackend(result.version)
+      this.warnVersion(result.version)
+      return result
+    }
+    if (!run || (result.code !== 'unreachable' && result.code !== 'timeout')) return result
+
+    const binary = this.binary ?? this.resolveBinary()
+    if (!binary) {
+      if (!this.noBinaryLogged) {
+        this.noBinaryLogged = true
+        this.log(
+          `OpenCode server ${this.primaryUrl()} is unreachable (${describeProbe(result)}); ` +
+            'no OpenCode binary was found for a local fallback.',
+          'error'
+        )
+      }
+      return result
+    }
+    this.fallbackReason = describeProbe(result)
+    return this.probeManaged(timeoutMs, started, true)
+  }
+
+  private async probeLocalServiceMode(
+    timeoutMs: number,
+    started: number,
+    run: boolean
+  ): Promise<OpenCodeProbe> {
+    const registration = readLocalServiceRegistration(this.options.env)
+    let lastProbe: OpenCodeProbe | undefined
+    if (registration) {
+      const key = serviceRegistrationKey(registration)
+      const gateway =
+        this.mode === 'service' && this.serviceRegistrationKey === key && this.serviceGateway
+          ? this.serviceGateway
+          : createLocalServiceGateway(registration, {
+              ...(this.options.fetch ? { fetch: this.options.fetch } : {}),
+              ...(this.config.password ? { password: this.config.password } : {}),
+            })
+      lastProbe = await gateway.probe(timeoutMs)
+      if (lastProbe.ok) {
+        if (gateway !== this.activeGatewayRef || this.mode !== 'service') {
+          this.activateService(registration, gateway, lastProbe.version)
+        } else {
+          this.warnVersion(lastProbe.version)
+        }
+        return lastProbe
+      }
+      if (lastProbe.code === 'auth' || lastProbe.code === 'http') return lastProbe
+    } else {
+      lastProbe = this.unreachable(started, 'The local OpenCode service is not running')
+    }
+    if (!run) return lastProbe
+    return this.tryStartLocalService(timeoutMs, started, lastProbe)
+  }
+
+  private async probeActiveService(
+    timeoutMs: number,
+    started: number,
+    run: boolean
+  ): Promise<OpenCodeProbe> {
+    const registration = readLocalServiceRegistration(this.options.env)
+    if (registration) {
+      const key = serviceRegistrationKey(registration)
+      const changed = key !== this.serviceRegistrationKey
+      const gateway =
+        changed || !this.serviceGateway
+          ? createLocalServiceGateway(registration, {
+              ...(this.options.fetch ? { fetch: this.options.fetch } : {}),
+              ...(this.config.password ? { password: this.config.password } : {}),
+            })
+          : this.serviceGateway
+      const result = await gateway.probe(timeoutMs)
+      if (result.ok) {
+        if (changed) this.activateService(registration, gateway, result.version)
+        else this.warnVersion(result.version)
+        return result
+      }
+      if (result.code === 'auth' || result.code === 'http') return result
+    } else if (this.serviceGateway) {
+      const existing = await this.serviceGateway.probe(timeoutMs)
+      if (existing.ok) {
+        this.warnVersion(existing.version)
+        return existing
+      }
+      if (existing.code === 'auth' || existing.code === 'http') return existing
+    }
+    if (!run) return this.unreachable(started, 'The local OpenCode service is not running')
+    return this.tryStartLocalService(
+      timeoutMs,
+      started,
+      this.unreachable(started, 'The local OpenCode service is not running')
+    )
+  }
+
+  private async tryStartLocalService(
+    timeoutMs: number,
+    started: number,
+    lastProbe: OpenCodeProbe
+  ): Promise<OpenCodeProbe> {
+    const binary = this.binary ?? this.resolveBinary()
+    if (!binary) {
+      if (!this.noBinaryLogged) {
+        this.noBinaryLogged = true
+        this.log(
+          'No OpenCode binary was found; install OpenCode or configure its path for the local service.',
+          'error'
+        )
+      }
+      return lastProbe
+    }
+    if (Date.now() < this.nextLocalServiceAttemptAt) {
+      return this.unreachable(
+        started,
+        this.lastLocalServiceFailure ?? 'Waiting to retry the local OpenCode service'
+      )
+    }
+    const outcome = await this.awaitLocalServiceStart(binary, timeoutMs, started)
+    if (outcome.status === 'ok') return outcome.probe
+    if (outcome.status === 'pending') return this.unreachable(started, outcome.message)
+
+    this.fallbackReason = outcome.message
+    const previous = this.lastBackend
+    if (previous?.mode !== 'configured' && previous?.mode !== 'service') {
+      if (this.lastLoggedLocalServiceFailure !== outcome.message) {
+        this.lastLoggedLocalServiceFailure = outcome.message
+        this.log(
+          `OpenCode local service unavailable (${outcome.message}); using a managed server.`,
+          'warn'
+        )
+      }
+    }
+    return this.probeManaged(timeoutMs, started, true)
+  }
+
+  private async awaitLocalServiceStart(
+    binary: string,
+    timeoutMs: number,
+    started: number
+  ): Promise<LocalServiceMode> {
+    const promise = this.beginLocalServiceStart(binary)
+    const remaining = Math.max(1, timeoutMs - (Date.now() - started))
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<'timeout'>((resolve) => {
+      timer = setTimeout(() => resolve('timeout'), remaining)
+      timer.unref?.()
     })
+    try {
+      const outcome = await Promise.race([promise, timeout])
+      if (outcome === 'timeout') {
+        return { status: 'pending', message: 'Waiting for the local OpenCode service to start' }
+      }
+      if (outcome.ok) return { status: 'ok', endpoint: outcome.endpoint, probe: outcome.probe }
+      return { status: 'failed', message: outcome.message }
+    } finally {
+      if (timer) clearTimeout(timer)
+    }
+  }
+
+  private beginLocalServiceStart(binary: string): Promise<LocalServiceStartResult> {
+    if (this.localServiceStarting) return this.localServiceStarting
+    const promise = Promise.resolve()
+      .then(() =>
+        ensureLocalService(binary, {
+          ...(this.options.env ? { env: this.options.env } : {}),
+          ...(this.options.fetch ? { fetch: this.options.fetch } : {}),
+          ...(this.options.spawn ? { spawn: this.options.spawn } : {}),
+          ...(this.options.startupTimeoutMs !== undefined
+            ? { startupTimeoutMs: this.options.startupTimeoutMs }
+            : {}),
+          ...(this.config.password ? { password: this.config.password } : {}),
+        })
+      )
+      .catch((cause: unknown): LocalServiceStartResult => ({
+        ok: false,
+        message: cause instanceof Error ? cause.message : String(cause),
+      }))
+      .then(async (result) => {
+        if (this.closed) return result
+        if (result.ok) {
+          this.localServiceAttempts = 0
+          this.nextLocalServiceAttemptAt = 0
+          this.lastLocalServiceFailure = undefined
+          await this.activateServiceIfSafe(result.endpoint, result.probe.version)
+        } else {
+          this.localServiceAttempts += 1
+          const delay = Math.min(
+            LOCAL_SERVICE_BACKOFF_MAX_MS,
+            LOCAL_SERVICE_BACKOFF_BASE_MS * 2 ** Math.min(this.localServiceAttempts - 1, 4)
+          )
+          this.nextLocalServiceAttemptAt = Date.now() + delay
+          this.lastLocalServiceFailure = result.message
+        }
+        return result
+      })
+      .finally(() => {
+        this.localServiceStarting = undefined
+      })
+    this.localServiceStarting = promise
+    return promise
+  }
+
+  private async activateServiceIfSafe(
+    endpoint: LocalServiceEndpoint,
+    version?: string
+  ): Promise<void> {
+    if (this.closed) return
+    if (this.mode === 'managed' && !(await this.managedCanSwitch())) return
+    this.activateService(endpoint.registration, endpoint.gateway, version)
+    if (this.mode === 'service') await this.stopManagedAfterSwitch()
+  }
+
+  private async probeManagedMode(
+    timeoutMs: number,
+    started: number,
+    run: boolean
+  ): Promise<OpenCodeProbe> {
+    if (run && this.preferLocalService) {
+      const registration = readLocalServiceRegistration(this.options.env)
+      if (registration) {
+        const local = await probeLocalService(
+          registration,
+          Math.min(timeoutMs, LOCAL_SERVICE_PROBE_CAP_MS),
+          {
+            ...(this.options.fetch ? { fetch: this.options.fetch } : {}),
+            ...(this.config.password ? { password: this.config.password } : {}),
+          }
+        )
+        if (local.probe.ok && (await this.managedCanSwitch())) {
+          this.activateService(registration, local.gateway, local.probe.version)
+          await this.stopManagedAfterSwitch()
+          this.warnVersion(local.probe.version)
+          return local.probe
+        }
+      }
+    } else if (run && this.primary) {
+      const primary = await this.primary.probe(Math.min(timeoutMs, LOCAL_SERVICE_PROBE_CAP_MS))
+      if (primary.ok && (await this.managedCanSwitch())) {
+        this.activateGateway(
+          this.primary,
+          { mode: 'configured', url: this.primaryUrl() },
+          primary.version
+        )
+        await this.stopManagedAfterSwitch()
+        this.warnVersion(primary.version)
+        return primary
+      }
+    }
+    return this.probeManaged(timeoutMs, started, run)
   }
 
   private async probeManaged(
     timeoutMs: number,
     started: number,
-    start: boolean
+    run: boolean
   ): Promise<OpenCodeProbe> {
     const existing = this.managedServer?.currentGateway()
     if (existing) {
@@ -171,7 +440,7 @@ export class OpenCodeService implements OpenCodeAccess {
       if (result.ok) this.warnVersion(result.version)
       return result
     }
-    if (!start) {
+    if (!run) {
       return this.unreachable(
         started,
         this.config.url
@@ -189,6 +458,28 @@ export class OpenCodeService implements OpenCodeAccess {
     const result = await gateway.probe(timeoutMs)
     if (result.ok) this.warnVersion(result.version)
     return result
+  }
+
+  private async managedCanSwitch(): Promise<boolean> {
+    const gateway = this.managedServer?.currentGateway()
+    if (!gateway) return true
+    try {
+      const active = await gateway.client.session.active({
+        signal: AbortSignal.timeout(SWITCH_ACTIVE_TIMEOUT_MS),
+      })
+      return Object.keys(active ?? {}).length === 0
+    } catch {
+      return false
+    }
+  }
+
+  private async stopManagedAfterSwitch(): Promise<void> {
+    this.clearRestartTimer()
+    this.restartAttempts = 0
+    this.nextStartAt = 0
+    const server = this.managedServer
+    this.managedServer = undefined
+    if (server) await server.stop().catch(() => undefined)
   }
 
   private async ensureManaged(): Promise<OpenCodeGateway | undefined> {
@@ -254,7 +545,7 @@ export class OpenCodeService implements OpenCodeAccess {
   }
 
   private handleManagedExit(info: { code: number | null; signal: string | null }): void {
-    if (this.closed) return
+    if (this.closed || this.mode !== 'managed') return
     this.activeGatewayRef = undefined
     this.log(
       `Local OpenCode server exited (${formatExit(info.code, info.signal)}); restarting.`,
@@ -294,6 +585,8 @@ export class OpenCodeService implements OpenCodeAccess {
   }
 
   private activeGateway(): OpenCodeGateway {
+    if (this.mode === 'service' && this.serviceGateway) return this.serviceGateway
+    if (this.mode === 'configured' && this.primary) return this.primary
     if (this.mode === 'managed') {
       const gateway = this.managedServer?.currentGateway()
       if (gateway) return gateway
@@ -303,40 +596,120 @@ export class OpenCodeService implements OpenCodeAccess {
         'OpenCode is not running; the adapter will start or restart it automatically.'
       )
     }
-    if (!this.primary) {
-      throw new AdapterError(503, 'harness_offline', 'No OpenCode server is configured')
+    if (this.mode === 'idle') {
+      throw new AdapterError(
+        503,
+        'harness_offline',
+        'OpenCode is not running; the adapter will start or restart it automatically.'
+      )
     }
-    return this.primary
+    throw new AdapterError(503, 'harness_offline', 'No OpenCode server is configured')
   }
 
-  private activateGateway(gateway: OpenCodeGateway, backend: OpenCodeBackend): void {
+  private activateService(
+    registration: LocalServiceRegistration,
+    gateway: OpenCodeGateway,
+    version?: string
+  ): void {
+    const backend: OpenCodeBackend = {
+      mode: 'service',
+      url: registration.url,
+      ...(registration.pid !== undefined ? { pid: registration.pid } : {}),
+    }
+    this.serviceGateway = gateway
+    this.serviceRegistrationKey = serviceRegistrationKey(registration)
+    this.serviceBackend = backend
+    this.activateGateway(gateway, backend, version)
+  }
+
+  private activateGateway(
+    gateway: OpenCodeGateway,
+    backend: OpenCodeBackend,
+    version?: string
+  ): void {
     if (this.activeGatewayRef === gateway) return
     const previous = this.lastBackend
     this.activeGatewayRef = gateway
     this.lastBackend = backend
+    this.mode = backend.mode
     const generation = ++this.generation
     if (this.loggedGeneration !== generation) {
       this.loggedGeneration = generation
-      if (previous?.mode === 'configured') {
-        const reason = this.fallbackReason ?? 'unreachable'
+      this.logBackendSwitch(previous, backend, version)
+    }
+    this.notifyBackendChange({ generation, previous, current: backend })
+  }
+
+  private logBackendSwitch(
+    previous: OpenCodeBackend | undefined,
+    current: OpenCodeBackend,
+    version?: string
+  ): void {
+    if (previous?.mode === 'configured' && current.mode === 'managed') {
+      const reason = this.fallbackReason ?? 'unreachable'
+      this.log(
+        `OpenCode server ${previous.url} is unreachable (${reason}); ` +
+          `falling back from configured server ${previous.url} to ${describeManagedBackend(current)}.`,
+        'warn'
+      )
+      return
+    }
+    if (previous?.mode === 'service' && current.mode === 'managed') {
+      const reason = this.fallbackReason ?? 'unreachable'
+      this.log(
+        `Local OpenCode service ${previous.url} is unavailable (${reason}); ` +
+          `falling back to ${describeManagedBackend(current)}.`,
+        'warn'
+      )
+      return
+    }
+    if (current.mode === 'managed') {
+      if (previous?.mode === 'managed') {
         this.log(
-          `OpenCode server ${previous.url} is unreachable (${reason}); ` +
-            `falling back from configured server ${previous.url} to ${describeManagedBackend(backend)}.`,
-          'warn'
-        )
-      } else if (previous?.mode === 'managed') {
-        this.log(
-          `OpenCode connection: managed server restarted${pidSuffix(backend)} at ${backend.url}`,
+          `OpenCode connection: managed server restarted${pidSuffix(current)} at ${current.url}`,
           'info'
         )
       } else {
         this.log(
-          `OpenCode connection: managed server${pidSuffix(backend)} at ${backend.url}`,
+          `OpenCode connection: managed server${pidSuffix(current)} at ${current.url}`,
           'info'
         )
       }
+      return
     }
-    this.notifyBackendChange({ generation, previous, current: backend })
+    if (current.mode === 'service') {
+      if (previous?.mode === 'service') {
+        if (previous.url === current.url && previous.pid !== current.pid) {
+          this.log(
+            `OpenCode connection: local OpenCode service restarted${pidSuffix(current)} at ${current.url}`,
+            'info'
+          )
+        } else {
+          this.log(
+            `OpenCode connection: local OpenCode service switched${pidSuffix(current)} at ${current.url}`,
+            'info'
+          )
+        }
+      } else if (previous?.mode === 'managed') {
+        this.log(
+          `OpenCode connection: reattached to local OpenCode service${pidSuffix(current)} at ${current.url}`,
+          'info'
+        )
+      } else {
+        this.log(
+          `OpenCode connection: local OpenCode service${pidSuffix(current)} at ${current.url}`,
+          'info'
+        )
+      }
+      return
+    }
+    if (current.mode === 'configured') {
+      const suffix = version ? ` (OpenCode ${version})` : ''
+      this.log(
+        `OpenCode connection: reconnected to configured server ${current.url}${suffix}`,
+        'info'
+      )
+    }
   }
 
   private logConfiguredBackend(version: string | undefined): void {
@@ -375,6 +748,26 @@ export class OpenCodeService implements OpenCodeAccess {
     return this.config.url ?? ''
   }
 
+  private detectLocalServicePreference(
+    config: OpenCodeConfig,
+    env: NodeJS.ProcessEnv | undefined
+  ): boolean {
+    if (!config.url) return true
+    if (config.localService === true) return true
+    const registration = readLocalServiceRegistration(env)
+    if (registration && sameUrl(registration.url, config.url)) return true
+    return isDefaultLocalServiceUrl(config.url)
+  }
+
+  private makeGateway(url: string, username?: string, password?: string): OpenCodeGateway {
+    return new OpenCodeGateway({
+      url,
+      username: username || 'opencode',
+      ...(password ? { password } : {}),
+      ...(this.options.fetch ? { fetch: this.options.fetch } : {}),
+    })
+  }
+
   private unreachable(started: number, message: string): OpenCodeProbe {
     return {
       ok: false,
@@ -410,6 +803,30 @@ function pidSuffix(backend: OpenCodeBackend): string {
 
 function describeManagedBackend(backend: OpenCodeBackend): string {
   return `managed server${pidSuffix(backend)} at ${backend.url}`
+}
+
+function serviceRegistrationKey(registration: LocalServiceRegistration): string {
+  return JSON.stringify([
+    registration.url,
+    registration.password ?? '',
+    registration.pid ?? null,
+    registration.id ?? '',
+  ])
+}
+
+function sameUrl(left: string, right: string): boolean {
+  return left.replace(/\/+$/, '') === right.replace(/\/+$/, '')
+}
+
+function isDefaultLocalServiceUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
+    if (!['127.0.0.1', 'localhost', '[::1]', '::1'].includes(parsed.hostname)) return false
+    return DEFAULT_LOCAL_SERVICE_PORTS.has(parsed.port)
+  } catch {
+    return false
+  }
 }
 
 function formatExit(code: number | null, signal: string | null): string {

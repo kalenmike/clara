@@ -66,6 +66,92 @@ describe('OpenCode command fallback discovery', () => {
     })
   })
 
+  it('discovers the local service registration and marks it as localService', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'clara-opencode-discover-'))
+    const stateHome = mkdtempSync(join(tmpdir(), 'clara-opencode-state-'))
+    const binary = executableScript(dir, 'opencode', 'exit 0')
+    mkdirSync(join(stateHome, 'opencode'), { recursive: true })
+    writeFileSync(
+      join(stateHome, 'opencode', 'service.json'),
+      JSON.stringify({
+        url: 'http://127.0.0.1:4777',
+        password: 'svc-secret',
+        pid: 42,
+        version: '2.1.1',
+      })
+    )
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse({ version: '2.1.1', pid: 42, urls: [], paths: { tmp: '/tmp' } })
+      )
+    )
+    const previousState = process.env.XDG_STATE_HOME
+    const previousUrl = process.env.OPENCODE_URL
+    try {
+      process.env.XDG_STATE_HOME = stateHome
+      delete process.env.OPENCODE_URL
+      const config = await discoverOpenCode({ opencodePath: binary })
+      expect(config).toEqual({
+        url: 'http://127.0.0.1:4777',
+        password: 'svc-secret',
+        username: 'opencode',
+        localService: true,
+        opencodePath: binary,
+      })
+    } finally {
+      if (previousState === undefined) delete process.env.XDG_STATE_HOME
+      else process.env.XDG_STATE_HOME = previousState
+      if (previousUrl === undefined) delete process.env.OPENCODE_URL
+      else process.env.OPENCODE_URL = previousUrl
+    }
+  })
+
+  it('keeps an explicit input URL primary even when a local service registration exists', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'clara-opencode-discover-'))
+    const stateHome = mkdtempSync(join(tmpdir(), 'clara-opencode-state-'))
+    const binary = executableScript(dir, 'opencode', 'exit 0')
+    mkdirSync(join(stateHome, 'opencode'), { recursive: true })
+    writeFileSync(
+      join(stateHome, 'opencode', 'service.json'),
+      JSON.stringify({ url: 'http://127.0.0.1:4777', password: 'svc-secret', pid: 42 })
+    )
+    const requests: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        requests.push(String(input instanceof Request ? input.url : input))
+        return jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+      })
+    )
+    const previousState = process.env.XDG_STATE_HOME
+    const previousUrl = process.env.OPENCODE_URL
+    try {
+      process.env.XDG_STATE_HOME = stateHome
+      delete process.env.OPENCODE_URL
+      const config = await discoverOpenCode({
+        url: 'http://127.0.0.1:4888/',
+        username: 'custom',
+        password: 'explicit-pass',
+        opencodePath: binary,
+      })
+      expect(config).toEqual({
+        url: 'http://127.0.0.1:4888',
+        username: 'custom',
+        password: 'explicit-pass',
+        opencodePath: binary,
+      })
+      expect(config).not.toHaveProperty('localService')
+      expect(requests).toHaveLength(1)
+      expect(requests[0]).toContain('http://127.0.0.1:4888/api/info')
+    } finally {
+      if (previousState === undefined) delete process.env.XDG_STATE_HOME
+      else process.env.XDG_STATE_HOME = previousState
+      if (previousUrl === undefined) delete process.env.OPENCODE_URL
+      else process.env.OPENCODE_URL = previousUrl
+    }
+  })
+
   it('keeps an explicit unreachable server as primary with the binary fallback', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'clara-opencode-discover-'))
     const binary = executableScript(dir, 'opencode', 'exit 0')

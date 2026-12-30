@@ -13,7 +13,7 @@ export type OpenCodeProbe = {
 
 /** The OpenCode server currently backing adapter requests. */
 export type OpenCodeBackend = {
-  mode: 'configured' | 'managed'
+  mode: 'configured' | 'service' | 'managed'
   url: string
   pid?: number
 }
