@@ -63,19 +63,37 @@ function isAssistant(message: ClaraThreadMessage): message is ClaraThreadMessage
   return message.type === 'assistant'
 }
 
-function contentAt(
+type AssistantPart = ClaraThreadMessageAssistant['content'][number]
+
+/**
+ * Snapshots share every message and part they did not change, so a subscriber
+ * can compare by identity. Nothing below may write to an object it was given:
+ * each helper returns a new message, or the same one when nothing changed.
+ */
+function withPart(
+  message: ClaraThreadMessageAssistant,
+  index: number,
+  part: AssistantPart
+): ClaraThreadMessageAssistant {
+  const content = [...message.content]
+  // A part can arrive ahead of the ones before it; hold their places.
+  while (content.length < index) content.push({ type: 'text', text: '' })
+  content[index] = part
+  return { ...message, content }
+}
+
+/** Replace the streamed part at `ordinal`, starting it when it is not there yet. */
+function patchStreamed<
+  Part extends ClaraThreadMessageAssistantText | ClaraThreadMessageAssistantReasoning,
+>(
   message: ClaraThreadMessageAssistant,
   ordinal: number,
-  create: () => ClaraThreadMessageAssistant['content'][number]
-) {
-  while (message.content.length < ordinal) {
-    message.content.push({ type: 'text', text: '' })
-  }
-  const existing = message.content[ordinal]
-  if (existing) return existing
-  const part = create()
-  message.content[ordinal] = part
-  return part
+  create: () => Part,
+  patch: (part: Part) => Part
+): ClaraThreadMessageAssistant {
+  const existing = message.content[ordinal] as Part | undefined
+  const next = patch(existing ?? create())
+  return next === existing ? message : withPart(message, ordinal, next)
 }
 
 function findTool(message: ClaraThreadMessageAssistant, id: string) {
@@ -84,14 +102,24 @@ function findTool(message: ClaraThreadMessageAssistant, id: string) {
   )
 }
 
-function cloneSnapshot(snapshot: ChatSnapshot): ChatSnapshot {
-  return {
-    ...snapshot,
-    messages: snapshot.messages.map((message) =>
-      message.type === 'assistant' ? { ...message, content: [...message.content] } : message
-    ),
-    sent: [...snapshot.sent],
-  }
+/** Replace the tool call `id`. A missing call, or an unchanged one, changes nothing. */
+function patchTool(
+  message: ClaraThreadMessageAssistant,
+  id: string,
+  patch: (tool: ClaraThreadMessageAssistantTool) => ClaraThreadMessageAssistantTool
+): ClaraThreadMessageAssistant {
+  const index = message.content.findIndex((part) => part.type === 'tool' && part.id === id)
+  if (index === -1) return message
+  const tool = message.content[index] as ClaraThreadMessageAssistantTool
+  const next = patch(tool)
+  return next === tool ? message : withPart(message, index, next)
+}
+
+function appendPart(
+  message: ClaraThreadMessageAssistant,
+  part: AssistantPart
+): ClaraThreadMessageAssistant {
+  return { ...message, content: [...message.content, part] }
 }
 
 /** Merge a page into the transcript without duplicating messages or reordering time. */
@@ -367,34 +395,45 @@ export class ChatStore {
       case 'thread.text.started':
       case 'thread.text.delta':
       case 'thread.text.ended':
-        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
-          const part = contentAt(message, event.data.ordinal, () => ({
-            type: 'text',
-            text: '',
-          })) as ClaraThreadMessageAssistantText
-          if (event.type === 'thread.text.ended') part.text = event.data.text
-          else if (event.type === 'thread.text.delta') part.text += event.data.delta
-        })
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) =>
+          patchStreamed<ClaraThreadMessageAssistantText>(
+            message,
+            event.data.ordinal,
+            () => ({ type: 'text', text: '' }),
+            (part) => {
+              if (event.type === 'thread.text.ended') return { ...part, text: event.data.text }
+              if (event.type === 'thread.text.delta') {
+                return { ...part, text: part.text + event.data.delta }
+              }
+              return part
+            }
+          )
+        )
         return
 
       case 'thread.reasoning.started':
       case 'thread.reasoning.delta':
       case 'thread.reasoning.ended':
-        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
-          const part = contentAt(message, event.data.ordinal, () => ({
-            type: 'reasoning',
-            text: '',
-          })) as ClaraThreadMessageAssistantReasoning
-          if (event.type === 'thread.reasoning.ended') part.text = event.data.text
-          else if (event.type === 'thread.reasoning.delta') part.text += event.data.delta
-          if (event.type === 'thread.reasoning.started') part.time = { created: event.created }
-        })
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) =>
+          patchStreamed<ClaraThreadMessageAssistantReasoning>(
+            message,
+            event.data.ordinal,
+            () => ({ type: 'reasoning', text: '' }),
+            (part) => {
+              if (event.type === 'thread.reasoning.ended') return { ...part, text: event.data.text }
+              if (event.type === 'thread.reasoning.delta') {
+                return { ...part, text: part.text + event.data.delta }
+              }
+              return { ...part, time: { created: event.created } }
+            }
+          )
+        )
         return
 
       case 'thread.tool.input.started':
         this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
-          if (findTool(message, event.data.id)) return
-          message.content.push({
+          if (findTool(message, event.data.id)) return message
+          return appendPart(message, {
             type: 'tool',
             id: event.data.id,
             name: event.data.name,
@@ -405,29 +444,34 @@ export class ChatStore {
         return
 
       case 'thread.tool.input.delta':
-        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
-          const tool = findTool(message, event.data.id)
-          if (tool?.state.status === 'streaming') tool.state.input += event.data.delta
-        })
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) =>
+          patchTool(message, event.data.id, (tool) =>
+            tool.state.status === 'streaming'
+              ? { ...tool, state: { ...tool.state, input: tool.state.input + event.data.delta } }
+              : tool
+          )
+        )
         return
 
       case 'thread.tool.input.ended':
-        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
-          const tool = findTool(message, event.data.id)
-          if (!tool) return
-          tool.state = { status: 'running', input: parseToolInput(event.data.text), metadata: {} }
-        })
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) =>
+          patchTool(message, event.data.id, (tool) => ({
+            ...tool,
+            state: { status: 'running', input: parseToolInput(event.data.text), metadata: {} },
+          }))
+        )
         return
 
       case 'thread.tool.called':
         this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
-          const tool = findTool(message, event.data.id)
-          if (tool) {
-            tool.state = { status: 'running', input: event.data.input, metadata: {} }
-            tool.executed = event.data.executed
-            return
+          if (findTool(message, event.data.id)) {
+            return patchTool(message, event.data.id, (tool) => ({
+              ...tool,
+              state: { status: 'running', input: event.data.input, metadata: {} },
+              executed: event.data.executed,
+            }))
           }
-          message.content.push({
+          return appendPart(message, {
             type: 'tool',
             id: event.data.id,
             name: event.data.name ?? 'tool',
@@ -439,63 +483,72 @@ export class ChatStore {
         return
 
       case 'thread.tool.progress':
-        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
-          const tool = findTool(message, event.data.id)
-          if (!tool || tool.state.status !== 'running') return
-          tool.state = {
-            ...tool.state,
-            metadata: { ...tool.state.metadata, ...event.data.metadata },
-          }
-        })
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) =>
+          patchTool(message, event.data.id, (tool) =>
+            tool.state.status === 'running'
+              ? {
+                  ...tool,
+                  state: {
+                    ...tool.state,
+                    metadata: { ...tool.state.metadata, ...event.data.metadata },
+                  },
+                }
+              : tool
+          )
+        )
         return
 
       case 'thread.tool.success':
-        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
-          const tool = findTool(message, event.data.id)
-          if (!tool) return
-          tool.state = {
-            status: 'completed',
-            input: tool.state.status === 'running' ? tool.state.input : {},
-            content: event.data.content as [ClaraToolContent, ...ClaraToolContent[]],
-            metadata: event.data.metadata ?? {},
-          }
-          tool.executed = event.data.executed
-          tool.time = { ...tool.time, completed: event.created }
-        })
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) =>
+          patchTool(message, event.data.id, (tool) => ({
+            ...tool,
+            state: {
+              status: 'completed',
+              input: tool.state.status === 'running' ? tool.state.input : {},
+              content: event.data.content as [ClaraToolContent, ...ClaraToolContent[]],
+              metadata: event.data.metadata ?? {},
+            },
+            executed: event.data.executed,
+            time: { ...tool.time, completed: event.created },
+          }))
+        )
         return
 
       case 'thread.tool.failed':
-        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
-          const tool = findTool(message, event.data.id)
-          if (!tool) return
-          tool.state = {
-            status: 'error',
-            input: tool.state.status === 'running' ? tool.state.input : {},
-            error: event.data.error,
-            content: event.data.content as [ClaraToolContent, ...ClaraToolContent[]] | undefined,
-          }
-          tool.executed = event.data.executed
-          tool.time = { ...tool.time, completed: event.created }
-        })
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) =>
+          patchTool(message, event.data.id, (tool) => ({
+            ...tool,
+            state: {
+              status: 'error',
+              input: tool.state.status === 'running' ? tool.state.input : {},
+              error: event.data.error,
+              content: event.data.content as [ClaraToolContent, ...ClaraToolContent[]] | undefined,
+            },
+            executed: event.data.executed,
+            time: { ...tool.time, completed: event.created },
+          }))
+        )
         return
 
       case 'thread.step.failed':
-        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
-          message.finish = 'error'
-          message.error = event.data.error
-          message.time = { ...message.time, completed: event.created }
-          if (event.data.cost !== undefined) message.cost = event.data.cost
-          if (event.data.tokens) message.tokens = event.data.tokens
-        })
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) => ({
+          ...message,
+          finish: 'error',
+          error: event.data.error,
+          time: { ...message.time, completed: event.created },
+          ...(event.data.cost !== undefined ? { cost: event.data.cost } : {}),
+          ...(event.data.tokens ? { tokens: event.data.tokens } : {}),
+        }))
         return
 
       case 'thread.step.ended':
-        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
-          message.cost = event.data.cost
-          message.tokens = event.data.tokens
-          message.finish = event.data.finish
-          message.time = { ...message.time, completed: event.created }
-        })
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) => ({
+          ...message,
+          cost: event.data.cost,
+          tokens: event.data.tokens,
+          finish: event.data.finish,
+          time: { ...message.time, completed: event.created },
+        }))
         return
 
       case 'thread.usage.updated':
@@ -549,36 +602,41 @@ export class ChatStore {
   private patchMessage(
     threadID: string,
     messageID: string,
-    patch: (message: ClaraThreadMessageAssistant) => void
+    patch: (message: ClaraThreadMessageAssistant) => ClaraThreadMessageAssistant
   ) {
     this.update(threadID, (snapshot) => {
       const index = snapshot.messages.findIndex((message) => message.id === messageID)
       if (index === -1) {
-        const message: ClaraThreadMessageAssistant = {
+        const message = patch({
           id: messageID,
           type: 'assistant',
           time: { created: Date.now() },
           agent: '',
           model: { id: '', providerID: '' },
           content: [],
-        }
-        patch(message)
+        })
         return { ...snapshot, messages: [...snapshot.messages, message] }
       }
 
       const current = snapshot.messages[index]
       if (!isAssistant(current)) return snapshot
-      const next: ClaraThreadMessageAssistant = { ...current, content: [...current.content] }
-      patch(next)
+      const next = patch(current)
+      if (next === current) return snapshot
       const messages = [...snapshot.messages]
       messages[index] = next
       return { ...snapshot, messages }
     })
   }
 
+  /**
+   * Apply a change that returns a new snapshot and leaves the old one intact.
+   * Returning the snapshot it was given means nothing changed, so no listener
+   * runs and every message keeps its identity.
+   */
   private update(threadID: string, update: (snapshot: ChatSnapshot) => ChatSnapshot) {
     const previous = this.snapshots.get(threadID) ?? EMPTY
-    const next = update(cloneSnapshot(previous))
+    const next = update(previous)
+    if (next === previous) return
     this.snapshots.set(threadID, {
       ...next,
       revision: previous.revision + 1,

@@ -1,4 +1,4 @@
-import { isValidElement, useEffect, useRef, useState, type ReactNode } from 'react'
+import { isValidElement, memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
@@ -192,14 +192,20 @@ const components: Components = {
   del: ({ node: _node, ...props }) => <Del {...props} />,
 }
 
-export function Markdown({
+/**
+ * Memoized on its props, all of them values. Parsing Markdown is the costly
+ * part of a row, so a finished text part is not parsed again while a later
+ * part of the same reply streams.
+ */
+export const Markdown = memo(function Markdown({
   children,
   className,
   variant = 'body',
   partIndex = 0,
   breaks = false,
   segmentPrefix,
-  speech,
+  speechPlan,
+  contentIndex = 0,
 }: {
   children: string
   className?: string
@@ -210,15 +216,18 @@ export function Markdown({
   breaks?: boolean
   /** Find segment prefix for projected block ranges. */
   segmentPrefix?: string
-  /** Active speech plan for this message part, enabling word spans. */
-  speech?: { plan: SpeechPlan; contentIndex: number }
+  /** Active speech plan for the message, enabling word spans. */
+  speechPlan?: SpeechPlan
+  /** Index of this part in the message content, used with the speech plan. */
+  contentIndex?: number
 }) {
   const selection = useMarkdownSelection()
   const find = useFindHighlight()
   const rootRef = useRef<HTMLElement | null>(null)
-  const speechPlan = speech?.plan
-  const speechBlocks =
-    speechPlan && speech ? speechBlocksForPart(speechPlan, speech.contentIndex) : undefined
+  const speechBlocks = useMemo(
+    () => (speechPlan ? speechBlocksForPart(speechPlan, contentIndex) : undefined),
+    [contentIndex, speechPlan]
+  )
   const hasSpeech = speechBlocks !== undefined && speechBlocks.length > 0
 
   useEffect(() => {
@@ -283,7 +292,7 @@ export function Markdown({
       </ReactMarkdown>
     </Text>
   )
-}
+})
 
 const INLINE_ELEMENTS = ['strong', 'em', 'del', 'code']
 

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, memo, useEffect, useMemo, useState } from 'react'
 
 import type {
   ClaraModelRef,
@@ -67,7 +67,12 @@ import {
   ArrowUUpLeftIcon,
 } from '@phosphor-icons/react'
 
-export function MessageItem({
+/**
+ * Memoized: a transcript row renders again only when its own props change, so a
+ * token streaming into one reply leaves the others alone. Callers must pass
+ * values that keep their identity between renders.
+ */
+export const MessageItem = memo(function MessageItem({
   message,
   streaming,
   verbosity,
@@ -206,7 +211,7 @@ export function MessageItem({
     default:
       return null
   }
-}
+})
 
 interface RenderedPreview {
   content: React.ReactNode
@@ -491,7 +496,8 @@ function AssistantMessage({
                   key={`text-${index}`}
                   partIndex={textPartIndex(message, index)}
                   segmentPrefix={transcriptSegmentIDs.assistantText(message.id, index)}
-                  speech={speechPlan ? { plan: speechPlan, contentIndex: index } : undefined}
+                  speechPlan={speechPlan ?? undefined}
+                  contentIndex={index}
                 >
                   {part.text}
                 </Markdown>
