@@ -1486,7 +1486,7 @@ export function SidebarContent({
                         <Icon
                           className={cn(
                             'size-5 md:size-4',
-                            count > 0 && 'clara-running-icon text-emerald-500'
+                            count > 0 && 'clara-work-pulse text-emerald-500'
                           )}
                         />
                         {needsAttention ? (

@@ -14,6 +14,10 @@ const toolCallsProps = vi.hoisted(() => ({
 }))
 
 const header = vi.hoisted(() => ({ panelTabsNode: null as string | null }))
+const activityWork = vi.hoisted(() => ({
+  background: [] as string[],
+  subagents: [] as string[],
+}))
 
 vi.mock('react-dom', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-dom')>()
@@ -27,6 +31,14 @@ vi.mock('react-dom', async (importOriginal) => {
 
 vi.mock('@/components/layout/app-header-slot', () => ({
   useAppHeaderSlot: () => header,
+}))
+
+vi.mock('@/features/running/use-thread-background-work', () => ({
+  useThreadBackgroundWork: () => activityWork.background,
+}))
+
+vi.mock('@/features/threads/use-subagent-threads', () => ({
+  useRunningSubagentThreads: () => activityWork.subagents,
 }))
 
 vi.mock('@/components/layout/side-panel-width', () => ({
@@ -151,6 +163,8 @@ function render(
 describe('SidePanel', () => {
   beforeEach(() => {
     header.panelTabsNode = null
+    activityWork.background = []
+    activityWork.subagents = []
     gitProps.current = undefined
     toolCallsProps.current = undefined
   })
@@ -163,6 +177,46 @@ describe('SidePanel', () => {
 
     expect(first.key).toBe('thread-1')
     expect(second.key).toBe('thread-2')
+  })
+
+  it('leaves the Activity icon still without background tasks or sub-agents', () => {
+    const html = render('info')
+    const activity =
+      html.match(/<button[^>]*aria-label="Activity"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? ''
+
+    expect(activity).toContain('aria-selected="false"')
+    expect(activity).not.toContain('clara-work-pulse')
+  })
+
+  it.each([
+    ['background task', ['task-1'], [], 'info', false],
+    ['sub-agent', [], ['child-1'], 'activity', true],
+  ] as const)(
+    'pulses the Activity icon for a running %s while %s is open',
+    (_, background, subagents, tab, selected) => {
+      activityWork.background = [...background]
+      activityWork.subagents = [...subagents]
+      const html = render(tab)
+      const activity =
+        html.match(
+          /<button[^>]*aria-label="Activity, tasks running"[^>]*>[\s\S]*?<\/button>/
+        )?.[0] ?? ''
+      const iconClass = activity.match(/<svg[^>]*class="([^"]*)"/)?.[1] ?? ''
+
+      expect(activity).toContain(`aria-selected="${selected}"`)
+      expect(iconClass).toContain('clara-work-pulse')
+      expect(iconClass).not.toMatch(/\b(?:text|bg)-/)
+    }
+  )
+
+  it('passes the Activity pulse signal into header-portaled tabs', () => {
+    header.panelTabsNode = 'panel-tabs'
+    activityWork.background = ['task-1']
+    const html = render('info')
+    const portal = html.match(/data-portal="panel-tabs">(.*?)<\/section>/)?.[1] ?? ''
+
+    expect(portal).toContain('aria-label="Activity, tasks running"')
+    expect(portal).toContain('clara-work-pulse')
   })
 
   it('shows Info, Related, Activity, and Files tabs in that order', () => {

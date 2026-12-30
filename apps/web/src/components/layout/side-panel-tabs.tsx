@@ -16,33 +16,46 @@ const TABS: { value: SidePanelTab; label: string; icon: Icon; shortcut?: string 
  * The right panel's icon tabs. The shared trigger owns selected and separator
  * styling, including after the list is portaled into the docked app header.
  */
-export function SidePanelTabs({ className }: { className?: string }) {
+export function SidePanelTabs({
+  className,
+  running = false,
+}: {
+  className?: string
+  /** Background tasks or direct sub-agents still working on the open thread. */
+  running?: boolean
+}) {
   return (
     <TabsList
       aria-label="Panel tabs"
       data-navigation-native=""
       className={cn('justify-start max-md:h-11! max-md:p-0!', className)}
     >
-      {TABS.map(({ value, label, icon: TabIcon, shortcut }) => (
-        <Tooltip key={value}>
-          <TooltipTrigger asChild>
-            <TabsTrigger
-              value={value}
-              aria-label={label}
-              icon={<TabIcon className="size-4 max-md:size-5" />}
-              className="w-8 flex-none max-md:w-11"
-            />
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={4}>
-            {label}
-            {shortcut && (
-              <Text as="span" variant="inherit" tone="muted">
-                {shortcut}
-              </Text>
-            )}
-          </TooltipContent>
-        </Tooltip>
-      ))}
+      {TABS.map(({ value, label, icon: TabIcon, shortcut }) => {
+        const pulsing = running && value === 'activity'
+        return (
+          <Tooltip key={value}>
+            <TooltipTrigger asChild>
+              <TabsTrigger
+                value={value}
+                aria-label={pulsing ? `${label}, tasks running` : label}
+                icon={
+                  <TabIcon className={cn('size-4 max-md:size-5', pulsing && 'clara-work-pulse')} />
+                }
+                className="w-8 flex-none max-md:w-11"
+              />
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={4}>
+              {label}
+              {pulsing && ' · tasks running'}
+              {shortcut && (
+                <Text as="span" variant="inherit" tone="muted">
+                  {shortcut}
+                </Text>
+              )}
+            </TooltipContent>
+          </Tooltip>
+        )
+      })}
     </TabsList>
   )
 }
