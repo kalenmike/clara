@@ -122,6 +122,14 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       anchor: 'setting-snooze-time',
     },
     {
+      id: 'thread-resume',
+      section: 'preferences',
+      title: 'Resume interrupted threads',
+      description: 'Continue threads that were cut off when their adapter stopped or Clara closed.',
+      keywords: 'restart auto start killed stopped offline adapter continue retry crash',
+      anchor: 'setting-thread-resume',
+    },
+    {
       id: 'inbox-dimming',
       section: 'preferences',
       title: 'Inbox dimming',
@@ -140,10 +148,9 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
     context.isDesktop && {
       id: 'close-warning',
       section: 'preferences',
-      title: 'Ask before closing with running threads',
-      description:
-        'When you close Clara, show threads that are still running and let you end them first.',
-      keywords: 'close quit exit running thread warn warning prompt',
+      title: 'Closing with running threads',
+      description: 'Choose what happens to running threads when you close Clara.',
+      keywords: 'close quit exit running thread warn warning prompt ask end kill stop leave',
       anchor: 'setting-close-warning',
     },
     {

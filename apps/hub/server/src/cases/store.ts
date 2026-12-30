@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { ClaraCaseActor, ClaraCaseSourceThread } from '@clara/api-contract'
 import type { ClaraDatabase } from '../store/database.ts'
 
-export type CaseView = 'open' | 'archived'
+export type CaseView = 'open' | 'closed'
 
 export type CaseRecord = {
   id: string
@@ -12,7 +12,7 @@ export type CaseRecord = {
   createdBy: ClaraCaseActor
   createdAt: number
   updatedAt: number
-  archivedAt?: number
+  closedAt?: number
 }
 
 export type CaseThreadLink = {
@@ -71,7 +71,7 @@ type CaseRow = {
   created_by_name: string
   created_at: number
   updated_at: number
-  archived_at: number | null
+  closed_at: number | null
 }
 
 type CaseThreadRow = {
@@ -99,7 +99,7 @@ type CaseLogRow = {
 
 const CASE_COLUMNS = `
   id, space_id, name, description, created_by_kind, created_by_id, created_by_name,
-  created_at, updated_at, archived_at
+  created_at, updated_at, closed_at
 `
 
 const CASE_THREAD_COLUMNS = `
@@ -170,10 +170,10 @@ export class CaseStore {
       clauses.push('space_id = ?')
       params.push(options.spaceID)
     }
-    if ((options.view ?? 'open') === 'archived') {
-      clauses.push('archived_at IS NOT NULL')
+    if ((options.view ?? 'open') === 'closed') {
+      clauses.push('closed_at IS NOT NULL')
     } else {
-      clauses.push('archived_at IS NULL')
+      clauses.push('closed_at IS NULL')
     }
     const where = `WHERE ${clauses.join(' AND ')}`
     const limit = options.limit !== undefined ? ' LIMIT ?' : ''
@@ -206,17 +206,17 @@ export class CaseStore {
     return this.get(caseID)
   }
 
-  setArchived(caseID: string, archivedAt: number | null): CaseRecord | undefined {
+  setClosed(caseID: string, closedAt: number | null): CaseRecord | undefined {
     const existing = this.get(caseID)
     if (!existing) return undefined
-    if ((existing.archivedAt ?? null) === archivedAt) return existing
+    if ((existing.closedAt ?? null) === closedAt) return existing
     this.db
       .prepare(
         `UPDATE clara_cases
-            SET archived_at = ?, updated_at = ?
+            SET closed_at = ?, updated_at = ?
           WHERE id = ?`
       )
-      .run(archivedAt, Date.now(), caseID)
+      .run(closedAt, Date.now(), caseID)
     return this.get(caseID)
   }
 
@@ -288,7 +288,7 @@ export class CaseStore {
         `SELECT DISTINCT t.thread_id
            FROM clara_case_threads t
            JOIN clara_cases c ON c.id = t.case_id
-          WHERE t.harness_id = ? AND c.archived_at IS NULL`
+          WHERE t.harness_id = ? AND c.closed_at IS NULL`
       )
       .all(harnessID) as Array<{ thread_id: string }>
     return rows.map((row) => row.thread_id)
@@ -434,7 +434,7 @@ function caseFromRow(row: CaseRow): CaseRecord {
     createdBy: actorFromColumns(row.created_by_kind, row.created_by_id, row.created_by_name),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-    ...(row.archived_at === null ? {} : { archivedAt: row.archived_at }),
+    ...(row.closed_at === null ? {} : { closedAt: row.closed_at }),
   }
 }
 

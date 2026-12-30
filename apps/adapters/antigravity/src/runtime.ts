@@ -791,7 +791,7 @@ export class AntigravityRuntime {
       completed: Date.now(),
       tokens,
       model: this.model(threadID),
-      ...(failed ? { error: failed } : {}),
+      ...(failed ? { error: failed } : { finish }),
     }
     this.store.update(threadID, turn.handle, (record: ThreadRecord) => {
       record.replies[assistantMessageID] = reply

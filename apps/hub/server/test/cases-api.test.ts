@@ -77,7 +77,7 @@ describe('Case API', () => {
       threadCount: 0,
       logCount: 0,
     })
-    expect(detail.case.archivedAt).toBeUndefined()
+    expect(detail.case.closedAt).toBeUndefined()
     expect(detail.threads).toEqual([])
     expect(detail.logs).toEqual([])
 
@@ -321,7 +321,7 @@ describe('Case API', () => {
     ).toEqual([[root.publicID, true]])
   })
 
-  it('enforces archived read-only writes and never mutates threads on archive or delete', async () => {
+  it('enforces closed read-only writes and never mutates threads on close or delete', async () => {
     const fixture = setup()
     const root = fixture.addThread('root', { spaceID: fixture.spaceID, title: 'Root' })
     const child = fixture.addThread('child', {
@@ -334,24 +334,24 @@ describe('Case API', () => {
     })
     const withLog = await fixture.request(
       `/v1/cases/${created.case.id}/logs`,
-      body({ category: 'Note', body: 'Before archive' })
+      body({ category: 'Note', body: 'Before close' })
     )
     const logID = ((await withLog.json()) as ClaraCaseDetail).logs[0]!.id
 
-    const archived = await fixture.request(`/v1/cases/${created.case.id}/archive`, {
+    const closed = await fixture.request(`/v1/cases/${created.case.id}/close`, {
       method: 'POST',
     })
-    expect(archived.status).toBe(200)
-    const archivedDetail = (await archived.json()) as ClaraCaseDetail
-    expect(archivedDetail.case.archivedAt).toBeTypeOf('number')
+    expect(closed.status).toBe(200)
+    const closedDetail = (await closed.json()) as ClaraCaseDetail
+    expect(closedDetail.case.closedAt).toBeTypeOf('number')
     expect(fixture.mutations).toEqual([])
     expect(fixture.threads.has('root')).toBe(true)
     expect(fixture.threads.has('child')).toBe(true)
 
     const openList = await fixture.request(`/v1/cases?space=${fixture.spaceID}`)
     expect(((await openList.json()) as { data: ClaraCaseSummary[] }).data).toEqual([])
-    const archivedList = await fixture.request(`/v1/cases?space=${fixture.spaceID}&view=archived`)
-    expect(((await archivedList.json()) as { data: ClaraCaseSummary[] }).data).toHaveLength(1)
+    const closedList = await fixture.request(`/v1/cases?space=${fixture.spaceID}&view=closed`)
+    expect(((await closedList.json()) as { data: ClaraCaseSummary[] }).data).toHaveLength(1)
 
     const blocked = [
       await fixture.request(`/v1/cases/${created.case.id}`, body({ name: 'Renamed' }, 'PATCH')),
@@ -376,15 +376,15 @@ describe('Case API', () => {
     for (const response of blocked) {
       expect(response.status).toBe(409)
       expect((await response.json()) as { error: { code: string } }).toMatchObject({
-        error: { code: 'case_archived' },
+        error: { code: 'case_closed' },
       })
     }
 
-    const unarchived = await fixture.request(`/v1/cases/${created.case.id}/unarchive`, {
+    const reopened = await fixture.request(`/v1/cases/${created.case.id}/reopen`, {
       method: 'POST',
     })
-    expect(unarchived.status).toBe(200)
-    expect(((await unarchived.json()) as ClaraCaseDetail).case.archivedAt).toBeUndefined()
+    expect(reopened.status).toBe(200)
+    expect(((await reopened.json()) as ClaraCaseDetail).case.closedAt).toBeUndefined()
 
     const updated = await fixture.request(
       `/v1/cases/${created.case.id}`,
@@ -503,8 +503,8 @@ describe('Case API', () => {
     const paths = document.paths as Record<string, unknown>
     expect(paths['/v1/cases']).toBeDefined()
     expect(paths['/v1/cases/{caseID}']).toBeDefined()
-    expect(paths['/v1/cases/{caseID}/archive']).toBeDefined()
-    expect(paths['/v1/cases/{caseID}/unarchive']).toBeDefined()
+    expect(paths['/v1/cases/{caseID}/close']).toBeDefined()
+    expect(paths['/v1/cases/{caseID}/reopen']).toBeDefined()
     expect(paths['/v1/cases/{caseID}/threads']).toBeDefined()
     expect(paths['/v1/cases/{caseID}/threads/{harnessID}/{threadID}']).toBeDefined()
     expect(paths['/v1/cases/{caseID}/logs']).toBeDefined()
@@ -638,13 +638,10 @@ describe('Case API', () => {
     )
     expect(edited.status).toBe(200)
 
-    const archived = await fixture.request(
-      `/v1/cases/${included.case.id}/archive`,
-      body({}, 'POST')
-    )
-    expect(archived.status).toBe(200)
-    const afterArchive = await agentRequest('/agent/v1/cases')
-    expect(((await afterArchive.json()) as { data: ClaraCaseSummary[] }).data).toEqual([])
+    const closed = await fixture.request(`/v1/cases/${included.case.id}/close`, body({}, 'POST'))
+    expect(closed.status).toBe(200)
+    const afterClose = await agentRequest('/agent/v1/cases')
+    expect(((await afterClose.json()) as { data: ClaraCaseSummary[] }).data).toEqual([])
     expect(
       (await agentRequest(`/agent/v1/cases/${included.case.id}`, { method: 'GET' })).status
     ).toBe(404)

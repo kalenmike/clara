@@ -62,6 +62,7 @@ type RawBlock = {
   content?: unknown
   is_error?: boolean
   source?: { type?: string; media_type?: string; data?: string }
+  title?: string | null
 }
 
 const SYSTEM_REMINDER = /<system-reminder>([\s\S]*?)<\/system-reminder>/gi
@@ -286,15 +287,17 @@ export function mapTranscript(
       } else if (block.type === 'text' && typeof block.text === 'string') {
         text.push(block.text)
       } else if (
-        block.type === 'image' &&
-        block.source?.type === 'base64' &&
+        (block.type === 'image' || block.type === 'document') &&
+        (block.source?.type === 'base64' || block.source?.type === 'text') &&
         block.source.data &&
         block.source.media_type
       ) {
+        const { type, data, media_type: mime } = block.source
         files.push({
-          data: block.source.data,
-          mime: block.source.media_type,
+          data: type === 'text' ? Buffer.from(data).toString('base64') : data,
+          mime,
           source: { type: 'inline' },
+          ...(block.title ? { name: block.title } : {}),
         })
       }
     }

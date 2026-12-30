@@ -23,8 +23,8 @@ export const claraCaseThreadRefSchema = z
   })
   .meta({ id: 'ClaraCaseThreadRef' })
 
-/** Which Cases list to read: open Cases by default, or the archive. */
-export const claraCaseViewSchema = z.enum(['open', 'archived']).meta({
+/** Which Cases list to read: open Cases by default, or the closed list. */
+export const claraCaseViewSchema = z.enum(['open', 'closed']).meta({
   id: 'ClaraCaseView',
 })
 
@@ -37,7 +37,7 @@ export const claraCaseSummarySchema = passthroughObject({
   createdBy: claraCaseActorSchema,
   createdAt: z.number(),
   updatedAt: z.number(),
-  archivedAt: z.number().optional(),
+  closedAt: z.number().optional(),
   explicitThreadCount: z.number(),
   threadCount: z.number(),
   logCount: z.number(),

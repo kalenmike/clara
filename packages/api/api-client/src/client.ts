@@ -69,6 +69,7 @@ import type {
   ClaraHubHistoryUpdate,
   ClaraHubSnoozeSettings,
   ClaraHubYoloSettings,
+  ClaraHubThreadResumeSettings,
   ClaraThreadMonitorQuery,
   ClaraThreadMonitorResponse,
   ClaraLocation,
@@ -422,6 +423,19 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           options: requestOptions,
         }),
     },
+    threadResume: {
+      settings: (requestOptions) =>
+        request<ClaraHubThreadResumeSettings>('GET', '/v1/thread-resume', {
+          options: requestOptions,
+        }),
+      updateSettings: (input: ClaraHubThreadResumeSettings, requestOptions) =>
+        request<ClaraHubThreadResumeSettings>('PATCH', '/v1/thread-resume', {
+          body: input,
+          options: requestOptions,
+        }),
+      clientOpened: (requestOptions) =>
+        request<void>('POST', '/v1/thread-resume/client-opened', { options: requestOptions }),
+    },
     cases: {
       list: (input, requestOptions) =>
         request<ClaraCasesResponse>('GET', '/v1/cases', {
@@ -450,16 +464,14 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           options: requestOptions,
         })
       },
-      archive: (input, requestOptions) =>
-        request<ClaraCaseDetail>('POST', `/v1/cases/${encodeURIComponent(input.caseID)}/archive`, {
+      close: (input, requestOptions) =>
+        request<ClaraCaseDetail>('POST', `/v1/cases/${encodeURIComponent(input.caseID)}/close`, {
           options: requestOptions,
         }),
-      unarchive: (input, requestOptions) =>
-        request<ClaraCaseDetail>(
-          'POST',
-          `/v1/cases/${encodeURIComponent(input.caseID)}/unarchive`,
-          { options: requestOptions }
-        ),
+      reopen: (input, requestOptions) =>
+        request<ClaraCaseDetail>('POST', `/v1/cases/${encodeURIComponent(input.caseID)}/reopen`, {
+          options: requestOptions,
+        }),
       remove: (input, requestOptions) =>
         request<void>('DELETE', `/v1/cases/${encodeURIComponent(input.caseID)}`, {
           options: requestOptions,

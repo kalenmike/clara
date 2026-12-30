@@ -67,7 +67,7 @@ describe('NotesPanel', () => {
   it('renders the plain-text editor with the saved status', () => {
     const html = render()
     expect(html).toContain('aria-label="Thread notes"')
-    expect(html).toContain('rows="5"')
+    expect(html).toContain('rows="1"')
     expect(html).toContain('text-reading')
     expect(html).toContain('md:text-body')
     expect(html).not.toContain('text-base')
@@ -129,18 +129,12 @@ describe('NotesPanel', () => {
     expect(html).not.toContain('Add note to message')
   })
 
-  it('keeps the privacy hint outside the editor, only while the note is empty', () => {
-    expect(render()).not.toContain('sent to the agent')
-    expect(render()).not.toContain('aria-describedby')
-
+  it('shows only a one-line private prompt while the note is empty', () => {
     state.notes = notes({ body: '' })
     const html = render()
-    expect(html).toContain('placeholder="Add a note…"')
-    const hintID = /<textarea[^>]*aria-describedby="([^"]+)"/.exec(html)?.[1]
-    expect(hintID).toBeTruthy()
-    expect(html).toMatch(
-      new RegExp(`<p[^>]*id="${hintID}"[^>]*>Only for you[^<]*sent to the agent`)
-    )
+    expect(html).toContain('placeholder="Add a private note…"')
+    expect(html).not.toContain('sent to the agent')
+    expect(html).not.toContain('aria-describedby')
   })
 
   it('folds to its header and still shows a save that needs attention', () => {

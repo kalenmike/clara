@@ -48,22 +48,22 @@ function render(value: ClaraCaseDetail, onEdit?: () => void) {
 }
 
 describe('CaseActions', () => {
-  it('shows edit, archive, and delete in the Case menu for an open Case', () => {
+  it('shows edit, close, and delete in the Case menu for an open Case', () => {
     const html = render(detail(), () => undefined)
 
     expect(html).toContain('aria-label="Actions for Research options"')
     expect(html).toContain('Edit details')
-    expect(html).toContain('Archive Case')
+    expect(html).toContain('Close Case')
     expect(html).toContain('Delete Case')
-    expect(html).not.toContain('Restore Case')
+    expect(html).not.toContain('Reopen Case')
   })
 
-  it('omits edit when unavailable and shows restore for an archived Case', () => {
-    const html = render(detail({ archivedAt: 5 }))
+  it('omits edit when unavailable and shows reopen for a closed Case', () => {
+    const html = render(detail({ closedAt: 5 }))
 
     expect(html).not.toContain('Edit details')
-    expect(html).toContain('Restore Case')
-    expect(html).not.toContain('Archive Case')
+    expect(html).toContain('Reopen Case')
+    expect(html).not.toContain('Close Case')
     expect(html).toContain('Delete Case')
   })
 })

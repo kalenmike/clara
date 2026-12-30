@@ -3,7 +3,7 @@ import type { ClaraCaseDetail } from '@clara/api-contract'
 import { queryKeys } from '@clara/sdk'
 import {
   addCaseThreads,
-  archiveCase,
+  closeCase,
   caseCreateInput,
   caseLogCreateInput,
   caseLogUpdateInput,
@@ -17,7 +17,7 @@ import {
   removeCaseLog,
   removeCaseThread,
   storeCaseDetail,
-  unarchiveCase,
+  reopenCase,
   updateCase,
   updateCaseLog,
   type CaseCache,
@@ -49,8 +49,8 @@ function makeClient() {
   const get = vi.fn(async () => detail)
   const create = vi.fn(async () => detail)
   const update = vi.fn(async () => detail)
-  const archive = vi.fn(async () => detail)
-  const unarchive = vi.fn(async () => detail)
+  const close = vi.fn(async () => detail)
+  const reopen = vi.fn(async () => detail)
   const remove = vi.fn(async () => undefined)
   const addThreads = vi.fn(async () => detail)
   const removeThread = vi.fn(async () => detail)
@@ -65,8 +65,8 @@ function makeClient() {
         get,
         create,
         update,
-        archive,
-        unarchive,
+        close,
+        reopen,
         remove,
         addThreads,
         removeThread,
@@ -79,8 +79,8 @@ function makeClient() {
     get,
     create,
     update,
-    archive,
-    unarchive,
+    close,
+    reopen,
     remove,
     addThreads,
     removeThread,
@@ -106,9 +106,9 @@ describe('case client actions', () => {
   it('passes the space and view through the list call', async () => {
     const { client, list } = makeClient()
 
-    await fetchCaseList(client, { space: 'space-1', view: 'archived' })
+    await fetchCaseList(client, { space: 'space-1', view: 'closed' })
 
-    expect(list).toHaveBeenCalledWith({ space: 'space-1', view: 'archived' })
+    expect(list).toHaveBeenCalledWith({ space: 'space-1', view: 'closed' })
   })
 
   it('trims create fields and omits blank description and empty threads', () => {
@@ -130,14 +130,14 @@ describe('case client actions', () => {
     })
   })
 
-  it('calls create, get, update, archive, and unarchive with the Case ID', async () => {
-    const { client, create, get, update, archive, unarchive } = makeClient()
+  it('calls create, get, update, close, and reopen with the Case ID', async () => {
+    const { client, create, get, update, close, reopen } = makeClient()
 
     await createCase(client, { spaceID: 'space-1', name: 'Case' })
     await fetchCase(client, 'case-1')
     await updateCase(client, 'case-1', caseUpdateInput(' Renamed ', ' Updated '))
-    await archiveCase(client, 'case-1')
-    await unarchiveCase(client, 'case-1')
+    await closeCase(client, 'case-1')
+    await reopenCase(client, 'case-1')
 
     expect(create).toHaveBeenCalledWith({ spaceID: 'space-1', name: 'Case' })
     expect(get).toHaveBeenCalledWith({ caseID: 'case-1' })
@@ -146,8 +146,8 @@ describe('case client actions', () => {
       name: 'Renamed',
       description: 'Updated',
     })
-    expect(archive).toHaveBeenCalledWith({ caseID: 'case-1' })
-    expect(unarchive).toHaveBeenCalledWith({ caseID: 'case-1' })
+    expect(close).toHaveBeenCalledWith({ caseID: 'case-1' })
+    expect(reopen).toHaveBeenCalledWith({ caseID: 'case-1' })
   })
 
   it('adds and removes linked threads with harness and thread IDs', async () => {

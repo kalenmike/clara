@@ -54,6 +54,15 @@ function render(stored: Record<string, string> = {}) {
   )
 }
 
+/** The header button whose accessible name is Add to case. */
+function addButton(html: string) {
+  const button = html
+    .match(/<button[^>]*>.*?<\/button>/gs)
+    ?.find((markup) => markup.includes('Add to case'))
+  expect(button).toBeDefined()
+  return button ?? ''
+}
+
 describe('CasesPanel', () => {
   beforeEach(() => {
     state.data = []
@@ -64,13 +73,13 @@ describe('CasesPanel', () => {
 
   afterEach(() => vi.unstubAllGlobals())
 
-  it('lists every containing Case with its details and archive state', () => {
+  it('lists every containing Case with its details and closed state', () => {
     state.data = [
       summary(),
       summary({
         id: 'case/2',
-        name: 'Archived research',
-        archivedAt: 4,
+        name: 'Closed research',
+        closedAt: 4,
         description: '',
         logCount: 1,
       }),
@@ -82,9 +91,9 @@ describe('CasesPanel', () => {
     expect(html).toContain('Research options')
     expect(html).toContain('Compare the viable approaches.')
     expect(html).toContain('href="/activity/cases/case%2F2"')
-    expect(html).toContain('Archived research')
+    expect(html).toContain('Closed research')
     expect(html).toContain('No description.')
-    expect(html).toContain('Archived')
+    expect(html).toContain('Closed')
     expect(html).toContain('1 log entry')
     expect(html).toContain('2 linked threads')
     expect(html).toContain('Add to case')
@@ -94,8 +103,9 @@ describe('CasesPanel', () => {
     const html = render()
 
     expect(html).toContain('No Cases yet')
-    expect(html).toContain('Add this thread to a Case to group it with related work.')
-    expect(html).toContain('Add to case')
+    expect(html).toContain('Group this thread with related work.')
+    expect(addButton(html)).toContain('title="Add to case"')
+    expect(addButton(html)).not.toContain('disabled=""')
   })
 
   it('drops the add button and Case list while collapsed', () => {
@@ -107,13 +117,13 @@ describe('CasesPanel', () => {
 
   it('explains drafts and reports loading and errors', () => {
     vi.stubGlobal('window', { localStorage: { getItem: () => null } })
-    expect(
-      renderToStaticMarkup(
-        <MemoryRouter>
-          <CasesPanel thread={undefined} spaceID="space-1" />
-        </MemoryRouter>
-      )
-    ).toContain('Cases are available once this thread exists.')
+    const draft = renderToStaticMarkup(
+      <MemoryRouter>
+        <CasesPanel thread={undefined} spaceID="space-1" />
+      </MemoryRouter>
+    )
+    expect(draft).toContain('Cases are available once this thread exists.')
+    expect(addButton(draft)).toContain('disabled=""')
 
     state.isLoading = true
     expect(render()).toContain('Loading Cases…')

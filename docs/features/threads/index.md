@@ -71,7 +71,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    when the Space has more than one Project: the Location label when one is set,
    otherwise the Project folder. Every row ends with the compact update time (`now`, `5m`, `3h`, `2d`, then month and day). A worktree
    thread keeps naming its Project, not the branch-named folder. Hovering on a pointer device reveals an
-   archive or reopen button and a card over the mark: status, mode icon (muted for read-only Plan, theme-highlighted for Act and custom modes), Project, branch, model, agent, harness, host.
+   archive or reopen button; hovering the mark itself, not the rest of the row, opens a card over it: status, mode icon (muted for read-only Plan, theme-highlighted for Act and custom modes), Project, branch, model, agent, harness, host.
    The mark is also a details button: tapping or clicking it opens the same card without
    opening the thread, with a docked sidebar placing it beside the row and the drawer
    keeping it inside the viewport. On touch screens, swiping a row left reveals Archive,
@@ -145,6 +145,6 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 - Start-view card: `src/components/start/recent-threads-card.tsx`, `src/features/threads/use-start-threads.ts`.
 - Unread: `isThreadUnread` honors `time.unread`, then compares `time.idle` with
   `time.viewed`. The hub stamps `clara_threads.idle_at` on `thread.idle` and supplies it when a harness reports no idle time (Claude Code, Pi, Antigravity). `useMarkThreadViewed` reports the newest idle watermark, or none to clear only a manual mark, and the hub then publishes `thread.viewed`. Landing on a thread, including through a notification link, counts as viewing while the page is visible even before the window reports focus; a later unread turn in an already open unfocused page waits for focus. A successful report also invalidates the local thread and list queries. The row menu writes `client.thread.update({ unread: true })`, which the hub announces as `thread.metadata.updated`.
-- Related: [lifecycle](lifecycle.md), [spaces](spaces.md), [history](history.md), [activity](activity.md), [chat](../chat/index.md).
+- Related: [lifecycle](lifecycle.md), [resuming](resume.md), [spaces](spaces.md), [history](history.md), [activity](activity.md), [chat](../chat/index.md).
 
 </details>

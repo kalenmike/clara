@@ -16,12 +16,13 @@ import {
   claraHubSnoozeSettingsSchema,
   claraHubYoloSettingsSchema,
   claraHubSyncUpdateSchema,
+  claraHubThreadResumeSettingsSchema,
   claraThreadMonitorResponseSchema,
 } from '@clara/api-contract'
 import { readControlFailure } from '../../panel/controls.ts'
 import { controlBodyLimit } from '../body-limit.ts'
 import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
-import { jsonResponse, responses } from '../schemas.ts'
+import { emptyResponse, jsonResponse, responses, statusResponses } from '../schemas.ts'
 import { invalidBodyHook } from '../validation.ts'
 
 const CONTROLS_TAG = 'controls'
@@ -155,6 +156,48 @@ export function registerControlRoutes(
     controlBodyLimit,
     validator('json', claraHubYoloSettingsSchema, invalidBodyHook),
     (c) => c.json(yolo(deps).update(c.req.valid('json')))
+  )
+
+  app.get(
+    '/v1/thread-resume',
+    describeRoute({
+      tags: [CONTROLS_TAG],
+      operationId: 'getHubThreadResumeSettings',
+      summary: 'Read whether interrupted threads resume when their adapter returns',
+      responses: responses(
+        jsonResponse(resolver(claraHubThreadResumeSettingsSchema), 'Thread resume settings')
+      ),
+    }),
+    (c) => c.json(threadResume(deps).read())
+  )
+
+  app.patch(
+    '/v1/thread-resume',
+    describeRoute({
+      tags: [CONTROLS_TAG],
+      operationId: 'updateHubThreadResumeSettings',
+      summary: 'Change whether interrupted threads resume when their adapter returns',
+      responses: responses(
+        jsonResponse(resolver(claraHubThreadResumeSettingsSchema), 'Thread resume settings')
+      ),
+    }),
+    controlBodyLimit,
+    validator('json', claraHubThreadResumeSettingsSchema, invalidBodyHook),
+    (c) => c.json(threadResume(deps).update(c.req.valid('json')))
+  )
+
+  app.post(
+    '/v1/thread-resume/client-opened',
+    describeRoute({
+      tags: [CONTROLS_TAG],
+      operationId: 'reportThreadResumeClientOpened',
+      summary: 'Report that a client is back, so threads it ended on close may resume',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    (c) => {
+      deps.threadRuns?.()?.clientOpened()
+      return c.body(null, 204)
+    }
   )
 
   app.get(
@@ -337,6 +380,14 @@ function yolo(deps: ApiDependencies) {
   const source = deps.yolo?.()
   if (!source) {
     throw new ApiRequestError(503, 'controls_unavailable', 'YOLO settings are not available')
+  }
+  return source
+}
+
+function threadResume(deps: ApiDependencies) {
+  const source = deps.threadResume?.()
+  if (!source) {
+    throw new ApiRequestError(503, 'controls_unavailable', 'Thread resume is not available')
   }
   return source
 }

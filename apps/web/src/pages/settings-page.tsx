@@ -35,6 +35,7 @@ import { InboxDimCard } from '@/components/settings/inbox-dim-card'
 import { NavigationSettingsCard } from '@/components/settings/navigation-settings-card'
 import { ShortcutHintsCard } from '@/components/settings/shortcut-hints-card'
 import { SyncCard } from '@/components/settings/sync-card'
+import { ThreadResumeCard } from '@/components/settings/thread-resume-card'
 import { ThemeCard } from '@/components/settings/theme-card'
 import { VoiceInputCard } from '@/components/settings/voice-input-card'
 import { VoiceOutputCard } from '@/components/settings/voice-output-card'
@@ -284,6 +285,7 @@ function SettingsScreen() {
           <ModeCard />
           <YoloCard />
           <SnoozeCard />
+          <ThreadResumeCard />
           <InboxDimCard />
           <CostCard />
           {isDesktop && <CloseWarningCard />}

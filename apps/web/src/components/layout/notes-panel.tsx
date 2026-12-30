@@ -1,9 +1,8 @@
-import { useId, useRef, useState, type RefObject } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { ChatTextIcon, NotepadIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { Textarea } from '@clara/ui/components/textarea'
-import { Text } from '@clara/ui/components/typography'
 import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
 import {
   NOTES_ACTION,
@@ -37,9 +36,7 @@ export function NotesPanel({
   const sectionRef = useRef<HTMLElement>(null)
   const editorRef = useRef<HTMLTextAreaElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
-  const hintID = useId()
   const loaded = Boolean(notes.query.data)
-  const empty = notes.body === ''
 
   useNotesEditorSize({
     enabled: open && loaded,
@@ -129,10 +126,9 @@ export function NotesPanel({
           )}
           <Textarea
             ref={editorRef}
-            rows={5}
+            rows={1}
             aria-label="Thread notes"
-            aria-describedby={empty ? hintID : undefined}
-            placeholder="Add a note…"
+            placeholder="Add a private note…"
             value={notes.body}
             onChange={(event) => notes.change(event.target.value)}
             onSelect={(event) => {
@@ -144,13 +140,8 @@ export function NotesPanel({
               // Tabbing to the header actions keeps the selection in play.
               if (!actionsRef.current?.contains(event.relatedTarget)) setHasSelection(false)
             }}
-            className="min-h-0 shrink resize-none overflow-y-auto [scrollbar-width:thin] rounded-none border-0 bg-transparent px-3 pt-1 pb-3 leading-relaxed shadow-none [field-sizing:fixed] placeholder:italic focus-visible:ring-0 md:leading-relaxed dark:bg-transparent"
+            className="min-h-0 max-md:min-h-11 shrink resize-none overflow-y-auto [scrollbar-width:thin] rounded-none border-0 bg-transparent px-3 pt-1 pb-3 leading-relaxed shadow-none [field-sizing:fixed] placeholder:italic focus-visible:ring-0 md:leading-relaxed dark:bg-transparent"
           />
-          {empty && (
-            <Text id={hintID} variant="caption" tone="muted" className="shrink-0 px-3 pb-3">
-              Only for you. Notes aren&apos;t sent to the agent.
-            </Text>
-          )}
         </>
       )}
     </SidebarSection>

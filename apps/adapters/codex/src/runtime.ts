@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { AdapterError, ThreadWorktreeTracker } from '@clara/adapter-runtime'
+import { AdapterError, readInlineFile, ThreadWorktreeTracker } from '@clara/adapter-runtime'
 import type {
   ClaraForm,
   ClaraFormField,
@@ -784,25 +784,23 @@ export class Runtime {
 }
 
 function attachment(file: NonNullable<Prompt['files']>[number]): CodexInput {
-  if (file.uri.startsWith('data:') && file.mime?.startsWith('image/'))
-    return { type: 'image', url: file.uri }
-  if (file.uri.startsWith('file:') && file.mime?.startsWith('image/'))
-    return { type: 'localImage', path: fileURLToPath(file.uri) }
-  const inline = /^data:(text\/[^;,]+)(?:;[^,]*)?;base64,(.*)$/s.exec(file.uri)
-  if (inline) {
-    const maxTextBytes = 256 * 1024
-    if (inline[2].length > Math.ceil(maxTextBytes / 3) * 4) {
+  const inline = readInlineFile(file.uri)
+  if (inline?.kind === 'image') return { type: 'image', url: file.uri }
+  if (inline?.kind === 'text') {
+    if (Buffer.byteLength(inline.text) > 256 * 1024) {
       throw new AdapterError(400, 'invalid_request', 'A Codex text attachment exceeds 256 KiB')
     }
     return {
       type: 'text',
-      text: `Attachment: ${file.name ?? inline[1]}\n${Buffer.from(inline[2], 'base64').toString('utf8')}`,
+      text: `Attachment: ${file.name ?? inline.mime}\n${inline.text}`,
       text_elements: [],
     }
   }
-  if (file.uri.startsWith('data:')) {
+  if (inline) {
     throw new AdapterError(400, 'unsupported', 'Codex accepts inline text and image attachments')
   }
+  if (file.uri.startsWith('file:') && file.mime?.startsWith('image/'))
+    return { type: 'localImage', path: fileURLToPath(file.uri) }
   const path = file.uri.startsWith('file:') ? fileURLToPath(file.uri) : file.uri
   return { type: 'text', text: `Attachment: ${file.name ?? path} (${path})`, text_elements: [] }
 }

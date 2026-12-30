@@ -1,29 +1,36 @@
 const CLOSE_WARNING_KEY = 'clara.closeWarning'
 
-let cached: boolean | null = null
+export type CloseBehavior = 'ask' | 'end' | 'leave'
+
+let cached: CloseBehavior | null = null
 const listeners = new Set<() => void>()
 
-/** Device-local: whether closing the desktop app warns about running threads. */
-export function parseCloseWarningPreference(raw: string | null): boolean {
-  return raw === 'on'
+/**
+ * Device-local: what closing the desktop app does with running threads.
+ * Earlier versions stored `on` (ask) or `off` (leave running).
+ */
+export function parseCloseWarningPreference(raw: string | null): CloseBehavior {
+  if (raw === 'ask' || raw === 'on') return 'ask'
+  if (raw === 'end') return 'end'
+  return 'leave'
 }
 
-export function readCloseWarningPreference(): boolean {
+export function readCloseWarningPreference(): CloseBehavior {
   if (cached !== null) return cached
   try {
-    if (typeof window === 'undefined') return false
+    if (typeof window === 'undefined') return 'leave'
     cached = parseCloseWarningPreference(window.localStorage.getItem(CLOSE_WARNING_KEY))
   } catch {
-    cached = false
+    cached = 'leave'
   }
   return cached
 }
 
-export function saveCloseWarningPreference(enabled: boolean): void {
-  cached = enabled
+export function saveCloseWarningPreference(behavior: CloseBehavior): void {
+  cached = behavior
   try {
     if (typeof window !== 'undefined') {
-      window.localStorage.setItem(CLOSE_WARNING_KEY, enabled ? 'on' : 'off')
+      window.localStorage.setItem(CLOSE_WARNING_KEY, behavior)
     }
   } catch {
     // Storage can be unavailable; keep the in-memory choice.

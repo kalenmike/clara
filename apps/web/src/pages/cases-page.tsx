@@ -97,12 +97,12 @@ function CasesScreen() {
         <Tabs
           value={view}
           onValueChange={(value) => {
-            if (value === 'open' || value === 'archived') setView(value)
+            if (value === 'open' || value === 'closed') setView(value)
           }}
         >
           <TabsList aria-label="Case views">
             <TabsTrigger value="open">Open</TabsTrigger>
-            <TabsTrigger value="archived">Archived</TabsTrigger>
+            <TabsTrigger value="closed">Closed</TabsTrigger>
           </TabsList>
         </Tabs>
         {!pending && !initialError && (
@@ -152,7 +152,7 @@ function CasesScreen() {
                       Browse spaces
                     </Link>
                   </Button>
-                ) : view === 'archived' ? (
+                ) : view === 'closed' ? (
                   <Button size="sm" variant="outline" onClick={() => setView('open')}>
                     View open Cases
                   </Button>

@@ -230,8 +230,8 @@ Below the title, a row shows when it last changed in a short form, such as `5m`,
 more than one Project, the row also names its Project, such as `doggyfood · now`.
 The name is the Project's custom name, then its Location label, then its folder.
 A thread that runs in a harness worktree keeps naming its Project rather than
-the worktree folder, which is usually named after its branch; hover the row to
-see the active branch. On a touch screen, tap the status mark to open the same
+the worktree folder, which is usually named after its branch; hover the
+status mark to see the active branch. On a touch screen, tap the status mark to open the same
 info card without opening the thread. With **Group by project** on, rows drop
 that line because the heading already names the Project. Drafts and threads
 whose Project is not known yet keep just the time.
@@ -333,6 +333,22 @@ the run.
   attention marks stay visible.
 - Replying, starting work, saving a draft, or answering a question clears a
   snooze or archive automatically.
+
+## Resume interrupted threads
+
+A thread stops partway when its adapter stops, updates, or crashes, or when the
+computer it runs on shuts down. Turn on **Settings → Preferences → Resume
+interrupted threads** to have Clara continue those threads when the adapter is
+back. The setting is off by default and applies to all your devices.
+
+- Each thread picks up with a **Resumed after an interruption** note in its
+  transcript. Clara asks it to check the last step before repeating it.
+- Threads you end while closing Clara Desktop continue when you open it again.
+- Threads you stop yourself stay stopped, and archived threads are never resumed.
+- Threads cut off more than 24 hours ago stay stopped.
+
+Resumed threads use tokens and can run tools while you are away. Their usual
+permission settings still apply.
 
 ## Rename or delete
 

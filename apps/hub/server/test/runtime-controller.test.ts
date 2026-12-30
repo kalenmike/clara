@@ -537,6 +537,28 @@ describe('RuntimeController', () => {
     }
   })
 
+  it('reads and changes thread resume over the API', async () => {
+    const { controller, serverConfig, settings, close } = await createController(0, {
+      withDatabase: true,
+    })
+    try {
+      await controller.start()
+      const send = (method: string, path = '', body?: unknown) =>
+        fetch(`http://127.0.0.1:${serverConfig.local.port}/v1/thread-resume${path}`, {
+          method,
+          headers: { authorization: 'Bearer test-token', 'content-type': 'application/json' },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        })
+      expect(await (await send('GET')).json()).toEqual({ enabled: false })
+      expect((await send('PATCH', '', { enabled: 'yes' })).status).toBe(400)
+      expect(await (await send('PATCH', '', { enabled: true })).json()).toEqual({ enabled: true })
+      expect(settings.getThreadResume()).toBe(true)
+      expect((await send('POST', '/client-opened')).status).toBe(204)
+    } finally {
+      await close()
+    }
+  })
+
   it('returns overdue snoozes over the API while the harness is offline', async () => {
     const { controller, serverConfig, harness, db, close } = await createController(0, {
       withDatabase: true,

@@ -177,7 +177,7 @@ describe('Cases schema migration', () => {
         'project_id'
       )
       expect(columnNames(db as unknown as Database.Database, 'clara_cases')).toEqual(
-        expect.arrayContaining(['space_id', 'archived_at', 'created_by_kind'])
+        expect.arrayContaining(['space_id', 'closed_at', 'created_by_kind'])
       )
       expect(columnNames(db as unknown as Database.Database, 'clara_case_threads')).toEqual(
         expect.arrayContaining(['case_id', 'harness_id', 'thread_id', 'created_at'])
@@ -272,6 +272,38 @@ describe('Cases schema migration', () => {
         createdBy: { kind: 'human', id: 'owner', name: 'Owner' },
       })
       expect(store.get(created.id)).toMatchObject({ name: 'Fresh Case', spaceID: 'space-1' })
+    } finally {
+      closeDatabase(db)
+    }
+  })
+
+  it('carries archived Cases over as closed Cases', () => {
+    const path = tempDbPath()
+    const fresh = openDatabase(path)
+    fresh.exec(`
+      INSERT INTO clara_spaces (id, created_at, updated_at) VALUES ('space-1', 1, 1);
+      INSERT INTO clara_cases
+        (id, space_id, name, created_by_kind, created_by_id, created_by_name,
+         created_at, updated_at, closed_at)
+      VALUES ('open', 'space-1', 'Open', 'human', 'owner', 'Owner', 1, 1, NULL),
+             ('done', 'space-1', 'Done', 'human', 'owner', 'Owner', 1, 2, 5);
+      DROP INDEX clara_cases_space_closed_updated;
+      DROP INDEX clara_cases_closed_updated;
+      ALTER TABLE clara_cases RENAME COLUMN closed_at TO archived_at;
+      CREATE INDEX clara_cases_space_archived_updated
+        ON clara_cases(space_id, archived_at, updated_at);
+      CREATE INDEX clara_cases_archived_updated ON clara_cases(archived_at, updated_at);
+    `)
+    // The schema version just before the archived_at to closed_at rename.
+    fresh.pragma('user_version = 49')
+    closeDatabase(fresh)
+
+    const db = openDatabase(path)
+    try {
+      expect(schemaVersion(db)).toBe(SCHEMA_VERSION)
+      const store = new CaseStore(db)
+      expect(store.list({ view: 'open' }).map((item) => item.id)).toEqual(['open'])
+      expect(store.list({ view: 'closed' })).toMatchObject([{ id: 'done', closedAt: 5 }])
     } finally {
       closeDatabase(db)
     }

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, realpathSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,7 +16,8 @@ const fake = fileURLToPath(new URL('./fake-pi.mjs', import.meta.url))
 const originalEnv = { ...process.env }
 
 afterEach(() => {
-  for (const key of ['FAKE_PI_UI', 'FAKE_PI_ERROR', 'FAKE_PI_LINK']) delete process.env[key]
+  for (const key of ['FAKE_PI_UI', 'FAKE_PI_ERROR', 'FAKE_PI_LINK', 'FAKE_PI_PROMPT_LOG'])
+    delete process.env[key]
   Object.assign(process.env, originalEnv)
 })
 
@@ -119,6 +120,41 @@ describe('Pi runtime', () => {
     expect(messages.data[1]).toMatchObject({ type: 'assistant', agent: 'pi' })
     expect(messages.data[1]?.id).toBe(step.data.assistantMessageID)
 
+    await runtime.close()
+  })
+
+  it('sends pasted images to Pi as images', async () => {
+    const { root, project, events, threads, runtime } = fixture()
+    process.env.FAKE_PI_PROMPT_LOG = join(root, 'prompt.json')
+    const thread = await threads.create({ location: { directory: project } })
+    const text = Buffer.from('notes').toString('base64')
+    await runtime.prompt(thread.id, {
+      text: 'look',
+      files: [
+        { uri: 'data:image/png;base64,AAAA', name: 'shot.png' },
+        { uri: `data:text/plain;base64,${text}`, name: 'a.txt' },
+      ],
+    })
+    await idle(events, thread.id)
+
+    expect(JSON.parse(readFileSync(join(root, 'prompt.json'), 'utf8'))).toMatchObject({
+      message: 'look\n\n<file name="a.txt">\nnotes\n</file>',
+      images: [{ type: 'image', data: 'AAAA', mimeType: 'image/png' }],
+    })
+    await runtime.close()
+  })
+
+  it('rejects an unreadable attachment without leaving the thread busy', async () => {
+    const { project, events, threads, runtime } = fixture()
+    const thread = await threads.create({ location: { directory: project } })
+    await expect(
+      runtime.prompt(thread.id, {
+        text: 'look',
+        files: [{ uri: 'data:application/zip;base64,UEsAAA==', name: 'a.zip' }],
+      })
+    ).rejects.toThrow(/cannot read a\.zip/)
+    await runtime.prompt(thread.id, { text: 'hello' })
+    await idle(events, thread.id)
     await runtime.close()
   })
 

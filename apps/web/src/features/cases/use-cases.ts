@@ -5,7 +5,7 @@ import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 import {
   addCaseThreads,
-  archiveCase,
+  closeCase,
   caseLogCreateInput,
   caseLogUpdateInput,
   createCase,
@@ -17,12 +17,12 @@ import {
   removeCaseLog,
   removeCaseThread,
   storeCaseDetail,
-  unarchiveCase,
+  reopenCase,
   updateCase,
   updateCaseLog,
 } from './case-actions'
 
-/** Cases for one Space, scoped to the open list or the archive. */
+/** Cases for one Space, scoped to the open list or the closed list. */
 export function useCases(spaceID: string | null, view: ClaraCaseView = 'open', enabled = true) {
   const { client } = useClaraConnection()
   const ready = Boolean(client && spaceID && enabled)
@@ -44,7 +44,7 @@ export function useCase(caseID: string | undefined) {
   })
 }
 
-/** Every Case, open or archived, that includes one thread. */
+/** Every Case, open or closed, that includes one thread. */
 export function useThreadCases(
   spaceID: string | null,
   thread: { readonly id: string; readonly harnessID?: string } | undefined
@@ -52,7 +52,7 @@ export function useThreadCases(
   const { client } = useClaraConnection()
   const ready = Boolean(client && spaceID && thread?.harnessID)
   const queries = useQueries({
-    queries: (['open', 'archived'] as const).map((view) => ({
+    queries: (['open', 'closed'] as const).map((view) => ({
       queryKey: [
         ...queryKeys.cases(spaceID ?? 'none', view),
         'thread',
@@ -97,20 +97,20 @@ export function useUpdateCase() {
   })
 }
 
-export function useArchiveCase() {
+export function useCloseCase() {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ caseID }: { readonly caseID: string }) => archiveCase(client!, caseID),
+    mutationFn: ({ caseID }: { readonly caseID: string }) => closeCase(client!, caseID),
     onSuccess: (detail) => storeCaseDetail(queryClient, detail),
   })
 }
 
-export function useUnarchiveCase() {
+export function useReopenCase() {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ caseID }: { readonly caseID: string }) => unarchiveCase(client!, caseID),
+    mutationFn: ({ caseID }: { readonly caseID: string }) => reopenCase(client!, caseID),
     onSuccess: (detail) => storeCaseDetail(queryClient, detail),
   })
 }

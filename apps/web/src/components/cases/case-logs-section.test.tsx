@@ -70,7 +70,7 @@ describe('CaseLogsSection', () => {
     expect(html).not.toContain('href="/s/')
   })
 
-  it('hides add, edit, and delete controls for an archived Case', () => {
+  it('hides add, edit, and delete controls for a closed Case', () => {
     const html = render({ logs: [humanLog, agentLog], readOnly: true })
 
     expect(html).toContain('Human · Owner')

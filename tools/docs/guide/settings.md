@@ -150,12 +150,15 @@ all happen here. See [Spaces and threads](spaces-and-threads.md).
   [Approve everything](chat.md#approve-everything-with-yolo).
 - **Snooze time** — how long a snoozed thread stays away before it returns to
   your Inbox. It applies to all your devices.
+- **Resume interrupted threads** — off by default. When an adapter comes back,
+  Clara continues the threads that were cut off when it stopped. See
+  [Resume interrupted threads](spaces-and-threads.md#resume-interrupted-threads).
 - **Inbox dimming** — **Dim Inbox threads after**. Older Inbox rows fade in the
   sidebar after a day, three days, a week, two weeks, or thirty days, or stay at
   full strength with **Off**. Dimming changes only their appearance; it never
   snoozes or archives them.
 - **Cost display** — **Estimate missing costs**. Positive reported costs are always shown; a zero cost is estimated when the switch is on, and estimates are marked with `~`.
-- **Ask before closing with running threads** — desktop only and off by default. When enabled, closing or quitting Clara checks for threads still running across your adapters. You can end every running thread or leave them running before Clara closes, or dismiss the prompt with its **X** to stay in Clara. **Don’t ask again** in the prompt turns this preference off after you choose a closing option. The choice stays on this computer and is not synced. See [Close with running threads](desktop.md#close-with-running-threads).
+- **Closing with running threads** — desktop only. Choose what happens to threads still running across your adapters when you close or quit Clara: **Ask every time**, **End all threads**, or **Leave running** (the default). **Don’t ask again** in the prompt saves the option you close with. The choice stays on this computer and is not synced. See [Close with running threads](desktop.md#close-with-running-threads).
 
 ## Voice
 

@@ -5,6 +5,7 @@ import type { ClaraCaseThreadRef, ClaraThread } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { List, ListItem, Text, TextLink } from '@clara/ui/components/typography'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
 import {
   caseDetailPath,
@@ -15,6 +16,8 @@ import { useThreadCases } from '@/features/cases/use-cases'
 import { useSpace } from '@/features/spaces/use-spaces'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { formatRelativeTime } from '@/lib/format'
+
+const ACTION = 'size-6 shrink-0 text-muted-foreground max-md:size-11'
 
 const AddToCaseFlow = lazy(() => import('@/components/cases/thread-case-add.tsx'))
 
@@ -60,18 +63,22 @@ export function CasesPanel({
           </Text>
         ) : undefined
       }
+      actions={
+        open ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className={ACTION}
+            onClick={() => setAddOpen(true)}
+            disabled={!canAdd}
+            title={canAdd ? 'Add to case' : unavailable}
+          >
+            <PlusIcon className="size-3.5 max-md:size-5" />
+            <span className="sr-only">Add to case</span>
+          </Button>
+        ) : undefined
+      }
     >
-      <Button
-        size="sm"
-        variant="outline"
-        className="mb-2 w-full"
-        onClick={() => setAddOpen(true)}
-        disabled={!canAdd}
-        title={canAdd ? 'Add this thread to a Case' : unavailable}
-      >
-        <PlusIcon className="size-3.5" />
-        Add to case
-      </Button>
       {memberships.isLoading ? (
         <Text variant="caption" tone="muted" className="flex items-center gap-1.5">
           <SpinnerIcon className="size-3.5 animate-spin" />
@@ -82,21 +89,17 @@ export function CasesPanel({
           Could not load Cases for this thread. Refresh the conversation to try again.
         </Text>
       ) : cases.length === 0 ? (
-        <div className="rounded-popover border border-dashed px-3 py-5 text-center">
-          <BriefcaseIcon className="mx-auto size-5 text-muted-foreground" />
-          <Text variant="caption" weight="medium" className="mt-2">
-            No Cases yet
-          </Text>
-          <Text variant="caption" tone="muted" className="mt-1 leading-relaxed">
-            {unavailable ?? 'Add this thread to a Case to group it with related work.'}
-          </Text>
-        </div>
+        <EmptyState
+          icon={<BriefcaseIcon />}
+          title="No Cases yet"
+          description={unavailable ?? 'Group this thread with related work.'}
+        />
       ) : (
         <List plain className="space-y-2">
           {cases.map((item) => {
             const name = item.name.trim() || 'Untitled case'
             const description = item.description.trim()
-            const archived = item.archivedAt !== undefined
+            const closed = item.closedAt !== undefined
             return (
               <ListItem key={item.id} className="rounded-popover border bg-background/40 p-2.5">
                 <div className="flex items-start justify-between gap-2">
@@ -117,9 +120,9 @@ export function CasesPanel({
                       <ArrowUpRightIcon className="mt-0.5 size-3 shrink-0 text-muted-foreground" />
                     </Link>
                   </TextLink>
-                  {archived && (
+                  {closed && (
                     <Badge variant="secondary" size="micro" className="shrink-0">
-                      Archived
+                      Closed
                     </Badge>
                   )}
                 </div>

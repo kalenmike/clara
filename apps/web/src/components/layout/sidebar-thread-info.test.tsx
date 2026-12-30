@@ -33,7 +33,6 @@ type TriggerProps = {
 
 const capture = vi.hoisted(() => ({
   hoverCard: [] as HostProps[],
-  hoverTrigger: [] as TriggerProps[],
   hoverContent: [] as ContentProps[],
   popover: [] as HostProps[],
   popoverAnchor: [] as TriggerProps[],
@@ -49,10 +48,6 @@ vi.mock('@clara/ui/components/hover-card', () => ({
   HoverCard: (props: HostProps) => {
     capture.hoverCard.push(props)
     return <div data-slot="hover-card">{props.children}</div>
-  },
-  HoverCardTrigger: (props: TriggerProps) => {
-    capture.hoverTrigger.push(props)
-    return <span data-slot="hover-card-trigger">{props.children}</span>
   },
   HoverCardContent: (props: ContentProps) => {
     capture.hoverContent.push(props)
@@ -105,7 +100,6 @@ type RenderOptions = {
 
 function resetCapture() {
   capture.hoverCard.length = 0
-  capture.hoverTrigger.length = 0
   capture.hoverContent.length = 0
   capture.popover.length = 0
   capture.popoverAnchor.length = 0
@@ -157,7 +151,6 @@ describe('SidebarThreadInfo', () => {
     expect(html).toContain('Status')
     expect(html).toContain('data-navigation-info=""')
     expect(html).toContain('data-navigation-item=""')
-    expect(capture.hoverTrigger).toHaveLength(1)
     expect(capture.popoverAnchor).toHaveLength(1)
     expect(capture.hoverContent).toHaveLength(1)
     expect(capture.popoverContent).toHaveLength(1)
@@ -195,10 +188,9 @@ describe('SidebarThreadInfo', () => {
     expect(capture.popover[0]?.onOpenChange).toBe(onOpenChange)
   })
 
-  it('leaves touch layouts without a hover trigger or hover card', () => {
+  it('leaves touch layouts without a hover card', () => {
     renderInfo({ supportsHover: false })
 
-    expect(capture.hoverTrigger).toHaveLength(0)
     expect(capture.hoverContent).toHaveLength(0)
     expect(capture.popoverAnchor).toHaveLength(1)
     expect(capture.popoverContent).toHaveLength(1)
@@ -209,11 +201,15 @@ describe('SidebarThreadInfo placement', () => {
   it('uses the desktop overlay placement when docked', () => {
     renderInfo({ docked: true, open: true })
 
-    for (const content of [capture.hoverContent[0], capture.popoverContent[0]]) {
+    // The hover card is offset from the status button, the popover from the row.
+    for (const [content, sideOffset, alignOffset] of [
+      [capture.hoverContent[0], -20, -8],
+      [capture.popoverContent[0], -22, -4],
+    ] as const) {
       expect(content?.side).toBe('right')
       expect(content?.align).toBe('start')
-      expect(content?.sideOffset).toBe(-22)
-      expect(content?.alignOffset).toBe(-4)
+      expect(content?.sideOffset).toBe(sideOffset)
+      expect(content?.alignOffset).toBe(alignOffset)
       expect(content?.collisionPadding).toEqual({ bottom: 8 })
       expect(content?.className).toContain('w-80')
       expect(content?.className).not.toContain('max-w-[calc(100vw-1rem)]')
