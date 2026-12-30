@@ -1,12 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
-import type { ClaraSpace, ClaraThread } from '@clara/api-contract'
+import type { ClaraCaseSummary, ClaraSpace, ClaraThread } from '@clara/api-contract'
 import type { StartThreadMark } from '@/features/threads/use-start-threads'
 import { RecentThreadsCard } from '@/components/start/recent-threads-card'
 
 const state = vi.hoisted(() => ({
   recent: [] as (StartThreadMark & { thread: ClaraThread })[],
+  cases: [] as ClaraCaseSummary[],
   outboxCount: 0,
   pending: false,
   isError: false,
@@ -14,6 +15,10 @@ const state = vi.hoisted(() => ({
 
 vi.mock('@/features/threads/use-start-threads', () => ({
   useStartThreads: () => state,
+}))
+
+vi.mock('@/features/cases/use-start-cases', () => ({
+  useStartCases: () => ({ cases: state.cases }),
 }))
 
 const space = { id: 'space-1' } as ClaraSpace
@@ -52,7 +57,19 @@ describe('RecentThreadsCard', () => {
     expect(html).toContain('2 threads in progress')
   })
 
-  it('shows the empty and idle state', () => {
+  it('shows recent cases above recent threads', () => {
+    state.cases = [
+      {
+        id: 'case-1',
+        name: '  ',
+        updatedAt: Date.now(),
+      } as ClaraCaseSummary,
+      {
+        id: 'case-2',
+        name: 'Release follow-up',
+        updatedAt: Date.now(),
+      } as ClaraCaseSummary,
+    ]
     state.recent = []
     state.outboxCount = 0
     state.pending = false
@@ -60,6 +77,24 @@ describe('RecentThreadsCard', () => {
 
     const html = renderCard()
 
+    expect(html).toContain('Recent cases')
+    expect(html).toContain('href="/activity/cases/case-1"')
+    expect(html).toContain('Untitled case')
+    expect(html).toContain('href="/activity/cases/case-2"')
+    expect(html).toContain('Release follow-up')
+    expect(html.indexOf('Recent cases')).toBeLessThan(html.indexOf('Recent threads'))
+  })
+
+  it('shows the empty and idle state without a cases header', () => {
+    state.recent = []
+    state.cases = []
+    state.outboxCount = 0
+    state.pending = false
+    state.isError = false
+
+    const html = renderCard()
+
+    expect(html).not.toContain('Recent cases')
     expect(html).toContain('No recent threads yet.')
     expect(html).toContain('No threads in progress.')
   })

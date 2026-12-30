@@ -12,15 +12,14 @@ import { runningSubagentParentIDs, threadRows } from '@/features/threads/thread-
 import { isThreadUnread } from '@/features/threads/thread-unread'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useActiveThreads, useThreads } from '@/features/threads/use-threads'
-
-const RECENT_START_THREAD_LIMIT = 3
+import { RECENT_START_LIMIT } from '@/features/start/recent-limit'
 
 /** The newest active threads for the start-view card, newest first. */
 export function selectRecentStartThreads(threads: readonly ClaraThread[]): ClaraThread[] {
   return [...threads]
     .filter((thread) => !isArchivedThread(thread) && !isSnoozedThread(thread))
     .sort((a, b) => b.time.updated - a.time.updated)
-    .slice(0, RECENT_START_THREAD_LIMIT)
+    .slice(0, RECENT_START_LIMIT)
 }
 
 export type StartThreadMark = {
