@@ -31,17 +31,19 @@ function closeWarningCopy(activeCount: number, remaining: number | null, ending:
   const count = remaining !== null ? remaining : activeCount
   const singular = count === 1
   const title = singular
-    ? 'End 1 running thread before closing?'
-    : `End ${count} running threads before closing?`
+    ? 'Close Clara with 1 running thread?'
+    : `Close Clara with ${count} running threads?`
   const description = singular
-    ? 'This thread is still running on your adapters. It will keep running after Clara closes unless you end it first.'
-    : 'These threads are still running on your adapters. They will keep running after Clara closes unless you end them first.'
-  const idlePrimary = failed
-    ? 'Try again'
-    : singular
-      ? 'End thread and close'
-      : 'End threads and close'
-  const primaryLabel = ending ? (failed ? 'Trying again…' : 'Ending threads…') : idlePrimary
+    ? 'This thread is still running on your adapters. Choose whether to end it or leave it running when Clara closes.'
+    : 'These threads are still running on your adapters. Choose whether to end them or leave them running when Clara closes.'
+  const idlePrimary = failed ? 'Try again' : singular ? 'End thread' : 'End all threads'
+  const primaryLabel = ending
+    ? failed
+      ? 'Trying again…'
+      : singular
+        ? 'Ending thread…'
+        : 'Ending threads…'
+    : idlePrimary
   return {
     failed,
     count,
@@ -49,7 +51,7 @@ function closeWarningCopy(activeCount: number, remaining: number | null, ending:
     title,
     description,
     primaryLabel,
-    secondaryLabel: failed ? 'Close anyway' : 'Close, keep running',
+    secondaryLabel: 'Leave running',
   }
 }
 
@@ -78,7 +80,7 @@ export function CloseWarningDialog({
       }}
     >
       <DialogContent
-        showCloseButton={false}
+        showCloseButton
         onEscapeKeyDown={(event) => {
           if (ending) event.preventDefault()
         }}
@@ -111,10 +113,7 @@ export function CloseWarningDialog({
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={onCancel} disabled={ending}>
-            Cancel
-          </Button>
+        <DialogFooter className="flex-row flex-wrap justify-end">
           <Button
             variant="outline"
             onClick={failed ? onCloseAnyway : onCloseKeepingRunning}

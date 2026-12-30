@@ -7,7 +7,9 @@ import {
 } from '@/components/desktop/close-warning-dialog'
 
 vi.mock('@clara/ui/components/dialog', () => {
-  const Box = ({ children }: { children?: ReactNode }) => <div>{children}</div>
+  const Box = ({ children, className }: { children?: ReactNode; className?: string }) => (
+    <div className={className}>{children}</div>
+  )
   return {
     Dialog: Box,
     DialogContent: ({
@@ -88,67 +90,71 @@ describe('CloseWarningDialog copy', () => {
   it('uses singular copy and controls for one running thread', () => {
     const html = render()
 
-    expect(html).toContain('End 1 running thread before closing?')
+    expect(html).toContain('Close Clara with 1 running thread?')
     expect(html).toContain(
-      'This thread is still running on your adapters. It will keep running after Clara closes unless you end it first.'
+      'This thread is still running on your adapters. Choose whether to end it or leave it running when Clara closes.'
     )
     expect(html).toContain('Don’t ask again')
     expect(html).toContain('Turns this warning off in Settings → Preferences.')
-    expect(html).toContain('End thread and close')
-    expect(html).toContain('Close, keep running')
-    expect(html).toContain('>Cancel</button>')
+    expect(html).toContain('End thread')
+    expect(html).toContain('Leave running')
+    expect(html).not.toContain('>Cancel</button>')
+    expect(html).not.toContain('End thread and close')
+    expect(html).not.toContain('Close, keep running')
     expect(html).not.toContain('role="alert"')
-    expect(html).toContain('data-show-close-button="false"')
+    expect(html).toContain('data-show-close-button="true"')
     expect(html).toContain('data-outside-blocked="true"')
-    expect(buttonIsDisabled(html, 'End thread and close')).toBe(false)
+    expect(html).toContain('flex-row flex-wrap justify-end')
+    expect(buttonIsDisabled(html, 'End thread')).toBe(false)
   })
 
   it('uses plural copy for several running threads', () => {
     const html = render({ activeCount: 3 })
 
-    expect(html).toContain('End 3 running threads before closing?')
+    expect(html).toContain('Close Clara with 3 running threads?')
     expect(html).toContain(
-      'These threads are still running on your adapters. They will keep running after Clara closes unless you end them first.'
+      'These threads are still running on your adapters. Choose whether to end them or leave them running when Clara closes.'
     )
-    expect(html).toContain('End threads and close')
-    expect(html).toContain('Close, keep running')
+    expect(html).toContain('End all threads')
+    expect(html).toContain('Leave running')
+    expect(html).not.toContain('>Cancel</button>')
   })
 
   it('shows the checkbox state and disables the dialog while ending', () => {
     const idle = render({ dontAskAgain: true })
     expect(/<input[^>]*checked/.test(idle)).toBe(true)
-    expect(buttonIsDisabled(idle, 'Cancel')).toBe(false)
+    expect(buttonIsDisabled(idle, 'Leave running')).toBe(false)
 
     const ending = render({ ending: true })
     expect(ending).toContain('animate-spin')
-    expect(ending).toContain('Ending threads…')
-    expect(ending).not.toContain('End thread and close')
-    expect(buttonIsDisabled(ending, 'Cancel')).toBe(true)
-    expect(buttonIsDisabled(ending, 'Close, keep running')).toBe(true)
-    expect(buttonIsDisabled(ending, 'Ending threads…')).toBe(true)
+    expect(ending).toContain('Ending thread…')
+    expect(ending).not.toContain('End thread')
+    expect(buttonIsDisabled(ending, 'Leave running')).toBe(true)
+    expect(buttonIsDisabled(ending, 'Ending thread…')).toBe(true)
     expect(/<input[^>]*disabled/.test(ending)).toBe(true)
   })
 })
 
 describe('CloseWarningDialog failure state', () => {
-  it('reports the remaining count with retry, close anyway, and cancel', () => {
+  it('reports the remaining count with retry and leave running', () => {
     const html = render({ activeCount: 3, remaining: 2, dontAskAgain: true })
 
-    expect(html).toContain('End 2 running threads before closing?')
+    expect(html).toContain('Close Clara with 2 running threads?')
     expect(html).toContain('role="alert"')
     expect(html).toContain('2 threads are still running.')
     expect(html).toContain('Try again')
-    expect(html).toContain('Close anyway')
-    expect(html).toContain('>Cancel</button>')
+    expect(html).toContain('Leave running')
+    expect(html).not.toContain('>Cancel</button>')
+    expect(html).not.toContain('Close anyway')
     expect(html).not.toContain('Close, keep running')
-    expect(html).not.toContain('End threads and close')
+    expect(html).not.toContain('End all threads')
     expect(/<input[^>]*checked/.test(html)).toBe(true)
   })
 
   it('uses singular failure copy for one remaining thread', () => {
     const html = render({ activeCount: 3, remaining: 1 })
 
-    expect(html).toContain('End 1 running thread before closing?')
+    expect(html).toContain('Close Clara with 1 running thread?')
     expect(html).toContain('This thread is still running on your adapters.')
     expect(html).toContain('1 thread is still running.')
     expect(buttonIsDisabled(html, 'Try again')).toBe(false)
@@ -160,7 +166,7 @@ describe('CloseWarningDialog failure state', () => {
     expect(html).toContain('Trying again…')
     expect(html).not.toContain('>Try again<')
     expect(buttonIsDisabled(html, 'Trying again…')).toBe(true)
-    expect(buttonIsDisabled(html, 'Close anyway')).toBe(true)
-    expect(buttonIsDisabled(html, 'Cancel')).toBe(true)
+    expect(buttonIsDisabled(html, 'Leave running')).toBe(true)
+    expect(html).not.toContain('>Cancel</button>')
   })
 })
