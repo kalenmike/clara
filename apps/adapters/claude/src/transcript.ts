@@ -151,8 +151,8 @@ export function transcriptUsage(entries: TranscriptEntry[]): TranscriptUsage {
 
 /**
  * Map Claude's transcript entries to Clara messages. Tool results are folded
- * into the assistant tool part that requested them, and sidechain/subagent
- * content is skipped because Clara has no nested thread model. `synthetics`
+ * into the assistant tool part that requested them, and sidechain content is
+ * skipped because a subagent has its own thread. `synthetics`
  * holds what Clara recorded about its own synthetic inputs, by entry UUID.
  * `tasks` ends up holding the agent's current task list.
  */

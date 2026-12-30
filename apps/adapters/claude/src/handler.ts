@@ -39,7 +39,22 @@ import type {
   ThreadService,
   UpdateThreadInput,
 } from './threads.ts'
+import { subagentReadOnly } from './threads.ts'
+import { parseSubagentThreadID } from './subagents.ts'
 import type { ClaudeRuntime } from './runtime.ts'
+
+/** Actions that need a harness session, which a subagent does not have. */
+const SESSION_ACTIONS = new Set([
+  'agent',
+  'command',
+  'compact',
+  'fork',
+  'mode',
+  'model',
+  'move',
+  'prompt',
+  'synthetic',
+])
 
 export type AdapterContext = {
   claude: ClaudeGateway
@@ -102,6 +117,16 @@ export function createAdapterApp(context: AdapterContext): Hono {
     c.json({ data: context.runtime.backgroundWork() })
   )
 
+  app.post('/harness/v1/threads/:threadID/:action', async (c, next) => {
+    if (
+      SESSION_ACTIONS.has(c.req.param('action')) &&
+      parseSubagentThreadID(c.req.param('threadID'))
+    ) {
+      throw subagentReadOnly()
+    }
+    await next()
+  })
+
   app.get('/harness/v1/threads/:threadID', async (c) =>
     c.json(
       await context.threads.get(
@@ -116,6 +141,7 @@ export function createAdapterApp(context: AdapterContext): Hono {
   })
   app.delete('/harness/v1/threads/:threadID', async (c) => {
     const threadID = c.req.param('threadID')
+    if (parseSubagentThreadID(threadID)) throw subagentReadOnly()
     context.runtime.closeThread(threadID)
     await context.threads.remove(threadID)
     return c.body(null, 204)

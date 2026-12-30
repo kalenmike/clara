@@ -113,7 +113,7 @@ registry with `pnpm dev:registry`.
 
 ## Known gaps
 
-- Claude Code subagent sessions are not separate Clara Threads, and subagent definitions are read-only; it keeps no per-step cost and one API backend per process.
+- Claude Code subagents appear as read-only child Threads: they can be opened and stopped, but not prompted, forked, or deleted, and an adapter restart forgets how a finished run ended. Subagent definitions are read-only; it keeps no per-step cost and one API backend per process.
 - Pi exposes no harness session lock or move: concurrent writes create branches,
   and a harness session is bound to its working directory.
 - A Pi extension confirmation maps to a permission card, but **Always** behaves

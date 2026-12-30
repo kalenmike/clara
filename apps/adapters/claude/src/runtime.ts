@@ -34,6 +34,7 @@ import type {
   ClaudeTurnEvent,
   ClaudeUsage,
 } from './sdk.ts'
+import { parseSubagentThreadID, subagentThreadID } from './subagents.ts'
 import type { TaskList } from './task-list.ts'
 import type { ThreadService } from './threads.ts'
 import { emptyTokens } from './store.ts'
@@ -159,6 +160,36 @@ function deferred<T>(): Deferred<T> {
   return { promise, resolve }
 }
 
+function newTurn(
+  input: Pick<
+    ActiveTurn,
+    | 'threadId'
+    | 'directory'
+    | 'model'
+    | 'provider'
+    | 'agent'
+    | 'permissionMode'
+    | 'synthetic'
+    | 'compact'
+    | 'session'
+  >
+): ActiveTurn {
+  return {
+    ...input,
+    nextOrdinal: new Map(),
+    ordinals: new Map(),
+    streamed: new Set(),
+    toolOwners: new Map(),
+    deniedTools: new Set(),
+    endedSteps: new Set(),
+    stepTokens: new Map(),
+    queue: [],
+    interrupted: false,
+    finished: false,
+    done: deferred<void>(),
+  }
+}
+
 /**
  * Owns per-thread prompt queues, live turns, permission prompts, and the
  * translation from Agent SDK events to Clara events.
@@ -170,6 +201,8 @@ export class ClaudeRuntime {
   private readonly bus: EventBus
   private readonly config: ClaudeConfig
   private readonly activeTurns = new Map<string, ActiveTurn>()
+  /** Running subagents by thread ID. They share the parent's session. */
+  private readonly subagentTurns = new Map<string, ActiveTurn>()
   private readonly sessions = new Map<string, LiveSession>()
   private readonly pending = new Map<string, PendingPermission>()
   private readonly pendingForms = new Map<string, PendingForm>()
@@ -346,6 +379,14 @@ export class ClaudeRuntime {
   }
 
   async interrupt(threadId: string): Promise<{ interrupted: boolean }> {
+    const subagent = parseSubagentThreadID(threadId)
+    if (subagent) {
+      const live = this.sessions.get(subagent.sessionId)
+      if (!live || !this.subagentTurns.has(threadId)) return { interrupted: false }
+      // Claude Code reports the stop as a task event, which ends the run.
+      await live.session.stopTask(subagent.agentID)
+      return { interrupted: true }
+    }
     const active = this.activeTurns.get(threadId)
     if (!active?.session) return { interrupted: false }
     active.interrupted = true
@@ -451,6 +492,7 @@ export class ClaudeRuntime {
     for (const active of this.activeTurns.values()) {
       if (!active.synthetic) result[active.threadId] = { type: 'running' }
     }
+    for (const threadId of this.subagentTurns.keys()) result[threadId] = { type: 'running' }
     return result
   }
 
@@ -579,7 +621,7 @@ export class ClaudeRuntime {
     for (const [threadId, live] of sessions) {
       this.clearIdleTimer(live)
       live.session.close()
-      this.background.endThread(threadId)
+      this.endWork(threadId)
     }
     for (const turn of active) {
       turn.finished = true
@@ -635,7 +677,7 @@ export class ClaudeRuntime {
     this.clearIdleTimer(live)
     this.sessions.delete(threadId)
     session.close()
-    this.background.endThread(threadId)
+    this.endWork(threadId)
   }
 
   private handleSessionExit(threadId: string, session: ClaudeSession): void {
@@ -643,7 +685,7 @@ export class ClaudeRuntime {
     if (!live || live.session !== session) return
     this.clearIdleTimer(live)
     this.sessions.delete(threadId)
-    this.background.endThread(threadId)
+    this.endWork(threadId)
     const active = this.activeTurns.get(threadId)
     if (active && !active.finished && !active.synthetic && !this.closed) {
       this.fail(active, new Error('Claude Code session ended'))
@@ -703,6 +745,11 @@ export class ClaudeRuntime {
   private onEventFor(threadId: string, event: ClaudeTurnEvent): void {
     if (isTaskEvent(event)) {
       this.background.apply(threadId, event)
+      this.onSubagentTask(threadId, event)
+      return
+    }
+    if (event.type === 'subagent') {
+      this.onSubagentEvent(threadId, event)
       return
     }
     this.noteTools(threadId, event)
@@ -711,6 +758,191 @@ export class ClaudeRuntime {
     if (!active && opensTurn(event)) active = this.adoptTurn(threadId)
     if (!active) return
     this.onEvent(active, event)
+  }
+
+  /** The Claude Code process ended, and its tasks and subagents with it. */
+  private endWork(threadId: string): void {
+    this.background.endThread(threadId)
+    for (const id of this.subagentsOf(threadId)) this.endSubagent(id, 'stopped')
+  }
+
+  private subagentsOf(sessionId: string): string[] {
+    return [...this.subagentTurns.keys()].filter(
+      (id) => parseSubagentThreadID(id)?.sessionId === sessionId
+    )
+  }
+
+  /** Follow the task frames of a subagent as the execution of its thread. */
+  private onSubagentTask(sessionId: string, event: ClaudeTaskEvent): void {
+    if (event.type === 'tasks-changed') {
+      // An ended task leaves this list after its own end frames, so a run
+      // still open here only missed them.
+      const live = new Set(event.tasks.map((task) => task.taskID))
+      for (const id of this.subagentsOf(sessionId)) {
+        const run = this.threads.subagentRun(id)
+        if (run?.backgrounded && !live.has(run.agentID)) this.endSubagent(id, 'completed')
+      }
+      return
+    }
+
+    const threadId = subagentThreadID(sessionId, event.taskID)
+    switch (event.type) {
+      case 'task-started':
+        // A backgrounded main session is a local agent task too.
+        if (event.taskType !== 'local_agent' || event.subagentType === 'main-session') return
+        if (!parseSubagentThreadID(threadId)) return
+        this.startSubagent(sessionId, event)
+        return
+      case 'task-updated': {
+        const run = this.threads.subagentRun(threadId)
+        if (run && event.backgrounded === true) run.backgrounded = true
+        if (event.status === 'completed' || event.status === 'failed') {
+          this.endSubagent(threadId, event.status, event.error)
+        } else if (event.status === 'killed') {
+          this.endSubagent(threadId, 'stopped')
+        }
+        return
+      }
+      case 'task-ended':
+        this.endSubagent(threadId, event.status, event.summary)
+        return
+      case 'task-progress':
+        return
+    }
+  }
+
+  private startSubagent(
+    sessionId: string,
+    event: Extract<ClaudeTaskEvent, { type: 'task-started' }>
+  ): void {
+    if (this.subagentTurns.has(subagentThreadID(sessionId, event.taskID))) return
+    const live = this.sessions.get(sessionId)
+    if (!live || this.closed) return
+    const now = Date.now()
+    // Claude Code can name a parent it no longer tracks; treat that as none.
+    const parentAgentID =
+      event.parentTaskID &&
+      this.threads.subagentRun(subagentThreadID(sessionId, event.parentTaskID))
+        ? event.parentTaskID
+        : undefined
+    const threadId = this.threads.startSubagent(
+      {
+        sessionId,
+        agentID: event.taskID,
+        ...(parentAgentID ? { parentAgentID } : {}),
+        ...(event.toolUseID ? { toolUseID: event.toolUseID } : {}),
+        ...(event.subagentType ? { agent: event.subagentType } : {}),
+        ...(event.description ? { title: event.description } : {}),
+        backgrounded: event.backgrounded === true,
+        createdAt: now,
+        updatedAt: now,
+      },
+      live.directory
+    )
+    this.subagentTurns.set(
+      threadId,
+      newTurn({
+        threadId,
+        directory: live.directory,
+        provider: this.claude.provider(),
+        agent: event.subagentType ?? 'claude',
+        synthetic: false,
+        compact: false,
+        session: live.session,
+      })
+    )
+    this.emit('thread.execution.started', { threadID: threadId })
+    this.emit('thread.status', { threadID: threadId, status: { type: 'busy' } })
+  }
+
+  private onSubagentEvent(
+    sessionId: string,
+    message: Extract<ClaudeTurnEvent, { type: 'subagent' }>
+  ): void {
+    const threadId = message.agentID
+      ? subagentThreadID(sessionId, message.agentID)
+      : this.subagentsOf(sessionId).find(
+          (id) => this.threads.subagentRun(id)?.toolUseID === message.toolUseID
+        )
+    const turn = threadId ? this.subagentTurns.get(threadId) : undefined
+    if (!turn) return
+    const run = this.threads.subagentRun(turn.threadId)
+    if (run) run.updatedAt = Date.now()
+    const { event } = message
+    if (event.type === 'tool-result') {
+      this.toolResult(turn, event.toolID, event.content, event.isError)
+      return
+    }
+    if (event.type !== 'assistant') return
+    // Name the shells a subagent leaves running, as for the main agent.
+    for (const block of event.content) {
+      if (block.type !== 'tool_use') continue
+      this.background.noteTool(sessionId, block.id, {
+        name: block.name,
+        input: block.input,
+        assistantMessageID: event.assistantMessageID,
+      })
+    }
+    // Each completed block arrives alone, so continue the response's ordinals.
+    this.assistant(turn, event, turn.nextOrdinal.get(event.assistantMessageID) ?? 0)
+  }
+
+  private endSubagent(
+    threadId: string,
+    status: 'completed' | 'failed' | 'stopped',
+    detail?: string
+  ): void {
+    const turn = this.subagentTurns.get(threadId)
+    if (!turn) return
+    this.subagentTurns.delete(threadId)
+    turn.finished = true
+    if (turn.assistantMessageID && !turn.endedSteps.has(turn.assistantMessageID)) {
+      this.emit('thread.step.ended', {
+        threadID: threadId,
+        assistantMessageID: turn.assistantMessageID,
+        finish: status === 'failed' ? 'error' : (this.lastFinish.get(threadId) ?? 'stop'),
+        cost: 0,
+        tokens: turn.stepTokens.get(turn.assistantMessageID) ?? emptyTokens(),
+      })
+    }
+    this.lastFinish.delete(threadId)
+    this.cancelPermissions(turn)
+    const run = this.threads.subagentRun(threadId)
+    if (run) {
+      run.updatedAt = Date.now()
+      run.outcome =
+        status === 'completed' ? 'succeeded' : status === 'failed' ? 'failed' : 'interrupted'
+    }
+    if (status === 'completed') {
+      this.emit('thread.execution.succeeded', { threadID: threadId })
+    } else if (status === 'failed') {
+      this.emit('thread.execution.failed', {
+        threadID: threadId,
+        error: { type: 'claude_error', message: detail || 'The sub-agent failed' },
+      })
+    } else {
+      this.emit('thread.execution.interrupted', { threadID: threadId, reason: 'user' })
+    }
+    this.emit('thread.idle', { threadID: threadId })
+    this.emit('thread.status', { threadID: threadId, status: { type: 'idle' } })
+    turn.done.resolve()
+    if (run) this.endForegroundSubagents(run.sessionId, run.agentID, status)
+  }
+
+  /**
+   * A foreground subagent blocks whoever launched it, so it cannot outlive
+   * that run. Close any whose end frame never came.
+   */
+  private endForegroundSubagents(
+    sessionId: string,
+    parentAgentID: string | undefined,
+    status: 'completed' | 'failed' | 'stopped'
+  ): void {
+    for (const id of this.subagentsOf(sessionId)) {
+      const run = this.threads.subagentRun(id)
+      if (!run || run.backgrounded || run.parentAgentID !== parentAgentID) continue
+      this.endSubagent(id, status)
+    }
   }
 
   private noteTools(threadId: string, event: ClaudeTurnEvent): void {
@@ -746,7 +978,7 @@ export class ClaudeRuntime {
   private adoptTurn(threadId: string): ActiveTurn | undefined {
     const live = this.sessions.get(threadId)
     if (!live || this.closed) return undefined
-    const active: ActiveTurn = {
+    const active = newTurn({
       threadId,
       directory: live.directory,
       ...(live.model ? { model: live.model } : {}),
@@ -756,18 +988,7 @@ export class ClaudeRuntime {
       synthetic: false,
       compact: false,
       session: live.session,
-      nextOrdinal: new Map(),
-      ordinals: new Map(),
-      streamed: new Set(),
-      toolOwners: new Map(),
-      deniedTools: new Set(),
-      endedSteps: new Set(),
-      stepTokens: new Map(),
-      queue: [],
-      interrupted: false,
-      finished: false,
-      done: deferred<void>(),
-    }
+    })
     this.activeTurns.set(threadId, active)
     this.clearIdleTimer(live)
     this.emit('thread.execution.started', { threadID: threadId })
@@ -781,6 +1002,16 @@ export class ClaudeRuntime {
     request: ClaudePermissionRequest
   ): Promise<ClaudePermissionDecision> {
     const active = this.activeTurns.get(threadId)
+    const subagentID = request.agentID ? subagentThreadID(threadId, request.agentID) : undefined
+    const subagent = subagentID ? this.subagentTurns.get(subagentID) : undefined
+    // A foreground subagent holds up the parent's run, so ask there. One in the
+    // background outlives that run and asks in its own thread.
+    if (
+      subagent &&
+      (!active || active.finished || this.threads.subagentRun(subagent.threadId)?.backgrounded)
+    ) {
+      return this.onPermission(subagent, request)
+    }
     if (!active || active.finished) {
       return Promise.resolve({
         behavior: 'deny',
@@ -796,7 +1027,7 @@ export class ClaudeRuntime {
     input: TurnInput,
     item: ClaraThreadInboxInfo
   ): Promise<void> {
-    const active: ActiveTurn = {
+    const active = newTurn({
       threadId,
       directory,
       ...(input.model ? { model: input.model } : {}),
@@ -805,18 +1036,7 @@ export class ClaudeRuntime {
       permissionMode: input.permissionMode,
       synthetic: input.synthetic,
       compact: input.compact,
-      nextOrdinal: new Map(),
-      ordinals: new Map(),
-      streamed: new Set(),
-      toolOwners: new Map(),
-      deniedTools: new Set(),
-      endedSteps: new Set(),
-      stepTokens: new Map(),
-      queue: [],
-      interrupted: false,
-      finished: false,
-      done: deferred<void>(),
-    }
+    })
     this.activeTurns.set(threadId, active)
 
     if (!active.synthetic) {
@@ -1114,7 +1334,8 @@ export class ClaudeRuntime {
 
   private assistant(
     active: ActiveTurn,
-    event: Extract<ClaudeTurnEvent, { type: 'assistant' }>
+    event: Extract<ClaudeTurnEvent, { type: 'assistant' }>,
+    firstIndex = 0
   ): void {
     this.startStep(active, event.assistantMessageID, event.model)
     this.lastFinish.set(active.threadId, finishOf(event.stopReason))
@@ -1122,7 +1343,7 @@ export class ClaudeRuntime {
     if (active.streamed.has(event.assistantMessageID)) return
 
     event.content.forEach((block, index) => {
-      const ordinal = this.ordinalFor(active, event.assistantMessageID, index)
+      const ordinal = this.ordinalFor(active, event.assistantMessageID, firstIndex + index)
       if (block.type === 'text') {
         this.emit('thread.text.started', {
           threadID: active.threadId,
@@ -1265,6 +1486,11 @@ export class ClaudeRuntime {
         : result.subtype === 'success' && result.errors.length === 0
           ? 'succeeded'
           : 'failed'
+    this.endForegroundSubagents(
+      active.threadId,
+      undefined,
+      outcome === 'succeeded' ? 'completed' : 'stopped'
+    )
     const error = result.errors.join('\n') || `Claude Code stopped: ${result.subtype}`
     const recorded = this.threads.recordTurn(active.threadId, {
       directory: active.directory,
@@ -1304,6 +1530,7 @@ export class ClaudeRuntime {
     if (active.finished) return
     active.finished = true
     const message = cause instanceof Error ? cause.message : String(cause)
+    this.endForegroundSubagents(active.threadId, undefined, 'stopped')
     if (active.assistantMessageID) {
       this.emit('thread.step.failed', {
         threadID: active.threadId,

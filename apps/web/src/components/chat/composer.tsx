@@ -1083,8 +1083,11 @@ export function Composer({
           formTouched: activeFormTouched,
           hasActiveForm: activeForm != null,
         })))
+  const readOnly = thread?.readOnly === true
   const sendHint = disabled
-    ? 'This thread is unavailable. Your text is kept.'
+    ? readOnly
+      ? 'This sub-agent is read-only. Reply in its parent thread.'
+      : 'This thread is unavailable. Your text is kept.'
     : dictation.active
       ? 'Finish voice input before sending'
       : settingsOnly
@@ -1285,9 +1288,11 @@ export function Composer({
               void addFiles(paste.files)
             }}
             placeholder={
-              draft
-                ? 'Write your first message…  / commands   @ files'
-                : 'Write your reply…  / commands   @ files'
+              readOnly
+                ? 'This sub-agent is read-only. Reply in its parent thread.'
+                : draft
+                  ? 'Write your first message…  / commands   @ files'
+                  : 'Write your reply…  / commands   @ files'
             }
             className="block [field-sizing:fixed] min-h-24 w-full shrink-0 grow basis-auto resize-none overflow-y-hidden rounded-none border-0 bg-transparent px-3 py-3 outline-none placeholder:text-muted-foreground transition-none focus-visible:border-transparent focus-visible:ring-0 md:min-h-[5.25rem] dark:bg-transparent"
           />

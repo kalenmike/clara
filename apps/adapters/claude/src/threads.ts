@@ -16,6 +16,13 @@ import type { ClaudeConfig, ClaudePermissionMode } from './config.ts'
 import { AdapterError } from './errors.ts'
 import { permissionModeFor, threadModeFor } from './mode.ts'
 import type { ClaudeGateway, ClaudeSessionInfo, ClaudeSessionMessage } from './sdk.ts'
+import {
+  SubagentTranscripts,
+  parseSubagentThreadID,
+  subagentThreadID,
+  type SubagentInfo,
+  type SubagentRun,
+} from './subagents.ts'
 import { TaskList } from './task-list.ts'
 import { ThreadStore, emptyTokens, type StoredThread, type SyntheticRecord } from './store.ts'
 import {
@@ -80,6 +87,9 @@ export class ThreadService {
   private readonly config: ClaudeConfig
   /** Whether each thread's last session offered a to-do tool. */
   private readonly todoTools = new Map<string, boolean>()
+  private readonly subagentFiles = new SubagentTranscripts()
+  /** Subagent runs seen by this process, by thread ID; ended runs keep their outcome. */
+  private readonly subagentRuns = new Map<string, SubagentRun>()
 
   constructor(
     claude: ClaudeGateway,
@@ -121,7 +131,7 @@ export class ThreadService {
   }
 
   async list(input: ThreadListInput): Promise<ClaraThreadsResponse> {
-    if (input.parentID) return { data: [], cursor: { previous: null, next: null } }
+    if (input.parentID) return this.listSubagents(input.parentID, input)
 
     const directory = input.project
       ? canonical(input.project)
@@ -179,7 +189,138 @@ export class ThreadService {
     return this.store.get(threadId)?.directory
   }
 
+  subagentRun(threadId: string): SubagentRun | undefined {
+    return this.subagentRuns.get(threadId)
+  }
+
+  /** Record a subagent run, and announce its thread the first time it is seen. */
+  startSubagent(run: SubagentRun, directory: string): string {
+    const threadId = subagentThreadID(run.sessionId, run.agentID)
+    const known = this.subagentRuns.get(threadId)
+    this.subagentRuns.set(threadId, { ...run, createdAt: known?.createdAt ?? run.createdAt })
+    if (known) return threadId
+    const harnessProjectID = this.store.get(run.sessionId)?.canonical ?? canonical(directory)
+    this.publish({
+      id: `thread-created-${threadId}`,
+      type: 'thread.created',
+      created: run.createdAt,
+      data: {
+        threadID: threadId,
+        parentID: this.subagentParent(run.sessionId, run),
+        harnessProjectID,
+        location: { directory },
+        slug: threadId,
+        version: this.version,
+        ...(run.title ? { title: run.title } : {}),
+        ...(run.agent ? { agent: run.agent } : {}),
+      },
+    })
+    return threadId
+  }
+
+  private subagentParent(sessionId: string, info: SubagentInfo): string {
+    return info.parentAgentID ? subagentThreadID(sessionId, info.parentAgentID) : sessionId
+  }
+
+  /** Every subagent of a session: its transcripts, overlaid with live runs. */
+  private async subagents(
+    sessionId: string,
+    directory: string
+  ): Promise<Map<string, SubagentInfo & { outcome?: SubagentRun['outcome'] }>> {
+    const byID = new Map<string, SubagentInfo & { outcome?: SubagentRun['outcome'] }>()
+    const path = await this.sessionTranscript(sessionId, directory)
+    for (const info of path ? this.subagentFiles.list(path) : []) byID.set(info.agentID, info)
+    for (const run of this.subagentRuns.values()) {
+      if (run.sessionId !== sessionId) continue
+      const info = byID.get(run.agentID)
+      byID.set(run.agentID, {
+        ...run,
+        ...info,
+        updatedAt: Math.max(run.updatedAt, info?.updatedAt ?? 0),
+      })
+    }
+    // A parent Claude Code no longer tracks leaves its child under the session.
+    for (const [agentID, info] of byID) {
+      if (!info.parentAgentID || byID.has(info.parentAgentID)) continue
+      byID.set(agentID, { ...info, parentAgentID: undefined })
+    }
+    return byID
+  }
+
+  private async listSubagents(
+    parentID: string,
+    input: ThreadListInput
+  ): Promise<ClaraThreadsResponse> {
+    const parent = parseSubagentThreadID(parentID)
+    const sessionId = parent?.sessionId ?? parentID
+    const session = await this.lookup(sessionId)
+    if (!session) return { data: [], cursor: { previous: null, next: null } }
+    const directory = session.stored?.directory ?? session.info?.cwd ?? ''
+    const search = input.search?.trim().toLowerCase()
+    const threads = [...(await this.subagents(sessionId, directory)).values()]
+      .filter((info) => info.parentAgentID === parent?.agentID)
+      .map((info) => this.subagentThread(sessionId, info, session))
+      .filter((thread) => !search || (thread.title ?? '').toLowerCase().includes(search))
+      .sort((a, b) => b.time.updated - a.time.updated)
+    if (input.order === 'asc') threads.reverse()
+    const limit = pageLimit(input.limit)
+    const offset = cursorOffset(input.cursor)
+    return {
+      data: threads.slice(offset, offset + limit),
+      cursor: {
+        previous: null,
+        next: offset + limit < threads.length ? `offset:${offset + limit}` : null,
+      },
+    }
+  }
+
+  private async findSubagent(threadId: string) {
+    const target = parseSubagentThreadID(threadId)
+    if (!target) return undefined
+    const session = await this.lookup(target.sessionId)
+    const directory = session?.stored?.directory ?? session?.info?.cwd ?? ''
+    const info = session
+      ? (await this.subagents(target.sessionId, directory)).get(target.agentID)
+      : undefined
+    if (!session || !info) throw notFound(threadId)
+    return { ...target, session, directory, info }
+  }
+
+  private subagentThread(
+    sessionId: string,
+    info: SubagentInfo & { outcome?: SubagentRun['outcome'] },
+    session: { info?: ClaudeSessionInfo; stored?: StoredThread }
+  ): ClaraThread {
+    const providerID = this.claude.provider().id
+    const parent = this.withLiveState(
+      toClaraThread(session.info, session.stored, undefined, providerID, undefined)
+    )
+    return {
+      id: subagentThreadID(sessionId, info.agentID),
+      parentID: this.subagentParent(sessionId, info),
+      readOnly: true,
+      harnessProjectID: parent.harnessProjectID,
+      location: parent.location,
+      ...(parent.worktree ? { worktree: parent.worktree } : {}),
+      ...(info.title ? { title: info.title } : {}),
+      ...(info.agent ? { agent: info.agent } : {}),
+      ...(info.usage?.model ? { model: { id: info.usage.model, providerID } } : {}),
+      ...(info.outcome ? { outcome: info.outcome } : {}),
+      cost: 0,
+      // The session's cost already covers its subagents.
+      costReported: false,
+      tokens: info.usage?.tokens ?? emptyTokens(),
+      time: {
+        created: info.createdAt,
+        updated: info.updatedAt,
+        ...(parent.time.archived ? { archived: parent.time.archived } : {}),
+      },
+    }
+  }
+
   async get(threadId: string, directory?: string): Promise<ClaraThread> {
+    const subagent = await this.findSubagent(threadId)
+    if (subagent) return this.subagentThread(subagent.sessionId, subagent.info, subagent.session)
     const record = await this.lookup(threadId, directory)
     if (!record) throw notFound(threadId)
     const usage = await this.transcriptUsage(record.info, record.stored)
@@ -253,6 +394,11 @@ export class ThreadService {
   }
 
   async update(threadId: string, input: UpdateThreadInput): Promise<void> {
+    if (parseSubagentThreadID(threadId)) {
+      // The hub mirrors an archive onto every child; the parent already holds it.
+      if (typeof input.title === 'string') throw subagentReadOnly()
+      return
+    }
     const record = await this.lookup(threadId)
     if (!record) throw notFound(threadId)
     const directory = record.stored?.directory ?? record.info?.cwd
@@ -296,6 +442,9 @@ export class ThreadService {
       }
     }
     this.store.delete(threadId)
+    for (const [id, run] of this.subagentRuns) {
+      if (run.sessionId === threadId) this.subagentRuns.delete(id)
+    }
     this.invalidateProjects()
     this.publish({
       id: `thread-deleted-${threadId}-${Date.now()}`,
@@ -410,7 +559,10 @@ export class ThreadService {
   /** What the shared artifact search needs from a thread. */
   async artifacts(threadId: string): Promise<ArtifactSource> {
     const { directory, messages } = await this.transcript(threadId)
-    const worktree = threadWorktree(directory, threadId)
+    const worktree = threadWorktree(
+      directory,
+      parseSubagentThreadID(threadId)?.sessionId ?? threadId
+    )
     const auth = await this.claude.auth()
     const projects = claudeProjectsDirectory(auth?.projectsDirectory)
     const state = join(homedir(), '.claude.json')
@@ -429,6 +581,17 @@ export class ThreadService {
   private async transcript(
     threadId: string
   ): Promise<{ directory: string; messages: ClaraThreadMessage[] }> {
+    const subagent = await this.findSubagent(threadId)
+    if (subagent) {
+      const { sessionId, agentID, directory, info } = subagent
+      const path = await this.sessionTranscript(sessionId, directory)
+      const messages = mapTranscript(
+        path ? this.subagentFiles.read(path, agentID) : [],
+        info.createdAt,
+        this.claude.provider().id
+      )
+      return { directory, messages: messages.map((message) => fromSubagent(message, info.agent)) }
+    }
     const record = await this.lookup(threadId)
     if (!record) throw notFound(threadId)
     const directory = record.stored?.directory ?? record.info?.cwd ?? ''
@@ -603,10 +766,16 @@ export class ThreadService {
     return { ...(info ? { info } : {}), ...(stored ? { stored } : {}) }
   }
 
-  private async transcriptEntries(threadId: string, directory: string): Promise<TranscriptEntry[]> {
+  private async sessionTranscript(
+    sessionId: string,
+    directory: string
+  ): Promise<string | undefined> {
     const auth = await this.claude.auth()
-    const projectsDirectory = claudeProjectsDirectory(auth?.projectsDirectory)
-    const path = findTranscript(projectsDirectory, directory, threadId)
+    return findTranscript(claudeProjectsDirectory(auth?.projectsDirectory), directory, sessionId)
+  }
+
+  private async transcriptEntries(threadId: string, directory: string): Promise<TranscriptEntry[]> {
+    const path = await this.sessionTranscript(threadId, directory)
     if (path) return readTranscript(path)
 
     const messages = await this.claude
@@ -688,6 +857,14 @@ function toClaraThread(
 function withWorktree(thread: ClaraThread): ClaraThread {
   const directory = threadWorktree(thread.location.directory, thread.id)
   return directory ? { ...thread, worktree: { directory } } : thread
+}
+
+/** A subagent is prompted by its parent agent, never by the person. */
+function fromSubagent(message: ClaraThreadMessage, agent: string | undefined): ClaraThreadMessage {
+  if (message.type === 'user' && !message.origin) {
+    return { ...message, origin: { kind: 'agent' } }
+  }
+  return message.type === 'assistant' && agent ? { ...message, agent } : message
 }
 
 function toTranscriptEntry(message: ClaudeSessionMessage): TranscriptEntry {
@@ -780,6 +957,14 @@ function maxTokens(
       write: Math.max(current.cache.write, next.cache.write),
     },
   }
+}
+
+export function subagentReadOnly(): AdapterError {
+  return new AdapterError(
+    409,
+    'subagent_read_only',
+    'Claude Code sub-agents are read-only. Continue in the parent thread.'
+  )
 }
 
 function notFound(threadId: string): AdapterError {
