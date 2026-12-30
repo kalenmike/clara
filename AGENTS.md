@@ -62,7 +62,7 @@ infra/docker                         Desktop build image, OpenCode adapter conta
 - Vite 8, TypeScript 6, React 19, React Router 8
 - Tailwind CSS 4 + shadcn/ui (`radix-nova` preset)
 - TanStack Query 5 + a small external chat store
-- `@opencode/client@2.1.1` — pinned to the targeted OpenCode server version; used only by the OpenCode adapter
+- `@opencode/client@2.5.1` — pinned to the targeted OpenCode server version; used only by the OpenCode adapter
 - `@anthropic-ai/claude-agent-sdk@0.3.325` — pinned to Claude Code 2.1.325; used only by the Claude Code adapter
 - Pi 1.5.x — driven as the user's installed `pi` binary over `--mode rpc`; the Pi SDK is not a dependency
 - Antigravity 1.6.x — driven as the user's installed `agy` binary over `agy acp`; no Google SDK is a dependency
@@ -205,7 +205,7 @@ create a task worktree outside the configured worktree root.
 
 ## Harness contract
 
-- Clara targets OpenCode 2.1.x through the included adapter and the v2 HTTP API
+- Clara targets OpenCode 2.5.x through the included adapter and the v2 HTTP API
   under `/api`, Claude Code 2.1.325 through the Agent SDK in the Claude Code
   adapter, Pi 1.5.x by driving the installed `pi` binary in RPC mode, and
   Antigravity 1.6.x by driving the installed `agy` binary over ACP.
@@ -435,7 +435,7 @@ is never published.
    when your change touches the client shell and `pnpm hub:binary` when it
    touches the hub executable.
 3. The touched screen works against a live target harness, through the
-   affected transport. For the included adapters, that means OpenCode 2.1.x,
+   affected transport. For the included adapters, that means OpenCode 2.5.x,
    Claude Code 2.1.325, Pi 1.5.x, or Antigravity 1.6.x.
    A desktop shell change is verified by building the app on the affected
    platform and pairing it once.

@@ -13,7 +13,7 @@ It is the fastest path when Node and the harness already run on the machine.
 
 - Node 22 (`.nvmrc`).
 - pnpm 11.
-- A running harness and its adapter. This release includes the OpenCode 2.1.x
+- A running harness and its adapter. This release includes the OpenCode 2.5.x
   adapter.
 
 ## First run

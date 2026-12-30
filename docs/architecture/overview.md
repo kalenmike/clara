@@ -85,14 +85,14 @@ compatibility names, not prose.
 | Web          | React 19, React Router 8, Tailwind CSS 4, shadcn/ui (radix-nova)                                                                    |
 | Server state | TanStack Query 5                                                                                                                    |
 | Stream state | A small external store (`chatStore`) read with `useSyncExternalStore`                                                               |
-| Adapter SDK  | `@opencode/client` **2.1.1** (OpenCode) and `@anthropic-ai/claude-agent-sdk` **0.3.325** (Claude Code), each inside its own adapter |
+| Adapter SDK  | `@opencode/client` **2.5.1** (OpenCode) and `@anthropic-ai/claude-agent-sdk` **0.3.325** (Claude Code), each inside its own adapter |
 | Hub service  | Node 22, `ws`, `node:http`, WebCrypto                                                                                               |
 | Relay        | Cloudflare Worker + `RelayRoom` Durable Object                                                                                      |
 | Crypto       | Device key → HKDF-SHA-256 → AES-256-GCM (WebCrypto)                                                                                 |
 
 ### Version contract
 
-Clara pins `@opencode/client` to the OpenCode server version it targets (2.1.1)
+Clara pins `@opencode/client` to the OpenCode server version it targets (2.5.1)
 inside `apps/adapters/opencode` and `tools/lab`, and pins
 `@anthropic-ai/claude-agent-sdk` (0.3.325, bundling Claude Code 2.1.325)
 inside `apps/adapters/claude`. The Pi adapter has no versioned SDK dependency:
@@ -106,7 +106,7 @@ upgrades. It starts the installed `opencode` command as a managed private
 server only as a fallback when no local background service can be started or a
 configured server is unreachable, and returns to the reachable configured or
 local background server on health probes. It attempts any version and logs an
-experimental warning outside the tested 2.1.x line. The hub has no harness
+experimental warning outside the tested 2.5.x line. The hub has no harness
 SDK. The `/v1` DTOs and OpenAPI components are Clara-owned in
 `@clara/api-contract`; the
 web and SDK never import the harness client. Before bumping either side:
@@ -116,7 +116,10 @@ web and SDK never import the harness client. Before bumping either side:
    same version.
 3. Update the Clara schemas and the adapter's mapping when the upstream
    payloads changed.
-4. Run `pnpm check` and re-test connect, stream, send, and switch flows through
+4. For OpenCode, set the tested line in `apps/adapters/opencode/src/version.ts`
+   to the new client version; a test fails when the two differ. Then run
+   `clara-adapter-opencode verify --write` against a server of that version.
+5. Run `pnpm check` and re-test connect, stream, send, and switch flows through
    both the local WebSocket and relay transports.
 
 `@opencode-ai/sdk` is not used: that package targets the v1 API and does not

@@ -319,7 +319,7 @@ or local background server and switches back when it is reachable, waiting for
 active runs on the private server to finish first. Authentication and HTTP
 errors do not trigger fallback, and the adapter stops only the private server it
 started. Any OpenCode version is attempted, but the adapter logs that support is
-experimental when the reported version is outside the tested 2.1.x line.
+experimental when the reported version is outside the tested 2.5.x line.
 
 The same command also installs the Clara orchestration binding: the `clara`
 agent, the policy plugin, and an entry for that plugin in the OpenCode

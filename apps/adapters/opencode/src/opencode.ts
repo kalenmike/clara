@@ -143,8 +143,8 @@ export class OpenCodeGateway implements OpenCodeAccess {
   }
 
   /**
-   * OpenCode's usage route is experimental and newer than the pinned client,
-   * so it is requested directly. An older server answers 404.
+   * OpenCode's usage route is experimental, so it is requested directly to
+   * treat the 404 from an older server as "not supported" instead of an error.
    */
   async usageLimits(input: { directory?: string; signal?: AbortSignal }): Promise<unknown> {
     const url = new URL(`${this.backend.url}/api/experimental/usage/limits`)

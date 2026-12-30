@@ -10,7 +10,7 @@ const BASE_URL = 'http://127.0.0.1:4096'
 describe('OpenCodeGateway.probe', () => {
   it('reports the server version and latency', async () => {
     const { fetch } = createFakeFetch(() =>
-      jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+      jsonResponse({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
     )
     const gateway = new OpenCodeGateway({ url: BASE_URL, fetch })
 
@@ -18,13 +18,13 @@ describe('OpenCodeGateway.probe', () => {
 
     expect(probe.ok).toBe(true)
     expect(probe.code).toBe('ok')
-    expect(probe.version).toBe('2.1.1')
+    expect(probe.version).toBe('2.5.1')
     expect(probe.latencyMs).toBeGreaterThanOrEqual(0)
   })
 
   it('sends the configured basic-auth header', async () => {
     const { fetch, requests } = createFakeFetch(() =>
-      jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+      jsonResponse({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
     )
     const gateway = new OpenCodeGateway({
       url: BASE_URL,
@@ -43,7 +43,7 @@ describe('OpenCodeGateway.probe', () => {
 
   it('omits the auth header when no password is configured', async () => {
     const { fetch, requests } = createFakeFetch(() =>
-      jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+      jsonResponse({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
     )
     const gateway = new OpenCodeGateway({ url: BASE_URL, fetch })
 

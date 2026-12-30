@@ -203,10 +203,10 @@ it('harness SDKs may only be imported inside their own adapter', async (t) => {
 it('harness SDK manifest declarations are rejected outside their adapter', (t) => {
   const root = fixture(t, {
     'apps/web/package.json': JSON.stringify({
-      devDependencies: { '@opencode/client': '2.1.1' },
+      devDependencies: { '@opencode/client': '2.5.1' },
     }),
     'apps/adapters/opencode/package.json': JSON.stringify({
-      dependencies: { '@opencode/client': '2.1.1' },
+      dependencies: { '@opencode/client': '2.5.1' },
     }),
     'apps/adapters/pi/package.json': JSON.stringify({
       optionalDependencies: { '@earendil-works/pi-coding-agent': '1.5.0' },
