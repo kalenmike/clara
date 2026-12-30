@@ -344,17 +344,34 @@ build never reads `ui.html` and `check-bundle.mjs` rejects the
 - Import from `@clara/ui/components/*`, `@clara/ui/patterns/*`,
   `@clara/ui/blocks/*`, or `@clara/ui/lib/*`; do not reach into another
   surface's source tree.
-- Web, hub panel, panel, and lab compose controls and typography from the UI kit
-  only. ESLint bans direct imports of `sonner`, `cmdk`, `radix-ui`, `@radix-ui/*`,
-  and `class-variance-authority`, as well as raw JSX `button`, `input`, `select`,
-  `textarea`, and `dialog` controls in surface code. It also bans raw JSX
-  typography and semantic text elements outside `packages/ui`: `h1`–`h6`, `p`,
-  `label`, `a`, `ul`, `ol`, `li`, `blockquote`, `pre`, `code`, `kbd`, `strong`,
-  `em`, `mark`, `del`, `table`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td`,
-  `dl`, `dt`, `dd`, and `hr`. The dev UI root under `apps/web/src/dev/ui-kit`
-  follows the same rule. Tests are excluded. If no shared component fits, add it
-  to `packages/ui` first, with a demo, then import it. Layout elements such as
-  `div`, `section`, `main`, and `header` remain allowed.
+- Web, hub panel, panel, and lab compose UI from the shared kit and structural
+  layout only. The surface policy lives in `tools/cli/src/lib/ui-surfaces.mjs`
+  and applies one root list to ESLint, manifest checks, and the radius guard.
+  Surfaces may render only structural/media elements (`article`, `aside`,
+  `canvas`, `div`, `footer`, `form`, `header`, `img`, `main`, `nav`, `section`,
+  `span`, `time`, and `video`) or shared components. Every other intrinsic
+  element is an error: controls, typography, tables, lists, disclosure and
+  field primitives, editable elements, and UI icons. The dev UI root under
+  `apps/web/src/dev/ui-kit` follows the same rule. Tests are excluded.
+- Surfaces may not turn layout elements into controls with interactive ARIA
+  roles (`button`, `tab`, `checkbox`, `switch`, `radio`, `option`, `menuitem`,
+  `combobox`, `slider`, `textbox`, and similar roles), `contentEditable`, or
+  React dynamic element factories (`createElement`, `cloneElement`, and the JSX
+  runtime). Inline styles may not set typography keys.
+- UI libraries are kit-only. ESLint and `check:boundaries` reject direct
+  imports and surface manifest dependencies for `sonner`, `cmdk`, `radix-ui`,
+  `@radix-ui/*`, `class-variance-authority`, Base UI, Headless UI, Ariakit,
+  Chakra, Mantine, MUI, Ant Design, React Aria, styled-components, Emotion,
+  `tailwind-variants`, `tailwind-merge`, and `clsx`. Reach into the kit only
+  through its exported component, pattern, block, and lib subpaths.
+- Disclosure, field grouping, and input suggestions use
+  `@clara/ui/components/disclosure`, `@clara/ui/components/field-set`, and
+  `@clara/ui/components/suggestion-input` instead of raw `details`, `fieldset`,
+  or `datalist` markup. Inline SVGs are reserved for the Clara brand mark and
+  the two data-visualization files named in the shared policy; UI icons come
+  from `@clara/ui` or the approved Phosphor set. If no shared component fits,
+  add it to `packages/ui` first, with a demo, then import it. Layout remains
+  surface-owned and uses semantic tokens and the radius roles.
 - Use `@clara/ui/components/typography` for headings, copy, links, lists,
   quotes, and code, `@clara/ui/components/label` for form labels,
   `@clara/ui/components/separator` for rules, and
