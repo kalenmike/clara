@@ -1,8 +1,9 @@
-import { accessSync, constants, existsSync, readFileSync } from 'node:fs'
+import { accessSync, constants } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import type { OpenCodeConfig } from './config.ts'
+import { readLocalServiceRegistration } from './local-service.ts'
 import { OpenCodeGateway } from './opencode.ts'
 
 export type { OpenCodeConfig } from './config.ts'
@@ -14,8 +15,6 @@ export type DiscoveryInput = {
   opencodePath?: string
 }
 
-type ServiceFile = { url?: string; password?: string }
-
 export async function discoverOpenCode(input: DiscoveryInput): Promise<OpenCodeConfig | undefined> {
   const candidates: OpenCodeConfig[] = []
   if (input.url) {
@@ -26,12 +25,13 @@ export async function discoverOpenCode(input: DiscoveryInput): Promise<OpenCodeC
     })
   }
 
-  const service = readServiceFile()
-  if (service?.url) {
+  const service = readLocalServiceRegistration()
+  if (service) {
     candidates.push({
       url: service.url.replace(/\/+$/, ''),
       username: 'opencode',
       ...(service.password ? { password: service.password } : {}),
+      localService: true,
     })
   }
 
@@ -123,16 +123,4 @@ export function readOpenCodeVersion(binary: string, timeoutMs = 4_000): string |
   const text = `${result.stdout ?? ''}${result.stderr ?? ''}`.trim()
   const match = text.match(/\d+\.\d+\.\d+(?:[-+][\w.-]+)?/)
   return match?.[0]
-}
-
-function readServiceFile(): ServiceFile | undefined {
-  const stateHome = process.env.XDG_STATE_HOME?.trim() || join(homedir(), '.local', 'state')
-  const path = join(stateHome, 'opencode', 'service.json')
-  try {
-    if (!existsSync(path)) return undefined
-    const parsed = JSON.parse(readFileSync(path, 'utf8')) as ServiceFile
-    return typeof parsed.url === 'string' ? parsed : undefined
-  } catch {
-    return undefined
-  }
 }

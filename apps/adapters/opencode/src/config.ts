@@ -18,6 +18,8 @@ export type OpenCodeConfig = {
    * is configured, or as a fallback when the primary server is unreachable.
    */
   opencodePath?: string
+  /** True when `url` came from OpenCode's local background service registration. */
+  localService?: boolean
 }
 
 export type AdapterConfig = GenericAdapterConfig<{ opencode: OpenCodeConfig }>
