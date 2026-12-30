@@ -94,7 +94,7 @@ export function useHistoryPolicy(policy: PanelHistoryPolicy, onChanged: () => vo
       .finally(() => setPending(undefined))
   }
 
-  const clearAll = () => {
+  const clearAll = (onSettled?: () => void) => {
     setPending('clear')
     setError(undefined)
     void clearSavedHistory()
@@ -102,7 +102,10 @@ export function useHistoryPolicy(policy: PanelHistoryPolicy, onChanged: () => vo
       .catch((cause: unknown) => {
         setError(cause instanceof Error ? cause.message : String(cause))
       })
-      .finally(() => setPending(undefined))
+      .finally(() => {
+        setPending(undefined)
+        onSettled?.()
+      })
   }
 
   return { pending, error, save, clearAll, policy }

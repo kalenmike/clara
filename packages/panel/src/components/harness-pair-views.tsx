@@ -30,7 +30,7 @@ import {
 import { formatRelative } from '../lib/format.ts'
 import { MANUAL_WS_URL, type HarnessPairingFlow } from '../lib/use-harness-pairing.ts'
 import { HarnessLogo } from './harness-logo.tsx'
-import { HarnessSelectContent } from './harness-select-portal.tsx'
+import { PanelSelectContent } from './panel-select-portal.tsx'
 import { HarnessTargetPicker } from './harness-target-picker.tsx'
 import { CopyButton } from '@clara/ui/patterns/copy-button'
 import { Notice } from '@clara/ui/patterns/notice'
@@ -314,14 +314,14 @@ function WebSocketField({ flow }: { flow: HarnessPairingFlow }) {
           <SelectTrigger className="w-full" aria-label="WebSocket URL">
             <SelectValue placeholder="Choose a hub address" />
           </SelectTrigger>
-          <HarnessSelectContent>
+          <PanelSelectContent>
             {candidates.map((candidate) => (
               <SelectItem key={candidate.url} value={candidate.url}>
                 {candidateLabel(candidate)} · {candidate.url}
               </SelectItem>
             ))}
             <SelectItem value={MANUAL_WS_URL}>Enter manually…</SelectItem>
-          </HarnessSelectContent>
+          </PanelSelectContent>
         </Select>
       </Label>
       {flow.manualWebSocket ? (

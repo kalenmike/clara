@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowsClockwiseIcon, TrashIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
@@ -9,8 +9,8 @@ import { RELAY_TARGET_LOCK_REASON, usePanelCapabilities } from '../lib/capabilit
 import { formatTimestamp, sourceLabel } from '../lib/format.ts'
 import { getPanelHubClient } from '../lib/hub-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
 import { Notice } from '@clara/ui/patterns/notice'
+import { InlineConfirm } from './inline-confirm.tsx'
 import { SourceTag } from './panel-widgets.tsx'
 
 const TOKEN_FORMAT_ERROR =
@@ -36,12 +36,24 @@ export function RelayEditor({
   const [agentToken, setAgentToken] = useState('')
   const [pending, setPending] = useState<'save' | 'clear' | 'room'>()
   const [confirmAction, setConfirmAction] = useState<'clear' | 'room' | null>(null)
+  const roomTrigger = useRef<HTMLButtonElement>(null)
+  const clearTrigger = useRef<HTMLButtonElement>(null)
+  const lastConfirm = useRef<'clear' | 'room' | null>(null)
   const [error, setError] = useState<string>()
   const [notice, setNotice] = useState<string>()
 
   useEffect(() => {
     setUrl(relay.url ?? '')
   }, [relay.url])
+
+  // Closing the inline confirmation returns focus to the button that opened it.
+  useEffect(() => {
+    if (confirmAction === null) {
+      const trigger = lastConfirm.current === 'room' ? roomTrigger : clearTrigger
+      if (lastConfirm.current !== null) trigger.current?.focus()
+    }
+    lastConfirm.current = confirmAction
+  }, [confirmAction])
 
   const urlFromEnv = relay.urlSource === 'env'
   const agentFromEnv = relay.agentTokenSource === 'env'
@@ -163,6 +175,7 @@ export function RelayEditor({
           {relay.roomSource ? <SourceTag source={sourceLabel(relay.roomSource)} /> : null}
         </span>
         <Button
+          ref={roomTrigger}
           type="button"
           variant="outline"
           size="xs"
@@ -214,53 +227,49 @@ export function RelayEditor({
       {notice ? <Notice tone="success">{redact(notice)}</Notice> : null}
       {error ? <Notice tone="danger">{redact(error)}</Notice> : null}
 
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          onClick={() => void save()}
-          disabled={!canSave || targetLocked || pending !== undefined}
-        >
-          {pending === 'save' ? 'Saving…' : 'Save and connect'}
-        </Button>
-        {hasPanelValues ? (
+      {confirmAction === 'room' ? (
+        <InlineConfirm
+          title="Regenerate relay room?"
+          description="Every paired device must pair again."
+          confirmLabel="Regenerate room"
+          pendingLabel="Regenerating…"
+          pending={pending === 'room'}
+          onCancel={() => setConfirmAction(null)}
+          onConfirm={() => void regenerate()}
+        />
+      ) : confirmAction === 'clear' ? (
+        <InlineConfirm
+          title="Clear panel relay?"
+          description="Removes the relay values saved in the panel. Environment values still apply, and devices may need to pair again."
+          confirmLabel="Clear panel relay"
+          pendingLabel="Clearing…"
+          pending={pending === 'clear'}
+          onCancel={() => setConfirmAction(null)}
+          onConfirm={() => void clear()}
+        />
+      ) : (
+        <div className="flex flex-wrap gap-2">
           <Button
             type="button"
-            variant="outline"
-            onClick={() => setConfirmAction('clear')}
-            disabled={targetLocked || pending !== undefined}
+            onClick={() => void save()}
+            disabled={!canSave || targetLocked || pending !== undefined}
           >
-            <TrashIcon className="size-3.5" aria-hidden="true" />
-            {pending === 'clear' ? 'Clearing…' : 'Clear panel relay'}
+            {pending === 'save' ? 'Saving…' : 'Save and connect'}
           </Button>
-        ) : null}
-      </div>
-
-      <ConfirmDialog
-        open={confirmAction != null}
-        title={confirmAction === 'room' ? 'Regenerate relay room?' : 'Clear panel relay?'}
-        description={
-          confirmAction === 'room'
-            ? 'Replace the relay room with a new random value? Every paired device must pair again.'
-            : 'Remove the relay values saved in the panel? Environment values still apply, and devices may need to pair again.'
-        }
-        confirmLabel={confirmAction === 'room' ? 'Regenerate room' : 'Clear panel relay'}
-        pendingLabel={confirmAction === 'room' ? 'Regenerating…' : 'Clearing…'}
-        pending={
-          confirmAction === 'room'
-            ? pending === 'room'
-            : confirmAction === 'clear'
-              ? pending === 'clear'
-              : false
-        }
-        danger
-        onOpenChange={(open) => {
-          if (!open) setConfirmAction(null)
-        }}
-        onConfirm={() => {
-          if (confirmAction === 'room') void regenerate()
-          else if (confirmAction === 'clear') void clear()
-        }}
-      />
+          {hasPanelValues ? (
+            <Button
+              ref={clearTrigger}
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmAction('clear')}
+              disabled={targetLocked || pending !== undefined}
+            >
+              <TrashIcon className="size-3.5" aria-hidden="true" />
+              {pending === 'clear' ? 'Clearing…' : 'Clear panel relay'}
+            </Button>
+          ) : null}
+        </div>
+      )}
     </div>
   )
 }

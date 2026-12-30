@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { ArchiveBoxIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
@@ -11,6 +11,7 @@ import {
   type PanelHistorySetting,
 } from '../lib/history-setting.ts'
 import { usePeek } from '../lib/peek-context.tsx'
+import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { Toggle, type ToggleState } from './panel-widgets.tsx'
@@ -35,6 +36,7 @@ export function HistoryCard({
 }) {
   const toggleState = useHistorySetting(history, onChanged)
   const policyState = useHistoryPolicy(policy, onChanged)
+  const [confirmClear, setConfirmClear] = useState(false)
   const { redact } = usePeek()
   const pending = toggleState.pending || policyState.pending !== undefined
   const error = toggleState.error ?? policyState.error
@@ -139,14 +141,25 @@ export function HistoryCard({
                 size="sm"
                 variant="outline"
                 disabled={pending}
-                onClick={policyState.clearAll}
+                onClick={() => setConfirmClear(true)}
               >
-                {policyState.pending === 'clear' ? 'Clearing…' : 'Clear all saved history'}
+                Clear all saved history
               </Button>
             </div>
           </form>
         ) : null}
       </div>
+      <ConfirmDialog
+        open={confirmClear}
+        title="Clear all saved history?"
+        description="This permanently deletes every saved transcript on this hub. Live threads are not affected."
+        confirmLabel="Clear history"
+        pendingLabel="Clearing…"
+        pending={policyState.pending === 'clear'}
+        danger
+        onOpenChange={setConfirmClear}
+        onConfirm={() => policyState.clearAll(() => setConfirmClear(false))}
+      />
     </SectionCard>
   )
 }
