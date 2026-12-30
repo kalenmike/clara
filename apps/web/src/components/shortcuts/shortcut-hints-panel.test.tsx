@@ -26,6 +26,23 @@ describe('ShortcutHintsView', () => {
     expect(html).toContain('Ctrl+Shift+X')
     expect(html).toContain('New thread')
     expect(html).toContain('Files')
+    expect(html).toContain('>Esc<')
+  })
+
+  it('aligns keys and descriptions in grid columns', () => {
+    const html = renderToStaticMarkup(
+      <ShortcutHintsView
+        snapshot={{
+          active: true,
+          path: [],
+          items: [{ key: 'n', label: 'New thread', action: 'new-thread' }],
+        }}
+      />
+    )
+
+    expect(html).toContain('grid grid-cols-2')
+    expect(html).toContain('sm:grid-cols-3')
+    expect(html).toContain('grid-cols-[1.5rem_minmax(0,1fr)]')
   })
 
   it('shows the followed keys as branches descend', () => {

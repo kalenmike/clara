@@ -18,11 +18,11 @@ function keydown(overrides: Partial<KeyboardEvent> = {}) {
   return event as unknown as KeyboardEvent & { preventDefault: ReturnType<typeof vi.fn> }
 }
 
-function setup(root?: readonly LeaderNode[]) {
+function setup(root?: readonly LeaderNode[], isPersistent?: () => boolean) {
   const onLevel = vi.fn()
   const onHide = vi.fn()
   const run = vi.fn()
-  const controller = createLeaderKeyController({ onLevel, onHide, run, root })
+  const controller = createLeaderKeyController({ onLevel, onHide, run, root, isPersistent })
   return { controller, onLevel, onHide, run }
 }
 
@@ -139,6 +139,63 @@ describe('leader key controller', () => {
     controller.cancel()
     expect(onHide).toHaveBeenCalledTimes(1)
     controller.cancel()
+    expect(onHide).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('persistent leader', () => {
+  const tree: readonly LeaderNode[] = [
+    { key: 'n', label: 'New thread', action: 'new-thread' },
+    {
+      key: 'f',
+      label: 'Files',
+      children: [{ key: 'g', label: 'Git', action: 'git' }],
+    },
+  ]
+  const persistent = () => setup(tree, () => true)
+
+  it('waits through time, blur, and unknown keys until a command runs', () => {
+    vi.useFakeTimers()
+    const { controller, onHide, run } = persistent()
+
+    controller.handleKeyDown(leader())
+    vi.advanceTimersByTime(60_000)
+    controller.handleBlur()
+    const unknown = keydown({ key: 'z' })
+    controller.handleKeyDown(unknown)
+    expect(unknown.preventDefault).toHaveBeenCalled()
+    expect(onHide).not.toHaveBeenCalled()
+
+    controller.handleKeyDown(keydown({ key: 'n' }))
+    expect(run).toHaveBeenCalledWith('new-thread')
+    expect(onHide).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([{ keys: [] }, { keys: ['f'] }])('closes on Escape after $keys', ({ keys }) => {
+    const { controller, onHide, run } = persistent()
+    controller.handleKeyDown(leader())
+    for (const key of keys) controller.handleKeyDown(keydown({ key }))
+
+    const escape = keydown({ key: 'Escape' })
+    controller.handleKeyDown(escape)
+    expect(escape.preventDefault).toHaveBeenCalled()
+    expect(onHide).toHaveBeenCalledTimes(1)
+    expect(run).not.toHaveBeenCalled()
+  })
+
+  it('still yields to another chord', () => {
+    const { controller, onHide } = persistent()
+    controller.handleKeyDown(leader())
+    const chord = keydown({ key: 't', ctrlKey: true })
+    controller.handleKeyDown(chord)
+    expect(chord.preventDefault).not.toHaveBeenCalled()
+    expect(onHide).toHaveBeenCalledTimes(1)
+  })
+
+  it('resets on blur when it is not persistent', () => {
+    const { controller, onHide } = setup(tree)
+    controller.handleKeyDown(leader())
+    controller.handleBlur()
     expect(onHide).toHaveBeenCalledTimes(1)
   })
 })

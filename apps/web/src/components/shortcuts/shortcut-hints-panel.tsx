@@ -8,7 +8,7 @@ import { useShortcutHints } from '@/features/shortcuts/use-shortcut-hints'
 const BASE_OFFSET = 16
 const COMPOSER_GAP = 12
 /** Leave the panel room to fit when the composer is tall or the viewport is short. */
-const VIEWPORT_RESERVE = 200
+const VIEWPORT_RESERVE = 280
 
 function useHintBottomOffset(visible: boolean): number {
   const [offset, setOffset] = useState(BASE_OFFSET)
@@ -73,11 +73,20 @@ export function ShortcutHintsView({
               <Kbd>{key}</Kbd>
             </Fragment>
           ))}
+          <span className="ml-auto flex items-center gap-1.5 pl-4">
+            <Kbd>Esc</Kbd>
+            <Text as="span" variant="caption" tone="muted">
+              Close
+            </Text>
+          </span>
         </div>
-        <List plain className="flex flex-wrap justify-center gap-x-4 gap-y-2">
+        <List plain className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
           {snapshot.items.map((item) => (
-            <ListItem key={item.key} className="flex items-center gap-1.5">
-              <Kbd className="min-w-5 justify-center text-center text-foreground">{item.key}</Kbd>
+            <ListItem
+              key={item.key}
+              className="grid grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-2"
+            >
+              <Kbd className="text-center text-foreground">{item.key}</Kbd>
               <Text as="span" variant="caption" tone="muted">
                 {item.label}
               </Text>

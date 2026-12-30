@@ -13,19 +13,26 @@ type LeaderKeyControllerOptions = {
   onLevel(state: LeaderState): void
   onHide(): void
   run(action: LeaderAction): void
+  /** While true, the sequence waits for a command or Escape instead of expiring. */
+  isPersistent?: () => boolean
   root?: readonly LeaderNode[]
 }
 
 export type LeaderKeyController = {
   handleKeyDown(event: KeyboardEvent): void
+  handleBlur(): void
   cancel(): void
 }
 
-/** The leader sequence and its two-second timer, independent of React. */
+/**
+ * The leader sequence, independent of React. It expires after two seconds unless
+ * it is persistent, which is the case while the hint panel is showing.
+ */
 export function createLeaderKeyController({
   onLevel,
   onHide,
   run,
+  isPersistent = () => false,
   root = LEADER_SHORTCUTS,
 }: LeaderKeyControllerOptions): LeaderKeyController {
   let state: LeaderState | null = null
@@ -44,6 +51,8 @@ export function createLeaderKeyController({
 
   const armTimer = () => {
     if (timer !== undefined) clearTimeout(timer)
+    timer = undefined
+    if (isPersistent()) return
     timer = setTimeout(() => {
       timer = undefined
       state = null
@@ -75,6 +84,11 @@ export function createLeaderKeyController({
     event.preventDefault()
     if (event.repeat) return
 
+    if (event.key === 'Escape') {
+      end()
+      return
+    }
+
     const next = stepLeader(state, event.key)
     if (next.kind === 'level') {
       state = next.state
@@ -83,9 +97,16 @@ export function createLeaderKeyController({
       return
     }
 
+    // A mistyped key leaves the visible hints open for another try.
+    if (next.kind === 'none' && isPersistent()) return
+
     end()
     if (next.kind === 'action') run(next.action)
   }
 
-  return { handleKeyDown, cancel: end }
+  const handleBlur = () => {
+    if (!isPersistent()) end()
+  }
+
+  return { handleKeyDown, handleBlur, cancel: end }
 }
