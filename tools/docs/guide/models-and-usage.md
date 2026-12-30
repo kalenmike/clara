@@ -95,6 +95,13 @@ Each bar turns amber above 70% and red above 85%. Hover or tap a limit for its
 exact reset time. When Usage is closed, its header names the most used limit and
 its percentage; open it to see the plan.
 
+When a limit is reached and reports a reset time, the limit's details offer
+**Notify me when it resets**. Allow browser notifications if asked; the hub
+keeps one shared reminder for that limit across sessions and checks it when the
+reset time arrives, so you get a push once the limit is usable again. The
+details show **Reminder pending** with **Cancel** while it is set. See
+[Notifications](notifications.md) for how the check and push work.
+
 The **Files** tab holds the collapsible **Git** accordion above the file tree.
 Git opens expanded with a summary that shows the current branch or detached
 commit and whether its work is in the base branch, then the base, `↓N behind`

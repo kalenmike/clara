@@ -96,6 +96,7 @@ Clara works; the guide describes how to use it.
 | [models.md](features/models.md)                           | You are working on model visibility, the Models tab, or model details   |
 | [model-picker.md](features/model-picker.md)               | You are working on model picker search or favorite models               |
 | [notifications.md](features/notifications.md)             | You are working on Inbox alerts, desktop notifications, or alert sounds |
+| [scheduled-jobs.md](features/scheduled-jobs.md)           | You are working on durable scheduled jobs or limit reminders            |
 | [master-control.md](features/master-control.md)           | You are working on the Ctrl+P command panel or opening a thread by ID   |
 | [shortcuts.md](features/shortcuts.md)                     | You are working on keyboard behavior                                    |
 | [voice-input.md](features/voice-input.md)                 | You are working on dictation in the composer or its setting             |
