@@ -1,3 +1,4 @@
+import { canonicalDirectory } from '@clara/adapter-runtime'
 import { existsSync, readFileSync, renameSync } from 'node:fs'
 import { isAbsolute, join, relative, sep } from 'node:path'
 import {
@@ -11,7 +12,6 @@ import {
 import type { ClaraThreadContextUsage, ClaraTokenUsage } from '@clara/api-contract'
 import type { AppServer } from './client.ts'
 import type { CodexTokens } from './protocol.ts'
-import { canonical } from './threads.ts'
 import { tokens } from './transcript.ts'
 
 type ThreadTelemetry = {
@@ -89,15 +89,15 @@ export class Telemetry {
 
   /** Persist the linked worktree a command runs in; main-checkout commands never clear a link. */
   observeDirectory(threadID: string, cwd: string, toolDirectory: string): void {
-    const toolPath = canonical(toolDirectory)
+    const toolPath = canonicalDirectory(toolDirectory)
     const observed = repositoryDirectories(cwd)
-      .map(canonical)
+      .map(canonicalDirectory)
       .sort((a, b) => b.length - a.length)
       .find((path) => contains(path, toolPath))
     if (!observed) return
     const previous = this.worktree(threadID, cwd)
     if (!linkThreadWorktree(observed, threadID)) return
-    if (previous && canonical(previous) !== observed) {
+    if (previous && canonicalDirectory(previous) !== observed) {
       unlinkThreadWorktree(previous, threadID)
     }
     const current = this.read(threadID)
@@ -111,8 +111,8 @@ export class Telemetry {
   private legacyWorktree(threadID: string, cwd: string): string | undefined {
     const observed = this.read(threadID).worktree
     if (!observed || !existsSync(observed) || !isLinkedWorktree(observed)) return undefined
-    const target = canonical(observed)
-    return repositoryDirectories(cwd).some((path) => canonical(path) === target)
+    const target = canonicalDirectory(observed)
+    return repositoryDirectories(cwd).some((path) => canonicalDirectory(path) === target)
       ? observed
       : undefined
   }

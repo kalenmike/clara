@@ -1,10 +1,10 @@
-import { realpathSync } from 'node:fs'
 import type { Context, Hono } from 'hono'
 import { AdapterError } from './errors.ts'
 import { createHostDirectory, listHostDirectories } from './directories.ts'
 import { findFiles, listDirectory, readTextFile } from './files.ts'
 import { gitLog, repositoryInfo, vcsBase, vcsDiff, vcsInfo, vcsStatus, vcsSummary } from './git.ts'
 import { booleanQuery, jsonBody, numberQuery } from './http.ts'
+import { existingDirectory } from './thread-lists.ts'
 
 export type ThreadListInput = {
   project?: string
@@ -61,20 +61,6 @@ export function messageListQuery(c: Context): MessageListInput {
   }
 }
 
-function canonicalDirectory(requested: string): string {
-  if (!requested) throw new AdapterError(400, 'invalid_request', 'A directory is required')
-  try {
-    return realpathSync(requested)
-  } catch {
-    throw new AdapterError(
-      404,
-      'LocationNotFoundError',
-      `The directory ${requested} does not exist on the harness machine`,
-      { directory: requested }
-    )
-  }
-}
-
 export type HostRouteOptions = {
   /**
    * Resolve and validate the directory a request names. The default takes the
@@ -92,7 +78,7 @@ export function registerHostRoutes(app: Hono, options: HostRouteOptions = {}): v
   const requiredDirectory = resolve ?? requiredDirectoryQuery
 
   app.get('/harness/v1/locations', async (c) => {
-    const canonical = resolve ? resolve(c) : canonicalDirectory(directoryQuery(c))
+    const canonical = resolve ? resolve(c) : existingDirectory(requiredDirectoryQuery(c))
     const repository = await repositoryInfo(canonical)
     return c.json({
       directory: directoryQuery(c),

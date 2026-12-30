@@ -1,3 +1,4 @@
+import { canonicalDirectory } from '@clara/adapter-runtime'
 import { tmpdir } from 'node:os'
 import { Hono } from 'hono'
 import {
@@ -12,7 +13,7 @@ import {
 import type { ClaraModelRef } from '@clara/api-contract'
 import type { ModeSelection } from './modes.ts'
 import type { Runtime } from './runtime.ts'
-import { canonical, requireDirectory } from './threads.ts'
+import { requireDirectory } from './threads.ts'
 
 export const capabilities = {
   projects: { list: true, update: false, archive: false, unarchive: false, delete: false },
@@ -145,7 +146,7 @@ export function createApp(
     const path = directoryQuery(c)
     return c.json({
       location: { directory: path },
-      data: runtime.permissions(path ? canonical(path) : undefined),
+      data: runtime.permissions(path ? canonicalDirectory(path) : undefined),
     })
   })
   app.post('/threads/:threadID/permissions/:requestID/reply', async (c) => {

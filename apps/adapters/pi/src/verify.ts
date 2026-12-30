@@ -1,4 +1,4 @@
-import { realpathSync } from 'node:fs'
+import { canonicalDirectory } from '@clara/adapter-runtime'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -77,10 +77,10 @@ export async function verifyPi(
   }
 
   const index = new SessionIndex(() => sessionRoots(config.pi))
-  const target = canonical(directory)
+  const target = canonicalDirectory(directory)
   try {
     const sessions = (await index.list(sessionRoots(config.pi, directory))).filter(
-      (session) => canonical(session.cwd) === target
+      (session) => canonicalDirectory(session.cwd) === target
     )
     checks.push({
       name: 'sessions',
@@ -180,14 +180,6 @@ function report(version: string | undefined, checks: AdapterVerifyCheck[]): Adap
     label: 'Pi',
     ...(version ? { harness: `Pi ${version}` } : {}),
     checks,
-  }
-}
-
-function canonical(directory: string): string {
-  try {
-    return realpathSync(directory)
-  } catch {
-    return directory
   }
 }
 
