@@ -43,7 +43,11 @@ function isHeading(block: MarkdownBlock): boolean {
   return Boolean(block.level ?? headingLevel(block.tag))
 }
 
-/** Turn the rendered top-level blocks into headings with their section bodies. */
+/**
+ * Turn the rendered blocks into headings with their section bodies. A block
+ * that sits inside another one, such as a list item in its list, nests under
+ * it, so a selection can be as small as one item or as large as the part.
+ */
 export function buildOutline(blocks: readonly MarkdownBlock[], sourceLength: number): OutlineNode {
   const root: OutlineNode = {
     kind: 'root',
@@ -53,10 +57,30 @@ export function buildOutline(blocks: readonly MarkdownBlock[], sourceLength: num
     children: [],
   }
   const stack: OutlineNode[] = [root]
+  /** The chain of blocks that enclose the current offset, outermost first. */
+  let open: OutlineNode[] = []
 
-  for (const block of [...blocks].sort((a, b) => a.start - b.start)) {
+  for (const block of [...blocks].sort((a, b) => a.start - b.start || b.end - a.end)) {
     if (!Number.isFinite(block.start) || !Number.isFinite(block.end)) continue
     if (block.start < 0 || block.end < block.start) continue
+
+    while (open.length > 0 && !containsRange(open[open.length - 1], block)) open.pop()
+    const container = open[open.length - 1]
+    if (container) {
+      // A child that covers its container exactly adds no smaller step.
+      if (sameRange(container, block)) continue
+      const node: OutlineNode = {
+        kind: 'block',
+        start: block.start,
+        end: block.end,
+        tag: block.tag,
+        label: block.label,
+        children: [],
+      }
+      container.children.push(node)
+      open.push(node)
+      continue
+    }
 
     const level = block.level ?? headingLevel(block.tag)
     if (level) {
@@ -84,15 +108,17 @@ export function buildOutline(blocks: readonly MarkdownBlock[], sourceLength: num
       stack.push(section)
     } else {
       const parent = stack[stack.length - 1]
-      parent.children.push({
+      const node: OutlineNode = {
         kind: 'block',
         start: block.start,
         end: block.end,
         tag: block.tag,
         label: block.label,
         children: [],
-      })
+      }
+      parent.children.push(node)
       parent.end = Math.max(parent.end, block.end)
+      open = [node]
     }
   }
 
@@ -118,7 +144,7 @@ export function sectionByStart(outline: OutlineNode, start: number): OutlineNode
 
 /**
  * Clicking a heading selects its whole section; clicking any other block
- * selects that block alone.
+ * selects that block alone. A heading inside another block is a plain block.
  */
 export function rangeForBlock(outline: OutlineNode, block: MarkdownBlock): MarkdownRange {
   if (isHeading(block)) {
@@ -148,12 +174,34 @@ function deepestContainer(node: OutlineNode, range: MarkdownRange): OutlineNode 
   return undefined
 }
 
-/** The next larger selection: block → subsection → section → whole part. */
+/** The next larger selection: item → list → subsection → section → whole part. */
 export function expandRange(outline: OutlineNode, range: MarkdownRange): MarkdownRange | null {
   if (sameRange(range, outline)) return null
   const container = deepestContainer(outline, range)
   if (container) return { start: container.start, end: container.end }
   return { start: outline.start, end: outline.end }
+}
+
+/**
+ * The next smaller selection that still holds the anchor, the block the user
+ * last picked: the opposite walk to `expandRange`.
+ */
+export function reduceRange(
+  outline: OutlineNode,
+  range: MarkdownRange,
+  anchor: MarkdownRange
+): MarkdownRange | null {
+  if (!containsRange(range, anchor) || sameRange(range, anchor)) return null
+
+  let node: OutlineNode = outline
+  while (true) {
+    const next = node.children.find((child) => containsRange(child, anchor))
+    if (!next) return null
+    if (containsRange(range, next) && !sameRange(range, next)) {
+      return { start: next.start, end: next.end }
+    }
+    node = next
+  }
 }
 
 /** Headings that enclose the selection, outermost first. */
@@ -180,11 +228,42 @@ export function blocksInRange(
   return blocks.filter((block) => block.start >= range.start && block.end <= range.end)
 }
 
-/** The exact markdown for the selection, ready to prefill a draft. */
+/** Blocks in the range that are not inside another block in the range. */
+export function outermostBlocksInRange(
+  blocks: readonly MarkdownBlock[],
+  range: MarkdownRange
+): MarkdownBlock[] {
+  const inside = blocksInRange(blocks, range)
+  return inside.filter(
+    (block) =>
+      !inside.some(
+        (other) => other !== block && containsRange(other, block) && !sameRange(other, block)
+      )
+  )
+}
+
+/**
+ * The exact markdown for the selection, ready to prefill a draft. A nested
+ * block starts mid-line, after its indent or quote marker, so the same prefix
+ * comes off its later lines and the slice reads as standalone markdown.
+ */
 export function sliceSelection(source: string, range: MarkdownRange): string {
   const start = Math.max(0, Math.min(source.length, range.start))
   const end = Math.max(start, Math.min(source.length, range.end))
-  return source.slice(start, end).trim()
+  const text = source.slice(start, end)
+
+  const prefix = source.slice(source.lastIndexOf('\n', start - 1) + 1, start)
+  if (prefix.length === 0 || !/^[\s>]+$/.test(prefix)) return text.trim()
+
+  const quoted = prefix.trimEnd()
+  const lines = text.split('\n').map((line, index) => {
+    if (index === 0) return line
+    if (line.startsWith(prefix)) return line.slice(prefix.length)
+    if (quoted.includes('>')) return line.startsWith(quoted) ? line.slice(quoted.length) : line
+    const indent = line.length - line.trimStart().length
+    return line.slice(Math.min(indent, prefix.length))
+  })
+  return lines.join('\n').trim()
 }
 
 export function tagLabel(tag: string): string {
@@ -201,6 +280,8 @@ export function tagLabel(tag: string): string {
     case 'ul':
     case 'ol':
       return 'List'
+    case 'li':
+      return 'List item'
     case 'blockquote':
       return 'Quote'
     case 'pre':
@@ -228,9 +309,12 @@ export function describeSelection(
     return section.label || `Section ${section.level}`
   }
 
-  const selected = blocksInRange(blocks, range)
+  const selected = outermostBlocksInRange(blocks, range)
   if (selected.length === 1 && sameRange(selected[0], range)) {
     return tagLabel(selected[0].tag)
+  }
+  if (selected.length > 1 && selected.every((block) => block.tag === 'li')) {
+    return `${selected.length} list items`
   }
   return `${selected.length} blocks`
 }

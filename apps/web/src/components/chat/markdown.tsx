@@ -147,7 +147,7 @@ const components: Components = {
   h6: ({ node, ...props }) => <Heading level={6} {...props} {...blockData(node)} />,
   ul: ({ node, ...props }) => <List {...props} {...blockData(node)} />,
   ol: ({ node, ...props }) => <List ordered {...props} {...blockData(node)} />,
-  li: ({ node: _node, ...props }) => <ListItem {...props} />,
+  li: ({ node, ...props }) => <ListItem {...props} {...blockData(node)} />,
   blockquote: ({ node, ...props }) => <Blockquote {...props} {...blockData(node)} />,
   table: ({ node, ...props }) => (
     <TableContainer className="markdown-table" {...blockData(node)}>

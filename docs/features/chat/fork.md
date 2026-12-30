@@ -24,17 +24,15 @@ it to the thread's open composer. The source thread keeps running throughout.
    attachments already filled in. One active Project is used automatically;
    with more, a selector opens with the source or active Project preselected.
 4. To carry only part of a long reply, choose **Select part** on that message.
-   Hovering a block outlines the paragraph, list, code fence, table, quote, or
-   heading section that a click would take. Click a heading for its whole
-   section, click a block for just that block, or Shift-click another block to
-   extend the range.
+   Hovering outlines what a click would take: one list item, paragraph, code
+   fence, table, quote, or heading section. Click a heading for its whole
+   section, or Shift-click another block to extend the range.
 5. The selection bar, centered above the messages, shows the section path and
-   length. **Expand** walks up from a block to its subsection, its section, and
-   the whole part of the reply; **Reduce** steps back. **Copy** puts the
+   length. **Expand** walks up from a list item to its list, its section, and
+   the whole part of the reply; **Reduce** steps back down. **Copy** puts the
    slice on the clipboard, **Forward selection** creates a new draft in the
    chosen active Project, and the add button appends the slice to this thread's
-   composer after any text already there. The close button or Escape leaves the
-   reply untouched.
+   composer after its text. Close or Escape leaves the reply untouched.
 6. Edit the forwarded text or attachments, then send it like any other prompt.
    The source thread is unchanged throughout.
 7. Click the fork's title to rename it; the server titles forks
@@ -68,10 +66,12 @@ it to the thread's open composer. The source thread keeps running throughout.
    unlinked harness records, inherits agent and model only on the target
    harness, and titles from the forwarded text or first attachment name.
 6. Section selection is structure-aware. A heading owns everything until the next
-   heading of the same or a higher level, a block click takes only that
-   paragraph, list, code fence, table, quote, or divider, and Shift-click unions
-   the range with another block. The slice is taken from the original markdown
-   source, so formatting survives. Selection is available on an expanded
+   heading of the same or a higher level, a block click takes the smallest
+   block under the pointer (a list item with its nested items, paragraph, code
+   fence, table, quote, or divider), and Shift-click unions the range with
+   another block. Reduce undoes an Expand, or narrows toward the block last
+   picked. The slice is the original markdown source, minus a nested block's
+   indent or quote marker, so formatting survives. Selection is available on an expanded
    assistant text part, and its actions carry text only: reasoning, tool calls,
    and user attachments never travel with it. On a reply that is still streaming,
    the slice is the text as it stands when you trigger the action.
@@ -135,7 +135,7 @@ it to the thread's open composer. The source thread keeps running throughout.
   `{ compose: true, draftText, draftFiles }`
 - `ForwardProjectDialog` in `src/components/chat/forward-project-dialog.tsx`
   and `use-forward-message.ts` open the selector when several Projects exist
-- Selection: `src/features/chat/markdown-blocks.ts` builds heading sections;
+- Selection: `src/features/chat/markdown-blocks.ts` nests sections and blocks;
   `src/components/chat/markdown-selection.tsx` owns hover, click, Copy, Add,
   Reduce, Expand, Escape, and the bar, portaled into a slot in `chat-page.tsx`
 - Adding to the composer calls `openComposer({ text, append: true })`;
