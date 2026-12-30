@@ -5,15 +5,16 @@ const NAVIGATION_REGION_ATTRIBUTE = 'data-navigation-region'
 const NAVIGATION_NATIVE_ATTRIBUTE = 'data-navigation-native'
 const NAVIGATION_DISCLOSURE_ATTRIBUTE = 'data-navigation-disclosure'
 export const NAVIGATION_INFO_ATTRIBUTE = 'data-navigation-info'
-const NAVIGATION_SCROLL_ATTRIBUTE = 'data-navigation-scroll'
+const NAVIGATION_ITEM_ATTRIBUTE = 'data-navigation-item'
+const NAVIGATION_FOCUS_ATTRIBUTE = 'data-navigation-focus'
 
 const REGION_SELECTOR = `[${NAVIGATION_REGION_ATTRIBUTE}]`
 const NATIVE_SELECTOR = `[${NAVIGATION_NATIVE_ATTRIBUTE}]`
 const DISCLOSURE_SELECTOR = `[${NAVIGATION_DISCLOSURE_ATTRIBUTE}]`
 const INFO_SELECTOR = `[${NAVIGATION_INFO_ATTRIBUTE}]`
-
-/** One keyboard scroll step, kept independent of text size and row height. */
-export const NAVIGATION_SCROLL_STEP = 48
+const ITEM_SELECTOR = `[${NAVIGATION_ITEM_ATTRIBUTE}]`
+const FOCUS_ATTRIBUTE_SELECTOR = `[${NAVIGATION_FOCUS_ATTRIBUTE}]`
+const FOCUSABLE_SELECTOR = 'a[href], button, input, select, textarea, [tabindex]'
 
 type RegionCommandSet = {
   reveal?: (item: HTMLElement) => boolean
@@ -109,36 +110,73 @@ function activate(trigger: HTMLElement): void {
   trigger.click()
 }
 
-function isVerticallyScrollable(element: HTMLElement): boolean {
-  if (element.scrollHeight <= element.clientHeight + 1) return false
-  // A marked region scroller is authoritative even if a WebView reports an
-  // unexpected computed overflow value for it.
-  if (element.hasAttribute(NAVIGATION_SCROLL_ATTRIBUTE)) return true
-  const overflow = window.getComputedStyle(element).overflowY
-  return overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay'
+function isAvailableFocusTarget(target: HTMLElement): boolean {
+  if (!target.isConnected) return false
+  if (target.closest('[hidden], [inert], [aria-hidden="true"]')) return false
+  if (target.matches(':disabled, [aria-disabled="true"]')) return false
+  return target.getClientRects().length > 0
 }
 
-/** The nearest vertical scroller between focus and the region itself. */
-function findVerticalScrollOwner(focused: HTMLElement, region: HTMLElement): HTMLElement {
-  let current: HTMLElement | null = focused
-  while (current) {
-    if (isVerticallyScrollable(current)) return current
-    if (current === region) break
-    current = current.parentElement
-  }
+/** Resolve a semantic row to the one control that receives keyboard focus. */
+function primaryFocusTarget(item: HTMLElement): HTMLElement | null {
+  const explicit = item.hasAttribute(NAVIGATION_FOCUS_ATTRIBUTE)
+    ? item
+    : item.querySelector<HTMLElement>(FOCUS_ATTRIBUTE_SELECTOR)
+  const target = explicit ?? (item.matches(FOCUSABLE_SELECTOR) ? item : null)
+  if (!target || target.closest(NATIVE_SELECTOR)) return null
+  return isAvailableFocusTarget(target) ? target : null
+}
 
-  const primary = region.querySelector<HTMLElement>(`[${NAVIGATION_SCROLL_ATTRIBUTE}]`)
-  if (primary && isVerticallyScrollable(primary)) return primary
-  return region
+function focusItem(item: HTMLElement): boolean {
+  const target = primaryFocusTarget(item)
+  if (!target) return false
+  target.focus()
+  return document.activeElement === target
 }
 
 /**
- * Move by one fixed step with a direct scrollTop assignment. WebKit-based
- * desktop WebViews can silently ignore the ScrollToOptions form of scrollBy.
+ * Walk lazily from the focused semantic item until the next reachable item is
+ * found. Nothing is cached between key presses, so filtered, collapsed, and
+ * newly rendered rows are always honored without observers.
  */
-export function applyVerticalScroll(owner: { scrollTop: number }, direction: 'up' | 'down'): void {
-  const delta = direction === 'down' ? NAVIGATION_SCROLL_STEP : -NAVIGATION_SCROLL_STEP
-  owner.scrollTop = Math.max(0, owner.scrollTop + delta)
+function moveVerticalFocus(
+  region: HTMLElement,
+  focused: HTMLElement,
+  direction: 'up' | 'down'
+): void {
+  const walker = document.createTreeWalker(region, NodeFilter.SHOW_ELEMENT, {
+    acceptNode(node) {
+      return node instanceof HTMLElement && node.hasAttribute(NAVIGATION_ITEM_ATTRIBUTE)
+        ? NodeFilter.FILTER_ACCEPT
+        : NodeFilter.FILTER_SKIP
+    },
+  })
+  const current = focused.closest<HTMLElement>(ITEM_SELECTOR)
+  const currentItem = current && region.contains(current) ? current : null
+
+  if (direction === 'down') {
+    walker.currentNode = currentItem ?? region
+    while (walker.nextNode()) {
+      if (walker.currentNode instanceof HTMLElement && focusItem(walker.currentNode)) return
+    }
+    return
+  }
+
+  if (currentItem) {
+    walker.currentNode = currentItem
+    while (walker.previousNode()) {
+      if (walker.currentNode instanceof HTMLElement && focusItem(walker.currentNode)) return
+    }
+    return
+  }
+
+  // With no current row, Up starts at the region's last reachable item.
+  let last: HTMLElement | null = null
+  while (walker.nextNode()) {
+    if (!(walker.currentNode instanceof HTMLElement)) continue
+    if (primaryFocusTarget(walker.currentNode)) last = walker.currentNode
+  }
+  if (last) focusItem(last)
 }
 
 /**
@@ -167,7 +205,7 @@ export function handleRegionNavigationKeyDown(event: KeyboardEvent): boolean {
   if (!intent) return false
 
   if (intent === 'up' || intent === 'down') {
-    applyVerticalScroll(findVerticalScrollOwner(focused, region), intent)
+    moveVerticalFocus(region, focused, intent)
     event.preventDefault()
     return true
   }

@@ -42,6 +42,7 @@ export function GitCommitRow({ commit }: { commit: GitCommit }) {
             size="sm"
             className="flex h-auto w-full items-baseline justify-start gap-1.5 rounded-control py-1 text-left font-normal outline-none transition-colors hover:state-hover aria-expanded:bg-none! focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
             data-navigation-disclosure=""
+            data-navigation-item=""
           >
             <CaretRightIcon
               className={cn(

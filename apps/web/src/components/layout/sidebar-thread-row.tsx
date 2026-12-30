@@ -114,6 +114,7 @@ export function SidebarThreadRow({
           onClick={link.onClick}
           onKeyDown={link.onKeyDown}
           data-sidebar-thread-id={thread.id}
+          data-navigation-focus=""
           aria-keyshortcuts={link['aria-keyshortcuts']}
           className={link.className}
         >

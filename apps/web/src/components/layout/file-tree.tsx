@@ -230,6 +230,7 @@ function TreeEntryRow({
           className={ROW}
           style={indentStyle(depth)}
           data-navigation-disclosure=""
+          data-navigation-item=""
           aria-expanded={expanded}
         >
           {expanded ? (
@@ -278,6 +279,7 @@ function TreeEntryRow({
         variant="ghost"
         size="sm"
         onClick={() => onOpen(entry.path)}
+        data-navigation-item=""
         className={cn(ROW, selected === entry.path && SELECTED)}
         style={iconStyle(depth)}
         aria-current={selected === entry.path || undefined}
@@ -372,6 +374,7 @@ function SearchResults({
               variant="ghost"
               size="sm"
               onClick={() => onOpen(path)}
+              data-navigation-item=""
               className={cn(ROW, 'pl-1.5', selected === path && SELECTED)}
               aria-current={selected === path || undefined}
               title={path}

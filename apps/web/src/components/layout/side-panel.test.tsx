@@ -285,18 +285,6 @@ describe('SidePanel', () => {
     expect(tablist).toContain('data-navigation-native=""')
   })
 
-  it.each(['info', 'related', 'activity', 'files'] as const)(
-    'marks the active %s scroll surface for region navigation',
-    (tab) => {
-      const html = render(tab)
-      const scroller = html.match(/<div[^>]*data-navigation-scroll=""[^>]*>/)?.[0] ?? ''
-
-      expect(html.match(/data-navigation-scroll=""/g)).toHaveLength(1)
-      expect(scroller).toContain('data-state="active"')
-      expect(scroller).toContain('overflow-y-auto')
-    }
-  )
-
   it('keeps the sheet inside the region without a resize separator', () => {
     header.panelTabsNode = 'panel-tabs'
     const html = render('info', { resizable: false, onClose: vi.fn() })

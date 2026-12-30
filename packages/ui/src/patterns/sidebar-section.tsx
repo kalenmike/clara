@@ -116,6 +116,7 @@ export function SidebarSection({
       <div className={cn(HEADER_STYLES[variant], headerClassName)}>
         <CollapsibleTrigger
           data-navigation-disclosure=""
+          data-navigation-item=""
           className={cn(TRIGGER_STYLES[variant], triggerClassName)}
         >
           <CaretRightIcon aria-hidden="true" className={CARET_STYLES[variant]} />

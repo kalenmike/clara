@@ -12,11 +12,12 @@ const COMMIT = {
 }
 
 describe('GitCommitRow', () => {
-  it('marks its collapsible header as a navigation disclosure', () => {
+  it('marks its collapsible header as a navigation item and disclosure', () => {
     const html = renderToStaticMarkup(<GitCommitRow commit={COMMIT} />)
     const trigger = html.match(/<button[^>]*aria-expanded="false"[^>]*>/)?.[0] ?? ''
 
     expect(trigger).toContain('data-navigation-disclosure=""')
+    expect(trigger).toContain('data-navigation-item=""')
     expect(html.match(/data-navigation-disclosure=""/g)).toHaveLength(1)
   })
 })

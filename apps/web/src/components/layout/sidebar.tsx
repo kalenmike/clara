@@ -1331,7 +1331,6 @@ export function SidebarContent({
         )}
 
         <div
-          data-navigation-scroll=""
           onScroll={closeThreadSurface}
           className={cn(
             'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none px-2.5 md:px-2',
@@ -1476,6 +1475,7 @@ export function SidebarContent({
                       to={item.to}
                       state={returnState}
                       onClick={onNavigate}
+                      data-navigation-item=""
                       aria-label={needsAttention ? `${label}, needs attention` : label}
                       aria-current={active ? 'page' : undefined}
                       className={cn(

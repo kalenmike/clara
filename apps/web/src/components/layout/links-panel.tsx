@@ -67,6 +67,7 @@ function LinkRow({ link }: { link: ThreadLink }) {
     <ListItem className="flex items-center rounded-control hover:state-hover">
       <TextLink
         href={link.url}
+        data-navigation-item=""
         target="_blank"
         rel="noreferrer"
         title={`${link.url}\n${formatDateTime(link.time)}`}

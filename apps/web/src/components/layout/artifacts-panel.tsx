@@ -138,6 +138,7 @@ function ArtifactRow({
         type="button"
         variant="ghost"
         size="sm"
+        data-navigation-item=""
         onClick={() =>
           kind === 'download' && !tooLarge ? void download(artifact) : onOpen(artifact.id)
         }
