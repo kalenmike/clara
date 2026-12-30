@@ -18,7 +18,7 @@ import {
   probeAntigravity,
   resolveAntigravityConfig,
 } from './discover.ts'
-import { EventBus } from './events.ts'
+import { EventBus } from '@clara/adapter-runtime'
 import { createAdapterApp } from './handler.ts'
 import { installAntigravity, uninstallAntigravityCommand } from './install.ts'
 import { AntigravityRuntime } from './runtime.ts'

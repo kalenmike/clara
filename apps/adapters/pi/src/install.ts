@@ -37,7 +37,7 @@ import {
   type PiInstallOptions,
 } from './discover.ts'
 import { probePiRpc } from './pi/client.ts'
-import { piAdapterDaemonEntry } from './package-paths.ts'
+import { adapterDaemonEntry } from '@clara/adapter-runtime'
 
 const ADAPTER_VERSION = adapterVersion(process.env.CLARA_BUILD_ADAPTER_VERSION ?? '0.0.0')
 
@@ -81,7 +81,7 @@ export async function installPi(options: PiInstallOptions): Promise<InstallResul
     )
   })
 
-  const entry = piAdapterDaemonEntry()
+  const entry = adapterDaemonEntry(import.meta.url)
   const commands = foregroundCommand(entry)
   const actions = [
     probe.version

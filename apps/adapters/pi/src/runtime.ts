@@ -21,7 +21,7 @@ import {
 import { AdapterError, readInlineFile, ThreadWorktreeTracker } from '@clara/adapter-runtime'
 import type { PiConfig, PiThinkingLevel } from './config.ts'
 import { sessionDirFor } from './config.ts'
-import type { EventBus } from './events.ts'
+import type { EventBus } from '@clara/adapter-runtime'
 import { activeBranch, messageText, sessionUsage, type PiMessage } from './pi/format.ts'
 import type { PiRpcRecord, PiUiRequest } from './pi/client.ts'
 import { PiProcessManager, type PiSessionHandle } from './pi/manager.ts'

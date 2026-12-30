@@ -22,7 +22,7 @@ import {
 import type { AdapterInfo, AdapterProbe } from '@clara/adapter-runtime'
 import type { ClaraFormValue, ClaraModelRef } from '@clara/api-contract'
 import { AdapterError, toAntigravityError } from './errors.ts'
-import type { EventBus } from './events.ts'
+import type { EventBus } from '@clara/adapter-runtime'
 import type { CatalogService } from './catalog.ts'
 import type { AntigravityRuntime } from './runtime.ts'
 import type {
