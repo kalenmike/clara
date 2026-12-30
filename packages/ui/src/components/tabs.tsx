@@ -30,7 +30,7 @@ function Tabs({
 const tabsListVariants = cva(
   [
     'group/tabs-list inline-flex w-fit items-center justify-center text-muted-foreground',
-    'data-[orientation=horizontal]:h-10 data-[orientation=horizontal]:flex-row data-[orientation=horizontal]:p-1',
+    'data-[orientation=horizontal]:h-10 data-[orientation=horizontal]:flex-row data-[orientation=horizontal]:rounded-control data-[orientation=horizontal]:bg-muted data-[orientation=horizontal]:px-2 data-[orientation=horizontal]:py-1',
     'data-[orientation=vertical]:h-fit data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch',
     '[&>[data-slot=tabs-trigger][aria-selected=true]+[data-slot=tabs-separator]]:opacity-0',
     '[&>[data-slot=tabs-separator]:has(+[data-slot=tabs-trigger][aria-selected=true])]:opacity-0',

@@ -67,9 +67,10 @@ active palette and mode instead of inverting to a light chip in dark mode.
 
 `Tabs` has one shared look across surfaces: the selected trigger paints a
 `--primary` tint with primary text and icon and uses `rounded-control` so the
-active theme radius applies. Horizontal lists pad their triggers by default and
-divide adjacent unselected triggers with the shared `Separator`; vertical lists
-omit the separators. `TabsTrigger` takes an optional `icon` and optional
+active theme radius applies. Horizontal lists sit on a muted rounded rail with
+default inset padding, so the selected tab floats inside it, and they divide
+adjacent unselected triggers with the shared `Separator`; vertical lists omit
+the rail and separators. `TabsTrigger` takes an optional `icon` and optional
 children; icon-only triggers need an accessible name through `aria-label` or
 `aria-labelledby`. `TabsList` inserts the horizontal separators itself; pass
 `separators={false}` when items are composite wrappers with their own actions.
