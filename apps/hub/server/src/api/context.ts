@@ -54,6 +54,7 @@ import type { VoiceService } from '../voice/service.ts'
 import type { ThreadNotesStore } from '../threads/notes.ts'
 import type { ThreadStarsStore } from '../threads/stars.ts'
 import type { ModelFavoritesStore } from '../models/favorites.ts'
+import type { UsageReminderService } from '../usage/reminders.ts'
 
 /**
  * The private loopback panel backend validates its launch token and sets this
@@ -235,6 +236,8 @@ export type ApiDependencies = {
   threadStars?: () => ThreadStarsStore | undefined
   /** Hub-owned favorite models shared by every paired client. */
   modelFavorites?: () => ModelFavoritesStore | undefined
+  /** Hub-scheduled reminders for exhausted plan limits. */
+  usageReminders?: () => UsageReminderService | undefined
   /** Resolved lazily; the hub registry service is shared with the panel facade. */
   registry?: () => RegistryService | undefined
   /** Resolved lazily; the hub routing service owns engine access. */

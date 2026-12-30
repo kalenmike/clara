@@ -35,7 +35,9 @@ async function handlePush(event) {
       : 'A thread needs you.'
   const url = typeof payload.url === 'string' && payload.url.length > 0 ? payload.url : '/'
   const tag = typeof payload.tag === 'string' && payload.tag.length > 0 ? payload.tag : 'clara'
+  const kind = typeof payload.kind === 'string' ? payload.kind : undefined
   const isTest = payload.threadID === 'test' || tag === 'clara:test'
+  const isLimitReset = kind === 'limit-reset'
 
   const clients = await self.clients.matchAll({
     type: 'window',
@@ -43,10 +45,10 @@ async function handlePush(event) {
   })
   const handledByVisiblePage =
     !isTest &&
+    !isLimitReset &&
     clients.some((client) => client.visibilityState === 'visible' && !isConnectUrl(client.url))
   if (handledByVisiblePage) return
 
-  const kind = typeof payload.kind === 'string' ? payload.kind : undefined
   await self.registration.showNotification(title, {
     body,
     icon: '/favicon.png',

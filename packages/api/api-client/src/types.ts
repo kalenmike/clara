@@ -72,6 +72,10 @@ import type {
   ClaraCasesResponse,
   ClaraProject,
   ClaraPlanUsageOutput,
+  ClaraUsageReminderCancelOutput,
+  ClaraUsageReminderCreate,
+  ClaraUsageReminderListOutput,
+  ClaraUsageReminderOutput,
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
   ClaraRegistryCatalog,
@@ -1261,6 +1265,21 @@ export type ClaraClient = {
       input: ClaraLocatedCatalogInput,
       options?: RequestOptions
     ) => Promise<ClaraPlanUsageOutput>
+    /** Open reminders for limits on one paired adapter. */
+    listReminders: (
+      input: { harnessID: string },
+      options?: RequestOptions
+    ) => Promise<ClaraUsageReminderListOutput>
+    /** Idempotently ask the hub to notify when this limit is usable again. */
+    createReminder: (
+      input: ClaraUsageReminderCreate,
+      options?: RequestOptions
+    ) => Promise<ClaraUsageReminderOutput>
+    /** Cancel one open reminder. */
+    cancelReminder: (
+      id: string,
+      options?: RequestOptions
+    ) => Promise<ClaraUsageReminderCancelOutput>
   }
   reference: {
     list: (

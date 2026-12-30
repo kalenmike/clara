@@ -39,7 +39,8 @@ thread's owner, the Location that holds the directory, an explicit
 | Forms       | `GET /v1/threads/:threadID/forms`, `POST .../forms/:formID/reply`, `DELETE .../forms/:formID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Inbox       | `GET /v1/threads/:threadID/inbox`, `DELETE .../inbox/:inboxID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Permissions | `GET /v1/permissions`, `POST /v1/threads/:threadID/permissions/:requestID/reply`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Catalog     | `GET /v1/agents`, `/v1/models`, `/v1/providers`, `/v1/commands`, `/v1/skills`, `/v1/references`, `/v1/usage`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Catalog     | `GET /v1/agents`, `/v1/models`, `/v1/providers`, `/v1/commands`, `/v1/skills`, `/v1/references`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Usage       | `GET /v1/usage`, `GET /v1/usage/reminders?harnessID=`, `PUT /v1/usage/reminders`, `DELETE /v1/usage/reminders/:id`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Files       | `GET /v1/files/find`, `GET /v1/files/list`, `GET /v1/files/read`, `GET /v1/threads/:threadID/artifacts`, `GET .../artifacts/:artifactID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Directories | `GET /v1/directories?harnessID=&path=`, `POST /v1/directories`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | VCS         | `GET /v1/vcs`, `/v1/vcs/summary`, `/v1/vcs/base`, `/v1/vcs/status`, `/v1/vcs/diff`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -157,6 +158,36 @@ and setup gate.
   `cloudflare_unauthorized` (`403`), `cloudflare_unavailable` (`503`), and
   `cloudflare_failed` or `deploy_failed` (`502`). A build without the flag omits
   the routes, UI, API code, and Worker artifact; those paths return `404`.
+
+### Usage reminders
+
+The hub owns one open reminder per adapter, provider, plan, and limit window;
+clients never supply a reset time.
+
+- `GET /v1/usage/reminders?harnessID=` lists the harness's open reminders as
+  `{ reminders }` with `id`, `harnessID`, `providerID`, `plan`, `windowID`,
+  `windowLabel`, `resetsAt`, and `createdAt`. The query requires a non-empty
+  `harnessID`; an unknown or unpaired harness returns `404 harness_missing`.
+- `PUT /v1/usage/reminders` requires a strict
+  `{ harnessID, providerID, plan, windowID }` body, with optional `directory`.
+  The hub reads plan usage through the adapter with a 20-second timeout and
+  verifies that the named plan window is currently limited and reports a finite
+  reset time. Otherwise it returns `409 limit_not_reached` or
+  `409 reset_time_unknown`, `503 usage_unavailable` when the adapter read fails,
+  or `404 harness_missing` for an unknown harness. The call is idempotent: an
+  existing open reminder for that identity absorbs the new label, directory, and
+  reset time, and the response is `{ reminder }`.
+- `DELETE /v1/usage/reminders/:id` cancels a known reminder and its pending
+  check, returning `{ ok: true }`. Repeating it succeeds, while an unknown id
+  returns `404 reminder_missing`.
+- These routes return `503 usage_reminders_unavailable` when the hub has no
+  database or push service. The web dock offers **Notify me when it resets**
+  only for a limited window that reports a reset time. A scheduled job re-reads
+  usage at the reset time, defers while the adapter is offline or the limit
+  persists, expires when the plan or window disappears, waits up to 24 hours
+  for a push subscription, and sends one thread-independent push after the limit
+  is usable again. See [scheduled jobs](../features/scheduled-jobs.md) and
+  [notifications](../features/notifications.md).
 
 ### Clients, devices, and browser pairing
 

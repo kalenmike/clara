@@ -27,7 +27,7 @@ closes, and orchestration delivers run results into the origin thread.
 7. With every browser window hidden or closed, the hub sends the push. Tapping a
    push or a Clara Desktop notification focuses Clara, opens the thread, and
    clears its unread mark once the page is visible even if window focus settles
-   later.
+   later. A plan limit reminder opens Clara without a thread.
 8. Orchestration delivers alerts and finished results into the origin thread,
    and Archive or Start work plays its UI chime when **UI sounds** is on.
 
@@ -64,6 +64,7 @@ closes, and orchestration delivers run results into the origin thread.
    normally. Browser alerts and push set `requireInteraction`; Clara Desktop
    uses critical urgency with no timeout, subject to OS settings. Send test
    mirrors a Ready for Review alert and its sound.
+7. **Limit reminders re-check.** A reminder defers while offline or limited and pushes only once usable.
 
 ## Edge cases
 
@@ -133,7 +134,7 @@ closes, and orchestration delivers run results into the origin thread.
 - Events: `permission.asked`, `form.created`, `thread.execution.failed`, `.interrupted`, `.succeeded`, and `thread.idle`, debounced 750 ms
 - State precedence: `packages/contracts/shared-types/src/thread-signals.ts`, shared by the web and the hub
 - Desktop notification: the web uses service-worker `showNotification` with `silent: true` and `requireInteraction` for persistent kinds; Clara Desktop invokes `show_desktop_notification` (`apps/desktop/src-tauri/src/notification.rs`), which uses `notify-rust`, posts the cached Clara icon, maps Error/Needs Input to critical urgency with no timeout, and emits `notification-action` on click
-- Push service worker: `push-sw.js` sets `requireInteraction` for `error` and `question` kinds
+- Push service worker: `push-sw.js` sets `requireInteraction` for `error` and `question` kinds and skips visible-page suppression for `limit-reset`; usage reminders send `kind: 'limit-reset'` with tag `clara:usage-reminder:<reminderID>`, URL `/`, and no `threadID`; see [scheduled jobs](scheduled-jobs.md)
 - Sounds: Web Audio motifs in `src/features/notifications/sounds.ts`; settings in `clara.notifications` (`desktop`, `push`, `sounds`, `uiSounds`, `volume`, `soundKinds`, `deskIdleMs`); Send test plays Ready for Review when enabled
 - Presence: the relay heartbeat carries a sealed `presence` payload (`deviceClass`, `visible`, `idleMs`, `holdPhone`) every 15 s; `Agent.deskHoldActive()` applies a 60 s freshness window
 - Device class: `navigator.userAgentData.mobile`, then the user agent and touch

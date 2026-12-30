@@ -85,6 +85,10 @@ import type {
   ClaraCasesResponse,
   ClaraProject,
   ClaraPlanUsageOutput,
+  ClaraUsageReminderCancelOutput,
+  ClaraUsageReminderCreate,
+  ClaraUsageReminderListOutput,
+  ClaraUsageReminderOutput,
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
   ClaraRegistryCatalog,
@@ -1343,6 +1347,22 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           query: { directory: input?.location?.directory, harnessID: input?.harnessID },
           options: requestOptions,
         }),
+      listReminders: (input, requestOptions) =>
+        request<ClaraUsageReminderListOutput>('GET', '/v1/usage/reminders', {
+          query: { harnessID: input.harnessID },
+          options: requestOptions,
+        }),
+      createReminder: (input: ClaraUsageReminderCreate, requestOptions) =>
+        request<ClaraUsageReminderOutput>('PUT', '/v1/usage/reminders', {
+          body: input,
+          options: requestOptions,
+        }),
+      cancelReminder: (id, requestOptions) =>
+        request<ClaraUsageReminderCancelOutput>(
+          'DELETE',
+          `/v1/usage/reminders/${encodeURIComponent(id)}`,
+          { options: requestOptions }
+        ),
     },
     directory: {
       list: (input, requestOptions) =>

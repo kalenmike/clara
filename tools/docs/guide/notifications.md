@@ -1,6 +1,6 @@
 ---
 title: Notifications
-description: Inbox alerts, sounds, desktop notifications, and Web Push.
+description: Inbox alerts, sounds, desktop notifications, Web Push, and plan limit reminders.
 sidebar_position: 9
 ---
 
@@ -67,6 +67,29 @@ While a desktop Clara window or the Clara Desktop app is visible and recently
 used, mobile pushes are held so the desk is alerted once. The idle window is
 **Hold phone alerts** in Settings and defaults to five minutes. Hiding or
 minimizing the window, locking the screen, or closing the tab releases the phone.
+
+## Plan limit reminders
+
+When a plan limit is reached and reports a reset time, open the limit's details
+in the right panel's **Usage** accordion and choose **Notify me when it resets**.
+If push notifications are not on yet, Clara enables them first; allow
+notifications in the browser if asked. If the browser blocks notifications,
+allow them for Clara in the site settings and try again.
+
+One reminder is kept for that limit across every Clara session connected to the
+same harness. While it is set, the limit's details show **Reminder pending**
+with **Cancel** instead of the button. The hub checks the limit when it resets
+and sends one notification once the limit is usable again, named after the
+limit and saying it is available again. It keeps checking while the adapter is
+offline or the limit is still reached, and drops the reminder if the plan or
+limit no longer exists. If no device has push notifications on, the hub waits
+up to 24 hours after the reset time for a device to turn push on, then drops the
+reminder.
+
+The reminder notification opens Clara instead of a thread. Supporting browsers
+replace an earlier copy of the same reminder instead of showing duplicates. Use
+a browser or installed PWA with push notifications on; Clara Desktop does not
+include Web Push.
 
 ## Alerts from orchestration
 
