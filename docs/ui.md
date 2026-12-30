@@ -313,16 +313,18 @@ skin, so the flat specimens stay in sync with the live components.
 
 Run `pnpm dev:web` and open `/__ui` for the standalone dev-only UI root. It
 auto-discovers the component, pattern, and block modules, renders each demo
-inside an error boundary, lists exports, and supports search plus light/dark
-toggle. Its left sidebar starts with an always-visible search box, then lists the
+inside an error boundary, lists exports, and supports search. Its left sidebar
+starts with an always-visible search box, then lists the
 Typography, Colors, and Icons views, then a Components section that shows every
 component and groups them into Primitives, Composites, and Blocks from the
 curated mapping in `categories.ts`. The sidebar lists each component under its
 group; selecting a group or module filters the scrollable main pane, and search
 filters both the sidebar tree and the main pane across all components. The
-header theme dropdown previews the bundled Clara palette plus every palette in
+header's settings icon opens one modal with light/dark mode, the color theme,
+corner radius, and a five-stop interface size preview. The palette list
+previews the bundled Clara palette plus every palette in
 `apps/registry/themes/clara/`, loaded from those files at dev time rather than
-copied, and follows the light/dark mode toggle. The views open a Typography
+copied; the preview choices stay local to the kit. The views open a Typography
 specimen (H1-H6, paragraphs, fonts, weights, and the UI size scale), a Colors
 view listing every theme color token with a live swatch and value, and an Icons
 view listing every distinct Phosphor icon imported by shared UI, web, panel, and
