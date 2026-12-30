@@ -38,14 +38,14 @@ describe('LinksPanel', () => {
   it('ignores local and non-HTTP links', () => {
     const html = render([user('[Notes](notes.md) and [Mail](mailto:hi@example.com)')])
 
-    expect(html).toContain('No links yet.')
+    expect(html).toContain('No links yet')
     expect(html).not.toContain('href=')
   })
 
   it('says when there are no links yet', () => {
     const html = render([user('No URLs here.')])
 
-    expect(html).toContain('No links yet.')
-    expect(html).toContain('External links shared or opened in this thread show here.')
+    expect(html).toContain('No links yet')
+    expect(html).toContain('Links shared in this thread show here.')
   })
 })
