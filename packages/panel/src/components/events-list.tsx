@@ -14,12 +14,11 @@ export function EventsCard({ events, now }: { events: PanelEvent[]; now: number 
     <SectionCard
       as="section"
       title="Recent events"
-      description="In-memory events since this hub service started"
       icon={<ScrollIcon className="size-4" aria-hidden="true" />}
     >
       <div className="space-y-1">
         {newestFirst.length === 0 ? (
-          <EmptyState>No events have been recorded yet.</EmptyState>
+          <EmptyState>No events yet.</EmptyState>
         ) : (
           <List ordered plain className="max-h-80 divide-y divide-border overflow-y-auto pr-1">
             {newestFirst.map((event, index) => (
@@ -38,7 +37,7 @@ export function EventsCard({ events, now }: { events: PanelEvent[]; now: number 
           </List>
         )}
         <Text variant="caption" tone="muted" className="pt-2">
-          The systemd journal keeps the durable log.
+          Events since the hub started. The systemd journal keeps older ones.
         </Text>
       </div>
     </SectionCard>

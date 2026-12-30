@@ -18,7 +18,7 @@ import { View } from '../shell/view.tsx'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { Notice } from '@clara/ui/patterns/notice'
 import { CardLink } from '../panel-widgets.tsx'
-import { Heading, List, ListItem, Text } from '@clara/ui/components/typography'
+import { Heading, List, ListItem } from '@clara/ui/components/typography'
 
 export function OverviewView({
   snapshot,
@@ -127,14 +127,11 @@ function RecentActivity({
             >
               Recent activity
             </Heading>
-            <Text variant="caption" tone="muted">
-              In-memory events since the hub service started
-            </Text>
           </div>
         </CardHeader>
         <CardContent>
           {recent.length === 0 ? (
-            <EmptyState>No activity has been recorded yet.</EmptyState>
+            <EmptyState>No activity since the hub started.</EmptyState>
           ) : (
             <List ordered plain className="panel-mini-list">
               {recent.map((event, index) => (

@@ -378,8 +378,7 @@ export function DeployForm({
         {pending === 'deploy' ? 'Deploying…' : 'Deploy relay'}
       </Button>
       <Text variant="micro" tone="muted">
-        Deployment usually takes under a minute; a new custom domain can take a few minutes for its
-        certificate. Existing devices must pair again after the relay changes.
+        Existing devices must pair again after the relay changes.
       </Text>
     </div>
   )

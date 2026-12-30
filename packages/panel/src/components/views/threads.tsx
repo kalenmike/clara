@@ -55,7 +55,7 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
               className={`size-3.5 ${refreshing ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
-            <span className="panel-button-label">{refreshing ? 'Refreshing' : 'Refresh'}</span>
+            <span className="panel-button-label">Refresh</span>
           </Button>
         </>
       }
@@ -93,7 +93,7 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
                 <Input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Filter by title, agent, directory, ID, or harness"
+                  placeholder="Filter threads"
                   className="pl-7"
                 />
               </Label>
@@ -240,12 +240,12 @@ function emptyMessage(
   harnessFiltered: boolean
 ): string {
   if (!data) return 'Threads could not be loaded.'
-  if (data.harnesses.length === 0) return 'No harness is paired. Add one from Harness.'
+  if (data.harnesses.length === 0) return 'No harness is paired. Pair one from Devices.'
   if (data.harnesses.every((harness) => harness.code === 'disabled')) {
-    return 'Harness access is disabled. Enable it from Harness, then refresh.'
+    return 'Harness access is disabled. Turn it on, then refresh.'
   }
   if (!data.harnesses.some((harness) => harness.online)) {
-    return 'No paired harness is online. Start an adapter and refresh.'
+    return 'No paired harness is online. Start an adapter from Devices.'
   }
   if (hasSearch || harnessFiltered || data.threads.length === 0) {
     return 'No threads match these filters.'

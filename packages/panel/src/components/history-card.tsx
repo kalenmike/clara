@@ -56,7 +56,6 @@ export function HistoryCard({
     <SectionCard
       as="section"
       title="Retained thread history"
-      description="Record thread transcripts on this hub"
       icon={<ArchiveBoxIcon className="size-4" aria-hidden="true" />}
       action={
         <StatusBadge tone={history.enabled ? 'success' : 'neutral'}>
@@ -82,16 +81,11 @@ export function HistoryCard({
     >
       <div className="space-y-1">
         <Text variant="caption" tone="muted">
-          When enabled, the hub records thread transcripts locally and transcript reads come from
-          the hub instead of the adapter. Off by default; turning it off stops new captures without
-          deleting existing transcripts.
+          Saves thread transcripts on this hub. Turning it off keeps the ones already saved.
         </Text>
 
         {history.enabled ? (
-          <form
-            className="mt-2 flex flex-wrap items-end gap-3 rounded-popover border border-border px-2.5 py-2"
-            onSubmit={submitPolicy}
-          >
+          <form className="mt-2 flex flex-wrap items-end gap-3 " onSubmit={submitPolicy}>
             <Label
               variant="caption"
               className="block min-w-32 flex-1 space-y-1 leading-normal font-normal"
@@ -109,7 +103,7 @@ export function HistoryCard({
                 disabled={pending}
               />
               <Text as="span" variant="caption" tone="muted" className="block">
-                0 disables sealing.
+                0 never seals.
               </Text>
             </Label>
             <Label
@@ -129,7 +123,7 @@ export function HistoryCard({
                 disabled={pending}
               />
               <Text as="span" variant="caption" tone="muted" className="block">
-                0 keeps history.
+                0 keeps it forever.
               </Text>
             </Label>
             <div className="flex items-center gap-2">

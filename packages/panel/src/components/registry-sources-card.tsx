@@ -127,16 +127,13 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
     <SectionCard
       as="section"
       title="Registry sources"
-      description="Verified adapter and theme sources, ordered by priority"
       icon={<StackIcon className="size-4" aria-hidden="true" />}
     >
       <div className="space-y-1">
         {error ? <Notice tone="danger">{redact(error)}</Notice> : null}
         {sources?.error ? <Notice tone="warning">{redact(sources.error)}</Notice> : null}
         <Text variant="caption" tone="muted">
-          The hub fetches and verifies each source, then serves the selected adapter and theme
-          files. The browser never contacts a registry directly. Higher priority wins when two
-          sources publish the same package; only a trusted source may shadow the clara provider.
+          The highest-priority source wins when two publish the same package.
         </Text>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -160,7 +157,7 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
           </Button>
           <Text as="span" role="status" aria-live="polite" variant="micro" tone="muted">
             {loading
-              ? 'Reading every registry source.'
+              ? undefined
               : sources
                 ? `Checked ${formatTimestamp(sources.checkedAt)}.`
                 : undefined}
@@ -172,9 +169,7 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
             <ListSkeleton label="Loading registry sources" rows={2} rowClassName="h-24" />
           )
         ) : list.length === 0 ? (
-          <EmptyState>
-            No registry source is configured. Add one to install adapters and themes.
-          </EmptyState>
+          <EmptyState>Add a source to install adapters and themes.</EmptyState>
         ) : (
           <div className="space-y-2 pt-1">
             {list.map((source) => {
@@ -290,12 +285,6 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
             })}
           </div>
         )}
-
-        <Text variant="micro" tone="muted" className="pt-1">
-          The official hosted source cannot be removed or disabled, but its priority can change. A
-          local `dev` source from `pnpm dev:registry` usually has priority 1000 so it wins while you
-          test.
-        </Text>
       </div>
 
       <RegistrySourceDialog

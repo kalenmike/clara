@@ -49,7 +49,6 @@ export function ClientsTable({
     <SectionCard
       as="section"
       title="Connected clients"
-      description="Live end-to-end encrypted browser connections linked to paired devices"
       icon={<UsersIcon className="size-4" aria-hidden="true" />}
       action={
         <span className="inline-flex items-center gap-1">
@@ -62,7 +61,7 @@ export function ClientsTable({
     >
       <div className="space-y-1">
         {clients.length === 0 ? (
-          <EmptyState>No paired clients are connected right now.</EmptyState>
+          <EmptyState>No clients are connected.</EmptyState>
         ) : (
           <TableContainer className="-mx-1 overflow-x-auto">
             <Table size="caption" className="min-w-[70rem] border-collapse text-left">
@@ -197,13 +196,6 @@ export function ClientsTable({
             </Table>
           </TableContainer>
         )}
-        <Text variant="caption" tone="muted" className="pt-2">
-          Each connection gets a random ID. A pairing connection closes once enrollment completes;
-          it carries no device until then. For paired devices, compare the short device id or
-          fingerprint with Paired devices when labels match; the fingerprint identifies the key
-          without revealing it. Harness adapter connections are listed under Harness. Traffic
-          counters are omitted while monitoring is off.
-        </Text>
       </div>
     </SectionCard>
   )

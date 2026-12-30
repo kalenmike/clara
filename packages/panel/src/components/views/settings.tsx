@@ -9,7 +9,6 @@ import { ThemeCard } from '../theme-card.tsx'
 
 export function SettingsView({
   snapshot,
-  now,
   onChanged,
   setup,
   onOpenSetup,
@@ -17,7 +16,6 @@ export function SettingsView({
   onOpenGuide,
 }: {
   snapshot: PanelSnapshot
-  now: number
   onChanged: () => void
   setup: SetupState
   onOpenSetup: () => void
@@ -31,12 +29,7 @@ export function SettingsView({
       {allowThemeSwitch ? <ThemeCard /> : null}
       <PeekCard />
       <div className="grid items-start gap-3 md:grid-cols-2">
-        <AgentCard
-          agent={snapshot.agent}
-          controls={snapshot.controls}
-          onChanged={onChanged}
-          now={now}
-        />
+        <AgentCard agent={snapshot.agent} controls={snapshot.controls} onChanged={onChanged} />
         <ConfigCard config={snapshot.config} onChanged={onChanged} />
       </div>
       <SetupCard

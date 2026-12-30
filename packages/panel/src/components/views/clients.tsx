@@ -24,7 +24,7 @@ export function ClientsView({
       title="Clients"
       actions={
         <Button type="button" onClick={() => setPairingOpen(true)}>
-          Pair Client
+          Pair client
         </Button>
       }
     >

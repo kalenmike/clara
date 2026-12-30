@@ -54,12 +54,10 @@ export function AgentCard({
   agent,
   controls,
   onChanged,
-  now,
 }: {
   agent: PanelAgentInfo
   controls: PanelControls
   onChanged: () => void
-  now: number
 }) {
   const [error, setError] = useState<string>()
   const stopped = controls.stopped
@@ -69,7 +67,6 @@ export function AgentCard({
     <SectionCard
       as="section"
       title="Hub"
-      description="The hub service and its pairing state"
       icon={<HardDrivesIcon className="size-4" aria-hidden="true" />}
       action={
         <StatusBadge tone={agent.stopped ? 'warning' : 'success'}>
@@ -89,9 +86,8 @@ export function AgentCard({
         <KeyValue label="Version">
           {agent.version} <Muted>· protocol {agent.protocol}</Muted>
         </KeyValue>
-        <KeyValue label="Uptime">{formatDuration(agent.uptimeMs)}</KeyValue>
-        <KeyValue label="Started" title={formatTimestamp(agent.startedAt)}>
-          {formatRelative(agent.startedAt, now)}
+        <KeyValue label="Uptime" title={`Started ${formatTimestamp(agent.startedAt)}`}>
+          {formatDuration(agent.uptimeMs)}
         </KeyValue>
         <KeyValue label="Process" mono>
           {agent.container ? `container · pid ${agent.pid}` : `${agent.pid} · ${agent.node}`}
@@ -135,7 +131,6 @@ export function LocalCard({
     <SectionCard
       as="section"
       title="Local transport"
-      description="The WebSocket browsers and adapters pair with"
       icon={<RadioIcon className="size-4" aria-hidden="true" />}
       action={<StatusBadge tone={tone}>{status}</StatusBadge>}
       control={
@@ -174,10 +169,6 @@ export function LocalCard({
         <KeyValue label="E2EE sessions">{sessions}</KeyValue>
         <LocalAccessControl local={local} config={config} onChanged={onChanged} />
         {local.error ? <Notice>{redact(local.error)}</Notice> : null}
-        <Text variant="caption" tone="muted" className="pt-2">
-          Sessions are authenticated with a per-device key. The panel never sees or displays that
-          key.
-        </Text>
       </div>
     </SectionCard>
   )
@@ -228,17 +219,12 @@ function LocalAccessControl({
   const wildcard = mode === 'lan' || (mode === 'custom' && custom.trim() === '0.0.0.0')
   return (
     <>
-      <KeyValue label="Direct access">
-        <span className="inline-flex items-center gap-2">
-          <Text as="span" variant="caption">
-            {accessModeLabel(access)}
-          </Text>
-          <SourceTag source={accessSource} />
-        </span>
-      </KeyValue>
       <div className="mt-2 grid gap-2 rounded-popover border border-border p-2">
         <Label variant="caption" className="grid gap-1 leading-4">
-          Listen on
+          <span className="flex items-center justify-between gap-2">
+            Listen on
+            <SourceTag source={accessSource} />
+          </span>
           <Select
             value={mode}
             onValueChange={(value) => setMode(value as LocalAccessMode)}
@@ -267,14 +253,12 @@ function LocalAccessControl({
         ) : null}
         {wildcard ? (
           <Notice>
-            All interfaces exposes the hub WebSocket and API to your network. Keep the port behind
-            your firewall, or use the relay for remote machines.
+            This exposes the hub to your network. Keep the port behind a firewall, or use the relay.
           </Notice>
         ) : null}
         {locked ? (
           <Notice>
-            A startup environment variable owns this setting. Remove it and restart the hub to edit
-            it here.
+            Set by an environment variable. Remove it and restart the hub to edit here.
           </Notice>
         ) : null}
         {error ? <Notice tone="danger">{redact(error)}</Notice> : null}
@@ -285,7 +269,7 @@ function LocalAccessControl({
             onClick={save}
             disabled={locked || saving || (mode === 'custom' && !custom.trim())}
           >
-            {saving ? 'Saving…' : 'Save direct access'}
+            {saving ? 'Saving…' : 'Save'}
           </Button>
         </div>
       </div>
@@ -305,13 +289,6 @@ function LocalAccessControl({
       ) : null}
     </>
   )
-}
-
-function accessModeLabel(mode: LocalAccessMode): string {
-  if (mode === 'docker') return 'This machine + Docker'
-  if (mode === 'lan') return 'All interfaces'
-  if (mode === 'custom') return 'Custom'
-  return 'This machine'
 }
 
 function addressScopeLabel(scope: string): string {
@@ -359,7 +336,7 @@ export function RelayCard({
     <SectionCard
       as="section"
       title="Relay"
-      description="Outbound remote access through a relay"
+      description="Reach this hub from other networks"
       icon={<RadioIcon className="size-4" aria-hidden="true" />}
       action={<StatusBadge tone={tone}>{status}</StatusBadge>}
       control={
@@ -388,25 +365,24 @@ export function RelayCard({
       <div className="space-y-1">
         {relay.configured ? (
           <>
-            <KeyValue label="Connected">
-              {relay.connectedSince ? formatRelative(relay.connectedSince, now) : 'Not connected'}
-            </KeyValue>
-            <KeyValue label="Last change" title={formatTimestamp(relay.lastChangedAt ?? '')}>
-              {relay.lastChangedAt ? formatRelative(relay.lastChangedAt, now) : '—'}
-            </KeyValue>
-            <KeyValue label="Reconnect attempts">{relay.reconnectAttempts ?? 0}</KeyValue>
+            <div>
+              <KeyValue label="Connected">
+                {relay.connectedSince ? formatRelative(relay.connectedSince, now) : 'Not connected'}
+              </KeyValue>
+              {!relay.connectedSince && relay.lastChangedAt ? (
+                <KeyValue label="Last change" title={formatTimestamp(relay.lastChangedAt)}>
+                  {formatRelative(relay.lastChangedAt, now)}
+                </KeyValue>
+              ) : null}
+              {relay.reconnectAttempts ? (
+                <KeyValue label="Reconnect attempts">{relay.reconnectAttempts}</KeyValue>
+              ) : null}
+            </div>
             {relay.error ? <Notice>{redact(relay.error)}</Notice> : null}
             {relay.lastError ? <Notice>{redact(relay.lastError)}</Notice> : null}
           </>
         ) : (
-          <>
-            <EmptyState>
-              This hub is local-only. Save a relay URL and hub token below to enable remote access.
-            </EmptyState>
-            <Text variant="caption" tone="muted" className="pt-2">
-              A relay-disabled hub still serves the local WebSocket and this panel.
-            </Text>
-          </>
+          <EmptyState>Save a relay URL and hub token to allow remote access.</EmptyState>
         )}
         <RelayEditor relay={relay} onChanged={onChanged} />
         {CloudflareRelaySlot ? (
@@ -440,7 +416,7 @@ export function PushCard({
     <SectionCard
       as="section"
       title="Push"
-      description="Web Push delivery while Clara is closed"
+      description="Notifications while Clara is closed"
       icon={<BellIcon className="size-4" aria-hidden="true" />}
       action={<StatusBadge tone={tone}>{status}</StatusBadge>}
       control={
@@ -464,13 +440,11 @@ export function PushCard({
     >
       <div className="space-y-1">
         <KeyValue label="Subscriptions">{push.subscriptions}</KeyValue>
-        <KeyValue label="Delivery problems">{push.failing}</KeyValue>
-        <KeyValue label="VAPID key">
-          {push.vapidConfigured ? 'Configured' : 'Not configured'}
-        </KeyValue>
-        <KeyValue label="Subscription storage">
-          {push.storageAvailable ? 'Ready' : 'Unavailable'}
-        </KeyValue>
+        {push.failing > 0 ? <KeyValue label="Failing deliveries">{push.failing}</KeyValue> : null}
+        {push.vapidConfigured ? null : <KeyValue label="VAPID key">Not configured</KeyValue>}
+        {push.storageAvailable ? null : (
+          <KeyValue label="Subscription storage">Unavailable</KeyValue>
+        )}
         {push.storageError ? <Notice>{redact(push.storageError)}</Notice> : null}
         {canManageStorage ? (
           <div className="flex flex-wrap items-center gap-2 pt-3">
@@ -493,9 +467,6 @@ export function PushCard({
           </div>
         ) : null}
         {push.error ? <Notice>{redact(push.error)}</Notice> : null}
-        <Text variant="caption" tone="muted" className="pt-2">
-          Push endpoints are never exposed by the panel.
-        </Text>
       </div>
       <ConfirmDialog
         open={confirmReset}
@@ -527,8 +498,7 @@ export function ConfigCard({
   return (
     <SectionCard
       as="section"
-      title="Effective configuration"
-      description="Where each value came from. The Web URL and VAPID contact can be edited here."
+      title="Configuration"
       icon={<GearSixIcon className="size-4" aria-hidden="true" />}
     >
       <div className="space-y-1">

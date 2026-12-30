@@ -139,16 +139,15 @@ export function RelayEditor({
 
       {replacedAt ? (
         <Notice>
-          Another hub connected to this room at {replacedAt}. Check for a second hub using the same
-          token, or rotate the hub token. See the troubleshooting guide, &ldquo;The relay keeps
-          saying another hub connected.&rdquo;
+          Another hub connected to this room at {replacedAt}. Stop the second hub, or rotate the hub
+          token.
         </Notice>
       ) : null}
 
       {relay.envManaged ? (
         <Notice>
-          Environment values take precedence. Fields marked <SourceTag source="environment" /> are
-          read-only until the matching variable is removed and the hub service restarts.
+          Fields marked <SourceTag source="environment" /> are set by environment variables. Remove
+          them and restart the hub to edit here.
         </Notice>
       ) : null}
 
@@ -218,8 +217,8 @@ export function RelayEditor({
       </Label>
 
       <Text variant="micro" tone="muted">
-        The token is encrypted on this hub and never shown again. It must match the Worker secret.
-        Changing the room or hub token requires every device to pair again.
+        The token must match the Worker secret. Changing it or the room makes every device pair
+        again.
       </Text>
 
       {tokenError ? (

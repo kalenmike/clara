@@ -30,7 +30,7 @@ import { List, ListItem, Text } from '@clara/ui/components/typography'
 
 /**
  * A read-only shop window over the hub's verified registry. Installs and
- * updates stay with Harness and the CLI so this view never triggers a change.
+ * updates stay with Devices and the CLI so this view never triggers a change.
  */
 export function StoreView({
   snapshot,
@@ -111,7 +111,7 @@ export function StoreView({
               className={`size-3.5 ${loading ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
-            {loading ? 'Refreshing…' : 'Refresh'}
+            Refresh
           </Button>
         </>
       }
@@ -177,7 +177,7 @@ export function StoreView({
                 <Input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Filter by name, description, or product id"
+                  placeholder="Filter packages"
                   className="pl-7"
                 />
               </Label>
@@ -200,8 +200,8 @@ export function StoreView({
             <div className="p-3">
               <EmptyState>
                 {packages.length === 0
-                  ? 'No verified package is available. Check the registry sources below.'
-                  : 'No package matches this filter and search.'}
+                  ? 'No packages. Check the registry sources below.'
+                  : 'No packages match.'}
               </EmptyState>
             </div>
           ) : (

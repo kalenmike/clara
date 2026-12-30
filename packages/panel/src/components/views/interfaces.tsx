@@ -31,7 +31,7 @@ export function InterfacesView({ active }: { active: boolean }) {
               className={`size-3.5 ${state.loading ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
-            {state.loading ? 'Refreshing…' : 'Refresh'}
+            Refresh
           </Button>
         </>
       }

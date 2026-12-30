@@ -21,11 +21,8 @@ export function PairClientHeader({
     <header className="panel-setup-head">
       <div className="min-w-0">
         <Heading level={2} id="panel-pair-title" variant="reading" className="leading-snug">
-          Pair a client
+          Pair client
         </Heading>
-        <Text variant="caption" tone="muted" className="mt-1">
-          Create a one-time link, code, or QR for a browser or installed app
-        </Text>
       </div>
       <Button
         type="button"
@@ -128,7 +125,7 @@ function PairClientPairingView({
       </div>
       <Text as="span" variant="caption">
         <TextLink href={pairing.link} target="_blank" rel="noreferrer" variant="quiet">
-          Open Link
+          Open link
         </TextLink>
       </Text>
       <Text variant="caption" tone="muted">

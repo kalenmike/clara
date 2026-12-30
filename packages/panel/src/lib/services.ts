@@ -91,6 +91,7 @@ export function serviceActions(state: ClaraServiceSnapshot['state']): ClaraServi
 /** Only HTTP browser surfaces get an Open link. */
 export function serviceOpenUrl(service: ClaraServiceSnapshot): string | undefined {
   if (service.name !== 'panel' && service.name !== 'lab' && service.name !== 'web') return undefined
+  if (service.state === 'stopped') return undefined
   if (!service.url.startsWith('http://') && !service.url.startsWith('https://')) return undefined
   return service.url
 }

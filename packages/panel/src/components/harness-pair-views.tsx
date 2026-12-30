@@ -47,11 +47,8 @@ export function HarnessPairHeader({
     <header className="panel-setup-head">
       <div className="min-w-0">
         <Heading level={2} id="panel-harness-pair-title" variant="reading" className="leading-snug">
-          Pair a harness
+          Pair harness
         </Heading>
-        <Text variant="caption" tone="muted" className="mt-1">
-          Pair an adapter from the machine that runs the harness
-        </Text>
       </div>
       <Button
         type="button"
@@ -103,9 +100,6 @@ function HarnessCards({ flow }: { flow: HarnessPairingFlow }) {
       <Text variant="caption" weight="medium">
         Harness
       </Text>
-      <Text variant="micro" tone="muted" className="mt-0.5">
-        Choose the agent harness that runs on the target machine
-      </Text>
       <div role="radiogroup" aria-label="Harness" className="mt-2 grid gap-2 sm:grid-cols-3">
         {kinds.map((item) => {
           const active = flow.kind === item.kind
@@ -147,7 +141,7 @@ function HarnessCards({ flow }: { flow: HarnessPairingFlow }) {
 
 function TargetFields({ flow }: { flow: HarnessPairingFlow }) {
   return (
-    <FieldGroup label="Target" description="Choose the machine you are connecting the hub to">
+    <FieldGroup label="Target">
       <HarnessTargetPicker
         options={flow.targetOptions}
         value={flow.targetId}

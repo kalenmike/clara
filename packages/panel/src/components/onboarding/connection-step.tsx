@@ -93,7 +93,6 @@ export function ConnectionStep({
           icon={<WifiHighIcon className="size-4" aria-hidden="true" />}
           title="Local only"
           description="On this computer or its network. Nothing else to set up."
-          badge={relayConfigured ? 'Relay stays available but unused' : undefined}
         />
         <PathChoice
           active={setup.path === 'relay'}
@@ -167,12 +166,6 @@ export function ConnectionStep({
           />
         </div>
       </div>
-
-      {setup.path === undefined ? (
-        <Text variant="caption" tone="muted">
-          Choose Local only or Remote via relay to continue. This choice is saved on this browser.
-        </Text>
-      ) : null}
     </div>
   )
 }

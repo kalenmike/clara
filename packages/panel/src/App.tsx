@@ -148,7 +148,6 @@ function Panel({
             <div className="panel-view-slot" hidden={tab !== 'settings'}>
               <SettingsView
                 snapshot={data}
-                now={clock}
                 onChanged={refresh}
                 setup={onboarding.setup}
                 onOpenSetup={onboarding.openSetup}
@@ -269,11 +268,10 @@ function ErrorState({ error, onRetry }: { error?: string; onRetry: () => void })
           {error ?? 'The panel API did not answer.'}
         </Text>
         <Button type="button" variant="outline" onClick={onRetry} className="mt-4">
-          <CircleNotchIcon className="size-3.5" aria-hidden="true" />
           Try again
         </Button>
         <Text variant="caption" tone="muted" className="mt-3">
-          Make sure the hub service and hub panel are running.
+          Check that the hub service is running.
         </Text>
       </div>
     </Card>

@@ -114,7 +114,7 @@ export function AdapterMiniCard({
             className="mt-0.5 flex min-w-0 items-center gap-1.5"
             title={`${transport} · ${adapterVersion}`}
           >
-            <Text as="span" variant="micro" tone="muted" className="shrink-0">
+            <Text as="span" variant="micro" tone="muted" className="shrink-0 capitalize">
               {transport}
             </Text>
             <Text as="span" variant="micro" font="mono" tone="muted" className="truncate">

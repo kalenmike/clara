@@ -58,7 +58,7 @@ export function HarnessView({
       }
       actions={
         <Button type="button" onClick={() => setPairingOpen(true)}>
-          Pair Harness
+          Pair harness
         </Button>
       }
     >

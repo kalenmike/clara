@@ -170,9 +170,6 @@ export function SetupModal({
                   )
                 })}
               </div>
-              <Text as="span" variant="micro" tone="muted">
-                {setup.progress.done} of {setup.progress.total} required steps
-              </Text>
             </div>
           )}
 
@@ -196,7 +193,7 @@ export function SetupModal({
 
           <footer className="panel-setup-foot">
             <div>
-              {isGuide ? null : (
+              {isGuide || step === 'ready' ? null : (
                 <Button
                   type="button"
                   variant="link"

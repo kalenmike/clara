@@ -62,17 +62,14 @@ export function ActiveClientsCard({
               </Text>
               {pairing > 0 ? <StatusBadge tone="warning">{pairing} pairing</StatusBadge> : null}
             </div>
-            <Text variant="caption" tone="muted">
-              Live end-to-end encrypted browser sessions
-            </Text>
           </div>
           <Button type="button" size="sm" variant="outline" onClick={onPair}>
-            Pair a client
+            Pair client
           </Button>
         </CardHeader>
         <CardContent>
           {visible.length === 0 ? (
-            <EmptyState>No clients are connected right now.</EmptyState>
+            <EmptyState>No clients are connected.</EmptyState>
           ) : (
             <TableContainer className="-mx-1 overflow-x-auto">
               <Table size="caption" className="min-w-[26.25rem] border-collapse text-left">
@@ -181,17 +178,14 @@ export function ActiveAdaptersCard({
                 {clients.length}
               </Text>
             </div>
-            <Text variant="caption" tone="muted">
-              Live end-to-end encrypted adapter sessions
-            </Text>
           </div>
           <Button type="button" size="sm" variant="outline" onClick={onPair}>
-            Pair a harness
+            Pair harness
           </Button>
         </CardHeader>
         <CardContent>
           {visible.length === 0 ? (
-            <EmptyState>No harness adapter is connected right now.</EmptyState>
+            <EmptyState>No adapters are connected.</EmptyState>
           ) : (
             <TableContainer className="-mx-1 overflow-x-auto">
               <Table size="caption" className="min-w-[26.25rem] border-collapse text-left">

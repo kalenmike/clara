@@ -66,7 +66,6 @@ export function ServicesCard({ active, onChanged }: { active: boolean; onChanged
     <SectionCard
       as="section"
       title="Services"
-      description="The hub service and optional local services on the hub machine"
       icon={<StackIcon className="size-4" aria-hidden="true" />}
       action={
         <span className="inline-flex items-center gap-1.5">
@@ -152,7 +151,7 @@ function ServiceRow({
   return (
     <ListItem className="py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[min(100%,16rem)] flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <Text as="span" variant="caption" weight="semibold">
               {serviceLabel(service.name)}
@@ -175,7 +174,7 @@ function ServiceRow({
 
           <DescriptionList
             variant="micro"
-            className="mt-1.5 grid gap-x-4 gap-y-1 leading-4 text-muted-foreground sm:grid-cols-2"
+            className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 leading-4 text-muted-foreground"
           >
             <div className="min-w-0">
               <DescriptionTerm className="inline font-medium uppercase tracking-wide">

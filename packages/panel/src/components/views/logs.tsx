@@ -40,10 +40,7 @@ export function LogsView({
               aria-hidden="true"
             />
             <Text variant="body" weight="medium">
-              No notifications
-            </Text>
-            <Text variant="caption" tone="muted">
-              The hub and its connections are healthy.
+              Nothing needs attention
             </Text>
           </Card>
         ) : (
