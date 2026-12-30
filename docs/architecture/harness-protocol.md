@@ -187,10 +187,13 @@ device, runners }`, where `engine` is `{ url, reachable, error, route? }` and
   background work as `{ data: [{ threadID, work }] }`, where `work` is a
   `ClaraBackgroundWork`: a tool call that keeps executing after it returned
   control to the model, such as a backgrounded shell command or subagent. It
-  outlives its turn, so the Thread can be idle while it runs. The event stream
-  reports it with `thread.background.started`, `.updated` (throttled progress),
-  and `.ended`; the route lets the hub reconcile missed events. Adapters
-  without the flag are never asked.
+  outlives its turn, so the Thread's turn can be idle while it runs. The event
+  stream reports it with `thread.background.started`, `.updated` (throttled
+  progress), and `.ended`; the route lets the hub reconcile missed events.
+  Adapters without the flag are never asked. The hub exposes the remaining work
+  as a separate waiting state on `/v1/threads/waiting`, so clients can keep
+  the Thread visibly waiting without adding it to the running-turn map used
+  for interrupts and composer state.
 - Files, VCS, and git are read inside the adapter. `/files/list` and
   `/files/read` take a flat `directory` and a directory-relative `path`, return
   relative entries, and cap one directory at 500 entries and one read at

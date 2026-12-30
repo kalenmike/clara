@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraThread } from '@clara/api-contract'
 import { ThreadRunControl } from '@/components/chat/thread-run-control'
 import { useRunningSubagentThreads } from '@/features/threads/use-subagent-threads'
+import { useWaitingThreads } from '@/features/threads/use-waiting-threads'
 
 vi.mock('@/features/chat/use-chat', () => ({
   useInterruptThread: () => ({ mutate: vi.fn(), isPending: false }),
@@ -11,6 +12,9 @@ vi.mock('@/features/chat/use-chat', () => ({
 vi.mock('@/features/threads/use-subagent-threads', () => ({
   useRunningSubagentThreads: vi.fn(() => []),
   useInterruptThreadTree: () => ({ mutate: vi.fn(), isPending: false }),
+}))
+vi.mock('@/features/threads/use-waiting-threads', () => ({
+  useWaitingThreads: vi.fn(() => ({ data: {} })),
 }))
 vi.mock('@clara/ui/components/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => children,
@@ -23,6 +27,7 @@ vi.mock('@clara/ui/components/tooltip', () => ({
 const THREAD = { id: 'thread-1', agent: 'build' } as ClaraThread
 const CHILD = { id: 'child-1', parentID: 'thread-1' } as ClaraThread
 const RUNNING = vi.mocked(useRunningSubagentThreads)
+const WAITING = vi.mocked(useWaitingThreads)
 
 function render(active: boolean) {
   return renderToStaticMarkup(<ThreadRunControl thread={THREAD} active={active} />)
@@ -31,6 +36,7 @@ function render(active: boolean) {
 describe('ThreadRunControl', () => {
   beforeEach(() => {
     RUNNING.mockReturnValue([])
+    WAITING.mockReturnValue({ data: {} } as ReturnType<typeof useWaitingThreads>)
   })
 
   it('shows the custom idle tooltip without a stop action when nothing runs', () => {
@@ -67,6 +73,19 @@ describe('ThreadRunControl', () => {
 
     expect(html).toContain('Stop all sub-agents')
     expect(html).not.toContain('Stop run')
+    expect(html).not.toContain('aria-label="Thread idle"')
+  })
+
+  it('waits on background work without offering a run interrupt', () => {
+    WAITING.mockReturnValue({
+      data: { 'thread-1': { type: 'background', count: 2 } },
+    } as unknown as ReturnType<typeof useWaitingThreads>)
+    const html = render(false)
+
+    expect(html).toContain('Waiting for 2 background tasks')
+    expect(html).toContain('animate-spin')
+    expect(html).not.toContain('Stop run')
+    expect(html).not.toContain('Stop all sub-agents')
     expect(html).not.toContain('aria-label="Thread idle"')
   })
 })

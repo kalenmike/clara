@@ -21,7 +21,7 @@ export function SidebarThreadRow({
   selected,
   bulkSelected,
   status,
-  subagentsRunning,
+  waiting,
   unread,
   canMarkUnread,
   onSelect,
@@ -48,7 +48,7 @@ export function SidebarThreadRow({
   selected: boolean
   bulkSelected: boolean
   status: ThreadStatusKind
-  subagentsRunning?: boolean
+  waiting?: boolean
   unread: boolean
   canMarkUnread: boolean
   onSelect: () => void
@@ -93,7 +93,7 @@ export function SidebarThreadRow({
       saved={saved}
       status={status}
       unread={unread}
-      subagentsRunning={subagentsRunning}
+      waiting={waiting}
       selected={selected}
       bulkSelected={bulkSelected}
       dimmed={dimmed}
@@ -173,7 +173,7 @@ export function SidebarThreadRow({
       projectName={projectName}
       status={status}
       unread={unread}
-      subagentsRunning={subagentsRunning}
+      waiting={waiting}
       supportsHover={supportsHover ?? false}
       docked={docked}
       open={infoOpen}

@@ -42,7 +42,7 @@ describe('RecentThreadsCard', () => {
         } as ClaraThread,
         status: 'active',
         unread: true,
-        subagentsRunning: false,
+        waiting: false,
       },
     ]
     state.outboxCount = 2
@@ -79,7 +79,7 @@ describe('RecentThreadsCard', () => {
         } as ClaraThread,
         status: 'active',
         unread: false,
-        subagentsRunning: false,
+        waiting: false,
       },
     ]
     state.outboxCount = 0

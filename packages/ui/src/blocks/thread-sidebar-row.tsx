@@ -29,7 +29,7 @@ export type ThreadSidebarRowProps = {
   saved?: boolean
   status: ThreadStatusKind
   unread?: boolean
-  subagentsRunning?: boolean
+  waiting?: boolean
   selected?: boolean
   bulkSelected?: boolean
   dimmed?: boolean
@@ -152,23 +152,18 @@ function ThreadDetailsTrigger({
   supportsHover,
   status,
   unread,
-  subagentsRunning,
+  waiting,
   renderDetailsTrigger,
 }: {
   detailsOpen: boolean
   supportsHover: boolean
   status: ThreadStatusKind
   unread: boolean
-  subagentsRunning: boolean
+  waiting: boolean
   renderDetailsTrigger?: (props: ThreadSidebarRowDetailsTriggerProps) => ReactElement
 }) {
   const statusIcon = (
-    <ThreadStatusIcon
-      status={status}
-      unread={unread}
-      size="sm"
-      subagentsRunning={subagentsRunning}
-    />
+    <ThreadStatusIcon status={status} unread={unread} size="sm" waiting={waiting} />
   )
   const className = cn(
     'absolute top-2 right-1 z-20 inline-flex size-5 items-center justify-center rounded-control text-muted-foreground transition-colors hover:state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:top-1 md:right-0.5',
@@ -245,7 +240,7 @@ export function ThreadSidebarRow({
   saved = false,
   status,
   unread = false,
-  subagentsRunning = false,
+  waiting = false,
   selected = false,
   bulkSelected = false,
   dimmed = false,
@@ -311,7 +306,7 @@ export function ThreadSidebarRow({
         supportsHover={supportsHover}
         status={status}
         unread={unread}
-        subagentsRunning={subagentsRunning}
+        waiting={waiting}
         renderDetailsTrigger={renderDetailsTrigger}
       />
     </div>

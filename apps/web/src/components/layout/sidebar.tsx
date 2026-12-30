@@ -119,6 +119,7 @@ import { useInboxDimDuration, useInboxDimmedIDs } from '@/features/threads/use-i
 import { useDeleteThreads } from '@/features/threads/use-delete-threads'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useActiveThreads, useArchivedThreads, useThreads } from '@/features/threads/use-threads'
+import { useWaitingThreads } from '@/features/threads/use-waiting-threads'
 import { useNewThread } from '@/features/threads/use-new-thread'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
 import { designPxToRem } from '@/lib/ui-scale'
@@ -508,6 +509,7 @@ export function SidebarContent({
   const topLevelThreads = useMemo(() => threadRows(allThreads), [allThreads])
 
   const activeQuery = useActiveThreads()
+  const waitingQuery = useWaitingThreads()
   const runningSubagentParents = useMemo(
     () => runningSubagentParentIDs(allThreads, activeQuery.data),
     [activeQuery.data, allThreads]
@@ -1045,14 +1047,16 @@ export function SidebarContent({
         }
     const projectName = threadProjectLabel(thread, selectedSpace?.projects ?? [])
     const projectLabel = showProjectLabels && section.id !== 'drafts' ? projectName : undefined
-    const subagentsRunning = section.id === 'inbox' && runningSubagentParents.has(thread.id)
+    const waiting =
+      Boolean(waitingQuery.data?.[thread.id]) ||
+      (section.id === 'inbox' && runningSubagentParents.has(thread.id))
     threadInfoEntriesRef.current.set(thread.id, {
       thread,
       harness,
       projectName,
       status,
       unread,
-      subagentsRunning,
+      waiting,
     })
     const swipeOpen =
       openThreadSurface?.threadID === thread.id && openThreadSurface.surface === 'swipe'
@@ -1074,7 +1078,7 @@ export function SidebarContent({
         selected={thread.id === params.threadId}
         bulkSelected={selection.selectedIDs.has(thread.id)}
         status={status}
-        subagentsRunning={subagentsRunning}
+        waiting={waiting}
         unread={unread}
         canMarkUnread={watchUnread && !unread && thread.id !== params.threadId}
         onSelect={() => select(thread.id)}

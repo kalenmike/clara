@@ -67,6 +67,7 @@ function summarize(input: Partial<SummaryInput>) {
     threads: [],
     signals: new Map(),
     running: undefined,
+    waiting: undefined,
     awaitingInput: new Set(),
     runningSubagentParents: new Set(),
     ...input,
@@ -83,7 +84,7 @@ const signals = new Map<string, ThreadMailboxSignals>([
 
 describe('summarizeSpaceAttention', () => {
   it('reports nothing for a quiet space', () => {
-    expect(summarize({})).toEqual({ status: null, unread: false, subagentsRunning: false })
+    expect(summarize({})).toEqual({ status: null, unread: false, waiting: false })
     expect(summarize({ threads: [thread('quiet')] }).status).toBeNull()
   })
 
@@ -164,7 +165,7 @@ describe('summarizeSpaceAttention', () => {
   it('marks a space whose only running work is a child run', () => {
     const summary = summarize({ runningSubagentParents: new Set(['parent']) })
 
-    expect(summary).toEqual({ status: 'active', unread: false, subagentsRunning: false })
+    expect(summary).toEqual({ status: 'active', unread: false, waiting: false })
   })
 
   it('pulses only when the thread behind the mark has a running child', () => {
@@ -173,12 +174,22 @@ describe('summarizeSpaceAttention', () => {
     expect(summarize({ threads, signals, runningSubagentParents: new Set(['review']) })).toEqual({
       status: 'review',
       unread: true,
-      subagentsRunning: true,
+      waiting: true,
     })
     expect(summarize({ threads, signals, runningSubagentParents: new Set(['error']) })).toEqual({
       status: 'review',
       unread: true,
-      subagentsRunning: false,
+      waiting: false,
     })
+  })
+
+  it('keeps a space waiting while a thread still owns background work', () => {
+    const summary = summarize({
+      threads: [thread('review')],
+      signals,
+      waiting: { review: { type: 'background', count: 1 } },
+    })
+
+    expect(summary).toEqual({ status: 'review', unread: true, waiting: true })
   })
 })

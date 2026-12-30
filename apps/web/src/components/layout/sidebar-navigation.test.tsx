@@ -153,6 +153,10 @@ vi.mock('@/features/spaces/use-spaces', () => ({
   useSpaces: () => ({ data: [], isLoading: false, isSuccess: true, refetch: vi.fn() }),
 }))
 
+vi.mock('@/features/threads/use-waiting-threads', () => ({
+  useWaitingThreads: () => ({ data: {} }),
+}))
+
 vi.mock('@/features/threads/use-threads', () => ({
   useActiveThreads: () => ({ data: {} }),
   useArchivedThreads: () => ({

@@ -11,6 +11,7 @@ import type {
   ClaraRunningToolsResponse,
   ClaraThread,
   ClaraThreadMessage,
+  ClaraThreadWaitingOutput,
 } from '@clara/api-contract'
 import { harnessHostSummary, type HostResourceMetrics } from '@clara/shared-types'
 import { ApiRequestError, type ApiDependencies } from '../api/context.ts'
@@ -243,6 +244,48 @@ export class RunningActivityService {
       this.harnessStatus(connection, resources.get(connection.harnessId))
     )
     return { data, threads, harnesses, hubMachine: hubMachineInfo() }
+  }
+
+  /**
+   * Threads still waiting on background work after their turn settles. This is
+   * deliberately separate from the running map so clients can keep the
+   * thread's mailbox state without making it an interruptible run.
+   */
+  async waiting(
+    options: { refresh?: boolean } = {},
+    signal?: AbortSignal
+  ): Promise<ClaraThreadWaitingOutput> {
+    this.start()
+    if (!this.deps.canAccess()) {
+      throw new ApiRequestError(403, 'disabled', 'Harness access is disabled by an admin setting')
+    }
+
+    const connections = this.connectionsFor(undefined).filter(supportsBackground)
+    const online = connections.filter((connection) => connection.online)
+    const onlineHarnessIDs = new Set(online.map((connection) => connection.harnessId))
+    await Promise.all(
+      online.map((connection) => this.ensureSnapshot(connection, options.refresh === true))
+    )
+
+    const entries = [...this.background.values()].filter((entry) =>
+      onlineHarnessIDs.has(entry.harnessID)
+    )
+    await this.resolveMissingThreads(
+      entries.map((entry) => ({ harnessID: entry.harnessID, threadID: entry.threadID })),
+      signal
+    )
+
+    const waiting: ClaraThreadWaitingOutput = {}
+    for (const entry of entries) {
+      const thread = this.threads.get(threadKey(entry.harnessID, entry.threadID))
+      if (!thread || isAutomationThread(thread)) continue
+      const current = waiting[thread.id]
+      waiting[thread.id] = {
+        type: 'background',
+        count: (current?.type === 'background' ? current.count : 0) + 1,
+      }
+    }
+    return waiting
   }
 
   private hostMetricsCache(): HostMetricsCache {

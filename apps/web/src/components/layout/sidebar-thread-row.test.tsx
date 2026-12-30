@@ -30,6 +30,7 @@ function render({
   selected = false,
   swipeOpen = false,
   infoOpen = false,
+  waiting = false,
 }: {
   projectLabel?: string
   thread?: ClaraThread
@@ -38,6 +39,7 @@ function render({
   selected?: boolean
   swipeOpen?: boolean
   infoOpen?: boolean
+  waiting?: boolean
 } = {}) {
   return renderToStaticMarkup(
     <MemoryRouter>
@@ -47,6 +49,7 @@ function render({
         selected={selected}
         bulkSelected={false}
         status="idle"
+        waiting={waiting}
         unread={false}
         canMarkUnread={false}
         onSelect={vi.fn()}
@@ -183,5 +186,10 @@ describe('SidebarThreadRow', () => {
     expect(html).not.toContain('aria-label="Archive thread"')
     expect(html).toContain('aria-label="Reopen thread: Untitled thread"')
     expect(html).toContain('>Reopen<')
+  })
+
+  it('pulses the thread mark while the thread waits on work beneath it', () => {
+    expect(render()).not.toContain('animate-pulse')
+    expect(render({ waiting: true })).toContain('animate-pulse')
   })
 })

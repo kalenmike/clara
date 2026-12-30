@@ -328,6 +328,19 @@ export const claraThreadActiveOutputSchema = z
   .record(z.string(), claraThreadActiveSchema)
   .meta({ id: 'ClaraThreadActiveOutput' })
 
+/**
+ * Work a thread still owns after its turn settles. The turn is idle, so this
+ * stays separate from the running map used for interrupts and composer state.
+ */
+export const claraThreadWaitingSchema = passthroughObject({
+  type: z.literal('background'),
+  count: z.number().int().positive(),
+}).meta({ id: 'ClaraThreadWaiting' })
+
+export const claraThreadWaitingOutputSchema = z
+  .record(z.string(), claraThreadWaitingSchema)
+  .meta({ id: 'ClaraThreadWaitingOutput' })
+
 export const claraThreadInterruptResponseSchema = passthroughObject({
   interrupted: z.boolean(),
 }).meta({ id: 'ClaraThreadInterruptResponse' })
@@ -527,6 +540,8 @@ export type ClaraThreadTokens = ClaraTokenUsage
 export type ClaraThreadsResponse = z.infer<typeof claraThreadsResponseSchema>
 export type ClaraThreadActive = z.infer<typeof claraThreadActiveSchema>
 export type ClaraThreadActiveOutput = z.infer<typeof claraThreadActiveOutputSchema>
+export type ClaraThreadWaiting = z.infer<typeof claraThreadWaitingSchema>
+export type ClaraThreadWaitingOutput = z.infer<typeof claraThreadWaitingOutputSchema>
 export type ClaraThreadInterruptResponse = z.infer<typeof claraThreadInterruptResponseSchema>
 export type ClaraThreadRetractResult = z.infer<typeof claraThreadRetractResultSchema>
 export type ClaraThreadInboxUserPayload = z.infer<typeof claraThreadInboxUserPayloadSchema>

@@ -62,7 +62,7 @@ panel is open, Clara hides it instead of leaving the sheet over the thread.
 On a phone the thread header drops the Clara logo and
 stream-health dot; the health dot moves into the navigation drawer beside its
 logo, while the thread controls stay at the right of the header. Right after the title sits a small spinning circle
-while the agent or its sub-agents are working; hovering over, focusing, or pressing it shows the red stop button. When nothing is running, a small
+while the agent, its sub-agents, or background work it started is still active; hovering over, focusing, or pressing it shows the red stop button only while a run or sub-agents can be stopped. When only a background task remains, the spinner explains that the thread is waiting without offering a stop action. When nothing is left, a small
 moon marks the thread as idle; it performs no action, and hovering or tapping it
 explains the state.
 The arrows in the composer header, just left of the pin, step through messages;
@@ -274,7 +274,9 @@ While a run is active:
 
 While the agent is working, a subtle spinning circle sits beside the thread
 title; hover over, focus, or press it to reveal the red stop button and stop the
-run. When neither the run nor its sub-agents are working, a moon appears in its
+run. The same spinner remains while the thread waits on sub-agents or background
+work after its turn settles; a background-only wait has no stop action. When the
+run, its sub-agents, and its background tasks are gone, a moon appears in its
 place as an idle marker with no action. Escape
 closes open menus and dialogs, but it does not interrupt a run.
 

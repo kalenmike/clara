@@ -44,7 +44,7 @@ describe('ActiveSpacesSection', () => {
     attentionState.value = {
       status: null,
       unread: false,
-      subagentsRunning: false,
+      waiting: false,
       pending: false,
     }
   })

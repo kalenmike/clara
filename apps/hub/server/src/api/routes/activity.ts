@@ -4,6 +4,7 @@ import { z } from 'zod'
 import {
   claraActivityThreadsResponseSchema,
   claraRunningToolsResponseSchema,
+  claraThreadWaitingOutputSchema,
 } from '@clara/api-contract'
 import { RunningActivityService } from '../../activity/running.ts'
 import { ActivityThreadsService } from '../../activity/threads.ts'
@@ -43,6 +44,26 @@ export function registerActivityRoutes(
           ...(space ? { spaceID: space } : {}),
         })
       )
+    }
+  )
+
+  app.get(
+    '/v1/threads/waiting',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'listWaitingThreads',
+      summary: 'List threads waiting on background work',
+      responses: responses(
+        jsonResponse(
+          resolver(claraThreadWaitingOutputSchema),
+          'Threads that still own running background work'
+        )
+      ),
+    }),
+    validator('query', z.object({ refresh: optionalBooleanQuery })),
+    async (c) => {
+      const { refresh } = c.req.valid('query')
+      return c.json(await running().waiting({ refresh: refresh === true }, c.req.raw.signal))
     }
   )
 
