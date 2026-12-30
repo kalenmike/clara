@@ -77,7 +77,7 @@ function StaticToastPreview(props: {
   description?: string
 }) {
   return (
-    <div className="flex w-full flex-col gap-2" style={toastViewportStyle}>
+    <div className="mx-auto flex w-full max-w-[356px] flex-col gap-2" style={toastViewportStyle}>
       <StaticToast {...props} />
     </div>
   )
