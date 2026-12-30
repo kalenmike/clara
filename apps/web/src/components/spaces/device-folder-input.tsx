@@ -14,17 +14,28 @@ import {
 import { useHarnesses } from '@/features/spaces/use-spaces'
 import { FolderOpenIcon } from '@phosphor-icons/react'
 
+/** Everything a host dialog needs to swap in the folder browser. */
+export type FolderBrowseTarget = {
+  harnessID: string | undefined
+  harnessLabel: string | undefined
+  canCreate: boolean
+  initialPath: string | undefined
+}
+
 /** A folder path on one device, typed or browsed through any harness there. */
 export function DeviceFolderInput({
   id,
   hostID,
   value,
   onChange,
+  onBrowse,
 }: {
   id: string
   hostID: string | undefined
   value: string
   onChange: (value: string) => void
+  /** When set, Browse asks the host dialog to swap in the folder browser. */
+  onBrowse?: (target: FolderBrowseTarget) => void
 }) {
   const harnesses = useHarnesses()
   const [browsing, setBrowsing] = useState(false)
@@ -32,6 +43,19 @@ export function DeviceFolderInput({
     (harnesses.data ?? []).filter((item) => harnessHostID(item) === hostID)
   )
   const browser = directoryBrowserAvailability(harness)
+
+  const openBrowser = () => {
+    if (onBrowse) {
+      onBrowse({
+        harnessID: harness?.harnessID,
+        harnessLabel: harness?.host?.hostname ?? harness?.label,
+        canCreate: harnessSupports(harness, 'directories.create'),
+        initialPath: trimDirectoryPickerPath(value),
+      })
+      return
+    }
+    setBrowsing(true)
+  }
 
   return (
     <div className="min-w-0 space-y-2">
@@ -48,7 +72,7 @@ export function DeviceFolderInput({
           type="button"
           variant="outline"
           className="shrink-0"
-          onClick={() => setBrowsing(true)}
+          onClick={openBrowser}
           disabled={!browser.available}
           title={browser.hint}
           aria-describedby={browser.hint ? `${id}-hint` : undefined}
@@ -61,7 +85,7 @@ export function DeviceFolderInput({
           {browser.hint}
         </Text>
       )}
-      {browsing && (
+      {!onBrowse && browsing && (
         // React events cross portals: creating a folder must not submit the
         // form this input sits in.
         <div className="contents" onSubmit={(event) => event.stopPropagation()}>
