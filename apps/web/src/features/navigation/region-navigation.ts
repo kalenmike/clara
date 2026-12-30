@@ -111,6 +111,9 @@ function activate(trigger: HTMLElement): void {
 
 function isVerticallyScrollable(element: HTMLElement): boolean {
   if (element.scrollHeight <= element.clientHeight + 1) return false
+  // A marked region scroller is authoritative even if a WebView reports an
+  // unexpected computed overflow value for it.
+  if (element.hasAttribute(NAVIGATION_SCROLL_ATTRIBUTE)) return true
   const overflow = window.getComputedStyle(element).overflowY
   return overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay'
 }
@@ -129,14 +132,13 @@ function findVerticalScrollOwner(focused: HTMLElement, region: HTMLElement): HTM
   return region
 }
 
-/** One native scroll call per key press; no smooth-scroll timers to manage. */
-function scrollRegion(owner: HTMLElement, direction: 'up' | 'down'): void {
+/**
+ * Move by one fixed step with a direct scrollTop assignment. WebKit-based
+ * desktop WebViews can silently ignore the ScrollToOptions form of scrollBy.
+ */
+export function applyVerticalScroll(owner: { scrollTop: number }, direction: 'up' | 'down'): void {
   const delta = direction === 'down' ? NAVIGATION_SCROLL_STEP : -NAVIGATION_SCROLL_STEP
-  if (typeof owner.scrollBy === 'function') {
-    owner.scrollBy({ top: delta, behavior: 'auto' })
-  } else {
-    owner.scrollTop += delta
-  }
+  owner.scrollTop = Math.max(0, owner.scrollTop + delta)
 }
 
 /**
@@ -165,7 +167,7 @@ export function handleRegionNavigationKeyDown(event: KeyboardEvent): boolean {
   if (!intent) return false
 
   if (intent === 'up' || intent === 'down') {
-    scrollRegion(findVerticalScrollOwner(focused, region), intent)
+    applyVerticalScroll(findVerticalScrollOwner(focused, region), intent)
     event.preventDefault()
     return true
   }
