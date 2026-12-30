@@ -5,8 +5,21 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
+import { builtinRules } from 'eslint/use-at-your-own-risk'
 import claraUiPlugin from './tools/cli/src/lib/eslint-plugin-clara-ui.mjs'
+import oversizedFiles from './tools/cli/src/lib/oversized-files.json' with { type: 'json' }
 import { UI_SURFACE_GLOBS, UI_SURFACE_TEST_IGNORES } from './tools/cli/src/lib/ui-surfaces.mjs'
+
+const MAX_FILE_LINES = 1000
+const COUNTED_LINES = { skipBlankLines: true, skipComments: true }
+
+// Files that were over the ceiling when it was introduced. Each is held at the
+// size it had then, so it can shrink but not grow. Remove an entry once its
+// file is under the ceiling; never add one.
+const oversizedFileCeilings = Object.entries(oversizedFiles).map(([file, max]) => ({
+  files: [file],
+  rules: { 'clara-size/max-lines': ['error', { ...COUNTED_LINES, max }] },
+}))
 
 export default defineConfig([
   globalIgnores([
@@ -26,6 +39,7 @@ export default defineConfig([
     languageOptions: {
       ecmaVersion: 2023,
     },
+    plugins: { 'clara-size': { rules: { 'max-lines': builtinRules.get('max-lines') } } },
     rules: {
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       '@typescript-eslint/no-explicit-any': 'error',
@@ -33,6 +47,8 @@ export default defineConfig([
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
+      // A hard ceiling on file size. The 300-line warning below stays the target.
+      'clara-size/max-lines': ['error', { ...COUNTED_LINES, max: MAX_FILE_LINES }],
       'max-lines': [
         'warn',
         {
@@ -74,6 +90,11 @@ export default defineConfig([
       'react-hooks/refs': 'off',
       'react-hooks/static-components': 'off',
     },
+  },
+  ...oversizedFileCeilings,
+  {
+    files: ['**/*.generated.ts'],
+    rules: { 'clara-size/max-lines': 'off', 'max-lines': 'off' },
   },
   {
     files: UI_SURFACE_GLOBS,
