@@ -239,7 +239,7 @@ export function DetailPanel({
               onValueChange={(value) => setTab(value as Tab)}
               className="h-full gap-0"
             >
-              <TabsList variant="line" className="w-full justify-start px-2">
+              <TabsList className="w-full justify-start px-2">
                 {tabs.map((name) => (
                   <TabsTrigger key={name} value={name}>
                     {TAB_LABELS[name]}
