@@ -18,14 +18,16 @@ describe('HarnessTabs', () => {
   it('names the selected tab in the caption and leaves out absent harnesses', () => {
     const html = tabs([harness('opencode'), harness('claude')], 'claude')
     expect(html).toContain('aria-label="All harnesses"')
-    expect(html).toContain('aria-label="Claude Code" aria-pressed="true"')
+    expect(html).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*aria-label="Claude Code"/)
     expect(html).toContain('>Claude Code</span>')
     expect(html).not.toContain('Pi')
   })
 
   it('keeps an offline harness focusable and says why it is off', () => {
     const html = tabs([harness('opencode'), harness('pi', { online: false })], 'opencode')
-    expect(html).toContain('aria-label="Pi is offline" aria-pressed="false" aria-disabled="true"')
+    expect(html).toMatch(
+      /role="tab"[^>]*aria-selected="false"[^>]*aria-label="Pi is offline" aria-disabled="true"/
+    )
     expect(html).not.toContain(' disabled=""')
     expect(html).not.toContain('All harnesses')
   })
@@ -39,10 +41,10 @@ describe('HarnessTabs', () => {
         favorites={{ selected: true, onSelect: () => {} }}
       />
     )
-    expect(html).toContain('aria-label="Favorites" aria-pressed="true"')
+    expect(html).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*aria-label="Favorites"/)
     expect(html).toContain('>Favorites</span>')
-    expect(html).toContain('aria-label="Claude Code" aria-pressed="false"')
-    expect(html).toContain('aria-label="All harnesses" aria-pressed="false"')
+    expect(html).toMatch(/role="tab"[^>]*aria-selected="false"[^>]*aria-label="Claude Code"/)
+    expect(html).toMatch(/role="tab"[^>]*aria-selected="false"[^>]*aria-label="All harnesses"/)
   })
 })
 
@@ -74,8 +76,8 @@ describe('HarnessIdentity', () => {
         favorites={{ selected: true, onSelect: () => {}, onSelectHarness: () => {} }}
       />
     )
-    expect(html).toContain('aria-label="Favorites" aria-pressed="true"')
-    expect(html).toContain('aria-label="claude" aria-pressed="false"')
+    expect(html).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*aria-label="Favorites"/)
+    expect(html).toMatch(/role="tab"[^>]*aria-selected="false"[^>]*aria-label="claude"/)
     expect(html).toContain('Set for this thread')
   })
 })
