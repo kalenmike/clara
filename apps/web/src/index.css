@@ -623,8 +623,8 @@ body {
     clara-pending-streak 1.8s linear infinite;
 }
 
-/* The sidebar Running icon glows softly while local commands are in flight. */
-@keyframes clara-running-icon {
+/* Running work pulses softly without changing the icon color. */
+@keyframes clara-work-pulse {
   0%,
   100% {
     opacity: 1;
@@ -634,8 +634,8 @@ body {
   }
 }
 
-.clara-running-icon {
-  animation: clara-running-icon 2.4s ease-in-out infinite;
+.clara-work-pulse {
+  animation: clara-work-pulse 2.4s ease-in-out infinite;
 }
 
 /*
@@ -692,7 +692,7 @@ body {
     display: none;
   }
 
-  .clara-running-icon {
+  .clara-work-pulse {
     animation: none;
   }
 

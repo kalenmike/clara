@@ -14,6 +14,8 @@ import { ThreadGitSection } from '@/components/layout/thread-git-section'
 import { ThreadPlanDock } from '@/components/layout/thread-plan-dock'
 import { SidePanelTabs } from '@/components/layout/side-panel-tabs'
 import { useNavigationRegion } from '@/features/navigation/use-navigation-region'
+import { useThreadBackgroundWork } from '@/features/running/use-thread-background-work'
+import { useRunningSubagentThreads } from '@/features/threads/use-subagent-threads'
 import { SubagentDock } from '@/components/layout/subagent-dock'
 import { ToolCallsDock } from '@/components/layout/tool-calls-dock'
 import type { SidePanelSection } from '@/hooks/use-section-open-request'
@@ -103,6 +105,9 @@ function ThreadSidePanel({
   const panel = useSidePanelWidthState()
   const headerSlot = useAppHeaderSlot()
   const regionRef = useNavigationRegion<HTMLElement>()
+  const backgroundWork = useThreadBackgroundWork(thread)
+  const runningSubagents = useRunningSubagentThreads(thread)
+  const activityRunning = backgroundWork.length > 0 || runningSubagents.length > 0
   if (!panel) throw new Error('SidePanel must be used inside SidePanelWidthProvider')
   const { width, dragging, handleProps } = panel
   const relatedViewportRef = useRef<HTMLDivElement>(null)
@@ -160,10 +165,10 @@ function ThreadSidePanel({
         className="min-h-0 flex-1 gap-0"
       >
         {tabsNode ? (
-          createPortal(<SidePanelTabs />, tabsNode)
+          createPortal(<SidePanelTabs running={activityRunning} />, tabsNode)
         ) : (
           <div className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
-            <SidePanelTabs />
+            <SidePanelTabs running={activityRunning} />
             {onClose && (
               <Button
                 variant="ghost"
