@@ -151,26 +151,14 @@ body {
 }
 
 /*
- * Tailwind's text sizes resolve from these custom properties, so overriding
- * them here scales every run of prose, code, table, and tool text together.
- * Line heights scale with their font sizes and keep each utility's ratio.
+ * Tailwind's text sizes resolve through `--text-scale`, so setting it here
+ * scales every run of prose, code, table, and tool text together. Line heights
+ * scale with their font sizes and keep each utility's ratio. Global interface
+ * size scales the root font-size instead, so both settings compose.
  */
 .thread-message-content {
   --thread-content-scale: var(--thread-text-scale, 1);
-  --text-micro: calc(0.625rem * var(--thread-content-scale));
-  --text-micro--line-height: calc(1rem * var(--thread-content-scale));
-  --text-caption: calc(0.75rem * var(--thread-content-scale));
-  --text-caption--line-height: calc(1rem * var(--thread-content-scale));
-  --text-body: calc(0.875rem * var(--thread-content-scale));
-  --text-body--line-height: calc(1.25rem * var(--thread-content-scale));
-  --text-reading: calc(1rem * var(--thread-content-scale));
-  --text-reading--line-height: calc(1.5rem * var(--thread-content-scale));
-  --text-heading: calc(1.125rem * var(--thread-content-scale));
-  --text-heading--line-height: calc(1.5rem * var(--thread-content-scale));
-  --text-title: calc(1.25rem * var(--thread-content-scale));
-  --text-title--line-height: calc(1.75rem * var(--thread-content-scale));
-  --text-display: calc(1.5rem * var(--thread-content-scale));
-  --text-display--line-height: calc(2rem * var(--thread-content-scale));
+  --text-scale: var(--thread-content-scale);
 }
 
 /* Tool output and activity text use an 11px baseline instead of a text utility. */
