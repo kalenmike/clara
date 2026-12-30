@@ -1,4 +1,6 @@
+import { MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
+import { Input } from '@clara/ui/components/input'
 import { List, ListItem, Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import type { KitCategory } from './categories'
@@ -67,47 +69,41 @@ function TocGroup({
 }
 
 export function KitToc({
-  categories,
+  groups,
   total,
   filter,
   onFilter,
+  query,
+  onQueryChange,
   className,
 }: {
-  categories: readonly KitCategory[]
+  groups: readonly KitCategory[]
   total: number
   filter: KitFilter
   onFilter: (filter: KitFilter) => void
+  query: string
+  onQueryChange: (value: string) => void
   className?: string
 }) {
   return (
-    <aside className={cn('bg-background/60', className)}>
-      <nav aria-label="UI kit sections" className="space-y-4 p-3">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-pressed={filter.kind === 'all'}
-          onClick={() => onFilter({ kind: 'all' })}
-          className={cn('h-7 w-full justify-between px-2', filter.kind === 'all' && SELECTED_CLASS)}
-        >
-          <Text as="span" variant="caption" weight="medium">
-            All
-          </Text>
-          <Text as="span" variant="micro" tone="muted" weight="medium" className="tabular-nums">
-            {total}
-          </Text>
-        </Button>
-        <div className="space-y-1 border-t border-border pt-3">
-          <Text
-            as="p"
-            variant="micro"
-            tone="muted"
-            weight="semibold"
-            overline
-            className="px-2 pb-1"
-          >
-            Views
-          </Text>
+    <aside className={cn('flex flex-col bg-background/60', className)}>
+      <div className="shrink-0 border-b border-border p-3">
+        <div className="relative">
+          <MagnifyingGlassIcon
+            className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder="Filter components or exports"
+            aria-label="Filter components"
+            className="w-full pl-8"
+          />
+        </div>
+      </div>
+      <nav aria-label="UI kit sections" className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
+        <div className="space-y-1">
           {KIT_VIEWS.map((view) => {
             const selected = filter.kind === 'view' && filter.id === view.id
             return (
@@ -127,9 +123,37 @@ export function KitToc({
             )
           })}
         </div>
-        {categories.map((category) => (
-          <TocGroup key={category.id} category={category} filter={filter} onFilter={onFilter} />
-        ))}
+        <div className="space-y-1 border-t border-border pt-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-pressed={filter.kind === 'all'}
+            onClick={() => onFilter({ kind: 'all' })}
+            className={cn(
+              'h-7 w-full justify-between px-2',
+              filter.kind === 'all' && SELECTED_CLASS
+            )}
+          >
+            <Text as="span" variant="caption" weight="medium">
+              Components
+            </Text>
+            <Text as="span" variant="micro" tone="muted" weight="medium" className="tabular-nums">
+              {total}
+            </Text>
+          </Button>
+          {groups.length === 0 ? (
+            <Text as="p" variant="caption" tone="muted" className="px-2 py-1">
+              No matches
+            </Text>
+          ) : (
+            <div className="space-y-1 pl-3">
+              {groups.map((group) => (
+                <TocGroup key={group.id} category={group} filter={filter} onFilter={onFilter} />
+              ))}
+            </div>
+          )}
+        </div>
       </nav>
     </aside>
   )

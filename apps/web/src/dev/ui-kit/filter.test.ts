@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { UI_KIT_GROUPS } from './discover'
+import { UI_KIT_ENTRIES } from './discover'
 import { filterEntries } from './filter'
 
-const entries = UI_KIT_GROUPS.flatMap((group) => group.entries)
+const entries = UI_KIT_ENTRIES
 
 describe('UI kit filtering', () => {
   it('returns everything for the all filter', () => {
@@ -12,12 +12,13 @@ describe('UI kit filtering', () => {
   })
 
   it('filters to a category', () => {
-    const ids = filterEntries(entries, { kind: 'category', id: 'forms' }, '').map(
+    const ids = filterEntries(entries, { kind: 'category', id: 'primitives' }, '').map(
       (entry) => entry.id
     )
     expect(ids).toContain('input')
     expect(ids).toContain('radio-group')
-    expect(ids).not.toContain('button')
+    expect(ids).not.toContain('dialog')
+    expect(ids).not.toContain('host-resources')
   })
 
   it('filters to a single item', () => {
@@ -41,7 +42,7 @@ describe('UI kit filtering', () => {
 
   it('combines a category filter with search text', () => {
     expect(
-      filterEntries(entries, { kind: 'category', id: 'overlays' }, 'tooltip').map(
+      filterEntries(entries, { kind: 'category', id: 'composites' }, 'tooltip').map(
         (entry) => entry.id
       )
     ).toEqual(['tooltip'])

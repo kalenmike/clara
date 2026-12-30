@@ -1,21 +1,35 @@
 import { describe, expect, it } from 'vitest'
-import { UI_KIT_GROUPS } from './discover'
+import { UI_KIT_ENTRIES } from './discover'
 
 describe('UI kit discovery', () => {
-  it('discovers primitives and patterns from packages/ui', () => {
-    const ids = UI_KIT_GROUPS.map((group) => group.id)
-    expect(ids).toEqual(['primitives', 'patterns'])
+  it('discovers a flat, unique list of entries sorted by id', () => {
+    expect(UI_KIT_ENTRIES.length).toBeGreaterThan(0)
+    const ids = UI_KIT_ENTRIES.map((entry) => entry.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(ids).toEqual([...ids].sort((left, right) => left.localeCompare(right)))
+  })
 
-    for (const group of UI_KIT_GROUPS) {
-      expect(group.entries.length).toBeGreaterThan(0)
-      expect(new Set(group.entries.map((entry) => entry.id)).size).toBe(group.entries.length)
-    }
+  it('covers modules from both components and patterns', () => {
+    const paths = UI_KIT_ENTRIES.map((entry) => entry.path)
+    expect(paths.some((path) => path.includes('/packages/ui/src/components/'))).toBe(true)
+    expect(paths.some((path) => path.includes('/packages/ui/src/patterns/'))).toBe(true)
+
+    const ids = UI_KIT_ENTRIES.map((entry) => entry.id)
+    expect(ids).toContain('button')
+    expect(ids).toContain('copy-button')
+    expect(ids).toContain('host-resources')
+    expect(ids.some((id) => id.endsWith('.demo'))).toBe(false)
   })
 
   it('pairs every discovered module with a demo', () => {
-    const missing = UI_KIT_GROUPS.flatMap((group) =>
-      group.entries.filter((entry) => !entry.Demo).map((entry) => entry.id)
-    )
+    const missing = UI_KIT_ENTRIES.filter((entry) => !entry.Demo).map((entry) => entry.id)
     expect(missing).toEqual([])
+  })
+
+  it('lists sorted exports excluding default', () => {
+    for (const entry of UI_KIT_ENTRIES) {
+      expect(entry.exports).not.toContain('default')
+      expect(entry.exports).toEqual([...entry.exports].sort())
+    }
   })
 })

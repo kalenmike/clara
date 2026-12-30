@@ -251,17 +251,20 @@ demo is orphaned, so adding a component includes adding its demo.
 Run `pnpm dev:web` and open `/__ui` for the standalone dev-only UI root. It
 auto-discovers the component and pattern modules, renders each demo inside an
 error boundary, lists exports, and supports search plus light/dark toggle. Its
-left table of contents groups modules into the curated categories in
-`categories.ts` (with an All filter) and filters the scrollable main pane by
-category or individual module; search searches everything. The header theme
-dropdown previews the bundled Clara palette plus every palette in
+left sidebar starts with an always-visible search box, then lists the
+Typography, Colors, and Icons views, then a Components section that shows every
+component and groups them into Primitives, Composites, and Blocks from the
+curated mapping in `categories.ts`. The sidebar lists each component under its
+group; selecting a group or module filters the scrollable main pane, and search
+filters both the sidebar tree and the main pane across all components. The
+header theme dropdown previews the bundled Clara palette plus every palette in
 `apps/registry/themes/clara/`, loaded from those files at dev time rather than
-copied, and follows the light/dark mode toggle. The sidebar Views section opens
-a Typography specimen (H1-H6, paragraphs, fonts, weights, and the UI size scale),
-a Colors view listing every theme color token with a live swatch and value, and
-an Icons view listing every distinct Phosphor icon imported by shared UI, web,
-panel, and lab production code. The first two follow the selected theme and
-mode. The icon list is generated from real import declarations by
+copied, and follows the light/dark mode toggle. The views open a Typography
+specimen (H1-H6, paragraphs, fonts, weights, and the UI size scale), a Colors
+view listing every theme color token with a live swatch and value, and an Icons
+view listing every distinct Phosphor icon imported by shared UI, web, panel, and
+lab production code. The first two follow the selected theme and mode. The icon
+list is generated from real import declarations by
 `pnpm --filter @clara/web icons:catalog`; a coverage test fails when it drifts,
 and the view loads only when selected so opening the kit does not load every
 icon. Icons preview with the provider defaults and carry badges showing which

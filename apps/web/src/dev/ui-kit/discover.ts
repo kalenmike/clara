@@ -9,12 +9,6 @@ export type KitEntry = {
   Demo: ComponentType | null
 }
 
-export type KitGroup = {
-  id: 'primitives' | 'patterns'
-  label: string
-  entries: KitEntry[]
-}
-
 type ModuleMap = Record<string, Record<string, unknown>>
 type DemoMap = Record<string, { default?: ComponentType }>
 
@@ -42,8 +36,8 @@ function titleFor(id: string): string {
     .join(' ')
 }
 
-function toGroup(id: KitGroup['id'], label: string, modules: ModuleMap, demos: DemoMap): KitGroup {
-  const entries = Object.entries(modules)
+function toEntries(modules: ModuleMap, demos: DemoMap): KitEntry[] {
+  return Object.entries(modules)
     .filter(([path]) => !path.endsWith('.demo.tsx'))
     .map(([path, module]): KitEntry => {
       const entryId = moduleId(path)
@@ -60,15 +54,12 @@ function toGroup(id: KitGroup['id'], label: string, modules: ModuleMap, demos: D
         Demo: typeof demo === 'function' ? demo : null,
       }
     })
-    .sort((left, right) => left.id.localeCompare(right.id))
-
-  return { id, label, entries }
 }
 
-export const UI_KIT_GROUPS: KitGroup[] = [
-  toGroup('primitives', 'Primitives', componentModules, componentDemos),
-  toGroup('patterns', 'Patterns', patternModules, patternDemos),
-]
+export const UI_KIT_ENTRIES: KitEntry[] = [
+  ...toEntries(componentModules, componentDemos),
+  ...toEntries(patternModules, patternDemos),
+].sort((left, right) => left.id.localeCompare(right.id))
 
 export function displayPath(path: string): string {
   const marker = '/packages/ui/src/'

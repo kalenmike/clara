@@ -1,10 +1,11 @@
 import type { KitEntry } from './discover'
 
-export type CategoryId =
-  'actions' | 'forms' | 'layout' | 'feedback' | 'overlays' | 'display' | 'uncategorized'
+type GroupId = 'primitives' | 'composites' | 'blocks'
+
+export type CategoryId = GroupId | 'uncategorized'
 
 export type KitCategoryDefinition = {
-  id: Exclude<CategoryId, 'uncategorized'>
+  id: GroupId
   label: string
 }
 
@@ -15,58 +16,55 @@ export type KitCategory = {
 }
 
 export const KIT_CATEGORIES: readonly KitCategoryDefinition[] = [
-  { id: 'actions', label: 'Actions' },
-  { id: 'forms', label: 'Forms & inputs' },
-  { id: 'layout', label: 'Layout & surfaces' },
-  { id: 'feedback', label: 'Feedback & status' },
-  { id: 'overlays', label: 'Overlays & menus' },
-  { id: 'display', label: 'Display' },
+  { id: 'primitives', label: 'Primitives' },
+  { id: 'composites', label: 'Composites' },
+  { id: 'blocks', label: 'Blocks' },
 ]
 
 const CATEGORY_BY_MODULE: Record<string, CategoryId> = {
-  button: 'actions',
-  'copy-button': 'actions',
-  checkbox: 'forms',
-  'file-input': 'forms',
-  input: 'forms',
-  'input-group': 'forms',
-  label: 'forms',
-  'radio-group': 'forms',
-  select: 'forms',
-  slider: 'forms',
-  switch: 'forms',
-  textarea: 'forms',
-  card: 'layout',
-  collapsible: 'layout',
-  'empty-state': 'layout',
-  'key-value': 'layout',
-  'scroll-area': 'layout',
-  'section-card': 'layout',
-  'sidebar-section': 'layout',
-  separator: 'layout',
-  skeleton: 'layout',
-  tabs: 'layout',
-  alert: 'feedback',
-  'confirm-dialog': 'feedback',
-  notice: 'feedback',
-  sonner: 'feedback',
-  'status-badge': 'feedback',
-  command: 'overlays',
-  'context-menu': 'overlays',
-  dialog: 'overlays',
-  'dropdown-menu': 'overlays',
-  'hover-card': 'overlays',
-  'info-tip': 'overlays',
-  'native-dialog': 'overlays',
-  popover: 'overlays',
-  sheet: 'overlays',
-  tooltip: 'overlays',
-  avatar: 'display',
-  badge: 'display',
-  'host-resources': 'display',
-  'icon-provider': 'display',
-  table: 'display',
-  typography: 'display',
+  avatar: 'primitives',
+  badge: 'primitives',
+  button: 'primitives',
+  checkbox: 'primitives',
+  'file-input': 'primitives',
+  'icon-provider': 'primitives',
+  input: 'primitives',
+  label: 'primitives',
+  'radio-group': 'primitives',
+  'scroll-area': 'primitives',
+  separator: 'primitives',
+  skeleton: 'primitives',
+  slider: 'primitives',
+  switch: 'primitives',
+  textarea: 'primitives',
+  typography: 'primitives',
+  alert: 'composites',
+  card: 'composites',
+  collapsible: 'composites',
+  command: 'composites',
+  'confirm-dialog': 'composites',
+  'context-menu': 'composites',
+  'copy-button': 'composites',
+  dialog: 'composites',
+  'dropdown-menu': 'composites',
+  'empty-state': 'composites',
+  'hover-card': 'composites',
+  'info-tip': 'composites',
+  'input-group': 'composites',
+  'key-value': 'composites',
+  'native-dialog': 'composites',
+  notice: 'composites',
+  popover: 'composites',
+  'section-card': 'composites',
+  select: 'composites',
+  sheet: 'composites',
+  'sidebar-section': 'composites',
+  sonner: 'composites',
+  'status-badge': 'composites',
+  table: 'composites',
+  tabs: 'composites',
+  tooltip: 'composites',
+  'host-resources': 'blocks',
 }
 
 export function categoryOf(moduleId: string): CategoryId {
