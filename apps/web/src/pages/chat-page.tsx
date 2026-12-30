@@ -905,9 +905,6 @@ function ChatPageContent() {
 
   useKeybinds({
     onNewThread: startNew,
-    onThreads: () => {
-      if (space) navigate(settingsSpacePath(space.id))
-    },
     onThreadInfo: openThreadInfo,
     onOpenFiles: openFilesPanel,
     onOpenGit: openGitPanel,

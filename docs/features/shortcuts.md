@@ -11,7 +11,7 @@ shows the keys for the current level.
 1. Press `ctrl+shift+x` (`command+shift+x` on a Mac) anywhere while Clara has focus, including
    inside the composer and other text fields. Clara waits two seconds for the next key and, unless
    the Show shortcut hints switch is off, shows the available next keys at the bottom center.
-2. Press `n` to create a thread and focus its composer tab, `l` for the Space thread
+2. Press `n` to create a thread and focus its composer tab, `l` to focus the thread
    list, `s` to expand Thread info, `f` for Files, `g` for Git, or `` ` `` for the terminal.
 3. Press `m` for the model picker or `a` for its mode and agent settings. Both restore the composer first
    if it is minimized.
@@ -45,6 +45,8 @@ shows the keys for the current level.
 4. Escape is handled by the surface in focus: it closes an open menu or dialog, or cancels an
    active part selection, and it never interrupts a run. Use the thread header's stop button to interrupt.
 5. Shortcuts act on the selected thread and Space; they do nothing when the action has no target.
+   `l` focuses the open thread's sidebar row, else the first visible row, else thread search; on a
+   full-window screen it returns to the thread list, and below `md` it opens the drawer.
 6. In the sidebar, Shift+Enter extends a selection and Delete or Backspace opens the delete
    confirmation for a non-empty range. Both stay inert inside text fields, open overlays, and
    while a deletion runs; the composer keeps Shift+Enter as a newline, and Backspace never
@@ -87,7 +89,6 @@ shows the keys for the current level.
 ## Out of scope
 
 - User-customizable keybindings or leader key
-- Clickable actions inside the hint panel
 - Vim or Emacs modal editing
 - Shortcuts for staging, commits, revert, or worktrees
 
@@ -110,7 +111,7 @@ shows the keys for the current level.
 | Keys                                       | Action                                                                |
 | ------------------------------------------ | --------------------------------------------------------------------- |
 | `ctrl+shift+x` `n`                         | New thread                                                            |
-| `ctrl+shift+x` `l`                         | Space thread list                                                     |
+| `ctrl+shift+x` `l`                         | Focus the thread list                                                 |
 | `ctrl+shift+x` `m`                         | Model picker                                                          |
 | `ctrl+shift+x` `a`                         | Mode and agent settings                                               |
 | `ctrl+shift+x` `c`                         | Compact context                                                       |
@@ -139,8 +140,7 @@ file viewer's read-only editor accept it. See [chat history](chat/history.md) an
 
 - Leader and hints: `src/features/shortcuts/*`, `src/components/shortcuts/*`,
   `src/components/settings/shortcut-hints-card.tsx`
-- Hooks: `src/hooks/use-keybinds.ts`, `src/features/spaces/use-space-shortcuts.ts`,
-  `src/features/voice/use-voice-shortcut.ts`
+- Hooks: `src/hooks/use-keybinds.ts`, `src/features/spaces/use-space-shortcuts.ts`, `src/features/voice/use-voice-shortcut.ts`
 - Find: `src/features/find/*`, `src/features/chat/use-thread-find.ts`, `src/features/files/use-file-find.ts`,
   `src/components/find/find-bar.tsx`, `src/components/chat/thread-find-bar.tsx`, `src/components/files/code-find.ts`, `src/pages/chat-page.tsx`
 - Keyboard helpers: `src/lib/keyboard.ts` (`primaryShiftShortcutLabel`)
