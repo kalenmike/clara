@@ -41,7 +41,7 @@ export function ThreadMonitorTable({
 
   return (
     <TableContainer className="overflow-x-auto">
-      <Table size="caption" className="min-w-[960px] border-collapse text-left">
+      <Table size="caption" className="min-w-[60rem] border-collapse text-left">
         <TableHeader>
           <TableRow className="uppercase tracking-wide text-muted-foreground">
             <TableHead scope="col" className="px-2 py-2">
@@ -111,7 +111,7 @@ function ThreadRow({
         <TableCell className="px-2 py-2">
           <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
         </TableCell>
-        <TableCell className="max-w-[320px] px-2 py-2">
+        <TableCell className="max-w-[20rem] px-2 py-2">
           <Text as="div" variant="inherit" weight="medium" className="truncate">
             {thread.title?.trim() || '(untitled thread)'}
           </Text>
@@ -134,7 +134,7 @@ function ThreadRow({
         </TableCell>
         <TableCell className="px-2 py-2">{thread.agent ?? '—'}</TableCell>
         <TableCell
-          className="max-w-[260px] truncate px-2 py-2"
+          className="max-w-[16.25rem] truncate px-2 py-2"
           title={masked ? undefined : thread.directory}
         >
           <Text as="span" variant="caption" font="mono" className="text-foreground">

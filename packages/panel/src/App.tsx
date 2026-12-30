@@ -166,7 +166,7 @@ function Panel({
 
       <StatusBar data={data} onSelect={setTab} refreshing={refreshing} onRefresh={refresh} />
 
-      {/* Sits just above the 24px status bar. */}
+      {/* Sits just above the status bar. */}
       <Toaster id={PANEL_TOASTER_ID} position="bottom-right" offset={{ bottom: 40, right: 16 }} />
 
       {data ? (

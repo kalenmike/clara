@@ -325,7 +325,7 @@ function WebSocketField({ flow }: { flow: HarnessPairingFlow }) {
       </Label>
       {flow.manualWebSocket ? (
         <div className="mt-2 space-y-2">
-          <div className="grid grid-cols-[1fr_110px] gap-2">
+          <div className="grid grid-cols-[1fr_6.875rem] gap-2">
             <Input
               value={flow.wsHost}
               onChange={(event) => flow.setWsHost(event.target.value)}

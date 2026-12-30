@@ -73,7 +73,7 @@ export function ActiveClientsCard({
             <EmptyState>No clients are connected right now.</EmptyState>
           ) : (
             <TableContainer className="-mx-1 overflow-x-auto">
-              <Table size="caption" className="min-w-[420px] border-collapse text-left">
+              <Table size="caption" className="min-w-[26.25rem] border-collapse text-left">
                 <TableHeader>
                   <TableRow className="uppercase tracking-wide text-muted-foreground">
                     <TableHead scope="col" className="px-1 py-2">
@@ -204,7 +204,7 @@ export function ActiveAdaptersCard({
             <EmptyState>No harness adapter is connected right now.</EmptyState>
           ) : (
             <TableContainer className="-mx-1 overflow-x-auto">
-              <Table size="caption" className="min-w-[420px] border-collapse text-left">
+              <Table size="caption" className="min-w-[26.25rem] border-collapse text-left">
                 <TableHeader>
                   <TableRow className="uppercase tracking-wide text-muted-foreground">
                     <TableHead scope="col" className="px-1 py-2">

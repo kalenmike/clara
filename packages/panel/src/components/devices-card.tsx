@@ -112,7 +112,7 @@ export function DevicesCard({
           </EmptyState>
         ) : (
           <TableContainer className="-mx-1 overflow-x-auto">
-            <Table size="caption" className="min-w-[760px] border-collapse text-left">
+            <Table size="caption" className="min-w-[47.5rem] border-collapse text-left">
               <TableHeader>
                 <TableRow className="uppercase tracking-wide text-muted-foreground">
                   <TableHead scope="col" className="px-1 py-2">
