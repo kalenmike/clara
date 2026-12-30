@@ -41,14 +41,17 @@ import {
   SlidersHorizontalIcon,
 } from '@phosphor-icons/react'
 
-/** A right-hand panel with an arrow showing which way the next toggle moves it. */
+/**
+ * A right-hand panel with an arrow showing which way the next toggle moves it.
+ * The 1.125 stroke mirrors Phosphor's `light` weight (12 on a 256 grid).
+ */
 function SidePanelToggleIcon({ open }: { open: boolean }) {
   return (
     <svg
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.75}
+      strokeWidth={1.125}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
