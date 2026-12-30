@@ -199,16 +199,23 @@ available in Clara Desktop only.
 
 ## Close with running threads
 
-Turn on **Settings → Preferences → Ask before closing with running threads**
-to review active work before the window closes. When you close the window or
-quit Clara, it checks every connected adapter.
+**Settings → Preferences → Closing with running threads** decides what happens
+to active work when you close the window or quit Clara:
+
+- **Ask every time** checks every connected adapter and asks if threads are
+  running.
+- **End all threads** stops every running thread without asking, then closes.
+- **Leave running** closes without asking and lets threads continue. This is the
+  default.
+
+When Clara asks, you can choose:
 
 - **End all threads** stops every running thread, including threads
   started from another device, and then Clara closes.
 - **Leave running** lets Clara close and leaves the threads running.
 - The **X** dismisses the prompt and returns to Clara without closing.
-- **Don’t ask again** turns the preference off after you choose a closing
-  option.
+- **Don’t ask again** saves the option you close with, so Clara does the same
+  next time. Change it in Settings at any time.
 
 If Clara could not stop some threads, it says how many are still running and
 lets you try again or leave them running. The setting applies to this app
