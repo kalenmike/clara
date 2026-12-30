@@ -125,7 +125,8 @@ import {
 } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
 import { describeConnectionError } from '@clara/sdk'
-import { ArrowLeftIcon, SpinnerIcon } from '@phosphor-icons/react'
+import { ThreadSkeleton } from '@/components/chat/thread-skeleton'
+import { ArrowLeftIcon } from '@phosphor-icons/react'
 
 type ChatRouteState = ChatComposeState & { historyThread?: ClaraHistoryThread }
 
@@ -867,7 +868,13 @@ function ChatPageContent() {
   )
 
   const openRecords =
-    messagesQuery.data?.history?.source === 'log' ? () => setRecordsOpen(true) : undefined
+    messagesQuery.data?.history?.source === 'log'
+      ? () => {
+          // Records open in their own sheet, so never stack it on the panel's.
+          if (!isDesktop) setInfoOpen(false)
+          setRecordsOpen(true)
+        }
+      : undefined
 
   /** Show a call from the side panel in the transcript, which needs Activity on. */
   const revealToolCall = useCallback(
@@ -948,16 +955,7 @@ function ChatPageContent() {
   })
 
   if (status !== 'connected') {
-    return (
-      <Text
-        as="div"
-        variant="body"
-        tone="muted"
-        className="relative flex h-full items-center justify-center"
-      >
-        <SpinnerIcon className="mr-2 size-4 animate-spin" /> Connecting…
-      </Text>
-    )
+    return <ThreadSkeleton label="Connecting…" revealLabel />
   }
 
   if (!threadId) {
@@ -999,14 +997,7 @@ function ChatPageContent() {
         <div className="relative flex min-h-0 flex-1 flex-col">
           {threadQuery.isLoading ||
           (threadQuery.isError && !activeThread && !routeHistoryEntry && historyLookup.loading) ? (
-            <Text
-              as="div"
-              variant="body"
-              tone="muted"
-              className="flex h-full items-center justify-center"
-            >
-              <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading thread…
-            </Text>
+            <ThreadSkeleton label="Loading thread…" />
           ) : !activeThread ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
               <Text as="p" weight="medium">
@@ -1102,14 +1093,7 @@ function ChatPageContent() {
                   <div ref={setSelectionBarSlot} data-rain="none" className="shrink-0" />
 
                   {messagesPending ? (
-                    <Text
-                      as="div"
-                      variant="body"
-                      tone="muted"
-                      className="flex h-full items-center justify-center"
-                    >
-                      <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading conversation…
-                    </Text>
+                    <ThreadSkeleton label="Loading conversation…" />
                   ) : messagesQuery.isError && allMessages.length === 0 ? (
                     <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
                       <Text as="p" weight="medium">

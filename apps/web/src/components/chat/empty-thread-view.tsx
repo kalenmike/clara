@@ -15,7 +15,7 @@ export function EmptyThreadView({
   footer,
 }: {
   title: string
-  description: string
+  description?: string
   actionLabel?: string
   actionIcon?: ReactNode
   onAction?: () => void
@@ -35,9 +35,11 @@ export function EmptyThreadView({
           <Text as="p" weight="medium">
             {title}
           </Text>
-          <Text as="p" variant="caption" tone="muted" className="mt-1">
-            {description}
-          </Text>
+          {description && (
+            <Text as="p" variant="caption" tone="muted" className="mt-1">
+              {description}
+            </Text>
+          )}
         </div>
         {((actionLabel && onAction) || secondaryAction) && (
           <div className="flex items-center gap-2">

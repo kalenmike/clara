@@ -138,13 +138,9 @@ export function CaseDetailHeader({
             <Text as="div" variant="title" font="heading" weight="medium" className="leading-snug">
               {item.name.trim() || 'Untitled case'}
             </Text>
-            {item.description.trim() ? (
+            {item.description.trim() && (
               <Text as="p" tone="muted" className="break-words">
                 {item.description}
-              </Text>
-            ) : (
-              <Text as="p" tone="muted">
-                No description.
               </Text>
             )}
           </>

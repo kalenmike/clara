@@ -1,10 +1,4 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@clara/ui/components/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
 import { Switch } from '@clara/ui/components/switch'
 import { Text } from '@clara/ui/components/typography'
 import { useCostDisplay } from '@/features/cost/use-cost-display'
@@ -19,10 +13,6 @@ export function CostCard() {
         <CardTitle variant="body" className="flex items-center gap-2">
           <CoinsIcon className="size-4" /> Cost display
         </CardTitle>
-        <CardDescription>
-          Clara always shows a reported cost above zero. When the reported cost is zero, it can
-          estimate the cost from model prices instead.
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div id="setting-cost-estimate" className="flex items-center justify-between gap-4">
@@ -43,10 +33,9 @@ export function CostCard() {
           Estimates are marked with{' '}
           <Text as="span" variant="inherit" font="mono">
             ~
-          </Text>
-          . They use the model catalog on this server and are not your remaining Go allowance. A
-          thread that switched models is estimated with its current model. If Clara cannot estimate
-          a cost, Thread info shows Unavailable.
+          </Text>{' '}
+          and are not your remaining Go allowance. A thread that switched models is estimated with
+          its current model.
         </Text>
       </CardContent>
     </Card>

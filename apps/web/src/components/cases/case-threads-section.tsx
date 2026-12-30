@@ -1,12 +1,13 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router'
-import { ArrowSquareOutIcon, PlusIcon, XIcon } from '@phosphor-icons/react'
+import { PlusIcon, XIcon } from '@phosphor-icons/react'
 import type { ClaraCaseThread } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
-import { Heading, List, ListItem, Text, TextLink } from '@clara/ui/components/typography'
+import { Card, CardHeader, CardTitle } from '@clara/ui/components/card'
+import { Heading, List, ListItem, Text } from '@clara/ui/components/typography'
 import { caseThreadPath, groupCaseThreads, threadRefKey } from '@/features/cases/case-presentation'
+import { cn } from '@clara/ui/lib/utils'
 import { formatRelativeTime } from '@/lib/format'
 
 export function CaseThreadsSection({
@@ -34,9 +35,9 @@ export function CaseThreadsSection({
         <Heading level={2} variant="body" className="font-semibold tracking-tight">
           Threads
         </Heading>
-        <Badge variant="secondary" size="micro">
+        <Text as="span" variant="caption" tone="muted" className="tabular-nums">
           {threads.length}
-        </Badge>
+        </Text>
         {!readOnly && onAdd && (
           <Button size="sm" variant="outline" className="ml-auto" onClick={onAdd}>
             <PlusIcon className="size-3.5" />
@@ -121,32 +122,36 @@ function ThreadRow({
   const path = caseThreadPath(spaceID ?? thread.spaceID, thread.threadID)
   const title = thread.title.trim() || 'Untitled thread'
   const canRemove = !readOnly && thread.explicit && Boolean(onRemove)
+  const facts = [
+    inherited && (inheritedFromTitle ? `Inherited from ${inheritedFromTitle}` : 'Inherited'),
+    thread.agent,
+    thread.updatedAt !== undefined && `updated ${formatRelativeTime(thread.updatedAt)}`,
+  ].filter(Boolean)
 
   return (
-    <Card className="gap-2 py-3">
+    <Card
+      className={cn(
+        'relative gap-2 py-3 transition-colors',
+        path && 'hover:ring-foreground/25 focus-within:ring-foreground/25'
+      )}
+    >
+      {path && (
+        <Link
+          to={path}
+          aria-label={title}
+          className="absolute inset-0 rounded-popover outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+      )}
       <CardHeader className="px-4">
         <div className="flex min-w-0 items-start justify-between gap-2">
           <CardTitle variant="body" className="min-w-0 leading-snug">
-            {path ? (
-              <TextLink
-                asChild
-                variant="quiet"
-                className="inline-flex items-start gap-1 text-foreground"
-              >
-                <Link to={path}>
-                  <span className="line-clamp-2">{title}</span>
-                  <ArrowSquareOutIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-                </Link>
-              </TextLink>
-            ) : (
-              <span className="line-clamp-2">{title}</span>
-            )}
+            <span className="line-clamp-2">{title}</span>
           </CardTitle>
           {canRemove && (
             <Button
               size="sm"
               variant="ghost"
-              className="h-7 shrink-0 px-2"
+              className="relative z-10 h-7 shrink-0 px-2"
               aria-label={`Remove ${title} from Case`}
               onClick={() => onRemove?.(thread)}
             >
@@ -161,37 +166,14 @@ function ThreadRow({
           tone="muted"
           className="flex min-w-0 flex-wrap items-center gap-1.5"
         >
-          {inherited && (
-            <Badge variant="secondary" size="micro">
-              Inherited
-            </Badge>
-          )}
-          {inherited && inheritedFromTitle && (
-            <span className="truncate">Inherited from {inheritedFromTitle}</span>
-          )}
-          {thread.agent && (
-            <Badge variant="outline" size="micro">
-              {thread.agent}
-            </Badge>
-          )}
+          {facts.length > 0 && <span>{facts.join(' · ')}</span>}
           {thread.archived && (
             <Badge variant="outline" size="micro">
               Archived thread
             </Badge>
           )}
-          {thread.updatedAt !== undefined && (
-            <span>updated {formatRelativeTime(thread.updatedAt)}</span>
-          )}
         </Text>
       </CardHeader>
-      {inherited && (
-        <CardContent className="px-4">
-          <Text as="p" variant="caption" tone="muted">
-            Included automatically through its parent thread. Remove the explicit link to exclude
-            it.
-          </Text>
-        </CardContent>
-      )}
     </Card>
   )
 }

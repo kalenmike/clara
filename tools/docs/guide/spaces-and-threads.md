@@ -443,8 +443,7 @@ on, forking a thread opens the new branch with its copied messages immediately;
 message forks keep only the conversation up to the selected message, and the
 hub keeps the branch in sync with the harness afterward. In the right
 panel, **Thread info → Details** offers **Retained records…**: a read-only panel listing every
-record the hub keeps, with rows marked **Superseded** clearly apart from
-**Current** ones. Opening it never changes the live conversation or adds
+record the hub keeps, with replaced rows marked **Superseded**. Opening it never changes the live conversation or adds
 superseded rows to the current transcript.
 
 ## See Cases

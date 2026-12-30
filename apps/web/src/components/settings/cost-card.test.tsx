@@ -20,7 +20,7 @@ describe('CostCard', () => {
     const html = renderToStaticMarkup(<CostCard />)
 
     expect(html).toContain('Estimate missing costs')
-    expect(html).toContain('Clara always shows a reported cost above zero')
+    expect(html).toContain('not your remaining Go allowance')
     expect(html).not.toContain('>Actual<')
     expect(html).not.toContain('>Estimated<')
   })

@@ -34,16 +34,14 @@ function render(options: Partial<ComponentProps<typeof RetainedRecordsList>> = {
 }
 
 describe('RetainedRecordsList', () => {
-  it('renders superseded records as read-only and clearly distinct from current records', () => {
+  it('marks only superseded records', () => {
     const html = render()
 
-    expect(html).toContain('Read-only')
     expect(html).toContain('3 records')
     expect(html).toContain('1 superseded')
-    expect(html).toContain('Superseded')
-    expect(html).toContain('Current')
+    expect(html.match(/Superseded/g)).toHaveLength(1)
+    expect(html).not.toContain('Current')
     expect(html).toContain('old reply')
-    expect(html).toContain('Kept in the hub log; not part of the current transcript.')
     expect(html.match(/data-superseded="true"/g)).toHaveLength(1)
     expect(html.indexOf('old reply')).toBeLessThan(html.indexOf('after'))
   })

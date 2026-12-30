@@ -80,7 +80,6 @@ describe('VoiceOutputCard', () => {
     expect(html).toContain('Use voice output')
     expect(html).toContain('Always speak response')
     expect(html).toContain('Preview voice')
-    expect(html).toContain('Voice output uses the speech service configured on your Clara hub.')
     expect(html).toContain('stored only in this browser or app')
     expect(html).not.toContain('not available on this device')
     expect(html).not.toContain('Audio never goes to your Clara hub')

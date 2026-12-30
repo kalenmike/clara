@@ -31,10 +31,7 @@ export function SnoozeCard() {
         <CardTitle variant="body" className="flex items-center gap-2">
           <AlarmIcon className="size-4" /> Snooze time
         </CardTitle>
-        <CardDescription>
-          Choose how long a snoozed thread stays in Snoozed before it returns on its own, marked
-          unread.
-        </CardDescription>
+        <CardDescription>Snoozed threads return unread after this time.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-1.5">

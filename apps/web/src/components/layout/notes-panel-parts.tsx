@@ -162,7 +162,8 @@ export function NotesConflict({
       {latest.body.trim() ? (
         <Text
           variant="inherit"
-          className="line-clamp-4 border-l-2 border-amber-500/40 pl-2 whitespace-pre-wrap wrap-anywhere"
+          tone="muted"
+          className="line-clamp-4 whitespace-pre-wrap wrap-anywhere"
         >
           {latest.body.trim()}
         </Text>

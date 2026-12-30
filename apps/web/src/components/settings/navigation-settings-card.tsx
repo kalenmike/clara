@@ -38,9 +38,6 @@ export function NavigationSettingsCard() {
             aria-label="Use Vim navigation keys"
           />
         </div>
-        <Text variant="caption" tone="muted">
-          When preference sync is on, this choice follows you to your other clients.
-        </Text>
       </CardContent>
     </Card>
   )

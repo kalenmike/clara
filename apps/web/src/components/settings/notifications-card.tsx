@@ -2,13 +2,7 @@ import { useState } from 'react'
 
 import { toast } from '@clara/ui/components/sonner'
 import { Button } from '@clara/ui/components/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@clara/ui/components/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
 import { Separator } from '@clara/ui/components/separator'
 import { Slider } from '@clara/ui/components/slider'
 import { Switch } from '@clara/ui/components/switch'
@@ -95,9 +89,6 @@ export function NotificationsCard({
         <CardTitle variant="body" className="flex items-center gap-2">
           <BellIcon className="size-4" /> Notifications &amp; sounds
         </CardTitle>
-        <CardDescription>
-          Inbox alerts, system notifications, and sound preferences.
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         {showDesktop && (

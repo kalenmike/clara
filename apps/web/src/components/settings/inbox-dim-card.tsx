@@ -7,7 +7,6 @@ import {
   CardTitle,
 } from '@clara/ui/components/card'
 import { Label } from '@clara/ui/components/label'
-import { Text } from '@clara/ui/components/typography'
 import {
   Select,
   SelectContent,
@@ -63,9 +62,6 @@ export function InboxDimCard() {
             </SelectContent>
           </Select>
         </div>
-        <Text variant="caption" tone="muted">
-          When preference sync is on, this choice follows you to your other clients.
-        </Text>
       </CardContent>
     </Card>
   )

@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowSquareOutIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react'
 import type { ClaraCaseLog } from '@clara/api-contract'
-import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { Heading, List, ListItem, Text, TextLink } from '@clara/ui/components/typography'
 import { CaseLogEditor } from '@/components/cases/case-log-editor'
@@ -87,9 +86,9 @@ export function CaseLogsSection({
         <Heading level={2} variant="body" className="font-semibold tracking-tight">
           Logs
         </Heading>
-        <Badge variant="secondary" size="micro">
+        <Text as="span" variant="caption" tone="muted" className="tabular-nums">
           {logs.length}
-        </Badge>
+        </Text>
         {!readOnly && onAdd && !adding && (
           <Button
             size="sm"
@@ -122,12 +121,6 @@ export function CaseLogsSection({
       {!adding && editingID === null && error && (
         <Text as="p" variant="caption" tone="destructive" className="break-words">
           {error}
-        </Text>
-      )}
-
-      {readOnly && (
-        <Text as="p" variant="caption" tone="muted">
-          Archived Cases are read-only. Restore this Case to add or edit logs.
         </Text>
       )}
 
@@ -215,9 +208,9 @@ function CaseLogItem({
       ) : (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="outline" size="micro">
+            <Text as="span" variant="caption" weight="medium">
               {log.category}
-            </Badge>
+            </Text>
             <Text as="span" variant="caption" tone="muted">
               {caseActorLabel(log.createdBy)}
             </Text>
