@@ -38,6 +38,42 @@ export function useChatSnapshot(threadID: string): ChatSnapshot {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
+/**
+ * Subscribe to one slice of a thread's chat state. The component renders again
+ * only when the selected value changes, so a streamed token does not reach a
+ * reader that only wants the run status.
+ *
+ * Pass a selector with a stable identity. It must return a primitive, a value
+ * taken from the snapshot, or a new value together with `isEqual`.
+ */
+export function useChatSelector<T>(
+  threadID: string,
+  selector: (snapshot: ChatSnapshot) => T,
+  isEqual: (previous: T, next: T) => boolean = Object.is
+): T {
+  const cache = useRef<{
+    snapshot: ChatSnapshot
+    selector: (snapshot: ChatSnapshot) => T
+    value: T
+  } | null>(null)
+  const subscribe = useCallback(
+    (listener: () => void) => chatStore.subscribe(threadID, listener),
+    [threadID]
+  )
+  const getSelection = useCallback(() => {
+    const snapshot = chatStore.getSnapshot(threadID)
+    const cached = cache.current
+    if (cached && cached.snapshot === snapshot && cached.selector === selector) return cached.value
+    const next = selector(snapshot)
+    const value = cached && isEqual(cached.value, next) ? cached.value : next
+    cache.current = { snapshot, selector, value }
+    return value
+  }, [isEqual, selector, threadID])
+  return useSyncExternalStore(subscribe, getSelection, getSelection)
+}
+
+export const selectChatBusy = (snapshot: ChatSnapshot) => snapshot.status.type !== 'idle'
+
 export function useThreadMessages(threadID: string) {
   const { client } = useClaraConnection()
   const [loadingOlder, setLoadingOlder] = useState(false)
