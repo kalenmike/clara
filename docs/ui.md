@@ -21,8 +21,10 @@ header, while the panel places its toaster bottom-right).
 packages/ui/
   components.json      shadcn CLI routing and aliases
   src/
+    blocks/            larger shared compositions
     components/        shadcn/radix primitives
     lib/utils.ts       cn()
+    lib/thread-status.tsx  shared thread status mark and labels
     patterns/          Clara-specific composites
 ```
 
@@ -35,8 +37,10 @@ Exports are explicit subpaths:
 @clara/ui/components/table
 @clara/ui/components/typography
 @clara/ui/lib/utils
+@clara/ui/lib/thread-status
 @clara/ui/patterns/status-badge
 @clara/ui/patterns/section-card
+@clara/ui/blocks/thread-sidebar-row
 ```
 
 There is deliberately no package barrel. Each surface imports only the
@@ -152,6 +156,28 @@ stroke.
 share the same surface, radius, and spacing. It supports `as="section"` and
 `as="aside"` for semantic wrappers and `collapsible` for disclosure sections.
 
+## Blocks
+
+`src/blocks` holds larger shared compositions that assemble primitives and
+patterns into a surface-ready piece. Blocks keep navigation, data fetching, and
+host-specific interactions out of `packages/ui` through callback and render props.
+
+- `ThreadSidebarRow` renders a sidebar thread row with title, optional project
+  label and separator, compact age, saved marker, status mark, and
+  selected/bulk-selected/dimmed states. It reveals the quick archive control on
+  hover or focus through `supportsHover`, accepts `renderLink` for router
+  anchors, and `renderDetailsTrigger` for a host popover trigger. The web client
+  composes the row with React Router, its context menu, swipe gesture, archive
+  hook, and rich thread-details hover card in its own wrapper.
+
+The shared `ThreadStatusIcon` and status helpers in `lib/thread-status.tsx` own
+the mark size, label, tone, fill, and live-pulse behavior. The web app's
+attention palette and `thread-status` helpers reuse the same visuals so sidebar
+rows, composer tabs, and space rows cannot drift.
+
+The dev UI's Blocks group currently lists `HostResourceDevice` and
+`ThreadSidebarRow`.
+
 ## Radius
 
 Corner shape comes from one themeable base and four semantic roles, exposed as
@@ -234,24 +260,25 @@ at `@clara/ui/components` and `@clara/ui/lib/utils`, and at
 intact.
 
 When a second surface needs the same composition, put it in `src/patterns`
-rather than copying markup into the panel or lab. When a surface needs a new
-typography or semantic text primitive that the shared props cannot express,
-extend `src/components/typography.tsx` or add a new kit module with a colocated
-demo and import it; never recreate the element locally. Surface-specific layout,
+rather than copying markup into the panel or lab; a larger assembly of those
+pieces belongs in `src/blocks`. When a surface needs a new typography or
+semantic text primitive that the shared props cannot express, extend
+`src/components/typography.tsx` or add a new kit module with a colocated demo
+and import it; never recreate the element locally. Surface-specific layout,
 trees, segmented controls, and shell frames stay in their own package.
 
 ## Demos and the dev UI root
 
-Every module in `src/components` and `src/patterns` has a colocated
-`<name>.demo.tsx` with a default-exported, prop-less React component that shows
-its primary states. The coverage test in
+Every module in `src/components`, `src/patterns`, and `src/blocks` has a
+colocated `<name>.demo.tsx` with a default-exported, prop-less React component
+that shows its primary states. The coverage test in
 `apps/web/src/dev/ui-kit/coverage.test.ts` fails when a module has no demo or a
 demo is orphaned, so adding a component includes adding its demo.
 
 Run `pnpm dev:web` and open `/__ui` for the standalone dev-only UI root. It
-auto-discovers the component and pattern modules, renders each demo inside an
-error boundary, lists exports, and supports search plus light/dark toggle. Its
-left sidebar starts with an always-visible search box, then lists the
+auto-discovers the component, pattern, and block modules, renders each demo
+inside an error boundary, lists exports, and supports search plus light/dark
+toggle. Its left sidebar starts with an always-visible search box, then lists the
 Typography, Colors, and Icons views, then a Components section that shows every
 component and groups them into Primitives, Composites, and Blocks from the
 curated mapping in `categories.ts`. The sidebar lists each component under its
@@ -276,8 +303,9 @@ build never reads `ui.html` and `check-bundle.mjs` rejects the
 
 ## Rules
 
-- Import from `@clara/ui/components/*`, `@clara/ui/patterns/*`, or
-  `@clara/ui/lib/*`; do not reach into another surface's source tree.
+- Import from `@clara/ui/components/*`, `@clara/ui/patterns/*`,
+  `@clara/ui/blocks/*`, or `@clara/ui/lib/*`; do not reach into another
+  surface's source tree.
 - Web, hub panel, panel, and lab compose controls and typography from the UI kit
   only. ESLint bans direct imports of `sonner`, `cmdk`, `radix-ui`, `@radix-ui/*`,
   and `class-variance-authority`, as well as raw JSX `button`, `input`, `select`,
