@@ -234,6 +234,9 @@ rl.on('line', (line) => {
       })
       return
     case 'prompt':
+      if (process.env.FAKE_PI_PROMPT_LOG) {
+        writeFileSync(process.env.FAKE_PI_PROMPT_LOG, JSON.stringify(command))
+      }
       if (process.env.FAKE_PI_UI === 'confirm') {
         pendingUi.set('ui-1', { id, command })
         send({

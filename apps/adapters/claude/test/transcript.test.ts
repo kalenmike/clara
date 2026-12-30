@@ -300,3 +300,27 @@ describe('Claude steered prompts', () => {
     expect(map([steered(), user('Also this', { uuid: 'inbox-1' })])).toHaveLength(1)
   })
 })
+
+it('shows sent images and documents as attachments', () => {
+  const messages = map([
+    user([
+      { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } },
+      {
+        type: 'document',
+        source: { type: 'text', media_type: 'text/plain', data: 'notes' },
+        title: 'a.txt',
+      },
+      { type: 'text', text: 'Look' },
+    ]),
+  ])
+  expect(messages).toMatchObject([
+    {
+      type: 'user',
+      text: 'Look',
+      files: [
+        { mime: 'image/png', data: 'AAAA' },
+        { mime: 'text/plain', data: Buffer.from('notes').toString('base64'), name: 'a.txt' },
+      ],
+    },
+  ])
+})
