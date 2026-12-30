@@ -175,19 +175,19 @@ The thread switches without a message or a new run, even while the agent is work
 question is waiting. When the harness cannot enforce Plan, the pill is dimmed and stays on **Act**; its tooltip
 explains why. Models hidden in **Settings → Models** do not appear.
 
-## Save, queue, finish, or steer
+## Save, queue, or start work
 
-The send button's chevron menu holds everything that is not the primary send:
+The send button stays a whole **Send** when no other send action applies; when
+one does, its chevron menu offers:
 
 - **Start work** when a plan is ready switches the thread to Act and hands the
   plan to the working agent. A message in the editor becomes the first Act prompt.
 - **Save as draft** before the first reply stores the prompt without starting.
 - **Send as queued** while the agent works waits for the current run to settle.
-- **Done** archives an idle thread and returns to the Space's start view.
-- **Delete empty draft** removes an empty draft.
-- **Reopen** brings an archived or snoozed thread back without sending a
-  message; sending already clears the archive.
 - **Steer** is the normal send while a run is active.
+
+Archive, reopen, or delete a thread from the right panel's thread actions.
+Sending already clears an archive.
 
 ## Answer requests in the composer
 

@@ -14,7 +14,7 @@ closes, and orchestration delivers run results into the origin thread.
 2. Use **Send test** to confirm a system notification reaches the operating
    system; it also plays the ready-for-review sound when Inbox sounds are on.
 3. Keep **Inbox notification sounds** on, set the shared volume, and mute any
-   Inbox state. **UI sounds** controls the Done and Build chimes.
+   Inbox state. **UI sounds** controls the Archive and Build chimes.
 4. On a browser or installed PWA connected through the hub, turn on **Push
    notifications** and send a test push. Clara Desktop hides Web Push; pairing,
    the switch, and revocation live in [connection](connection.md) and
@@ -27,7 +27,7 @@ closes, and orchestration delivers run results into the origin thread.
 7. With every browser window hidden or closed, the hub sends the push. Tapping a
    push or a Clara Desktop notification focuses Clara and opens the thread.
 8. Orchestration delivers alerts and finished results into the origin thread,
-   and Done or Start work plays its UI chime when **UI sounds** is on.
+   and Archive or Start work plays its UI chime when **UI sounds** is on.
 
 ## Core business rules
 
@@ -40,7 +40,7 @@ closes, and orchestration delivers run results into the origin thread.
    nor do delegated sub-agent threads, archived or snoozed threads, threads
    whose latest message is from the person, or interrupted runs. The dot stays.
 3. **Sounds are per state; chimes are separate.** Inbox sounds keep one switch per
-   state and share the volume with UI sounds. Done and Build are UI chimes.
+   state and share the volume with UI sounds. Archive and Build are UI chimes.
    Synced preferences cover sounds, UI sounds, volume, per-state switches, and
    the desk idle window; browser permission, the desktop switch, and this
    device's push stay local. See [sync](sync.md).

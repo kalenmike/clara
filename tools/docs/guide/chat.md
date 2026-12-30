@@ -284,11 +284,10 @@ the two actions stay separate.
 
 - Type in the composer to continue the thread. Sending clears an archive
   automatically, so the thread leaves Archived without a separate reopen step.
-- The send menu's **Done** archives the thread, including its sub-agent runs,
-  and returns to the Space's start view.
-- **Reopen** in the send menu clears an archive or snooze without sending a
-  message. The right panel's **Info** tab also offers Reopen instead of Archive
-  once the thread is archived.
+- **Archive** in the right panel's thread actions archives the thread, including
+  its sub-agent runs. On an archived thread that button becomes **Reopen**; a
+  snoozed thread offers **Unsnooze**. Sending clears an archive or snooze without
+  a separate reopen step.
 - **Snooze** moves the thread to the Snoozed section.
 - If the thread's folder was deleted, sending automatically moves it to a
   Project Location on the same harness and retries. If that fails, choose

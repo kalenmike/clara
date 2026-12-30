@@ -369,7 +369,7 @@ creating another thread.
 
 The active Space is the one named by the route. The root start view resolves the
 last Space opened on the device, then the first Space when none has been used.
-Thread actions such as snooze, archive, Done, or delete never change the active
+Thread actions such as snooze, archive, or delete never change the active
 Space, and a route that names a Space never falls back to another Space when that
 ID cannot be resolved.
 
