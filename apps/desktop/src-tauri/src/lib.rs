@@ -1,6 +1,7 @@
 mod artifacts;
 mod blab;
 mod clipboard;
+mod close_guard;
 mod dictation;
 mod notification;
 mod onboarding;
@@ -176,6 +177,10 @@ pub fn run() {
             adapter_take_link,
             focus_main_window,
             open_external_url,
+            close_guard::set_close_guard,
+            close_guard::acknowledge_close_request,
+            close_guard::cancel_close_request,
+            close_guard::finish_close,
             notification::show_desktop_notification,
             artifacts::artifact_save_pick,
             artifacts::artifact_save_write,
@@ -204,6 +209,7 @@ pub fn run() {
             app.manage(Dictation::default());
             app.manage(Wake::default());
             app.manage(artifacts::ArtifactSaves::default());
+            app.manage(close_guard::CloseGuard::default());
 
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {
@@ -251,22 +257,36 @@ pub fn run() {
             })
             .build()?;
             let closing = window.clone();
-            window.on_window_event(move |event| {
-                if matches!(
-                    event,
-                    tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed
-                ) {
-                    release_media(closing.app_handle());
+            window.on_window_event(move |event| match event {
+                tauri::WindowEvent::CloseRequested { api, .. } => {
+                    let app = closing.app_handle();
+                    match close_guard::request_close(app) {
+                        close_guard::CloseDecision::Allow => release_media(app),
+                        close_guard::CloseDecision::Wait => api.prevent_close(),
+                        close_guard::CloseDecision::Prompt(request_id) => {
+                            api.prevent_close();
+                            close_guard::prompt_for_close(app, request_id);
+                        }
+                    }
                 }
+                tauri::WindowEvent::Destroyed => release_media(closing.app_handle()),
+                _ => {}
             });
             Ok(())
         })
         .build(tauri::generate_context!())
         .expect("error while running Clara")
-        .run(|app, event| {
-            if let RunEvent::Exit = event {
-                release_media(app);
-            }
+        .run(|app, event| match event {
+            RunEvent::ExitRequested { api, .. } => match close_guard::request_close(app) {
+                close_guard::CloseDecision::Allow => {}
+                close_guard::CloseDecision::Wait => api.prevent_exit(),
+                close_guard::CloseDecision::Prompt(request_id) => {
+                    api.prevent_exit();
+                    close_guard::prompt_for_close(app, request_id);
+                }
+            },
+            RunEvent::Exit => release_media(app),
+            _ => {}
         });
 }
 
