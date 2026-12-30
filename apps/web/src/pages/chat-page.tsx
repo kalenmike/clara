@@ -113,12 +113,7 @@ import { useCollapsedMessages } from '@/hooks/use-collapsed-messages'
 import { useKeybinds } from '@/hooks/use-keybinds'
 import type { SidePanelSection } from '@/hooks/use-section-open-request'
 import { useMediaQuery } from '@/hooks/use-media-query'
-import {
-  CHAT_PATH,
-  spaceHomeOrChatPath,
-  SETTINGS_SPACES_PATH,
-  settingsSpacePath,
-} from '@/lib/routes'
+import { CHAT_PATH, SETTINGS_SPACES_PATH, settingsSpacePath } from '@/lib/routes'
 import {
   readDraft,
   readLastLocation,
@@ -735,12 +730,8 @@ function ChatPageContent() {
         void queryClient.invalidateQueries({ queryKey: ['threads'] })
       }
     },
-    [client, closeTab, draftFor, spaceId, queryClient, setDraft, stagedFor, startThread]
+    [client, closeTab, draftFor, queryClient, setDraft, stagedFor, startThread]
   )
-
-  const handleComposerDone = useCallback(() => {
-    navigate(spaceHomeOrChatPath(spaceId))
-  }, [navigate, spaceId])
 
   /** After a stop, offer the prompt that started the run for correction. */
   const handleStopped = useCallback(() => {
@@ -1216,11 +1207,7 @@ function ChatPageContent() {
           )}
 
           {!(fileOpen && directory) && (
-            <ComposerPanel
-              harnessID={harnessID}
-              onDone={handleComposerDone}
-              onSwitchDraftLocation={switchDraftLocation}
-            />
+            <ComposerPanel harnessID={harnessID} onSwitchDraftLocation={switchDraftLocation} />
           )}
         </div>
       </ThreadDock>

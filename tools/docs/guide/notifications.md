@@ -28,7 +28,7 @@ alert.
 Open **Settings → Notifications**.
 
 - **Inbox notification sounds** covers the four states.
-- **UI sounds** covers the Done and Build chimes.
+- **UI sounds** covers the Archive and Build chimes.
 - The volume slider applies to both.
 - Each state can be muted without silencing the others.
 

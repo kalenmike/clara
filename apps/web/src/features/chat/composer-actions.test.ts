@@ -5,9 +5,6 @@ const base = {
   ready: true,
   hasThread: true,
   busy: false,
-  empty: false,
-  archived: false,
-  snoozed: false,
   hasText: true,
   canSaveDraft: false,
   planReady: false,
@@ -15,44 +12,26 @@ const base = {
 }
 
 describe('composer send actions', () => {
-  it('offers Done on an idle thread with messages', () => {
-    expect(composerActions(base)).toEqual(['done'])
+  it('keeps plain Send on an idle thread with messages', () => {
+    expect(composerActions(base)).toEqual([])
   })
 
-  it('offers Start work first when a plan is ready', () => {
-    expect(composerActions({ ...base, planReady: true })).toEqual(['start-plan', 'done'])
+  it('offers Start work when a plan is ready', () => {
+    expect(composerActions({ ...base, planReady: true })).toEqual(['start-plan'])
   })
 
   it('hides Start work while a question is waiting', () => {
-    expect(composerActions({ ...base, planReady: true, formWaiting: true })).toEqual(['done'])
-  })
-
-  it('offers Start work for a snoozed thread with a ready plan', () => {
-    expect(composerActions({ ...base, planReady: true, snoozed: true })).toEqual([
-      'start-plan',
-      'reopen',
-    ])
+    expect(composerActions({ ...base, planReady: true, formWaiting: true })).toEqual([])
   })
 
   it('offers Save as draft before the first reply', () => {
-    expect(composerActions({ ...base, empty: true, canSaveDraft: true })).toEqual([
-      'save-draft',
-      'delete-empty',
-    ])
+    expect(composerActions({ ...base, canSaveDraft: true })).toEqual(['save-draft'])
+    expect(composerActions({ ...base, canSaveDraft: true, hasText: false })).toEqual([])
   })
 
   it('offers only queuing while busy', () => {
     expect(composerActions({ ...base, busy: true, hasText: true })).toEqual(['queue'])
     expect(composerActions({ ...base, busy: true, hasText: false })).toEqual([])
-  })
-
-  it('offers Reopen for archived and snoozed threads', () => {
-    expect(composerActions({ ...base, archived: true })).toEqual(['reopen'])
-    expect(composerActions({ ...base, snoozed: true })).toEqual(['reopen'])
-  })
-
-  it('offers Delete for an empty draft', () => {
-    expect(composerActions({ ...base, empty: true })).toEqual(['delete-empty'])
   })
 
   it('hides every action until the thread is known', () => {

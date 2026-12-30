@@ -4,6 +4,8 @@ import type { ClaraThread } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { cn } from '@clara/ui/lib/utils'
 import { DeleteThreadDialog } from '@/components/threads/delete-thread-dialog'
+import { playDoneSound } from '@/features/notifications/sounds'
+import { readNotificationSettings } from '@/features/notifications/settings'
 import { useDeleteThread } from '@/features/threads/use-threads'
 import { useToggleThreadArchive } from '@/features/threads/use-toggle-thread-archive'
 import { useToggleThreadSnooze } from '@/features/threads/use-toggle-thread-snooze'
@@ -41,6 +43,14 @@ export function ThreadActionsBar({
   const remove = useDeleteThread()
   const snooze = useToggleThreadSnooze(thread)
   const archive = useToggleThreadArchive(thread)
+
+  const toggleArchive = () => {
+    if (!archive.archived) {
+      const settings = readNotificationSettings()
+      if (settings.uiSounds) playDoneSound(settings.volume)
+    }
+    archive.toggle()
+  }
 
   const confirmDelete = async () => {
     if (!deleteTarget) return
@@ -92,7 +102,7 @@ export function ThreadActionsBar({
           <ActionButton
             variant="secondary"
             icon={<ArchiveIcon />}
-            onClick={archive.toggle}
+            onClick={toggleArchive}
             disabled={archive.pending || archive.archiving}
             className="ml-auto"
           >

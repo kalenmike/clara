@@ -46,8 +46,8 @@ The full flow, including local and relay pairings, is in
 2. Choose **New thread** and type a prompt. The composer shows which project it
    will run in, and you can change it there.
 3. Press Enter to send. The reply streams into the thread.
-4. When the agent stops, type in the composer to continue, or choose **Done**
-   from its send menu to archive the thread.
+4. When the agent stops, type in the composer to continue, or choose **Archive**
+   in the right panel's thread actions to archive the thread.
 
 ## Install it like an app
 

@@ -22,12 +22,9 @@ const COMPOSER_HEIGHT_SETTLE_MS = 170
 
 export function ComposerPanel({
   harnessID,
-  onDone,
   onSwitchDraftLocation,
 }: {
   harnessID?: string
-  /** Called after the thread on screen is archived or deleted. */
-  onDone: () => void
   onSwitchDraftLocation?: (
     thread: ClaraThread,
     location: ClaraProjectLocation,
@@ -40,7 +37,6 @@ export function ComposerPanel({
     <ConnectedComposer
       threadID={selectedThreadID}
       harnessID={harnessID}
-      onDone={onDone}
       onSwitchDraftLocation={onSwitchDraftLocation}
     />
   )
@@ -49,12 +45,10 @@ export function ComposerPanel({
 function ConnectedComposer({
   threadID,
   harnessID,
-  onDone,
   onSwitchDraftLocation,
 }: {
   threadID: string
   harnessID?: string
-  onDone: () => void
   onSwitchDraftLocation?: (
     thread: ClaraThread,
     location: ClaraProjectLocation,
@@ -152,14 +146,6 @@ function ConnectedComposer({
     notifySent(threadID)
     if (threadID !== currentThreadID) closeTab(threadID)
   }, [closeTab, currentThreadID, notifySent, thread, threadID])
-
-  const handleDone = useCallback(
-    (doneThreadID: string) => {
-      if (doneThreadID === currentThreadID) onDone()
-      else closeTab(doneThreadID)
-    },
-    [closeTab, currentThreadID, onDone]
-  )
 
   const cycleMode = useCallback(() => {
     const current = threadModeOf(thread)
@@ -293,7 +279,6 @@ function ConnectedComposer({
           onEditComplete={() => endEdit(threadID)}
           onEditFilesChange={(files) => setEditFiles(threadID, files)}
           onSent={handleSent}
-          onDone={handleDone}
           onCycleMode={cycleMode}
           stagedAgent={staged.agent}
           stagedMode={staged.mode}

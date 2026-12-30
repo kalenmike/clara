@@ -39,9 +39,9 @@ row sits in a centered, width-limited column above a muted sender and time line.
 7. Click a message header to fold it; the composer header button folds or opens
    every message. The Verbosity menu beside it chooses detail levels.
 8. While delegated child runs are active, a slim **Waiting on N subagents** bar sits
-   above the saved-draft and permission cards; expand it to open a run. Choose **Done**
-   to archive the thread and its sub-agent tree, or **Reopen**; prompts and
-   questions pause the thread; see [approvals.md](approvals.md).
+   above the saved-draft and permission cards; expand it to open a run. Archive or
+   **Reopen** the thread and its sub-agent tree from the right panel's thread
+   actions; prompts and questions pause the thread; see [approvals.md](approvals.md).
 9. Choose **Undo** beside **You** on a new prompt, or **Edit and resend** on any
    user message, to stop the run and replace it; see [edit.md](edit.md).
 10. Press `Ctrl+F`/`Command+F` or the magnifier in the composer header (the thread header on mobile); with a file open, use **Find in file** or the same shortcut; see [history.md](history.md) and [thread-panel.md](../thread-panel.md).
@@ -101,7 +101,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
 - **Stream disconnect** — the health indicator becomes **Retry**, the provider reconnects, and missed queries refetch.
 - **Thread missing** — a "Thread not found" state returns to the Space view in Settings.
 - **Empty draft** — the New message view replaces the message list; the composer
-  stays open and the send menu offers **Delete empty draft**.
+  stays open and the right panel's thread actions offer **Delete**.
 - **Running or waiting thread** — attention never hides the run control: a live run or sub-agent keeps the spinning working icon that reveals the red stop icon on hover, focus, or press, and all work ending swaps it for the idle moon.
 - **History changed** — compaction or a rollback reloads the newest page; a staged rollback hides its boundary and what follows.
 - **No preview text** — a collapsed row falls back to its tool calls or attachment count.

@@ -16,10 +16,10 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    palette, a dialog in the center of the screen with its own search field. Enter,
    Tab, or a click inserts the item. The toolbar has no commands or files buttons. Attach with the paperclip or paste,
    or dictate with [voice input](../voice-input.md).
-3. Open the send menu for **Start work**, **Done**, **Save as draft**, **Send as
-   queued**, **Delete empty draft**, or **Reopen**. Start work switches the thread to Act and hands the plan to the
-   working agent, Done archives an idle thread, Save as draft keeps a first
-   message without starting, and a queued send waits behind an active run.
+3. Open the send menu for **Start work**, **Save as draft**, or **Send as
+   queued**. Start work switches the thread to Act and hands the plan to the
+   working agent, Save as draft keeps a first message without starting, and a
+   queued send waits behind an active run.
 4. Move to another thread. The composer follows the thread on screen; the
    previous thread keeps its tab when it still has text or attachments.
 5. Select another tab to edit its draft without leaving the chat, read its status
@@ -56,12 +56,13 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    plan ready, finished, or idle — so another thread's state is visible without
    opening it. A waiting question form adds a violet request badge with its
    count; a ready plan shows only its blue status mark, with no number. See [threads](../threads/index.md) for the shared precedence.
-4. The send chevron holds every action that is not the primary Send. Start work
-   appears while a plan waits and no question form is pending; it switches the
-   thread to Act, and a typed message becomes the first Act prompt. Done archives
-   an idle, non-archived, non-snoozed thread without renaming. Delete removes an
-   empty draft, Reopen clears archive or snooze, Save as draft appears before the
-   first reply, Send as queued waits behind a run, and sending unarchives.
+4. The send chevron holds only the actions that are not the primary Send and
+   affect what the prompt does. Start work appears while a plan waits and no
+   question form is pending; it switches the thread to Act, and a typed message
+   becomes the first Act prompt. Save as draft appears before the first reply,
+   Send as queued waits behind a run, and plain Send stays whole when no other
+   send action applies. Thread Delete, Archive, and Reopen live in the right
+   panel's thread actions; sending unarchives.
 5. Unsent text is stored per thread in local storage; attachments and staged
    mode, agent, and model choices stay with the open tab. Attach is left; on
    the right, one outlined control joins the model button and Plan/Act pill (icon-only on phones beside Skip),
@@ -82,8 +83,7 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 
 - **Empty or whitespace-only prompt** — Send, Save as draft, and Send as queued
   are disabled, except that Send applies a staged mode that differs from the
-  thread's, even without a model or while a question waits; Done, Delete, and
-  Reopen stay available where they apply.
+  thread's, even without a model or while a question waits.
 - **Typing through a palette** — the search field edits the text after the
   trigger, so a space closes the palette and typing continues in the editor.
   Escape or an outside click also keeps the text and does not reopen for that

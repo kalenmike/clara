@@ -233,8 +233,8 @@ older ones.
    draft, you can still switch the project, harness, and model. The thread moves
    to Outbox while the agent works.
 4. When the reply arrives, the thread moves to Inbox if it needs review.
-5. Continue in the composer, or choose **Done** from its send menu to archive
-   the thread.
+5. Continue in the composer, or choose **Archive** in the right panel's thread
+   actions to archive the thread.
 
 While **Group by project** is on, an Inbox project heading's **+** starts a thread
 in that Project; it is dimmed while the Project has no online machine.
@@ -287,15 +287,16 @@ the run.
 - Archiving a thread or a selection moves it to Archived immediately. Any thread
   that could not be archived returns to where it was, and Clara asks you to try
   again.
-- **Done** in the composer's send menu archives the thread without renaming it.
-  Archiving a thread also archives the sub-agent runs below it, and reopening
-  the thread restores them.
+- **Archive** in the right panel's thread actions archives the thread without
+  renaming it. Archiving a thread also archives the sub-agent runs below it, and
+  reopening the thread restores them.
 - A snoozed thread returns on its own, marked unread, when the snooze time ends.
   Choose from 30 minutes to 1 week in **Settings → Preferences → Snooze time**;
   the default is 1 day. The choice applies to all your devices and to threads
   that are already snoozed.
-- **Reopen** appears in the send menu on an archived or snoozed thread and
-  clears that state without sending a new message.
+- **Reopen** appears in the right panel's thread actions on an archived thread,
+  and **Unsnooze** appears on a snoozed one; either clears that state without
+  sending a new message.
 - A thread returning from Snoozed or Archived appears at the top of your Inbox
   as a new arrival, while the age under its name continues to show when it last
   received a message.

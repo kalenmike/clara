@@ -64,14 +64,8 @@ import {
   removeToken,
   replaceTokenQuery,
 } from '@/features/chat/composer-palette'
-import { useNotificationSettings } from '@/features/notifications/use-notification-settings'
-import { playDoneSound } from '@/features/notifications/sounds'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
-import { usePendingArchives } from '@/features/threads/pending-archive'
-import { useArchiveThreads } from '@/features/threads/use-archive-threads'
-import { finishThread, useDeleteEmptyDraft } from '@/features/threads/use-thread-archive'
-import { useReopenThread } from '@/features/threads/use-threads'
 import {
   appendDraftText,
   initialComposerText,
@@ -126,16 +120,13 @@ import { saveDraft } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
 import { cn } from '@clara/ui/lib/utils'
 import {
-  CheckIcon,
   CaretDownIcon,
   FileTextIcon,
   PaperclipIcon,
   PencilIcon,
   FloppyDiskIcon,
   PaperPlaneTiltIcon,
-  TrashIcon,
   XIcon,
-  ArchiveIcon,
   QueueIcon,
   PlayIcon,
   ArrowCounterClockwiseIcon,
@@ -167,7 +158,6 @@ export function Composer({
   onEditComplete,
   onEditFilesChange,
   onSent,
-  onDone,
   onCycleMode,
   stagedAgent,
   stagedMode,
@@ -211,8 +201,6 @@ export function Composer({
   onEditComplete: () => void
   onEditFilesChange: (files: boolean) => void
   onSent: () => void
-  /** Archives or deletes the thread and closes its tab. */
-  onDone: (threadID: string) => void
   onCycleMode: () => void
   /** An agent chosen in the composer, applied with the next send. */
   stagedAgent?: string
@@ -268,11 +256,6 @@ export function Composer({
   const retract = useRetractMessage(threadID)
   const unretract = useUnretractMessage(threadID)
   const commitRetract = useCommitRetract(threadID)
-  const archive = useArchiveThreads()
-  const archiving = usePendingArchives().has(threadID)
-  const deleteDraft = useDeleteEmptyDraft()
-  const reopenThread = useReopenThread()
-  const { settings } = useNotificationSettings()
   const replyForm = useReplyForm(threadID)
   const rejectForm = useRejectForm(threadID)
   const cancelInbox = useCancelInbox(threadID)
@@ -982,26 +965,11 @@ export function Composer({
         ready,
         hasThread: thread != null,
         busy,
-        empty: draft,
-        archived,
-        snoozed,
         hasText,
         canSaveDraft: menuMode === 'draft',
         planReady,
         formWaiting: forms.length > 0,
       })
-
-  const markDone = () => {
-    if (!thread || archiving) return
-    if (settings.uiSounds) playDoneSound(settings.volume)
-    void finishThread(archive.mutateAsync, thread, {
-      onDone,
-      clearDraft: () => {
-        saveDraft(thread.id, '')
-        onDraftChange({ text: '', files: [] })
-      },
-    })
-  }
 
   /** Leave edit mode, restoring a staged rollback when it belongs to the edit. */
   const cancelEdit = async () => {
@@ -1042,30 +1010,6 @@ export function Composer({
     }
   }
 
-  const deleteEmptyDraft = () => {
-    if (!thread || deleteDraft.isPending) return
-    deleteDraft.mutate(thread, {
-      onSuccess: () => {
-        saveDraft(thread.id, '')
-        onDraftChange({ text: '', files: [] })
-        toast.success('Empty draft deleted')
-        onDone(thread.id)
-      },
-      onError: () => toast.error('Could not delete the empty draft'),
-    })
-  }
-
-  const reopen = () => {
-    if (!thread) return
-    reopenThread.mutate(
-      { thread },
-      {
-        onSuccess: () => toast.success(`Thread reopened`),
-        onError: () => toast.error(`Could not reopen the thread`),
-      }
-    )
-  }
-
   const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Tab') {
       event.preventDefault()
@@ -1100,9 +1044,6 @@ export function Composer({
     startWork.pending ||
     switchAgent.isPending ||
     switchModel.isPending ||
-    deleteDraft.isPending ||
-    archiving ||
-    reopenThread.isPending ||
     submittingForms
   const sendPending =
     sendPrompt.isPending ||
@@ -1402,7 +1343,10 @@ export function Composer({
                   size="sm"
                   className={cn(
                     'h-10 w-10 justify-center gap-0 px-0 md:h-8 md:w-auto md:gap-1 md:px-2.5',
-                    actions.length > 0 && 'rounded-r-none'
+                    // `rounded-control` is a custom radius, so tailwind-merge does
+                    // not collapse it with `rounded-r-none`; the important flag
+                    // keeps only the inner corner square on the split control.
+                    actions.length > 0 && 'rounded-r-none!'
                   )}
                   onClick={submit}
                   disabled={!canSend}
@@ -1426,7 +1370,7 @@ export function Composer({
                       <Button
                         type="button"
                         size="icon-sm"
-                        className="size-10 rounded-l-none border-l border-primary-foreground/25 md:h-8 md:w-7"
+                        className="size-10 rounded-l-none! border-l border-primary-foreground/25 md:h-8 md:w-7"
                         disabled={pending || dictation.active}
                       >
                         <CaretDownIcon className="size-5 md:size-3.5" />
@@ -1445,11 +1389,8 @@ export function Composer({
                       modelReady={modelReady}
                       starting={startWork.pending}
                       onStartPlan={() => void startPlan()}
-                      onDone={markDone}
                       onSaveDraft={saveDraftMessage}
                       onQueue={queueMessage}
-                      onDelete={deleteEmptyDraft}
-                      onReopen={reopen}
                     />
                   ))}
                 </DropdownMenuContent>
@@ -1537,22 +1478,16 @@ function ComposerActionItem({
   modelReady,
   starting,
   onStartPlan,
-  onDone,
   onSaveDraft,
   onQueue,
-  onDelete,
-  onReopen,
 }: {
   action: ComposerAction
   hasText: boolean
   modelReady: boolean
   starting: boolean
   onStartPlan: () => void
-  onDone: () => void
   onSaveDraft: () => void
   onQueue: () => void
-  onDelete: () => void
-  onReopen: () => void
 }) {
   if (action === 'start-plan') {
     return (
@@ -1580,40 +1515,13 @@ function ComposerActionItem({
       </DropdownMenuItem>
     )
   }
-  if (action === 'queue') {
-    return (
-      <DropdownMenuItem onSelect={onQueue} disabled={!modelReady}>
-        <QueueIcon className="size-3.5" />
-        <span className="flex-1">Send as queued</span>
-        <Text as="span" variant="micro" tone="muted">
-          after this run
-        </Text>
-      </DropdownMenuItem>
-    )
-  }
-  if (action === 'done') {
-    return (
-      <DropdownMenuItem onSelect={onDone}>
-        <CheckIcon className="size-3.5" />
-        <span className="flex-1">Done</span>
-        <Text as="span" variant="micro" tone="muted">
-          archive
-        </Text>
-      </DropdownMenuItem>
-    )
-  }
-  if (action === 'delete-empty') {
-    return (
-      <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-        <TrashIcon className="size-3.5" />
-        <span className="flex-1">Delete empty draft</span>
-      </DropdownMenuItem>
-    )
-  }
   return (
-    <DropdownMenuItem onSelect={onReopen}>
-      <ArchiveIcon className="size-3.5" />
-      <span className="flex-1">Reopen</span>
+    <DropdownMenuItem onSelect={onQueue} disabled={!modelReady}>
+      <QueueIcon className="size-3.5" />
+      <span className="flex-1">Send as queued</span>
+      <Text as="span" variant="micro" tone="muted">
+        after this run
+      </Text>
     </DropdownMenuItem>
   )
 }

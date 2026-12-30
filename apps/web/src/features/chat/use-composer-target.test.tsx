@@ -88,7 +88,6 @@ describe('Composer', () => {
             onEditComplete={noop}
             onEditFilesChange={noop}
             onSent={noop}
-            onDone={noop}
             onCycleMode={noop}
             onStageAgent={noop}
             onStageMode={noop}
