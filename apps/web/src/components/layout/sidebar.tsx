@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useClaraConnection } from '@clara/sdk-react'
 import type { ClaraThread } from '@clara/api-contract'
@@ -20,7 +20,7 @@ import { SidebarProjectGroup } from '@/components/layout/sidebar-project-group'
 import { AddSpaceDialog } from '@/components/spaces/add-space-dialog'
 import { ActiveSpacesSection } from '@/components/spaces/active-spaces-section'
 import { SpaceSelectorDialog } from '@/components/spaces/space-selector-dialog'
-import { DrawerMasterControlButton } from '@/components/master-control/master-control'
+import { MasterControlButton } from '@/components/master-control/master-control'
 import { isSidebarNavItemActive, visibleSidebarNavItems } from '@/components/layout/sidebar-nav'
 import {
   isSidebarSectionAlwaysExpanded,
@@ -1128,7 +1128,6 @@ export function SidebarContent({
             <ClaraWordmark />
           </Text>
           <ConnectionHealth />
-          <DrawerMasterControlButton onCloseDrawer={onNavigate} />
           {onNavigate && (
             <Button
               variant="ghost"
@@ -1344,43 +1343,48 @@ export function SidebarContent({
               ? `${item.label}, ${count} active ${count === 1 ? 'command' : 'commands'}`
               : item.label
           return (
-            <Tooltip key={item.key}>
-              <TooltipTrigger asChild>
-                <Link
-                  to={item.to}
-                  state={returnState}
-                  onClick={onNavigate}
-                  aria-label={needsAttention ? `${label}, needs attention` : label}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'flex h-11 min-w-11 flex-1 items-center justify-center rounded-control transition-colors md:h-8 md:min-w-0',
-                    'outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    active
-                      ? 'state-selected text-foreground'
-                      : 'text-muted-foreground hover:state-hover hover:text-foreground'
-                  )}
-                >
-                  <span className="relative inline-flex">
-                    <Icon
-                      className={cn(
-                        'size-5 md:size-4',
-                        count > 0 && 'clara-running-icon text-emerald-500'
-                      )}
-                    />
-                    {needsAttention ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute -right-1 -top-1 size-2 rounded-full bg-amber-500 ring-2 ring-sidebar"
+            <Fragment key={item.key}>
+              {item.key === 'panel' && (
+                <MasterControlButton onBeforeOpen={scope === 'drawer' ? onNavigate : undefined} />
+              )}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link
+                    to={item.to}
+                    state={returnState}
+                    onClick={onNavigate}
+                    aria-label={needsAttention ? `${label}, needs attention` : label}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'flex h-11 min-w-11 flex-1 items-center justify-center rounded-control transition-colors md:h-8 md:min-w-0',
+                      'outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      active
+                        ? 'state-selected text-foreground'
+                        : 'text-muted-foreground hover:state-hover hover:text-foreground'
+                    )}
+                  >
+                    <span className="relative inline-flex">
+                      <Icon
+                        className={cn(
+                          'size-5 md:size-4',
+                          count > 0 && 'clara-running-icon text-emerald-500'
+                        )}
                       />
-                    ) : null}
-                  </span>
-                  <span className="sr-only">{item.label}</span>
-                </Link>
-              </TooltipTrigger>
-              <TooltipContent side="top">
-                {needsAttention ? `${label} · needs attention` : label}
-              </TooltipContent>
-            </Tooltip>
+                      {needsAttention ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -right-1 -top-1 size-2 rounded-full bg-amber-500 ring-2 ring-sidebar"
+                        />
+                      ) : null}
+                    </span>
+                    <span className="sr-only">{item.label}</span>
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="top">
+                  {needsAttention ? `${label} · needs attention` : label}
+                </TooltipContent>
+              </Tooltip>
+            </Fragment>
           )
         })}
       </nav>

@@ -7,8 +7,9 @@ it, and reaches the main destinations without the sidebar.
 
 ## User flow
 
-1. Press `ctrl+p` (`Command+P` on a Mac), or choose the command icon in the header. On a
-   phone the icon sits in the navigation drawer, beside the Clara name.
+1. Press `ctrl+p` (`Command+P` on a Mac), or choose the command icon in the sidebar's
+   bottom icon row between Running and Panel. On a phone the same icon sits in the
+   navigation drawer.
 2. Type to filter the list, use the arrow keys to move, and press Enter to run a command.
 3. Choose **Find thread…** to open the ID view with its field focused.
 4. Paste a thread ID or a Clara thread link and press Enter. The thread opens in its own Space and
@@ -30,8 +31,9 @@ it, and reaches the main destinations without the sidebar.
    engine.
 6. **Chat** appears only on full-window screens. It returns to the thread or Space view the person
    came from, or to the last-used Space when that is unknown.
-7. On phones it sits at the top of the screen, below the status bar or Dynamic Island. Opening it from
-   the drawer closes the drawer. Full-window screens have no drawer, so their header keeps the icon.
+7. On phones it sits in the navigation drawer's bottom icon row, below the status bar or
+   Dynamic Island. Opening it from the drawer closes the drawer. Full-window screens have
+   no sidebar, so the shortcut is the only way to open it there.
 
 ## Edge cases
 
@@ -56,7 +58,8 @@ it, and reaches the main destinations without the sidebar.
 
 - Lookup: `GET /v1/threads/:threadID`, then `/s/:spaceId/t/:threadId`
 - Logic: `src/features/master-control/*`
-- UI: `src/components/master-control/*`, mounted once by `src/components/layout/app-header.tsx`
+- UI: `src/components/master-control/*`, trigger in `src/components/layout/sidebar.tsx`,
+  host mounted by `src/components/layout/app-header.tsx`
 - Related: [shortcuts](shortcuts.md), [threads](threads/index.md)
 
 </details>
