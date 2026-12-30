@@ -49,6 +49,7 @@ export class HarnessManager {
   readonly spaces: SpaceStore
   private readonly listeners = new Set<HarnessChangeListener>()
   private readonly live = new Map<string, Fetch>()
+  private readonly liveEpochs = new Map<string, number>()
   /** Last harness health result per harness, overlaid onto `list` output. */
   private readonly reachability = new Map<string, HarnessReachability>()
   /** Harness probes currently in flight, so a periodic probe cannot stack. */
@@ -543,9 +544,18 @@ export class HarnessManager {
     return this.store.pairingFingerprint(harnessId)
   }
 
+  /**
+   * Counts adapter connections. A restarted adapter can replace its session
+   * before the old one closes, so `online` alone does not show a reconnect.
+   */
+  liveEpoch(harnessId: string): number {
+    return this.liveEpochs.get(harnessId) ?? 0
+  }
+
   async setLive(harnessId: string, fetch: Fetch, transport: HarnessTransport): Promise<void> {
     void transport
     this.live.set(harnessId, fetch)
+    this.liveEpochs.set(harnessId, this.liveEpoch(harnessId) + 1)
     this.store.setOnline(harnessId, true)
     this.bump()
     await this.notify()

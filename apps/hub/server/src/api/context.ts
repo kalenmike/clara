@@ -13,6 +13,7 @@ import type {
   ClaraHubRelayMutationResponse,
   ClaraHubRelayUpdate,
   ClaraHubSnoozeSettings,
+  ClaraHubThreadResumeSettings,
   ClaraHubSyncUpdate,
   ClaraThreadMonitorQuery,
   ClaraThreadMonitorResponse,
@@ -51,6 +52,7 @@ import type { InstallService } from '../panel/install-service.ts'
 import type { SshLinkService } from '../ssh/service.ts'
 import type { HostActionService } from '../host/actions.ts'
 import type { VoiceService } from '../voice/service.ts'
+import type { ThreadResumeService } from '../threads/resume.ts'
 import type { ThreadNotesStore } from '../threads/notes.ts'
 import type { ThreadStarsStore } from '../threads/stars.ts'
 import type { ModelFavoritesStore } from '../models/favorites.ts'
@@ -170,6 +172,12 @@ type HubSnoozeSource = {
   update: (settings: ClaraHubSnoozeSettings) => ClaraHubSnoozeSettings
 }
 
+/** Hub-wide choice to resume threads cut off by an outage. */
+type HubThreadResumeSource = {
+  read: () => ClaraHubThreadResumeSettings
+  update: (settings: ClaraHubThreadResumeSettings) => ClaraHubThreadResumeSettings
+}
+
 /** Cross-harness read-only thread monitor. */
 export type HubThreadMonitorSource = {
   load: (
@@ -207,6 +215,10 @@ export type ApiDependencies = {
   hubControls?: () => HubControlsSource | undefined
   /** How long a snoozed thread stays snoozed. */
   snooze?: () => HubSnoozeSource | undefined
+  /** Whether threads cut off by an outage resume. */
+  threadResume?: () => HubThreadResumeSource | undefined
+  /** Tracks unsettled runs; present only with a database. */
+  threadRuns?: () => ThreadResumeService | undefined
   /** Cross-harness thread monitor read source. */
   threadMonitor?: () => HubThreadMonitorSource | undefined
   /** Optional Cloudflare deployment API routes, present only when the feature is built. */

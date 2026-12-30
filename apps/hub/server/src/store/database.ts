@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 49
+export const SCHEMA_VERSION = 50
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1789,6 +1789,23 @@ const MIGRATIONS: Migration[] = [
       CREATE INDEX IF NOT EXISTS clara_threads_parent
         ON clara_threads(harness_id, parent_thread_id)
         WHERE parent_thread_id IS NOT NULL
+    `)
+  },
+  /**
+   * Runs that started and have not settled. An adapter that stops never reports
+   * the runs it drops, so these rows are how the hub finds them afterwards.
+   */
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS thread_runs (
+        harness_id TEXT NOT NULL REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
+        thread_id TEXT NOT NULL,
+        state TEXT NOT NULL,
+        revision INTEGER NOT NULL,
+        resumes INTEGER NOT NULL DEFAULT 0,
+        last_seen_at INTEGER NOT NULL,
+        PRIMARY KEY (harness_id, thread_id)
+      )
     `)
   },
 ]

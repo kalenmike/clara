@@ -68,6 +68,7 @@ import type {
   ClaraHubCloudflareForgetResponse,
   ClaraHubHistoryUpdate,
   ClaraHubSnoozeSettings,
+  ClaraHubThreadResumeSettings,
   ClaraThreadMonitorQuery,
   ClaraThreadMonitorResponse,
   ClaraLocation,
@@ -411,6 +412,19 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           body: input,
           options: requestOptions,
         }),
+    },
+    threadResume: {
+      settings: (requestOptions) =>
+        request<ClaraHubThreadResumeSettings>('GET', '/v1/thread-resume', {
+          options: requestOptions,
+        }),
+      updateSettings: (input: ClaraHubThreadResumeSettings, requestOptions) =>
+        request<ClaraHubThreadResumeSettings>('PATCH', '/v1/thread-resume', {
+          body: input,
+          options: requestOptions,
+        }),
+      clientOpened: (requestOptions) =>
+        request<void>('POST', '/v1/thread-resume/client-opened', { options: requestOptions }),
     },
     cases: {
       list: (input, requestOptions) =>
