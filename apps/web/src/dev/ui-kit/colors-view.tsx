@@ -52,7 +52,8 @@ export function ColorsView({ theme, dark }: { theme: StoredTheme; dark: boolean 
         <Heading level={1}>Colors</Heading>
         <Text as="p" tone="muted" className="mt-1 max-w-2xl">
           Every theme color token in the {theme.name} palette ({variant} mode), with a live swatch
-          for each CSS variable. Switch themes or mode from the header to preview another palette.
+          for each CSS variable. Switch themes or mode from the settings modal to preview another
+          palette.
         </Text>
       </div>
 

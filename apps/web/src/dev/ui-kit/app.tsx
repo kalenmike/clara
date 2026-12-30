@@ -11,8 +11,18 @@ import { viewLabel } from './views'
 const MISSING_DEMOS = UI_KIT_ENTRIES.filter((entry) => !entry.Demo).length
 
 export function DevUiApp() {
-  const { themeId, themes, chooseTheme, radius, radii, chooseRadius, dark, toggleMode } =
-    useKitTheme()
+  const {
+    themeId,
+    themes,
+    chooseTheme,
+    radius,
+    radii,
+    chooseRadius,
+    uiSize,
+    chooseUiSize,
+    dark,
+    chooseMode,
+  } = useKitTheme()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<KitFilter>({ kind: 'all' })
 
@@ -52,8 +62,10 @@ export function DevUiApp() {
         radius={radius}
         radii={radii}
         onRadiusChange={chooseRadius}
+        uiSize={uiSize}
+        onUiSizeChange={chooseUiSize}
         dark={dark}
-        onToggleTheme={toggleMode}
+        onModeChange={chooseMode}
       />
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <KitToc
