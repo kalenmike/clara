@@ -242,7 +242,8 @@ thinking** expands the reasoning that led to the request.
 
 ## Answer a question
 
-Agent questions appear as cards in the composer. Select the card, fill the
+Agent questions appear as cards in the composer, centered with the messages
+above while the band around them stays full width. Select the card, fill the
 fields, and send. You can answer alone, add a message, or send a message and let
 the form be answered with it. **Skip** cancels the selected form.
 
