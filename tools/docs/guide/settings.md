@@ -106,6 +106,13 @@ the thread header, and the composer keep their size. Folded summaries use the
 same size as open messages. The setting applies to this device only and saves
 as you move the slider.
 
+**Interface size** scales the whole interface with the same five-position slider,
+from **Extra small** to **Extra large** around **Default**. Text, controls,
+spacing, icons, and panel widths scale together across Clara, the bundled hub
+panel, and Clara Lab, while corners, borders, and shadows stay crisp. The
+setting applies to this device only and saves as you move the slider. The
+standalone Lab page keeps its own Interface size control in its Settings view.
+
 Theme, mode, and your custom themes are stored on this device. The selected
 palette's accent color marks the left edge of your messages. Turn on
 **Theme** in **Settings → Sync** to store the list and the selected palette on

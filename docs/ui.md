@@ -25,6 +25,7 @@ packages/ui/
     components/        shadcn/radix primitives
     lib/utils.ts       cn()
     lib/thread-status.tsx  shared thread status mark and labels
+    lib/ui-size.ts     interface size steps, storage, and document apply helper
     patterns/          Clara-specific composites
 ```
 
@@ -38,6 +39,7 @@ Exports are explicit subpaths:
 @clara/ui/components/typography
 @clara/ui/lib/utils
 @clara/ui/lib/thread-status
+@clara/ui/lib/ui-size
 @clara/ui/patterns/status-badge
 @clara/ui/patterns/section-card
 @clara/ui/blocks/thread-sidebar-row
@@ -189,6 +191,19 @@ rows, composer tabs, and space rows cannot drift.
 
 The dev UI's Blocks group currently lists `HostResourceDevice` and
 `ThreadSidebarRow`.
+
+## Interface size
+
+The root font-size carries the user's Interface size step through
+`html[data-ui-size]` (`extra-small` 87.5%, `small` 93.75%, `default` 100%,
+`large` 112.5%, `extra-large` 125%). Shared kit geometry, spacing, icon
+values, and typography use rem utilities so they scale together. Text tokens
+also resolve through `--text-scale`, so the thread message text size composes
+with the global step. Radius roles, borders, rings, outlines, and shadows stay
+in fixed px so they remain crisp. `pnpm check:sizing` rejects arbitrary px
+layout utilities in `packages/ui`; surfaces convert layout values from the
+16px design base to rem. Standalone Clara Lab stores and applies the same
+preference and exposes the same control in its Settings view.
 
 ## Radius
 
