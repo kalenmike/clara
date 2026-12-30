@@ -28,8 +28,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    open. A subthread adds a parent link and a linked thread adds a Case icon while Cases are on. Right after the title sits
    one run control: a muted spinning circle while the thread or its sub-agents work, turning into the red stop icon on hover, focus, or press, and a muted moon while nothing runs. The moon is not an action; hovering or tapping it opens a custom tooltip that explains the idle state.
 2. Clara opens the thread at its newest output; sending or the step arrows move it. New output never moves it.
-3. Type in the composer and press Enter. The prompt appears immediately and the
-   stop button appears beside the title.
+3. Type in the composer and press Enter. The prompt appears immediately and the stop button appears beside the title.
    A prompt counts as sent once the harness accepts it, not when the reply starts. Until then it is dimmed and reads **Waiting for agent**, **Queued**, or **Draft**.
 4. Assistant text streams in. Choose **Activity** or **Debug** in the composer
    header's Verbosity menu to see reasoning, tool calls, shell commands, and
