@@ -111,13 +111,13 @@ pushed or up to date with its remote:
   Artifacts, Links, Cases, and Notes; and Files holds Git above the file tree. Every accordion remembers whether it is open. Thread info shows
   the model and harness, Context, Cost, and Activity; its folded Details section
   copies the Thread ID, directory, harness ID, and parent ID, and shows created
-  and updated times. Git's summary sits above collapsed Changes and Commits
-  sub-accordions, each scrolling
-  past ten lines: the current branch or detached commit, whether its work is in
-  the base branch, a behind count when the base is ahead, the worktree, and the
-  primary remote when configured.
-  Changes always compares the base branch with the working tree, and Commits
-  lists up to ten commits since the base branch. Each appears only when it has
+  and updated times. Git's summary shows the current branch or detached commit,
+  whether its work is in the base branch, a behind count when the base is ahead,
+  the worktree, and the primary remote when configured. A total change bar
+  compares the base branch with the working tree and shows only the added and
+  removed line totals; the Files section lists the individual files. Commits
+  sits below it as a collapsed sub-accordion that lists up to ten commits since
+  the base branch, scrolls past ten lines, and appears only when it has
   something to list. Tool Calls shows the pair
   terminal with each command's output folded until you select it. The Plan section
   follows the agent's todo list. Markdown files and SVG images opened from

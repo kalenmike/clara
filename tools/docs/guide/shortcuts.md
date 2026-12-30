@@ -20,7 +20,7 @@ next key.
 | `l`     | Space thread list                                   |
 | `s`     | Open the right panel on Info and expand Thread info |
 | `f`     | Open the Files tab on its tree                      |
-| `g`     | Open Files and expand Git's Changes                 |
+| `g`     | Open Files and expand Git                           |
 | `` ` `` | Open Activity and expand Tool Calls                 |
 | `m`     | Model picker (restores the composer)                |
 | `a`     | Mode and agent settings (restores the composer)     |

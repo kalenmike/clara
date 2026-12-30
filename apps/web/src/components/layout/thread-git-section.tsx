@@ -4,11 +4,11 @@ import { Text } from '@clara/ui/components/typography'
 import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
 import { queryKeys } from '@clara/sdk'
 import { useQueryClient } from '@tanstack/react-query'
-import { GitChangesPanel, GitCommitsPanel } from '@/components/layout/git-panel'
+import { GitChangesTotal, GitCommitsPanel } from '@/components/layout/git-panel'
 import { BranchStateLabel } from '@/components/layout/branch-state-label'
 import { ThreadVcsSection } from '@/components/layout/thread-vcs-section'
 import { useHarnessScope } from '@/features/harness/harness-scope'
-import { changesBaseRef, useGitChanges, useVcsSummary } from '@/features/git/use-git'
+import { useVcsSummary } from '@/features/git/use-git'
 import { usePersistentAccordion } from '@/hooks/use-persistent-accordion'
 import { useSectionOpenRequest } from '@/hooks/use-section-open-request'
 import { formatCount } from '@/lib/format'
@@ -16,10 +16,10 @@ import { ArrowsClockwiseIcon, GitBranchIcon, SpinnerIcon } from '@phosphor-icons
 
 /**
  * One collapsible Git dock at the top of Files for the thread directory; its
- * closed header shows whether the work is in its base branch. The summary stays above
- * the collapsed-by-default Changes and Commits sub-accordions, which render only
- * when the repository has something to list; a shortcut request expands Git and
- * Changes without mounting the inactive view.
+ * closed header shows whether the work is in its base branch. The summary and
+ * change totals stay above the collapsed-by-default Commits sub-accordion,
+ * which renders only when commits are ahead of the base; a shortcut request
+ * expands Git without mounting the inactive view.
  */
 export function ThreadGitSection({
   directory,
@@ -34,7 +34,6 @@ export function ThreadGitSection({
   onOpenRequestHandled?: () => void
 }) {
   const [open, setOpen] = usePersistentAccordion('git')
-  const [changesOpen, setChangesOpen] = usePersistentAccordion('gitChanges')
   const [commitsOpen, setCommitsOpen] = usePersistentAccordion('gitCommits')
   const [refreshing, setRefreshing] = useState(false)
   const queryClient = useQueryClient()
@@ -46,25 +45,11 @@ export function ThreadGitSection({
   // Changes diffs against the base, so commits ahead count. An unknown dirty
   // state keeps the view reachable for its own error and Retry.
   const showChanges = Boolean(summary) && (summary?.dirty !== false || showCommits)
-  // The summary counts uncommitted files only, so once commits are ahead the
-  // full count waits for the opened list.
-  const changesQuery = useGitChanges(
-    directory,
-    summary ? changesBaseRef(summary) : undefined,
-    harnessID,
-    {
-      enabled: open && changesOpen && showChanges,
-    }
-  )
-  const changedCount =
-    (changesOpen ? changesQuery.data?.length : undefined) ??
-    (showCommits ? undefined : (summary?.changedFiles ?? undefined))
   const sectionRef = useRef<HTMLElement>(null)
 
   const openSection = useCallback(() => {
     setOpen(true)
-    setChangesOpen(true)
-  }, [setOpen, setChangesOpen])
+  }, [setOpen])
   useSectionOpenRequest({
     requested: openRequested,
     open: openSection,
@@ -119,20 +104,13 @@ export function ThreadGitSection({
     >
       <Text as="div" variant="caption" className="space-y-2.5">
         <ThreadVcsSection directory={directory} harnessID={harnessID} />
-        {showChanges && (
-          <div className="border-t border-border/60 pt-1.5">
-            <GitList
-              label="Changes"
-              count={changedCount}
-              open={changesOpen}
-              onOpenChange={setChangesOpen}
-            >
-              <GitChangesPanel directory={directory} harnessID={harnessID} />
-            </GitList>
+        {open && summary && showChanges && (
+          <div className="space-y-2.5 border-t border-border/60 pt-1.5">
+            <GitChangesTotal directory={directory} harnessID={harnessID} summary={summary} />
             {showCommits && (
               <GitList
                 label="Commits"
-                count={summary?.ahead ?? undefined}
+                count={summary.ahead ?? undefined}
                 open={commitsOpen}
                 onOpenChange={setCommitsOpen}
               >

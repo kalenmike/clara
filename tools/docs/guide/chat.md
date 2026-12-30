@@ -353,23 +353,24 @@ While the thread is working in a linked worktree, **Files** shows that worktree,
 the same copy **Git** reports on, and returns to the thread's directory when the
 worktree is removed.
 
-**Git** sits at the top of **Files**, above the file tree. Its summary sits above
-**Changes** and **Commits** sub-accordions, which start collapsed. Each appears
-only when it has something to list, so a clean branch with no commits, or a
-directory without a repository, shows neither. Each shows a count and scrolls
-past about ten lines. The summary shows the branch and whether its work is
-already in the base branch, then the base, commits behind, worktree, and remote.
-Hover or tap it for the full names and remote URLs. When Git is closed, its
-header shows the branch state. It follows the worktree
-a thread is working in and returns to the thread's directory when that worktree
-is removed. OpenCode, Codex, Claude Code, Pi, and Antigravity threads follow the
-worktree linked to the thread, even after returning to the main checkout;
-Claude Code's own worktree tool and rig's worktree flow do that linking for
-you. **Changes** compares the
-base branch with your working tree, and **Commits** lists up to ten commits
-since the base branch. Files are read-only: Clara opens text files up to a size
-limit, shows a note when a file is truncated, and refuses binary files. Nothing
-is saved from the browser.
+**Git** sits at the top of **Files**, above the file tree. Its summary shows
+the branch and whether its work is already in the base branch, then the base,
+commits behind, worktree, and remote. Hover or tap it for the full names and
+remote URLs. When Git is closed, its header shows the branch state. It follows
+the worktree a thread is working in and returns to the thread's directory when
+that worktree is removed. OpenCode, Codex, Claude Code, Pi, and Antigravity
+threads follow the worktree linked to the thread, even after returning to the
+main checkout; Claude Code's own worktree tool and rig's worktree flow do that
+linking for you.
+
+When there are changes, Git shows a total bar of lines added and removed,
+comparing the base branch with your working tree. It shows totals only; open
+**Changes only** in **Files** to see the individual files. **Commits** sits
+below the bar as a sub-accordion that starts collapsed, appears only when there
+are commits since the base branch, shows its count, and scrolls past about ten
+lines. It lists up to ten commits and expands one on selection. Files are
+read-only: Clara opens text files up to a size limit, shows a note when a file
+is truncated, and refuses binary files. Nothing is saved from the browser.
 
 The **Files** section folds away from its header. The eye button there shows or
 hides files and folders whose names start with a dot, in the list and in search,

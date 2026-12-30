@@ -1,16 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraVcsFileStatus, ClaraVcsSummary } from '@clara/api-contract'
-import { GitChangesPanel } from '@/components/layout/git-panel'
+import { GitChangesTotal } from '@/components/layout/git-panel'
 
 const git = vi.hoisted(() => ({
-  summaryQuery: {
-    data: null as ClaraVcsSummary | null | undefined,
-    isPending: false,
-    isError: false,
-    error: undefined as unknown,
-    refetch: vi.fn(),
-  },
   changesQuery: {
     data: [] as ClaraVcsFileStatus[],
     isPending: false,
@@ -27,7 +20,6 @@ const git = vi.hoisted(() => ({
 
 vi.mock('@/features/git/use-git', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/git/use-git')>()),
-  useVcsSummary: () => git.summaryQuery,
   useGitChanges: (directory: string | undefined, base: string | undefined, harnessID?: string) => {
     git.changesCalls.push({ directory, base, harnessID })
     return git.changesQuery
@@ -49,16 +41,18 @@ function summary(overrides: Partial<ClaraVcsSummary> = {}): ClaraVcsSummary {
   }
 }
 
-function render() {
-  return renderToStaticMarkup(<GitChangesPanel directory="/work/repo" harnessID="harness-1" />)
+function render(summaryOverrides: Partial<ClaraVcsSummary> = {}) {
+  return renderToStaticMarkup(
+    <GitChangesTotal
+      directory="/work/repo"
+      harnessID="harness-1"
+      summary={summary(summaryOverrides)}
+    />
+  )
 }
 
-describe('GitChangesPanel', () => {
+describe('GitChangesTotal', () => {
   beforeEach(() => {
-    git.summaryQuery.data = summary()
-    git.summaryQuery.isPending = false
-    git.summaryQuery.isError = false
-    git.summaryQuery.error = undefined
     git.changesQuery.data = []
     git.changesQuery.isPending = false
     git.changesQuery.isError = false
@@ -67,20 +61,16 @@ describe('GitChangesPanel', () => {
     git.changesCalls.length = 0
   })
 
-  it('queries changes from the base commit ref without repeating the branch line', () => {
-    const html = render()
+  it('queries changes from the base commit ref', () => {
+    render()
 
     expect(git.changesCalls).toEqual([
       { directory: '/work/repo', base: 'abc123def456', harnessID: 'harness-1' },
     ])
-    expect(html).not.toContain('←')
-    expect(html).not.toContain('abc123def456')
   })
 
   it('falls back to the default branch when there is no base', () => {
-    git.summaryQuery.data = summary({ base: null })
-
-    render()
+    render({ base: null })
 
     expect(git.changesCalls).toEqual([
       { directory: '/work/repo', base: 'main', harnessID: 'harness-1' },
@@ -88,16 +78,14 @@ describe('GitChangesPanel', () => {
   })
 
   it('uses no base ref when both base and default branch are absent', () => {
-    git.summaryQuery.data = summary({ base: null, branch: {} })
-
-    render()
+    render({ base: null, branch: {} })
 
     expect(git.changesCalls).toEqual([
       { directory: '/work/repo', base: undefined, harnessID: 'harness-1' },
     ])
   })
 
-  it('lists files by churn with their line counts, leaving out a zero side', () => {
+  it('shows only the total churn bar, not individual file rows', () => {
     git.changesQuery.data = [
       { file: 'README.md', additions: 1, deletions: 0, status: 'added' },
       { file: 'src/app/main.ts', additions: 40, deletions: 12, status: 'modified' },
@@ -105,10 +93,24 @@ describe('GitChangesPanel', () => {
 
     const html = render()
 
-    expect(html.indexOf('main.ts')).toBeLessThan(html.indexOf('README.md'))
-    expect(html).toContain('> src/app</span>')
     expect(html).toContain('>+41<')
     expect(html).toContain('>−12<')
-    expect(html).not.toContain('−0')
+    expect(html).not.toContain('README.md')
+    expect(html).not.toContain('main.ts')
+    expect(html).not.toContain('src/app')
+  })
+
+  it('renders nothing when there are no changes', () => {
+    expect(render()).toBe('')
+  })
+
+  it('shows a compact retry when change totals fail to load', () => {
+    git.changesQuery.isError = true
+    git.changesQuery.error = new Error('git diff failed')
+
+    const html = render()
+
+    expect(html).toContain('Could not load changes.')
+    expect(html).toContain('Retry')
   })
 })

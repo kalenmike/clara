@@ -371,7 +371,6 @@ export type SidePanelAccordion =
   | 'usage'
   | 'git'
   | 'toolCalls'
-  | 'gitChanges'
   | 'gitCommits'
   | 'artifacts'
   | 'links'
@@ -388,7 +387,6 @@ const SIDE_PANEL_ACCORDIONS_DEFAULT: Record<SidePanelAccordion, boolean> = {
   usage: true,
   git: true,
   toolCalls: true,
-  gitChanges: false,
   gitCommits: false,
   artifacts: true,
   links: true,
