@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "clean": "node ../../tools/build/clean.mjs dist dist-desktop",
+    "predev": "node scripts/icon-catalog.mjs",
     "dev": "vite",
+    "icons:catalog": "node scripts/icon-catalog.mjs",
+    "icons:catalog:check": "node scripts/icon-catalog.mjs --check",
     "build": "tsc -b && vite build && node scripts/check-bundle.mjs --dir dist --surface web",
     "build:desktop": "tsc -b && vite build --mode desktop && node scripts/check-bundle.mjs --dir dist-desktop --surface desktop",
     "preview": "vite preview",

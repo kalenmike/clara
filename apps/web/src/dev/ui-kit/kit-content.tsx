@@ -1,12 +1,18 @@
+import { lazy, Suspense } from 'react'
 import type { StoredTheme } from '@clara/theme'
 import { Badge } from '@clara/ui/components/badge'
-import { Heading } from '@clara/ui/components/typography'
+import { Heading, Text } from '@clara/ui/components/typography'
 import { Notice } from '@clara/ui/patterns/notice'
 import type { KitCategory } from './categories'
 import { ColorsView } from './colors-view'
 import type { KitViewId } from './views'
 import { KitCard } from './kit-card'
 import { TypographyView } from './typography-view'
+
+const IconsView = lazy(async () => {
+  const module = await import('./icons-view')
+  return { default: module.IconsView }
+})
 
 export function KitContent({
   activeView,
@@ -24,6 +30,19 @@ export function KitContent({
   if (activeView === 'typography') return <TypographyView />
   if (activeView === 'colors') {
     return activeTheme ? <ColorsView theme={activeTheme} dark={dark} /> : null
+  }
+  if (activeView === 'icons') {
+    return (
+      <Suspense
+        fallback={
+          <Text as="p" variant="caption" tone="muted">
+            Loading icons…
+          </Text>
+        }
+      >
+        <IconsView />
+      </Suspense>
+    )
   }
 
   if (visibleGroups.length === 0) {
