@@ -30,3 +30,9 @@ export function primaryShortcutLabel(key: string): string {
   const apple = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform)
   return apple ? `⌘${key}` : `Ctrl+${key}`
 }
+
+/** Display label for a Ctrl/Command plus Shift shortcut, such as `⌘⇧X`. */
+export function primaryShiftShortcutLabel(key: string): string {
+  const apple = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform)
+  return apple ? `⌘⇧${key}` : `Ctrl+Shift+${key}`
+}

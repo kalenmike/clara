@@ -13,6 +13,11 @@ import {
 } from '@/features/orchestration/client-mode'
 import { getActiveSpaces, setActiveSpaces } from '@/features/spaces/active-spaces-store'
 import {
+  SHORTCUT_HINTS_KEY,
+  readShortcutHints,
+  saveShortcutHints,
+} from '@/features/shortcuts/shortcut-hints'
+import {
   INBOX_DIM_DURATIONS_MS,
   INBOX_DIM_KEY,
   readInboxDimDuration,
@@ -133,6 +138,30 @@ describe('Inbox dimming sync field', () => {
 
     expect(field!.apply('not-a-duration')).toBe(false)
     expect(field!.apply(String(2 * 24 * 60 * 60_000))).toBe(false)
+    expect(field!.read()).toBeNull()
+  })
+})
+
+describe('shortcut hints sync field', () => {
+  it('shares the show-hints switch with the preferences category', () => {
+    storage.clear()
+    saveShortcutHints(false)
+
+    const field = buildSyncFields().preferences.find((item) => item.key === SHORTCUT_HINTS_KEY)
+    expect(field).toBeDefined()
+    expect(field!.read()).toBe('off')
+
+    expect(field!.apply('on')).toBe(true)
+    expect(readShortcutHints()).toBe(true)
+    expect(field!.read()).toBe('on')
+  })
+
+  it('rejects values that are not on or off', () => {
+    storage.clear()
+    const field = buildSyncFields().preferences.find((item) => item.key === SHORTCUT_HINTS_KEY)
+
+    expect(field!.apply('yes')).toBe(false)
+    expect(field!.apply('')).toBe(false)
     expect(field!.read()).toBeNull()
   })
 })

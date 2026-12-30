@@ -9,6 +9,7 @@ import { LiveEvents } from '@/features/events/live-events'
 import { WakeCoordinator } from '@/features/wake/wake-coordinator'
 import { DesktopCloseCoordinator } from '@/features/desktop/desktop-close-coordinator'
 import { installPresenceTracking, readPresenceSnapshot } from '@/features/notifications/presence'
+import { ShortcutLeaderHost } from '@/components/shortcuts/shortcut-leader-host'
 import { desktopLocalWsUrl } from '@/lib/desktop-runtime'
 import { ThemeProvider } from '@/providers/theme-provider'
 import { THEME_KEY } from '@/lib/storage'
@@ -50,6 +51,7 @@ export function App() {
           >
             <LiveEvents>
               <TooltipProvider delayDuration={300}>
+                <ShortcutLeaderHost />
                 <RouterProvider router={router} />
                 <AdapterLinkWatcher />
                 <WakeCoordinator />
