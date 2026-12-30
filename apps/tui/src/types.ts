@@ -20,14 +20,14 @@ import type {
   StreamState,
 } from '@clara/sdk'
 
-/** The four Inbox states Clara already uses on the web client. */
+/** The four Attention states Clara already uses on the web client. */
 export type AttentionKind = 'question' | 'error' | 'plan' | 'review'
 
 /** The six marks a thread can show, matching the web client. */
 export type ThreadStatusKind = AttentionKind | 'active' | 'idle'
 
 /** Problems, approvals, replies, and work with no result yet. */
-export type ThreadGroup = 'inbox' | 'drafts' | 'outbox' | 'snoozed'
+export type ThreadGroup = 'attention' | 'drafts' | 'working' | 'snoozed'
 
 /** How much of an assistant turn the transcript shows. */
 export type Verbosity = 'focus' | 'activity' | 'debug'

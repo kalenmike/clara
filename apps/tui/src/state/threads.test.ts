@@ -104,39 +104,45 @@ describe('isThreadUnread', () => {
 })
 
 describe('groupThreads', () => {
-  it('orders groups inbox, drafts, outbox, snoozed and newest first', () => {
+  it('orders groups attention, drafts, working, snoozed and newest first', () => {
     const signals = new Map<string, ThreadMailboxSignals>([
-      ['inbox-new', assistant],
-      ['inbox-old', assistant],
+      ['attention-new', assistant],
+      ['attention-old', assistant],
       ['draft', { ...assistant, last: 'none' }],
-      ['outbox', { ...assistant, last: 'user' }],
+      ['working', { ...assistant, last: 'user' }],
       ['snoozed', assistant],
     ])
 
     const rows = groupThreads(
       [
-        thread('inbox-old', { updated: 2 }),
+        thread('attention-old', { updated: 2 }),
         thread('snoozed', { updated: 6, metadata: { snoozed: true } }),
         thread('draft', { updated: 4 }),
-        thread('inbox-new', { updated: 5 }),
-        thread('outbox', { updated: 3 }),
+        thread('attention-new', { updated: 5 }),
+        thread('working', { updated: 3 }),
       ],
       signals,
-      { outbox: { type: 'running' } },
+      { working: { type: 'running' } },
       noAwaiting
     )
 
-    expect(rows.map((row) => row.group)).toEqual(['inbox', 'inbox', 'drafts', 'outbox', 'snoozed'])
+    expect(rows.map((row) => row.group)).toEqual([
+      'attention',
+      'attention',
+      'drafts',
+      'working',
+      'snoozed',
+    ])
     expect(rows.map((row) => row.thread.id)).toEqual([
-      'inbox-new',
-      'inbox-old',
+      'attention-new',
+      'attention-old',
       'draft',
-      'outbox',
+      'working',
       'snoozed',
     ])
   })
 
-  it('keeps an idle thread whose newest message is from the user in Inbox', () => {
+  it('keeps an idle thread whose newest message is from the user in Attention', () => {
     const rows = groupThreads(
       [thread('human')],
       new Map<string, ThreadMailboxSignals>([['human', { ...assistant, last: 'user' }]]),
@@ -144,7 +150,7 @@ describe('groupThreads', () => {
       noAwaiting
     )
 
-    expect(rows[0]?.group).toBe('inbox')
+    expect(rows[0]?.group).toBe('attention')
   })
 
   it('drops archived threads entirely', () => {
@@ -189,7 +195,7 @@ describe('groupThreads', () => {
     expect(rows[0]?.running).toBe(true)
   })
 
-  it('keeps a running thread in Inbox while it waits on a form', () => {
+  it('keeps a running thread in Attention while it waits on a form', () => {
     const rows = groupThreads(
       [thread('blocked')],
       new Map([['blocked', assistant]]),
@@ -197,10 +203,10 @@ describe('groupThreads', () => {
       new Set(['blocked'])
     )
 
-    expect(rows[0]?.group).toBe('inbox')
+    expect(rows[0]?.group).toBe('attention')
   })
 
-  it('keeps a running thread in Outbox when nothing waits on the person', () => {
+  it('keeps a running thread in Working when nothing waits on the person', () => {
     const rows = groupThreads(
       [thread('working')],
       new Map([['working', assistant]]),
@@ -208,7 +214,7 @@ describe('groupThreads', () => {
       noAwaiting
     )
 
-    expect(rows[0]?.group).toBe('outbox')
+    expect(rows[0]?.group).toBe('working')
   })
 
   it('resolves question, error, plan, and review attention kinds', () => {

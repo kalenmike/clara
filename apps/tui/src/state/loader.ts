@@ -63,7 +63,7 @@ export async function loadSignals(
           const response = await client.thread.signals({ threads: [entry] })
           for (const item of response.data) signals.set(item.threadID, item.signals)
         } catch {
-          // The thread stays in the historical Inbox fallback.
+          // The thread stays in the historical Attention fallback.
         }
       }
     }

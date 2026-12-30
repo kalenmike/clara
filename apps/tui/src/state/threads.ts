@@ -10,10 +10,10 @@ import type { ThreadGroup, ThreadRow } from '../types.ts'
 const SNOOZE_KEY = 'snoozed'
 
 /**
- * The order the `/threads` picker renders. Inbox needs a person first, then
+ * The order the `/threads` picker renders. Attention needs a person first, then
  * work that has not started, runs in flight, and threads the person parked.
  */
-const GROUP_ORDER: readonly ThreadGroup[] = ['inbox', 'drafts', 'outbox', 'snoozed']
+const GROUP_ORDER: readonly ThreadGroup[] = ['attention', 'drafts', 'working', 'snoozed']
 
 /** A thread is snoozed only when the server metadata says so. */
 export function isSnoozedThread(thread: Pick<ClaraThread, 'metadata'>): boolean {
@@ -89,7 +89,7 @@ export function groupThreads(
         running: isRunning,
         awaitingInput: isAwaiting,
       })
-      group = mailbox === 'outbox' ? 'outbox' : mailbox === 'draft' ? 'drafts' : 'inbox'
+      group = mailbox === 'outbox' ? 'working' : mailbox === 'draft' ? 'drafts' : 'attention'
     }
 
     rows.push({

@@ -102,9 +102,9 @@ type StoreState = TuiSnapshot & {
 }
 
 const THREAD_GROUPS: Record<string, string> = {
-  inbox: 'Inbox',
+  attention: 'Attention',
   drafts: 'Drafts',
-  outbox: 'Outbox',
+  working: 'Working',
   snoozed: 'Snoozed',
 }
 

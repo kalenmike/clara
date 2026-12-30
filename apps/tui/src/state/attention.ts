@@ -47,8 +47,8 @@ export function countRunningSubagentThreads(
 
 /**
  * Fold one space's recent threads into a single badge. A running thread
- * stays in Outbox unless it is waiting for an answer, and a finished reply only
- * counts while it is still unread, so an already reviewed Inbox does not keep a
+ * stays in Working unless it is waiting for an answer, and a finished reply only
+ * counts while it is still unread, so an already reviewed Attention section does not keep a
  * space lit up. Running children arrive pre-counted from outside the primary
  * attention window.
  */
