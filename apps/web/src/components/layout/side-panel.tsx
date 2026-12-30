@@ -183,7 +183,6 @@ function ThreadSidePanel({
               onOpenRecords={onOpenRecords}
             />
             <PlanUsageDock thread={thread} />
-            <SubagentDock thread={thread} spaceID={spaceID} />
           </div>
         </TabsContent>
         <TabsContent
@@ -191,7 +190,7 @@ function ThreadSidePanel({
           value="activity"
           className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none [scrollbar-width:thin]"
         >
-          {/* Tool Calls, Plan, Artifacts, Links, Cases, and Notes stack here; an open note grows with its text up to this pane's height. */}
+          {/* Tool Calls, Sub-agents, Plan, Artifacts, Links, Cases, and Notes stack here; an open note grows with its text up to this pane's height. */}
           <div className="flex shrink-0 flex-col [&>section:first-child]:border-t-0">
             <ToolCallsDock
               thread={thread}
@@ -201,6 +200,7 @@ function ThreadSidePanel({
               onOpenRequestHandled={onOpenRequestHandled}
               onSelectCall={onSelectToolCall}
             />
+            <SubagentDock thread={thread} spaceID={spaceID} />
             <ThreadPlanDock
               thread={thread}
               messages={messages}

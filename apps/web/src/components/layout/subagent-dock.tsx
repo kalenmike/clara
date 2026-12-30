@@ -13,7 +13,7 @@ import { RobotIcon } from '@phosphor-icons/react'
 
 /**
  * The open thread's delegated runs, or nothing when it has none. It sits
- * below Usage on Info, and each row opens its child thread.
+ * below Tool Calls on Activity, and each row opens its child thread.
  */
 export function SubagentDock({
   thread,

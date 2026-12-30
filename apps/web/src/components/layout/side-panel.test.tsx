@@ -179,7 +179,7 @@ describe('SidePanel', () => {
   })
 
   it.each([
-    ['info', 'Sub-agents content'],
+    ['info', 'Thread info content'],
     ['activity', 'Artifacts content'],
     ['files', 'Files content'],
   ] as const)('pins the thread actions below the %s tab', (tab, content) => {
@@ -242,12 +242,13 @@ describe('SidePanel', () => {
     })
   })
 
-  it('orders the Info sections from Thread info down to Sub-agents', () => {
+  it('orders the Info sections from Thread info down to Usage', () => {
     const html = render('info')
-    const order = ['Thread info content', 'Usage content', 'Sub-agents content']
+    const order = ['Thread info content', 'Usage content']
     const positions = order.map((text) => html.indexOf(text))
     expect(positions.every((position) => position >= 0)).toBe(true)
     expect(positions).toEqual([...positions].sort((left, right) => left - right))
+    expect(html).not.toContain('Sub-agents content')
   })
 
   it('shows Git above the file tree on Files', () => {
@@ -263,16 +264,15 @@ describe('SidePanel', () => {
     expect(html).not.toContain('Plan content')
   })
 
-  it('stacks Tool Calls, Plan, Artifacts, Links, Cases, and Notes on Activity', () => {
+  it('stacks Tool Calls, Sub-agents, Plan, Artifacts, Links, Cases, and Notes on Activity', () => {
     const html = render('activity')
 
     expect(html).toMatch(
-      /Tool Calls content.*Plan content.*Artifacts content.*Links content.*Cases content.*Notes content/
+      /Tool Calls content.*Sub-agents content.*Plan content.*Artifacts content.*Links content.*Cases content.*Notes content/
     )
     expect(html).toContain('data-thread="thread-1"')
     expect(html).not.toContain('Thread info content')
     expect(html).not.toContain('Files content')
-    expect(html).not.toContain('Sub-agents content')
     expect(html).not.toContain('Git content')
   })
 })
