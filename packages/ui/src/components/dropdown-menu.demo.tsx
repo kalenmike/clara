@@ -1,3 +1,10 @@
+import { cn } from '../lib/utils'
+import {
+  menuItemClass,
+  menuLabelClass,
+  menuSeparatorClass,
+  menuSurfaceClass,
+} from '../lib/surface-skins'
 import { Button } from './button'
 import {
   DropdownMenu,
@@ -9,7 +16,36 @@ import {
   DropdownMenuTrigger,
 } from './dropdown-menu'
 
-export default function DropdownMenuDemo() {
+function DropdownMenuOpenState() {
+  return (
+    <div data-slot="dropdown-menu-content" className={cn(menuSurfaceClass, 'w-full max-w-48')}>
+      <div data-slot="dropdown-menu-label" className={menuLabelClass}>
+        My account
+      </div>
+      <div data-slot="dropdown-menu-item" data-variant="default" className={menuItemClass}>
+        Profile
+        <DropdownMenuShortcut>⇧⌘P</DropdownMenuShortcut>
+      </div>
+      <div data-slot="dropdown-menu-item" data-variant="default" className={menuItemClass}>
+        Settings
+      </div>
+      <div
+        data-slot="dropdown-menu-item"
+        data-variant="default"
+        data-disabled=""
+        className={menuItemClass}
+      >
+        Invite teammates
+      </div>
+      <div data-slot="dropdown-menu-separator" role="separator" className={menuSeparatorClass} />
+      <div data-slot="dropdown-menu-item" data-variant="destructive" className={menuItemClass}>
+        Sign out
+      </div>
+    </div>
+  )
+}
+
+function DropdownMenuDemo() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -28,3 +64,7 @@ export default function DropdownMenuDemo() {
     </DropdownMenu>
   )
 }
+
+export default Object.assign(DropdownMenuDemo, {
+  states: [{ label: 'Open', render: DropdownMenuOpenState }],
+})

@@ -1,3 +1,10 @@
+import { cn } from '../lib/utils'
+import {
+  menuItemClass,
+  menuLabelClass,
+  menuSeparatorClass,
+  menuSurfaceClass,
+} from '../lib/surface-skins'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -8,7 +15,28 @@ import {
   ContextMenuTrigger,
 } from './context-menu'
 
-export default function ContextMenuDemo() {
+function ContextMenuOpenState() {
+  return (
+    <div data-slot="context-menu-content" className={cn(menuSurfaceClass, 'w-full max-w-48')}>
+      <div data-slot="context-menu-label" className={menuLabelClass}>
+        Thread actions
+      </div>
+      <div data-slot="context-menu-item" data-variant="default" className={menuItemClass}>
+        Open
+        <ContextMenuShortcut>⌘O</ContextMenuShortcut>
+      </div>
+      <div data-slot="context-menu-item" data-variant="default" className={menuItemClass}>
+        Duplicate
+      </div>
+      <div data-slot="context-menu-separator" role="separator" className={menuSeparatorClass} />
+      <div data-slot="context-menu-item" data-variant="destructive" className={menuItemClass}>
+        Archive
+      </div>
+    </div>
+  )
+}
+
+function ContextMenuDemo() {
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
@@ -29,3 +57,7 @@ export default function ContextMenuDemo() {
     </ContextMenu>
   )
 }
+
+export default Object.assign(ContextMenuDemo, {
+  states: [{ label: 'Open', render: ContextMenuOpenState }],
+})

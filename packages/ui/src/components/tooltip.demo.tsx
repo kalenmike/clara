@@ -1,7 +1,18 @@
+import { tooltipSurfaceClass } from '../lib/surface-skins'
 import { Button } from './button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './tooltip'
 
-export default function TooltipDemo() {
+function TooltipOpenState() {
+  return (
+    <div className="flex justify-center">
+      <div data-slot="tooltip-content" className={tooltipSurfaceClass}>
+        Copy thread link
+      </div>
+    </div>
+  )
+}
+
+function TooltipDemo() {
   return (
     <TooltipProvider>
       <Tooltip>
@@ -13,3 +24,7 @@ export default function TooltipDemo() {
     </TooltipProvider>
   )
 }
+
+export default Object.assign(TooltipDemo, {
+  states: [{ label: 'Open', render: TooltipOpenState }],
+})
