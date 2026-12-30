@@ -11,11 +11,18 @@ const state = vi.hoisted(() => ({
     open: boolean
     toggle: () => void
   } | null,
+  desktop: true,
   sidePanel: { width: 320, docked: false } as { width: number; docked: boolean } | null,
 }))
 
 vi.mock('@/components/layout/sidebar-width', () => ({
+  HIDE_SIDEBAR_ID: 'hide-sidebar-pane',
+  SHOW_SIDEBAR_ID: 'show-sidebar-pane',
   useSidebarWidthState: () => state.sidebar,
+}))
+
+vi.mock('@/hooks/use-media-query', () => ({
+  useMediaQuery: () => state.desktop,
 }))
 
 vi.mock('@/components/layout/side-panel-width', () => ({
@@ -46,6 +53,8 @@ function render(pathname: string, onOpenNav?: () => void) {
 
 afterEach(() => {
   resetActiveThreads()
+  state.sidebar = { width: 240, open: true, toggle: () => {} }
+  state.desktop = true
 })
 
 describe('AppHeader', () => {
@@ -112,7 +121,7 @@ describe('AppHeader', () => {
     expect(html).toContain('href="/s/space-1/t/thread-1"')
   })
 
-  it('shows the desktop sidebar toggle and releases its column when collapsed', () => {
+  it('swaps the sidebar toggle for the logo and releases its column when collapsed', () => {
     state.sidebar = { width: 240, open: false, toggle: () => {} }
     const closed = render('/s/space-1/t/thread-1')
 
@@ -120,8 +129,10 @@ describe('AppHeader', () => {
     expect(closed).toContain('aria-expanded="false"')
     expect(closed).toContain('Show sidebar')
     expect(closed).not.toContain('--sidebar-width')
-    expect(closed).toContain('data-direction="right"')
-    expect(closed).not.toContain('ml-auto')
+    expect(closed).toContain('id="show-sidebar-pane"')
+    expect(closed).not.toContain('id="hide-sidebar-pane"')
+    expect(closed).not.toContain('data-direction')
+    expect(closed).not.toContain('Clara home')
 
     state.sidebar = { width: 240, open: true, toggle: () => {} }
     const open = render('/s/space-1/t/thread-1')
@@ -130,5 +141,19 @@ describe('AppHeader', () => {
     expect(open).toContain('--sidebar-width:15rem')
     expect(open).toContain('data-direction="left"')
     expect(open).toContain('ml-auto')
+    expect(open).toContain('Clara home')
+    expect(open).not.toContain('id="show-sidebar-pane"')
+  })
+
+  it('keeps the logo a chat link on phones and outside the chat view', () => {
+    state.sidebar = { width: 240, open: false, toggle: () => {} }
+    state.desktop = false
+    expect(render('/s/space-1')).toContain('Clara home')
+
+    state.desktop = true
+    state.sidebar = null
+    const settings = render('/settings')
+    expect(settings).toContain('Clara home')
+    expect(settings).not.toContain('Show sidebar')
   })
 })

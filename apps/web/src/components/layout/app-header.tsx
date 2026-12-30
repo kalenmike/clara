@@ -14,8 +14,13 @@ import {
 } from '@/components/layout/app-header-slot'
 import { ConnectionHealth } from '@/components/layout/connection-health'
 import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
-import { useSidebarWidthState } from '@/components/layout/sidebar-width'
+import {
+  HIDE_SIDEBAR_ID,
+  SHOW_SIDEBAR_ID,
+  useSidebarWidthState,
+} from '@/components/layout/sidebar-width'
 import { MasterControlHost } from '@/components/master-control/master-control'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { lastChatEntryPath } from '@/features/spaces/active-thread'
 import { claraBuildStamp, claraSurfaceLabel, claraVersion } from '@/lib/build-info'
 import { isChatPath, isThreadPath, returnRoutePath } from '@/lib/routes'
@@ -43,6 +48,10 @@ export function AppHeader({
   const sidebarOpen = sidebar?.open ?? false
   const hasSidebar = sidebar != null
   const showSidebar = hasSidebar && sidebarOpen
+  // With the sidebar hidden on a chat route, the logo brings it back instead of
+  // linking to the page already on screen. Phones open their drawer instead.
+  const isDesktop = useMediaQuery('(min-width: 768px)')
+  const logoShowsSidebar = isDesktop && hasSidebar && !sidebarOpen && isChatPath(pathname)
   const sidePanel = useSidePanelWidthState()
   const hideMobileBrand = isThreadPath(pathname)
   const hideMobileHealth = isChatPath(pathname)
@@ -57,6 +66,18 @@ export function AppHeader({
       : {}),
   } as CSSProperties
   const hasHeaderStyle = showSidebar || showSidePanelDivider
+  const brandClassName = cn(
+    'flex min-w-0 shrink-0 items-center gap-2 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    hideMobileBrand && 'max-md:hidden'
+  )
+  const brand = (
+    <>
+      <ClaraMark className="size-7" />
+      <Text as="span" variant="heading" className="hidden sm:block">
+        <ClaraWordmark />
+      </Text>
+    </>
+  )
 
   return (
     <header
@@ -87,19 +108,27 @@ export function AppHeader({
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <Link
-                to={homePath}
-                aria-label="Clara home"
-                className={cn(
-                  'flex min-w-0 shrink-0 items-center gap-2 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  hideMobileBrand && 'max-md:hidden'
-                )}
-              >
-                <ClaraMark className="size-7" />
-                <Text as="span" variant="heading" className="hidden sm:block">
-                  <ClaraWordmark />
-                </Text>
-              </Link>
+              {logoShowsSidebar ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  id={SHOW_SIDEBAR_ID}
+                  onClick={sidebar?.toggle}
+                  aria-label="Show sidebar"
+                  aria-controls="app-sidebar-pane"
+                  aria-expanded={false}
+                  className={cn(
+                    brandClassName,
+                    'h-auto cursor-pointer border-0 p-0 hover:bg-none! active:translate-y-0!'
+                  )}
+                >
+                  {brand}
+                </Button>
+              ) : (
+                <Link to={homePath} aria-label="Clara home" className={brandClassName}>
+                  {brand}
+                </Link>
+              )}
             </TooltipTrigger>
             <TooltipContent
               side="bottom"
@@ -107,6 +136,11 @@ export function AppHeader({
               sideOffset={6}
               className="flex flex-col items-start gap-0.5 py-2 text-left"
             >
+              {logoShowsSidebar && (
+                <Text as="span" variant="inherit" weight="medium">
+                  Show sidebar
+                </Text>
+              )}
               <Text as="span" variant="inherit" weight="medium">
                 {claraSurfaceLabel()}
               </Text>
@@ -121,26 +155,24 @@ export function AppHeader({
 
           <ConnectionHealth className={cn(hideMobileHealth && 'max-md:hidden')} />
 
-          {sidebar && (
+          {sidebar?.open && (
             <Button
-              id="toggle-sidebar-pane"
+              id={HIDE_SIDEBAR_ID}
               variant="ghost"
               size="icon"
               onClick={sidebar.toggle}
               aria-controls="app-sidebar-pane"
-              aria-expanded={sidebar.open}
-              title={sidebar.open ? 'Hide sidebar' : 'Show sidebar'}
+              aria-expanded
+              title="Hide sidebar"
               className={cn(
-                'hidden size-8 shrink-0 md:inline-flex',
-                // Sit at the sidebar column's edge, or after the logo without one.
-                sidebar.open ? 'ml-auto' : 'ml-2',
+                'ml-auto hidden size-8 shrink-0 md:inline-flex',
                 // The arrow shows the state, so keep the fill for hover only,
                 // matching the side panel toggle.
                 'aria-expanded:bg-none! aria-expanded:hover:state-hover!'
               )}
             >
-              <SidePanelToggleIcon side="left" open={sidebar.open} />
-              <span className="sr-only">{sidebar.open ? 'Hide sidebar' : 'Show sidebar'}</span>
+              <SidePanelToggleIcon side="left" open />
+              <span className="sr-only">Hide sidebar</span>
             </Button>
           )}
         </div>

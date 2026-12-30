@@ -8,12 +8,31 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { flushSync } from 'react-dom'
 import { useSidebarWidth } from '@/hooks/use-sidebar-width'
 
 export type SidebarWidthState = ReturnType<typeof useSidebarWidth> & {
   /** Whether the desktop sidebar is expanded. Mobile uses its drawer instead. */
   open: boolean
   toggle: () => void
+}
+
+/** Header controls that swap places: one hides the sidebar, the other shows it. */
+export const HIDE_SIDEBAR_ID = 'hide-sidebar-pane'
+export const SHOW_SIDEBAR_ID = 'show-sidebar-pane'
+
+/**
+ * Toggling removes the control that was used, and hiding removes the pane, so
+ * focus inside either must move to the control that replaces them. A pointer
+ * click leaves focus alone, which keeps the logo tooltip from opening.
+ */
+function shouldMoveFocus(hiding: boolean): boolean {
+  const active = document.activeElement
+  if (!active) return false
+  if (hiding && document.querySelector('[data-sidebar-pane]')?.contains(active)) return true
+  return (
+    active.id === (hiding ? HIDE_SIDEBAR_ID : SHOW_SIDEBAR_ID) && active.matches(':focus-visible')
+  )
 }
 
 const SidebarWidthContext = createContext<SidebarWidthState | null>(null)
@@ -31,13 +50,9 @@ export function SidebarWidthProvider({ children }: { children: ReactNode }) {
   const toggle = useCallback(() => {
     const next = !openRef.current
     openRef.current = next
-    if (!next) {
-      const pane = document.querySelector('[data-sidebar-pane]')
-      if (pane?.contains(document.activeElement)) {
-        document.getElementById('toggle-sidebar-pane')?.focus()
-      }
-    }
-    setOpen(next)
+    const moveFocus = shouldMoveFocus(!next)
+    flushSync(() => setOpen(next))
+    if (moveFocus) document.getElementById(next ? HIDE_SIDEBAR_ID : SHOW_SIDEBAR_ID)?.focus()
   }, [])
 
   const value = useMemo(() => ({ ...width, open, toggle }), [width, open, toggle])
