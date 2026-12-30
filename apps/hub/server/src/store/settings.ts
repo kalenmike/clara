@@ -24,6 +24,7 @@ const HISTORY_ENABLED_SETTING = 'history.enabled'
 const HISTORY_ARCHIVE_SEAL_DAYS_SETTING = 'history.archiveSealDays'
 const HISTORY_RETENTION_DAYS_SETTING = 'history.retentionDays'
 const SNOOZE_DURATION_SETTING = 'snooze.durationMs'
+const YOLO_SETTING = 'yolo.enabled'
 
 export type FeatureName = keyof typeof FEATURE_SETTINGS
 
@@ -38,6 +39,7 @@ export type SettingKey =
   | typeof HISTORY_ARCHIVE_SEAL_DAYS_SETTING
   | typeof HISTORY_RETENTION_DAYS_SETTING
   | typeof SNOOZE_DURATION_SETTING
+  | typeof YOLO_SETTING
 
 type FeatureSettings = Record<FeatureName, boolean>
 
@@ -84,6 +86,7 @@ const SETTING_KEYS = new Set<string>([
   HISTORY_ARCHIVE_SEAL_DAYS_SETTING,
   HISTORY_RETENTION_DAYS_SETTING,
   SNOOZE_DURATION_SETTING,
+  YOLO_SETTING,
 ])
 
 /**
@@ -194,6 +197,16 @@ export class SettingsStore {
       )
     }
     this.writeValue(SNOOZE_DURATION_SETTING, durationMs)
+  }
+
+  /** Approve every permission request; anything but a stored `true` reads as off. */
+  getYolo(): boolean {
+    return this.readOptionalValue(YOLO_SETTING) === true
+  }
+
+  setYolo(enabled: boolean): void {
+    assertBoolean(enabled, YOLO_SETTING)
+    this.writeValue(YOLO_SETTING, enabled)
   }
 
   getSync(): SyncSettings {

@@ -104,6 +104,32 @@ async function waitFor(check: () => boolean, timeoutMs = 2_000): Promise<void> {
 }
 
 describe('HarnessEventHub', () => {
+  it('holds back intercepted events, reports each open stream, and still publishes', async () => {
+    const fake = fakeHarness(['harness-a'])
+    const opened: string[] = []
+    const hub = new HarnessEventHub({
+      harness: fake.harness,
+      intercept: ({ event }) => event.type === 'permission.asked',
+      onOpen: (harnessID) => opened.push(harnessID),
+    })
+    const events: string[] = []
+    hub.subscribe(({ event }) => events.push(event.type))
+    try {
+      hub.start()
+      await waitFor(() => fake.streams.length === 1)
+      const held = { type: 'permission.asked', data: { id: 'p1', threadID: 't' } }
+      fake.streams[0]!.push(held)
+      fake.streams[0]!.push({ type: 'thread.idle', data: { threadID: 't' } })
+      await waitFor(() => events.length === 1)
+      expect(events).toEqual(['thread.idle'])
+      expect(opened).toEqual(['harness-a'])
+      hub.publish({ harnessID: 'harness-a', event: held as unknown as HarnessEvent['event'] })
+      expect(events).toEqual(['thread.idle', 'permission.asked'])
+    } finally {
+      hub.stop()
+    }
+  })
+
   it('opens one stream per online harness and fans out events with the harness ID', async () => {
     const fake = fakeHarness(['harness-a', 'harness-b'])
     const hub = new HarnessEventHub({ harness: fake.harness })

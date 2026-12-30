@@ -13,6 +13,7 @@ import type {
   ClaraHubRelayMutationResponse,
   ClaraHubRelayUpdate,
   ClaraHubSnoozeSettings,
+  ClaraHubYoloSettings,
   ClaraHubSyncUpdate,
   ClaraThreadMonitorQuery,
   ClaraThreadMonitorResponse,
@@ -170,6 +171,12 @@ type HubSnoozeSource = {
   update: (settings: ClaraHubSnoozeSettings) => ClaraHubSnoozeSettings
 }
 
+/** Hub-wide automatic permission approval. */
+type HubYoloSource = {
+  read: () => ClaraHubYoloSettings
+  update: (settings: ClaraHubYoloSettings) => ClaraHubYoloSettings
+}
+
 /** Cross-harness read-only thread monitor. */
 export type HubThreadMonitorSource = {
   load: (
@@ -207,6 +214,8 @@ export type ApiDependencies = {
   hubControls?: () => HubControlsSource | undefined
   /** How long a snoozed thread stays snoozed. */
   snooze?: () => HubSnoozeSource | undefined
+  /** Approve every permission request without asking. */
+  yolo?: () => HubYoloSource | undefined
   /** Cross-harness thread monitor read source. */
   threadMonitor?: () => HubThreadMonitorSource | undefined
   /** Optional Cloudflare deployment API routes, present only when the feature is built. */

@@ -588,6 +588,25 @@ describe('RuntimeController', () => {
     }
   })
 
+  it('reads and changes YOLO over the API', async () => {
+    const { controller, serverConfig, close } = await createController(0, { withDatabase: true })
+    try {
+      await controller.start()
+      const yolo = (init?: RequestInit) =>
+        fetch(`http://127.0.0.1:${serverConfig.local.port}/v1/yolo`, {
+          ...init,
+          headers: { authorization: 'Bearer test-token', 'content-type': 'application/json' },
+        })
+      expect(await (await yolo()).json()).toEqual({ enabled: false })
+      expect((await yolo({ method: 'PATCH', body: '{"enabled":"yes"}' })).status).toBe(400)
+      const changed = await yolo({ method: 'PATCH', body: '{"enabled":true}' })
+      expect(await changed.json()).toEqual({ enabled: true })
+      expect(await (await yolo()).json()).toEqual({ enabled: true })
+    } finally {
+      await close()
+    }
+  })
+
   it('persists a panel web URL and updates the running config', async () => {
     const { controller, serverConfig, close } = await createController()
     try {

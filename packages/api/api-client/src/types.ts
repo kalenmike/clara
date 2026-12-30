@@ -46,6 +46,7 @@ import type {
   ClaraHubCloudflareForgetResponse,
   ClaraHubHistoryUpdate,
   ClaraHubSnoozeSettings,
+  ClaraHubYoloSettings,
   ClaraThreadMonitorQuery,
   ClaraThreadMonitorResponse,
   ClaraLocation,
@@ -801,6 +802,13 @@ export type ClaraClient = {
     ) => Promise<ClaraHubControlsResponse>
     clearThread: (input: { readonly threadID: string }, options?: RequestOptions) => Promise<void>
     clear: (options?: RequestOptions) => Promise<{ cleared: number }>
+  }
+  yolo: {
+    settings: (options?: RequestOptions) => Promise<ClaraHubYoloSettings>
+    updateSettings: (
+      input: ClaraHubYoloSettings,
+      options?: RequestOptions
+    ) => Promise<ClaraHubYoloSettings>
   }
   snooze: {
     settings: (options?: RequestOptions) => Promise<ClaraHubSnoozeSettings>
