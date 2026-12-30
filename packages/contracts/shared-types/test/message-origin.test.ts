@@ -4,6 +4,7 @@ import {
   messageOrigin,
   messageOriginName,
   readBackgroundTask,
+  readCommand,
 } from '../src/message-origin.ts'
 
 describe('messageOrigin', () => {
@@ -36,6 +37,20 @@ describe('messageOrigin', () => {
   it('names the harness when one is known', () => {
     expect(messageOriginName({ kind: 'harness' }, 'Claude Code')).toBe('Claude Code')
     expect(messageOriginName({ kind: 'harness' })).toBe('Harness')
+  })
+})
+
+describe('readCommand', () => {
+  it('reads the name and drops malformed arguments', () => {
+    const read = (command: unknown, type = 'user') => readCommand({ type, metadata: { command } })
+    expect(read({ name: 'review', arguments: 'for web' })).toEqual({
+      name: 'review',
+      arguments: 'for web',
+    })
+    expect(read({ name: 'review', arguments: 4 })).toEqual({ name: 'review' })
+    expect(read({ arguments: 'for web' })).toBeUndefined()
+    expect(read('review')).toBeUndefined()
+    expect(read({ name: 'review' }, 'synthetic')).toBeUndefined()
   })
 })
 

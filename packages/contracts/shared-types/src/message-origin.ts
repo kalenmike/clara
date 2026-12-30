@@ -82,3 +82,20 @@ export function readBackgroundTask(message: OriginMessage): BackgroundTask | und
   }
   return task
 }
+
+/** A command the person ran, stored under `metadata.command`. */
+export type MessageCommand = {
+  /** The command name without its leading slash. */
+  name: string
+  arguments?: string
+}
+
+/** Read the command an adapter recorded on the prompt that ran it. */
+export function readCommand(message: OriginMessage): MessageCommand | undefined {
+  if (message.type !== 'user') return undefined
+  const value = message.metadata?.command
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const { name, arguments: args } = value as Record<string, unknown>
+  if (typeof name !== 'string' || !name) return undefined
+  return { name, ...(typeof args === 'string' && args ? { arguments: args } : {}) }
+}
