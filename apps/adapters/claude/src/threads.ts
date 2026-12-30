@@ -658,6 +658,17 @@ export class ThreadService {
   }
 
   /** Claude Code has the first prompt, so its transcript can be read mid-turn. */
+  /** The title Claude Code gave a session, unless a title set in Clara wins. */
+  async generatedTitle(threadId: string): Promise<string | undefined> {
+    const stored = this.store.get(threadId)
+    if (!stored || stored.title) return undefined
+    const info = await this.claude.getSessionInfo(threadId, stored.directory)
+    // The person may have renamed or deleted the thread during the read.
+    const current = this.store.get(threadId)
+    if (!current || current.title) return undefined
+    return info?.customTitle ?? info?.summary
+  }
+
   markStarted(threadId: string): void {
     if (this.store.get(threadId)?.started !== false) return
     this.store.patch(threadId, { started: true })
