@@ -68,6 +68,11 @@ import {
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
 import {
+  addPromptFiles,
+  clipboardPasteAction,
+  extractClipboardPaste,
+} from '@/features/chat/composer-paste'
+import {
   appendDraftText,
   initialComposerText,
   type ComposerDraft,
@@ -1028,12 +1033,12 @@ export function Composer({
   }
 
   const addFiles = async (fileList: FileList | File[]) => {
-    const next: PromptFile[] = []
-    for (const file of Array.from(fileList)) {
-      const uri = await readAsDataUrl(file)
-      next.push({ uri, name: file.name })
-    }
-    setFiles((current) => [...current, ...next])
+    await addPromptFiles(
+      Array.from(fileList),
+      readAsDataUrl,
+      (next) => setFiles((current) => [...current, ...next]),
+      (notice) => toast.error(notice.title, { description: notice.description })
+    )
   }
 
   const pending =
@@ -1225,11 +1230,11 @@ export function Composer({
             onChange={(event) => editText(event.target.value)}
             onKeyDown={onKeyDown}
             onPaste={(event) => {
-              const pasted = Array.from(event.clipboardData.files)
-              if (pasted.length > 0) {
-                event.preventDefault()
-                void addFiles(pasted)
-              }
+              const paste = extractClipboardPaste(event.clipboardData)
+              const action = clipboardPasteAction(paste)
+              if (!action.attachFiles) return
+              if (action.consumeEvent) event.preventDefault()
+              void addFiles(paste.files)
             }}
             placeholder={
               draft

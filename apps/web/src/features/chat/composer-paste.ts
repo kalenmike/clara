@@ -1,3 +1,5 @@
+import type { PromptFile } from './use-chat'
+
 /** A pasted file only needs the metadata the composer shows and names. */
 export type ClipboardFileLike = {
   readonly name?: string
@@ -125,4 +127,97 @@ export function pastedFileName(file: ClipboardFileLike, index = 0): string {
   const stem = mime.startsWith('image/') ? 'pasted-image' : 'pasted-file'
   const position = Number.isFinite(index) ? Math.max(0, Math.trunc(index)) + 1 : 1
   return extension ? `${stem}-${position}.${extension}` : `${stem}-${position}`
+}
+
+/** How the composer should handle a paste after extraction. */
+export type ClipboardPasteAction = {
+  /** Read and attach the extracted files. */
+  attachFiles: boolean
+  /** Prevent the browser's default paste insertion. */
+  consumeEvent: boolean
+}
+
+/**
+ * A file-only paste is consumed so the browser does not insert its filename or
+ * fallback text. A mixed paste attaches the files and leaves the plain-text
+ * insertion to the browser so caret, selection, and undo stay native.
+ */
+export function clipboardPasteAction(
+  paste: Pick<ClipboardPaste, 'files' | 'text'>
+): ClipboardPasteAction {
+  const hasFiles = paste.files.length > 0
+  return {
+    attachFiles: hasFiles,
+    consumeEvent: hasFiles && paste.text === '',
+  }
+}
+
+/** Read result for one attachment batch; unreadable files are reported by name. */
+export type PromptFileReadResult = {
+  files: PromptFile[]
+  failedNames: string[]
+}
+
+/**
+ * Convert files into prompt attachments, naming each one. A failed read skips
+ * that file without rejecting the batch so readable files still attach.
+ */
+export async function readPromptFiles<FileType extends ClipboardFileLike>(
+  files: readonly FileType[],
+  readFile: (file: FileType) => Promise<string>
+): Promise<PromptFileReadResult> {
+  const attachments: PromptFile[] = []
+  const failedNames: string[] = []
+
+  for (let index = 0; index < files.length; index += 1) {
+    const file = files[index]
+    if (!file) continue
+    const name = pastedFileName(file, index)
+    try {
+      const uri = await readFile(file)
+      attachments.push({ uri, name })
+    } catch {
+      failedNames.push(name)
+    }
+  }
+
+  return { files: attachments, failedNames }
+}
+
+export type PromptFileFailureNotice = {
+  title: string
+  description: string
+}
+
+/** Build the toast copy for failed reads, or null when every read succeeded. */
+export function promptFileFailureNotice(
+  failedNames: readonly string[]
+): PromptFileFailureNotice | null {
+  if (failedNames.length === 0) return null
+  if (failedNames.length === 1) {
+    return {
+      title: 'Could not attach file',
+      description: failedNames[0] ?? 'The file could not be read',
+    }
+  }
+  return {
+    title: 'Could not attach files',
+    description: `${failedNames.length} files could not be read: ${failedNames.join(', ')}`,
+  }
+}
+
+/**
+ * Shared attachment path for pasted and paperclipped files: read what can be
+ * read, attach the successes, and report only the failed names.
+ */
+export async function addPromptFiles<FileType extends ClipboardFileLike>(
+  files: readonly FileType[],
+  readFile: (file: FileType) => Promise<string>,
+  attach: (files: PromptFile[]) => void,
+  notifyFailure: (notice: PromptFileFailureNotice) => void
+): Promise<void> {
+  const { files: readable, failedNames } = await readPromptFiles(files, readFile)
+  if (readable.length > 0) attach(readable)
+  const notice = promptFileFailureNotice(failedNames)
+  if (notice) notifyFailure(notice)
 }

@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
+  addPromptFiles,
+  clipboardPasteAction,
   extractClipboardPaste,
   pastedFileName,
+  promptFileFailureNotice,
+  readPromptFiles,
   type ClipboardFileItemLike,
   type ClipboardFileLike,
 } from './composer-paste'
@@ -107,6 +111,116 @@ describe('composer paste text and resilience', () => {
       files: [file('unused', 'unused.png')],
     }
     expect(extractClipboardPaste(unsafeItems)).toEqual({ files: [good], text: '' })
+  })
+})
+
+describe('clipboard paste decisions', () => {
+  it('attaches file-only pastes and consumes the event', () => {
+    const paste = extractClipboardPaste({ files: [file('only', 'shot.png')] })
+    expect(clipboardPasteAction(paste)).toEqual({ attachFiles: true, consumeEvent: true })
+  })
+
+  it('attaches files from mixed pastes while leaving text insertion to the browser', () => {
+    const pasted = file('mixed', 'shot.png')
+    const paste = extractClipboardPaste({
+      items: [item(pasted)],
+      getData: (format) => (format === 'text/plain' ? 'caption text' : ''),
+    })
+    expect(clipboardPasteAction(paste)).toEqual({ attachFiles: true, consumeEvent: false })
+  })
+
+  it('leaves text-only and empty pastes to native behavior', () => {
+    const textOnly = extractClipboardPaste({ getData: () => 'hello' })
+    expect(clipboardPasteAction(textOnly)).toEqual({ attachFiles: false, consumeEvent: false })
+    expect(clipboardPasteAction({ files: [], text: '' })).toEqual({
+      attachFiles: false,
+      consumeEvent: false,
+    })
+  })
+})
+
+describe('prompt file attachments', () => {
+  it('names unnamed files and keeps explicit names while reading', async () => {
+    const files = [
+      file('named', 'report.final.png', 'image/png'),
+      file('unnamed-a', '', 'image/png'),
+      file('unnamed-b', '', 'application/pdf'),
+    ]
+    const result = await readPromptFiles(files, async (entry) => `data:${entry.id}`)
+    expect(result).toEqual({
+      files: [
+        { uri: 'data:named', name: 'report.final.png' },
+        { uri: 'data:unnamed-a', name: 'pasted-image-2.png' },
+        { uri: 'data:unnamed-b', name: 'pasted-file-3.pdf' },
+      ],
+      failedNames: [],
+    })
+  })
+
+  it('retains readable files when another file fails to read', async () => {
+    const files = [
+      file('good-a', 'good.png'),
+      file('bad', 'broken.png'),
+      file('good-b', '', 'image/jpeg'),
+    ]
+    const result = await readPromptFiles(files, async (entry) => {
+      if (entry.id === 'bad') throw new Error('read failed')
+      return `data:${entry.id}`
+    })
+    expect(result.files).toEqual([
+      { uri: 'data:good-a', name: 'good.png' },
+      { uri: 'data:good-b', name: 'pasted-image-3.jpg' },
+    ])
+    expect(result.failedNames).toEqual(['broken.png'])
+  })
+})
+
+describe('prompt file attachment failures', () => {
+  it('reports partial read failures once with the existing toast copy', async () => {
+    const attach = vi.fn()
+    const notifyFailure = vi.fn()
+    await addPromptFiles(
+      [file('good', 'good.png'), file('bad', 'broken.png')],
+      async (entry) => {
+        if (entry.id === 'bad') throw new Error('read failed')
+        return 'data:good'
+      },
+      attach,
+      notifyFailure
+    )
+
+    expect(attach).toHaveBeenCalledTimes(1)
+    expect(attach).toHaveBeenCalledWith([{ uri: 'data:good', name: 'good.png' }])
+    expect(notifyFailure).toHaveBeenCalledTimes(1)
+    expect(notifyFailure).toHaveBeenCalledWith({
+      title: 'Could not attach file',
+      description: 'broken.png',
+    })
+  })
+
+  it('does not report a failure toast when every read succeeds', async () => {
+    const attach = vi.fn()
+    const notifyFailure = vi.fn()
+    await addPromptFiles(
+      [file('one', 'one.png'), file('two', '')],
+      async (entry) => `data:${entry.id}`,
+      attach,
+      notifyFailure
+    )
+
+    expect(attach).toHaveBeenCalledWith([
+      { uri: 'data:one', name: 'one.png' },
+      { uri: 'data:two', name: 'pasted-image-2.png' },
+    ])
+    expect(notifyFailure).not.toHaveBeenCalled()
+    expect(promptFileFailureNotice([])).toBeNull()
+  })
+
+  it('summarizes multiple failed files in the toast notice', () => {
+    expect(promptFileFailureNotice(['one.png', 'two.png'])).toEqual({
+      title: 'Could not attach files',
+      description: '2 files could not be read: one.png, two.png',
+    })
   })
 })
 
