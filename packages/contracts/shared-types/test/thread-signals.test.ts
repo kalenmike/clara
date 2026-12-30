@@ -62,7 +62,7 @@ describe('resolveThreadMailbox', () => {
     expect(resolveThreadMailbox(base, { running: true, awaitingInput: true })).toBe('inbox')
   })
 
-  it('keeps a running thread in the outbox until it stops', () => {
+  it('keeps a running thread in Working until it stops', () => {
     expect(resolveThreadMailbox(base, { running: true, awaitingInput: false })).toBe('outbox')
     expect(
       resolveThreadMailbox({ ...base, last: 'user' }, { running: true, awaitingInput: false })
@@ -70,7 +70,7 @@ describe('resolveThreadMailbox', () => {
     expect(resolveThreadMailbox(undefined, { running: true, awaitingInput: false })).toBe('outbox')
   })
 
-  it('keeps an idle thread in the inbox and an empty thread in draft', () => {
+  it('keeps an idle thread in Attention and an empty thread in draft', () => {
     expect(resolveThreadMailbox(base, { running: false, awaitingInput: false })).toBe('inbox')
     expect(
       resolveThreadMailbox({ ...base, last: 'user' }, { running: false, awaitingInput: false })
@@ -80,7 +80,7 @@ describe('resolveThreadMailbox', () => {
     ).toBe('draft')
   })
 
-  it('falls back to the inbox when the signals are unknown', () => {
+  it('falls back to Attention when the signals are unknown', () => {
     expect(resolveThreadMailbox(undefined, { running: false, awaitingInput: false })).toBe('inbox')
   })
 })

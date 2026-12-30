@@ -52,7 +52,7 @@ const CATEGORY_BY_MODULE: Record<string, CategoryId> = {
   'empty-state': 'composites',
   'field-set': 'composites',
   'hover-card': 'composites',
-  'inbox-empty-mark': 'composites',
+  'attention-empty-mark': 'composites',
   'info-tip': 'composites',
   'input-group': 'composites',
   'key-value': 'composites',

@@ -10,9 +10,9 @@ import { formatCompactAge } from '@/lib/format'
 
 /** Start-view card with the Space's newest Cases, threads, and current work count. */
 export function RecentThreadsCard({ space }: { space: ClaraSpace }) {
-  const { recent, outboxCount, pending, isError } = useStartThreads(space)
+  const { recent, workingCount, pending, isError } = useStartThreads(space)
   const { cases } = useStartCases(space)
-  const working = outboxCount > 0
+  const working = workingCount > 0
 
   return (
     <div className="w-full max-w-sm rounded-popover border bg-card p-3 text-left">
@@ -100,7 +100,7 @@ export function RecentThreadsCard({ space }: { space: ClaraSpace }) {
         )}
         <span>
           {working
-            ? `${outboxCount} ${outboxCount === 1 ? 'thread' : 'threads'} in progress`
+            ? `${workingCount} ${workingCount === 1 ? 'thread' : 'threads'} in progress`
             : 'No threads in progress.'}
         </span>
       </Text>

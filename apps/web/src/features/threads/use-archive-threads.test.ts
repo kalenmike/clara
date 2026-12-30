@@ -67,7 +67,7 @@ describe('archiveThreads', () => {
       new Set()
     )
     expect(groups.archived.map(({ id }) => id)).toEqual(['a', 'b'])
-    expect(groups.inbox.map(({ id }) => id)).toEqual(['c'])
+    expect(groups.attention.map(({ id }) => id)).toEqual(['c'])
 
     calls[0]!.resolve([])
     await vi.waitFor(() => expect(invalidate).toHaveBeenCalled())

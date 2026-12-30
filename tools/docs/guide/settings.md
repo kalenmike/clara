@@ -30,7 +30,7 @@ The filter icon in the header opens **Simplify settings**, which is on by
 default. It keeps the common controls and hides the detail rows most people do
 not change:
 
-- Notifications shows one Inbox sounds switch instead of four state switches and
+- Notifications shows one Attention sounds switch instead of four state switches and
   a volume slider.
 - Advanced shows only Reconnect, Disconnect, the surface label and app version
   with its build commit, update state, and the cache reset.
@@ -149,11 +149,11 @@ all happen here. See [Spaces and threads](spaces-and-threads.md).
   plans. Off by default, and it applies to all your devices. See
   [Approve everything](chat.md#approve-everything-with-yolo).
 - **Snooze time** — how long a snoozed thread stays away before it returns to
-  your Inbox. It applies to all your devices.
+  Attention. It applies to all your devices.
 - **Resume interrupted threads** — off by default. When an adapter comes back,
   Clara continues the threads that were cut off when it stopped. See
   [Resume interrupted threads](spaces-and-threads.md#resume-interrupted-threads).
-- **Inbox dimming** — **Dim Inbox threads after**. Older Inbox rows fade in the
+- **Attention dimming** — **Dim Attention threads after**. Older Attention rows fade in the
   sidebar after a day, three days, a week, two weeks, or thirty days, or stay at
   full strength with **Off**. Dimming changes only their appearance; it never
   snoozes or archives them.
@@ -199,7 +199,7 @@ variants. Hiding a model on one harness does not hide it on another. See
 
 ## Notifications
 
-Turn on desktop notifications, Inbox sounds, UI sounds, push notifications, and
+Turn on desktop notifications, Attention sounds, UI sounds, push notifications, and
 test alerts. See [Notifications](notifications.md).
 
 ## Sync

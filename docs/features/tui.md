@@ -29,7 +29,7 @@ reaches every harness through the hub and a paired adapter.
 4. Type a message and press Enter. User messages paint a full-width background;
    assistant text stays plain and activity stays dim. The breadcrumb names Space,
    Project, and thread; the details line names harness, model, agent, provider.
-5. Open `/threads` to choose Inbox, Drafts, Outbox, or Snoozed work, or a new
+5. Open `/threads` to choose Attention, Drafts, Working, or Snoozed work, or a new
    thread. `/projects` and `/harness` choose where new work starts.
 6. `/models` and `/agents` choose the catalog for the active thread or the next
    one. `/spaces` manages which five Spaces occupy the header slots.
@@ -51,8 +51,8 @@ reaches every harness through the hub and a paired adapter.
    reply, green while work runs, and grey when quiet. The active slot keeps its
    action color and uses inverse text. Attention follows question, error, plan,
    review.
-3. **Threads use the web mailbox.** Inbox means the person is needed, Drafts
-   means no conversation has started, Outbox means the agent owes the next turn,
+3. **Threads use the web mailbox.** Attention means the person is needed, Drafts
+   means no conversation has started, Working means the agent owes the next turn,
    and Snoozed reads `metadata.snoozed`. Delegated sub-agent runs never appear as
    rows. Opening an unread thread reports its newest idle view; `/snooze` toggles
    that marker in place and `/archive` clears the transcript for a new thread.

@@ -22,7 +22,7 @@ describe('activity contract', () => {
     )
   })
 
-  it('validates inbox and outbox threads with partial harness status', () => {
+  it('validates attention and working threads with partial harness status', () => {
     const parsed = claraActivityThreadsResponseSchema.safeParse({
       data: [
         {

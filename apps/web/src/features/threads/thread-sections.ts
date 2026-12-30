@@ -4,8 +4,8 @@ import { isArchivedThread } from '@/features/threads/thread-archive'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
 
 export type ThreadGroups = {
-  inbox: ClaraThread[]
-  outbox: ClaraThread[]
+  attention: ClaraThread[]
+  working: ClaraThread[]
   drafts: ClaraThread[]
   snoozed: ClaraThread[]
   archived: ClaraThread[]
@@ -72,8 +72,8 @@ export function groupThreadsByMailbox(
   running: Readonly<Record<string, unknown>> | undefined,
   awaitingInput: ReadonlySet<string>
 ): ThreadGroups {
-  const inbox: ClaraThread[] = []
-  const outbox: ClaraThread[] = []
+  const attention: ClaraThread[] = []
+  const working: ClaraThread[] = []
   const drafts: ClaraThread[] = []
   const snoozed: ClaraThread[] = []
   const archived: ClaraThread[] = []
@@ -91,19 +91,19 @@ export function groupThreadsByMailbox(
       running: Boolean(running?.[thread.id]),
       awaitingInput: awaitingInput.has(thread.id),
     })
-    if (mailbox === 'outbox') outbox.push(thread)
+    if (mailbox === 'outbox') working.push(thread)
     else if (mailbox === 'draft') drafts.push(thread)
-    else inbox.push(thread)
+    else attention.push(thread)
   }
 
   const byUpdated = (a: ClaraThread, b: ClaraThread) => b.time.updated - a.time.updated
   const byInboxed = (a: ClaraThread, b: ClaraThread) =>
     (b.time.inboxed ?? b.time.updated) - (a.time.inboxed ?? a.time.updated)
-  inbox.sort(byInboxed)
-  outbox.sort(byUpdated)
+  attention.sort(byInboxed)
+  working.sort(byUpdated)
   drafts.sort(byUpdated)
   snoozed.sort(byUpdated)
   archived.sort((a, b) => archivedThreadTime(b) - archivedThreadTime(a))
 
-  return { inbox, outbox, drafts, snoozed, archived }
+  return { attention, working, drafts, snoozed, archived }
 }

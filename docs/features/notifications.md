@@ -2,7 +2,7 @@
 
 ## Summary
 
-Clara alerts the person when a thread lands in the Inbox with a system
+Clara alerts the person when a thread lands in Attention with a system
 notification and a distinct sound per state. The browser and desktop client use
 operating-system alerts, Web Push reaches a phone after the last browser window
 closes, and orchestration delivers run results into the origin thread.
@@ -12,9 +12,9 @@ closes, and orchestration delivers run results into the origin thread.
 1. Open **Settings → Notifications** on a desktop and turn on **Desktop
    notifications**; a browser asks for permission, while Clara Desktop grants it.
 2. Use **Send test** to confirm a system notification reaches the operating
-   system; it also plays the ready-for-review sound when Inbox sounds are on.
-3. Keep **Inbox notification sounds** on, set the shared volume, and mute any
-   Inbox state. **UI sounds** controls the Archive and Build chimes.
+   system; it also plays the ready-for-review sound when Attention sounds are on.
+3. Keep **Attention notification sounds** on, set the shared volume, and mute any
+   Attention state. **UI sounds** controls the Archive and Build chimes.
 4. On a browser or installed PWA connected through the hub, turn on **Push
    notifications** and send a test push. Clara Desktop hides Web Push; pairing,
    the switch, and revocation live in [connection](connection.md) and
@@ -41,7 +41,7 @@ closes, and orchestration delivers run results into the origin thread.
 2. **Open work does not alert.** An open, visible, focused thread never alerts,
    nor do delegated sub-agent threads, archived or snoozed threads, threads
    whose latest message is from the person, or interrupted runs. The dot stays.
-3. **Sounds are per state; chimes are separate.** Inbox sounds keep one switch per
+3. **Sounds are per state; chimes are separate.** Attention sounds keep one switch per
    state and share the volume with UI sounds. Archive and Build are UI chimes.
    Synced preferences cover sounds, UI sounds, volume, per-state switches, and
    the desk idle window; browser permission, the desktop switch, and this

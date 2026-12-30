@@ -95,7 +95,7 @@ describe('resolveStartThreadMark', () => {
     })
   })
 
-  it('reports running sub-agents only for an Inbox thread', () => {
+  it('reports running sub-agents only for an Attention thread', () => {
     expect(mark({ signals: reply, subagents: true }).waiting).toBe(true)
     expect(mark({ signals: reply, running: true, subagents: true }).waiting).toBe(false)
   })

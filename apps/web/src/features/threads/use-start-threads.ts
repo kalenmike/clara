@@ -31,7 +31,7 @@ export type StartThreadMark = {
 
 /**
  * Resolve the mark a start-view row shows. It follows the sidebar row's rules:
- * drafts are never unread, an Inbox thread pulses for its sub-agents, and
+ * drafts are never unread, an Attention thread pulses for its sub-agents, and
  * background work pulses in any section.
  */
 export function resolveStartThreadMark(
@@ -114,7 +114,7 @@ export function useStartThreads(space: ClaraSpace | null) {
 
   return {
     recent,
-    outboxCount: groups.outbox.length,
+    workingCount: groups.working.length,
     pending:
       (enabled && threadsQuery.isPending) ||
       activeQuery.isPending ||

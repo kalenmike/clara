@@ -15,48 +15,48 @@ import {
   SelectValue,
 } from '@clara/ui/components/select'
 import {
-  INBOX_DIM_DURATIONS_MS,
-  inboxDimDurationLabel,
-  parseInboxDimDuration,
-} from '@/features/threads/inbox-dim'
-import { useInboxDimDuration } from '@/features/threads/use-inbox-dim'
+  ATTENTION_DIM_DURATIONS_MS,
+  attentionDimDurationLabel,
+  parseAttentionDimDuration,
+} from '@/features/threads/attention-dim'
+import { useAttentionDimDuration } from '@/features/threads/use-attention-dim'
 
-export function InboxDimCard() {
-  const { durationMs, setDurationMs } = useInboxDimDuration()
+export function AttentionDimCard() {
+  const { durationMs, setDurationMs } = useAttentionDimDuration()
 
   return (
-    <Card id="setting-inbox-dimming">
+    <Card id="setting-attention-dimming">
       <CardHeader>
         <CardTitle variant="body" className="flex items-center gap-2">
-          <TrayIcon className="size-4" /> Inbox dimming
+          <TrayIcon className="size-4" /> Attention dimming
         </CardTitle>
         <CardDescription>
-          Fade older Inbox threads in the sidebar. This changes only how they appear; threads are
-          not snoozed or archived.
+          Fade older Attention threads in the sidebar. This changes only how they appear; threads
+          are not snoozed or archived.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-1.5">
-          <Label htmlFor="inbox-dim-duration">Dim Inbox threads after</Label>
+          <Label htmlFor="attention-dim-duration">Dim Attention threads after</Label>
           <Select
             value={String(durationMs)}
             onValueChange={(value) => {
-              const next = parseInboxDimDuration(value)
+              const next = parseAttentionDimDuration(value)
               if (next !== null) setDurationMs(next)
             }}
           >
             <SelectTrigger
-              id="inbox-dim-duration"
+              id="attention-dim-duration"
               className="w-full sm:w-72"
-              aria-label="Dim Inbox threads after"
+              aria-label="Dim Attention threads after"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="0">{inboxDimDurationLabel(0)}</SelectItem>
-              {INBOX_DIM_DURATIONS_MS.map((duration) => (
+              <SelectItem value="0">{attentionDimDurationLabel(0)}</SelectItem>
+              {ATTENTION_DIM_DURATIONS_MS.map((duration) => (
                 <SelectItem key={duration} value={String(duration)}>
-                  {inboxDimDurationLabel(duration)}
+                  {attentionDimDurationLabel(duration)}
                 </SelectItem>
               ))}
             </SelectContent>

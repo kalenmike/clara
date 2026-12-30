@@ -166,12 +166,13 @@ export function saveSidePanelWidth(width: number): void {
   window.localStorage.setItem(SIDE_PANEL_WIDTH_KEY, String(clamped))
 }
 
-export type SidebarSection = 'inbox' | 'outbox' | 'drafts' | 'snoozed' | 'archived' | 'spaces'
+export type SidebarSection = 'attention' | 'working' | 'drafts' | 'snoozed' | 'archived' | 'spaces'
+type LegacySidebarSection = 'inbox' | 'outbox'
 
 const SIDEBAR_SECTIONS_KEY = 'clara.sidebarSections'
 const SIDEBAR_SECTIONS_DEFAULT: Record<SidebarSection, boolean> = {
-  inbox: true,
-  outbox: true,
+  attention: true,
+  working: true,
   drafts: true,
   snoozed: false,
   archived: false,
@@ -182,10 +183,13 @@ export function readSidebarSections(): Record<SidebarSection, boolean> {
   const raw = window.localStorage.getItem(SIDEBAR_SECTIONS_KEY)
   if (!raw) return { ...SIDEBAR_SECTIONS_DEFAULT }
   try {
-    const value = JSON.parse(raw) as Partial<Record<SidebarSection, boolean>>
+    const value = JSON.parse(raw) as Partial<Record<SidebarSection | LegacySidebarSection, boolean>>
+    // Saved state from before the rename used the mailbox names.
+    const attention = value.attention ?? value.inbox
+    const working = value.working ?? value.outbox
     return {
-      inbox: typeof value.inbox === 'boolean' ? value.inbox : SIDEBAR_SECTIONS_DEFAULT.inbox,
-      outbox: typeof value.outbox === 'boolean' ? value.outbox : SIDEBAR_SECTIONS_DEFAULT.outbox,
+      attention: typeof attention === 'boolean' ? attention : SIDEBAR_SECTIONS_DEFAULT.attention,
+      working: typeof working === 'boolean' ? working : SIDEBAR_SECTIONS_DEFAULT.working,
       drafts: typeof value.drafts === 'boolean' ? value.drafts : SIDEBAR_SECTIONS_DEFAULT.drafts,
       snoozed:
         typeof value.snoozed === 'boolean' ? value.snoozed : SIDEBAR_SECTIONS_DEFAULT.snoozed,

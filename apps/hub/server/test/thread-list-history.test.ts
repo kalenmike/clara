@@ -733,11 +733,11 @@ describe('hub-owned normal thread list with retained history', () => {
     ).toBe(false)
   })
 
-  it('keeps inbox time through saved history metadata and restored listing rows', async () => {
+  it('keeps attention time through saved history metadata and restored listing rows', async () => {
     const fixture = createFixture({ history: true })
     const saved = addSpaceThread(fixture, {
       id: 'ses_inbox_history',
-      thread: { title: 'Inbox history' },
+      thread: { title: 'Attention history' },
       messages: [user('u1', 1, 'hello')],
     })
     fixture.service.start()

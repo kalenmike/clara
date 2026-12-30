@@ -664,7 +664,7 @@ const MIGRATIONS: Migration[] = [
     }
   },
   /**
-   * A person can mark an Inbox session unread after opening it. The harness only
+   * A person can mark an Attention session unread after opening it. The harness only
    * tracks the newest viewed idle transition, so the manual marker belongs to
    * the hub until the session is opened again.
    */
@@ -1608,7 +1608,7 @@ const MIGRATIONS: Migration[] = [
     `)
   },
   /**
-   * When each thread last became a new Inbox item. Newer thread activity
+   * When each thread last became a new Attention item. Newer thread activity
    * advances it, and a snooze return or archive reopen sets it to the return
    * time. Existing rows stay null and fall back to the thread's updated time.
    */

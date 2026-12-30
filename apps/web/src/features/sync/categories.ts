@@ -24,7 +24,7 @@ export const SYNC_CATEGORY_INFO: SyncCategoryInfo[] = [
     id: 'preferences',
     label: 'Preferences',
     description:
-      'Default mode, last used modes, verbosity, cost display, Inbox dimming, shortcut hints, and Vim navigation keys.',
+      'Default mode, last used modes, verbosity, cost display, Attention dimming, shortcut hints, and Vim navigation keys.',
   },
   {
     id: 'models',

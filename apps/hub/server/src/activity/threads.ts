@@ -38,7 +38,7 @@ type ActivityOptions = {
 }
 
 /**
- * Read Inbox and Outbox threads from paired harnesses. The hub API is normally
+ * Read Attention and Working threads from paired harnesses. The hub API is normally
  * scoped to every paired harness; this service is the deliberate exception for
  * the read-only activity view. Callers can scope the fan-out to one space,
  * across every project, location, and harness that space uses.
@@ -194,8 +194,8 @@ export class ActivityThreadsService {
     const classified = items.filter(
       (item): item is Pick<ClaraActivityThread, 'harnessID' | 'thread' | 'mailbox'> => item !== null
     )
-    // Plans are the expensive part of the fan-out. Load them for Outbox first,
-    // then for the most recently updated Inbox threads, and leave the rest
+    // Plans are the expensive part of the fan-out. Load them for Working first,
+    // then for the most recently updated Attention threads, and leave the rest
     // marked as skipped so large histories stay responsive.
     const planOrder = [...classified].sort(
       (left, right) =>

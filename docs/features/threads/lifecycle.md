@@ -23,7 +23,7 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 2. An unsent, unsaved draft can change Project or Device, harness, and model in the composer without losing its content; sending or saving the first message fixes the Project and harness.
 3. The new empty thread appears in Drafts with its composer focused, ready for
    a first prompt.
-4. Sending the first prompt moves the thread to Outbox while the harness runs
+4. Sending the first prompt moves the thread to Working while the harness runs
    it.
 5. **Archive** in the right panel's thread actions archives the thread without
    renaming it. An empty draft offers **Delete** there instead.
@@ -52,13 +52,13 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
    hub answers. If the hub cannot archive the thread, it returns to its section
    with one toast, and the typed draft is kept. Sending and Reopen wait until
    the archive settles. A single-thread archive first reads the thread's Git state and asks only on a known finding: uncommitted files, commits outside the base branch, a worktree still on disk, or a run still working. The dialog offers **Archive anyway**, **Ask the agent to finish** (a prompt to commit, merge, and clean up, in place of archiving), and **Cancel**. Landed or unreadable work, and a harness silent for 2.5 seconds, archive without asking; bulk archives are not checked.
-5. Snoozed threads leave Inbox, Outbox, and Drafts. Sending a reply, starting work, requesting a plan, running a command, saving a draft, or answering a permission or question clears the snooze marker. The same actions clear an archive marker first, so an archived thread that resumes work returns to Inbox or Outbox. Snoozed threads do not trigger desktop notifications or inbox sounds. When the snooze time ends, the hub clears the marker itself and marks the thread unread, except an empty draft; the thread then returns to Inbox, Outbox, or Drafts by the usual mailbox rules. The time is one hub-wide value measured from the first snooze, so changing it also applies to threads already snoozed.
+5. Snoozed threads leave Attention, Working, and Drafts. Sending a reply, starting work, requesting a plan, running a command, saving a draft, or answering a permission or question clears the snooze marker. The same actions clear an archive marker first, so an archived thread that resumes work returns to Attention or Working. Snoozed threads do not trigger desktop notifications or Attention sounds. When the snooze time ends, the hub clears the marker itself and marks the thread unread, except an empty draft; the thread then returns to Attention, Working, or Drafts by the usual mailbox rules. The time is one hub-wide value measured from the first snooze, so changing it also applies to threads already snoozed.
 6. **Reopen** clears the archived flag and any snooze metadata without changing
    the title, and restores its sub-agent tree. It works while idle and adds no
    new turn; the right panel's thread actions offer it on an archived thread regardless of state.
 7. A normal click opens a thread and makes its row the anchor. Shift-click or
    Shift+Enter selects the inclusive rendered range from the anchor in section
-   order (Inbox, Drafts, Outbox, Snoozed, Archived); collapsed sections contribute
+   order (Attention, Drafts, Working, Snoozed, Archived); collapsed sections contribute
    no rows. A Space change, search change, or successful action clears the
    selection, and a refresh prunes IDs that disappeared. No selection card shows.
 8. In Clara Desktop, right-clicking one row keeps the single-row menu. With more
@@ -87,14 +87,14 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
   typed text and attachments, and the old empty draft is removed.
 - **Thread creation fails** — the button returns to normal without navigating.
 - **Turn fails without output** — the adapter records an assistant error
-  message, the thread moves to Inbox with its error mark, and the failed prompt
+  message, the thread moves to Attention with its error mark, and the failed prompt
   stays in history.
 - **Thread folder is missing** — a send or other location-bound action moves the
   thread to the Project's default or canonical Location on the same harness and
   retries once; if that move fails, the error offers **Move location…**, which
   opens the dialog directly.
 - **Reopen while running** — the right panel's thread actions still offer Reopen on an archived thread; Snooze stays hidden until the run finishes.
-- **Snoozing while running** — the run continues but stays out of Outbox and
+- **Snoozing while running** — the run continues but stays out of Working and
   alerts; Reopen stays hidden until it finishes.
 - **Snooze ends with no client open or an offline harness** — the hub still returns the thread. A hub that was off returns overdue threads when it starts.
 - **Snoozed and archived** — an archived thread stays archived when its snooze time passes; Reopen clears both.

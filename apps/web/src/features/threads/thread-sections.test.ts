@@ -45,10 +45,10 @@ describe('groupThreadsByMailbox', () => {
       awaitingInput
     )
 
-    expect(groups.inbox.map((item) => item.id)).toEqual(['active', 'human'])
+    expect(groups.attention.map((item) => item.id)).toEqual(['active', 'human'])
     expect(groups.archived.map((item) => item.id)).toEqual(['archived'])
     expect(groups.snoozed.map((item) => item.id)).toEqual(['snoozed'])
-    expect(groups.outbox).toHaveLength(0)
+    expect(groups.working).toHaveLength(0)
     expect(groups.drafts).toHaveLength(0)
   })
 
@@ -59,7 +59,7 @@ describe('groupThreadsByMailbox', () => {
 
     const groups = groupThreadsByMailbox([older, archived, newer], signals, running, awaitingInput)
 
-    expect(groups.inbox.map((item) => item.id)).toEqual(['newer', 'older'])
+    expect(groups.attention.map((item) => item.id)).toEqual(['newer', 'older'])
     expect(groups.archived.map((item) => item.id)).toEqual(['archived'])
     expect(groups.snoozed).toHaveLength(0)
   })
@@ -78,7 +78,7 @@ describe('groupThreadsByMailbox', () => {
     expect(groups.archived.map((item) => item.id)).toEqual(['new-archive', 'old-archive'])
   })
 
-  it('orders Inbox by when a thread last entered it, not its last message', () => {
+  it('orders Attention by when a thread last entered it, not its last message', () => {
     const returned = thread('returned', 1, undefined, undefined, 5)
     const recentMessage = thread('recent-message', 4)
     const archived = thread('archived', 3, {}, 300, 6)
@@ -90,14 +90,14 @@ describe('groupThreadsByMailbox', () => {
       awaitingInput
     )
 
-    expect(groups.inbox.map((item) => item.id)).toEqual(['returned', 'recent-message'])
+    expect(groups.attention.map((item) => item.id)).toEqual(['returned', 'recent-message'])
     expect(groups.archived.map((item) => item.id)).toEqual(['archived'])
   })
 
-  it('keeps Outbox order on last message time when inboxed differs', () => {
+  it('keeps Working order on last message time when inboxed differs', () => {
     const olderMessage = thread('older-message', 2, undefined, undefined, 5)
     const newerMessage = thread('newer-message', 4)
-    const outboxSignals: ReadonlyMap<string, ThreadMailboxSignals> = new Map([
+    const workingSignals: ReadonlyMap<string, ThreadMailboxSignals> = new Map([
       [
         'older-message',
         { last: 'assistant', awaitingInput: false, lastError: false, planReply: false },
@@ -110,13 +110,13 @@ describe('groupThreadsByMailbox', () => {
 
     const groups = groupThreadsByMailbox(
       [olderMessage, newerMessage],
-      outboxSignals,
+      workingSignals,
       { 'older-message': { type: 'running' }, 'newer-message': { type: 'running' } },
       new Set()
     )
 
-    expect(groups.inbox).toHaveLength(0)
-    expect(groups.outbox.map((item) => item.id)).toEqual(['newer-message', 'older-message'])
+    expect(groups.attention).toHaveLength(0)
+    expect(groups.working.map((item) => item.id)).toEqual(['newer-message', 'older-message'])
   })
 
   it('keeps archived and snoozed threads from the full merge', () => {
@@ -131,7 +131,7 @@ describe('groupThreadsByMailbox', () => {
       awaitingInput
     )
 
-    expect(groups.inbox.map((item) => item.id)).toEqual(['active'])
+    expect(groups.attention.map((item) => item.id)).toEqual(['active'])
     expect(groups.archived.map((item) => item.id)).toEqual(['archived'])
     expect(groups.snoozed.map((item) => item.id)).toEqual(['snoozed'])
   })
@@ -145,7 +145,7 @@ describe('groupThreadsByMailbox', () => {
     expect(merged).toEqual([archived])
   })
 
-  it('keeps a running thread in Inbox while it waits on a form', () => {
+  it('keeps a running thread in Attention while it waits on a form', () => {
     const blocked = thread('blocked', 4)
     const signals: ReadonlyMap<string, ThreadMailboxSignals> = new Map([
       ['blocked', { last: 'assistant', awaitingInput: true, lastError: false, planReply: false }],
@@ -158,11 +158,11 @@ describe('groupThreadsByMailbox', () => {
       new Set()
     )
 
-    expect(groups.inbox.map((item) => item.id)).toEqual(['blocked'])
-    expect(groups.outbox).toHaveLength(0)
+    expect(groups.attention.map((item) => item.id)).toEqual(['blocked'])
+    expect(groups.working).toHaveLength(0)
   })
 
-  it('keeps a running thread in Outbox when nothing waits on the person', () => {
+  it('keeps a running thread in Working when nothing waits on the person', () => {
     const working = thread('working', 4)
     const signals: ReadonlyMap<string, ThreadMailboxSignals> = new Map([
       ['working', { last: 'assistant', awaitingInput: false, lastError: false, planReply: false }],
@@ -175,8 +175,8 @@ describe('groupThreadsByMailbox', () => {
       new Set()
     )
 
-    expect(groups.outbox.map((item) => item.id)).toEqual(['working'])
-    expect(groups.inbox).toHaveLength(0)
+    expect(groups.working.map((item) => item.id)).toEqual(['working'])
+    expect(groups.attention).toHaveLength(0)
   })
 })
 

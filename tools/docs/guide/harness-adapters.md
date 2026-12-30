@@ -485,7 +485,7 @@ to switch between Plan and Act. A follow-up that changes mode waits for the
 current turn to finish. You can send, steer, queue,
 interrupt, rename, archive, delete, and fork Threads, see tool calls and usage, and
 answer command and file approvals. If a turn fails before writing a reply,
-Clara records an agent error message and keeps the Thread in Inbox. Codex applies the account, model,
+Clara records an agent error message and keeps the Thread in Attention. Codex applies the account, model,
 sandbox, and approval settings configured on the adapter machine. The Info sidebar shows the latest context window, thread token totals, and
 the cost or estimate when Codex reports a dollar amount for the signed-in
 account. The Git sidebar follows a linked worktree when Codex runs a command

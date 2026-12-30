@@ -1,10 +1,10 @@
 import type { SidebarSection } from '@/lib/storage'
 
-/** Labels shown in the sidebar; section ids keep the mailbox names. */
+/** Labels shown in the sidebar. */
 const SIDEBAR_SECTION_LABELS: Record<SidebarSection, string> = {
-  inbox: 'Attention',
+  attention: 'Attention',
   drafts: 'Drafts',
-  outbox: 'Working',
+  working: 'Working',
   snoozed: 'Snoozed',
   archived: 'Archived',
   spaces: 'Spaces',
@@ -15,13 +15,13 @@ export function sidebarSectionLabel(section: SidebarSection): string {
 }
 
 /** Threads that are done, parked, or draft-only group below the scrolling list. */
-const SIDEBAR_PINNED_SECTIONS: readonly SidebarSection[] = ['outbox', 'snoozed', 'archived']
+const SIDEBAR_PINNED_SECTIONS: readonly SidebarSection[] = ['working', 'snoozed', 'archived']
 
-/** Inbox and Outbox always show, even when they hold nothing. */
-const SIDEBAR_ALWAYS_VISIBLE_SECTIONS: readonly SidebarSection[] = ['inbox', 'outbox']
+/** Attention and Working always show, even when they hold nothing. */
+const SIDEBAR_ALWAYS_VISIBLE_SECTIONS: readonly SidebarSection[] = ['attention', 'working']
 
-/** Inbox is the landing list, so it cannot be collapsed or hidden. */
-const SIDEBAR_ALWAYS_EXPANDED_SECTIONS: readonly SidebarSection[] = ['inbox']
+/** Attention is the landing list, so it cannot be collapsed or hidden. */
+const SIDEBAR_ALWAYS_EXPANDED_SECTIONS: readonly SidebarSection[] = ['attention']
 
 export function isPinnedSidebarSection(section: SidebarSection): boolean {
   return SIDEBAR_PINNED_SECTIONS.includes(section)
@@ -50,7 +50,7 @@ export function sidebarSectionHeading(label: string, count: string | null): stri
 }
 
 /**
- * Keep Inbox and Outbox visible and drop every other section until it holds a
+ * Keep Attention and Working visible and drop every other section until it holds a
  * thread. Hidden sections keep their saved collapse state for when they return.
  */
 export function visibleSidebarSections<
@@ -62,8 +62,8 @@ export function visibleSidebarSections<
 }
 
 /**
- * Split sidebar sections for display without changing their order: Inbox and
- * Drafts scroll at the top, Outbox, Snoozed, and Archived stay pinned below.
+ * Split sidebar sections for display without changing their order: Attention and
+ * Drafts scroll at the top, Working, Snoozed, and Archived stay pinned below.
  * Range selection and focus order still follow the rendered order.
  */
 export function splitSidebarSections<T extends { id: SidebarSection }>(

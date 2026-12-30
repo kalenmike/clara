@@ -15,8 +15,8 @@ vi.mock('@/lib/storage', () => ({
   readLastSpace: () => null,
   readSidebarSections: () => ({
     spaces: false,
-    inbox: false,
-    outbox: false,
+    attention: false,
+    working: false,
     drafts: false,
     snoozed: false,
     archived: false,
@@ -192,9 +192,9 @@ vi.mock('@/features/threads/use-delete-navigation', () => ({
   useDeleteThreadNavigation: () => vi.fn(),
 }))
 
-vi.mock('@/features/threads/use-inbox-dim', () => ({
-  useInboxDimDuration: () => ({ durationMs: 0 }),
-  useInboxDimmedIDs: () => new Set<string>(),
+vi.mock('@/features/threads/use-attention-dim', () => ({
+  useAttentionDimDuration: () => ({ durationMs: 0 }),
+  useAttentionDimmedIDs: () => new Set<string>(),
 }))
 
 vi.mock('@/features/threads/use-new-thread', () => ({

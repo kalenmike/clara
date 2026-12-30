@@ -216,9 +216,9 @@ subscriptions is blocked.
 
 ## Desktop notifications work but sounds do not
 
-Inbox sounds and UI sounds are separate. Check the Inbox sounds switch, the
+Attention sounds and UI sounds are separate. Check the Attention sounds switch, the
 per-state mutes, the volume, and the UI sounds switch. With Simplify settings on,
-the single Inbox switch controls all four states.
+the single Attention switch controls all four states.
 
 ## A local browser rejects the WebSocket
 

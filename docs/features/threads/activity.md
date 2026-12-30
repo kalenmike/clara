@@ -47,8 +47,8 @@ consumers.
 2. **The thread activity endpoint stays Space-scoped.** Only threads whose Clara
    Space is the active Space appear. Threads in other Spaces, and harnesses
    without a Location in the active Space's Projects, are not read.
-3. **The endpoint reports Inbox and Outbox threads.** A thread appears while it
-   is in the Inbox or Outbox on any harness in the Space. Archived and snoozed
+3. **The endpoint reports Attention and Working threads.** A thread appears while it
+   is in Attention or Working on any harness in the Space. Archived and snoozed
    threads are hidden, and drafts are not part of either mailbox.
    [Threads](index.md) defines both mailboxes once.
 4. **Thread order is stable.** Threads are ordered by creation time within each
@@ -93,8 +93,8 @@ consumers.
 ## Known gaps
 
 - The hub reads up to 1,000 non-archived threads per Space harness; older
-  Inbox or Outbox threads beyond that bound are not shown.
-- Plans load for Outbox threads first and then the 50 most recently updated
+  Attention or Working threads beyond that bound are not shown.
+- Plans load for Working threads first and then the 50 most recently updated
   threads per harness; older threads show Plan not loaded. A plan older than the
   context the harness keeps, such as one dropped by compaction, is not shown.
 - Running plans can be up to five seconds stale and idle plans up to five

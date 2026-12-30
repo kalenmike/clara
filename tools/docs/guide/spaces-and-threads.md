@@ -183,13 +183,11 @@ None of these touch the files in the directory.
 
 Threads are grouped into five sections:
 
-- **Attention** (Inbox) — needs you; always expanded.
+- **Attention** — needs you; always expanded.
 - **Drafts** — empty threads or saved first prompts.
-- **Working** (Outbox) — the agent is working on a reply.
+- **Working** — the agent is working on a reply.
 - **Snoozed** — postponed until the snooze time ends.
 - **Archived** — finished.
-
-Elsewhere in Clara, notifications use Inbox and Outbox for these same sections.
 
 Attention and Drafts come first. Attention is always expanded, so it never hides
 what needs you; the other sections open and close. Working, Snoozed, and
@@ -257,12 +255,12 @@ older ones.
    another project or device. Your text and attachments move with it.
 3. Type a prompt and send it. Until the first prompt is sent or saved as a
    draft, you can still switch the project, harness, and model. The thread moves
-   to Outbox while the agent works.
-4. When the reply arrives, the thread moves to Inbox if it needs review.
+   to Working while the agent works.
+4. When the reply arrives, the thread moves to Attention if it needs review.
 5. Continue in the composer, or choose **Archive** in the right panel's thread
    actions to archive the thread.
 
-While **Group by project** is on, an Inbox project heading's **+** starts a thread
+While **Group by project** is on, an Attention project heading's **+** starts a thread
 in that Project; it is dimmed while the Project has no online machine.
 
 If the project you last used is offline, Clara opens the Space's default project
@@ -311,7 +309,7 @@ the run.
 - In Clara Desktop, right-click a thread row for **Snooze** (or **Remove from
   Snoozed**), **Archive** (or **Reopen**), and **Delete**. A working row hides
   **Snooze**, and a draft offers only **Delete**. Delete asks for confirmation
-  first. On a read Inbox or Outbox row that is not open, the menu also offers
+  first. On a read Attention or Working row that is not open, the menu also offers
   **Mark as unread**; opening the thread clears that mark.
 - Shift-click rows, or press Shift+Enter on a focused row, to select a range.
   Right-click any selected row to snooze, archive, or delete the whole selection.
@@ -332,11 +330,11 @@ the run.
 - **Reopen** appears in the right panel's thread actions on an archived thread,
   and **Unsnooze** appears on a snoozed one; either clears that state without
   sending a new message.
-- A thread returning from Snoozed or Archived appears at the top of your Inbox
+- A thread returning from Snoozed or Archived appears at the top of Attention
   as a new arrival, while the age under its name continues to show when it last
   received a message.
-- Older Inbox rows can fade in the sidebar without changing their state. Choose
-  **Settings → Preferences → Inbox dimming** to set when they dim, or leave it
+- Older Attention rows can fade in the sidebar without changing their state. Choose
+  **Settings → Preferences → Attention dimming** to set when they dim, or leave it
   off. Selected and hovered rows return to full contrast, and unread or
   attention marks stay visible.
 - Replying, starting work, saving a draft, or answering a question clears a

@@ -657,7 +657,7 @@ prompts, and the newest message page loaded on open, so a sidebar can group
 threads without fetching messages or forms. The `updated` stamp is accepted for
 wire compatibility; the browser normally reads each row's inline `signals` and
 refreshes the list only on turn-boundary, form, and metadata events. A thread
-without a summary keeps the Inbox fallback until opened or observed.
+without a summary keeps the Attention fallback until opened or observed.
 
 `GET /v1/threads/:threadID/notes` returns the hub-owned scratch pad note as `{ threadID, body, revision, updatedAt }`; a thread with no saved note returns an empty `body`, revision `0`, and `null` `updatedAt`. `PUT` accepts `{ body, expectedRevision? }`, stores up to 64 KiB of UTF-8 plain text, increments `revision`, and returns the saved note. A supplied `expectedRevision` that no longer matches returns `409 thread_notes_conflict` with the current note in `error.details` instead of overwriting it. Notes are keyed by the public thread ID, never call an adapter, stay readable while the owning harness is offline, start empty for forked threads, and are removed when the thread is deleted.
 
@@ -709,7 +709,7 @@ keeps the legacy unscoped fan-out for older clients.
 
 For each scoped harness it asks for `/threads/active`, pending
 `/permissions`, and every page of non-archived `/threads`. The response contains
-threads in the Inbox or Outbox; archived and snoozed threads are dropped.
+threads in Attention or Working (mailbox `inbox` or `outbox`); archived and snoozed threads are dropped.
 Per-harness status stays in the response so offline or partially failing Space
 harnesses do not hide results from the others. Each thread also carries the
 hub's inline mailbox signals and, within the per-harness plan budget, its newest

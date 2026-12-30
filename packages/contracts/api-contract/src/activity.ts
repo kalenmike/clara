@@ -19,7 +19,7 @@ export const claraActivityMailboxSchema = z.enum(['inbox', 'outbox']).meta({
   id: 'ClaraActivityMailbox',
 })
 
-/** A thread in the Inbox or Outbox, with its current todo plan when available. */
+/** A thread in Attention or Working, with its current todo plan when available. */
 export const claraActivityThreadSchema = passthroughObject({
   harnessID: z.string(),
   thread: claraThreadSchema,

@@ -71,34 +71,34 @@ Clara works; the guide describes how to use it.
 
 ### Features
 
-| Document                                                  | Read when…                                                              |
-| --------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [capabilities.md](features/capabilities.md)               | You need to know what ships, what is partial, or what is missing        |
-| [connection.md](features/connection.md)                   | You are working on pairing a client or the encrypted connection         |
-| [hub-service.md](features/hub-service.md)                 | You are working on the hub executable, ports, or service lifecycle      |
-| [harness-adapters.md](features/harness-adapters.md)       | You are working on harness adapters, install, or adapter transport      |
-| [ssh-host-links.md](features/ssh-host-links.md)           | You are working on hub-owned SSH forwards, remote adapter control, logs |
-| [registry.md](features/registry.md)                       | You are working on registry sources, installs, or the theme gallery     |
-| [thread-panel.md](features/thread-panel.md)               | You are working on the Thread info, Git, Terminal, or Plan side panel   |
-| [cases.md](features/cases.md)                             | You are working on Case tracking, summaries, or the Cases view          |
-| [running.md](features/running.md)                         | You are working on the Running view or live in-flight tool tracking     |
-| [chat/index.md](features/chat/index.md)                   | You are working on chat, approvals, the composer, or fork/forward       |
-| [threads/index.md](features/threads/index.md)             | You are working on the Space browser or thread lifecycle                |
-| [panel/index.md](features/panel/index.md)                 | You are working on the hub panel, its controls, or its network view     |
-| [orchestration/index.md](features/orchestration/index.md) | You are working on the engine, packages, runs, or Clara Lab             |
-| [install.md](features/install.md)                         | You are working on install, updates, caching, or offline behavior       |
-| [desktop.md](features/desktop.md)                         | You are working on the native desktop shell or its build                |
-| [desktop-setup.md](features/desktop-setup.md)             | You are working on first-run hub setup from the desktop app             |
-| [tui.md](features/tui.md)                                 | You are working on the terminal client                                  |
-| [settings.md](features/settings.md)                       | You are working on the Settings page, tabs, or simplified view          |
-| [sync.md](features/sync.md)                               | You are working on client settings sync, its protocol, or the Sync tab  |
-| [theme.md](features/theme.md)                             | You are working on appearance, color themes, or light/dark mode         |
-| [models.md](features/models.md)                           | You are working on model visibility, the Models tab, or model details   |
-| [model-picker.md](features/model-picker.md)               | You are working on model picker search or favorite models               |
-| [notifications.md](features/notifications.md)             | You are working on Inbox alerts, desktop notifications, or alert sounds |
-| [scheduled-jobs.md](features/scheduled-jobs.md)           | You are working on durable scheduled jobs or limit reminders            |
-| [master-control.md](features/master-control.md)           | You are working on the Ctrl+P command panel or opening a thread by ID   |
-| [shortcuts.md](features/shortcuts.md)                     | You are working on keyboard behavior                                    |
-| [voice-input.md](features/voice-input.md)                 | You are working on dictation in the composer or its setting             |
-| [voice-output.md](features/voice-output.md)               | You are working on reading replies aloud or the voice output setting    |
-| [wake-word.md](features/wake-word.md)                     | You are working on wake word detection, its setting, or dictation start |
+| Document                                                  | Read when…                                                                  |
+| --------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [capabilities.md](features/capabilities.md)               | You need to know what ships, what is partial, or what is missing            |
+| [connection.md](features/connection.md)                   | You are working on pairing a client or the encrypted connection             |
+| [hub-service.md](features/hub-service.md)                 | You are working on the hub executable, ports, or service lifecycle          |
+| [harness-adapters.md](features/harness-adapters.md)       | You are working on harness adapters, install, or adapter transport          |
+| [ssh-host-links.md](features/ssh-host-links.md)           | You are working on hub-owned SSH forwards, remote adapter control, logs     |
+| [registry.md](features/registry.md)                       | You are working on registry sources, installs, or the theme gallery         |
+| [thread-panel.md](features/thread-panel.md)               | You are working on the Thread info, Git, Terminal, or Plan side panel       |
+| [cases.md](features/cases.md)                             | You are working on Case tracking, summaries, or the Cases view              |
+| [running.md](features/running.md)                         | You are working on the Running view or live in-flight tool tracking         |
+| [chat/index.md](features/chat/index.md)                   | You are working on chat, approvals, the composer, or fork/forward           |
+| [threads/index.md](features/threads/index.md)             | You are working on the Space browser or thread lifecycle                    |
+| [panel/index.md](features/panel/index.md)                 | You are working on the hub panel, its controls, or its network view         |
+| [orchestration/index.md](features/orchestration/index.md) | You are working on the engine, packages, runs, or Clara Lab                 |
+| [install.md](features/install.md)                         | You are working on install, updates, caching, or offline behavior           |
+| [desktop.md](features/desktop.md)                         | You are working on the native desktop shell or its build                    |
+| [desktop-setup.md](features/desktop-setup.md)             | You are working on first-run hub setup from the desktop app                 |
+| [tui.md](features/tui.md)                                 | You are working on the terminal client                                      |
+| [settings.md](features/settings.md)                       | You are working on the Settings page, tabs, or simplified view              |
+| [sync.md](features/sync.md)                               | You are working on client settings sync, its protocol, or the Sync tab      |
+| [theme.md](features/theme.md)                             | You are working on appearance, color themes, or light/dark mode             |
+| [models.md](features/models.md)                           | You are working on model visibility, the Models tab, or model details       |
+| [model-picker.md](features/model-picker.md)               | You are working on model picker search or favorite models                   |
+| [notifications.md](features/notifications.md)             | You are working on Attention alerts, desktop notifications, or alert sounds |
+| [scheduled-jobs.md](features/scheduled-jobs.md)           | You are working on durable scheduled jobs or limit reminders                |
+| [master-control.md](features/master-control.md)           | You are working on the Ctrl+P command panel or opening a thread by ID       |
+| [shortcuts.md](features/shortcuts.md)                     | You are working on keyboard behavior                                        |
+| [voice-input.md](features/voice-input.md)                 | You are working on dictation in the composer or its setting                 |
+| [voice-output.md](features/voice-output.md)               | You are working on reading replies aloud or the voice output setting        |
+| [wake-word.md](features/wake-word.md)                     | You are working on wake word detection, its setting, or dictation start     |

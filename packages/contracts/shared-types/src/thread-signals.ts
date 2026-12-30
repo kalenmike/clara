@@ -32,9 +32,9 @@ export type ThreadMailbox = 'inbox' | 'outbox' | 'draft'
 /**
  * Resolve which section a thread belongs to.
  *
- * A thread needs the person (Inbox) when the agent is waiting on an approval
- * or a question, or when the thread is idle. Outbox is only for agent work in
- * progress: while a run is active the thread stays in Outbox even after the
+ * A thread needs the person (Attention) when the agent is waiting on an approval
+ * or a question, or when the thread is idle. Working is only for agent work in
+ * progress: while a run is active the thread stays in Working even after the
  * agent has written, so a reply landing mid-run never looks like an unanswered
  * message. An empty thread with no messages stays in Draft.
  */
@@ -44,14 +44,14 @@ export function resolveThreadMailbox(
 ): ThreadMailbox {
   if (signals?.awaitingInput || awaitingInput) return 'inbox'
   if (running) return 'outbox'
-  // A failed lookup keeps the historical Inbox fallback.
+  // A failed lookup keeps the historical Attention fallback.
   const last = signals?.last ?? 'assistant'
   if (last === 'none') return 'draft'
   return 'inbox'
 }
 
 /**
- * Resolve why a thread is in the Inbox. A pending approval or question wins,
+ * Resolve why a thread is in Attention. A pending approval or question wins,
  * then a failed reply, then a finished Plan reply, then any other reply that is
  * waiting for the person.
  */
