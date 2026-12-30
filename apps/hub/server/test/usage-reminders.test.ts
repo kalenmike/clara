@@ -33,7 +33,7 @@ function setup() {
   const scheduler = new ScheduledJobScheduler({ store: jobs, now: () => Date.now() })
   const push = {
     count: 1,
-    notify: vi.fn(async () => undefined),
+    notify: vi.fn(async (_payload: unknown) => undefined),
   }
   const readUsage = vi.fn<ReadPlanUsage>()
   const service = new UsageReminderService({
