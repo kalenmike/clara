@@ -7,7 +7,7 @@ sidebar_position: 12
 # Terminal app
 
 The Clara terminal app is a full-screen client for the machine where you run
-your harness. It keeps five Spaces close, shows the same Inbox states as the web
+your harness. It keeps five Spaces close, shows the same Attention states as the web
 app, and streams replies without opening a browser.
 
 ## Install and start
@@ -89,22 +89,22 @@ Type `/` to see commands. Keep typing to narrow the list; Clara matches command
 names first and searches descriptions only when no name matches. Clara commands
 stay in the terminal and are never sent to the harness:
 
-| Command        | What it does                                    |
-| -------------- | ----------------------------------------------- |
-| `/spaces`      | Pick the Spaces kept in the five header slots   |
-| `/projects`    | Choose a Project in the active Space            |
-| `/harness`     | Choose which harness and folder starts new work |
-| `/models`      | Choose a provider and model                     |
-| `/agents`      | Choose an agent                                 |
-| `/threads`     | Open Inbox, Drafts, Outbox, or Snoozed work     |
-| `/new`         | Start a new thread on the selected Project      |
-| `/archive`     | Archive the open thread and start fresh         |
-| `/snooze`      | Snooze the open thread, or bring it back        |
-| `/interrupt`   | Stop the current run                            |
-| `/permissions` | Review pending approvals                        |
-| `/yolo`        | Turn automatic approval on or off               |
-| `/help`        | Show the command and key reference              |
-| `/quit`        | Disconnect and exit                             |
+| Command        | What it does                                     |
+| -------------- | ------------------------------------------------ |
+| `/spaces`      | Pick the Spaces kept in the five header slots    |
+| `/projects`    | Choose a Project in the active Space             |
+| `/harness`     | Choose which harness and folder starts new work  |
+| `/models`      | Choose a provider and model                      |
+| `/agents`      | Choose an agent                                  |
+| `/threads`     | Open Attention, Drafts, Working, or Snoozed work |
+| `/new`         | Start a new thread on the selected Project       |
+| `/archive`     | Archive the open thread and start fresh          |
+| `/snooze`      | Snooze the open thread, or bring it back         |
+| `/interrupt`   | Stop the current run                             |
+| `/permissions` | Review pending approvals                         |
+| `/yolo`        | Turn automatic approval on or off                |
+| `/help`        | Show the command and key reference               |
+| `/quit`        | Disconnect and exit                              |
 
 Harness commands appear after Clara commands. If a harness command has the same
 name as a Clara command, run it as `/<harness-kind>:<name>`, for example
@@ -130,10 +130,10 @@ message history immediately.
 
 `/threads` groups work the same way as the web app:
 
-- **Inbox** needs you: a question, approval, failed run, finished Plan, or unread
+- **Attention** needs you: a question, approval, failed run, finished Plan, or unread
   reply.
 - **Drafts** have no conversation yet.
-- **Outbox** are waiting on the agent, including runs that are still working.
+- **Working** are waiting on the agent, including runs that are still working.
 - **Snoozed** were put aside and return when the snooze time ends.
 
 Each row has a colored marker for its state. A new thread is created when you

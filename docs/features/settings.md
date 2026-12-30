@@ -20,7 +20,7 @@ common controls in view and hides the detail rows that most people leave alone.
    **Use animated background** switch.
    **Browse themes** opens the registry gallery; **Import theme** adds a file.
 3. Use the sections to reach **Spaces** for the All Spaces list and a selected
-   Space's detail, **Preferences** for the default mode, [YOLO](chat/yolo.md), snooze time, Inbox dimming,
+   Space's detail, **Preferences** for the default mode, [YOLO](chat/yolo.md), snooze time, Attention dimming,
    and cost display,
    **Voice** for [voice input](voice-input.md), [voice output](voice-output.md), and [wake word](wake-word.md),
    **Models** for provider and model visibility, **Notifications** for alerts and
@@ -33,7 +33,7 @@ common controls in view and hides the detail rows that most people leave alone.
    first, to jump to that control. Escape or the clear button ends the search.
 5. Press the filter icon in the header to open **Filter settings**.
 6. **Simplify settings** is on by default. Turn it off to see the full page.
-7. With it on, the Notifications card shows one Inbox sounds switch instead of
+7. With it on, the Notifications card shows one Attention sounds switch instead of
    the four-state breakdown and volume slider, the Server card shows only
    Reconnect and Disconnect, and the App card shows only the version, update
    state, and cache reset.
@@ -47,8 +47,8 @@ common controls in view and hides the detail rows that most people leave alone.
    defaults to on for everyone, including people who never open the filter.
 2. Sections change only the layout, not the stored preferences. Switching
    sections or simplifying the page never clears a setting.
-3. In simplified mode, the primary **Inbox notification sounds** switch applies
-   its new value to all four Inbox states in one action. Turning it on also
+3. In simplified mode, the primary **Attention notification sounds** switch applies
+   its new value to all four Attention states in one action. Turning it on also
    restores the volume to 70%; turning it off leaves the volume alone. Turning
    simplify on by itself leaves the four stored state choices untouched.
 4. Simplified Server keeps the recovery actions and any reconnect error, while
@@ -65,7 +65,7 @@ common controls in view and hides the detail rows that most people leave alone.
 7. Every remaining control behaves the same as before. Simplification is a view
    filter, not a second settings model.
 8. The **Cost display** switch is stored locally under `clara.costDisplay`, defaults to off, and is part of the Preferences sync category. A reported cost above zero always wins; when the reported cost is zero, the switch enables a harness or model-price estimate.
-   The right sidebar's Thread info shows **Unavailable** when neither a cost nor an estimate exists, while conversation telemetry hides cost. The **Inbox dimming** choice is stored under `clara.inboxDimAfter`, defaults to Off, and is part of the same Preferences sync category. The composer header's **Verbosity** choice is stored under `clara.verbosity`, defaults to both extra levels off, and is part of the same Preferences sync category. The **Voice** section holds the device-local **Voice input** (`clara.voiceInput`), **Voice output** (`clara.voiceOutput`), and **Wake word** settings, which never sync; voice output is available in every connected web or desktop client and stores its playback choice (`stream` or `device`) per device. The desktop-only **Closing with running threads** choice is stored under `clara.closeWarning` as `ask`, `end`, or `leave`, defaults to `leave`, and never syncs; the earlier `on` and `off` values read as `ask` and `leave`. **Leave running** closes without checking. **End all threads** ends running threads without asking, shows progress, and keeps the dialog open only if some do not stop. With **Ask every time**, a desktop window close or app quit checks all online adapters and, if threads are running, offers to end all of them or leave them running while Clara closes, with an X to dismiss the prompt and stay open; failures keep the dialog open with retry or leave running. **Don’t ask again** saves the closing action that completes (`end` or `leave`). An unavailable connection or failed check closes normally, and the shell’s fallback covers an unresponsive web client. Browser clients have no close prompt.
+   The right sidebar's Thread info shows **Unavailable** when neither a cost nor an estimate exists, while conversation telemetry hides cost. The **Attention dimming** choice is stored under `clara.inboxDimAfter`, defaults to Off, and is part of the same Preferences sync category. The composer header's **Verbosity** choice is stored under `clara.verbosity`, defaults to both extra levels off, and is part of the same Preferences sync category. The **Voice** section holds the device-local **Voice input** (`clara.voiceInput`), **Voice output** (`clara.voiceOutput`), and **Wake word** settings, which never sync; voice output is available in every connected web or desktop client and stores its playback choice (`stream` or `device`) per device. The desktop-only **Closing with running threads** choice is stored under `clara.closeWarning` as `ask`, `end`, or `leave`, defaults to `leave`, and never syncs; the earlier `on` and `off` values read as `ask` and `leave`. **Leave running** closes without checking. **End all threads** ends running threads without asking, shows progress, and keeps the dialog open only if some do not stop. With **Ask every time**, a desktop window close or app quit checks all online adapters and, if threads are running, offers to end all of them or leave them running while Clara closes, with an X to dismiss the prompt and stay open; failures keep the dialog open with retry or leave running. **Don’t ask again** saves the closing action that completes (`end` or `leave`). An unavailable connection or failed check closes normally, and the shell’s fallback covers an unresponsive web client. Browser clients have no close prompt.
 9. The **Spaces** section carries the All Spaces list and its empty and
    archived filters. Opening a Space shows its detail in place with a back
    arrow to the list; `/spaces` redirects here, and `/s/:spaceId` opens the
@@ -84,10 +84,10 @@ common controls in view and hides the detail rows that most people leave alone.
   in memory for the current tab and returns to the default (on) after a reload.
 - **Two tabs open** — changing the switch in one tab updates the other through
   the browser storage event.
-- **Partially muted Inbox states** — a device that muted one state before
-  simplification still shows the primary switch as on while Inbox sounds are
+- **Partially muted Attention states** — a device that muted one state before
+  simplification still shows the primary switch as on while Attention sounds are
   on. Toggling it off and back on applies the same value to every state.
-- **Volume was lowered** — with the slider hidden, turning Inbox sounds on from
+- **Volume was lowered** — with the slider hidden, turning Attention sounds on from
   simplified mode sets the volume back to 70% so a previously quiet level does
   not hide the alert.
 - **Reconnect failure** — the error alert stays visible in simplified mode so
@@ -139,7 +139,7 @@ common controls in view and hides the detail rows that most people leave alone.
 - Model visibility: `src/features/models/visibility.ts`
 - Sync card: `src/components/settings/sync-card.tsx`
 - Sync categories and per-client preferences: `src/features/sync/`
-- Simplified sound patch: `simplifiedInboxSoundPatch` and
+- Simplified sound patch: `simplifiedAttentionSoundPatch` and
   `DEFAULT_SOUND_VOLUME` in `src/features/notifications/settings.ts`
 - Animated background: `clara.matrixRain` (`on`/`off`; missing means on), device-local,
   in `src/features/background/matrix-rain-preference.ts`; the switch is in `theme-card.tsx`

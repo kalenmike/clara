@@ -257,7 +257,7 @@ and the audio never goes to your hub. See [Voice output](voice-output.md).
   newer). The reload control on the pairing screen reloads the bundled app; it
   cannot fetch a newer one.
 - Clara uses your operating system's notifications. Turn them on in Settings,
-  and click one to focus the app on that thread. Inbox sounds still play while
+  and click one to focus the app on that thread. Attention sounds still play while
   the window is running.
 - Web Push is not available, because the app has no service worker; the push row
   is hidden. A visible window holds mobile pushes while you are at the desk.

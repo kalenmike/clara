@@ -1,6 +1,6 @@
 ---
 title: Notifications
-description: Inbox alerts, sounds, desktop notifications, Web Push, and plan limit reminders.
+description: Attention alerts, sounds, desktop notifications, Web Push, and plan limit reminders.
 sidebar_position: 9
 ---
 
@@ -9,7 +9,7 @@ sidebar_position: 9
 Clara can tell you when a thread needs attention, even when the window is in the
 background or closed. Alerts are optional and can be tuned per device.
 
-## The four Inbox states
+## The four Attention states
 
 | State                | Meaning                                        |
 | -------------------- | ---------------------------------------------- |
@@ -27,7 +27,7 @@ alert.
 
 Open **Settings → Notifications**.
 
-- **Inbox notification sounds** covers the four states.
+- **Attention notification sounds** covers the four states.
 - **UI sounds** covers the Archive and Build chimes.
 - The volume slider applies to both.
 - Each state can be muted without silencing the others.
@@ -41,7 +41,7 @@ Desktop notifications are offered on devices with a mouse or trackpad. In a
 browser, turn the switch on and allow the browser permission. Clara Desktop uses
 the operating system's notifications and does not ask. **Send test** confirms
 that the operating system actually shows the alert, and plays the ready-for-review
-sound when Inbox sounds and that state are on.
+sound when Attention sounds and that state are on.
 
 Alerts for **Error** and **Needs Input** ask the operating system to stay visible
 until you dismiss or click them. **Ready for Review** and **Thread Complete**
@@ -114,7 +114,7 @@ title stay reachable.
 - Check the browser permission for the Clara site, or the operating system's
   notification settings for Clara Desktop.
 - On iPhone, confirm Clara was added to the Home Screen and opened from there.
-- Send a test notification from Settings; turn Inbox sounds on if you expect the
+- Send a test notification from Settings; turn Attention sounds on if you expect the
   test to play its sound.
 - If push is on but the phone stays quiet, check whether a desktop Clara window
   is holding mobile pushes.

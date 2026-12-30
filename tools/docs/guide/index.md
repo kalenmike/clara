@@ -27,7 +27,7 @@ Someone gave you a Clara URL and a pairing code.
 - [The reply composer](composer.md) — commands, mentions, attachments, and drafts.
 - [Models and usage](models-and-usage.md) — model visibility, tokens, and cost.
 - [Settings](settings.md) — appearance, preferences, sync, and recovery.
-- [Notifications](notifications.md) — Inbox alerts, sounds, push, and plan limit reminders.
+- [Notifications](notifications.md) — Attention alerts, sounds, push, and plan limit reminders.
 - [Shortcuts](shortcuts.md) — the leader key and direct keys.
 - [Security and privacy](security.md) — what is encrypted and what the hub sees.
 - [Desktop app](desktop.md) — build and pair the native window.
