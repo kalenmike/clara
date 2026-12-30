@@ -88,12 +88,13 @@ pushed or up to date with its remote:
   circle sits right after the title while the agent is working and turns into
   the red stop button on hover, focus, or press. The title starts at the chat
   column and follows the sidebar edge while it is resized. On a phone, the
-  thread header drops the Clara logo and stream-health control, the control
+  thread header drops the Clara logo and hub-connection control, the control
   moves into the navigation drawer, and the thread controls stay at the right
   of the header.
-- A stream-health control sits beside the Clara logo only when the stream is not
-  live: **Retry** appears when the connection is opening, reconnecting, or
-  offline. On a phone it sits beside the logo in the navigation drawer.
+- A hub-connection control sits beside the Clara logo only when this browser is
+  not connected to the hub: it shows **Reconnecting** while the connection opens
+  and **Retry** when it has dropped. A harness that is offline or unstable does
+  not show it. On a phone it sits beside the logo in the navigation drawer.
 - **Cases** (with a case/briefcase icon), **Panel**, **Lab** (desktop only),
   and **Settings** are icon links at the bottom of the sidebar. They open
   full-window without the Space sidebar, and the header's close button returns

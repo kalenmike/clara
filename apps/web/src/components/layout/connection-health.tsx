@@ -1,20 +1,22 @@
 import { Button } from '@clara/ui/components/button'
 import { cn } from '@clara/ui/lib/utils'
-import { useClaraConnection, useClaraEvents } from '@clara/sdk-react'
+import { useClaraConnection } from '@clara/sdk-react'
 
 /**
- * Stream-health control for the app header. A healthy stream renders nothing, so
- * the chrome assumes the normal case; a stream that is still opening, has
- * dropped, or is offline becomes a Retry button so recovery is one tap away from
- * any surface.
+ * Hub-connection control for the app header. An open hub transport renders
+ * nothing, so the chrome assumes the normal case; a transport that is opening or
+ * has dropped becomes a Retry button so recovery is one tap away from any
+ * surface. Harness trouble never shows here: the harness banner reports it.
  */
 export function ConnectionHealth({ className }: { className?: string }) {
-  const { reconnect, reconnecting } = useClaraConnection()
-  const { state } = useClaraEvents()
+  // `relayStatus` is the hub WebSocket status on both local and relay transports.
+  const { reconnect, reconnecting, relayStatus } = useClaraConnection()
 
-  if (state === 'live') return null
+  if (!relayStatus) return null
+  const { state } = relayStatus
+  if (state === 'open' && !reconnecting) return null
 
-  const pending = reconnecting || state === 'connecting'
+  const pending = reconnecting || state === 'idle' || state === 'connecting'
   const label = pending ? 'Reconnecting' : 'Retry'
 
   return (
@@ -24,7 +26,7 @@ export function ConnectionHealth({ className }: { className?: string }) {
       size="sm"
       onClick={() => void reconnect()}
       disabled={reconnecting}
-      title={pending ? 'Reconnecting to the harness' : 'Reconnect to the harness'}
+      title={pending ? 'Reconnecting to the hub' : 'Reconnect to the hub'}
       className={cn(
         'flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-control px-2 font-medium transition-colors',
         'outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70',

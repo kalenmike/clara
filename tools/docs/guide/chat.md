@@ -60,7 +60,7 @@ keeping the previous thread’s panel. On a narrower screen the panel opens as a
 full-width sheet with a close button; if you shrink the window while the docked
 panel is open, Clara hides it instead of leaving the sheet over the thread.
 On a phone the thread header drops the Clara logo and
-stream-health dot; the health dot moves into the navigation drawer beside its
+hub-connection control; that control moves into the navigation drawer beside its
 logo, while the thread controls stay at the right of the header. Right after the title sits a small spinning circle
 while the agent, its sub-agents, or background work it started is still active; hovering over, focusing, or pressing it shows the red stop button only while a run or sub-agents can be stopped. When only a background task remains, the spinner explains that the thread is waiting without offering a stop action. When nothing is left, a small
 moon marks the thread as idle; it performs no action, and hovering or tapping it
