@@ -3,24 +3,25 @@ import {
   readCloseWarningPreference,
   saveCloseWarningPreference,
   subscribeCloseWarningPreference,
+  type CloseBehavior,
 } from './close-warning-settings'
 import { setCloseGuard } from './desktop-close-bridge'
 
 /** Device-local close-warning preference, kept in sync with the desktop shell. */
 export function useCloseWarning() {
-  const enabled = useSyncExternalStore(
+  const behavior = useSyncExternalStore(
     subscribeCloseWarningPreference,
     readCloseWarningPreference,
     readCloseWarningPreference
   )
 
   useEffect(() => {
-    void setCloseGuard(enabled).catch(() => {})
-  }, [enabled])
+    void setCloseGuard(behavior !== 'leave').catch(() => {})
+  }, [behavior])
 
-  const setEnabled = useCallback((next: boolean) => {
+  const setBehavior = useCallback((next: CloseBehavior) => {
     saveCloseWarningPreference(next)
   }, [])
 
-  return { enabled, setEnabled }
+  return { behavior, setBehavior }
 }

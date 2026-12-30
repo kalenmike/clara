@@ -6,39 +6,79 @@ import {
   CardHeader,
   CardTitle,
 } from '@clara/ui/components/card'
-import { Switch } from '@clara/ui/components/switch'
+import { Label } from '@clara/ui/components/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@clara/ui/components/select'
 import { Text } from '@clara/ui/components/typography'
+import type { CloseBehavior } from '@/features/desktop/close-warning-settings'
 import { useCloseWarning } from '@/features/desktop/use-close-warning'
 import { isDesktop } from '@/lib/runtime'
 
+const CHOICES: Array<{ value: CloseBehavior; label: string; description: string }> = [
+  {
+    value: 'ask',
+    label: 'Ask every time',
+    description: 'Choose when you close Clara.',
+  },
+  {
+    value: 'end',
+    label: 'End all threads',
+    description: 'Stop every running thread, then close.',
+  },
+  {
+    value: 'leave',
+    label: 'Leave running',
+    description: 'Close Clara and let threads continue.',
+  },
+]
+
 export function CloseWarningCard() {
-  const { enabled, setEnabled } = useCloseWarning()
+  const { behavior, setBehavior } = useCloseWarning()
   if (!isDesktop) return null
 
   return (
     <Card id="setting-close-warning">
       <CardHeader>
         <CardTitle variant="body" className="flex items-center gap-2">
-          <WarningCircleIcon className="size-4" /> Ask before closing with running threads
+          <WarningCircleIcon className="size-4" /> Closing with running threads
         </CardTitle>
         <CardDescription>
-          When you close Clara, show threads that are still running and let you end them first.
+          Choose what happens to running threads when you close Clara.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <Text>Warn about running threads when closing</Text>
-            <Text variant="caption" tone="muted" className="mt-0.5">
-              Stored only on this device; not synced to other clients.
-            </Text>
-          </div>
-          <Switch
-            checked={enabled}
-            onCheckedChange={setEnabled}
-            aria-label="Ask before closing with running threads"
-          />
+        <div className="space-y-1.5">
+          <Label htmlFor="close-behavior">When threads are running</Label>
+          <Select value={behavior} onValueChange={(value) => setBehavior(value as CloseBehavior)}>
+            <SelectTrigger
+              id="close-behavior"
+              className="w-full sm:w-72"
+              aria-label="When threads are running"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {CHOICES.map((choice) => (
+                <SelectItem key={choice.value} value={choice.value}>
+                  <span className="flex min-w-0 flex-col items-start">
+                    <span>{choice.label}</span>
+                    <Text as="span" variant="micro" tone="muted">
+                      {choice.description}
+                    </Text>
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
+        <Text variant="caption" tone="muted">
+          Stored only on this device; not synced to other clients.
+        </Text>
       </CardContent>
     </Card>
   )

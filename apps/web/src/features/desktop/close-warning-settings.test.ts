@@ -53,20 +53,23 @@ afterEach(() => {
 })
 
 describe('close warning preference parsing', () => {
-  it('is off by default and accepts only on and off values', () => {
-    expect(parseCloseWarningPreference(null)).toBe(false)
-    expect(parseCloseWarningPreference('')).toBe(false)
-    expect(parseCloseWarningPreference('true')).toBe(false)
-    expect(parseCloseWarningPreference('ON')).toBe(false)
-    expect(parseCloseWarningPreference('off')).toBe(false)
-    expect(parseCloseWarningPreference('on')).toBe(true)
+  it('leaves threads running by default and maps earlier on and off values', () => {
+    expect(parseCloseWarningPreference(null)).toBe('leave')
+    expect(parseCloseWarningPreference('')).toBe('leave')
+    expect(parseCloseWarningPreference('true')).toBe('leave')
+    expect(parseCloseWarningPreference('ON')).toBe('leave')
+    expect(parseCloseWarningPreference('off')).toBe('leave')
+    expect(parseCloseWarningPreference('on')).toBe('ask')
+    expect(parseCloseWarningPreference('ask')).toBe('ask')
+    expect(parseCloseWarningPreference('end')).toBe('end')
+    expect(parseCloseWarningPreference('leave')).toBe('leave')
   })
 
   it('reads the default when unset or storage is unavailable', () => {
-    expect(readCloseWarningPreference()).toBe(false)
+    expect(readCloseWarningPreference()).toBe('leave')
     resetCloseWarningForTests()
     installWindow({ throwOnStorage: true })
-    expect(readCloseWarningPreference()).toBe(false)
+    expect(readCloseWarningPreference()).toBe('leave')
   })
 })
 
@@ -75,33 +78,38 @@ describe('close warning preference storage', () => {
     const listener = vi.fn()
     const unsubscribe = subscribeCloseWarningPreference(listener)
 
-    saveCloseWarningPreference(true)
-    expect(storage.get('clara.closeWarning')).toBe('on')
-    expect(readCloseWarningPreference()).toBe(true)
+    saveCloseWarningPreference('ask')
+    expect(storage.get('clara.closeWarning')).toBe('ask')
+    expect(readCloseWarningPreference()).toBe('ask')
     expect(listener).toHaveBeenCalledOnce()
 
-    saveCloseWarningPreference(false)
-    expect(storage.get('clara.closeWarning')).toBe('off')
-    expect(readCloseWarningPreference()).toBe(false)
+    saveCloseWarningPreference('end')
+    expect(storage.get('clara.closeWarning')).toBe('end')
+    expect(readCloseWarningPreference()).toBe('end')
     expect(listener).toHaveBeenCalledTimes(2)
 
+    saveCloseWarningPreference('leave')
+    expect(storage.get('clara.closeWarning')).toBe('leave')
+    expect(readCloseWarningPreference()).toBe('leave')
+    expect(listener).toHaveBeenCalledTimes(3)
+
     unsubscribe()
-    saveCloseWarningPreference(true)
-    expect(listener).toHaveBeenCalledTimes(2)
+    saveCloseWarningPreference('ask')
+    expect(listener).toHaveBeenCalledTimes(3)
   })
 
   it('ignores unrelated storage events and refreshes on matching keys', () => {
     const listener = vi.fn()
     const unsubscribe = subscribeCloseWarningPreference(listener)
-    expect(readCloseWarningPreference()).toBe(false)
+    expect(readCloseWarningPreference()).toBe('leave')
 
     storage.set('clara.closeWarning', 'on')
     emitStorage('another-key')
-    expect(readCloseWarningPreference()).toBe(false)
+    expect(readCloseWarningPreference()).toBe('leave')
     expect(listener).not.toHaveBeenCalled()
 
     emitStorage('clara.closeWarning')
-    expect(readCloseWarningPreference()).toBe(true)
+    expect(readCloseWarningPreference()).toBe('ask')
     expect(listener).toHaveBeenCalledOnce()
     unsubscribe()
   })
