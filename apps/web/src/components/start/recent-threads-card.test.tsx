@@ -70,7 +70,18 @@ describe('RecentThreadsCard', () => {
         updatedAt: Date.now(),
       } as ClaraCaseSummary,
     ]
-    state.recent = []
+    state.recent = [
+      {
+        thread: {
+          id: 'thread-1',
+          title: 'First',
+          time: { created: Date.now(), updated: Date.now() },
+        } as ClaraThread,
+        status: 'active',
+        unread: false,
+        subagentsRunning: false,
+      },
+    ]
     state.outboxCount = 0
     state.pending = false
     state.isError = false
@@ -85,7 +96,7 @@ describe('RecentThreadsCard', () => {
     expect(html.indexOf('Recent cases')).toBeLessThan(html.indexOf('Recent threads'))
   })
 
-  it('shows the empty and idle state without a cases header', () => {
+  it('hides the empty threads section and keeps the progress line', () => {
     state.recent = []
     state.cases = []
     state.outboxCount = 0
@@ -95,7 +106,31 @@ describe('RecentThreadsCard', () => {
     const html = renderCard()
 
     expect(html).not.toContain('Recent cases')
-    expect(html).toContain('No recent threads yet.')
+    expect(html).not.toContain('Recent threads')
+    expect(html).not.toContain('No recent threads yet.')
     expect(html).toContain('No threads in progress.')
+  })
+
+  it('keeps the threads header while loading or when loading failed', () => {
+    state.recent = []
+    state.cases = []
+    state.outboxCount = 0
+    state.pending = true
+    state.isError = false
+
+    const loadingHtml = renderCard()
+
+    expect(loadingHtml).toContain('Recent threads')
+    expect(loadingHtml).toContain('Loading recent threads…')
+    expect(loadingHtml).toContain('No threads in progress.')
+
+    state.pending = false
+    state.isError = true
+
+    const errorHtml = renderCard()
+
+    expect(errorHtml).toContain('Recent threads')
+    expect(errorHtml).toContain('Could not load recent threads.')
+    expect(errorHtml).toContain('No threads in progress.')
   })
 })

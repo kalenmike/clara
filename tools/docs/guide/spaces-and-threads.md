@@ -354,7 +354,9 @@ The card below **New thread** lists up to three recent threads in the selected
 Space, newest updates first. Choose a row to open that thread. When the Space
 has open Cases, the card also shows up to three recently updated Cases above the
 recent threads, each linking to its Case and showing when it last changed; the
-Cases section is hidden when there are none.
+Cases section is hidden when there are none. The recent-threads section and its
+header are also hidden when the Space has no recent threads, while the progress
+line stays visible.
 
 The colored mark before each title is the same one the sidebar shows. Its color
 tells you whether the thread is running, has a question, failed, has a plan

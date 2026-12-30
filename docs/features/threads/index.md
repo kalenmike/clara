@@ -56,9 +56,9 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    empty Outbox shows nothing below its heading.
 4. The start-view card lists up to three open Cases above up to three top-level
    active threads from the Space, newest update first, each linking to its Case
-   or thread; the Cases section and header are hidden when the Space has no open
-   Cases. Thread rows exclude archived and snoozed rows and include drafts. Below
-   them it shows the Space's Outbox count as "N threads in progress", or "No threads in progress." when none is working.
+   or thread; the Cases and recent-threads sections and headers hide with no
+   open Cases or recent threads respectively, while rows exclude archived and
+   snoozed threads and include drafts. The count below reads "N threads in progress" or "No threads in progress." when idle.
 5. Every Clara conversation is a **Thread**. The interface uses that noun in
    every label, placeholder, toast, and notification; there is no configurable
    naming. The harness keeps its own **harness session** behind the Thread, and
