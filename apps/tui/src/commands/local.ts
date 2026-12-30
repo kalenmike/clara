@@ -20,6 +20,7 @@ export const LOCAL_COMMANDS: readonly LocalCommandSpec[] = [
   { name: 'snooze', usage: '/snooze', description: 'Snooze or unsnooze the current thread' },
   { name: 'interrupt', usage: '/interrupt', description: 'Interrupt the running turn' },
   { name: 'permissions', usage: '/permissions', description: 'Review permission requests' },
+  { name: 'yolo', usage: '/yolo', description: 'Turn automatic approval on or off' },
   { name: 'help', usage: '/help', description: 'Show keys and commands' },
   { name: 'quit', usage: '/quit', description: 'Quit Clara' },
 ]

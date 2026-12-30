@@ -9,6 +9,7 @@ import { runFeaturesCommand } from '../src/commands/features.ts'
 import { runHistoryCommand } from '../src/commands/history.ts'
 import { runNetworkCommand } from '../src/commands/network.ts'
 import { runThreadsCommand } from '../src/commands/threads.ts'
+import { runYoloCommand } from '../src/commands/yolo.ts'
 
 type Recorded = {
   method?: string
@@ -118,6 +119,26 @@ const controls = {
 }
 
 describe('Phase 5 CLI hub controls', () => {
+  it('reads and changes YOLO through /v1/yolo', async () => {
+    const hub = await startHub((entry, response) =>
+      json(response, entry.body ?? { enabled: false })
+    )
+    try {
+      useHub(hub.base)
+      expect(await runYoloCommand([])).toBe(0)
+      expect(await runYoloCommand(['on'])).toBe(0)
+      expect(await runYoloCommand(['off', '--json'])).toBe(0)
+      await expect(runYoloCommand(['maybe'])).rejects.toThrow(/on or off/)
+    } finally {
+      await hub.close()
+    }
+    expect(hub.requests.map(({ method, url, body: sent }) => [method, url, sent])).toEqual([
+      ['GET', '/v1/yolo', undefined],
+      ['PATCH', '/v1/yolo', { enabled: true }],
+      ['PATCH', '/v1/yolo', { enabled: false }],
+    ])
+  })
+
   it('routes feature, config, relay, monitoring, and sync through /v1', async () => {
     const hub = await startHub((entry, response) => {
       if (entry.url === '/v1/controls') json(response, { controls })

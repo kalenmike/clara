@@ -58,6 +58,13 @@ describe('Header', () => {
     }
   )
 
+  it('shows YOLO after the connection only while it is on', () => {
+    const on = render(<Header version="1.2.3" width={80} connection={live} yolo />)
+    expect(brandLine(on.lastFrame() ?? '')).toContain('Clara · local · YOLO')
+    const off = render(<Header version="1.2.3" width={80} connection={live} />)
+    expect(off.lastFrame()).not.toContain('YOLO')
+  })
+
   it('drops the mark on a narrow terminal and uses two rows', () => {
     const { lastFrame } = render(
       <Header

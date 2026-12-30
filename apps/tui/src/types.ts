@@ -113,6 +113,7 @@ export type LocalCommandName =
   | 'snooze'
   | 'interrupt'
   | 'permissions'
+  | 'yolo'
   | 'help'
   | 'quit'
 
@@ -221,6 +222,8 @@ export type TuiSnapshot = {
   threads: ThreadRow[]
   catalog: Catalog
   pendingPermissions: ClaraPermissionRequest[]
+  /** The hub approves every permission request without asking. */
+  yolo: boolean
   forms: ClaraForm[]
   answeredQuestions: AnsweredQuestion[]
   notices: Notice[]

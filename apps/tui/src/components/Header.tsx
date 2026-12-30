@@ -52,6 +52,8 @@ export type HeaderProps = {
   version: string
   width: number
   connection: ConnectionView
+  /** The hub approves every permission request without asking. */
+  yolo?: boolean
   notice?: Notice
   scrollHint?: string
 }
@@ -63,11 +65,18 @@ export type HeaderProps = {
  * stream shows no state indicator, so an empty status means the stream is live.
  * The header never animates, so it stays stable across re-renders.
  */
-export function Header({ version, width, connection, notice, scrollHint }: HeaderProps) {
+export function Header({
+  version,
+  width,
+  connection,
+  yolo = false,
+  notice,
+  scrollHint,
+}: HeaderProps) {
   const label = headerVersion(version, width)
   const versionText = `v${label}`
   const noticeText = notice?.text
-  const brandText = connectionLabel(connection)
+  const brandText = connectionLabel(connection, yolo)
 
   if (width < 40) {
     const brand = splitRow(brandText, noticeText, width)
@@ -76,7 +85,7 @@ export function Header({ version, width, connection, notice, scrollHint }: Heade
       <Box flexDirection="column" width={width}>
         <HeaderRow
           width={width}
-          left={<BrandLine connection={connection} width={brand.left} />}
+          left={<BrandLine connection={connection} yolo={yolo} width={brand.left} />}
           right={
             noticeText ? (
               <RightText text={noticeText} color={NOTICE_COLORS[notice.tone]} width={brand.right} />
@@ -109,7 +118,7 @@ export function Header({ version, width, connection, notice, scrollHint }: Heade
       <Box flexDirection="column" marginLeft={1} width={rightWidth}>
         <HeaderRow
           width={rightWidth}
-          left={<BrandLine connection={connection} width={brand.left} />}
+          left={<BrandLine connection={connection} yolo={yolo} width={brand.left} />}
           right={
             noticeText ? (
               <RightText text={noticeText} color={NOTICE_COLORS[notice.tone]} width={brand.right} />
@@ -143,7 +152,15 @@ function HeaderRow({ width, left, right }: { width: number; left: ReactNode; rig
  * The product name, its transport, and the stream state when it is not live.
  * Separators and transport stay dim so the name and the warning color lead.
  */
-function BrandLine({ connection, width }: { connection: ConnectionView; width: number }) {
+function BrandLine({
+  connection,
+  yolo,
+  width,
+}: {
+  connection: ConnectionView
+  yolo: boolean
+  width: number
+}) {
   const transport = connection.relay ? 'relay' : 'local'
   const segments: Segment[] = [
     { text: 'Clara', bold: true, color: COLORS.brand },
@@ -155,6 +172,10 @@ function BrandLine({ connection, width }: { connection: ConnectionView; width: n
       text: `● ${STREAM_LABELS[connection.stream]}`,
       color: STREAM_COLORS[connection.stream],
     })
+  }
+  if (yolo) {
+    segments.push({ text: ' · ', dim: true })
+    segments.push({ text: 'YOLO', bold: true, color: COLORS.warning })
   }
   return <Segments segments={segments} width={width} />
 }
@@ -224,8 +245,8 @@ function splitRow(left: string, right: string | undefined, width: number): RowWi
   return { left: leftWidth, right: Math.max(0, available - leftWidth) }
 }
 
-function connectionLabel(connection: ConnectionView): string {
+function connectionLabel(connection: ConnectionView, yolo: boolean): string {
   const transport = connection.relay ? 'relay' : 'local'
   const stream = connection.stream === 'live' ? '' : ` · ● ${STREAM_LABELS[connection.stream]}`
-  return `Clara · ${transport}${stream}`
+  return `Clara · ${transport}${stream}${yolo ? ' · YOLO' : ''}`
 }
