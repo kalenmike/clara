@@ -605,6 +605,20 @@ When a workspace uses a compiled extension such as CSS or MDX, include it in
 that workspace's `project` patterns so knip follows its imports; see
 `knip.json`.
 
+### File size
+
+`pnpm lint` warns when a file passes 300 counted lines and fails when one
+passes 1,000. Blank lines and comments are not counted, and `*.generated.ts`
+files are exempt.
+
+The files that were already over 1,000 lines when the limit was added are
+listed in `tools/cli/src/lib/oversized-files.json` with the size each had then.
+A listed file fails lint as soon as it grows past that size.
+
+- When you split a listed file, lower its number, or remove the entry once the
+  file is under 1,000 lines.
+- Do not add an entry or raise a number. Split the file instead.
+
 ### Source development
 
 ```bash
