@@ -19,11 +19,11 @@ verified package catalog live in [Store](store.md).
 
 ## User flow
 
-1. In **Network**, the **Services** card lists the hub service and optional engine, Lab, panel, web, and voice services with state, desired, endpoint, version, protocol, process, Start/Stop/Restart for optional services, Open links, and a bounded log tail. The **Local transport** switch controls the WebSocket browsers and adapters pair with; the card shows the URL, host and port, desired and effective state, socket connections, and E2EE connections.
+1. In **Network**, the **Services** card lists the hub service and optional engine, Lab, panel, web, and voice services with state, endpoint, version, and process, a badge when the saved choice, version, or protocol disagrees, the Start/Stop/Restart actions the current state allows for optional services, Open links, and a bounded log tail. The **Local transport** switch controls the WebSocket browsers and adapters pair with; the card shows the URL, listener state, socket connections, and E2EE connections.
 2. **Listen on** chooses **This machine only**, **This machine and local Docker
-   containers**, **All interfaces**, or **Custom address**. Save direct access to
-   rebind only that listener; the card lists the resulting loopback, Docker, and
-   LAN URLs. A wildcard mode warns that it exposes the WebSocket and API.
+   containers**, **All interfaces**, or **Custom address**. **Save** to
+   rebind only that listener; the card lists any additional loopback, Docker,
+   and LAN URLs. A wildcard mode warns that it exposes the WebSocket and API.
 3. The **Relay** switch enables outbound remote access. Its editor saves the URL
    and hub token; the token is at least 32 characters with no spaces or commas,
    is encrypted, and is never shown again. The room is generated on first save
@@ -38,12 +38,12 @@ verified package catalog live in [Store](store.md).
    stays on `workers.dev` until the custom host answers, then Clara disables the
    `workers.dev` host. Existing devices must pair again for a v4 grant. **Deploy
    again** repeats the deploy, and **Forget token** removes the Cloudflare token.
-6. In **Settings → Effective configuration**, edit the **Web URL** used by pair
+6. In **Settings → Configuration**, edit the **Web URL** used by pair
    links and the **VAPID contact** used by push. A source tag shows environment,
    file, or default; an environment value locks the field. **Save** stores the
    value and **Use default** clears the file value.
-7. The **Push** card shows the saved choice, effective state, subscriptions,
-   failing deliveries, VAPID key, and storage. **Retry storage** retries a failed
+7. The **Push** card shows the saved choice, effective state, and subscriptions,
+   plus failing deliveries, a missing VAPID key, or unavailable storage. **Retry storage** retries a failed
    read; **Reset subscriptions** deletes every subscription after confirmation.
    Push endpoints are never shown.
 8. **Client sync** turns settings sharing on or off and sets the cadence at which
@@ -55,7 +55,7 @@ verified package catalog live in [Store](store.md).
 10. The **Traffic** switch stops recording, discards counters, and drops the
     client table's traffic columns; turning it on starts a fresh warm-up window
     and works offline.
-11. **Storage** lists files with health, readable and writable state, mode,
+11. **Storage** lists files with any health or access problem, mode,
     bytes, schema, and sync counts; it never shows contents.
 
 Registry sources and the read-only package catalog live in **Store**; **Plugins** sits before **Store** and carries orchestration, engine routing, and retained thread history. Network carries no registry or adapter-setup card; its transport, relay, push, monitoring, sync, traffic, and storage controls call hub `/v1` APIs directly through `@clara/api-client`, like the **Services** card.
@@ -101,8 +101,7 @@ Registry sources and the read-only package catalog live in **Store**; **Plugins*
   room becomes invalid, so devices must pair again after the confirmation.
 - **Relay settings come from the environment** — each supplied field is read-only
   and wins over the panel. Remove the variable and restart the hub to edit it.
-- **Push storage is unavailable** — the card keeps the VAPID key configured,
-  marks storage unavailable, and offers **Retry storage** and **Reset
+- **Push storage is unavailable** — the card marks storage unavailable and offers **Retry storage** and **Reset
   subscriptions**.
 - **A storage entry is unhealthy** — the header shows an error badge when any
   entry failed, otherwise a warning for read-only files, broad permissions, or

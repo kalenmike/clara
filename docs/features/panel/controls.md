@@ -17,14 +17,14 @@ effective state, and survives a hub restart.
 ## User flow
 
 1. Open **Network** for connectivity (local transport, relay, push, client sync, traffic, storage)
-   and the **Services** card, or **Plugins** for orchestration and retained thread history. Adapter install actions are always offered from **Devices** with **Pair Harness**.
+   and the **Services** card, or **Plugins** for orchestration and retained thread history. Adapter install actions are always offered from **Devices** with **Pair harness**.
 2. Toggle a feature. The panel posts the change, waits for the hub to apply it,
    then refreshes the snapshot. Every card is always expanded: headers are not
    clickable and there is no caret. An off feature keeps its switch and status
    chip; on-only configuration (Engine routing, history policy)
    appears when enabled.
-3. Read **Desired** and **Effective** on the switch and its card. Desired is the
-   saved choice; effective also requires connections to be on and the transport
+3. The switch shows the saved choice (desired). The badge beside the title shows
+   what is running (effective), which also requires connections to be on and the transport
    to have started. A failed start shows an error instead of claiming success.
 4. In **Network → Client sync**, turn settings sync on or off and choose the cadence at which
    paired clients check for changes. Turning it off hides the web Sync tab and rejects sync requests,
@@ -34,7 +34,7 @@ effective state, and survives a hub restart.
    transcripts on the hub; normal reads use adapters first and fall back to that log
    while on, and retained-record and context views use it. Turning it off uses adapters
    only and keeps logs. Its controls set archived-days sealing age (0 disables),
-   retention age in days (0 keeps history), and clear actions for all or one thread without deleting live Clara threads.
+   retention age in days (0 keeps history), and a clear-all action that asks for confirmation and never deletes live Clara threads.
 6. Choose **Go offline** at the far right of the **Overview** header and confirm.
    The served panel keeps that control; inside Clara its host capabilities hide it
    and **Sign out** takes its place, while `clara network offline --yes` can take
@@ -53,7 +53,7 @@ effective state, and survives a hub restart.
 
 1. **Two layers.** _Desired_ is the saved choice. _Effective_ is true only when
    the choice is on, connections are not stopped, and the transport actually
-   started. The panel always shows both.
+   started. The switch always shows the first and the title badge the second.
 2. **Going offline does not change preferences.** It closes harness access, the
    local listener, the relay socket, and the push monitor but leaves every saved
    feature choice intact. Going online reapplies those choices.

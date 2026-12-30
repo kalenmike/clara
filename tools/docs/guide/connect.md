@@ -31,7 +31,7 @@ instead; open the link or paste the code on the device.
 
 ## Pair from the hub panel
 
-On the machine that runs the hub, open **Clients** and choose **Pair Client**.
+On the machine that runs the hub, open **Clients** and choose **Pair client**.
 Pick **Relay** or **Local**, then choose **Create pairing link**. The dialog shows
 a QR code, an **Open Link** action, the expiry, and **Copy code** and **Copy
 link** buttons. It reports **Waiting to connect** until the device enrolls, then
@@ -72,7 +72,7 @@ an SSH tunnel.
 A **relay** pairing goes through Cloudflare. Use it when the browser is on a
 phone or another network. A page loaded over HTTPS cannot open a `ws://` socket,
 so remote devices need a relay pairing. When a relay is configured, the host can
-choose **Relay** or **Local** in the Pair Client dialog, or run
+choose **Relay** or **Local** in the Pair client dialog, or run
 `clara clients pair --no-relay`, to force a local code.
 
 If a code does not connect, ask the host whether the hub is running and whether
