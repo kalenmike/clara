@@ -198,6 +198,25 @@ describe('prompt file attachment failures', () => {
     })
   })
 
+  it('attaches nothing when every file fails to read', async () => {
+    const attach = vi.fn()
+    const notifyFailure = vi.fn()
+    await addPromptFiles(
+      [file('bad-a', 'first.png'), file('bad-b', 'second.png')],
+      async () => {
+        throw new Error('read failed')
+      },
+      attach,
+      notifyFailure
+    )
+
+    expect(attach).not.toHaveBeenCalled()
+    expect(notifyFailure).toHaveBeenCalledWith({
+      title: 'Could not attach files',
+      description: '2 files could not be read: first.png, second.png',
+    })
+  })
+
   it('does not report a failure toast when every read succeeds', async () => {
     const attach = vi.fn()
     const notifyFailure = vi.fn()
