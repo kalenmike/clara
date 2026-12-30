@@ -36,6 +36,7 @@ describe('UI kit filtering', () => {
   it('shows no component cards for a view filter', () => {
     expect(filterEntries(entries, { kind: 'view', id: 'typography' }, '')).toEqual([])
     expect(filterEntries(entries, { kind: 'view', id: 'colors' }, '')).toEqual([])
+    expect(filterEntries(entries, { kind: 'view', id: 'icons' }, '')).toEqual([])
   })
 
   it('combines a category filter with search text', () => {

@@ -257,9 +257,15 @@ category or individual module; search searches everything. The header theme
 dropdown previews the bundled Clara palette plus every palette in
 `apps/registry/themes/clara/`, loaded from those files at dev time rather than
 copied, and follows the light/dark mode toggle. The sidebar Views section opens
-a Typography specimen (H1-H6, paragraphs, fonts, weights, and the UI size scale)
-and a Colors view listing every theme color token with a live swatch and value;
-both follow the selected theme and mode. It has no hub or auth providers. It loads its own `ui-kit.css` (theme, utilities, and a full-viewport
+a Typography specimen (H1-H6, paragraphs, fonts, weights, and the UI size scale),
+a Colors view listing every theme color token with a live swatch and value, and
+an Icons view listing every distinct Phosphor icon imported by shared UI, web,
+panel, and lab production code. The first two follow the selected theme and
+mode. The icon list is generated from real import declarations by
+`pnpm --filter @clara/web icons:catalog`; a coverage test fails when it drifts,
+and the view loads only when selected so opening the kit does not load every
+icon. Icons preview with the provider defaults and carry badges showing which
+surface imports them. The kit has no hub or auth providers. It loads its own `ui-kit.css` (theme, utilities, and a full-viewport
 shell) instead of the web client's `index.css`, so app-shell layout changes do
 not affect it. The Vite dev server serves it from `ui.html`; the production
 build never reads `ui.html` and `check-bundle.mjs` rejects the
