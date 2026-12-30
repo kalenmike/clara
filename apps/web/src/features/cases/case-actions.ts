@@ -116,18 +116,17 @@ export function removeCaseLog(client: CaseClient, caseID: string, logID: string)
 
 /**
  * Every Case mutation returns the fresh detail. Store it under the detail key so
- * the open page updates immediately, then refresh every loaded list.
+ * the open page updates immediately, then refresh every loaded list. The refresh
+ * is not awaited, so a mutation finishes as soon as the hub has saved it.
  */
-export async function storeCaseDetail(cache: CaseCache, detail: ClaraCaseDetail): Promise<void> {
+export function storeCaseDetail(cache: CaseCache, detail: ClaraCaseDetail): void {
   cache.setQueryData(queryKeys.case(detail.case.id), detail)
-  await Promise.all([
-    cache.invalidateQueries({ queryKey: queryKeys.case(detail.case.id) }),
-    cache.invalidateQueries({ queryKey: queryKeys.casesRoot }),
-  ])
+  void cache.invalidateQueries({ queryKey: queryKeys.case(detail.case.id) })
+  void cache.invalidateQueries({ queryKey: queryKeys.casesRoot })
 }
 
 /** A deleted Case has no detail to keep; refresh the lists and drop the entry. */
-export async function forgetCase(cache: CaseCache, caseID: string): Promise<void> {
+export function forgetCase(cache: CaseCache, caseID: string): void {
   cache.removeQueries({ queryKey: queryKeys.case(caseID) })
-  await cache.invalidateQueries({ queryKey: queryKeys.casesRoot })
+  void cache.invalidateQueries({ queryKey: queryKeys.casesRoot })
 }

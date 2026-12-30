@@ -196,21 +196,22 @@ describe('case client actions', () => {
 })
 
 describe('case cache updates', () => {
-  it('stores the fresh detail and refreshes the detail and every list', async () => {
+  it('stores the fresh detail and refreshes the detail and every list', () => {
     const { cache, setQueryData, invalidateQueries } = makeCache()
     const detail = makeDetail()
 
-    await storeCaseDetail(cache, detail)
+    // Returning a promise would hold the mutation open until the lists reload.
+    expect(storeCaseDetail(cache, detail)).toBeUndefined()
 
     expect(setQueryData).toHaveBeenCalledWith(queryKeys.case('case-1'), detail)
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.case('case-1') })
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.casesRoot })
   })
 
-  it('drops a deleted detail and refreshes every list', async () => {
+  it('drops a deleted detail and refreshes every list', () => {
     const { cache, removeQueries, invalidateQueries } = makeCache()
 
-    await forgetCase(cache, 'case-1')
+    forgetCase(cache, 'case-1')
 
     expect(removeQueries).toHaveBeenCalledWith({ queryKey: queryKeys.case('case-1') })
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.casesRoot })
