@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   addPromptFiles,
   clipboardPasteAction,
+  clipboardPasteNeedsNativeImage,
   extractClipboardPaste,
   pastedFileName,
   promptFileFailureNotice,
@@ -127,6 +128,12 @@ describe('clipboard paste decisions', () => {
       getData: (format) => (format === 'text/plain' ? 'caption text' : ''),
     })
     expect(clipboardPasteAction(paste)).toEqual({ attachFiles: true, consumeEvent: false })
+  })
+
+  it('asks the desktop shell for an image only when the paste is empty', () => {
+    expect(clipboardPasteNeedsNativeImage({ files: [], text: '' })).toBe(true)
+    expect(clipboardPasteNeedsNativeImage({ files: [], text: 'hello' })).toBe(false)
+    expect(clipboardPasteNeedsNativeImage({ files: [file('shot')], text: '' })).toBe(false)
   })
 
   it('leaves text-only and empty pastes to native behavior', () => {

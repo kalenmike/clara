@@ -70,8 +70,10 @@ import { isSnoozedThread } from '@/features/threads/thread-snooze'
 import {
   addPromptFiles,
   clipboardPasteAction,
+  clipboardPasteNeedsNativeImage,
   extractClipboardPaste,
 } from '@/features/chat/composer-paste'
+import { desktopClipboardImage } from '@/lib/desktop-clipboard'
 import {
   appendDraftText,
   initialComposerText,
@@ -1265,7 +1267,13 @@ export function Composer({
             onPaste={(event) => {
               const paste = extractClipboardPaste(event.clipboardData)
               const action = clipboardPasteAction(paste)
-              if (!action.attachFiles) return
+              if (!action.attachFiles) {
+                if (!clipboardPasteNeedsNativeImage(paste)) return
+                void desktopClipboardImage().then((file) => {
+                  if (file) void addFiles([file])
+                })
+                return
+              }
               if (action.consumeEvent) event.preventDefault()
               void addFiles(paste.files)
             }}

@@ -152,6 +152,16 @@ export function clipboardPasteAction(
   }
 }
 
+/**
+ * Some Linux desktop webviews expose an image clipboard as an empty paste.
+ * Only that case needs the desktop shell to read the native clipboard.
+ */
+export function clipboardPasteNeedsNativeImage(
+  paste: Pick<ClipboardPaste, 'files' | 'text'>
+): boolean {
+  return paste.files.length === 0 && paste.text === ''
+}
+
 /** Read result for one attachment batch; unreadable files are reported by name. */
 export type PromptFileReadResult = {
   files: PromptFile[]
