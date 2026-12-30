@@ -65,6 +65,10 @@ logo, while the thread controls stay at the right of the header. Right after the
 while the agent, its sub-agents, or background work it started is still active; hovering over, focusing, or pressing it shows the red stop button only while a run or sub-agents can be stopped. When only a background task remains, the spinner explains that the thread is waiting without offering a stop action. When nothing is left, a small
 moon marks the thread as idle; it performs no action, and hovering or tapping it
 explains the state.
+While you are at the very bottom of a thread, it follows new output as it
+arrives. Scroll up and it stays where you put it; scroll back to the very bottom,
+or send a message, to follow again.
+
 The arrows in the composer header, just left of the pin, step through messages;
 a press first brings the top of the message at the top edge into view, including
 the newest message when you are at the bottom. Double-press to jump to the

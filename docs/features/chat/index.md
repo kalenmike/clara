@@ -57,8 +57,10 @@ row sits in a centered, width-limited column above a muted sender and time line.
    continuing past hidden-only pages. A fallback row covers a view that cannot
    scroll; see [history.md](history.md). A request panel above the thread sits in
    normal flow, so the newest message starts just below it. At the bottom, new
-   output stays in view; after scrolling away, content changes leave the viewport
-   alone until the reader returns or sends. Other bottom jumps do not resume. The
+   output stays in view. Scrolling up by any control stops that at once, even mid-stream,
+   and drops any scroll still in flight; content changes then leave the viewport alone
+   until the reader reaches the very bottom again or sends. Wheeling inside a nested
+   box does not count. Other bottom jumps do not resume. The
    down arrow marks below-fold output; arrows step by message, skipping system rows
    and cut-off starts.
 3. Each message sits above one muted line: sender, details, and relative time (full date on hover). The hover bar sits at a fixed offset in the row's bottom-right corner, folded or expanded, and ends with the fold caret. When the row's bottom is below the transcript, the bar sticks to the transcript's bottom-right just above the composer until the row's bottom comes into view, then travels with the row. On touch screens the bar is replaced by an actions menu: tapping the message content or its folded preview opens it, while links, controls, active text selections, and the muted line keep their own tap behavior. A full-width line separates rows of different sender types; a short centered line separates rows of the same type (person, assistant, peer agent, automation, shell, or system). **Message text size** in Settings → Appearance scales message content — prose, headings, lists, tables, code, and tool output — and folded previews; it is device-local, centered on the original sizes, and leaves sender lines, times, action rails, headers, and the composer unchanged.
