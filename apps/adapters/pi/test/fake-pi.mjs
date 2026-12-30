@@ -234,6 +234,10 @@ rl.on('line', (line) => {
       })
       return
     case 'prompt':
+      if (process.env.FAKE_PI_CRASH === '1') {
+        process.stderr.write('fake crash\n')
+        process.exit(9)
+      }
       if (process.env.FAKE_PI_PROMPT_LOG) {
         writeFileSync(process.env.FAKE_PI_PROMPT_LOG, JSON.stringify(command))
       }
