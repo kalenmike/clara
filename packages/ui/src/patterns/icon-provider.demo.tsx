@@ -11,7 +11,7 @@ export default function IconProviderDemo() {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-body text-muted-foreground">
-        Default light weight and 24px size from IconProvider.
+        Default light weight and 1.5rem size from IconProvider.
       </p>
       <IconProvider>
         <div className="flex items-center gap-4 text-foreground">

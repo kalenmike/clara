@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
+import { rootScaleFactor } from '@/lib/ui-scale'
 
 const STEP = 8
 const LARGE_STEP = 32
@@ -27,6 +28,45 @@ type DragState = {
   startWidth: number
 }
 
+/** Clamp a design-px panel width to the design-px viewport left for it. */
+export function maxPanelWidth({
+  viewportWidth,
+  scaleFactor,
+  contentMinWidth,
+  reserved,
+  min,
+  max,
+}: {
+  viewportWidth: number
+  scaleFactor: number
+  contentMinWidth: number
+  reserved: number
+  min: number
+  max: number
+}): number {
+  const scale = scaleFactor > 0 ? scaleFactor : 1
+  const designViewport = viewportWidth / scale
+  const available = designViewport - contentMinWidth - reserved
+  return Math.max(min, Math.min(max, available))
+}
+
+/** Apply a CSS-px pointer delta to a design-px panel width. */
+export function dragPanelWidth({
+  edge,
+  startWidth,
+  pointerDelta,
+  scaleFactor,
+}: {
+  edge: ResizeEdge
+  startWidth: number
+  pointerDelta: number
+  scaleFactor: number
+}): number {
+  const scale = scaleFactor > 0 ? scaleFactor : 1
+  const delta = pointerDelta / scale
+  return edge === 'left' ? startWidth - delta : startWidth + delta
+}
+
 export function usePanelWidth({
   edge,
   min,
@@ -38,8 +78,14 @@ export function usePanelWidth({
   save,
 }: PanelWidthOptions) {
   const maxWidth = useCallback(() => {
-    const available = window.innerWidth - contentMinWidth - reserved()
-    return Math.max(min, Math.min(max, available))
+    return maxPanelWidth({
+      viewportWidth: window.innerWidth,
+      scaleFactor: rootScaleFactor(),
+      contentMinWidth,
+      reserved: reserved(),
+      min,
+      max,
+    })
   }, [contentMinWidth, max, min, reserved])
 
   const clampWidth = useCallback(
@@ -90,8 +136,13 @@ export function usePanelWidth({
   const onPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
     const state = drag.current
     if (!state || state.pointerId !== event.pointerId) return
-    const delta = event.clientX - state.startX
-    applyWidth(edge === 'left' ? state.startWidth - delta : state.startWidth + delta, false)
+    const width = dragPanelWidth({
+      edge,
+      startWidth: state.startWidth,
+      pointerDelta: event.clientX - state.startX,
+      scaleFactor: rootScaleFactor(),
+    })
+    applyWidth(width, false)
   }
 
   const endDrag = (event: ReactPointerEvent<HTMLElement>) => {

@@ -1,5 +1,6 @@
 import { normalizeProjectFilter, type ProjectFilter } from '@/lib/project-filter'
 import { notifySettingChanged } from '@/lib/setting-events'
+import { designViewportSize } from '@/lib/ui-scale'
 
 export const LAST_SPACE_KEY = 'clara.lastSpace'
 
@@ -288,18 +289,20 @@ export function clampComposerHeight(
 }
 
 export function readComposerHeight(): number {
+  const viewport = designViewportSize()
   const raw = window.localStorage.getItem(COMPOSER_HEIGHT_KEY)
-  if (!raw) return clampComposerHeight(COMPOSER_HEIGHT_MIN, window.innerHeight, window.innerWidth)
+  if (!raw) return clampComposerHeight(COMPOSER_HEIGHT_MIN, viewport.height, viewport.width)
   const value = Number.parseInt(raw, 10)
   if (!Number.isFinite(value))
-    return clampComposerHeight(COMPOSER_HEIGHT_MIN, window.innerHeight, window.innerWidth)
-  return clampComposerHeight(value, window.innerHeight, window.innerWidth)
+    return clampComposerHeight(COMPOSER_HEIGHT_MIN, viewport.height, viewport.width)
+  return clampComposerHeight(value, viewport.height, viewport.width)
 }
 
 export function saveComposerHeight(height: number): void {
+  const viewport = designViewportSize()
   window.localStorage.setItem(
     COMPOSER_HEIGHT_KEY,
-    String(clampComposerHeight(height, window.innerHeight, window.innerWidth))
+    String(clampComposerHeight(height, viewport.height, viewport.width))
   )
 }
 
@@ -309,13 +312,15 @@ export function readComposerHeightCustom(): number | null {
   if (!raw) return null
   const value = Number.parseInt(raw, 10)
   if (!Number.isFinite(value)) return null
-  return clampComposerHeight(value, window.innerHeight, window.innerWidth)
+  const viewport = designViewportSize()
+  return clampComposerHeight(value, viewport.height, viewport.width)
 }
 
 export function saveComposerHeightCustom(height: number): void {
+  const viewport = designViewportSize()
   window.localStorage.setItem(
     COMPOSER_HEIGHT_CUSTOM_KEY,
-    String(clampComposerHeight(height, window.innerHeight, window.innerWidth))
+    String(clampComposerHeight(height, viewport.height, viewport.width))
   )
 }
 

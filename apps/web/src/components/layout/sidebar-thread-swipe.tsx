@@ -15,6 +15,7 @@ import {
   swipeRevealForDrag,
   type SwipeAxis,
 } from '@/components/layout/sidebar-thread-swipe-gesture'
+import { designPxToRem, rootScaleFactor } from '@/lib/ui-scale'
 
 type ActiveGesture = {
   pointerId: number
@@ -136,16 +137,17 @@ export function SidebarThreadSwipe({
       }
     }
 
+    const scale = rootScaleFactor()
     const elapsed = event.timeStamp - gesture.lastTime
     if (elapsed > 0) {
-      gesture.velocityX = (event.clientX - gesture.lastX) / elapsed
+      gesture.velocityX = (event.clientX - gesture.lastX) / elapsed / scale
       gesture.lastX = event.clientX
       gesture.lastTime = event.timeStamp
     }
 
     const nextReveal = swipeRevealForDrag({
       startReveal: gesture.startReveal,
-      deltaX,
+      deltaX: deltaX / scale,
     })
     gesture.reveal = nextReveal
     setDragReveal(nextReveal)
@@ -165,7 +167,7 @@ export function SidebarThreadSwipe({
 
     const elapsed = event.timeStamp - gesture.lastTime
     if (elapsed > 0) {
-      gesture.velocityX = (event.clientX - gesture.lastX) / elapsed
+      gesture.velocityX = (event.clientX - gesture.lastX) / elapsed / rootScaleFactor()
     }
     const nextOpen = resolveSwipeOpen({
       reveal: gesture.reveal,
@@ -207,7 +209,7 @@ export function SidebarThreadSwipe({
   return (
     <div
       className="relative isolate overflow-clip rounded-control"
-      style={{ overflowClipMargin: '2px' }}
+      style={{ overflowClipMargin: '0.125rem' }}
     >
       <div
         className={cn(
@@ -215,7 +217,7 @@ export function SidebarThreadSwipe({
           followingFinger && 'transition-none will-change-transform'
         )}
         style={{
-          transform: `translate3d(${translateX}px, 0, 0)`,
+          transform: `translate3d(${designPxToRem(translateX)}, 0, 0)`,
           touchAction: 'pan-y pinch-zoom',
         }}
         onPointerDown={handlePointerDown}
@@ -227,7 +229,10 @@ export function SidebarThreadSwipe({
       >
         {children}
       </div>
-      <div className="absolute inset-y-0 right-0 z-0 flex" style={{ width: SWIPE_ACTION_WIDTH }}>
+      <div
+        className="absolute inset-y-0 right-0 z-0 flex"
+        style={{ width: designPxToRem(SWIPE_ACTION_WIDTH) }}
+      >
         <Button
           type="button"
           variant="ghost"

@@ -319,6 +319,34 @@ describe('built-in catalog', () => {
     }
     expect(theme).not.toMatch(/--radius-(?:sm|md|lg|xl|2xl|3xl|4xl):/)
   })
+
+  it('defines interface size steps and scale-aware text tokens', () => {
+    const tokens = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8')
+    const theme = readFileSync(new URL('./theme.css', import.meta.url), 'utf8')
+
+    for (const [step, percentage] of [
+      ['extra-small', '87.5%'],
+      ['small', '93.75%'],
+      ['default', '100%'],
+      ['large', '112.5%'],
+      ['extra-large', '125%'],
+    ] as const) {
+      expect(tokens).toMatch(
+        new RegExp(`:root\\[data-ui-size='${step}'\\]\\s*\\{\\s*font-size:\\s*${percentage};`)
+      )
+    }
+
+    for (const token of ['micro', 'caption', 'body', 'reading', 'heading', 'title', 'display']) {
+      expect(theme).toMatch(
+        new RegExp(`--text-${token}:\\s*calc\\([^;]+\\*\\s*var\\(--text-scale, 1\\)\\);`)
+      )
+      expect(theme).toMatch(
+        new RegExp(
+          `--text-${token}--line-height:\\s*calc\\([^;]+\\*\\s*var\\(--text-scale, 1\\)\\);`
+        )
+      )
+    }
+  })
 })
 
 function readCssBlock(css: string, selector: string): Record<string, string> {

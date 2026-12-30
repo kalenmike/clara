@@ -1,6 +1,6 @@
 import { cn } from '@clara/ui/lib/utils'
 import { ListItem, Text } from '@clara/ui/components/typography'
-import { INDENT, ROW_PADDING } from '@/components/layout/file-tree-layout'
+import { guideStyle } from '@/components/layout/file-tree-layout'
 import {
   FILE_STATUS_COLOR,
   FILE_STATUS_LABEL,
@@ -30,7 +30,7 @@ export function TreeGuide({ depth }: { depth: number }) {
     <ListItem
       role="presentation"
       className="pointer-events-none absolute inset-y-0 z-10 w-px bg-border"
-      style={{ left: ROW_PADDING + (depth - 1) * INDENT + 6 }}
+      style={guideStyle(depth)}
     />
   )
 }

@@ -89,7 +89,7 @@ function RailItem({
       onClick={() => onSelect(item.id)}
     >
       <span className="panel-rail-icon">
-        <Icon size={19} className="size-[19px]" aria-hidden="true" />
+        <Icon size={19} className="size-[1.1875rem]" aria-hidden="true" />
       </span>
       <Text as="span" variant="body" weight="medium" className="panel-rail-label">
         {item.label}

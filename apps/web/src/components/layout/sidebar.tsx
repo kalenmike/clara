@@ -109,6 +109,7 @@ import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useActiveThreads, useArchivedThreads, useThreads } from '@/features/threads/use-threads'
 import { useNewThread } from '@/features/threads/use-new-thread'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
+import { designPxToRem } from '@/lib/ui-scale'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useLocalDayStart } from '@/hooks/use-local-day-start'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -178,7 +179,7 @@ export function Sidebar() {
   return (
     <aside
       className="relative hidden shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground md:flex"
-      style={{ width }}
+      style={{ width: designPxToRem(width) }}
     >
       <SidebarContent scope="sidebar" />
       <div

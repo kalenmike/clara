@@ -74,7 +74,7 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
             <div className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
               <Label
                 variant="caption"
-                className="relative block min-w-[220px] flex-1 leading-4 font-normal"
+                className="relative block min-w-[13.75rem] flex-1 leading-4 font-normal"
               >
                 <span className="sr-only">Search threads</span>
                 <MagnifyingGlassIcon

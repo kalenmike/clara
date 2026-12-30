@@ -12,21 +12,26 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /*
+   * Text sizes resolve through `--text-scale`, so a local text-size setting
+   * (thread message text) can scale them without rewriting the tokens. Global
+   * interface scaling uses the root font-size instead.
+   */
   --text-*: initial;
-  --text-micro: 0.625rem;
-  --text-micro--line-height: 1rem;
-  --text-caption: 0.75rem;
-  --text-caption--line-height: 1rem;
-  --text-body: 0.875rem;
-  --text-body--line-height: 1.25rem;
-  --text-reading: 1rem;
-  --text-reading--line-height: 1.5rem;
-  --text-heading: 1.125rem;
-  --text-heading--line-height: 1.5rem;
-  --text-title: 1.25rem;
-  --text-title--line-height: 1.75rem;
-  --text-display: 1.5rem;
-  --text-display--line-height: 2rem;
+  --text-micro: calc(0.625rem * var(--text-scale, 1));
+  --text-micro--line-height: calc(1rem * var(--text-scale, 1));
+  --text-caption: calc(0.75rem * var(--text-scale, 1));
+  --text-caption--line-height: calc(1rem * var(--text-scale, 1));
+  --text-body: calc(0.875rem * var(--text-scale, 1));
+  --text-body--line-height: calc(1.25rem * var(--text-scale, 1));
+  --text-reading: calc(1rem * var(--text-scale, 1));
+  --text-reading--line-height: calc(1.5rem * var(--text-scale, 1));
+  --text-heading: calc(1.125rem * var(--text-scale, 1));
+  --text-heading--line-height: calc(1.5rem * var(--text-scale, 1));
+  --text-title: calc(1.25rem * var(--text-scale, 1));
+  --text-title--line-height: calc(1.75rem * var(--text-scale, 1));
+  --text-display: calc(1.5rem * var(--text-scale, 1));
+  --text-display--line-height: calc(2rem * var(--text-scale, 1));
 
   --font-heading: var(--font-sans);
   --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;

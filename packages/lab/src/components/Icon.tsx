@@ -34,12 +34,14 @@ const paths: Record<IconName, string> = {
 }
 
 export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
+  const length = `${size / 16}rem`
   return (
     <svg
       aria-hidden="true"
       className="icon"
       width={size}
       height={size}
+      style={{ width: length, height: length }}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

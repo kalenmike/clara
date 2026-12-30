@@ -17,6 +17,7 @@ import { useSidebarWidthState } from '@/components/layout/sidebar-width'
 import { MasterControl } from '@/components/master-control/master-control'
 import { claraBuildStamp, claraSurfaceLabel, claraVersion } from '@/lib/build-info'
 import { isChatPath, isThreadPath, returnRoutePath } from '@/lib/routes'
+import { designPxToRem } from '@/lib/ui-scale'
 import { cn } from '@clara/ui/lib/utils'
 import { ListIcon, XIcon } from '@phosphor-icons/react'
 
@@ -45,8 +46,10 @@ export function AppHeader({
   const showSidebarDivider = hasSidebar && isThreadPath(pathname)
   const showSidePanelDivider = Boolean(sidePanel?.docked && isThreadPath(pathname))
   const headerStyle = {
-    ...(hasSidebar ? { '--sidebar-width': `${sidebarWidth}px` } : {}),
-    ...(showSidePanelDivider && sidePanel ? { '--side-panel-width': `${sidePanel.width}px` } : {}),
+    ...(sidebarWidth != null ? { '--sidebar-width': designPxToRem(sidebarWidth) } : {}),
+    ...(showSidePanelDivider && sidePanel
+      ? { '--side-panel-width': designPxToRem(sidePanel.width) }
+      : {}),
   } as CSSProperties
   const hasHeaderStyle = hasSidebar || showSidePanelDivider
 

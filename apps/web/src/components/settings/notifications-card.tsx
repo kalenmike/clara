@@ -416,7 +416,7 @@ function HoldPhoneAlertsSetting() {
       >
         <SelectTrigger
           size="sm"
-          className="w-[104px] shrink-0"
+          className="w-[6.5rem] shrink-0"
           aria-label="Hold phone alerts after inactivity"
         >
           <SelectValue />

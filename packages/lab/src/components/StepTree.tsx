@@ -26,7 +26,7 @@ export function RunTree({
             variant="ghost"
             size="sm"
             className={`run-row ${selected === step.path ? 'selected' : ''}`}
-            style={{ paddingLeft: depth * 16 + 4 }}
+            style={{ paddingLeft: `${(depth * 16 + 4) / 16}rem` }}
             onClick={() => onSelect(step)}
           >
             <StatusBadge tone={statusTone(step.status)}>{step.status}</StatusBadge>

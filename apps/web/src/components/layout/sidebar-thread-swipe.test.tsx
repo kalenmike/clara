@@ -53,7 +53,7 @@ describe('SidebarThreadSwipe', () => {
     expect(tag).toContain('aria-label="Archive thread"')
     expect(tag).not.toContain('aria-hidden')
     expect(tag).toContain('tabindex="0"')
-    expect(html).toContain('translate3d(-72px, 0, 0)')
+    expect(html).toContain('translate3d(-4.5rem, 0, 0)')
     expect(html).toContain('Archive thread</span>')
   })
 

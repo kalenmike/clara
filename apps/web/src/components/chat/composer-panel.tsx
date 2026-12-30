@@ -12,6 +12,7 @@ import type { StagedMode } from '@/features/chat/composer-staging'
 import { nextMode, threadModeOf } from '@/features/chat/thread-mode'
 import { useComposerHeight } from '@/hooks/use-composer-height'
 import { useElementHeight } from '@/hooks/use-element-height'
+import { designPxToRem } from '@/lib/ui-scale'
 import { readDraft } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -187,7 +188,8 @@ function ConnectedComposer({
     return () => window.clearTimeout(timer)
   }, [mode])
 
-  const shellHeight = mode === 'maximized' ? null : mode === 'pinned' ? height : stripHeight
+  const shellHeight =
+    mode === 'maximized' ? null : mode === 'pinned' ? designPxToRem(height) : stripHeight
 
   return (
     <section

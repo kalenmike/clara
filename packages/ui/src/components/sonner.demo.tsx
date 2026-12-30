@@ -26,10 +26,10 @@ const toastViewportStyle = {
   '--border-radius': 'var(--r-popover)',
   '--width': '100%',
   fontFamily: 'var(--font-sans)',
-  '--toast-icon-margin-start': '-3px',
-  '--toast-icon-margin-end': '4px',
-  '--toast-svg-margin-start': '-1px',
-  '--toast-svg-margin-end': '0px',
+  '--toast-icon-margin-start': '-0.1875rem',
+  '--toast-icon-margin-end': '0.25rem',
+  '--toast-svg-margin-start': '-0.0625rem',
+  '--toast-svg-margin-end': '0',
 } as CSSProperties
 
 function StaticToast({
@@ -77,7 +77,7 @@ function StaticToastPreview(props: {
   description?: string
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-[356px] flex-col gap-2" style={toastViewportStyle}>
+    <div className="mx-auto flex w-full max-w-[22.25rem] flex-col gap-2" style={toastViewportStyle}>
       <StaticToast {...props} />
     </div>
   )

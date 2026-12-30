@@ -88,6 +88,31 @@
   --radius-base: 8px;
 }
 
+/*
+ * Interface size steps. Setting the root font size scales every rem length in
+ * the shared kit and surfaces; radius, borders, rings, and shadows stay px and
+ * crisp.
+ */
+:root[data-ui-size='extra-small'] {
+  font-size: 87.5%;
+}
+
+:root[data-ui-size='small'] {
+  font-size: 93.75%;
+}
+
+:root[data-ui-size='default'] {
+  font-size: 100%;
+}
+
+:root[data-ui-size='large'] {
+  font-size: 112.5%;
+}
+
+:root[data-ui-size='extra-large'] {
+  font-size: 125%;
+}
+
 @supports (color: color-mix(in oklab, red, blue)) {
   :root {
     --state-hover: color-mix(in oklab, var(--foreground) 15%, transparent);

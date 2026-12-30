@@ -16,6 +16,7 @@ import { useColorTheme, useColorThemes } from '@/features/theme/use-color-theme'
 import type { ColorThemeOption } from '@/features/theme/color-theme'
 import { CustomThemeDialog } from './custom-theme-dialog'
 import { MessageTextSizeControl } from './message-text-size-control'
+import { UiSizeControl } from './ui-size-control'
 import { ThemeGalleryDialog } from './theme-gallery-dialog'
 import { ThemeModePicker } from './theme-mode-picker'
 import { ThemeOptionGrid } from './theme-option-grid'
@@ -38,7 +39,7 @@ export function ThemeCard() {
         </CardTitle>
         <CardDescription>
           Choose a color theme, light or dark mode, whether the background is animated, and how
-          large message text appears.
+          large the interface and message text appear.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -95,6 +96,10 @@ export function ThemeCard() {
         <Separator />
 
         <MessageTextSizeControl />
+
+        <Separator />
+
+        <UiSizeControl />
       </CardContent>
 
       <CustomThemeDialog open={importOpen} onOpenChange={setImportOpen} />

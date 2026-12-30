@@ -108,6 +108,27 @@ const STATUS_STYLE: Record<RunNodeTone, { icon: typeof RobotIcon; className: str
     idle: undefined,
   }
 
+function readRemScale(): number {
+  if (typeof window === 'undefined') return 1
+  const fontSize = Number.parseFloat(window.getComputedStyle(document.documentElement).fontSize)
+  return Number.isFinite(fontSize) && fontSize > 0 ? fontSize / 16 : 1
+}
+
+function useRemScale(): number {
+  const [scale, setScale] = useState(readRemScale)
+  useEffect(() => {
+    const update = () => setScale(readRemScale())
+    update()
+    const observer = new MutationObserver(update)
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-ui-size', 'style', 'class'],
+    })
+    return () => observer.disconnect()
+  }, [])
+  return scale
+}
+
 export function PipelineGraph({
   root,
   packages,
@@ -130,6 +151,7 @@ export function PipelineGraph({
     [root, packages, executedPaths]
   )
   const containerRef = useRef<HTMLDivElement>(null)
+  const scale = useRemScale()
   const [viewport, setViewport] = useState({ width: 0, height: 0 })
   const [fitMode, setFitMode] = useState<'width' | 'all' | 'custom'>('custom')
   const [customZoom, setCustomZoom] = useState(1)
@@ -161,22 +183,25 @@ export function PipelineGraph({
     centeredRoot.current = layout.root
     setFitMode('custom')
     setCustomZoom(1)
-    const left = rootNode.x + rootNode.width / 2 - container.clientWidth / 2
+    const left = (rootNode.x + rootNode.width / 2) * scale - container.clientWidth / 2
     requestAnimationFrame(() => {
       container.scrollLeft = Math.max(0, left)
       container.scrollTop = 0
     })
-  }, [layout, viewport.width])
+  }, [layout, viewport.width, scale])
 
   const widthFit = viewport.width
-    ? Math.min(1, Math.max(0.25, (viewport.width - 28) / layout.width))
+    ? Math.min(1, Math.max(0.25, (viewport.width / scale - 28) / layout.width))
     : 1
   const allFit = viewport.width
     ? Math.min(
         1,
         Math.max(
           0.2,
-          Math.min((viewport.width - 28) / layout.width, (viewport.height - 28) / layout.height)
+          Math.min(
+            (viewport.width / scale - 28) / layout.width,
+            (viewport.height / scale - 28) / layout.height
+          )
         )
       )
     : 1
@@ -192,17 +217,17 @@ export function PipelineGraph({
     const node = layout.nodeByPath.get(selectedPath)
     const container = containerRef.current
     if (!node || !container) return
-    const top = node.y * zoom
-    const bottom = (node.y + node.height) * zoom
+    const top = node.y * zoom * scale
+    const bottom = (node.y + node.height) * zoom * scale
     const viewTop = container.scrollTop
     const viewBottom = viewTop + container.clientHeight
-    if (top < viewTop + 24 || bottom > viewBottom - 24) {
+    if (top < viewTop + 24 * scale || bottom > viewBottom - 24 * scale) {
       container.scrollTo({
-        top: Math.max(0, top - 48),
+        top: Math.max(0, top - 48 * scale),
         behavior: 'smooth',
       })
     }
-  }, [selectedPath, zoom, layout])
+  }, [selectedPath, zoom, layout, scale])
 
   const sourceHighlight = hovered?.from
   const inputEdges = layout.edges.filter((edge) => {
@@ -263,20 +288,22 @@ export function PipelineGraph({
       <div ref={containerRef} className="min-h-0 flex-1 overflow-auto">
         <div
           className="relative mx-auto"
-          style={{ width: layout.width * zoom, height: layout.height * zoom }}
+          style={{
+            width: `${(layout.width * zoom) / 16}rem`,
+            height: `${(layout.height * zoom) / 16}rem`,
+          }}
         >
           <div
             className="relative origin-top-left"
             style={{
-              width: layout.width,
-              height: layout.height,
+              width: `${layout.width / 16}rem`,
+              height: `${layout.height / 16}rem`,
               transform: `scale(${zoom})`,
             }}
           >
             <svg
-              width={layout.width}
-              height={layout.height}
-              className="pointer-events-none absolute inset-0"
+              viewBox={`0 0 ${layout.width} ${layout.height}`}
+              className="pointer-events-none absolute inset-0 h-full w-full"
               aria-hidden="true"
             >
               <defs>
@@ -373,7 +400,10 @@ export function PipelineGraph({
                         ? 'border-orange-500/35 text-orange-600 dark:text-orange-300'
                         : 'border-rose-500/35 text-rose-600 dark:text-rose-300'
                     )}
-                    style={{ left: geometry.labelX, top: geometry.labelY }}
+                    style={{
+                      left: `${geometry.labelX / 16}rem`,
+                      top: `${geometry.labelY / 16}rem`,
+                    }}
                   >
                     {edge.label}
                   </Text>
@@ -454,10 +484,10 @@ function GraphNodeCard({
         !selected && !highlighted && tone === 'failed' && 'ring-2 ring-status-danger/60'
       )}
       style={{
-        left: layoutNode.x,
-        top: layoutNode.y,
-        width: layoutNode.width,
-        height: layoutNode.height,
+        left: `${layoutNode.x / 16}rem`,
+        top: `${layoutNode.y / 16}rem`,
+        width: `${layoutNode.width / 16}rem`,
+        height: `${layoutNode.height / 16}rem`,
       }}
       title={status ? `${style.label} ${node.name} · ${status}` : undefined}
       aria-label={`${style.label} ${node.name}${status ? ` · ${status}` : ''}`}

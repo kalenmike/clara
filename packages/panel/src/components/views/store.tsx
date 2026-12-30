@@ -164,7 +164,7 @@ export function StoreView({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Label
                 variant="caption"
-                className="relative block min-w-[240px] flex-1 leading-4 font-normal"
+                className="relative block min-w-[15rem] flex-1 leading-4 font-normal"
               >
                 <span className="sr-only">Search packages</span>
                 <MagnifyingGlassIcon

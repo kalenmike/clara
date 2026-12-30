@@ -22,7 +22,11 @@ export function JsonView({
     <CodeBlock
       className="overflow-auto rounded-none border-0 bg-transparent p-0"
       preClassName="json"
-      style={maxHeight ? { maxHeight } : undefined}
+      style={
+        maxHeight === undefined
+          ? undefined
+          : { maxHeight: typeof maxHeight === 'number' ? `${maxHeight / 16}rem` : maxHeight }
+      }
     >
       {json(value)}
     </CodeBlock>

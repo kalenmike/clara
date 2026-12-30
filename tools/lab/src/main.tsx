@@ -1,8 +1,13 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { configureLabApi, LabApp } from '@clara/lab'
+import { initUiSize } from '@clara/ui/lib/ui-size'
 import { IconProvider } from '@clara/ui/patterns/icon-provider'
 import '@clara/lab/standalone.css'
+
+// Apply the stored interface size before the lab renders. The inline head script
+// already set the attribute before paint; this keeps the helper cache in sync.
+initUiSize()
 
 // The standalone page has no client to inherit a theme from, so it follows the
 // OS light/dark preference. The bundled `/lab` route inherits the client theme

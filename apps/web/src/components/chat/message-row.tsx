@@ -260,7 +260,7 @@ export function MessageRow({
 /** Shows a star without hovering, so starred rows stand out while scrolling. */
 export function StarredMark() {
   return (
-    <span className="ml-1.5 inline-flex align-[-1px]">
+    <span className="ml-1.5 inline-flex align-[-0.0625rem]">
       <StarStateIcon starred className="size-3" />
       <span className="sr-only">Starred</span>
     </span>

@@ -62,7 +62,7 @@ export function SystemRow({
       senderIcon={
         <Icon
           aria-hidden="true"
-          className={cn('mr-1 inline size-3 align-[-2px]', TONE_CLASSES[tone])}
+          className={cn('mr-1 inline size-3 align-[-0.125rem]', TONE_CLASSES[tone])}
         />
       }
       timestamp={time}
