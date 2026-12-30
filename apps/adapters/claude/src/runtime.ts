@@ -38,6 +38,7 @@ import type {
 import { parseSubagentThreadID, subagentThreadID } from './subagents.ts'
 import type { TaskList } from './task-list.ts'
 import type { ThreadService } from './threads.ts'
+import { ThreadTitleTracker } from './title-tracker.ts'
 import { emptyTokens } from './store.ts'
 
 export type PromptInput = {
@@ -215,6 +216,7 @@ export class ClaudeRuntime {
   >()
   private readonly background: BackgroundWorkTracker
   private readonly worktrees: ThreadWorktreeTracker
+  private readonly titles: ThreadTitleTracker
   private closed = false
 
   constructor(claude: ClaudeGateway, threads: ThreadService, bus: EventBus, config: ClaudeConfig) {
@@ -223,6 +225,10 @@ export class ClaudeRuntime {
     this.bus = bus
     this.config = config
     this.background = new BackgroundWorkTracker((type, data) => this.emit(type, data))
+    this.titles = new ThreadTitleTracker(
+      (threadID) => threads.generatedTitle(threadID),
+      (threadID, title) => this.emit('thread.renamed', { threadID, title })
+    )
     this.worktrees = new ThreadWorktreeTracker((threadID, directory) =>
       this.emit('thread.worktree.changed', {
         threadID,
@@ -632,6 +638,7 @@ export class ClaudeRuntime {
 
   close(): void {
     this.closed = true
+    this.titles.close()
     for (const pending of this.pendingForms.values()) {
       pending.resolve({ behavior: 'deny', message: 'The adapter is shutting down' })
     }
@@ -657,6 +664,7 @@ export class ClaudeRuntime {
 
   /** Stop a live session when its thread is deleted. */
   closeThread(threadId: string): void {
+    this.titles.forget(threadId)
     const live = this.sessions.get(threadId)
     if (live) this.dropSession(threadId, live.session)
     const active = this.activeTurns.get(threadId)
@@ -1121,6 +1129,7 @@ export class ClaudeRuntime {
             ...(item.type !== 'compaction' ? { userMessageID: String(item.id) } : {}),
           })
           this.threads.markStarted(threadId)
+          if (!active.appendOnly) this.titles.start(threadId)
           if (active.appendOnly) {
             const timer = setTimeout(() => {
               if (active.finished) return
@@ -1147,6 +1156,7 @@ export class ClaudeRuntime {
     if (this.activeTurns.get(threadId) === active) this.activeTurns.delete(threadId)
     this.lastFinish.delete(threadId)
     this.cancelPermissions(active)
+    this.titles.finish(threadId)
     this.worktrees.check(threadId, directory)
     // The SDK's maxTurns and maxBudgetUsd counters span one query process, so
     // reopen between prompts when a per-prompt cap is configured. Background

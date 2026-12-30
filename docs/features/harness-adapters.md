@@ -113,6 +113,7 @@ registry with `pnpm dev:registry`.
 
 ## Known gaps
 
+- Claude Code sends no event when it names a harness session, so its adapter reads the title every two seconds during a turn and once just after, then sends `thread.renamed`. A title set in Clara wins. A name changed in Claude Code between turns shows on the next list refresh.
 - Claude Code subagents appear as read-only child Threads: they can be opened and stopped, but not prompted, forked, or deleted, and an adapter restart forgets how a finished run ended. Subagent definitions are read-only; it keeps no per-step cost and one API backend per process.
 - Pi exposes no harness session lock or move: concurrent writes create branches,
   and a harness session is bound to its working directory.
