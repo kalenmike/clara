@@ -30,6 +30,7 @@ export class FakeClaudeGateway implements ClaudeGateway {
   sends: { sessionId: string; input: ClaudeSendInput }[] = []
   closedSessions: string[] = []
   interrupts: string[] = []
+  stoppedTasks: { sessionId: string; taskID: string }[] = []
   models: { sessionId: string; model?: string }[] = []
   permissionModes: { sessionId: string; mode: ClaudePermissionMode }[] = []
   forkInputs: {
@@ -121,6 +122,9 @@ export class FakeClaudeGateway implements ClaudeGateway {
       },
       setPermissionMode: async (mode) => {
         this.permissionModes.push({ sessionId: request.sessionId, mode })
+      },
+      stopTask: async (taskID) => {
+        this.stoppedTasks.push({ sessionId: request.sessionId, taskID })
       },
       close: () => {
         if (state.closed) return

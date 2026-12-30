@@ -215,6 +215,13 @@ export type ClaudeTurnEvent =
       message: string
       fatal: boolean
     }
+  | {
+      /** Output of a subagent, which belongs to its own thread. */
+      type: 'subagent'
+      agentID?: string
+      toolUseID: string
+      event: ClaudeTurnEvent
+    }
   | ClaudeTaskEvent
 
 /**
@@ -231,6 +238,8 @@ export type ClaudeTaskEvent =
       taskType?: string
       subagentType?: string
       workflowName?: string
+      /** The subagent whose agent launched this task. */
+      parentTaskID?: string
       /** Absent when the CLI does not say; only shells and subagents report it. */
       backgrounded?: boolean
     }
@@ -317,6 +326,8 @@ export interface ClaudeSession {
   interrupt(): Promise<void>
   setModel(model?: string): Promise<void>
   setPermissionMode(mode: ClaudePermissionMode): Promise<void>
+  /** Stop one running task, such as a subagent, and leave the turn alone. */
+  stopTask(taskID: string): Promise<void>
   /** Close the streaming input and terminate the Claude Code process. */
   close(): void
 }
@@ -636,6 +647,7 @@ export class AgentSdkGateway implements ClaudeGateway {
     const options: Parameters<typeof query>[0]['options'] = {
       cwd: request.directory,
       includePartialMessages: true,
+      forwardSubagentText: true,
       permissionPrompts: this.config.permissionPrompts ?? 'host',
       permissionMode:
         request.permissionMode ?? this.config.permissionMode ?? actPermissionMode(this.config),
@@ -735,6 +747,14 @@ export class AgentSdkGateway implements ClaudeGateway {
         if (closed) return
         try {
           await live.setPermissionMode(mode)
+        } catch (cause) {
+          throw toAdapterError(cause)
+        }
+      },
+      stopTask: async (taskID) => {
+        if (closed) return
+        try {
+          await live.stopTask(taskID)
         } catch (cause) {
           throw toAdapterError(cause)
         }
@@ -1054,16 +1074,22 @@ export class AgentSdkGateway implements ClaudeGateway {
         return
 
       case 'stream_event':
+        // Subagents are translated from their completed messages below.
+        if (message.parent_tool_use_id) return
         this.emit(request, translator.streamEvent(message))
         return
 
-      case 'assistant':
-        this.emit(request, translator.assistant(message, interrupted()))
+      case 'assistant': {
+        const events = translator.assistant(message, interrupted())
+        this.emit(request, message.parent_tool_use_id ? subagentEvents(message, events) : events)
         return
+      }
 
-      case 'user':
-        this.translateToolResults(message, request)
+      case 'user': {
+        const events = toolResults(message)
+        this.emit(request, message.parent_tool_use_id ? subagentEvents(message, events) : events)
         return
+      }
 
       case 'result':
         this.translateResult(message, request, interrupted())
@@ -1076,21 +1102,6 @@ export class AgentSdkGateway implements ClaudeGateway {
 
   private emit(request: ClaudeSessionRequest, events: ClaudeTurnEvent[]): void {
     for (const event of events) request.onEvent(event)
-  }
-
-  private translateToolResults(message: SDKUserMessage, request: ClaudeSessionRequest) {
-    if (message.parent_tool_use_id) return
-    const content = message.message.content
-    if (typeof content === 'string') return
-    for (const block of content) {
-      if (block.type !== 'tool_result') continue
-      request.onEvent({
-        type: 'tool-result',
-        toolID: block.tool_use_id,
-        content: toolResultText(block.content),
-        isError: block.is_error === true,
-      })
-    }
   }
 
   private translateResult(
@@ -1144,6 +1155,43 @@ export class AgentSdkGateway implements ClaudeGateway {
   }
 }
 
+function toolResults(message: Pick<SDKUserMessage, 'message'>): ClaudeTurnEvent[] {
+  const content = message.message.content
+  if (typeof content === 'string') return []
+  return content.flatMap((block) =>
+    block.type === 'tool_result'
+      ? [
+          {
+            type: 'tool-result' as const,
+            toolID: block.tool_use_id,
+            content: toolResultText(block.content),
+            isError: block.is_error === true,
+          },
+        ]
+      : []
+  )
+}
+
+/**
+ * Address a subagent's output to its own thread. Without this its tool calls
+ * read as the parent's, and open a turn on the parent while it is idle.
+ */
+export function subagentEvents(
+  message: { parent_tool_use_id: string | null; agent_id?: string },
+  events: readonly ClaudeTurnEvent[]
+): ClaudeTurnEvent[] {
+  const toolUseID = message.parent_tool_use_id
+  if (!toolUseID) return []
+  return events
+    .filter((event) => event.type === 'assistant' || event.type === 'tool-result')
+    .map((event) => ({
+      type: 'subagent',
+      ...(message.agent_id ? { agentID: message.agent_id } : {}),
+      toolUseID,
+      event,
+    }))
+}
+
 type SDKSystemMessageUnion = Extract<SDKMessage, { type: 'system' }>
 
 /**
@@ -1162,6 +1210,7 @@ export function translateTaskMessage(message: SDKSystemMessageUnion): ClaudeTask
         ...(message.task_type ? { taskType: message.task_type } : {}),
         ...(message.subagent_type ? { subagentType: message.subagent_type } : {}),
         ...(message.workflow_name ? { workflowName: message.workflow_name } : {}),
+        ...(message.parent_task_id ? { parentTaskID: message.parent_task_id } : {}),
         ...(message.is_backgrounded !== undefined ? { backgrounded: message.is_backgrounded } : {}),
       }
     case 'task_updated':
