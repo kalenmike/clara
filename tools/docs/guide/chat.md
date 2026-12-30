@@ -339,8 +339,9 @@ thread's directory and loads each directory as you expand it; the search box
 finds a file anywhere below that directory. Selecting a file replaces the
 conversation with a read-only view, and **Back to conversation** returns to the
 live chat with your draft untouched. Markdown files (`.md` and `.markdown`)
-and SVG images open as a rendered **Preview**; choose **Source** in the toolbar to
-see their text. Other text files open as source. In source, **Find in file** or
+and SVG images open as a rendered **Preview**; choose the **Source** icon in the
+file controls at the top right to see their text. Hover over a control to see its
+name. Other text files open as source. In source, **Find in file** or
 `Ctrl+F`/`Command+F` highlights matches in the loaded text with the same bar
 controls as Find in a thread.
 

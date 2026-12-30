@@ -1,5 +1,5 @@
-import { Button } from '@clara/ui/components/button'
 import { CopyIcon, DownloadSimpleIcon } from '@phosphor-icons/react'
+import { FileDock, FileDockButton } from '@/components/files/file-dock'
 import { FileView } from '@/components/files/file-viewer'
 import { artifactKind } from '@/features/files/artifacts'
 import { useArtifactActions, useArtifactRead } from '@/features/files/use-artifacts'
@@ -48,27 +48,13 @@ export function ArtifactViewer({
         !tooLarge && (
           <>
             {(text || isImage) && (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => void copyContents(data)}
-                title={copyLabel}
-                className="max-md:size-11"
-              >
-                <CopyIcon className="size-3.5 max-md:size-5" />
-                <span className="sr-only">{copyLabel}</span>
-              </Button>
+              <FileDockButton label={copyLabel} onClick={() => void copyContents(data)}>
+                <CopyIcon />
+              </FileDockButton>
             )}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => void download(data)}
-              title="Download"
-              className="max-md:size-11"
-            >
-              <DownloadSimpleIcon className="size-3.5 max-md:size-5" />
-              <span className="sr-only">Download</span>
-            </Button>
+            <FileDockButton label="Download" onClick={() => void download(data)}>
+              <DownloadSimpleIcon />
+            </FileDockButton>
           </>
         )
       }

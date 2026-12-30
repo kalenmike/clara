@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { TooltipProvider } from '@clara/ui/components/tooltip'
 import { describe, expect, it, vi } from 'vitest'
 import { FileViewer } from '@/components/files/file-viewer'
 
@@ -23,7 +24,9 @@ vi.mock('@/features/files/use-files', () => ({
 
 function render(path: string) {
   return renderToStaticMarkup(
-    <FileViewer directory="/work/repo" path={path} onSend={vi.fn()} onClose={vi.fn()} />
+    <TooltipProvider>
+      <FileViewer directory="/work/repo" path={path} onSend={vi.fn()} onClose={vi.fn()} />
+    </TooltipProvider>
   )
 }
 
@@ -56,6 +59,10 @@ describe('FileViewer Markdown', () => {
 
   it('offers Preview and Source for markdown and SVG, starting in Preview', () => {
     expect(render('docs/README.md')).toContain('aria-label="File view"')
+
+    const html = render('docs/README.md')
+    expect(html).toMatch(/role="tab"[^>]*aria-label="Preview"|aria-label="Preview"[^>]*role="tab"/)
+    expect(html).not.toContain('>Source<')
 
     const svg = render('logo.svg')
     expect(svg).toContain('aria-label="File view"')

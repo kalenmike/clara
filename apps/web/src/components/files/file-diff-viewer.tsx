@@ -14,6 +14,7 @@ import {
   WarningCircleIcon,
 } from '@phosphor-icons/react'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
+import { FileDock, FileDockButton } from '@/components/files/file-dock'
 import { ToolDiffView } from '@/components/chat/tool-views/tool-diff-view'
 import { Churn } from '@/components/layout/git-panel-parts'
 import { diffWithGaps } from '@/features/chat/tool-diff'
@@ -113,51 +114,25 @@ export function FileDiffViewer({
               <Churn additions={file.additions} deletions={file.deletions} />
             </>
           )}
-          {canExpand && (
-            <Button
-              variant={expanded === 'all' ? 'secondary' : 'ghost'}
-              size="icon-sm"
-              onClick={() => setExpanded(expanded === 'all' ? new Set() : 'all')}
-              title={expanded === 'all' ? 'Show only changes' : 'Expand all'}
-              className="max-md:size-11"
-            >
-              {expanded === 'all' ? (
-                <ArrowsInLineVerticalIcon className="size-3.5 max-md:size-5" />
-              ) : (
-                <ArrowsOutLineVerticalIcon className="size-3.5 max-md:size-5" />
-              )}
-              <span className="sr-only">
-                {expanded === 'all' ? 'Show only changes' : 'Expand all'}
-              </span>
-            </Button>
-          )}
-          {file?.status !== 'deleted' && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={onViewFile}
-              title="View file"
-              className="max-md:size-11"
-            >
-              <FileIcon className="size-3.5 max-md:size-5" />
-              <span className="sr-only">View file</span>
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={reload}
-            disabled={fetching}
-            title="Reload changes"
-            className="max-md:size-11"
-          >
-            {fetching ? (
-              <SpinnerIcon className="size-3.5 animate-spin max-md:size-5" />
-            ) : (
-              <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
+          <FileDock label="File controls">
+            {canExpand && (
+              <FileDockButton
+                label={expanded === 'all' ? 'Show only changes' : 'Expand all'}
+                active={expanded === 'all'}
+                onClick={() => setExpanded(expanded === 'all' ? new Set() : 'all')}
+              >
+                {expanded === 'all' ? <ArrowsInLineVerticalIcon /> : <ArrowsOutLineVerticalIcon />}
+              </FileDockButton>
             )}
-            <span className="sr-only">Reload changes</span>
-          </Button>
+            {file?.status !== 'deleted' && (
+              <FileDockButton label="View file" onClick={onViewFile}>
+                <FileIcon />
+              </FileDockButton>
+            )}
+            <FileDockButton label="Reload changes" onClick={reload} disabled={fetching}>
+              {fetching ? <SpinnerIcon className="animate-spin" /> : <ArrowsClockwiseIcon />}
+            </FileDockButton>
+          </FileDock>
         </div>
       </div>
 
