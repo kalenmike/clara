@@ -337,8 +337,7 @@ export class OpenCodeService implements OpenCodeAccess {
 
   private beginLocalServiceStart(binary: string): Promise<LocalServiceStartResult> {
     if (this.localServiceStarting) return this.localServiceStarting
-    let promise: Promise<LocalServiceStartResult>
-    promise = Promise.resolve()
+    const promise = Promise.resolve()
       .then(() =>
         ensureLocalService(binary, {
           ...(this.options.env ? { env: this.options.env } : {}),
@@ -373,7 +372,7 @@ export class OpenCodeService implements OpenCodeAccess {
         return result
       })
       .finally(() => {
-        if (this.localServiceStarting === promise) this.localServiceStarting = undefined
+        this.localServiceStarting = undefined
       })
     this.localServiceStarting = promise
     return promise
