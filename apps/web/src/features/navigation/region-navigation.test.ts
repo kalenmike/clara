@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  applyVerticalScroll,
   NAVIGATION_SCROLL_STEP,
   navigationKeyIntent,
   planDisclosureNavigation,
@@ -38,7 +39,19 @@ describe('region navigation decisions', () => {
     })
   })
 
-  it('uses one fixed, direction-symmetric scroll step', () => {
-    expect(NAVIGATION_SCROLL_STEP).toBeGreaterThan(0)
+  it('moves directly by one fixed, direction-symmetric scroll step', () => {
+    const scroller = { scrollTop: 100 }
+
+    applyVerticalScroll(scroller, 'down')
+    expect(scroller.scrollTop).toBe(100 + NAVIGATION_SCROLL_STEP)
+
+    applyVerticalScroll(scroller, 'up')
+    expect(scroller.scrollTop).toBe(100)
+
+    applyVerticalScroll(scroller, 'up')
+    applyVerticalScroll(scroller, 'up')
+    expect(scroller.scrollTop).toBe(4)
+    applyVerticalScroll(scroller, 'up')
+    expect(scroller.scrollTop).toBe(0)
   })
 })
