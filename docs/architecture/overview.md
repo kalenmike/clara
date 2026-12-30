@@ -254,7 +254,12 @@ ConnectionProvider
   HTTP requests to encrypted action frames, streams responses back through a
   `ReadableStream`, and supports abort, binary bodies, and SSE.
 - **`chatStore`** keeps a snapshot per thread (messages, status, cost, tokens)
-  and batches notifications with `requestAnimationFrame`.
+  and batches notifications with `requestAnimationFrame`. Snapshots are
+  immutable: an event replaces only the part and message it changes, and
+  everything else keeps its identity. Transcript rows are memoized on that
+  identity, so never write to a message or part taken from a snapshot. Read one
+  slice with `useChatSelector`; only a view that shows the transcript should
+  take the whole snapshot.
 - **TanStack Query** owns everything requested on demand. Event handlers
   invalidate keys instead of duplicating server state.
 - **EventProvider** reconnects with jittered exponential backoff, treats 45s
