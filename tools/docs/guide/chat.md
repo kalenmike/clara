@@ -45,7 +45,10 @@ The header shows the thread title and thread controls. When the right panel is
 open beside the thread on a wide screen, a divider continues its edge up through
 the header so the title stays with the thread column while the panel's
 **Info**, **Cases**, and **Files** tabs sit in the header row beside
-the panel toggle. The **Cases** tab stacks collapsible **Notes**, **Cases**,
+the panel toggle. The toggle is a right-panel outline with an arrow inside it:
+the arrow points left when clicking opens the panel and right when clicking
+closes it. It highlights only on hover or keyboard focus, not while the panel is
+pinned open. The **Cases** tab stacks collapsible **Notes**, **Cases**,
 **Artifacts**, and **Links** sections in that order. **Cases** lists every Case containing the
 thread, with its description, counts, archived state, and a link to open the
 Case, below **Add to case** to link it to another Case or create one.

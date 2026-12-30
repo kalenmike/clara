@@ -133,8 +133,8 @@ describe('ChatHeader', () => {
     state.panelActionsNode = 'panel'
     const html = render()
 
-    expect(portal(html, 'header')).not.toContain('Toggle side panel')
-    expect(portal(html, 'panel')).toContain('Toggle side panel')
+    expect(portal(html, 'header')).not.toContain('side panel')
+    expect(portal(html, 'panel')).toContain('Close side panel')
     expect(portal(html, 'tools')).toContain('Find in thread')
     expect(html).not.toContain('More actions')
   })
@@ -145,8 +145,27 @@ describe('ChatHeader', () => {
     state.panelActionsNode = 'panel'
     const html = render()
 
-    expect(portal(html, 'header')).toContain('Toggle side panel')
+    expect(portal(html, 'header')).toContain('Open side panel')
     expect(portal(html, 'panel')).toBe('')
+  })
+
+  it('points the panel toggle toward the next move without an expanded highlight', () => {
+    state.desktop = true
+    state.panelActionsNode = 'panel'
+
+    state.docked = true
+    const open = portal(render(), 'panel')
+    expect(open).toContain('aria-expanded="true"')
+    expect(open).toContain('data-direction="right"')
+    expect(open).toContain('Close side panel')
+    expect(open).toContain('aria-expanded:bg-none!')
+    expect(open).toContain('aria-expanded:hover:state-hover!')
+
+    state.docked = false
+    const closed = portal(render(), 'header')
+    expect(closed).toContain('aria-expanded="false"')
+    expect(closed).toContain('data-direction="left"')
+    expect(closed).toContain('Open side panel')
   })
 
   it('holds the title in the transcript column, with the panel toggle outside', () => {
@@ -159,8 +178,8 @@ describe('ChatHeader', () => {
       .split('justify-end')
 
     expect(column).toContain('Fix the build')
-    expect(column).not.toContain('Toggle side panel')
-    expect(gutter).toContain('Toggle side panel')
+    expect(column).not.toContain('side panel')
+    expect(gutter).toContain('Open side panel')
   })
 
   it.each([true, false])('puts Stop right after the title (desktop: %s)', (desktop) => {
@@ -191,7 +210,7 @@ describe('ChatHeader', () => {
 
     expect(portal(html, 'mobile')).toContain('Find in thread')
     expect(portal(html, 'tools')).not.toContain('Find in thread')
-    expect(portal(html, 'mobile')).toContain('Toggle side panel')
+    expect(portal(html, 'mobile')).toContain('Close side panel')
     expect(portal(html, 'panel')).toBe('')
   })
 

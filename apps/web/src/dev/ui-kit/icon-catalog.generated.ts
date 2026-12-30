@@ -987,7 +987,7 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     name: 'SidebarSimpleIcon',
     label: 'Sidebar Simple',
     Icon: SidebarSimpleIcon,
-    sources: ['web', 'lab'],
+    sources: ['lab'],
   },
   {
     name: 'SignInIcon',

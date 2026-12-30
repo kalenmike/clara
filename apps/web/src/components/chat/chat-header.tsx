@@ -38,9 +38,29 @@ import {
   MagnifyingGlassIcon,
   PencilIcon,
   ArrowsInLineVerticalIcon,
-  SidebarSimpleIcon,
   SlidersHorizontalIcon,
 } from '@phosphor-icons/react'
+
+/** A right-hand panel with an arrow showing which way the next toggle moves it. */
+function SidePanelToggleIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      data-direction={open ? 'right' : 'left'}
+      className="size-4 max-md:size-5"
+    >
+      <rect x="3" y="4" width="18" height="16" rx="2.5" />
+      <path d="M15.5 4v16" />
+      <path d={open ? 'm8 8.5 3.5 3.5L8 15.5' : 'M11 8.5 7.5 12l3.5 3.5'} />
+    </svg>
+  )
+}
 
 export function ChatHeader({
   thread,
@@ -163,15 +183,23 @@ export function ChatHeader({
     </div>
   )
 
+  const panelToggleLabel = infoOpen ? 'Close side panel' : 'Open side panel'
   const panelToggle = (
     <Button
       variant="ghost"
       size="icon"
       onClick={onToggleInfo}
-      className={cn('size-8 max-md:size-11', infoOpen && 'state-selected hover:state-selected')}
+      aria-expanded={infoOpen}
+      title={panelToggleLabel}
+      className={cn(
+        'size-8 max-md:size-11',
+        // The arrow already tells you the panel is open. Keep the fill for
+        // hover only instead of the ghost button's expanded-state highlight.
+        'aria-expanded:bg-none! aria-expanded:hover:state-hover!'
+      )}
     >
-      <SidebarSimpleIcon className="size-4 max-md:size-5" />
-      <span className="sr-only">Toggle side panel</span>
+      <SidePanelToggleIcon open={infoOpen} />
+      <span className="sr-only">{panelToggleLabel}</span>
     </Button>
   )
 
