@@ -185,6 +185,72 @@ describe('Claude transcript message origin', () => {
   })
 })
 
+describe('Claude commands', () => {
+  const envelope = (args: string) =>
+    `<command-message>review</command-message>\n<command-name>/review</command-name>\n<command-args>${args}</command-args>`
+
+  it('maps a command envelope to the text the person typed', () => {
+    expect(map([user(envelope('for web'))])).toEqual([
+      expect.objectContaining({
+        id: 'u1',
+        type: 'user',
+        text: '/review for web',
+        metadata: { command: { name: 'review', arguments: 'for web' } },
+      }),
+    ])
+  })
+
+  it('reads built-in tag order, missing arguments, and arguments with tags', () => {
+    const builtIn = `<command-name>/model</command-name>
+            <command-message>model</command-message>
+            <command-args></command-args>`
+    const command = (text: string) => map([user(text)])[0]?.metadata?.command
+    expect(command(builtIn)).toEqual({ name: 'model' })
+    expect(command('<command-name>/model</command-name>')).toEqual({ name: 'model' })
+    const args = 'fix\n<command-args>x</command-args>\n<b>y</b>'
+    expect(command(envelope(args))).toEqual({ name: 'review', arguments: args })
+  })
+
+  it('leaves pasted envelopes and surrounding text to the person', () => {
+    const pasted = envelope('for web')
+    expect(map([user(pasted, { promptSource: 'sdk' })])).toMatchObject([
+      { type: 'user', text: pasted },
+    ])
+    const [quoted] = map([user(`Why this?\n${pasted}`)])
+    expect(quoted).not.toHaveProperty('metadata')
+  })
+
+  it('maps only the skill a command loaded to a skill message', () => {
+    const body = 'Base directory for this skill: /skills/review\n\n# Review\n\nRead the diff.'
+    const meta = (parentUuid: string, text = body) =>
+      user([{ type: 'text', text }], { uuid: 'u2', isMeta: true, parentUuid })
+
+    expect(map([user(envelope('')), meta('u1')])[1]).toMatchObject({
+      type: 'skill',
+      name: 'review',
+      text: '# Review\n\nRead the diff.',
+    })
+    expect(map([user(envelope('')), meta('other')])[1]).toMatchObject({ type: 'synthetic' })
+    expect(map([user(envelope('')), meta('u1', 'Review it')])[1]).toMatchObject({
+      type: 'synthetic',
+    })
+  })
+
+  it('shows built-in command output as a harness notice without its caveat', () => {
+    const messages = map([
+      user('<local-command-caveat>For context.</local-command-caveat>', { isMeta: true }),
+      user('<local-command-stdout>Set model to \u001b[1mSonnet\u001b[22m</local-command-stdout>'),
+      user('<local-command-stdout></local-command-stdout>'),
+    ])
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toMatchObject({
+      type: 'synthetic',
+      text: 'Set model to Sonnet',
+      origin: { kind: 'harness' },
+    })
+  })
+})
+
 describe('Claude steered prompts', () => {
   const steered = (attachment: Record<string, unknown> = {}): TranscriptEntry => ({
     type: 'attachment',
