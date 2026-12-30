@@ -38,19 +38,20 @@ describe('Tabs', () => {
     expect(html).toContain('aria-selected:text-primary')
   })
 
-  it('pads horizontal tabs, keeps the theme control radius, and omits vertical separators', () => {
+  it('rails and pads both orientations, keeps the theme radius, and omits vertical separators', () => {
     const horizontal = sample()
     const vertical = sample('vertical')
 
-    expect(horizontal).toContain('data-[orientation=horizontal]:p-1')
+    for (const html of [horizontal, vertical]) {
+      expect(html).toContain('rounded-control')
+      expect(html).toContain('bg-muted')
+      expect(html).toContain('p-1')
+      expect(html).not.toMatch(/rounded-(?:none|full)\b/)
+    }
     expect(horizontal).toContain('data-[orientation=horizontal]:h-10')
-    expect(horizontal).toContain('data-[orientation=horizontal]:bg-muted')
-    expect(horizontal).toContain('data-[orientation=horizontal]:rounded-control')
     expect(horizontal).toContain('flex-none')
     expect(horizontal).toContain('px-3')
     expect(horizontal).toContain('py-1.5')
-    expect(horizontal).toContain('rounded-control')
-    expect(horizontal).not.toMatch(/rounded-(?:none|full)\b/)
     expect(vertical).not.toContain('data-slot="tabs-separator"')
   })
 
