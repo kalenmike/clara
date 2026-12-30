@@ -63,6 +63,14 @@ elements do not belong in a surface. `native-dialog` is the shared top-layer
 `<dialog>` wrapper for flows that must sit above portalled selects; prefer the
 ordinary `Dialog` everywhere else.
 
+`DialogContent` caps itself to the viewport and scrolls vertically when its
+content is taller, while `DialogFooter` stays pinned to the bottom of the dialog
+with an opaque background and the close control stays above scrolled content.
+Dialogs do not need their own height cap or vertical scrolling. `ScrollArea`
+clips at its frame and lets the viewport fill the remaining space, so `max-h-*`,
+fixed heights, and `flex-1 min-h-0` all constrain the scrollable area instead of
+letting content paint past the frame.
+
 Tooltips paint the `--popover` surface (`bg-popover text-popover-foreground`)
 with the same ring and shadow as popovers and dropdowns, so they follow the
 active palette and mode instead of inverting to a light chip in dark mode.

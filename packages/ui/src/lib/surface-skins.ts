@@ -5,9 +5,9 @@
  */
 
 export const dialogSurfaceClass =
-  'grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-popover bg-popover p-4 text-body text-popover-foreground ring-1 ring-foreground/10 sm:max-w-sm'
+  'flex w-full max-w-[calc(100%-2rem)] flex-col gap-4 rounded-popover bg-popover p-4 text-body text-popover-foreground ring-1 ring-foreground/10 sm:max-w-sm'
 
-export const dialogCloseButtonClass = 'absolute top-2 right-2 max-md:size-11'
+export const dialogCloseButtonClass = 'absolute top-2 right-2 z-10 max-md:size-11'
 
 export const sheetSurfaceClass =
   'flex flex-col gap-4 bg-popover bg-clip-padding text-body text-popover-foreground shadow-lg'
