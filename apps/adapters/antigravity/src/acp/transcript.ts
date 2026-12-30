@@ -114,6 +114,8 @@ export class Transcript {
       }
       if (reply.tokens) message.tokens = reply.tokens
       if (reply.model) message.model = reply.model
+      // Replies saved before `finish` was recorded still ended normally.
+      if (reply.completed) message.finish = reply.error ? 'error' : (reply.finish ?? 'stop')
       if (reply.error) message.error = { type: 'antigravity_error', message: reply.error }
     }
     return transcript

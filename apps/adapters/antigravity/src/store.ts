@@ -22,6 +22,7 @@ export type StoredReply = {
   completed?: number
   tokens?: ClaraTokenUsage
   model?: ClaraModelRef
+  finish?: 'stop' | 'length' | 'tool-calls' | 'content-filter'
   error?: string
 }
 
