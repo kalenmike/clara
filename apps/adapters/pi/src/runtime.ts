@@ -18,7 +18,7 @@ import {
   type ClaraThreadInboxUser,
   type ClaraTokenUsage,
 } from '@clara/api-contract'
-import { AdapterError, ThreadWorktreeTracker } from '@clara/adapter-runtime'
+import { AdapterError, readInlineFile, ThreadWorktreeTracker } from '@clara/adapter-runtime'
 import type { PiConfig, PiThinkingLevel } from './config.ts'
 import { sessionDirFor } from './config.ts'
 import type { EventBus } from './events.ts'
@@ -510,10 +510,11 @@ export class PiRuntime {
     delivery: 'steer' | 'queue' = 'steer',
     announce = true
   ): Promise<void> {
+    // An unsupported attachment must fail before a turn is marked busy.
+    const { message, images } = composePrompt(text, files)
     const active = this.turns.get(threadID)
     if (active?.busy) {
       const request = delivery === 'queue' ? 'follow_up' : 'steer'
-      const { message, images } = composePrompt(text, files)
       try {
         await active.handle.client.request(
           { type: request, message, ...(images.length > 0 ? { images } : {}) },
@@ -540,7 +541,6 @@ export class PiRuntime {
       void this.compactNow(threadID, undefined)
       return
     }
-    const { message, images } = composePrompt(text, files)
     this.emit('thread.execution.started', { threadID })
     this.emit('thread.status', { threadID, status: { type: 'busy' } })
     if (identity.kind === 'synthetic') {
@@ -1423,6 +1423,8 @@ function boundaryIndex(
   return branch.length
 }
 
+const MAX_TEXT_LENGTH = 256 * 1024
+
 function composePrompt(
   text: string,
   files: unknown[] | undefined
@@ -1433,6 +1435,23 @@ function composePrompt(
     if (!isRecord(file)) continue
     const uri = typeof file.uri === 'string' ? file.uri : undefined
     if (!uri) continue
+    const inline = readInlineFile(uri)
+    if (inline) {
+      const name = typeof file.name === 'string' ? file.name : undefined
+      if (inline.kind === 'image') {
+        images.push({ type: 'image', data: inline.data, mimeType: inline.mime })
+      } else if (inline.kind === 'text') {
+        const content = inline.text.slice(0, MAX_TEXT_LENGTH)
+        notes.push(`<file name="${name ?? 'attachment'}">\n${content}\n</file>`)
+      } else {
+        throw new AdapterError(
+          400,
+          'unsupported',
+          `Pi cannot read ${name ?? 'this attachment'} (${inline.mime}). Attach an image or a text file`
+        )
+      }
+      continue
+    }
     const path = uri.startsWith('file://') ? fileURLToPath(uri) : uri
     const mime = typeof file.mime === 'string' ? file.mime : ''
     try {
@@ -1451,7 +1470,7 @@ function composePrompt(
         continue
       }
       if (mime.startsWith('text/') || /\.(md|txt|json|ya?ml|ts|tsx|js|jsx|css|html)$/i.test(path)) {
-        const content = readFileSync(path, 'utf8').slice(0, 256 * 1024)
+        const content = readFileSync(path, 'utf8').slice(0, MAX_TEXT_LENGTH)
         notes.push(`<file path="${path}">\n${content}\n</file>`)
         continue
       }
