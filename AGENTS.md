@@ -185,23 +185,9 @@ pnpm task hub headless # Headless hub archive with install helpers, under dist/h
 
 ## Worktrees
 
-Every new unit of work starts in a rig session worktree. Do not edit the
-primary checkout or commit on `main`.
-
-1. From the primary checkout, run `rig session start <name>`.
-2. Move into the printed worktree and do all edits, tests, and commits there.
-   For OpenCode, move the session; for other harnesses, `cd` there. Use
-   `rig session attach <name>` when continuing another thread's worktree.
-3. Commit your edits, then run `rig session finish` from inside the worktree.
-4. Move back to the primary checkout and run `rig session close <name>`.
-
-Rig owns the worktree root, branch prefix, install command, gates, and
-merge/close behavior; `rig project show` prints the resolved project config.
-See the rig session workflow skill and [docs/development.md](docs/development.md)
-for command behavior and edge cases.
-
-Never merge by hand, never reuse a task worktree for unrelated work, and never
-create a task worktree outside the configured worktree root.
+Use `rig` for every change; never edit or commit in the primary checkout. Start
+with `rig session start <name>` and follow what it prints. Rig's output, its
+session workflow skill, and `rig describe` are the source of truth for the rest.
 
 ## Harness contract
 
@@ -307,8 +293,7 @@ transport, Worker, Durable Object, or crypto.
   keep the plan in the conversation.
 - Once the user confirms the plan, record it in the agent todo list and keep
   that list current: mark the active task `in_progress` when work starts and
-  `completed` as soon as it is finished. Create the rig worktree before making
-  changes (see [Worktrees](#worktrees)).
+  `completed` as soon as it is finished.
 - Update the todo list after every commit so it always shows what is done and
   what is next. Add follow-ups the user accepts and drop work they cut.
 - Keep the list to deliverables from the confirmed plan, not a scratch pad for
@@ -326,9 +311,7 @@ step.
 - Split by concern, not by file. If the subject needs "and" to join unrelated
   work, split the commit.
 - Keep every commit buildable. Run targeted typechecks or tests for what you
-  touch as you work. Run session gates through rig (`rig check run`, or
-  `rig session finish` after committing), not by invoking the gate scripts
-  manually, so results are recorded against the commit.
+  touch as you work, and leave the full gates to rig.
 - Use Conventional Commits: `<type>(<scope>): <subject>`. A `commit-msg` hook
   runs commitlint on every commit and rejects a non-conforming header.
   - Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`, `build`,
@@ -429,9 +412,8 @@ is never published.
 
 ## Definition of done
 
-1. The rig session gates pass via `rig session finish`; the concrete gate
-   commands come from the rig project config (`rig project show`).
-2. Any extra build outside those gates succeeds: run `pnpm desktop:build`
+1. The rig session is finished and closed.
+2. Any extra build outside rig's gates succeeds: run `pnpm desktop:build`
    when your change touches the client shell and `pnpm hub:binary` when it
    touches the hub executable.
 3. The touched screen works against a live target harness, through the
@@ -447,5 +429,3 @@ is never published.
 6. Work is committed as coherent Conventional Commits, each carrying the
    OpenCode and model co-author trailers; `git status` shows only intentionally
    uncommitted follow-up work.
-7. The work was done in a rig session worktree and landed with
-   `rig session close`; no task worktree or `task/*` branch remains.
