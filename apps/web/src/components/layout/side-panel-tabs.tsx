@@ -19,7 +19,7 @@ export function SidePanelTabs({ className }: { className?: string }) {
   return (
     <TabsList
       aria-label="Panel tabs"
-      className={cn('min-w-0 flex-1 max-md:h-11! max-md:p-0!', className)}
+      className={cn('justify-start max-md:h-11! max-md:p-0!', className)}
     >
       {TABS.map(({ value, label, icon: TabIcon, shortcut }) => (
         <Tooltip key={value}>

@@ -161,7 +161,7 @@ function ThreadSidePanel({
                 size="icon-sm"
                 onClick={onClose}
                 title="Close panel"
-                className="shrink-0 max-md:size-11"
+                className="ml-auto shrink-0 max-md:size-11"
               >
                 <XIcon className="size-4 max-md:size-5" />
                 <span className="sr-only">Close panel</span>
