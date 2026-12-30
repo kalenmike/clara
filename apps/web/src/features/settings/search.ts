@@ -237,6 +237,15 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       keywords: 'devices share',
       anchor: syncAnchor(info.id),
     })),
+    {
+      id: 'shortcut-hints',
+      section: 'shortcuts',
+      title: 'Shortcut hints',
+      description:
+        'Show the next keys in a panel after pressing the leader shortcut, or turn the panel off.',
+      keywords: 'which key overlay hint cheat sheet show hide leader',
+      anchor: 'setting-shortcut-hints',
+    },
     ...SETTINGS_SHORTCUTS.map(([keys, action], index): SettingsSearchEntry => ({
       id: `shortcut:${keys}`,
       section: 'shortcuts',

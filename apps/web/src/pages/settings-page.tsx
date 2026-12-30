@@ -32,6 +32,7 @@ import { SettingsSearchField } from '@/components/settings/settings-search-field
 import { SettingsSearchResults } from '@/components/settings/settings-search-results'
 import { SnoozeCard } from '@/components/settings/snooze-card'
 import { InboxDimCard } from '@/components/settings/inbox-dim-card'
+import { ShortcutHintsCard } from '@/components/settings/shortcut-hints-card'
 import { SyncCard } from '@/components/settings/sync-card'
 import { ThemeCard } from '@/components/settings/theme-card'
 import { VoiceInputCard } from '@/components/settings/voice-input-card'
@@ -308,14 +309,15 @@ function SettingsScreen() {
 
         {!isTouchDevice && (
           <TabsContent value="shortcuts" className={SECTION_CLASS}>
+            <ShortcutHintsCard />
             <Card>
               <CardHeader>
                 <CardTitle variant="body" className="flex items-center gap-2">
                   <KeyboardIcon className="size-4" /> Keyboard shortcuts
                 </CardTitle>
                 <CardDescription>
-                  Based on the standard keybinds. The ctrl+x leader stays off while typing so cut
-                  keeps working.
+                  Based on the standard keybinds. The leader works anywhere in Clara, including
+                  inside text fields, and leaves cut on ctrl+x.
                 </CardDescription>
               </CardHeader>
               <CardContent>

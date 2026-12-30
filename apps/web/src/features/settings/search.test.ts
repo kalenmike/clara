@@ -37,6 +37,8 @@ describe('settings search', () => {
     expect(find('background animation')).toEqual(['animated-background'])
     expect(find('display COST')).toEqual(['cost-display', 'sync:preferences'])
     expect(find('snooze')).toEqual(['snooze-time'])
+    expect(find('shortcut hints')).toEqual(['shortcut-hints'])
+    expect(find('which key')).toEqual(['shortcut-hints'])
   })
 
   it('finds themes and Spaces, ignoring accents', () => {
