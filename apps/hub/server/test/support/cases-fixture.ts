@@ -26,7 +26,7 @@ type FakeThreadOptions = {
 }
 
 /** How the fake harness answers: normally, never, or with an error. */
-export type HarnessMode = 'ok' | 'hang' | 'fail'
+type HarnessMode = 'ok' | 'hang' | 'fail'
 
 export type CasesFixture = {
   dir: string
