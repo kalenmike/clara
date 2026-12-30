@@ -1,11 +1,12 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { ClaraThread } from '@clara/api-contract'
+import type { ClaraEvent, ClaraThread } from '@clara/api-contract'
 import { createApiApp } from '../../src/api/app.ts'
 import type { ApiDependencies } from '../../src/api/context.ts'
 import { CaseService } from '../../src/cases/service.ts'
 import type { HarnessManager } from '../../src/harness/manager.ts'
+import type { HarnessEventListener } from '../../src/harness/events.ts'
 import { HarnessMetadataStore } from '../../src/harness/metadata.ts'
 import type { HarnessConnection } from '../../src/harness/types.ts'
 import { SpaceStore } from '../../src/spaces/store.ts'
@@ -21,7 +22,11 @@ type FakeThreadOptions = {
   agent?: string
   archived?: boolean
   updatedAt?: number
+  fork?: ClaraThread['fork']
 }
+
+/** How the fake harness answers: normally, never, or with an error. */
+export type HarnessMode = 'ok' | 'hang' | 'fail'
 
 export type CasesFixture = {
   dir: string
@@ -37,6 +42,10 @@ export type CasesFixture = {
   secondProjectID: string
   threads: Map<string, ClaraThread>
   mutations: string[]
+  /** Every harness read, as `path` plus its query. */
+  reads: string[]
+  setHarnessMode: (mode: HarnessMode) => void
+  emit: (event: ClaraEvent) => void
   addThread: (
     adapterID: string,
     options: FakeThreadOptions
@@ -50,7 +59,7 @@ export type CasesFixture = {
   close: () => void
 }
 
-export function createCasesFixture(): CasesFixture {
+export function createCasesFixture(options: { refreshIntervalMs?: number } = {}): CasesFixture {
   const dir = mkdtempSync(join(tmpdir(), 'clara-cases-fixture-'))
   const db = openDatabase(join(dir, 'clara.db'))
   const harnessID = 'harness-a'
@@ -68,6 +77,9 @@ export function createCasesFixture(): CasesFixture {
   const metadata = new HarnessMetadataStore(db, spaces)
   const threads = new Map<string, ClaraThread>()
   const mutations: string[] = []
+  const reads: string[] = []
+  let mode: HarnessMode = 'ok'
+  let listener: HarnessEventListener | undefined
 
   const connection: HarnessConnection = {
     id: `connection-${harnessID}`,
@@ -91,6 +103,7 @@ export function createCasesFixture(): CasesFixture {
       ...(options.parentID ? { parentID: options.parentID } : {}),
       ...(options.title ? { title: options.title } : {}),
       ...(options.agent ? { agent: options.agent } : {}),
+      ...(options.fork ? { fork: options.fork } : {}),
       cost: 0,
       tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
       time: {
@@ -159,6 +172,11 @@ export function createCasesFixture(): CasesFixture {
       if (id !== harnessID || !connection.online) {
         return json({ error: { code: 'offline', message: 'offline' } }, 503)
       }
+      if (input.method === 'GET') {
+        reads.push(`${input.path}${input.search ?? ''}`)
+        if (mode === 'hang') return new Promise<Response>(() => undefined)
+        if (mode === 'fail') return json({ error: { code: 'broken', message: 'broken' } }, 500)
+      }
       const search = new URLSearchParams(
         input.search?.startsWith('?') ? input.search.slice(1) : input.search
       )
@@ -193,7 +211,19 @@ export function createCasesFixture(): CasesFixture {
     },
   } as unknown as HarnessManager
 
-  const service = new CaseService({ db, harness })
+  const service = new CaseService({
+    db,
+    harness,
+    refreshIntervalMs: options.refreshIntervalMs ?? 0,
+  })
+  service.start({
+    subscribe: (next) => {
+      listener = next
+      return () => {
+        listener = undefined
+      }
+    },
+  })
   const deps: ApiDependencies = {
     harness,
     info: { version: '0.1.0', protocol: 1 },
@@ -228,10 +258,16 @@ export function createCasesFixture(): CasesFixture {
     secondProjectID: second.projectID,
     threads,
     mutations,
+    reads,
+    setHarnessMode: (next) => {
+      mode = next
+    },
+    emit: (event) => listener?.({ harnessID, event }),
     addThread,
     setArchived,
     request,
     close: () => {
+      service.stop()
       closeDatabase(db)
       rmSync(dir, { recursive: true, force: true })
     },

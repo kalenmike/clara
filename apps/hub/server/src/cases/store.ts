@@ -281,6 +281,27 @@ export class CaseStore {
     return write()
   }
 
+  /** Threads on one harness explicitly linked to an open Case. */
+  openLinkedThreadIds(harnessID: string): string[] {
+    const rows = this.db
+      .prepare(
+        `SELECT DISTINCT t.thread_id
+           FROM clara_case_threads t
+           JOIN clara_cases c ON c.id = t.case_id
+          WHERE t.harness_id = ? AND c.archived_at IS NULL`
+      )
+      .all(harnessID) as Array<{ thread_id: string }>
+    return rows.map((row) => row.thread_id)
+  }
+
+  isThreadLinked(harnessID: string, threadID: string): boolean {
+    return (
+      this.db
+        .prepare('SELECT 1 FROM clara_case_threads WHERE harness_id = ? AND thread_id = ? LIMIT 1')
+        .get(harnessID, threadID) !== undefined
+    )
+  }
+
   /** Remove every explicit link to a thread that was deleted from the hub. */
   removeLinksForThread(harnessID: string, threadID: string): number {
     return this.db

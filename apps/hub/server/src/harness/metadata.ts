@@ -246,6 +246,63 @@ export class HarnessMetadataStore {
     return row?.id
   }
 
+  /** Harness IDs of the recorded subthreads directly below one thread. */
+  childThreadIds(harnessId: string, parentThreadId: string): string[] {
+    const rows = this.db
+      .prepare(
+        `SELECT thread_id FROM clara_threads
+          WHERE harness_id = ? AND parent_thread_id = ?
+          ORDER BY first_seen_at DESC, thread_id ASC`
+      )
+      .all(harnessId, parentThreadId) as Array<{ thread_id: string }>
+    return rows.map((row) => row.thread_id)
+  }
+
+  /** The recorded harness parent of one subthread. */
+  parentThreadId(harnessId: string, threadId: string): string | undefined {
+    const row = this.db
+      .prepare('SELECT parent_thread_id FROM clara_threads WHERE harness_id = ? AND thread_id = ?')
+      .get(harnessId, threadId) as { parent_thread_id: string | null } | undefined
+    return row?.parent_thread_id ?? undefined
+  }
+
+  /**
+   * Replace the recorded subthreads of one thread. Pass only a complete child
+   * listing: a thread's own `parentID` can also name the source of a fork.
+   */
+  replaceChildThreads(
+    harnessId: string,
+    parentThreadId: string,
+    children: readonly { id: string; title?: string }[]
+  ): void {
+    this.db.transaction(() => {
+      this.db
+        .prepare(
+          `UPDATE clara_threads SET parent_thread_id = NULL
+            WHERE harness_id = ? AND parent_thread_id = ?`
+        )
+        .run(harnessId, parentThreadId)
+      const link = this.db.prepare(
+        'UPDATE clara_threads SET parent_thread_id = ? WHERE harness_id = ? AND thread_id = ?'
+      )
+      for (const child of children) {
+        this.ensureThread(harnessId, child.id, undefined, undefined, undefined, {
+          ...(child.title ? { adapterTitle: child.title } : {}),
+        })
+        link.run(parentThreadId, harnessId, child.id)
+      }
+    })()
+  }
+
+  /** Forget the recorded parent of a deleted thread. */
+  detachThread(harnessId: string, threadId: string): void {
+    this.db
+      .prepare(
+        'UPDATE clara_threads SET parent_thread_id = NULL WHERE harness_id = ? AND thread_id = ?'
+      )
+      .run(harnessId, threadId)
+  }
+
   /** Every hub-known thread identity, for history backfill and reconciliation. */
   listThreads(): Array<{ publicID: string; harnessID: string; threadID: string }> {
     const rows = this.db
