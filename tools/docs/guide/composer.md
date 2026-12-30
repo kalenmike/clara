@@ -50,9 +50,10 @@ set. The height is remembered on this device; a reload starts pinned.
 
 ## Tabs
 
-The header is a tab strip with one tab per thread. On a phone the tabs become a
-selector: its trigger shows the selected thread, and its menu lists every open
-one. The thread you are viewing cannot be closed.
+The header is a tab strip with one tab per thread. The selected tab has a
+primary-color tint, and unselected tabs are separated by subtle dividers. On a
+phone the tabs become a selector: its trigger shows the selected thread, and its
+menu lists every open one. The thread you are viewing cannot be closed.
 
 Every tab carries the same status mark and colors as its sidebar row. A filled
 mark means unread and a hollow ring means already seen:

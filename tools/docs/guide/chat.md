@@ -321,8 +321,9 @@ without interrupting the current run.
 
 ## Browse files
 
-The thread panel has three icon tabs: **Info**, **Cases**, and **Files**. Hover
-over an icon to see its name and shortcut. **Files** shows the
+The thread panel has three icon tabs: **Info**, **Cases**, and **Files**. The
+selected tab uses a primary-color tint, and unselected tabs are separated by
+subtle dividers. Hover over an icon to see its name and shortcut. **Files** shows the
 thread's directory and loads each directory as you expand it; the search box
 finds a file anywhere below that directory. Selecting a file replaces the
 conversation with a read-only view, and **Back to conversation** returns to the
