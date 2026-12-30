@@ -207,7 +207,7 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     name: 'ArchiveIcon',
     label: 'Archive',
     Icon: ArchiveIcon,
-    sources: ['web'],
+    sources: ['shared', 'web'],
   },
   {
     name: 'ArrowBendRightUpIcon',
