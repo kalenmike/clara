@@ -73,9 +73,25 @@ export function serviceStateTone(state: ClaraServiceSnapshot['state']): ServiceT
   }
 }
 
+/** The saved on/off choice disagrees with a settled state. */
+export function serviceDesiredMismatch(
+  service: Pick<ClaraServiceSnapshot, 'desired' | 'state'>
+): boolean {
+  if (service.state === 'stopped') return service.desired
+  return service.state === 'running' && !service.desired
+}
+
+/** The actions that can change a service from its current state. */
+export function serviceActions(state: ClaraServiceSnapshot['state']): ClaraServiceAction[] {
+  if (state === 'stopped') return ['start']
+  if (state === 'running') return ['stop', 'restart']
+  return ['start', 'stop', 'restart']
+}
+
 /** Only HTTP browser surfaces get an Open link. */
 export function serviceOpenUrl(service: ClaraServiceSnapshot): string | undefined {
   if (service.name !== 'panel' && service.name !== 'lab' && service.name !== 'web') return undefined
+  if (service.state === 'stopped') return undefined
   if (!service.url.startsWith('http://') && !service.url.startsWith('https://')) return undefined
   return service.url
 }

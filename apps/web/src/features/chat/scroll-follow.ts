@@ -1,4 +1,4 @@
-import { isScrolledToBottom } from './scroll-position'
+import { isScrolledToBottom, SCROLL_BOTTOM_TOLERANCE } from './scroll-position'
 
 /**
  * The metrics a transcript scroll event can observe. Content and viewport
@@ -53,12 +53,23 @@ export function endProgrammaticScroll(state: ScrollFollowState): ScrollFollowSta
 }
 
 /**
- * Resolve one scroll event. Layout-driven scroll events keep the current
- * intent. Only movement within an unchanged layout can start or stop
- * following.
+ * Resolve one scroll position. Streaming changes the layout between almost
+ * every event, so movement counts as the reader's when they are using a scroll
+ * control (`readerActive`) or when the layout held still. Any other movement is
+ * layout-driven and keeps the current intent.
+ *
+ * `paintedEnd` is the furthest scroll position the reader could see. Output that
+ * arrived since then must not deny them the bottom they just reached.
  */
-export function observeScroll(state: ScrollFollowState, metrics: ScrollMetrics): ScrollObservation {
+export function observeScroll(
+  state: ScrollFollowState,
+  metrics: ScrollMetrics,
+  readerActive: boolean,
+  paintedEnd = Infinity
+): ScrollObservation {
   const atBottom = isScrolledToBottom(metrics.scrollHeight, metrics.scrollTop, metrics.clientHeight)
+  const reachedPaintedEnd =
+    readerActive && metrics.scrollTop >= paintedEnd - SCROLL_BOTTOM_TOLERANCE
   const previous = state.last
   const layoutChanged =
     previous !== null &&
@@ -66,11 +77,11 @@ export function observeScroll(state: ScrollFollowState, metrics: ScrollMetrics):
       previous.clientHeight !== metrics.clientHeight)
 
   let following = state.following
-  if (!state.programmatic && previous && !layoutChanged) {
+  if (!state.programmatic && previous && (readerActive || !layoutChanged)) {
     if (following) {
       // Content growth leaves scrollTop alone; moving it up is the reader.
       if (!atBottom && metrics.scrollTop < previous.scrollTop) following = false
-    } else if (atBottom && metrics.scrollTop > previous.scrollTop) {
+    } else if ((atBottom || reachedPaintedEnd) && metrics.scrollTop > previous.scrollTop) {
       // A scroll event from a programmatic move is excluded above; reaching
       // the bottom by scrolling is the reader choosing to follow again.
       following = true

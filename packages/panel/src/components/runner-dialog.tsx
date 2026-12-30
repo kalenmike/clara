@@ -20,6 +20,7 @@ import { usePeek } from '../lib/peek-context.tsx'
 import { runnerDetailsStatus, type RunnerDetails } from '../lib/runner-details.ts'
 import { formatEpoch, runnerEngineState, runnerWorkspacePaths } from '../lib/runners.ts'
 import type { RunnerDetailsState } from '../lib/use-runner-details.ts'
+import { ListSkeleton } from './list-skeleton.tsx'
 import { RefreshButton, Section, Updated } from './runner-details-parts.tsx'
 import { RunnerLogs } from './runner-logs.tsx'
 import { RunnerWorkspaces } from './runner-workspaces.tsx'
@@ -152,9 +153,7 @@ export function RunnerDetailsBody({
       ) : !report.available ? (
         <EmptyState>No adapter on this device is online, so its runner cannot be read.</EmptyState>
       ) : loading ? (
-        <Text role="status" variant="caption" tone="muted">
-          Reading the runner…
-        </Text>
+        <ListSkeleton label="Loading runner details" rows={4} rowClassName="h-20" />
       ) : status && unsupported ? (
         <BasicStatus status={status} now={now} />
       ) : null}

@@ -4,7 +4,6 @@ import { Heading, Text } from '@clara/ui/components/typography'
 /** Shared workbench view header. Mirrors the Clara Lab view-head pattern. */
 export function View({
   id,
-  kicker,
   title,
   description,
   actions,
@@ -12,9 +11,9 @@ export function View({
   children,
 }: {
   id: string
-  kicker: string
   title: string
-  description: string
+  /** Only for something the title and content cannot say. */
+  description?: string
   actions?: ReactNode
   /** Status chips shown beside the title, wrapping below it on narrow screens. */
   meta?: ReactNode
@@ -26,16 +25,6 @@ export function View({
     <section className="panel-view" aria-labelledby={headingId}>
       <header className="panel-view-head">
         <div>
-          <Text
-            as="div"
-            variant="micro"
-            weight="semibold"
-            tone="primary"
-            overline
-            className="panel-view-kicker"
-          >
-            {kicker}
-          </Text>
           {meta ? (
             <div className="panel-view-title-row">
               <Heading level={1} id={headingId}>
@@ -48,7 +37,7 @@ export function View({
               {title}
             </Heading>
           )}
-          <Text>{description}</Text>
+          {description ? <Text>{description}</Text> : null}
         </div>
         {actions ? <div className="panel-view-actions">{actions}</div> : null}
       </header>

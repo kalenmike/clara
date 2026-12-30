@@ -34,7 +34,7 @@ clara registry install clara/adapters/opencode --registry dev
 
 ## Pair an adapter
 
-1. Open the hub panel's **Devices** view and choose **Pair Harness**.
+1. Open the hub panel's **Devices** view and choose **Pair harness**.
 2. Pick the harness card: OpenCode, Claude Code, Pi, or Antigravity. No harness is selected
    by default. Then choose a **Target** in the filterable Local/Remote list. The
    target list comes from the hub machine, not from the browser or desktop
@@ -111,7 +111,7 @@ include install instructions, and `--json` for machine-readable output.
 its code, while an explicit `--pair <code>` installs without contacting the hub.
 
 Adapter codes are only for the installer. To pair a browser, use
-**Clients → Pair Client** in the panel, or the separate code or link printed
+**Clients → Pair client** in the panel, or the separate code or link printed
 by `clara clients pair`. An adapter code starts with `clara-harness1_`; a browser
 code starts with `clara1_`.
 
@@ -351,8 +351,9 @@ mode. Clara maps Plan to Claude's native plan mode and Act to the configured wri
 baseline, which is Claude's Auto mode unless `--permission-mode` names another
 write mode; the thread settings list also offers Default, Accept Edits, Don't
 Ask, and Bypass Permissions when the install allows it. Answering an approval
-with **Always** applies Claude Code's own "don't ask again" rules, so the same
-kind of call does not ask again. Approvals and clarifying questions
+with **Always allow** applies Claude Code's own "don't ask again" rules, which
+often cover only that exact command. Approving a plan moves the thread to Act.
+Approvals and clarifying questions
 appear in Clara while a thread is open. A thread keeps one live Claude Code
 process between prompts, and the adapter releases an idle process after 15
 minutes by default (`--idle-timeout <minutes>` adjusts it).
@@ -680,7 +681,7 @@ and offers only **Delete**, which removes it and its metadata permanently.
   plugin. Rerun the OpenCode adapter install, or restart OpenCode, then check
   `clara adapters verify opencode`; its `plugin` line should say it is loaded.
 - **The browser rejects a panel code** — adapter codes install the adapter, not
-  the browser. Use a browser code from **Clients → Pair Client** or
+  the browser. Use a browser code from **Clients → Pair client** or
   `clara clients pair`, then paste that link or code in Clara.
 - **The adapter is offline** — **Harness Adapters** replaces the **Requests**
   and **Data transfer** columns with **Offline**.

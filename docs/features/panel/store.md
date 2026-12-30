@@ -17,14 +17,15 @@ available without installing anything from the panel.
 ## User flow
 
 1. Open **Store** from the activity rail's workspace group, after **Plugins**.
-2. The sources section lists every configured source with its status, trust,
-   priority, signature, and package counts. **Add source**, **Edit**,
+2. The sources section lists every configured source with its priority and
+   package counts. A healthy, trusted, signed source has no badge; anything else
+   (unreachable, invalid, disabled, untrusted, unsigned, or cached) is badged. **Add source**, **Edit**,
    **Check**, **Enable**, **Disable**, and **Remove** act on the shared source
    list; **official** stays present and enabled.
 3. The catalog lists one winning row per package coordinate across **Core**,
    **Interfaces**, **Adapters**, **Themes**, and **Plugins**. Each row shows the
    name, description, latest version, current version where detectable, source
-   and provider, signed, verified, or stale state, and how many other sources
+   and provider, an unsigned or cached badge when it applies, and how many other sources
    were shadowed.
 4. Filter with **All**, **Core**, **Interfaces**, **Adapters**, **Themes**, and
    **Plugins**, or search by name and description.

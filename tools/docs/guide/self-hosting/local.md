@@ -52,7 +52,7 @@ node apps/hub/server/dist/index.js setup --password-stdin
 
 Or set `CLARA_ADMIN_USERNAME` and `CLARA_ADMIN_PASSWORD` before starting the hub.
 
-Then pair from **Clients → Pair Client** in the panel, or run:
+Then pair from **Clients → Pair client** in the panel, or run:
 
 ```bash
 clara clients pair --no-relay

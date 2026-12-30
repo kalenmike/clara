@@ -51,8 +51,8 @@ closes it. It highlights only on hover or keyboard focus, not while the panel is
 pinned open. The **Related** tab stacks collapsible **Artifacts**, **Links**,
 **Cases**, and **Notes** sections in that order. **Cases** lists every Case
 containing the thread, with its description, counts, archived state, and a link
-to open the Case, below **Add to case** to link it to another Case or create
-one. The **Activity** tab stacks collapsible **Tool Calls**, **Sub-agents**, and
+to open the Case; the plus in its header (**Add to case**) links the thread to
+another Case or creates one. The **Activity** tab stacks collapsible **Tool Calls**, **Sub-agents**, and
 **Plan** sections in that order.
 The panel always belongs to the thread on screen: switching threads replaces its
 contents, resets its scroll position, and loads that thread’s Notes instead of
@@ -65,6 +65,10 @@ logo, while the thread controls stay at the right of the header. Right after the
 while the agent, its sub-agents, or background work it started is still active; hovering over, focusing, or pressing it shows the red stop button only while a run or sub-agents can be stopped. When only a background task remains, the spinner explains that the thread is waiting without offering a stop action. When nothing is left, a small
 moon marks the thread as idle; it performs no action, and hovering or tapping it
 explains the state.
+While you are at the very bottom of a thread, it follows new output as it
+arrives. Scroll up and it stays where you put it; scroll back to the very bottom,
+or send a message, to follow again.
+
 The arrows in the composer header, just left of the pin, step through messages;
 a press first brings the top of the message at the top edge into view, including
 the newest message when you are at the bottom. Double-press to jump to the
@@ -247,6 +251,11 @@ When a tool needs permission, a panel appears above the thread with:
 - **Always allow**
 - **Reject**
 
+When the agent reports it, the panel shows what **Always allow** covers. That can
+be as narrow as one exact command, so a slightly different command asks again.
+The button is missing when an answer cannot be remembered, such as when Claude
+Code enters a worktree outside its own folder.
+
 The card header folds the panel while the request stays pending. **Agent's
 thinking** expands the reasoning that led to the request.
 
@@ -419,7 +428,7 @@ press **Changes only** again to see every file.
 for the current thread. Type in the editor
 and Clara saves after a short pause; moving focus away or switching tabs or
 threads saves any pending edit right away, and the next thread gets a fresh
-panel with its own note instead of adding to the previous one. The editor starts at five lines and
+panel with its own note instead of adding to the previous one. The editor starts at one line and
 grows with the note until it reaches the height of the side panel, then scrolls
 inside itself. The section header shows when it is saving, how long ago it saved,
 or that a save failed with **Retry**, and it folds the note away. Clearing the

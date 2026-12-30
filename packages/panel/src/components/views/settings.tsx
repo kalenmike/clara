@@ -1,6 +1,6 @@
 import type { PanelSnapshot } from '@clara/shared-types'
 import { usePanelCapabilities } from '../../lib/capabilities-context.ts'
-import type { SetupPreferences, SetupState } from '../../lib/onboarding.ts'
+import type { SetupState } from '../../lib/onboarding.ts'
 import { AgentCard, ConfigCard } from '../overview-cards.tsx'
 import { PeekCard } from '../peek-card.tsx'
 import { SetupCard } from '../setup-card.tsx'
@@ -9,19 +9,15 @@ import { ThemeCard } from '../theme-card.tsx'
 
 export function SettingsView({
   snapshot,
-  now,
   onChanged,
   setup,
-  preferences,
   onOpenSetup,
   onOpenReconfigure,
   onOpenGuide,
 }: {
   snapshot: PanelSnapshot
-  now: number
   onChanged: () => void
   setup: SetupState
-  preferences: SetupPreferences
   onOpenSetup: () => void
   onOpenReconfigure: () => void
   onOpenGuide: () => void
@@ -29,30 +25,15 @@ export function SettingsView({
   const { allowThemeSwitch } = usePanelCapabilities()
 
   return (
-    <View
-      id="settings"
-      kicker="Control"
-      title="Settings"
-      description={
-        allowThemeSwitch
-          ? 'Panel appearance, sensitive data, hub details, effective configuration, and setup.'
-          : 'Sensitive data, hub details, effective configuration, and setup.'
-      }
-    >
+    <View id="settings" title="Settings">
       {allowThemeSwitch ? <ThemeCard /> : null}
       <PeekCard />
       <div className="grid items-start gap-3 md:grid-cols-2">
-        <AgentCard
-          agent={snapshot.agent}
-          controls={snapshot.controls}
-          onChanged={onChanged}
-          now={now}
-        />
+        <AgentCard agent={snapshot.agent} controls={snapshot.controls} onChanged={onChanged} />
         <ConfigCard config={snapshot.config} onChanged={onChanged} />
       </div>
       <SetupCard
         setup={setup}
-        preferences={preferences}
         onOpenSetup={onOpenSetup}
         onOpenReconfigure={onOpenReconfigure}
         onOpenGuide={onOpenGuide}

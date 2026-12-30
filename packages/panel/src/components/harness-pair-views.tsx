@@ -30,7 +30,7 @@ import {
 import { formatRelative } from '../lib/format.ts'
 import { MANUAL_WS_URL, type HarnessPairingFlow } from '../lib/use-harness-pairing.ts'
 import { HarnessLogo } from './harness-logo.tsx'
-import { HarnessSelectContent } from './harness-select-portal.tsx'
+import { PanelSelectContent } from './panel-select-portal.tsx'
 import { HarnessTargetPicker } from './harness-target-picker.tsx'
 import { CopyButton } from '@clara/ui/patterns/copy-button'
 import { Notice } from '@clara/ui/patterns/notice'
@@ -46,20 +46,9 @@ export function HarnessPairHeader({
   return (
     <header className="panel-setup-head">
       <div className="min-w-0">
-        <Text as="div" variant="micro" tone="muted" weight="semibold" overline>
-          Harnesses
-        </Text>
-        <Heading
-          level={2}
-          id="panel-harness-pair-title"
-          variant="reading"
-          className="mt-0.5 leading-snug"
-        >
-          Pair a harness
+        <Heading level={2} id="panel-harness-pair-title" variant="reading" className="leading-snug">
+          Pair harness
         </Heading>
-        <Text variant="caption" tone="muted" className="mt-1">
-          Pair an adapter from the machine that runs the harness
-        </Text>
       </div>
       <Button
         type="button"
@@ -111,9 +100,6 @@ function HarnessCards({ flow }: { flow: HarnessPairingFlow }) {
       <Text variant="caption" weight="medium">
         Harness
       </Text>
-      <Text variant="micro" tone="muted" className="mt-0.5">
-        Choose the agent harness that runs on the target machine
-      </Text>
       <div role="radiogroup" aria-label="Harness" className="mt-2 grid gap-2 sm:grid-cols-3">
         {kinds.map((item) => {
           const active = flow.kind === item.kind
@@ -155,7 +141,7 @@ function HarnessCards({ flow }: { flow: HarnessPairingFlow }) {
 
 function TargetFields({ flow }: { flow: HarnessPairingFlow }) {
   return (
-    <FieldGroup label="Target" description="Choose the machine you are connecting the hub to">
+    <FieldGroup label="Target">
       <HarnessTargetPicker
         options={flow.targetOptions}
         value={flow.targetId}
@@ -314,14 +300,14 @@ function WebSocketField({ flow }: { flow: HarnessPairingFlow }) {
           <SelectTrigger className="w-full" aria-label="WebSocket URL">
             <SelectValue placeholder="Choose a hub address" />
           </SelectTrigger>
-          <HarnessSelectContent>
+          <PanelSelectContent>
             {candidates.map((candidate) => (
               <SelectItem key={candidate.url} value={candidate.url}>
                 {candidateLabel(candidate)} · {candidate.url}
               </SelectItem>
             ))}
             <SelectItem value={MANUAL_WS_URL}>Enter manually…</SelectItem>
-          </HarnessSelectContent>
+          </PanelSelectContent>
         </Select>
       </Label>
       {flow.manualWebSocket ? (

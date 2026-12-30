@@ -77,7 +77,7 @@ export function AuthScreen({ login }: { login: LoginController }) {
   const description = setup
     ? tokenRequired
       ? 'Paste the host setup token, then choose the owner account for this hub.'
-      : 'Choose the owner account for this hub. No other hub service starts until this account exists.'
+      : 'Choose the owner account for this hub. The hub starts once it exists.'
     : reset
       ? 'Enter the reset token from the host, then choose a new password for the superadmin account.'
       : 'This panel controls the hub service and its harness connections.'
@@ -176,18 +176,7 @@ export function AuthScreen({ login }: { login: LoginController }) {
                   onCheckedChange={(value) => setRemember(value === true)}
                   className="mt-0.5"
                 />
-                <span>
-                  Keep me signed in on this device
-                  <Text
-                    as="span"
-                    variant="inherit"
-                    weight="normal"
-                    tone="muted"
-                    className="mt-0.5 block"
-                  >
-                    Stops asking for your password until you sign out.
-                  </Text>
-                </span>
+                <span>Keep me signed in on this device</span>
               </span>
             </Label>
 
@@ -209,10 +198,7 @@ export function AuthScreen({ login }: { login: LoginController }) {
                 )}
               </Notice>
             ) : setup ? (
-              <Notice tone="info">
-                This setup screen is available on the hub machine only. The hub starts after this
-                account is created.
-              </Notice>
+              <Notice tone="info">This screen is available on the hub machine only.</Notice>
             ) : null}
 
             {error ? <Notice tone="danger">{error}</Notice> : null}

@@ -39,8 +39,26 @@ describe('InterfaceCard', () => {
     expect(html).toContain('official · https://official.example/v1')
     expect(html).toContain('Host service controls are unavailable on this hub')
     expect(html).toContain('Run this command on the hub host instead:')
-    expect(html).toMatch(/<h3[^>]*data-variant="caption"/)
-    expect(html).toMatch(/<label[^>]*data-variant="micro"/)
+    expect(html).toContain('Upgrade')
+    expect(html).toContain('Uninstall')
+    expect(html).toContain('Reinstall with these options')
     expect(html).toContain(hint)
+  })
+
+  it('offers only install, with its command, when nothing is installed', () => {
+    const html = renderToStaticMarkup(
+      <PeekProvider secrets={[]}>
+        <InterfaceCard
+          kind="tui"
+          status={{ kind: 'tui', installed: false }}
+          onMutate={async () => true}
+        />
+      </PeekProvider>
+    )
+
+    expect(html).toContain('Not installed')
+    expect(html).toContain('clara interfaces tui install')
+    expect(html).not.toContain('Upgrade')
+    expect(html).not.toContain('Provenance')
   })
 })

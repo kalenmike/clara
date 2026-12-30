@@ -81,7 +81,6 @@ export function TrafficCard({
     <SectionCard
       as="section"
       title="Traffic"
-      description="Bytes, requests, and errors through the hub"
       icon={<PulseIcon className="size-4" aria-hidden="true" />}
       action={<StatusBadge tone={tone}>{status}</StatusBadge>}
       control={
@@ -112,7 +111,7 @@ export function TrafficCard({
             {spike ? (
               <Notice>
                 Unusual {traffic.spike.map((reason) => SPIKE_LABELS[reason]).join(' and ')} in the
-                last minute compared with the previous half hour. This is a hint, not a verdict.
+                last minute compared with the previous half hour.
               </Notice>
             ) : null}
             <KeyValue label="In">{formatRate(traffic.rate.bytesInPerSecond)}</KeyValue>
@@ -195,14 +194,9 @@ export function TrafficCard({
                     </KeyValue>
                   ))}
               </div>
-            ) : (
-              <Text variant="caption" tone="muted" className="pt-2">
-                No failed handshakes, rejects, or refused commands since monitoring started.
-              </Text>
-            )}
+            ) : null}
             <Text variant="caption" tone="muted" className="pt-2">
-              Counters reset when the hub service restarts or monitoring is switched off. History
-              stays in the systemd journal and Cloudflare analytics.
+              Counters reset when the hub restarts or monitoring is turned off.
             </Text>
           </>
         )}

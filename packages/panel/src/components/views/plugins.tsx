@@ -13,12 +13,7 @@ export function PluginsView({
   onChanged: () => void
 }) {
   return (
-    <View
-      id="plugins"
-      kicker="Extensions"
-      title="Plugins"
-      description="Optional orchestration, engine routing, and retained thread history. Each feature saves immediately."
-    >
+    <View id="plugins" title="Plugins">
       <div className="grid items-start gap-3">
         <OrchestrationCard
           orchestration={snapshot.controls.orchestration}

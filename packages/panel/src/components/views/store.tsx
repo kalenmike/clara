@@ -19,6 +19,7 @@ import {
   storeSectionUpdates,
   type StoreSectionFilter,
 } from '../../lib/store.ts'
+import { ListSkeleton } from '../list-skeleton.tsx'
 import { RegistrySourcesCard } from '../registry-sources-card.tsx'
 import { View } from '../shell/view.tsx'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
@@ -29,7 +30,7 @@ import { List, ListItem, Text } from '@clara/ui/components/typography'
 
 /**
  * A read-only shop window over the hub's verified registry. Installs and
- * updates stay with Harness and the CLI so this view never triggers a change.
+ * updates stay with Devices and the CLI so this view never triggers a change.
  */
 export function StoreView({
   snapshot,
@@ -95,12 +96,10 @@ export function StoreView({
   return (
     <View
       id="store"
-      kicker="Registry"
       title="Store"
-      description="A read-only preview of verified registry packages and the versions this hub runs. Installs and updates stay with Harness and the CLI."
+      description="Read-only. Install adapters from Devices and interfaces from Interfaces."
       actions={
         <>
-          <StatusBadge tone="neutral">{packages.length} packages</StatusBadge>
           <Button
             type="button"
             variant="outline"
@@ -112,7 +111,7 @@ export function StoreView({
               className={`size-3.5 ${loading ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
-            {loading ? 'Refreshing…' : 'Refresh'}
+            Refresh
           </Button>
         </>
       }
@@ -150,7 +149,11 @@ export function StoreView({
                     }`}
                   >
                     <span>{option.label}</span>
-                    <StatusBadge tone="neutral">{counts[option.value]}</StatusBadge>
+                    {catalog ? (
+                      <Text as="span" variant="caption" tone="muted">
+                        {counts[option.value]}
+                      </Text>
+                    ) : null}
                     {updateCount > 0 ? (
                       <StatusBadge tone="warning">
                         {updateCount} update{updateCount === 1 ? '' : 's'}
@@ -174,26 +177,31 @@ export function StoreView({
                 <Input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Filter by name, description, or product id"
+                  placeholder="Filter packages"
                   className="pl-7"
                 />
               </Label>
               <Text as="span" role="status" aria-live="polite" variant="micro" tone="muted">
                 {catalog
                   ? `${matching.length} shown · checked ${formatTimestamp(catalog.checkedAt)}`
-                  : 'Reading the verified catalog…'}
+                  : null}
               </Text>
             </div>
           </CardHeader>
 
-          {matching.length === 0 ? (
+          {!catalog && !error ? (
+            <ListSkeleton
+              label="Loading packages"
+              rows={5}
+              rowClassName="h-16"
+              className="space-y-2 px-3"
+            />
+          ) : matching.length === 0 ? (
             <div className="p-3">
               <EmptyState>
-                {loading
-                  ? 'Reading the verified registry catalog…'
-                  : packages.length === 0
-                    ? 'No verified package is available. Check the registry sources below.'
-                    : 'No package matches this filter and search.'}
+                {packages.length === 0
+                  ? 'No packages. Check the registry sources below.'
+                  : 'No packages match.'}
               </EmptyState>
             </div>
           ) : (
@@ -240,13 +248,8 @@ function StoreRow({
             <Text as="span" variant="micro" font="mono" tone="muted">
               {pkg.product}
             </Text>
-            <StatusBadge tone="info">{sectionLabel(pkg.section)}</StatusBadge>
-            {pkg.signed ? (
-              <StatusBadge tone="success">signed</StatusBadge>
-            ) : (
-              <StatusBadge tone="danger">unsigned</StatusBadge>
-            )}
-            {pkg.stale ? <StatusBadge tone="warning">cached</StatusBadge> : null}
+            {pkg.signed ? null : <StatusBadge tone="danger">Unsigned</StatusBadge>}
+            {pkg.stale ? <StatusBadge tone="warning">Cached</StatusBadge> : null}
           </div>
 
           {pkg.description ? (
@@ -261,6 +264,7 @@ function StoreRow({
             tone="muted"
             className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"
           >
+            <span>{sectionLabel(pkg.section)}</span>
             <span>
               source{' '}
               <Text as="span" variant="inherit" font="mono" className="text-foreground">

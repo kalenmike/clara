@@ -96,19 +96,18 @@ export function DevicesCard({
     <SectionCard
       as="section"
       title="Paired devices"
-      description="Devices enrolled with their own revocable key"
       icon={<DeviceMobileIcon className="size-4" aria-hidden="true" />}
       action={
-        <StatusBadge tone={active.length > 0 ? 'info' : 'neutral'}>
-          {active.length} active
-        </StatusBadge>
+        <Text as="span" variant="caption" tone="muted">
+          {active.length}
+        </Text>
       }
     >
       <div className="space-y-1">
         {devices.length === 0 ? (
           <EmptyState>
-            No devices are paired. Use <Strong>Pair a browser</Strong> above to create a one-time
-            enrollment link, or run <InlineCode>clara clients pair</InlineCode> on the host.
+            No devices are paired. Choose <Strong>Pair client</Strong> above, or run{' '}
+            <InlineCode>clara clients pair</InlineCode> on the hub machine.
           </EmptyState>
         ) : (
           <TableContainer className="-mx-1 overflow-x-auto">
@@ -274,12 +273,6 @@ export function DevicesCard({
             {error}
           </Text>
         ) : null}
-        <Text variant="caption" tone="muted" className="pt-2">
-          An alias changes only the name shown here; the enrolled label stays with the device
-          record. Each device has its own key. Revoking one does not affect the others. Delete a
-          revoked device to remove its record. Multiple live sessions on one device are usually tabs
-          of the same browser.
-        </Text>
         <ConfirmDialog
           open={revokeTarget != null}
           title={`Revoke ${revokeTarget?.alias ?? revokeTarget?.label ?? 'device'}?`}

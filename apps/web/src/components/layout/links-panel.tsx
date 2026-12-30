@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
 import { List, ListItem, Text, TextLink } from '@clara/ui/components/typography'
+import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { SidebarSection } from '@clara/ui/patterns/sidebar-section'
 import { CopyIcon, DotsThreeIcon, GlobeSimpleIcon, LinkSimpleIcon } from '@phosphor-icons/react'
 import { toast } from '@clara/ui/components/sonner'
@@ -51,9 +52,12 @@ export function LinksPanel({ messages }: { messages: ClaraThreadMessage[] }) {
           ))}
         </List>
       ) : (
-        <Text variant="caption" tone="muted" className="px-1.5">
-          No links yet. External links shared or opened in this thread show here.
-        </Text>
+        <EmptyState
+          icon={<GlobeSimpleIcon />}
+          title="No links yet"
+          description="Links shared in this thread show here."
+          className="mx-1.5"
+        />
       )}
     </SidebarSection>
   )

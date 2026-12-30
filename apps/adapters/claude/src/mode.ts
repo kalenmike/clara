@@ -1,7 +1,7 @@
 import type { ClaraThreadMode, ClaraThreadModeOption } from '@clara/api-contract'
 import type { ClaudeConfig, ClaudePermissionMode } from './config.ts'
 
-const MODE_LABELS: Record<ClaudePermissionMode, string> = {
+export const MODE_LABELS: Record<ClaudePermissionMode, string> = {
   default: 'Default',
   acceptEdits: 'Accept Edits',
   plan: 'Plan',

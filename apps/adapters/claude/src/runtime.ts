@@ -23,7 +23,13 @@ import { BackgroundWorkTracker } from './background.ts'
 import type { ClaudeConfig, ClaudePermissionMode } from './config.ts'
 import { AdapterError } from './errors.ts'
 import { commandText } from './injected.ts'
-import { actPermissionMode, modeOptionsFor, permissionModeFor, threadModeFor } from './mode.ts'
+import {
+  MODE_LABELS,
+  actPermissionMode,
+  modeOptionsFor,
+  permissionModeFor,
+  threadModeFor,
+} from './mode.ts'
 import type { EventBus } from './events.ts'
 import type { ClaudeProvider } from './provider.ts'
 import type {
@@ -39,6 +45,7 @@ import { parseSubagentThreadID, subagentThreadID } from './subagents.ts'
 import type { TaskList } from './task-list.ts'
 import { claudePromptFiles, type ClaudePromptFile } from './prompt-files.ts'
 import type { ThreadService } from './threads.ts'
+import { ThreadTitleTracker } from './title-tracker.ts'
 import { emptyTokens } from './store.ts'
 
 export type PromptInput = {
@@ -137,7 +144,8 @@ type PendingPermission = {
   threadId: string
   directory: string
   toolUseID: string
-  suggestions?: unknown[]
+  /** Rules an "always" reply applies; empty when Claude Code offers none. */
+  updates: PermissionUpdate[]
   resolve: (decision: ClaudePermissionDecision) => void
 }
 
@@ -216,6 +224,7 @@ export class ClaudeRuntime {
   >()
   private readonly background: BackgroundWorkTracker
   private readonly worktrees: ThreadWorktreeTracker
+  private readonly titles: ThreadTitleTracker
   private closed = false
 
   constructor(claude: ClaudeGateway, threads: ThreadService, bus: EventBus, config: ClaudeConfig) {
@@ -224,6 +233,10 @@ export class ClaudeRuntime {
     this.bus = bus
     this.config = config
     this.background = new BackgroundWorkTracker((type, data) => this.emit(type, data))
+    this.titles = new ThreadTitleTracker(
+      (threadID) => threads.generatedTitle(threadID),
+      (threadID, title) => this.emit('thread.renamed', { threadID, title })
+    )
     this.worktrees = new ThreadWorktreeTracker((threadID, directory) =>
       this.emit('thread.worktree.changed', {
         threadID,
@@ -573,14 +586,20 @@ export class ClaudeRuntime {
     // "Always" applies Claude Code's own suggestions as the CLI's "don't ask
     // again" does. Most arrive scoped to the session (for example a switch to
     // acceptEdits), so keep every scope rather than only local settings.
-    const permissions =
-      decision === 'always' && pending.suggestions
-        ? pending.suggestions.filter(isPermissionUpdate)
-        : undefined
+    const permissions: PermissionUpdate[] = decision === 'always' ? [...pending.updates] : []
+    // Without a named mode, a thread that started in Plan falls back to Claude
+    // Code's default mode and asks about routine calls. Approval means Act.
+    if (pending.request.action === 'ExitPlanMode') {
+      permissions.push({
+        type: 'setMode',
+        mode: actPermissionMode(this.config),
+        destination: 'session',
+      })
+    }
     pending.resolve({
       behavior: 'allow',
       updatedInput: pending.input,
-      ...(permissions && permissions.length > 0 ? { updatedPermissions: permissions } : {}),
+      ...(permissions.length > 0 ? { updatedPermissions: permissions } : {}),
     })
   }
 
@@ -633,6 +652,7 @@ export class ClaudeRuntime {
 
   close(): void {
     this.closed = true
+    this.titles.close()
     for (const pending of this.pendingForms.values()) {
       pending.resolve({ behavior: 'deny', message: 'The adapter is shutting down' })
     }
@@ -658,6 +678,7 @@ export class ClaudeRuntime {
 
   /** Stop a live session when its thread is deleted. */
   closeThread(threadId: string): void {
+    this.titles.forget(threadId)
     const live = this.sessions.get(threadId)
     if (live) this.dropSession(threadId, live.session)
     const active = this.activeTurns.get(threadId)
@@ -1122,6 +1143,7 @@ export class ClaudeRuntime {
             ...(item.type !== 'compaction' ? { userMessageID: String(item.id) } : {}),
           })
           this.threads.markStarted(threadId)
+          if (!active.appendOnly) this.titles.start(threadId)
           if (active.appendOnly) {
             const timer = setTimeout(() => {
               if (active.finished) return
@@ -1148,6 +1170,7 @@ export class ClaudeRuntime {
     if (this.activeTurns.get(threadId) === active) this.activeTurns.delete(threadId)
     this.lastFinish.delete(threadId)
     this.cancelPermissions(active)
+    this.titles.finish(threadId)
     this.worktrees.check(threadId, directory)
     // The SDK's maxTurns and maxBudgetUsd counters span one query process, so
     // reopen between prompts when a per-prompt cap is configured. Background
@@ -1457,11 +1480,17 @@ export class ClaudeRuntime {
       return this.askUserQuestion(active, request)
     }
     const owner = active.toolOwners.get(request.toolUseID)
+    const updates = request.suppressAlwaysAllow
+      ? []
+      : (request.suggestions ?? []).filter(isPermissionUpdate)
     const claraRequest: ClaraPermissionRequest = {
       id: randomUUID(),
       threadID: active.threadId,
       action: request.toolName,
       resources: permissionResources(request.toolName, request.input),
+      ...(updates.length > 0
+        ? { save: updates.flatMap(permissionUpdateLabels) }
+        : { alwaysAvailable: false }),
       metadata: {
         input: request.input as Record<string, ClaraJsonValue>,
         ...(request.title ? { title: request.title } : {}),
@@ -1481,10 +1510,15 @@ export class ClaudeRuntime {
       threadId: active.threadId,
       directory: active.directory,
       toolUseID: request.toolUseID,
-      ...(request.suggestions ? { suggestions: request.suggestions } : {}),
+      updates,
       resolve: waiting.resolve,
     })
     this.emit('permission.asked', claraRequest)
+    // Claude Code can withdraw a request; its card would otherwise stay open.
+    const withdraw = () =>
+      this.withdrawPermission(claraRequest.id, 'Claude Code withdrew the request')
+    if (request.signal.aborted) withdraw()
+    else request.signal.addEventListener('abort', withdraw, { once: true })
     return waiting.promise
   }
 
@@ -1655,12 +1689,17 @@ export class ClaudeRuntime {
     }
     for (const [id, pending] of this.pending) {
       if (pending.threadId !== active.threadId) continue
-      this.pending.delete(id)
-      pending.resolve({
-        behavior: 'deny',
-        message: 'The run ended before the request was answered',
-      })
+      this.withdrawPermission(id, 'The run ended before the request was answered')
     }
+  }
+
+  /** Close a request nobody answered and clear its card. */
+  private withdrawPermission(id: string, message: string): void {
+    const pending = this.pending.get(id)
+    if (!pending) return
+    this.pending.delete(id)
+    this.emit('permission.replied', { threadID: pending.threadId, requestID: id, reply: 'reject' })
+    pending.resolve({ behavior: 'deny', message })
   }
 
   private ordinalFor(active: ActiveTurn, assistantMessageID: string, index: number): number {
@@ -1817,7 +1856,27 @@ const PERMISSION_DESTINATIONS = new Set([
   'cliArg',
 ])
 
-function isPermissionUpdate(value: unknown): boolean {
+type PermissionUpdate = Record<string, unknown> & { type: string; destination: string }
+
+/** What a suggested update remembers, for the approval card. */
+function permissionUpdateLabels(update: PermissionUpdate): string[] {
+  if (update.type === 'setMode' && typeof update.mode === 'string') {
+    const label = MODE_LABELS[update.mode as ClaudePermissionMode] ?? update.mode
+    return [`${label} mode for this thread`]
+  }
+  if (update.type === 'addDirectories' && Array.isArray(update.directories)) {
+    return update.directories.map((directory) => `Access to ${String(directory)}`)
+  }
+  if (Array.isArray(update.rules)) {
+    return update.rules.filter(isRecord).map((rule) => {
+      const content = typeof rule.ruleContent === 'string' ? `(${rule.ruleContent})` : ''
+      return `${String(rule.toolName)}${content}`
+    })
+  }
+  return []
+}
+
+function isPermissionUpdate(value: unknown): value is PermissionUpdate {
   return (
     isRecord(value) &&
     typeof value.type === 'string' &&

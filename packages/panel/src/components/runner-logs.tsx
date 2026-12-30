@@ -3,6 +3,7 @@ import type { ClaraRunnerLogsResponse } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import type { OnDemandEntry } from '../lib/on-demand-cache.ts'
 import { usePeek } from '../lib/peek-context.tsx'
+import { ListSkeleton } from './list-skeleton.tsx'
 import { RefreshButton, Section, Updated } from './runner-details-parts.tsx'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { Notice } from '@clara/ui/patterns/notice'
@@ -80,9 +81,7 @@ export function RunnerLogs({
           ) : value ? (
             <EmptyState>No runner log lines yet in {redact(path)}.</EmptyState>
           ) : loading ? (
-            <Text role="status" variant="caption" tone="muted">
-              Loading runner logs…
-            </Text>
+            <ListSkeleton label="Loading runner logs" rows={1} rowClassName="h-64" />
           ) : null}
         </div>
       ) : null}

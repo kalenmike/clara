@@ -57,7 +57,7 @@ export function ClientSyncCard({
     <SectionCard
       as="section"
       title="Client sync"
-      description="Share non-secret settings between paired clients"
+      description="Share settings, never secrets, between paired clients"
       icon={<ArrowsClockwiseIcon className="size-4" aria-hidden="true" />}
       action={
         <StatusBadge tone={sync.enabled ? 'success' : 'neutral'}>
@@ -82,19 +82,11 @@ export function ClientSyncCard({
       }
     >
       <div className="space-y-1">
-        <Text variant="caption" tone="muted">
-          Paired clients check for settings changes at this cadence. A local edit still pushes
-          immediately, and clients pull only when the server revision changes.
-        </Text>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-popover border border-border px-2.5 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 ">
           <div className="min-w-0">
             <Label htmlFor="client-sync-interval" className="leading-normal">
               Check interval
             </Label>
-            <Text variant="caption" tone="muted" className="mt-0.5">
-              Applies to every connected client and every new pairing.
-            </Text>
           </div>
           <Select
             value={String(sync.intervalMs)}
@@ -117,9 +109,7 @@ export function ClientSyncCard({
         </div>
 
         <Text variant="caption" tone="muted" className="pt-2">
-          Turning sync off hides the Sync tab on every client and rejects sync requests. Stored
-          per-client choices and the server namespace are kept, so turning it back on resumes where
-          it stopped.
+          Turning sync off hides the Sync tab on every client. Synced data is kept.
         </Text>
       </div>
     </SectionCard>

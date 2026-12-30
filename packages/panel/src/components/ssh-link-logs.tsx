@@ -17,6 +17,7 @@ import type {
 import { formatTimestamp } from '../lib/format.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { fetchSshLinkLogs } from '../lib/ssh-links.ts'
+import { ListSkeleton } from './list-skeleton.tsx'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { Notice } from '@clara/ui/patterns/notice'
 import { Label } from '@clara/ui/components/label'
@@ -143,9 +144,7 @@ export function SshLinkLogs({ link }: { link: PanelSshLink }) {
       ) : error ? (
         <Notice tone="danger">{redact(error)}</Notice>
       ) : loading && !data ? (
-        <Text role="status" variant="caption" tone="muted">
-          Loading logs…
-        </Text>
+        <ListSkeleton label="Loading logs" rows={1} rowClassName="h-64" />
       ) : data && entries.length === 0 ? (
         <EmptyState>No log entries for this source yet.</EmptyState>
       ) : entries.length > 0 ? (

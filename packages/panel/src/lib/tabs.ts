@@ -35,9 +35,7 @@ export type PanelTabMeta = {
   id: PanelTab
   label: string
   icon: PhosphorIcon
-  kicker: string
   title: string
-  description: string
   /** Settings stays in the rail footer; every other tab sits in the main group. */
   primary: boolean
   group?: PanelTabGroup
@@ -50,9 +48,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     id: 'overview',
     label: 'Home',
     icon: SquaresFourIcon,
-    kicker: 'Hub',
     title: 'Overview',
-    description: 'Live state of the hub, its harnesses, and the connections paired clients use.',
     primary: true,
     group: 'main',
   },
@@ -60,9 +56,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     id: 'devices',
     label: 'Devices',
     icon: PlugsConnectedIcon,
-    kicker: 'Devices',
     title: 'Devices',
-    description: 'The hub machine and paired devices, with their live adapters and script runners.',
     primary: true,
     group: 'main',
   },
@@ -70,9 +64,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     id: 'clients',
     label: 'Clients',
     icon: UsersIcon,
-    kicker: 'Connections',
     title: 'Clients',
-    description: 'Live end-to-end encrypted browser sessions and the devices that own them.',
     primary: true,
     group: 'main',
   },
@@ -80,10 +72,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     id: 'connections',
     label: 'Network',
     icon: RadioIcon,
-    kicker: 'Transports',
-    title: 'Connections',
-    description:
-      'Loopback, relay, push, client sync, traffic, and storage. Each switch saves immediately.',
+    title: 'Network',
     primary: true,
     group: 'network',
   },
@@ -91,10 +80,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     id: 'logs',
     label: 'Logs',
     icon: ScrollIcon,
-    kicker: 'Attention',
     title: 'Logs',
-    description:
-      'Current issues the hub needs you to resolve and the in-memory events it has recorded.',
     primary: true,
     group: 'network',
   },
@@ -102,10 +88,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     id: 'plugins',
     label: 'Plugins',
     icon: PuzzlePieceIcon,
-    kicker: 'Extensions',
     title: 'Plugins',
-    description:
-      'Optional orchestration, engine routing, and retained thread history. Each feature saves immediately.',
     primary: true,
     group: 'workspace',
   },
@@ -113,9 +96,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     id: 'store',
     label: 'Store',
     icon: StorefrontIcon,
-    kicker: 'Registry',
     title: 'Store',
-    description: 'Verified registry packages and the current versions this hub is running.',
     primary: true,
     group: 'workspace',
   },
@@ -123,9 +104,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     id: 'interfaces',
     label: 'Interfaces',
     icon: DesktopIcon,
-    kicker: 'Surfaces',
     title: 'Interfaces',
-    description: 'Desktop and terminal interfaces installed on the hub machine.',
     primary: true,
     group: 'workspace',
   },
@@ -133,9 +112,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     id: 'threads',
     label: 'Threads',
     icon: ListChecksIcon,
-    kicker: 'Agents',
     title: 'Threads',
-    description: 'Live and recently idle agent threads across every paired harness.',
     primary: true,
     group: 'workspace',
   },
@@ -143,9 +120,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     id: 'settings',
     label: 'Settings',
     icon: GearIcon,
-    kicker: 'Control',
     title: 'Settings',
-    description: 'Hub details, effective configuration, and setup.',
     primary: false,
   },
 ]

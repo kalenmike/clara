@@ -39,9 +39,7 @@ export function HarnessStep({
       </div>
 
       {!feature.desired ? (
-        <Notice>
-          Harness access is off. Turn it on from the Harness view before pairing an adapter.
-        </Notice>
+        <Notice>Harness access is off. Turn it on before pairing an adapter.</Notice>
       ) : null}
 
       {activeHarnesses.length > 0 ? (

@@ -13,6 +13,8 @@ import { formatDuration } from '../lib/format.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import {
   fetchServiceLogs,
+  serviceActions,
+  serviceDesiredMismatch,
   serviceLabel,
   serviceOpenUrl,
   serviceProtocolLabel,
@@ -23,6 +25,7 @@ import {
   type ServiceName,
 } from '../lib/services.ts'
 import { useServices } from '../lib/use-services.ts'
+import { ListSkeleton } from './list-skeleton.tsx'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
@@ -38,6 +41,12 @@ import {
 } from '@clara/ui/components/typography'
 
 const LOG_TAIL = 200
+
+const SERVICE_ACTION = {
+  start: { label: 'Start', Icon: PlayIcon },
+  stop: { label: 'Stop', Icon: StopIcon },
+  restart: { label: 'Restart', Icon: ArrowsClockwiseIcon },
+} as const
 
 export function ServicesCard({ active, onChanged }: { active: boolean; onChanged: () => void }) {
   const { redact } = usePeek()
@@ -57,14 +66,13 @@ export function ServicesCard({ active, onChanged }: { active: boolean; onChanged
     <SectionCard
       as="section"
       title="Services"
-      description="The hub service and optional local services on the hub machine"
       icon={<StackIcon className="size-4" aria-hidden="true" />}
       action={
         <span className="inline-flex items-center gap-1.5">
           {services.data ? (
-            <StatusBadge tone={running === rows.length ? 'success' : 'info'}>
+            <Text as="span" variant="caption" tone="muted">
               {running} of {rows.length} running
-            </StatusBadge>
+            </Text>
           ) : null}
           <Button
             type="button"
@@ -92,9 +100,9 @@ export function ServicesCard({ active, onChanged }: { active: boolean; onChanged
     >
       <div className="space-y-1">
         {!services.data ? (
-          <EmptyState>
-            {services.loading ? 'Reading service status…' : 'Service status is not loaded yet.'}
-          </EmptyState>
+          services.error ? null : (
+            <ListSkeleton label="Loading services" rows={6} rowClassName="h-16" />
+          )
         ) : (
           <List plain className="divide-y divide-border" aria-label="Hub services">
             {rows.map((service) => (
@@ -136,14 +144,14 @@ function ServiceRow({
   const runningAction = (action: 'start' | 'stop' | 'restart') =>
     pending === `${service.name}:${action}`
   const openUrl = serviceOpenUrl(service)
-  const drift =
-    service.drift === true ||
-    (service.expectedProtocol !== undefined && service.protocol !== service.expectedProtocol)
+  const protocolMismatch =
+    service.expectedProtocol !== undefined && service.protocol !== service.expectedProtocol
+  const drift = service.drift === true || protocolMismatch
 
   return (
     <ListItem className="py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[min(100%,16rem)] flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <Text as="span" variant="caption" weight="semibold">
               {serviceLabel(service.name)}
@@ -151,9 +159,11 @@ function ServiceRow({
             <StatusBadge tone={serviceStateTone(service.state)}>
               {serviceStateLabel(service.state)}
             </StatusBadge>
-            <StatusBadge tone={service.desired ? 'info' : 'neutral'}>
-              {service.desired ? 'Desired on' : 'Desired off'}
-            </StatusBadge>
+            {serviceDesiredMismatch(service) ? (
+              <StatusBadge tone="warning">
+                {service.desired ? 'Should be on' : 'Should be off'}
+              </StatusBadge>
+            ) : null}
             {drift ? <StatusBadge tone="warning">Drift</StatusBadge> : null}
             {service.observed !== service.state ? (
               <StatusBadge tone="warning">
@@ -164,7 +174,7 @@ function ServiceRow({
 
           <DescriptionList
             variant="micro"
-            className="mt-1.5 grid gap-x-4 gap-y-1 leading-4 text-muted-foreground sm:grid-cols-2"
+            className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 leading-4 text-muted-foreground"
           >
             <div className="min-w-0">
               <DescriptionTerm className="inline font-medium uppercase tracking-wide">
@@ -182,24 +192,28 @@ function ServiceRow({
                 {serviceVersionLabel(service)}
               </DescriptionDetails>
             </div>
-            <div>
-              <DescriptionTerm className="inline font-medium uppercase tracking-wide">
-                Protocol{' '}
-              </DescriptionTerm>
-              <DescriptionDetails className="inline font-mono text-foreground">
-                {serviceProtocolLabel(service)}
-              </DescriptionDetails>
-            </div>
-            <div>
-              <DescriptionTerm className="inline font-medium uppercase tracking-wide">
-                Process{' '}
-              </DescriptionTerm>
-              <DescriptionDetails className="inline font-mono text-foreground">
-                {service.pid !== null ? `pid ${service.pid}` : 'pid —'}
-                {` · uptime ${formatDuration(service.uptimeMs)}`}
-                {service.restarts > 0 ? ` · ${service.restarts} restarts` : ''}
-              </DescriptionDetails>
-            </div>
+            {protocolMismatch ? (
+              <div>
+                <DescriptionTerm className="inline font-medium uppercase tracking-wide">
+                  Protocol{' '}
+                </DescriptionTerm>
+                <DescriptionDetails className="inline font-mono text-foreground">
+                  {serviceProtocolLabel(service)}
+                </DescriptionDetails>
+              </div>
+            ) : null}
+            {service.pid !== null ? (
+              <div>
+                <DescriptionTerm className="inline font-medium uppercase tracking-wide">
+                  Process{' '}
+                </DescriptionTerm>
+                <DescriptionDetails className="inline font-mono text-foreground">
+                  {`pid ${service.pid}`}
+                  {` · uptime ${formatDuration(service.uptimeMs)}`}
+                  {service.restarts > 0 ? ` · ${service.restarts} restarts` : ''}
+                </DescriptionDetails>
+              </div>
+            ) : null}
             {service.bindHost ? (
               <div>
                 <DescriptionTerm className="inline font-medium uppercase tracking-wide">
@@ -231,48 +245,26 @@ function ServiceRow({
           ) : null}
           {service.name !== 'hub' ? (
             <>
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() => onAction('start')}
-                disabled={busy}
-              >
-                {runningAction('start') ? (
-                  <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
-                ) : (
-                  <PlayIcon className="size-3" aria-hidden="true" />
-                )}
-                Start
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() => onAction('stop')}
-                disabled={busy}
-              >
-                {runningAction('stop') ? (
-                  <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
-                ) : (
-                  <StopIcon className="size-3" aria-hidden="true" />
-                )}
-                Stop
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() => onAction('restart')}
-                disabled={busy}
-              >
-                {runningAction('restart') ? (
-                  <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
-                ) : (
-                  <ArrowsClockwiseIcon className="size-3" aria-hidden="true" />
-                )}
-                Restart
-              </Button>
+              {serviceActions(service.state).map((action) => {
+                const { label, Icon } = SERVICE_ACTION[action]
+                return (
+                  <Button
+                    key={action}
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => onAction(action)}
+                    disabled={busy}
+                  >
+                    {runningAction(action) ? (
+                      <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Icon className="size-3" aria-hidden="true" />
+                    )}
+                    {label}
+                  </Button>
+                )
+              })}
             </>
           ) : (
             <Text as="span" variant="micro" font="mono" tone="muted">
@@ -363,9 +355,7 @@ function ServiceLogs({ name }: { name: ServiceName }) {
       {error ? (
         <Notice tone="danger">{redact(error)}</Notice>
       ) : loading && !data ? (
-        <Text role="status" variant="caption" tone="muted">
-          Loading logs…
-        </Text>
+        <ListSkeleton label="Loading logs" rows={1} rowClassName="h-64" />
       ) : lines.length === 0 ? (
         <EmptyState>No log lines for this service yet.</EmptyState>
       ) : (

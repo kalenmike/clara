@@ -18,7 +18,7 @@ installed adapters and bounded logs for the forward and adapters.
 
 ## User flow
 
-1. In **Devices → Pair Harness**, choose **Forward** and enter the SSH config alias or hostname,
+1. In **Devices → Pair harness**, choose **Forward** and enter the SSH config alias or hostname,
    optional user and SSH port, and the remote port adapters dial (default 8788); hub SSH hosts come
    from the hub machine's `~/.ssh/config`. The first pairing creates the host link; later forward
    pairings for the same target reuse that link and remote port. Before issuing a pairing code or

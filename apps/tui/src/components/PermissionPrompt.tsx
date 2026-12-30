@@ -11,6 +11,7 @@ export function PermissionPrompt({
   width: number
 }) {
   const resources = request.resources.length > 0 ? request.resources.join(', ') : 'No resources'
+  const canRemember = request.alwaysAvailable !== false
   return (
     <Box
       flexDirection="column"
@@ -25,9 +26,19 @@ export function PermissionPrompt({
       <Text color={COLORS.assistant}>{truncateToWidth(request.action, width - 4)}</Text>
       <Text dimColor>{truncateToWidth(resources, width - 4)}</Text>
       {request.message ? <Text dimColor>{truncateToWidth(request.message, width - 4)}</Text> : null}
+      {canRemember && request.save?.length ? (
+        <Text dimColor>
+          {truncateToWidth(`Always covers: ${request.save.join(', ')}`, width - 4)}
+        </Text>
+      ) : null}
       <Text>
-        <Text color={COLORS.success}>1</Text> allow once · <Text color={COLORS.info}>2</Text> always
-        allow · <Text color={COLORS.error}>3</Text> reject
+        <Text color={COLORS.success}>1</Text> allow once ·{' '}
+        {canRemember ? (
+          <>
+            <Text color={COLORS.info}>2</Text> always allow ·{' '}
+          </>
+        ) : null}
+        <Text color={COLORS.error}>3</Text> reject
       </Text>
     </Box>
   )

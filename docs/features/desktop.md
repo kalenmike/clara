@@ -21,7 +21,7 @@ adapter install sidecar. Adapter installs run through hub-server.
 4. Use Clara as usual: browse Spaces and Projects, start and steer threads, answer
    approvals, and read usage. A message link opens in the system browser.
 5. Run `clara interfaces desktop install` to install or `clara interfaces desktop upgrade` to move an existing install to a newer release; Settings → Advanced shows the version.
-6. Open **Hub** and use **Devices → Pair Harness**. Installs run through the hub
+6. Open **Hub** and use **Devices → Pair harness**. Installs run through the hub
    server with the same targets as any panel: **Hub machine**, hub Docker
    containers, hub SSH hosts, hub SSH links, **BYO Network**, and manual SSH. The
    install job streams its log in the panel. A `clara://adapter` link opens the

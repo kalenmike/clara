@@ -96,8 +96,7 @@ export default function CloudflareRelaySlot({ relay, now, onChanged }: Cloudflar
         </>
       ) : (
         <Text variant="caption" tone="muted">
-          Deploy the relay Worker and its Durable Object to your own Cloudflare account. Clara
-          stores the relay hub token on this hub; Cloudflare only forwards encrypted frames.
+          Or run your own relay on Cloudflare. It forwards only encrypted data.
         </Text>
       )}
 
@@ -138,7 +137,7 @@ export default function CloudflareRelaySlot({ relay, now, onChanged }: Cloudflar
         {canDeploy ? (
           <Button
             type="button"
-            variant={cloudflare.managed ? 'outline' : 'default'}
+            variant="outline"
             onClick={() => setOpen((value) => !value)}
             disabled={forgetting}
           >

@@ -41,9 +41,7 @@ export function interfaceKindTitle(kind: ClaraInterfaceKind): string {
 }
 
 export function interfaceKindDescription(kind: ClaraInterfaceKind): string {
-  return kind === 'desktop'
-    ? 'Native desktop application installed on the hub machine'
-    : 'Terminal client installed on the hub machine'
+  return kind === 'desktop' ? 'Desktop app on the hub machine' : 'Terminal app on the hub machine'
 }
 
 export function interfaceActionLabel(action: ClaraInterfaceAction): string {

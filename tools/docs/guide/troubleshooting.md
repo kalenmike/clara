@@ -23,7 +23,7 @@ a generic error.
 
 | Message                   | Fix                                                                                                                                                |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Adapter pairing code      | Adapter codes (`clara-harness1_…`) install the adapter, not the browser. Use **Clients → Pair Client** or `clara clients pair` for a browser code. |
+| Adapter pairing code      | Adapter codes (`clara-harness1_…`) install the adapter, not the browser. Use **Clients → Pair client** or `clara clients pair` for a browser code. |
 | Invalid or truncated code | Paste the whole `clara1_…` value or scan the QR again.                                                                                             |
 | Expired code              | Codes last 10 minutes. Ask for a fresh one.                                                                                                        |
 | Code already used         | Each code enrolls one device. Ask for a new code.                                                                                                  |

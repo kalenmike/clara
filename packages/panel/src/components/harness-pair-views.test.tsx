@@ -131,7 +131,7 @@ describe('harness pairing wizard', () => {
   it('keeps other targets in Advanced during guided setup', () => {
     const target = flow().targetOptions[0]!
     const guided = flow({ guided: true, targetId: target.id, target })
-    const targetText = 'Choose the machine you are connecting the hub to'
+    const targetText = '>Target<'
     const html = render(guided)
     expect(html.indexOf(targetText)).toBeGreaterThan(html.indexOf('>Advanced<'))
     // Without a hub-side installer there is no default, so the choice stays visible.
@@ -145,9 +145,6 @@ describe('harness pairing wizard', () => {
     expect(html).toContain('OpenCode')
     expect(html).toContain('Claude Code')
     expect(html).toContain('Pi')
-    expect(html).toContain('Choose the agent harness that runs on the target machine')
-    expect(html).toContain('Choose the machine you are connecting the hub to')
-    expect(html).not.toContain('Choose the harness that runs on the target machine.')
     expect(html).toContain('Local')
     expect(html).toContain('Remote')
     expect(html).toContain('BYO Network (You set it up)')

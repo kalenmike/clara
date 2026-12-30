@@ -50,14 +50,14 @@ After the owner account exists, the panel opens a dismissible Setup modal:
 
 The modal can be skipped. While setup is incomplete, resume it from
 **Settings → Setup → Finish setup**. After it is complete it never reopens
-automatically; **Settings → Setup → Reconfigure connections** runs the same flow
-with the current values, and **Replay setup guide** opens the guide. Changing the
+automatically; **Settings → Setup → Reconfigure** runs the same flow
+with the current values, and **How Clara works** explains the parts. Changing the
 relay or its room can require adapters and devices to pair again.
 
 ## Connect a harness
 
 1. Start the hub and open the panel.
-2. Open **Devices** and choose **Pair Harness**. Pick a harness card and a
+2. Open **Devices** and choose **Pair harness**. Pick a harness card and a
    **Target**: Local shows **Hub machine** and Docker containers on the hub
    machine; Remote shows **BYO Network** for a manual command, SSH hosts
    configured on the hub machine's `~/.ssh/config`, hub SSH links, and manual

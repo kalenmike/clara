@@ -85,7 +85,6 @@ describe('panel tab metadata', () => {
     const devices = panelTabMeta('devices')
     expect(devices.label).toBe('Devices')
     expect(devices.title).toBe('Devices')
-    expect(devices.kicker).toBe('Devices')
     expect(panelTabMeta('interfaces')).toMatchObject({
       label: 'Interfaces',
       title: 'Interfaces',
@@ -93,11 +92,10 @@ describe('panel tab metadata', () => {
     })
   })
 
-  it('gives every tab a label, title, and description', () => {
+  it('gives every tab a label and title', () => {
     for (const tab of PANEL_TABS) {
       expect(tab.label.length).toBeGreaterThan(0)
       expect(tab.title.length).toBeGreaterThan(0)
-      expect(tab.description.length).toBeGreaterThan(0)
     }
   })
 })

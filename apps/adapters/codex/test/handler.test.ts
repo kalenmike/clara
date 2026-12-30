@@ -546,3 +546,20 @@ it('accepts an inline image that has no separate MIME type', async () => {
   const archive = { uri: 'data:application/zip;base64,UEsAAA==', name: 'a.zip' }
   expect((await request(path, 'POST', { text: 'Look', files: [archive] })).status).toBe(400)
 })
+
+it('approves for the session on an always reply', async () => {
+  const events = await observe()
+  await request('/threads', 'POST', { location: { directory: process.cwd() } })
+  const path = '/threads/test-thread'
+  await request(`${path}/prompt`, 'POST', { text: 'first' })
+  await expect.poll(() => runtime.permissions().length).toBe(1)
+  const approval = runtime.permissions()[0]
+  expect(
+    await request(`${path}/permissions/${approval.id}/reply`, 'POST', { decision: 'always' })
+  ).toHaveProperty('status', 204)
+  await expect.poll(() => events.some(({ type }) => type === 'thread.idle')).toBe(true)
+  // The fake app server echoes the native decision it received.
+  expect(
+    events.filter(({ type }) => type === 'thread.text.delta').map(({ data }) => data.delta)
+  ).toEqual(['acceptForSession'])
+})

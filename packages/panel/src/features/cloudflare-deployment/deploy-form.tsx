@@ -5,18 +5,13 @@ import { Checkbox } from '@clara/ui/components/checkbox'
 import { Disclosure, DisclosureSummary } from '@clara/ui/components/disclosure'
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@clara/ui/components/select'
+import { Select, SelectItem, SelectTrigger, SelectValue } from '@clara/ui/components/select'
 import type {
   PanelCloudflareAccount,
   PanelCloudflareZone,
   PanelRelayDeployment,
 } from '@clara/shared-types'
+import { PanelSelectContent } from '../../components/panel-select-portal.tsx'
 import { getPanelHubClient } from '../../lib/hub-api.ts'
 import { usePeek } from '../../lib/peek-context.tsx'
 import { Notice } from '@clara/ui/patterns/notice'
@@ -243,13 +238,13 @@ export function DeployForm({
               <SelectTrigger className="ml-1">
                 <SelectValue placeholder="Choose…" />
               </SelectTrigger>
-              <SelectContent>
+              <PanelSelectContent>
                 {accounts.map((account) => (
                   <SelectItem key={account.id} value={account.id}>
                     {account.name}
                   </SelectItem>
                 ))}
-              </SelectContent>
+              </PanelSelectContent>
             </Select>
           </Label>
         ) : null}
@@ -296,13 +291,13 @@ export function DeployForm({
                 <SelectTrigger className="ml-1">
                   <SelectValue placeholder="Choose…" />
                 </SelectTrigger>
-                <SelectContent>
+                <PanelSelectContent>
                   {zones.map((zone) => (
                     <SelectItem key={zone.id} value={zone.id}>
                       {zone.name}
                     </SelectItem>
                   ))}
-                </SelectContent>
+                </PanelSelectContent>
               </Select>
             </Label>
           ) : null}
@@ -383,8 +378,7 @@ export function DeployForm({
         {pending === 'deploy' ? 'Deploying…' : 'Deploy relay'}
       </Button>
       <Text variant="micro" tone="muted">
-        Deployment usually takes under a minute; a new custom domain can take a few minutes for its
-        certificate. Existing devices must pair again after the relay changes.
+        Existing devices must pair again after the relay changes.
       </Text>
     </div>
   )

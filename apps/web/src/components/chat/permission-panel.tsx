@@ -73,6 +73,7 @@ export function PermissionPanel({
             ))}
           </div>
           {verbosity.activity && <PermissionThinking request={request} messages={messages} />}
+          <AlwaysScope request={request} />
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
               size="sm"
@@ -82,15 +83,19 @@ export function PermissionPanel({
             >
               <ShieldCheckIcon className="size-3.5 max-md:size-5" /> Allow once
             </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 max-md:h-11 max-md:px-3"
-              onClick={() => reply.mutate({ threadID, requestID: request.id, decision: 'always' })}
-              disabled={reply.isPending}
-            >
-              Always allow
-            </Button>
+            {request.alwaysAvailable !== false && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 max-md:h-11 max-md:px-3"
+                onClick={() =>
+                  reply.mutate({ threadID, requestID: request.id, decision: 'always' })
+                }
+                disabled={reply.isPending}
+              >
+                Always allow
+              </Button>
+            )}
             <Button
               size="sm"
               variant="ghost"
@@ -104,6 +109,22 @@ export function PermissionPanel({
         </RequestCard>
       ))}
     </div>
+  )
+}
+
+/** Say what "Always allow" remembers, or that this request cannot be remembered. */
+function AlwaysScope({ request }: { request: ClaraPermissionRequest }) {
+  const text =
+    request.alwaysAvailable === false
+      ? 'This request can only be approved one at a time.'
+      : request.save?.length
+        ? `Always allow covers: ${request.save.join(', ')}`
+        : undefined
+  if (!text) return null
+  return (
+    <Text as="p" variant="caption" tone="muted" className="mt-2 break-words">
+      {text}
+    </Text>
   )
 }
 

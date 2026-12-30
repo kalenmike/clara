@@ -10,13 +10,14 @@ row sits in a centered, width-limited column above a muted sender and time line.
 
 ## Read when
 
-| Document                     | Read when…                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------------- |
-| [approvals.md](approvals.md) | You are working on permission prompts, thinking, questions, or the plan handoff |
-| [composer.md](composer.md)   | You are working on the prompt box, its tabs, attachments, or send menu          |
-| [history.md](history.md)     | You are working on page loading, hidden steps, scroll, or Find in thread        |
-| [fork.md](fork.md)           | You are working on forking a thread or forwarding a message                     |
-| [edit.md](edit.md)           | You are working on retracting, editing, or undoing a sent message               |
+| Document                           | Read when…                                                                      |
+| ---------------------------------- | ------------------------------------------------------------------------------- |
+| [approvals.md](approvals.md)       | You are working on permission prompts, thinking, questions, or the plan handoff |
+| [always-allow.md](always-allow.md) | You are working on what an always reply remembers                               |
+| [composer.md](composer.md)         | You are working on the prompt box, its tabs, attachments, or send menu          |
+| [history.md](history.md)           | You are working on page loading, hidden steps, scroll, or Find in thread        |
+| [fork.md](fork.md)                 | You are working on forking a thread or forwarding a message                     |
+| [edit.md](edit.md)                 | You are working on retracting, editing, or undoing a sent message               |
 
 ## User flow
 
@@ -27,8 +28,7 @@ row sits in a centered, width-limited column above a muted sender and time line.
    open. A subthread adds a parent link and a linked thread adds a Case icon while Cases are on. Right after the title sits
    one run control: a muted spinning circle while the thread or its sub-agents work, turning into the red stop icon on hover, focus, or press, and a muted moon while nothing runs. The moon is not an action; hovering or tapping it opens a custom tooltip that explains the idle state.
 2. Clara opens the thread at its newest output; sending or the step arrows move it. New output never moves it.
-3. Type in the composer and press Enter. The prompt appears immediately and the
-   stop button appears beside the title.
+3. Type in the composer and press Enter. The prompt appears immediately and the stop button appears beside the title.
    A prompt counts as sent once the harness accepts it, not when the reply starts. Until then it is dimmed and reads **Waiting for agent**, **Queued**, or **Draft**.
 4. Assistant text streams in. Choose **Activity** or **Debug** in the composer
    header's Verbosity menu to see reasoning, tool calls, shell commands, and
@@ -57,8 +57,8 @@ row sits in a centered, width-limited column above a muted sender and time line.
    continuing past hidden-only pages. A fallback row covers a view that cannot
    scroll; see [history.md](history.md). A request panel above the thread sits in
    normal flow, so the newest message starts just below it. At the bottom, new
-   output stays in view; after scrolling away, content changes leave the viewport
-   alone until the reader returns or sends. Other bottom jumps do not resume. The
+   output stays in view; scrolling up stops that at once, even mid-stream, until the
+   reader reaches the very bottom again or sends. Other bottom jumps do not resume. The
    down arrow marks below-fold output; arrows step by message, skipping system rows
    and cut-off starts.
 3. Each message sits above one muted line: sender, details, and relative time (full date on hover). The hover bar sits at a fixed offset in the row's bottom-right corner, folded or expanded, and ends with the fold caret. When the row's bottom is below the transcript, the bar sticks to the transcript's bottom-right just above the composer until the row's bottom comes into view, then travels with the row. On touch screens the bar is replaced by an actions menu: tapping the message content or its folded preview opens it, while links, controls, active text selections, and the muted line keep their own tap behavior. A full-width line separates rows of different sender types; a short centered line separates rows of the same type (person, assistant, peer agent, automation, shell, or system). **Message text size** in Settings → Appearance scales message content — prose, headings, lists, tables, code, and tool output — and folded previews; it is device-local, centered on the original sizes, and leaves sender lines, times, action rails, headers, and the composer unchanged.
