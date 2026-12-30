@@ -97,8 +97,7 @@ reaches every harness through the hub and a paired adapter.
 - **Offline harness** — its stream is not opened; catalog and location rows show
   it as offline and cannot be selected for a new thread.
 - **Permission pending** — the approval request takes focus; `1` allows once,
-  `2` always allows, and `3` rejects. `2` is hidden and ignored when the harness
-  cannot remember the answer. The request remains queued until answered.
+  `2` always allows when that can be remembered, and `3` rejects. It stays queued.
 - **Question pending** — the form takes focus after any approval. Empty optional
   fields are omitted, and a failed reply or skip restores the form and answers.
 - **Stream drop** — the header shows reconnecting; a recovered stream clears the

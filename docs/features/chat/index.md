@@ -10,13 +10,14 @@ row sits in a centered, width-limited column above a muted sender and time line.
 
 ## Read when
 
-| Document                     | Read when…                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------------- |
-| [approvals.md](approvals.md) | You are working on permission prompts, thinking, questions, or the plan handoff |
-| [composer.md](composer.md)   | You are working on the prompt box, its tabs, attachments, or send menu          |
-| [history.md](history.md)     | You are working on page loading, hidden steps, scroll, or Find in thread        |
-| [fork.md](fork.md)           | You are working on forking a thread or forwarding a message                     |
-| [edit.md](edit.md)           | You are working on retracting, editing, or undoing a sent message               |
+| Document                           | Read when…                                                                      |
+| ---------------------------------- | ------------------------------------------------------------------------------- |
+| [approvals.md](approvals.md)       | You are working on permission prompts, thinking, questions, or the plan handoff |
+| [always-allow.md](always-allow.md) | You are working on what an always reply remembers                               |
+| [composer.md](composer.md)         | You are working on the prompt box, its tabs, attachments, or send menu          |
+| [history.md](history.md)           | You are working on page loading, hidden steps, scroll, or Find in thread        |
+| [fork.md](fork.md)                 | You are working on forking a thread or forwarding a message                     |
+| [edit.md](edit.md)                 | You are working on retracting, editing, or undoing a sent message               |
 
 ## User flow
 
