@@ -509,6 +509,10 @@ runs are active, the **Waiting on subagents** bar above the conversation opens t
 same list without the right panel. Once the parent has settled, the header's
 **Stop all sub-agents** button stops every running run in the thread, including nested ones.
 
+Claude Code sub-agents are read-only. You can open one, follow it live, and stop
+it, but you reply in the parent thread. If one is working in the background and
+needs an approval, open that sub-agent to answer it.
+
 **Plan**, below **Sub-agents** on **Activity**, shows the to-do list the agent
 keeps with its harness's own tool. Clara doesn't add one, so what you see
 depends on the harness:

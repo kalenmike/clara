@@ -402,6 +402,7 @@ mode. Files, VCS, and git queries run inside the adapter.
 | Commands             | Claude slash commands, including plugin commands; terminal-only ones hide                 |
 | Skills               | User, project-level, and plugin `SKILL.md` files; built-ins also appear as commands       |
 | Agents               | Subagent definitions listed read-only; Claude's Task tool invokes them                    |
+| Subagent runs        | `local_agent` tasks and `subagents/agent-*.jsonl` → read-only child threads               |
 | Background work      | `task_*` and `background_tasks_changed` frames → `thread.background.*` events             |
 | Thread mode          | `permissionMode`: Plan is `plan`; Act is the configured write baseline; others are custom |
 | Usage                | Turn result cost and model usage, cumulative in the sidecar catalog                       |
@@ -435,6 +436,20 @@ reported. A Bash or Monitor task is `command` work with the command line from
 its tool call, a subagent is `agent` work named by its subagent type, and
 everything else is `tool` work. Closing the process ends every reported task as
 `stopped`.
+
+A subagent has no Claude Code session of its own, so the adapter names its child
+thread `subagent:<session id>:<agent id>` and marks it `readOnly`. History comes
+from `<session>/subagents/agent-<id>.jsonl`; the `.meta.json` beside it supplies
+the type, title, and parent agent, and a transcript without a type is an
+internal fork that stays hidden. Live output arrives on the parent's stream
+tagged with `parent_tool_use_id` and `agent_id` (`forwardSubagentText` adds the
+text), and is emitted on the child only, one completed block at a time. The
+`task_*` frames drive the child's execution events; a foreground child also ends
+with the run that launched it, and every child ends with the process.
+Interrupting a child calls `stopTask` and leaves the parent's turn alone. A
+background subagent asks for approval in its own thread; a foreground one asks
+in the parent, whose run it holds up. Prompt, command, fork, move, model, mode,
+agent, compact, rename, and delete return `409 subagent_read_only`.
 
 User entries in Claude Code's transcript are classified by `origin.kind`,
 `origin.subkind`, `isCompactSummary`, and `promptSource`; Clara's own prompts
