@@ -133,7 +133,8 @@ terminal interfaces through your enabled registry sources and reports `All up to
 date` or the upgradable components; it does not install anything (`--check` is a
 compatibility alias). `clara upgrade` verifies and installs newer releases: the
 command first, then interfaces and adapters, and restarts the running stack from
-the new binary unless you pass `--no-restart`. The per-user login service follows
+the new binary unless you pass `--no-restart`. If an adapter reports a warning or
+does not start, a footer after the results names it and the log to check. The per-user login service follows
 the active install, so signing out and back in starts the same version.
 `clara upgrade --rollback` returns the command to the previous version;
 `clara upgrade --file <archive> --version <v>` installs a downloaded core archive.

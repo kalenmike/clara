@@ -135,5 +135,7 @@ export async function applyAdapterEntry(
     status: result.changed ? 'upgraded' : 'up-to-date',
     ...(result.from ? { from: result.from } : {}),
     ...(result.to ? { to: result.to } : {}),
+    ...(result.warnings ? { warnings: result.warnings } : {}),
+    ...(result.startError ? { startError: result.startError } : {}),
   }
 }
