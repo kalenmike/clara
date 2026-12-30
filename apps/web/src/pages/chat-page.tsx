@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { useTheme } from 'next-themes'
 import { toast } from '@clara/ui/components/sonner'
 import type {
   ClaraHistoryThread,
@@ -151,7 +150,6 @@ function ChatPageContent() {
   const [searchParams, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
   const { client, status } = useClaraConnection()
-  const { setTheme, resolvedTheme } = useTheme()
   const spaceQuery = useSpace(spaceId)
   const space = spaceQuery.space
   /** The container that owns locations and the selected Location. */
@@ -922,7 +920,6 @@ function ChatPageContent() {
     onOpenModels: () => window.dispatchEvent(new Event('clara:open-models')),
     onOpenAgents: () => window.dispatchEvent(new Event('clara:open-agents')),
     onCycleVariant: () => window.dispatchEvent(new Event('clara:cycle-variant')),
-    onToggleTheme: () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'),
   })
 
   if (status !== 'connected') {

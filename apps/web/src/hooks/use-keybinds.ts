@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { isTextEntryTarget } from '@/lib/keyboard'
+import { useLeaderCommands } from '@/features/shortcuts/use-leader-commands'
 
 type KeybindActions = {
   onNewThread?: () => void
@@ -14,110 +14,40 @@ type KeybindActions = {
   onOpenModels?: () => void
   onOpenAgents?: () => void
   onCycleVariant?: () => void
-  onToggleTheme?: () => void
 }
 
-const LEADER_TIMEOUT = 2000
-
+/**
+ * Thread-screen leader commands plus the direct variant shortcut. The leader
+ * listener itself is app-wide; this hook only supplies the handlers available
+ * while the chat screen is mounted.
+ */
 export function useKeybinds(actions: KeybindActions) {
-  const actionsRef = useRef(actions)
-  actionsRef.current = actions
+  useLeaderCommands({
+    'new-thread': actions.onNewThread,
+    'thread-list': actions.onThreads,
+    'model-picker': actions.onOpenModels,
+    'agent-settings': actions.onOpenAgents,
+    compact: actions.onCompact,
+    'thread-info': actions.onThreadInfo,
+    files: actions.onOpenFiles,
+    git: actions.onOpenGit,
+    'tool-calls': actions.onToggleTerminal,
+    messages: actions.onToggleMessages,
+    'copy-reply': actions.onCopyReply,
+  })
+
+  const cycleRef = useRef(actions.onCycleVariant)
+  cycleRef.current = actions.onCycleVariant
 
   useEffect(() => {
-    let leader = false
-    let timer: number | undefined
-
     const handler = (event: KeyboardEvent) => {
-      const current = actionsRef.current
-      const key = event.key.toLowerCase()
-      const typing = isTextEntryTarget(event.target)
-
-      // A leader armed outside a field must not swallow the first key typed
-      // inside one.
-      if (typing && leader) {
-        leader = false
-        window.clearTimeout(timer)
-      }
-
-      // In a text field ctrl+x is the browser's cut, not the leader.
-      if (!typing && (event.ctrlKey || event.metaKey) && key === 'x') {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 't') {
         event.preventDefault()
-        leader = true
-        window.clearTimeout(timer)
-        timer = window.setTimeout(() => {
-          leader = false
-        }, LEADER_TIMEOUT)
-        return
-      }
-
-      if (leader) {
-        leader = false
-        window.clearTimeout(timer)
-        switch (key) {
-          case 'n':
-            event.preventDefault()
-            current.onNewThread?.()
-            return
-          case 'l':
-            event.preventDefault()
-            current.onThreads?.()
-            return
-          case 'm':
-            event.preventDefault()
-            current.onOpenModels?.()
-            return
-          case 'a':
-            event.preventDefault()
-            current.onOpenAgents?.()
-            return
-          case 'c':
-            event.preventDefault()
-            current.onCompact?.()
-            return
-          case 's':
-            event.preventDefault()
-            current.onThreadInfo?.()
-            return
-          case 'g':
-            event.preventDefault()
-            current.onOpenGit?.()
-            return
-          case 'f':
-            event.preventDefault()
-            current.onOpenFiles?.()
-            return
-          case '`':
-            event.preventDefault()
-            current.onToggleTerminal?.()
-            return
-          case 'h':
-            event.preventDefault()
-            current.onToggleMessages?.()
-            return
-          case 't':
-            event.preventDefault()
-            current.onToggleTheme?.()
-            return
-          case 'y':
-            event.preventDefault()
-            current.onCopyReply?.()
-            return
-          default:
-            return
-        }
-      }
-
-      if ((event.ctrlKey || event.metaKey) && key === 't') {
-        event.preventDefault()
-        current.onCycleVariant?.()
-        return
+        cycleRef.current?.()
       }
     }
 
     window.addEventListener('keydown', handler)
-    return () => {
-      window.removeEventListener('keydown', handler)
-      window.clearTimeout(timer)
-    }
+    return () => window.removeEventListener('keydown', handler)
   }, [])
 }

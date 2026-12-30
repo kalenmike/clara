@@ -26,6 +26,11 @@ import {
   saveCostDisplay,
 } from '@/features/cost/cost-display'
 import {
+  SHORTCUT_HINTS_KEY,
+  parseShortcutHints,
+  saveShortcutHints,
+} from '@/features/shortcuts/shortcut-hints'
+import {
   HIDDEN_MODELS_KEY,
   normalizeHiddenModels,
   readHiddenModels,
@@ -192,6 +197,22 @@ function inboxDimField(): SyncField {
       const duration = parseInboxDimDuration(value)
       if (duration === null) return false
       saveInboxDimDuration(duration)
+      return true
+    },
+  }
+}
+
+function shortcutHintsField(): SyncField {
+  return {
+    key: SHORTCUT_HINTS_KEY,
+    read: () => {
+      const raw = readRaw(SHORTCUT_HINTS_KEY)
+      return parseShortcutHints(raw) === null ? null : raw
+    },
+    apply: (value) => {
+      const enabled = parseShortcutHints(value)
+      if (enabled === null) return false
+      saveShortcutHints(enabled)
       return true
     },
   }
@@ -380,6 +401,7 @@ export function buildSyncFields(overrides: SyncFieldOverrides = {}): SyncFieldGr
       lastModeField(),
       costDisplayField(),
       inboxDimField(),
+      shortcutHintsField(),
       verbosityField(),
     ],
     models: [hiddenModelsField()],

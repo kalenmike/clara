@@ -6,10 +6,10 @@ import { cn } from '@clara/ui/lib/utils'
 import { FilesIcon, InfoIcon, LinkSimpleIcon, PulseIcon, type Icon } from '@phosphor-icons/react'
 
 const TABS: { value: SidePanelTab; label: string; icon: Icon; shortcut?: string }[] = [
-  { value: 'info', label: 'Info', icon: InfoIcon, shortcut: 'ctrl+x s' },
+  { value: 'info', label: 'Info', icon: InfoIcon, shortcut: 'ctrl+shift+x s' },
   { value: 'related', label: 'Related', icon: LinkSimpleIcon },
   { value: 'activity', label: 'Activity', icon: PulseIcon },
-  { value: 'files', label: 'Files', icon: FilesIcon, shortcut: 'ctrl+x f' },
+  { value: 'files', label: 'Files', icon: FilesIcon, shortcut: 'ctrl+shift+x f' },
 ]
 
 /**

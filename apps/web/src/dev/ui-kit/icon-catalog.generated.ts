@@ -91,6 +91,7 @@ import {
   InfoIcon,
   KeyboardIcon,
   LaptopIcon,
+  LightbulbIcon,
   LightningIcon,
   LineSegmentIcon,
   LinkIcon,
@@ -730,6 +731,12 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     label: 'Laptop',
     Icon: LaptopIcon,
     sources: ['panel'],
+  },
+  {
+    name: 'LightbulbIcon',
+    label: 'Lightbulb',
+    Icon: LightbulbIcon,
+    sources: ['web'],
   },
   {
     name: 'LightningIcon',

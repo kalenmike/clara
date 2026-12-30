@@ -1,16 +1,13 @@
+import { LEADER_SHORTCUTS, leaderShortcutLabel } from '@/features/shortcuts/catalog'
+
+const leader = leaderShortcutLabel()
+
 /** The keyboard reference, as `[keys, action]`, in display order. */
 export const SETTINGS_SHORTCUTS: ReadonlyArray<readonly [keys: string, action: string]> = [
-  ['ctrl+x then n', 'New thread'],
-  ['ctrl+x then l', 'Thread list'],
-  ['ctrl+x then m', 'Model picker'],
-  ['ctrl+x then a', 'Mode and agent settings'],
-  ['ctrl+x then c', 'Compact thread'],
-  ['ctrl+x then s', 'Thread info'],
-  ['ctrl+x then g', 'Git changes'],
-  ['ctrl+x then `', 'Tool Calls'],
-  ['ctrl+x then h', 'Collapse messages'],
-  ['ctrl+x then t', 'Toggle light/dark mode'],
-  ['ctrl+x then y', 'Copy last reply'],
+  ...LEADER_SHORTCUTS.map((node): readonly [keys: string, action: string] => [
+    `${leader} then ${node.key}`,
+    node.label,
+  ]),
   ['tab', 'Stage the next Plan/Act mode'],
   ['ctrl+p', 'Master Control'],
   ['ctrl+f', 'Find in thread or open file'],

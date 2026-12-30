@@ -117,7 +117,7 @@ Theme, mode, and your custom themes are stored on this device. The selected
 palette's accent color marks the left edge of your messages. Turn on
 **Theme** in **Settings → Sync** to store the list and the selected palette on
 your hub for your other paired devices. Remove a theme on one device and it
-disappears from the others. Press `ctrl+x` then `t` to toggle light and dark
+disappears from the others. Press `ctrl+shift+x` then `t` to toggle light and dark
 without changing the palette.
 
 The hub panel opened from Clara at `/hub` uses this theme, radius, and mode. The
@@ -212,8 +212,9 @@ The Sync section is hidden when the hub disables settings sync.
 
 ## Shortcuts
 
-The reference card lists the leader key and every shortcut. It is hidden on
-touch-first devices. See [Shortcuts](shortcuts.md).
+The Shortcuts tab starts with the **Show shortcut hints** switch. The reference card
+below lists the leader key and every shortcut. This tab is hidden on touch-first
+devices. See [Shortcuts](shortcuts.md).
 
 ## Advanced
 
