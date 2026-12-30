@@ -22,6 +22,8 @@ export type DictationCompletion = {
   text: string
   origin: DictationOrigin
   finish: DictationFinish
+  /** A manual session ended by releasing a held control, not by a tap. */
+  release?: 'hold'
 }
 
 export type DictationHandlers = {
@@ -111,6 +113,7 @@ export function createDictationSession(initial: DictationOptions): DictationSess
   let session: VoiceSession | null = null
   let origin: DictationOrigin = 'manual'
   let finish: DictationFinish = 'natural'
+  let releasedHold = false
   const listeners = new Set<() => void>()
 
   const notify = () => {
@@ -125,9 +128,10 @@ export function createDictationSession(initial: DictationOptions): DictationSess
     announcePhase(next, previous)
   }
 
-  const stop = (reason: DictationStopReason = 'manual') => {
+  const stop = (reason: DictationStopReason = 'manual', release?: 'hold') => {
     if (!session || phase === 'finishing') return
     finish = reason
+    releasedHold = release === 'hold'
     setPhase('finishing')
     session.stop()
   }
@@ -136,6 +140,7 @@ export function createDictationSession(initial: DictationOptions): DictationSess
     if (!options.available || !options.provider || phase === 'finishing') return
     origin = startOrigin
     finish = 'natural'
+    releasedHold = false
     setPhase('starting')
     const provider = options.provider
     const microphone = options.microphone
@@ -156,7 +161,12 @@ export function createDictationSession(initial: DictationOptions): DictationSess
         if (text) options.handlers.onText(text)
         let settled: Promise<void> | undefined
         try {
-          const followUp = options.handlers.onFinished?.({ text, origin, finish })
+          const followUp = options.handlers.onFinished?.({
+            text,
+            origin,
+            finish,
+            ...(releasedHold ? { release: 'hold' as const } : {}),
+          })
           if (followUp) settled = Promise.resolve(followUp)
         } catch {
           // A follow-up bug must not leave dictation stuck finishing.
@@ -191,6 +201,7 @@ export function createDictationSession(initial: DictationOptions): DictationSess
     const result = pressGesture(press, pressEvent)
     press = result.state
     if (result.action === 'start') start(startOptions?.origin ?? 'manual')
+    else if (result.action === 'stop-hold') stop('manual', 'hold')
     else if (result.action === 'stop') stop()
     else if (result.action === 'cancel') {
       const current = session

@@ -108,12 +108,19 @@ appear as removable chips.
 Voice input is off until you turn it on in **Settings → Voice → Voice
 input**. A microphone button then appears just left of Send:
 
-- **Hold** it while you talk, then let go.
-- **Tap** it to start, talk, and tap again to finish.
+- **Hold** it while you talk, then let go to send.
+- **Tap** it to start, talk, and tap again to keep the words in the message.
 
-Your words are added to the end of the message so you can edit them. The
-microphone button never sends for you, and Send waits until listening ends. In a
-browser, listening also ends by itself after a silence.
+You can also hold `Ctrl+Shift+Space` (`Command+Shift+Space` on a Mac) while
+typing in an open thread, and release it to send. Tap that shortcut to start, then
+tap it again to keep the words in the message. The shortcut does not run while a
+dialog, menu, editor, or terminal has focus.
+
+A hold sends the whole message when the final words arrive, including text and
+attachments that were already in the composer. If you are editing an earlier
+message, answering a waiting question, or dictating a slash command, the words
+stay in the composer instead. Send waits until listening ends. In a browser,
+listening also ends by itself after a silence.
 
 In a browser, voice input uses the browser's built-in speech recognition. In the
 desktop app it uses a dictation app on your computer: today that is
@@ -122,8 +129,9 @@ turned on in Clara Desktop, saying the wake phrase starts the same voice-input
 session in the active composer. Blab monitors that wake-started speech and ends
 dictation on silence, after which wake listening resumes once dictation is idle.
 You can still use the microphone button or stop control to finish early.
-Tapping the microphone button manually keeps the normal pause/resume wake
-behavior without speech monitoring and never sends automatically. If you turn on
+Using the microphone button manually keeps the normal pause/resume wake
+behavior without speech monitoring; a tap stays in the draft while a hold sends.
+If you turn on
 **Send automatically after wake dictation**, natural silence sends only a fresh
 draft containing just the new words; existing text, attachments, edits, or a
 waiting question leave the draft for you to send.

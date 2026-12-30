@@ -118,7 +118,7 @@ describe('WakeWordCard on desktop', () => {
     const off = render()
     expect(off).toContain('Send automatically after wake dictation')
     expect(off).toContain('Only a fresh draft with no attachments is sent')
-    expect(off).toContain('manual voice input always stays in the draft')
+    expect(off).toContain('manual voice input stays in the draft unless held to send')
     expect(autoSendSwitchTag(off)).toContain('aria-checked="false"')
     expect(/\sdisabled=""/.test(autoSendSwitchTag(off))).toBe(true)
 
