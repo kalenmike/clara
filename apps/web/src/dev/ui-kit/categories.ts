@@ -1,6 +1,6 @@
 import type { KitEntry } from './discover'
 
-export type GroupId = 'primitives' | 'composites' | 'blocks'
+type GroupId = 'primitives' | 'composites' | 'blocks'
 
 export type CategoryId = GroupId | 'uncategorized'
 
