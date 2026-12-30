@@ -102,12 +102,8 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
   change.
 - **Closing tabs** — the current thread's tab has no close control; closing a
   selected tab returns the composer to the thread on screen.
-- **Attachments only** — an attachment-only tab is kept during the visit but not
-  restored after a reload because attachments are not persisted.
-- **Attachment types** — inline files are sent with their content, never as a
-  path. Claude Code takes images (PNG, JPEG, GIF, WebP), PDFs, and text; Pi and
-  Codex take images and text. Those adapters reject any other inline file, and
-  the failed send keeps it in the composer.
+- **Attachments** — an attachment-only tab is kept for the visit but not restored after a reload. Inline files are sent as content, never as a path:
+  Claude Code takes PNG, JPEG, GIF, WebP, PDF, and text; Pi and Codex take those images and text. They reject other inline files, and the failed send keeps the draft.
 - **Switching tabs with staged choices** — form answers reset with the mounted
   composer; staged choices stay with their tab, but closing the tab or leaving it
   without input drops them. A staged model carries its variant.
