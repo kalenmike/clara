@@ -76,6 +76,14 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       anchor: 'setting-message-text-size',
     },
     {
+      id: 'ui-size',
+      section: 'appearance',
+      title: 'Interface size',
+      description: 'Scale the whole interface while keeping crisp borders and shadows.',
+      keywords: 'display scale zoom accessibility font text larger smaller layout spacing icons',
+      anchor: 'setting-ui-size',
+    },
+    {
       id: 'spaces',
       section: 'spaces',
       title: 'All spaces',

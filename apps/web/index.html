@@ -18,8 +18,18 @@
       try {
         const colorTheme = localStorage.getItem('clara.colorTheme')
         if (colorTheme) document.documentElement.dataset.theme = colorTheme
+        const uiSize = localStorage.getItem('clara.uiSize')
+        if (
+          uiSize === 'extra-small' ||
+          uiSize === 'small' ||
+          uiSize === 'default' ||
+          uiSize === 'large' ||
+          uiSize === 'extra-large'
+        ) {
+          document.documentElement.dataset.uiSize = uiSize
+        }
       } catch {
-        // Storage can be unavailable; the default palette is used.
+        // Storage can be unavailable; the default palette and scale are used.
       }
     </script>
   </head>
