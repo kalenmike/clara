@@ -12,13 +12,9 @@ import { readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { root as defaultRoot } from '../lib/router.mjs'
+import { UI_SURFACE_ROOTS } from '../lib/ui-surfaces.mjs'
 
-const TARGET_PREFIXES = [
-  'packages/ui/src/',
-  'packages/panel/src/',
-  'apps/web/src/',
-  'packages/lab/src/',
-]
+const TARGET_PREFIXES = ['packages/ui/src/', ...UI_SURFACE_ROOTS.map((root) => `${root}/src/`)]
 
 const SKIP_DIRS = new Set([
   'node_modules',

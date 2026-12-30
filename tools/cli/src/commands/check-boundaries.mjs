@@ -3,6 +3,7 @@ import { isBuiltin } from 'node:module'
 import { join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { root as defaultRoot } from '../lib/router.mjs'
+import { SURFACE_UI_DEPENDENCY_PATTERNS, UI_SURFACE_ROOTS } from '../lib/ui-surfaces.mjs'
 
 /**
  * Residual source boundary checks that are not dependency graph edges.
@@ -98,6 +99,10 @@ const forbiddenManifestDependencies = [
       /^@clara\/adapter-/,
     ],
   },
+  ...UI_SURFACE_ROOTS.map((packageRoot) => ({
+    packageRoot,
+    forbidden: SURFACE_UI_DEPENDENCY_PATTERNS,
+  })),
 ]
 
 const cloudflareFeaturePattern = /features\/cloudflare-deployment\/(?!loader\.(?:ts|tsx))/

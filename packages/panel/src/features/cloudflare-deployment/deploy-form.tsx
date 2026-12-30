@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CloudIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Checkbox } from '@clara/ui/components/checkbox'
+import { Disclosure, DisclosureSummary } from '@clara/ui/components/disclosure'
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
 import {
@@ -330,12 +331,12 @@ export function DeployForm({
         Replace an existing Clara relay Worker with this name
       </Label>
 
-      <details className="rounded-popover border border-border">
-        <summary className="cursor-pointer list-none px-2 py-1.5 marker:hidden [&::-webkit-details-marker]:hidden">
+      <Disclosure className="rounded-popover border border-border">
+        <DisclosureSummary className="cursor-pointer list-none px-2 py-1.5 marker:hidden [&::-webkit-details-marker]:hidden">
           <Text as="span" variant="caption" weight="medium">
             Advanced
           </Text>
-        </summary>
+        </DisclosureSummary>
         <div className="space-y-1 border-t border-border px-2 py-2">
           <Label variant="caption" className="flex items-start gap-2 leading-4 font-normal">
             <Checkbox
@@ -372,7 +373,7 @@ export function DeployForm({
             custom hostname answers its health check.
           </Text>
         </div>
-      </details>
+      </Disclosure>
 
       {notice ? <Notice tone="warning">{redact(notice)}</Notice> : null}
       {error ? <Notice tone="danger">{redact(error)}</Notice> : null}

@@ -33,8 +33,8 @@ describe('UI kit categories', () => {
   it('has the agreed module counts per group', () => {
     const groups = groupByCategory(entries)
     const counts = Object.fromEntries(groups.map((group) => [group.id, group.entries.length]))
-    expect(counts).toEqual({ primitives: 16, composites: 26, blocks: 2 })
-    expect(entries).toHaveLength(44)
+    expect(counts).toEqual({ primitives: 17, composites: 30, blocks: 2 })
+    expect(entries).toHaveLength(49)
   })
 
   it('groups every entry once in category order', () => {

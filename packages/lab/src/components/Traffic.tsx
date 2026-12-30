@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Card } from '@clara/ui/components/card'
 import { SectionCard } from '@clara/ui/patterns/section-card'
+import { Disclosure, DisclosureSummary } from '@clara/ui/components/disclosure'
 import { Input } from '@clara/ui/components/input'
 import { Checkbox } from '@clara/ui/components/checkbox'
 import { Notice } from '@clara/ui/patterns/notice'
@@ -147,8 +148,8 @@ export function Traffic({ stream }: { stream: LabStream }) {
                 .slice()
                 .reverse()
                 .map((event) => (
-                  <details key={event.id} className="event-row">
-                    <summary>
+                  <Disclosure key={event.id} className="event-row">
+                    <DisclosureSummary>
                       <Text as="span" variant="inherit" font="mono" className="event-time">
                         {clock(event.created_at)}
                       </Text>
@@ -157,7 +158,7 @@ export function Traffic({ stream }: { stream: LabStream }) {
                       <Text as="span" variant="inherit" tone="muted">
                         {short(event.payload, 180)}
                       </Text>
-                    </summary>
+                    </DisclosureSummary>
                     <div className="row-between">
                       <Text as="span" variant="inherit" tone="muted">
                         event {event.id}
@@ -165,7 +166,7 @@ export function Traffic({ stream }: { stream: LabStream }) {
                       <CopyButton value={event.payload} />
                     </div>
                     <JsonView value={event.payload} />
-                  </details>
+                  </Disclosure>
                 ))
             ) : (
               <EmptyState>No events yet.</EmptyState>
@@ -185,8 +186,8 @@ export function Traffic({ stream }: { stream: LabStream }) {
 
 function CallRow({ call }: { call: CallRecord }) {
   return (
-    <details className={`call-row ${call.isError ? 'call-error' : ''}`}>
-      <summary>
+    <Disclosure className={`call-row ${call.isError ? 'call-error' : ''}`}>
+      <DisclosureSummary>
         <Text as="span" variant="inherit" font="mono" className="event-time">
           {clock(call.at)}
         </Text>
@@ -203,7 +204,7 @@ function CallRow({ call }: { call: CallRecord }) {
         </Text>
         {call.isError ? <StatusBadge tone="danger">error</StatusBadge> : null}
         {!call.isError && call.error ? <StatusBadge tone="danger">failed</StatusBadge> : null}
-      </summary>
+      </DisclosureSummary>
       <div className="call-body">
         <div>
           <div className="row-between">
@@ -221,6 +222,6 @@ function CallRow({ call }: { call: CallRecord }) {
           <JsonView value={call.result} maxHeight={360} />
         </div>
       </div>
-    </details>
+    </Disclosure>
   )
 }

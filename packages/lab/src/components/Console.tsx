@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Card } from '@clara/ui/components/card'
+import { Disclosure, DisclosureSummary } from '@clara/ui/components/disclosure'
 import { Textarea } from '@clara/ui/components/textarea'
 import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
@@ -359,14 +360,14 @@ export function Console({ stream }: { stream: LabStream }) {
             )}
 
             {selected?.inputSchema ? (
-              <details className="context">
-                <summary>
+              <Disclosure className="context">
+                <DisclosureSummary>
                   <Text as="span" variant="inherit">
                     Input schema
                   </Text>
-                </summary>
+                </DisclosureSummary>
                 <JsonView value={selected.inputSchema} maxHeight={320} />
-              </details>
+              </Disclosure>
             ) : null}
           </section>
         </Card>

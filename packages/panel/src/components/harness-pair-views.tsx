@@ -12,6 +12,7 @@ import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import { Select, SelectItem, SelectTrigger, SelectValue } from '@clara/ui/components/select'
 import { Label } from '@clara/ui/components/label'
+import { Disclosure, DisclosureSummary } from '@clara/ui/components/disclosure'
 import { CodeBlock, Heading, InlineCode, Text } from '@clara/ui/components/typography'
 import {
   harnessHostSummary,
@@ -369,11 +370,11 @@ function candidateLabel(candidate: PanelLocalAddress): string {
 function AdvancedFields({ flow, showTarget }: { flow: HarnessPairingFlow; showTarget: boolean }) {
   const [open, setOpen] = useState(false)
   return (
-    <details
+    <Disclosure
       className="rounded-popover border border-border px-3 py-2.5"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+      <DisclosureSummary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
         <Text as="span" variant="caption" weight="medium" className="flex items-center gap-1.5">
           <CaretRightIcon
             className={`size-3 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-90' : ''}`}
@@ -389,7 +390,7 @@ function AdvancedFields({ flow, showTarget }: { flow: HarnessPairingFlow; showTa
             {connectionModeLabel(flow.connectionMode)}
           </Text>
         ) : null}
-      </summary>
+      </DisclosureSummary>
       <div className="mt-3 space-y-3">
         {showTarget ? <TargetFields flow={flow} /> : null}
         {flow.target ? <ConnectionModeFields flow={flow} /> : null}
@@ -399,7 +400,7 @@ function AdvancedFields({ flow, showTarget }: { flow: HarnessPairingFlow; showTa
         {flow.showWebSocket ? <WebSocketField flow={flow} /> : null}
         <HarnessConfigurationFields flow={flow} />
       </div>
-    </details>
+    </Disclosure>
   )
 }
 
@@ -637,12 +638,12 @@ function InstallButton({ flow }: { flow: HarnessPairingFlow }) {
 
 function PairingDetails({ offer }: { offer: AdapterInstallOffer }) {
   return (
-    <details className="rounded-popover border border-border px-3 py-2.5">
-      <summary className="cursor-pointer">
+    <Disclosure className="rounded-popover border border-border px-3 py-2.5">
+      <DisclosureSummary className="cursor-pointer">
         <Text as="span" variant="caption" weight="medium">
           Pairing details
         </Text>
-      </summary>
+      </DisclosureSummary>
       <div className="mt-3 space-y-3">
         <div className="space-y-1">
           <Text variant="micro" weight="semibold" tone="muted" overline className="tracking-wide">
@@ -674,7 +675,7 @@ function PairingDetails({ offer }: { offer: AdapterInstallOffer }) {
           </div>
         ) : null}
       </div>
-    </details>
+    </Disclosure>
   )
 }
 
