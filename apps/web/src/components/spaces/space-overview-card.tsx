@@ -7,18 +7,17 @@ import { DeviceProjectsSection } from '@/components/spaces/device-projects'
 import { MergeSuggestions } from '@/components/spaces/merge-suggestion'
 import { SpaceActionsMenu } from '@/components/spaces/space-actions'
 import { SpaceIconEditor } from '@/components/spaces/space-icon-editor'
+import { SpaceThreadCounts } from '@/components/spaces/space-thread-counts'
 import { SpaceStartupScript } from '@/components/spaces/space-startup-script'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
 import { Separator } from '@clara/ui/components/separator'
-import { Skeleton } from '@clara/ui/components/skeleton'
 import { Text, TextLink } from '@clara/ui/components/typography'
 import { spaceDeviceProjects } from '@/features/projects/project-devices'
 import { spaceLabel, spaceProjectSummary } from '@/features/spaces/space-list'
-import { describePartialHarnesses, type SpaceStats } from '@/features/spaces/space-stats'
+import { type SpaceStats } from '@/features/spaces/space-stats'
 import { useSyncSpace } from '@/features/spaces/use-spaces'
-import { formatCount } from '@/lib/format'
 import { SETTINGS_SPACES_PATH } from '@/lib/routes'
 import { ArrowLeftIcon, SpinnerIcon, ArrowsClockwiseIcon } from '@phosphor-icons/react'
 
@@ -74,51 +73,21 @@ export function SpaceOverviewCard({
           </CardAction>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <Text
+            as="div"
+            variant="caption"
+            tone="muted"
+            className="flex flex-wrap items-center gap-1.5"
+          >
             {archived && <Badge variant="outline">Archived</Badge>}
-            {statsPending ? (
-              <>
-                <Skeleton className="h-5 w-20" />
-                <Skeleton className="h-5 w-24" />
-                <Skeleton className="h-5 w-16" />
-              </>
-            ) : statsFailed || !stats ? (
-              <Text as="span" variant="caption" tone="muted">
-                Thread counts unavailable
-              </Text>
-            ) : (
-              <>
-                <Badge variant="secondary">{formatCount(stats.active)} active</Badge>
-                <Badge variant="outline" title="Archived threads">
-                  {formatCount(stats.archived)} inactive
-                </Badge>
-                <Badge variant="outline">
-                  {formatCount(stats.total)}
-                  {stats.truncated ? '+' : ''} total
-                </Badge>
-                {stats.partial && (
-                  <Badge
-                    variant="outline"
-                    className="text-muted-foreground"
-                    title={describePartialHarnesses(stats.harnesses)}
-                  >
-                    partial
-                  </Badge>
-                )}
-              </>
-            )}
-          </div>
+            <SpaceThreadCounts stats={statsFailed ? undefined : stats} pending={statsPending} />
+          </Text>
 
           <Separator />
 
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <Text weight="medium">Devices and projects</Text>
-                <Text variant="caption" tone="muted">
-                  Add a device, then the folders on it that belong to this Space.
-                </Text>
-              </div>
+              <Text weight="medium">Devices and projects</Text>
               <div className="flex items-center gap-1">
                 <Button
                   variant="outline"

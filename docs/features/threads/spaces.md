@@ -37,7 +37,7 @@ the rules.
    counts; a header filter reveals archived Spaces. The card menu renames, adds
    a Project, archives, restores, deletes, or removes the Space.
 4. A card opens its detail: **All Spaces** breadcrumb, avatar with an icon edit
-   button, thread badges, grouped Project rows, and a details card.
+   button, thread counts, grouped Project rows, and a details card.
 5. **Devices and projects** lists each Device of the Space with its type, state,
    and harness marks, then its Projects with their paths. A link mark names the
    other Devices that hold a Project and highlights those rows. **Add device**

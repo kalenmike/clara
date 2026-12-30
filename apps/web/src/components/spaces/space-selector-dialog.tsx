@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ClaraSpace } from '@clara/api-contract'
-import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { Checkbox } from '@clara/ui/components/checkbox'
 import {
@@ -129,7 +128,11 @@ export function SpaceSelectorDialog({
                       {spaceProjectSummary(space)}
                     </Text>
                   </span>
-                  {isActive && <Badge variant="secondary">Current</Badge>}
+                  {isActive && (
+                    <Text as="span" variant="caption" tone="muted">
+                      Current
+                    </Text>
+                  )}
                 </Label>
               )
             })}

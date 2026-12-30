@@ -59,18 +59,14 @@ export function ProjectRow({
             </span>
           )}
           {vcs && (
-            <Badge
-              variant="outline"
-              size="micro"
-              className="h-4 shrink-0 px-1 font-medium tracking-wide"
-            >
-              {vcs.toUpperCase()}
-            </Badge>
+            <Text as="span" variant="caption" tone="muted" className="shrink-0">
+              {vcs === 'git' ? 'Git' : vcs}
+            </Text>
           )}
           {space.defaultProjectID === project.id && (
-            <Badge variant="secondary" size="micro">
-              default
-            </Badge>
+            <Text as="span" variant="caption" tone="muted" className="shrink-0">
+              {vcs ? '· Default' : 'Default'}
+            </Text>
           )}
           {missing && (
             <Badge variant="destructive" size="micro">

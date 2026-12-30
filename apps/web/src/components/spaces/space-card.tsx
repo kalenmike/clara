@@ -1,15 +1,14 @@
 import { Link } from 'react-router'
 import type { ClaraSpace } from '@clara/api-contract'
 import { SpaceActionsMenu } from '@/components/spaces/space-actions'
+import { SpaceThreadCounts } from '@/components/spaces/space-thread-counts'
 import { SpaceAvatar } from '@/components/spaces/space-avatar'
 import { Badge } from '@clara/ui/components/badge'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
-import { Skeleton } from '@clara/ui/components/skeleton'
 import { Text } from '@clara/ui/components/typography'
 import { spaceLabel, spaceProjectSummary } from '@/features/spaces/space-list'
-import { describePartialHarnesses, type SpaceStats } from '@/features/spaces/space-stats'
 import { useSpaceStats } from '@/features/spaces/use-space-stats'
-import { formatCount, formatRelativeTime } from '@/lib/format'
+import { formatRelativeTime } from '@/lib/format'
 import { settingsSpacePath } from '@/lib/routes'
 import { ActivityIcon } from '@phosphor-icons/react'
 
@@ -47,67 +46,29 @@ export function SpaceCard({ space }: { space: ClaraSpace }) {
           <SpaceActionsMenu space={space} />
         </CardAction>
       </CardHeader>
-      <CardContent className="pointer-events-none relative z-10 space-y-3 px-4">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {space.time.archived !== undefined && (
-            <Badge variant="outline" size="micro">
-              Archived
-            </Badge>
-          )}
-          {statsQuery.isLoading ? (
-            <>
-              <Skeleton className="h-4 w-16" />
-              <Skeleton className="h-4 w-20" />
-            </>
-          ) : statsQuery.isError || !stats ? (
-            <Text as="span" variant="caption" tone="muted">
-              Counts unavailable
-            </Text>
-          ) : (
-            <>
-              <Badge variant="secondary" size="micro">
-                {formatCount(stats.active)} active
-              </Badge>
-              <Badge variant="outline" size="micro">
-                {formatCount(stats.archived)} archived
-              </Badge>
-              <PartialBadge stats={stats} />
-            </>
-          )}
-        </div>
+      <CardContent className="pointer-events-none relative z-10 mt-auto space-y-3 px-4">
+        {space.time.archived !== undefined && (
+          <Badge variant="outline" size="micro">
+            Archived
+          </Badge>
+        )}
         <Text
           as="div"
           variant="caption"
           tone="muted"
           className="flex items-center justify-between gap-3"
         >
-          <span className="flex items-center gap-1.5">
+          <span className="flex shrink-0 items-center gap-1.5">
             <ActivityIcon className="size-3.5" />
             {formatRelativeTime(space.time.active)}
           </span>
-          <span
-            title={stats?.truncated ? 'Counts are capped at the first 1000 threads' : undefined}
-          >
-            {stats
-              ? `${formatCount(stats.total)}${stats.truncated ? '+' : ''} threads`
-              : '— threads'}
-          </span>
+          <SpaceThreadCounts
+            stats={stats}
+            pending={statsQuery.isLoading}
+            className="justify-end text-right"
+          />
         </Text>
       </CardContent>
     </Card>
-  )
-}
-
-function PartialBadge({ stats }: { stats: SpaceStats }) {
-  if (!stats.partial) return null
-  return (
-    <Badge
-      variant="outline"
-      size="micro"
-      className="text-muted-foreground"
-      title={describePartialHarnesses(stats.harnesses)}
-    >
-      partial
-    </Badge>
   )
 }

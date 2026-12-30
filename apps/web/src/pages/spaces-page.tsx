@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 
 import { AddSpaceDialog } from '@/components/spaces/add-space-dialog'
 import { SpaceCard } from '@/components/spaces/space-card'
+import { SpaceListSkeleton } from '@/components/spaces/space-skeletons'
 import { SpaceFilter } from '@/components/spaces/space-filter'
-import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import {
   Card,
@@ -18,7 +18,7 @@ import { sortSpacesByRecency } from '@/features/spaces/space-list'
 import { useShowArchivedSpaces } from '@/features/spaces/use-show-archived-spaces'
 import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
 import { formatCount } from '@/lib/format'
-import { FolderPlusIcon, SpinnerIcon, FolderSimpleIcon } from '@phosphor-icons/react'
+import { FolderPlusIcon, FolderSimpleIcon } from '@phosphor-icons/react'
 
 /**
  * The space browser. It is mounted inside the Settings Spaces tab, so it owns
@@ -38,8 +38,9 @@ export function SpacesView() {
   )
 
   const loading = spacesQuery.isLoading || (showArchived && archivedQuery.isLoading)
+  // A non-breaking space holds the line so the header keeps its height.
   const description = loading
-    ? 'Loading spaces…'
+    ? '\u00a0'
     : `${formatCount(spaces.length)} ${spaces.length === 1 ? 'space' : 'spaces'}`
 
   return (
@@ -48,11 +49,6 @@ export function SpacesView() {
         <CardHeader>
           <CardTitle variant="body" className="flex items-center gap-2">
             <FolderSimpleIcon className="size-4" /> Spaces
-            {!loading && (
-              <Badge variant="secondary" size="micro">
-                {formatCount(spaces.length)}
-              </Badge>
-            )}
           </CardTitle>
           <CardDescription>{description}</CardDescription>
           <CardAction className="flex flex-wrap items-center justify-end gap-1">
@@ -65,9 +61,7 @@ export function SpacesView() {
 
         <CardContent className="space-y-4">
           {loading ? (
-            <Centered>
-              <SpinnerIcon className="size-4 animate-spin" /> Loading spaces…
-            </Centered>
+            <SpaceListSkeleton />
           ) : spacesQuery.isError ? (
             <Centered>
               <div className="text-center">
