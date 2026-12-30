@@ -9,7 +9,7 @@ vi.mock('@/components/layout/thread-vcs-section', () => ({
 }))
 
 vi.mock('@/components/layout/git-panel', () => ({
-  GitChangesPanel: () => <div>Git changes content</div>,
+  GitChangesTotal: () => <div>Git changes total</div>,
   GitCommitsPanel: () => <div>Git commits content</div>,
 }))
 
@@ -19,15 +19,8 @@ const vcs = vi.hoisted(() => ({
   isError: false,
 }))
 
-const changes = vi.hoisted(() => ({ data: undefined as unknown[] | undefined, enabled: false }))
-
 vi.mock('@/features/git/use-git', () => ({
-  changesBaseRef: () => 'abc123',
   useVcsSummary: () => vcs,
-  useGitChanges: (_d: unknown, _b: unknown, _h: unknown, options: { enabled: boolean }) => {
-    changes.enabled = options.enabled
-    return { data: options.enabled ? changes.data : undefined }
-  },
 }))
 
 function summary(overrides: Partial<ClaraVcsSummary> = {}): ClaraVcsSummary {
@@ -64,7 +57,6 @@ beforeEach(() => {
   vcs.data = summary()
   vcs.isPending = false
   vcs.isError = false
-  changes.data = undefined
 })
 
 afterEach(() => {
@@ -72,41 +64,33 @@ afterEach(() => {
 })
 
 describe('ThreadGitSection', () => {
-  it('starts expanded with the summary above collapsed Changes and Commits sub-accordions', () => {
+  it('starts expanded with the summary and change total above collapsed Commits', () => {
     const html = render()
 
     expect(html).toContain('aria-label="Git"')
     expect(html).toContain('aria-expanded="true"')
-    expect(html).toContain('>Changes</span>')
-    expect(html).toContain('>Commits</span>')
-    expect(html).not.toContain('>Info</button>')
     expect(html).toContain('Git summary content')
+    expect(html).toContain('Git changes total')
+    expect(html).toContain('>Commits</span>')
+    expect(html).not.toContain('>Changes</span>')
+    expect(html).not.toContain('>Info</button>')
     expect(html).toContain('title="Refresh git"')
-    expect(html.indexOf('Git summary content')).toBeLessThan(html.indexOf('>Changes</span>'))
-    expect(html.indexOf('Git summary content')).toBeLessThan(html.indexOf('>Commits</span>'))
+    expect(html.indexOf('Git summary content')).toBeLessThan(html.indexOf('Git changes total'))
+    expect(html.indexOf('Git changes total')).toBeLessThan(html.indexOf('>Commits</span>'))
     expect(html).not.toContain('role="tablist"')
   })
 
-  it('leaves changes and commits unmounted until their sub-accordion opens', () => {
+  it('leaves Commits unmounted until its sub-accordion opens', () => {
     const html = render()
 
-    expect(html).not.toContain('Git changes content')
     expect(html).not.toContain('Git commits content')
   })
 
-  it('mounts an opened view inside a scroll area of at most ten lines', () => {
-    const html = render({ gitChanges: true })
-
-    expect(html).toContain('Git changes content')
-    expect(html).not.toContain('Git commits content')
-    expect(html).toMatch(/max-h-40[^"]*overflow-y-auto/)
-  })
-
-  it('mounts only the opened Commits sub-accordion when Changes stays closed', () => {
+  it('mounts an opened Commits view inside a scroll area of at most ten lines', () => {
     const html = render({ gitCommits: true })
 
-    expect(html).not.toContain('Git changes content')
     expect(html).toContain('Git commits content')
+    expect(html).toMatch(/max-h-40[^"]*overflow-y-auto/)
   })
 
   it.each([
@@ -117,51 +101,48 @@ describe('ThreadGitSection', () => {
     ['uncommitted changes without a base', summary({ base: null, ahead: null }), true, false],
     ['commits on a clean tree', summary({ dirty: false }), true, true],
     ['an unknown working tree state', summary({ dirty: null, ahead: 0 }), true, false],
-  ])('shows only useful sub-accordions for %s', (_name, data, changes, commits) => {
+  ])('shows the change total and Commits only for %s', (_name, data, total, commits) => {
     vcs.data = data
 
-    const html = render({ gitChanges: true, gitCommits: true })
+    const html = render({ gitCommits: true })
 
     expect(html).toContain('Git summary content')
-    expect(html.includes('>Changes</span>')).toBe(changes)
+    expect(html.includes('Git changes total')).toBe(total)
     expect(html.includes('>Commits</span>')).toBe(commits)
   })
 
-  it('counts uncommitted files and commits beside their lists', () => {
-    vcs.data = summary({ changedFiles: 3, ahead: 0 })
-    expect(render()).toMatch(/>Changes<\/span><span[^>]*><span[^>]*>3</)
-
+  it('hides the change total and Commits while the Git section is closed', () => {
     vcs.data = summary({ changedFiles: 3, ahead: 2 })
-    const html = render()
-    expect(html).toMatch(/>Commits<\/span><span[^>]*><span[^>]*>2</)
-    expect(html).not.toMatch(/>Changes<\/span><span/)
-    expect(changes.enabled).toBe(false)
+
+    const html = render({ git: false, gitCommits: true })
+
+    expect(html).not.toContain('Git changes total')
+    expect(html).not.toContain('Git commits content')
+    expect(html).toContain('3 changed · 2 commits')
   })
 
-  it('counts every file since the base once Changes is open', () => {
-    vcs.data = summary({ changedFiles: 3, ahead: 2 })
-    changes.data = Array.from({ length: 8 })
+  it('counts commits beside their list', () => {
+    vcs.data = summary({ ahead: 2 })
 
-    expect(render({ gitChanges: true })).toMatch(/>Changes<\/span><span[^>]*><span[^>]*>8</)
+    expect(render()).toMatch(/>Commits<\/span><span[^>]*><span[^>]*>2</)
   })
 
   it('shows the branch state instead of Refresh in a closed header', () => {
     vcs.data = summary({ changedFiles: 3, ahead: 2 })
-    expect(render()).not.toContain('3 changed · 2 commits')
 
-    const html = render({ git: false, gitChanges: true })
+    const html = render({ git: false, gitCommits: true })
+
     expect(html).toContain('3 changed · 2 commits')
     expect(html).not.toContain('Refresh git')
-    expect(changes.enabled).toBe(false)
   })
 
-  it('hides both sub-accordions when the summary fails, even with stale data', () => {
+  it('hides the change total and Commits when the summary fails, even with stale data', () => {
     vcs.isError = true
 
     const html = render()
 
     expect(html).toContain('Git summary content')
-    expect(html).not.toContain('>Changes</span>')
+    expect(html).not.toContain('Git changes total')
     expect(html).not.toContain('>Commits</span>')
   })
 })

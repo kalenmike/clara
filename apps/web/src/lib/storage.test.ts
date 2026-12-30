@@ -386,7 +386,6 @@ describe('side panel tab storage', () => {
       usage: true,
       git: true,
       toolCalls: true,
-      gitChanges: false,
       gitCommits: false,
       artifacts: true,
       links: true,
@@ -400,7 +399,6 @@ describe('side panel tab storage', () => {
     saveSidePanelAccordions({
       ...readSidePanelAccordions(),
       threadInfo: false,
-      gitChanges: true,
       plan: false,
     })
 
@@ -408,7 +406,6 @@ describe('side panel tab storage', () => {
       threadInfo: false,
       git: true,
       toolCalls: true,
-      gitChanges: true,
       gitCommits: false,
       subagents: true,
       plan: false,

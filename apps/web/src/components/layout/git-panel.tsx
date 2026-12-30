@@ -1,126 +1,64 @@
-import { useMemo } from 'react'
-
-import type { ClaraVcsFileStatus, ClaraVcsSummary } from '@clara/api-contract'
+import type { ClaraVcsSummary } from '@clara/api-contract'
 import { GitCommitList } from '@/components/layout/git-commit-list'
 import { Churn, GitPanelMessage } from '@/components/layout/git-panel-parts'
 import { Button } from '@clara/ui/components/button'
 import { Skeleton } from '@clara/ui/components/skeleton'
-import { FILE_STATUS_COLOR, FILE_STATUS_LABEL } from '@/features/git/file-status'
+import { Text } from '@clara/ui/components/typography'
 import { changesBaseRef, useGitChanges, useVcsSummary } from '@/features/git/use-git'
 import { errorMessage } from '@/lib/errors'
-import { cn } from '@clara/ui/lib/utils'
-import { List, ListItem, Text } from '@clara/ui/components/typography'
 import { useClaraConnection } from '@clara/sdk-react'
-import { WarningCircleIcon, GitCommitIcon } from '@phosphor-icons/react'
+import { WarningCircleIcon } from '@phosphor-icons/react'
 
-export function GitChangesPanel({
-  directory,
-  harnessID,
-}: {
-  directory: string | undefined
-  harnessID?: string
-}) {
-  const summaryQuery = useVcsSummary(directory, harnessID)
-
-  if (!directory) {
-    return (
-      <GitPanelMessage
-        title="No directory"
-        description={`This thread is not attached to a project directory.`}
-      />
-    )
-  }
-
-  if (summaryQuery.isPending) return <GitLoading />
-
-  if (summaryQuery.isError) {
-    return <GitSummaryError onRetry={() => void summaryQuery.refetch()} />
-  }
-
-  const summary = summaryQuery.data
-  if (!summary) return <NotGitRepository directory={directory} />
-
-  return <GitChangesContent directory={directory} harnessID={harnessID} summary={summary} />
-}
-
-function GitChangesContent({
+/** The changes since base as one churn bar; the Files section lists the files. */
+export function GitChangesTotal({
   directory,
   harnessID,
   summary,
 }: {
-  directory: string
-  harnessID: string | undefined
+  directory: string | undefined
+  harnessID?: string
   summary: ClaraVcsSummary
 }) {
   const changesQuery = useGitChanges(directory, changesBaseRef(summary), harnessID)
-  const files = useMemo(() => changesQuery.data ?? [], [changesQuery.data])
-  const totals = useMemo(
-    () =>
-      files.reduce(
-        (sum, file) => ({
-          additions: sum.additions + file.additions,
-          deletions: sum.deletions + file.deletions,
-        }),
-        { additions: 0, deletions: 0 }
-      ),
-    [files]
+
+  if (changesQuery.isPending) return <Skeleton className="h-4 w-full" />
+
+  if (changesQuery.isError) {
+    return (
+      <ChangesTotalError
+        message={errorMessage(changesQuery.error)}
+        onRetry={() => void changesQuery.refetch()}
+      />
+    )
+  }
+
+  const files = changesQuery.data ?? []
+  const totals = files.reduce(
+    (sum, file) => ({
+      additions: sum.additions + file.additions,
+      deletions: sum.deletions + file.deletions,
+    }),
+    { additions: 0, deletions: 0 }
   )
-  const sorted = useMemo(
-    () =>
-      [...files].sort(
-        (left, right) => right.additions + right.deletions - (left.additions + left.deletions)
-      ),
-    [files]
-  )
+  if (files.length === 0) return null
 
   return (
-    <div className="space-y-2">
-      {changesQuery.isPending ? (
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-1/2" />
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-8 w-full" />
-        </div>
-      ) : changesQuery.isError ? (
-        <ChangeError
-          message={errorMessage(changesQuery.error)}
-          onRetry={() => void changesQuery.refetch()}
+    <div className="flex items-center gap-2">
+      <Churn additions={totals.additions} deletions={totals.deletions} />
+      <div className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+        <div
+          className="h-full bg-emerald-500"
+          style={{
+            width: `${(totals.additions / Math.max(1, totals.additions + totals.deletions)) * 100}%`,
+          }}
         />
-      ) : files.length === 0 ? (
-        <Text as="div" tone="muted" className="flex flex-col items-center gap-1.5 py-8 text-center">
-          <GitCommitIcon className="size-5" />
-          <Text variant="micro" tone="inherit">
-            No changes.
-          </Text>
-        </Text>
-      ) : (
-        <>
-          <div className="flex items-center gap-2">
-            <Churn additions={totals.additions} deletions={totals.deletions} />
-            <div className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full bg-emerald-500"
-                style={{
-                  width: `${(totals.additions / Math.max(1, totals.additions + totals.deletions)) * 100}%`,
-                }}
-              />
-              <div
-                className="h-full bg-rose-500"
-                style={{
-                  width: `${(totals.deletions / Math.max(1, totals.additions + totals.deletions)) * 100}%`,
-                }}
-              />
-            </div>
-          </div>
-
-          <List plain className="space-y-1">
-            {sorted.map((file) => (
-              <FileRow key={file.file} file={file} />
-            ))}
-          </List>
-        </>
-      )}
+        <div
+          className="h-full bg-rose-500"
+          style={{
+            width: `${(totals.deletions / Math.max(1, totals.additions + totals.deletions)) * 100}%`,
+          }}
+        />
+      </div>
     </div>
   )
 }
@@ -204,50 +142,12 @@ function NotGitRepository({ directory }: { directory: string }) {
   )
 }
 
-function FileRow({ file }: { file: ClaraVcsFileStatus }) {
-  const slash = file.file.lastIndexOf('/')
-  const directory = slash >= 0 ? file.file.slice(0, slash) : ''
-  const name = file.file.slice(slash + 1)
-
+function ChangesTotalError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <ListItem className="flex items-baseline gap-1.5">
-      <Text
-        as="span"
-        variant="micro"
-        font="mono"
-        weight="semibold"
-        className={cn('w-3 shrink-0', FILE_STATUS_COLOR[file.status])}
-        title={file.status}
-      >
-        {FILE_STATUS_LABEL[file.status]}
-      </Text>
-      <span className="min-w-0 flex-1 truncate" title={file.file}>
-        {name}
-        {directory && (
-          <Text as="span" variant="micro" tone="muted">
-            {' '}
-            {directory}
-          </Text>
-        )}
-      </span>
-      <Churn additions={file.additions} deletions={file.deletions} />
-    </ListItem>
-  )
-}
-
-function ChangeError({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return (
-    <div className="space-y-2 rounded-popover border border-dashed p-2">
-      <Text as="div" variant="micro" tone="muted" className="flex items-start gap-1.5">
-        <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
-        <div className="min-w-0 space-y-1">
-          <Text as="p" variant="inherit">
-            Could not load changes.
-          </Text>
-          <Text as="p" variant="inherit" font="mono" className="truncate">
-            {message}
-          </Text>
-        </div>
+    <div className="flex items-center gap-2">
+      <WarningCircleIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+      <Text variant="micro" tone="muted" className="min-w-0 flex-1 truncate" title={message}>
+        Could not load changes.
       </Text>
       <Button
         variant="ghost"
