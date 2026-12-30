@@ -71,7 +71,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    when the Space has more than one Project: the Location label when one is set,
    otherwise the Project folder. Every row ends with the compact update time (`now`, `5m`, `3h`, `2d`, then month and day). A worktree
    thread keeps naming its Project, not the branch-named folder. Hovering on a pointer device reveals an
-   archive or reopen button and a card over the mark: status, mode icon (muted for read-only Plan, theme-highlighted for Act and custom modes), Project, branch, model, agent, harness, host.
+   archive or reopen button; hovering the mark itself, not the rest of the row, opens a card over it: status, mode icon (muted for read-only Plan, theme-highlighted for Act and custom modes), Project, branch, model, agent, harness, host.
    The mark is also a details button: tapping or clicking it opens the same card without
    opening the thread, with a docked sidebar placing it beside the row and the drawer
    keeping it inside the viewport. On touch screens, swiping a row left reveals Archive,

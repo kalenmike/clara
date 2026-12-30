@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '@clara/ui/components/hover-card'
+import { HoverCard, HoverCardContent } from '@clara/ui/components/hover-card'
 import { Popover, PopoverAnchor, PopoverContent } from '@clara/ui/components/popover'
 import { cn } from '@clara/ui/lib/utils'
 import {
@@ -8,6 +8,7 @@ import {
   SIDEBAR_THREAD_CARD_CLASS,
   SIDEBAR_THREAD_CARD_DOCKED,
   SIDEBAR_THREAD_CARD_FADE_STYLE,
+  SIDEBAR_THREAD_CARD_HOVER_DOCKED,
   SIDEBAR_THREAD_CARD_MOBILE,
   SIDEBAR_THREAD_CARD_MOBILE_CLASS,
   type SidebarThreadCardBodyProps,
@@ -26,14 +27,18 @@ export type SidebarThreadInfoProps = SidebarThreadCardBodyProps & {
   open: boolean
   /** Requests from the popover's own dismissal (outside tap, Escape). */
   onOpenChange: (open: boolean) => void
-  /** The row markup, including the status button that toggles `open`. */
+  /**
+   * The row markup, including the status button that toggles `open`. On hover
+   * devices that button must also be the `HoverCardTrigger`.
+   */
   children: ReactElement
 }
 
 /**
- * Hosts the sidebar thread preview for pointer hover and for the row's own tap
- * surface. The row children remain the single stable anchor for both surfaces,
- * while the controlled Popover renders the same body without stealing focus.
+ * Hosts the sidebar thread preview for hovering or tapping the row's status
+ * button. Hover anchors to that button, so the rest of the row never opens the
+ * card. The controlled Popover anchors to the row and renders the same body
+ * without stealing focus.
  */
 export function SidebarThreadInfo({
   thread,
@@ -74,6 +79,7 @@ export function SidebarThreadInfo({
 
   const hoverCardOpen = hoverEnabled && hoverOpen
   const placement = docked ? SIDEBAR_THREAD_CARD_DOCKED : SIDEBAR_THREAD_CARD_MOBILE
+  const hoverPlacement = docked ? SIDEBAR_THREAD_CARD_HOVER_DOCKED : SIDEBAR_THREAD_CARD_MOBILE
   const cardClass = cn(SIDEBAR_THREAD_CARD_CLASS, !docked && SIDEBAR_THREAD_CARD_MOBILE_CLASS)
   const bodyProps: SidebarThreadCardBodyProps = {
     thread,
@@ -98,25 +104,17 @@ export function SidebarThreadInfo({
         closeDelay={HOVER_CLOSE_DELAY}
       >
         <PopoverAnchor asChild>
-          {supportsHover ? (
-            <HoverCardTrigger asChild>
-              <div
-                data-navigation-item=""
-                data-navigation-info=""
-                onPointerLeave={() => setHoverSuppressed(false)}
-              >
-                {children}
-              </div>
-            </HoverCardTrigger>
-          ) : (
-            <div data-navigation-item="" data-navigation-info="">
-              {children}
-            </div>
-          )}
+          <div
+            data-navigation-item=""
+            data-navigation-info=""
+            onPointerLeave={() => setHoverSuppressed(false)}
+          >
+            {children}
+          </div>
         </PopoverAnchor>
         {supportsHover && (
           <HoverCardContent
-            {...placement}
+            {...hoverPlacement}
             style={SIDEBAR_THREAD_CARD_FADE_STYLE}
             className={cardClass}
           >
