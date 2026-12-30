@@ -1,6 +1,7 @@
 import { BUILT_IN_THEMES, type StoredTheme, type ThemeTokenName } from '@clara/theme'
 import { Badge } from '@clara/ui/components/badge'
 import { Card } from '@clara/ui/components/card'
+import { Disclosure, DisclosureSummary } from '@clara/ui/components/disclosure'
 import { Heading, Text } from '@clara/ui/components/typography'
 import { cn } from '@clara/ui/lib/utils'
 import { COLOR_TOKEN_GROUPS, MARKDOWN_COLOR_TOKENS } from './color-tokens'
@@ -71,12 +72,12 @@ export function ColorsView({ theme, dark }: { theme: StoredTheme; dark: boolean 
         </section>
       ))}
 
-      <details className="rounded-popover border border-border bg-card p-4">
-        <summary className="cursor-pointer">
+      <Disclosure className="rounded-popover border border-border bg-card p-4">
+        <DisclosureSummary className="cursor-pointer">
           <Text as="span" variant="body" weight="medium">
             Markdown override tokens ({MARKDOWN_COLOR_TOKENS.length})
           </Text>
-        </summary>
+        </DisclosureSummary>
         <Text as="p" variant="caption" tone="muted" className="mt-1">
           Optional per-theme prose tokens. Unset values fall back to the surrounding text and
           borders.
@@ -86,7 +87,7 @@ export function ColorsView({ theme, dark }: { theme: StoredTheme; dark: boolean 
             <ColorSwatch key={name} name={name} value={tokenValue(theme, name, variant)} />
           ))}
         </div>
-      </details>
+      </Disclosure>
 
       <Text as="p" variant="micro" font="mono" tone="muted">
         {total} core color tokens · declared by the active theme

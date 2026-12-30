@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@clara/ui/components/button'
 import { Card, CardContent, CardFooter, CardHeader } from '@clara/ui/components/card'
+import { Disclosure, DisclosureSummary } from '@clara/ui/components/disclosure'
 import { CodeBlock, Heading, Text, TextLink } from '@clara/ui/components/typography'
 import {
   CheckIcon,
@@ -79,12 +80,12 @@ export function ErrorScreen({ detail, stack, route }: ErrorScreenProps) {
             </CodeBlock>
           )}
           {dev && (stack || route) && (
-            <details className="rounded-popover border bg-muted/40">
-              <summary className="cursor-pointer px-3 py-2 text-muted-foreground transition-colors select-none hover:text-foreground">
+            <Disclosure className="rounded-popover border bg-muted/40">
+              <DisclosureSummary className="cursor-pointer px-3 py-2 text-muted-foreground transition-colors select-none hover:text-foreground">
                 <Text as="span" variant="caption" weight="medium" tone="inherit">
                   Technical details
                 </Text>
-              </summary>
+              </DisclosureSummary>
               <div className="space-y-2 border-t px-3 py-2">
                 {route && (
                   <Text as="p" variant="caption" font="mono" tone="muted" className="break-all">
@@ -100,7 +101,7 @@ export function ErrorScreen({ detail, stack, route }: ErrorScreenProps) {
                   </CodeBlock>
                 )}
               </div>
-            </details>
+            </Disclosure>
           )}
         </CardContent>
         <CardFooter className="flex-wrap justify-end gap-2">

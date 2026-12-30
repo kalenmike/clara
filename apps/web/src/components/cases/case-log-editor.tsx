@@ -1,8 +1,8 @@
 import { useId, useState } from 'react'
 import { SpinnerIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
-import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
+import { SuggestionInput } from '@clara/ui/components/suggestion-input'
 import { Textarea } from '@clara/ui/components/textarea'
 import { Text } from '@clara/ui/components/typography'
 
@@ -30,7 +30,6 @@ export function CaseLogEditor({
   const [body, setBody] = useState(initialBody)
   const categoryID = useId()
   const bodyID = useId()
-  const listID = useId()
   const canSubmit = Boolean(category.trim() && body.trim()) && !pending
 
   return (
@@ -44,19 +43,14 @@ export function CaseLogEditor({
     >
       <div className="space-y-1.5">
         <Label htmlFor={categoryID}>Category</Label>
-        <Input
+        <SuggestionInput
           id={categoryID}
-          list={listID}
+          suggestions={suggestions}
           value={category}
           onChange={(event) => setCategory(event.target.value)}
           placeholder="Summary, Update, Decision…"
           disabled={pending}
         />
-        <datalist id={listID}>
-          {suggestions.map((suggestion) => (
-            <option key={suggestion} value={suggestion} />
-          ))}
-        </datalist>
       </div>
       <div className="space-y-1.5">
         <Label htmlFor={bodyID}>Body</Label>

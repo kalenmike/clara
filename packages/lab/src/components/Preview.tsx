@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@clara/ui/components/select'
+import { Disclosure, DisclosureSummary } from '@clara/ui/components/disclosure'
 import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
 import { Heading, InlineCode, Strong, Text } from '@clara/ui/components/typography'
@@ -496,8 +497,8 @@ export function Preview({
               {diff.diff.changes.length ? (
                 <div className="diff-list">
                   {diff.diff.changes.map((change) => (
-                    <details key={change.path} className={`diff-item diff-${change.kind}`}>
-                      <summary>
+                    <Disclosure key={change.path} className={`diff-item diff-${change.kind}`}>
+                      <DisclosureSummary>
                         <Text
                           as="span"
                           variant="micro"
@@ -530,7 +531,7 @@ export function Preview({
                             select
                           </Button>
                         ) : null}
-                      </summary>
+                      </DisclosureSummary>
                       {change.fields.length ? (
                         <div className="field-diff">
                           {change.fields.map((field) => (
@@ -562,7 +563,7 @@ export function Preview({
                           ))}
                         </div>
                       ) : null}
-                    </details>
+                    </Disclosure>
                   ))}
                 </div>
               ) : (

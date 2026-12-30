@@ -464,18 +464,12 @@ function GraphNodeCard({
   const statusStyle = STATUS_STYLE[tone]
   const StatusIcon = statusStyle?.icon
   return (
-    <div
-      role="button"
-      tabIndex={0}
+    <Button
+      type="button"
+      variant="ghost"
       onClick={() => onSelect(node)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          onSelect(node)
-        }
-      }}
       className={cn(
-        'group/node absolute flex cursor-pointer flex-col overflow-hidden rounded-popover border p-3 text-left shadow-sm transition-shadow outline-none',
+        'group/node absolute flex h-auto cursor-pointer flex-col items-stretch justify-start overflow-hidden whitespace-normal rounded-popover border p-3 text-left shadow-sm transition-shadow outline-none active:translate-y-0',
         style.border,
         style.glow,
         selected && 'ring-2 ring-primary ring-offset-2 ring-offset-background',
@@ -601,7 +595,7 @@ function GraphNodeCard({
           </Text>
         )}
       </div>
-    </div>
+    </Button>
   )
 }
 

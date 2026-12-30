@@ -2,6 +2,7 @@ import { useClara } from '@clara/sdk-react'
 import type { SetupHarness } from '@clara/sdk-onboarding'
 import { useHarnessSetup } from '@clara/sdk-onboarding/react'
 import { Button } from '@clara/ui/components/button'
+import { Disclosure, DisclosureSummary } from '@clara/ui/components/disclosure'
 import { CodeBlock, List, ListItem, Text, TextLink } from '@clara/ui/components/typography'
 import { CheckIcon, SpinnerIcon } from '@phosphor-icons/react'
 import { HarnessIcon } from '@/components/harness/harness-icon'
@@ -152,19 +153,19 @@ function HarnessRow({
         </Text>
       )}
       {log && (
-        <details className="text-muted-foreground">
-          <summary className="cursor-pointer">
+        <Disclosure className="text-muted-foreground">
+          <DisclosureSummary className="cursor-pointer">
             <Text as="span" variant="caption">
               Show details
             </Text>
-          </summary>
+          </DisclosureSummary>
           <CodeBlock
             className="mt-1 max-h-40 overflow-auto rounded-popover border-0 bg-muted/50"
             preClassName="p-2 leading-normal whitespace-pre-wrap"
           >
             {log.join('\n')}
           </CodeBlock>
-        </details>
+        </Disclosure>
       )}
     </ListItem>
   )

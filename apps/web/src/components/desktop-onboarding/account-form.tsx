@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import type { HubClaimInput } from '@clara/sdk-onboarding'
 import { Button } from '@clara/ui/components/button'
 import { Checkbox } from '@clara/ui/components/checkbox'
+import { FieldSet } from '@clara/ui/components/field-set'
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
 import { Text } from '@clara/ui/components/typography'
@@ -48,7 +49,7 @@ export function AccountForm({
       error={mismatch ? 'The passwords do not match.' : error}
     >
       <form className="space-y-3" onSubmit={submit}>
-        <fieldset disabled={busy} className="space-y-3">
+        <FieldSet disabled={busy} className="space-y-3">
           {!reset && (
             <Field id="hub-username" label="Username">
               <Input
@@ -110,7 +111,7 @@ export function AccountForm({
               Start the hub when I sign in to this computer
             </Label>
           )}
-        </fieldset>
+        </FieldSet>
         <Button type="submit" className="w-full" disabled={busy}>
           {busy ? 'Setting up…' : reset ? 'Save password' : 'Create account'}
         </Button>

@@ -9,6 +9,7 @@ import {
 import { Textarea } from '@clara/ui/components/textarea'
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
+import { FieldLegend, FieldSet } from '@clara/ui/components/field-set'
 import { Text } from '@clara/ui/components/typography'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { fieldHints, isFieldValues } from '../lib/schema'
@@ -64,15 +65,15 @@ function SchemaField({
   if (field.kind === 'object') {
     const childValues = isFieldValues(value) ? value : {}
     return (
-      <fieldset className="schema-object">
-        <legend className="schema-label">
+      <FieldSet className="schema-object">
+        <FieldLegend className="schema-label">
           {field.name}
           {field.required ? (
             <span className="schema-required" aria-hidden="true">
               *
             </span>
           ) : null}
-        </legend>
+        </FieldLegend>
         {field.description ? (
           <Text as="p" variant="inherit" className="schema-desc">
             {field.description}
@@ -93,7 +94,7 @@ function SchemaField({
             />
           ))}
         </div>
-      </fieldset>
+      </FieldSet>
     )
   }
 

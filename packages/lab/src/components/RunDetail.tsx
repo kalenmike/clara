@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { SectionCard } from '@clara/ui/patterns/section-card'
+import { Disclosure, DisclosureSummary } from '@clara/ui/components/disclosure'
 import { Notice } from '@clara/ui/patterns/notice'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
 import { KeyValue } from '@clara/ui/patterns/key-value'
@@ -128,8 +129,8 @@ export function RunEvents({ events }: { events: OrcEvent[] }) {
         .slice(-150)
         .reverse()
         .map((event) => (
-          <details key={event.id} className="event-row">
-            <summary>
+          <Disclosure key={event.id} className="event-row">
+            <DisclosureSummary>
               <Text as="span" variant="inherit" font="mono" className="event-time">
                 {clock(event.created_at)}
               </Text>
@@ -137,9 +138,9 @@ export function RunEvents({ events }: { events: OrcEvent[] }) {
               <Text as="span" variant="inherit" tone="muted">
                 {short(event.payload)}
               </Text>
-            </summary>
+            </DisclosureSummary>
             <JsonView value={event.payload} />
-          </details>
+          </Disclosure>
         ))}
     </div>
   )

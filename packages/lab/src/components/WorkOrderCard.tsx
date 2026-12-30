@@ -9,6 +9,7 @@ import {
 } from '@clara/ui/components/select'
 import { Textarea } from '@clara/ui/components/textarea'
 import { Input } from '@clara/ui/components/input'
+import { Disclosure, DisclosureSummary } from '@clara/ui/components/disclosure'
 import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
@@ -306,14 +307,14 @@ export function WorkOrderCard({
             </div>
           </SectionCard>
           {order.policy ? (
-            <details className="context">
-              <summary>
+            <Disclosure className="context">
+              <DisclosureSummary>
                 <Text as="span" variant="inherit">
                   Policy and limits
                 </Text>
-              </summary>
+              </DisclosureSummary>
               <JsonView value={{ policy: order.policy, limits: order.limits }} />
-            </details>
+            </Disclosure>
           ) : null}
           <Text as="div" variant="inherit" tone="muted" className="work-hint">
             The lab holds this step for you. Keep auto-heartbeat on while you type; the lease is
@@ -385,12 +386,12 @@ export function WorkOrderCard({
             </Notice>
           ) : null}
 
-          <details className="advanced">
-            <summary>
+          <Disclosure className="advanced">
+            <DisclosureSummary>
               <Text as="span" variant="inherit" tone="muted">
                 Usage and advanced actions
               </Text>
-            </summary>
+            </DisclosureSummary>
 
             <Button
               type="button"
@@ -548,7 +549,7 @@ export function WorkOrderCard({
                 Spawn
               </Button>
             </div>
-          </details>
+          </Disclosure>
         </div>
       </div>
     </article>

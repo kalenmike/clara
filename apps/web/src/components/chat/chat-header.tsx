@@ -22,6 +22,7 @@ import {
 } from '@clara/ui/components/dropdown-menu'
 import { Input } from '@clara/ui/components/input'
 import { Separator } from '@clara/ui/components/separator'
+import { SidePanelToggleIcon } from '@clara/ui/components/side-panel-toggle-icon'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { Text } from '@clara/ui/components/typography'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
@@ -40,30 +41,6 @@ import {
   ArrowsInLineVerticalIcon,
   SlidersHorizontalIcon,
 } from '@phosphor-icons/react'
-
-/**
- * A right-hand panel with an arrow showing which way the next toggle moves it.
- * The 1.125 stroke mirrors Phosphor's `light` weight (12 on a 256 grid).
- */
-function SidePanelToggleIcon({ open }: { open: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.125}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      data-direction={open ? 'right' : 'left'}
-      className="size-4 max-md:size-5"
-    >
-      <rect x="3" y="4" width="18" height="16" rx="2.5" />
-      <path d="M15.5 4v16" />
-      <path d={open ? 'm8 8.5 3.5 3.5L8 15.5' : 'M11 8.5 7.5 12l3.5 3.5'} />
-    </svg>
-  )
-}
 
 export function ChatHeader({
   thread,

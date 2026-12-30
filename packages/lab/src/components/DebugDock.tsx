@@ -8,6 +8,7 @@ import {
 } from '@clara/ui/components/select'
 import { Textarea } from '@clara/ui/components/textarea'
 import { Checkbox } from '@clara/ui/components/checkbox'
+import { Disclosure, DisclosureSummary } from '@clara/ui/components/disclosure'
 import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
 import { ConfirmDialog } from '@clara/ui/patterns/confirm-dialog'
@@ -501,12 +502,12 @@ export function DebugDock({
                 </EmptyState>
               )}
 
-              <details className="advanced-panel debug-advanced">
-                <summary>
+              <Disclosure className="advanced-panel debug-advanced">
+                <DisclosureSummary>
                   <Text as="span" variant="inherit" weight="semibold">
                     Harness controls
                   </Text>
-                </summary>
+                </DisclosureSummary>
                 <div className="actions">
                   <Button
                     type="button"
@@ -521,7 +522,7 @@ export function DebugDock({
                   Heartbeat holds the lease while you type. Pausing it lets the watchdog retry the
                   step after the stall threshold.
                 </Text>
-              </details>
+              </Disclosure>
             </>
           ) : (
             <Text as="div" variant="inherit" tone="muted" className="debug-empty">
