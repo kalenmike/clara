@@ -1781,6 +1781,7 @@ const MIGRATIONS: Migration[] = [
   /** Subthread parentage, so Case membership is readable without a harness. */
   (db) => {
     const columns = db.prepare('PRAGMA table_info(clara_threads)').all() as Array<{ name: string }>
+    if (columns.length === 0) return
     if (!columns.some((column) => column.name === 'parent_thread_id')) {
       db.exec('ALTER TABLE clara_threads ADD COLUMN parent_thread_id TEXT')
     }
