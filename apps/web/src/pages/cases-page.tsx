@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { ArrowsClockwiseIcon, BriefcaseIcon, PlusIcon } from '@phosphor-icons/react'
+import { ArrowsClockwiseIcon, PlusIcon } from '@phosphor-icons/react'
 import type { ClaraCaseDetail, ClaraCaseView } from '@clara/api-contract'
 import { CaseListCard } from '@/components/cases/case-list-card'
 import { NewCaseDialog } from '@/components/cases/new-case-dialog'
@@ -60,18 +60,12 @@ function CasesScreen() {
     (casesQuery.isLoading && casesQuery.data === undefined)
   const initialError = casesQuery.isError && cases.length === 0
   const description = space
-    ? `Cases collect related threads and logs in ${spaceLabel(space)}.`
+    ? spaceLabel(space)
     : 'Choose a Space from the sidebar to see and create its Cases.'
 
   return (
     <PageShell
       title="Cases"
-      eyebrow={
-        <>
-          <BriefcaseIcon className="size-3.5" />
-          <span>Space</span>
-        </>
-      }
       description={description}
       actions={
         <div className="flex items-center gap-2">
@@ -111,9 +105,11 @@ function CasesScreen() {
             <TabsTrigger value="archived">Archived</TabsTrigger>
           </TabsList>
         </Tabs>
-        <Text as="span" variant="caption" tone="muted">
-          {cases.length === 1 ? '1 Case' : `${cases.length} Cases`}
-        </Text>
+        {!pending && !initialError && (
+          <Text as="span" variant="caption" tone="muted" className="tabular-nums">
+            {cases.length === 1 ? '1 Case' : `${cases.length} Cases`}
+          </Text>
+        )}
       </div>
 
       {pending ? (

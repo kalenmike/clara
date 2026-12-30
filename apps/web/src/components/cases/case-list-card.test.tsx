@@ -52,7 +52,7 @@ describe('CaseListCard', () => {
   it('does not render old lifecycle, completion, or summary fields', () => {
     const html = render(summary({ name: 'Case', description: '', threadCount: 0, logCount: 0 }))
 
-    expect(html).toContain('No description.')
+    expect(html).not.toContain('No description.')
     expect(html).toContain('0 linked threads')
     expect(html).not.toContain('Active')
     expect(html).not.toContain('Draft')

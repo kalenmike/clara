@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router'
-import { ArrowUpRightIcon, GitBranchIcon } from '@phosphor-icons/react'
+import { GitBranchIcon } from '@phosphor-icons/react'
 import type { ClaraCaseSummary } from '@clara/api-contract'
 import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
 import { Text, TextLink } from '@clara/ui/components/typography'
@@ -30,10 +30,6 @@ export function CaseListCard({ item }: { item: ClaraCaseSummary }) {
                   className="inline-flex items-start gap-1 group-hover:underline"
                 >
                   <span className="line-clamp-2">{name}</span>
-                  <ArrowUpRightIcon
-                    aria-hidden="true"
-                    className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-                  />
                 </Text>
               </CardTitle>
               <Text as="span" variant="micro" tone="muted" className="shrink-0">
@@ -42,8 +38,8 @@ export function CaseListCard({ item }: { item: ClaraCaseSummary }) {
             </div>
           </CardHeader>
 
-          <CardContent className="space-y-3 px-4">
-            {description ? (
+          <CardContent className="mt-auto space-y-3 px-4">
+            {description && (
               <Text
                 as="p"
                 variant="caption"
@@ -51,10 +47,6 @@ export function CaseListCard({ item }: { item: ClaraCaseSummary }) {
                 className="line-clamp-3 break-words leading-relaxed"
               >
                 {description}
-              </Text>
-            ) : (
-              <Text as="p" variant="caption" tone="muted">
-                No description.
               </Text>
             )}
 

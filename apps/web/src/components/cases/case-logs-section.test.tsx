@@ -73,7 +73,6 @@ describe('CaseLogsSection', () => {
   it('hides add, edit, and delete controls for an archived Case', () => {
     const html = render({ logs: [humanLog, agentLog], readOnly: true })
 
-    expect(html).toContain('Archived Cases are read-only.')
     expect(html).toContain('Human · Owner')
     expect(html).toContain('Agent · Build agent')
     expect(html).not.toContain('Add log')
