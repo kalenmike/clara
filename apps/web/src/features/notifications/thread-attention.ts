@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { ClaraThread, ClaraSpace } from '@clara/api-contract'
 import type { ClaraClient } from '@clara/sdk'
 import { queryKeys } from '@clara/sdk'
-import { isSubagentThread } from '@clara/shared-types'
+import { isSubagentThread, type ThreadMailboxSignals } from '@clara/shared-types'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { getThreadInfo } from '@/features/threads/thread-cache'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
@@ -15,8 +15,9 @@ export type ThreadAttention = {
 }
 
 /**
- * Read the inline mailbox summary for a thread that just finished. Live events
- * update the hub summary; no transcript lookup is needed to decide attention.
+ * Read the mailbox summary for a thread that just finished. The thread detail
+ * cache may predate the live events that moved the hub summary, so alerts read
+ * the current hub signals instead of classifying from a stale cached thread.
  */
 export async function loadThreadAttention(
   client: ClaraClient,
@@ -26,8 +27,19 @@ export async function loadThreadAttention(
   const thread = await getThreadInfo(client, queryClient, threadID)
   if (isArchivedThread(thread) || isSnoozedThread(thread)) return null
 
-  const kind = resolveAttentionKind(thread.signals, threadModeOf(thread).kind, false)
+  const signals = await loadFreshSignals(client, thread)
+  const kind = resolveAttentionKind(signals, threadModeOf(thread).kind, false)
   return kind ? { kind, thread } : null
+}
+
+async function loadFreshSignals(
+  client: ClaraClient,
+  thread: ClaraThread
+): Promise<ThreadMailboxSignals | undefined> {
+  const result = await client.thread.signals({
+    threads: [{ threadID: thread.id, updated: thread.time.updated }],
+  })
+  return result.data.find((entry) => entry.threadID === thread.id)?.signals
 }
 
 /**
