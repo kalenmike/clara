@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 48
+export const SCHEMA_VERSION = 49
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1776,6 +1776,19 @@ const MIGRATIONS: Migration[] = [
 
       CREATE INDEX IF NOT EXISTS usage_reminders_harness
         ON usage_reminders(harness_id, status);
+    `)
+  },
+  /** Subthread parentage, so Case membership is readable without a harness. */
+  (db) => {
+    const columns = db.prepare('PRAGMA table_info(clara_threads)').all() as Array<{ name: string }>
+    if (columns.length === 0) return
+    if (!columns.some((column) => column.name === 'parent_thread_id')) {
+      db.exec('ALTER TABLE clara_threads ADD COLUMN parent_thread_id TEXT')
+    }
+    db.exec(`
+      CREATE INDEX IF NOT EXISTS clara_threads_parent
+        ON clara_threads(harness_id, parent_thread_id)
+        WHERE parent_thread_id IS NOT NULL
     `)
   },
 ]

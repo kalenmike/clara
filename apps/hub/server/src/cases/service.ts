@@ -11,18 +11,18 @@ import type {
   ClaraCaseThreadRef,
   ClaraCaseUpdateBody,
   ClaraCaseView,
-  ClaraThread,
 } from '@clara/api-contract'
-import { parseClaraThread, parseClaraThreads } from '../api/dto.ts'
-import { query } from '../api/harness.ts'
+import type { HarnessEventHub } from '../harness/events.ts'
 import type { HarnessManager } from '../harness/manager.ts'
 import type { StoredThreadInfo } from '../harness/metadata.ts'
 import type { ClaraDatabase } from '../store/database.ts'
 import { CaseAgentTokenStore, type CaseAgentTokenRecord } from './agent-tokens.ts'
 import { CaseStore, type CaseLogRecord, type CaseRecord } from './store.ts'
+import { CaseThreadTree } from './thread-tree.ts'
 
-const REQUEST_TIMEOUT_MS = 5_000
-const CHILD_PAGE_SIZE = 100
+/** How long an unrecognized agent waits for its thread to be found. */
+const AGENT_LOOKUP_TIMEOUT_MS = 5_000
+const AGENT_LOOKUP_INTERVAL_MS = 30_000
 
 export const HUMAN_OWNER_ACTOR: ClaraCaseActor = { kind: 'human', id: 'owner', name: 'Owner' }
 
@@ -44,6 +44,8 @@ export type CaseServiceOptions = {
   db: ClaraDatabase
   harness: HarnessManager
   log?: (message: string, detail?: unknown) => void
+  /** Minimum time between background subthread refreshes of one linked thread. */
+  refreshIntervalMs?: number
 }
 
 export type CaseListOptions = {
@@ -76,8 +78,6 @@ type MembershipNode = {
   adapterThreadID: string
   publicThreadID: string
   info?: StoredThreadInfo
-  live?: ClaraThread
-  fallbackSpaceID?: string
   explicit: boolean
   inheritedFrom?: ClaraCaseThreadRef
   inheritedDepth?: number
@@ -92,20 +92,49 @@ type Membership = {
 /**
  * Hub-owned Cases. Cases are explicit Space-scoped collections of threads plus
  * attributed log entries. Thread membership is computed on every read from the
- * explicit links and the current harness parent graph, so late subthreads join
- * automatically without persisted derived rows.
+ * explicit links and the subthreads the hub has recorded. Reads never wait on a
+ * harness; they start a background refresh so late subthreads join shortly after.
  */
 export class CaseService {
   private readonly harness: HarnessManager
   private readonly store: CaseStore
   private readonly agentTokens: CaseAgentTokenStore
-  private readonly log: (message: string, detail?: unknown) => void
+  private readonly tree: CaseThreadTree
+  private readonly agentLookups = new Map<string, number>()
+  private unsubscribe?: () => void
 
   constructor(options: CaseServiceOptions) {
     this.harness = options.harness
     this.store = new CaseStore(options.db)
     this.agentTokens = new CaseAgentTokenStore(options.db)
-    this.log = options.log ?? (() => undefined)
+    this.tree = new CaseThreadTree({
+      harness: options.harness,
+      log: options.log ?? (() => undefined),
+      ...(options.refreshIntervalMs !== undefined ? { intervalMs: options.refreshIntervalMs } : {}),
+    })
+  }
+
+  start(events: Pick<HarnessEventHub, 'subscribe'>): void {
+    this.unsubscribe ??= events.subscribe(({ harnessID, event }) => {
+      switch (event.type) {
+        case 'thread.created':
+          if (event.data.parentID && this.isInCaseTree(harnessID, event.data.parentID)) {
+            this.tree.request(harnessID, event.data.parentID, true)
+          }
+          return
+        case 'thread.archived':
+        case 'thread.unarchived':
+          this.tree.setArchived(harnessID, event.data.threadID, event.type === 'thread.archived')
+          return
+        case 'thread.deleted':
+          this.tree.forget(harnessID, event.data.threadID)
+      }
+    })
+  }
+
+  stop(): void {
+    this.unsubscribe?.()
+    this.unsubscribe = undefined
   }
 
   async list(options: CaseListOptions = {}): Promise<ClaraCaseSummary[]> {
@@ -114,22 +143,16 @@ export class CaseService {
       ...(options.view !== undefined ? { view: options.view } : {}),
       ...(options.limit !== undefined ? { limit: options.limit } : {}),
     })
-    return Promise.all(
-      records.map(async (record) => {
-        const membership = await this.membershipFor(record)
-        if (
-          options.thread &&
-          !membership.threads.some(
-            (thread) =>
-              thread.harnessID === options.thread?.harnessID &&
-              thread.threadID === options.thread.threadID
-          )
-        ) {
-          return undefined
-        }
-        return this.summaryForMembership(record, membership)
-      })
-    ).then((items) => items.filter((item): item is ClaraCaseSummary => item !== undefined))
+    const { thread } = options
+    return records.flatMap((record) => {
+      const membership = this.membershipFor(record)
+      const included =
+        !thread ||
+        membership.threads.some(
+          (item) => item.harnessID === thread.harnessID && item.threadID === thread.threadID
+        )
+      return included ? [this.summaryForMembership(record, membership)] : []
+    })
   }
 
   async create(input: ClaraCaseCreateBody, actor: ClaraCaseActor): Promise<ClaraCaseDetail> {
@@ -315,23 +338,28 @@ export class CaseService {
 
   async agentCases(principal: CaseAgentPrincipal): Promise<ClaraCaseSummary[]> {
     if (!principal.publicThreadID) return []
-    const records = this.store.list({ view: 'open' })
-    const result: ClaraCaseSummary[] = []
-    for (const record of records) {
-      const detail = await this.detailFor(record)
-      if (includesAgentThread(detail, principal)) result.push(detail.case)
-    }
-    return result
+    const read = () =>
+      this.store
+        .list({ view: 'open' })
+        .map((record) => this.detailFor(record))
+        .filter((detail) => includesAgentThread(detail, principal))
+        .map((detail) => detail.case)
+    const known = read()
+    if (known.length > 0) return known
+    return (await this.lookUpAgentThread(principal)) ? read() : []
   }
 
   async agentCase(
     caseID: string,
     principal: CaseAgentPrincipal
   ): Promise<ClaraCaseDetail | undefined> {
-    const record = this.store.get(caseID)
-    if (!record || record.archivedAt !== undefined) return undefined
-    const detail = await this.detailFor(record)
-    return includesAgentThread(detail, principal) ? detail : undefined
+    const read = () => {
+      const record = this.store.get(caseID)
+      if (!record || record.archivedAt !== undefined) return undefined
+      const detail = this.detailFor(record)
+      return includesAgentThread(detail, principal) ? detail : undefined
+    }
+    return read() ?? ((await this.lookUpAgentThread(principal)) ? read() : undefined)
   }
 
   async agentAddLog(
@@ -368,7 +396,50 @@ export class CaseService {
 
   /** Deleting a thread only removes explicit links; Cases and logs stay intact. */
   removeThreadLinks(harnessID: string, adapterThreadID: string): number {
+    this.tree.forget(harnessID, adapterThreadID)
     return this.store.removeLinksForThread(harnessID, adapterThreadID)
+  }
+
+  /**
+   * A new subagent can ask for its Cases before the hub has recorded its
+   * parent, so check the harness before denying access. Returns whether a check
+   * ran; threads that stay unknown are checked again only after an interval.
+   */
+  private async lookUpAgentThread(principal: CaseAgentPrincipal): Promise<boolean> {
+    const { harnessID, adapterThreadID } = principal
+    if (this.harness.metadata.parentThreadId(harnessID, adapterThreadID)) return false
+    const now = Date.now()
+    for (const [key, at] of this.agentLookups) {
+      if (now - at >= AGENT_LOOKUP_INTERVAL_MS) this.agentLookups.delete(key)
+    }
+    const key = threadKey(harnessID, adapterThreadID)
+    if (this.agentLookups.has(key)) return false
+    this.agentLookups.set(key, now)
+
+    let timer: NodeJS.Timeout | undefined
+    await Promise.race([
+      Promise.all(
+        this.store
+          .openLinkedThreadIds(harnessID)
+          .map((threadID) => this.tree.refresh(harnessID, threadID))
+      ),
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, AGENT_LOOKUP_TIMEOUT_MS)
+      }),
+    ])
+    clearTimeout(timer)
+    return true
+  }
+
+  private isInCaseTree(harnessID: string, threadID: string): boolean {
+    const visited = new Set<string>()
+    let current: string | undefined = threadID
+    while (current && !visited.has(current)) {
+      if (this.store.isThreadLinked(harnessID, current)) return true
+      visited.add(current)
+      current = this.harness.metadata.parentThreadId(harnessID, current)
+    }
+    return false
   }
 
   private principalFor(record: CaseAgentTokenRecord): CaseAgentPrincipal {
@@ -502,9 +573,9 @@ export class CaseService {
     return undefined
   }
 
-  private async detailFor(record: CaseRecord): Promise<ClaraCaseDetail> {
-    const membership = await this.membershipFor(record)
-    const summary = await this.summaryForMembership(record, membership)
+  private detailFor(record: CaseRecord): ClaraCaseDetail {
+    const membership = this.membershipFor(record)
+    const summary = this.summaryForMembership(record, membership)
     return {
       case: summary,
       threads: membership.threads,
@@ -512,10 +583,7 @@ export class CaseService {
     }
   }
 
-  private async summaryForMembership(
-    record: CaseRecord,
-    membership: Membership
-  ): Promise<ClaraCaseSummary> {
+  private summaryForMembership(record: CaseRecord, membership: Membership): ClaraCaseSummary {
     return {
       id: record.id,
       spaceID: record.spaceID,
@@ -531,7 +599,7 @@ export class CaseService {
     }
   }
 
-  private async membershipFor(record: CaseRecord): Promise<Membership> {
+  private membershipFor(record: CaseRecord): Membership {
     const links = this.store.listThreadLinks(record.id)
     const nodes = new Map<string, MembershipNode>()
     const explicitRoots: MembershipNode[] = []
@@ -555,7 +623,6 @@ export class CaseService {
         adapterThreadID: link.threadID,
         publicThreadID,
         info,
-        fallbackSpaceID: record.spaceID,
         explicit: true,
         order: order++,
       }
@@ -564,8 +631,8 @@ export class CaseService {
     }
 
     for (const root of explicitRoots) {
-      await this.hydrateLive(root)
-      await this.walkDescendants(root, root, root, 1, new Set([root.key]), nodes, () => order++)
+      this.tree.request(root.harnessID, root.adapterThreadID)
+      this.walkDescendants(root, root, 1, new Set([root.key]), nodes, () => order++)
     }
 
     const ordered = [...nodes.values()].sort((left, right) => left.order - right.order)
@@ -576,136 +643,62 @@ export class CaseService {
     }
   }
 
-  private async hydrateLive(node: MembershipNode): Promise<void> {
-    if (node.live) return
-    const live = await this.fetchThread(node.harnessID, node.adapterThreadID)
-    if (live) node.live = live
-  }
-
-  private async walkDescendants(
+  private walkDescendants(
     root: MembershipNode,
     parent: MembershipNode,
-    ancestor: MembershipNode,
     depth: number,
     visited: Set<string>,
     nodes: Map<string, MembershipNode>,
     nextOrder: () => number
-  ): Promise<void> {
-    const children = await this.fetchChildren(parent.harnessID, parent.adapterThreadID)
-    for (const child of children) {
-      if (child.fork) continue
-      const key = threadKey(parent.harnessID, child.id)
+  ): void {
+    const { harnessID } = parent
+    const children = this.harness.metadata
+      .childThreadIds(harnessID, parent.adapterThreadID)
+      .map((threadID) => ({
+        threadID,
+        updatedAt: this.tree.live(harnessID, threadID)?.time.updated,
+      }))
+      .sort((left, right) => (right.updatedAt ?? 0) - (left.updatedAt ?? 0))
+    for (const { threadID } of children) {
+      const key = threadKey(harnessID, threadID)
       if (visited.has(key)) continue
       visited.add(key)
 
       let node = nodes.get(key)
       if (!node) {
-        const publicThreadID =
-          this.harness.metadata.publicIdForThread(parent.harnessID, child.id) ??
-          this.harness.metadata.ensureThread(parent.harnessID, child.id)
+        const publicThreadID = this.harness.metadata.publicIdForThread(harnessID, threadID)
+        if (!publicThreadID) continue
         const info = this.harness.metadata.threadInfoForPublicId(publicThreadID)
         node = {
           key,
-          harnessID: parent.harnessID,
-          adapterThreadID: child.id,
+          harnessID,
+          adapterThreadID: threadID,
           publicThreadID,
           ...(info ? { info } : {}),
-          live: child,
-          fallbackSpaceID: ancestor.fallbackSpaceID ?? parent.fallbackSpaceID,
           explicit: false,
           order: nextOrder(),
         }
         nodes.set(key, node)
       }
 
-      if (root.key !== node.key) {
-        const ref: ClaraCaseThreadRef = {
-          harnessID: root.harnessID,
-          threadID: root.publicThreadID,
-        }
-        if (node.inheritedDepth === undefined || depth < node.inheritedDepth) {
-          node.inheritedFrom = ref
-          node.inheritedDepth = depth
-        }
+      if (node.inheritedDepth === undefined || depth < node.inheritedDepth) {
+        node.inheritedFrom = { harnessID: root.harnessID, threadID: root.publicThreadID }
+        node.inheritedDepth = depth
       }
 
       if (node.explicit) continue
-      await this.walkDescendants(root, node, ancestor, depth + 1, visited, nodes, nextOrder)
-    }
-  }
-
-  private async fetchThread(
-    harnessID: string,
-    adapterThreadID: string
-  ): Promise<ClaraThread | undefined> {
-    if (!this.isOnline(harnessID)) return undefined
-    try {
-      const response = await this.harness.requestFor(
-        harnessID,
-        {
-          method: 'GET',
-          path: `/threads/${encodeURIComponent(adapterThreadID)}`,
-        },
-        AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-      )
-      if (!response.ok) return undefined
-      return parseClaraThread(await readJson(response))
-    } catch (cause) {
-      this.log(`could not read Case thread ${adapterThreadID}`, cause)
-      return undefined
-    }
-  }
-
-  private async fetchChildren(harnessID: string, parentThreadID: string): Promise<ClaraThread[]> {
-    if (!this.isOnline(harnessID)) return []
-    const children: ClaraThread[] = []
-    let cursor: string | undefined
-    for (let page = 0; page < 20; page += 1) {
-      try {
-        const response = await this.harness.requestFor(
-          harnessID,
-          {
-            method: 'GET',
-            path: '/threads',
-            search: query({
-              parentID: parentThreadID,
-              order: 'desc',
-              limit: CHILD_PAGE_SIZE,
-              ...(cursor ? { cursor } : {}),
-            }),
-          },
-          AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-        )
-        if (!response.ok) break
-        const parsed = parseClaraThreads(await readJson(response))
-        children.push(...parsed.data)
-        const next = parsed.cursor.next ?? undefined
-        if (!next || next === cursor || parsed.data.length === 0) break
-        cursor = next
-      } catch (cause) {
-        this.log(`could not read Case subthreads for ${parentThreadID}`, cause)
-        break
-      }
-    }
-    return children
-  }
-
-  private isOnline(harnessID: string): boolean {
-    try {
-      return this.harness.connection(harnessID)?.online === true
-    } catch {
-      return false
+      this.walkDescendants(root, node, depth + 1, visited, nodes, nextOrder)
     }
   }
 
   private toClaraThread(node: MembershipNode, caseSpaceID: string): ClaraCaseThread {
     const info = node.info
-    const live = node.live
-    const spaceID = info?.spaceID ?? live?.spaceID ?? node.fallbackSpaceID ?? caseSpaceID
+    const live = this.tree.live(node.harnessID, node.adapterThreadID)
+    const spaceID = info?.spaceID ?? live?.spaceID ?? caseSpaceID
     const projectID = info?.projectID ?? live?.projectID
     const title = info?.title?.trim() || live?.title?.trim() || 'Untitled thread'
     const archived = info?.archivedAt !== undefined || live?.time.archived != null
-    const updatedAt = live?.time.updated ?? info?.updatedAt
+    const updatedAt = Math.max(live?.time.updated ?? 0, info?.updatedAt ?? 0) || undefined
     return {
       harnessID: node.harnessID,
       threadID: node.publicThreadID,
@@ -744,10 +737,4 @@ function toClaraLog(record: CaseLogRecord): ClaraCaseLog {
 
 function threadKey(harnessID: string, threadID: string): string {
   return `${harnessID}\u0000${threadID}`
-}
-
-async function readJson(response: Response): Promise<unknown> {
-  const text = await response.text()
-  if (!text) return undefined
-  return JSON.parse(text) as unknown
 }

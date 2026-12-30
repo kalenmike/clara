@@ -45,8 +45,8 @@ available in the thread's **Cases** section on the **Related** tab. That action 
 to an existing Case or create a new Case containing it.
 
 Linking a thread automatically includes all of its subthreads, including
-subthreads created later. The Case page shows those subthreads under the thread
-they came from. You can remove a thread you linked directly. Removing it also
+subthreads created later, which can take a moment to appear. The Case page shows
+those subthreads under the thread they came from. You can remove a thread you linked directly. Removing it also
 removes subthreads that were included only through it. A subthread that was
 linked to the Case separately stays.
 

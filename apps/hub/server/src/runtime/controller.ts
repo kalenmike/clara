@@ -1949,12 +1949,14 @@ export class RuntimeController {
     if (this.options.settings.getStopped()) return
     this.harnessEvents.start()
     this.threadSignalProjector.start()
+    this.caseService?.start(this.harnessEvents)
     this.runningActivity.start()
   }
 
   private stopEventHub(): void {
     this.harnessEvents.stop()
     this.threadSignalProjector.stop()
+    this.caseService?.stop()
     this.runningActivity.stop()
   }
 

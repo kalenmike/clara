@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraCaseDetail, ClaraCaseSummary } from '@clara/api-contract'
 import { createCasesFixture, type CasesFixture } from './support/cases-fixture.ts'
 
@@ -50,6 +50,19 @@ async function getCase(fixture: CasesFixture, caseID: string): Promise<ClaraCase
   return (await response.json()) as ClaraCaseDetail
 }
 
+/** Read a Case until its background refresh has recorded every subthread. */
+function getCaseWith(
+  fixture: CasesFixture,
+  caseID: string,
+  threadCount: number
+): Promise<ClaraCaseDetail> {
+  return vi.waitFor(async () => {
+    const detail = await getCase(fixture, caseID)
+    expect(detail.case.threadCount).toBe(threadCount)
+    return detail
+  })
+}
+
 describe('Case API', () => {
   it('creates an empty Case with no threads or logs and lists it as open', async () => {
     const fixture = setup()
@@ -97,7 +110,7 @@ describe('Case API', () => {
       threads: [{ harnessID: fixture.harnessID, threadID: child.publicID }],
     })
 
-    let firstDetail = await getCase(fixture, first.case.id)
+    let firstDetail = await getCaseWith(fixture, first.case.id, 2)
     expect(firstDetail.case).toMatchObject({ explicitThreadCount: 1, threadCount: 2 })
     expect(firstDetail.threads).toEqual([
       expect.objectContaining({
@@ -125,13 +138,13 @@ describe('Case API', () => {
       [child.publicID, true],
     ])
 
-    // A subthread created after the Case reads joins automatically.
+    // A subthread created after the Case reads joins after a refresh.
     const grandchild = fixture.addThread('grandchild', {
       spaceID: fixture.spaceID,
       parentID: 'child',
       title: 'Grandchild task',
     })
-    firstDetail = await getCase(fixture, first.case.id)
+    firstDetail = await getCaseWith(fixture, first.case.id, 3)
     expect(firstDetail.case).toMatchObject({ explicitThreadCount: 1, threadCount: 3 })
     expect(
       firstDetail.threads.find((thread) => thread.threadID === grandchild.publicID)
@@ -139,7 +152,7 @@ describe('Case API', () => {
       explicit: false,
       inheritedFrom: { harnessID: fixture.harnessID, threadID: root.publicID },
     })
-    const refreshedSecond = await getCase(fixture, second.case.id)
+    const refreshedSecond = await getCaseWith(fixture, second.case.id, 2)
     expect(
       refreshedSecond.threads.find((thread) => thread.threadID === grandchild.publicID)
     ).toMatchObject({
@@ -164,6 +177,7 @@ describe('Case API', () => {
     const created = await createCase(fixture, {
       threads: [{ harnessID: fixture.harnessID, threadID: root.publicID }],
     })
+    await getCaseWith(fixture, created.case.id, 3)
 
     const added = await fixture.request(
       `/v1/cases/${created.case.id}/threads`,
@@ -511,7 +525,7 @@ describe('Case API', () => {
     const created = await createCase(fixture, {
       threads: [{ harnessID: fixture.harnessID, threadID: root.publicID }],
     })
-    const detail = await getCase(fixture, created.case.id)
+    const detail = await getCaseWith(fixture, created.case.id, 2)
     expect(detail.case).toMatchObject({ explicitThreadCount: 1, threadCount: 2 })
     expect(detail.threads.find((thread) => thread.threadID === root.publicID)).toMatchObject({
       archived: false,
@@ -537,6 +551,7 @@ describe('Case API', () => {
       threads: [{ harnessID: fixture.harnessID, threadID: child.publicID }],
     })
     await createCase(fixture, { name: 'Empty' })
+    await getCaseWith(fixture, parentCase.case.id, 2)
     const query = `harnessID=${encodeURIComponent(fixture.harnessID)}`
     const rootList = await fixture.request(
       `/v1/cases?space=${fixture.spaceID}&${query}&threadID=${encodeURIComponent(root.publicID)}`

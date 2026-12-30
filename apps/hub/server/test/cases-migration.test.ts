@@ -185,6 +185,9 @@ describe('Cases schema migration', () => {
       expect(columnNames(db as unknown as Database.Database, 'clara_case_threads')).not.toContain(
         'role'
       )
+      expect(columnNames(db as unknown as Database.Database, 'clara_threads')).toContain(
+        'parent_thread_id'
+      )
 
       expect(db.prepare('SELECT COUNT(*) AS n FROM clara_cases').get()).toEqual({ n: 0 })
       expect(db.prepare('SELECT COUNT(*) AS n FROM clara_case_threads').get()).toEqual({ n: 0 })
