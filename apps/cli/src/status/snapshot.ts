@@ -12,13 +12,7 @@ import { unavailableClientStatusReport } from './client-status.ts'
 
 export const STATUS_SCHEMA_VERSION = 1 as const
 
-const OPTIONAL_SERVICE_NAMES: readonly OptionalServiceName[] = [
-  'engine',
-  'lab',
-  'panel',
-  'web',
-  'voice',
-]
+const OPTIONAL_SERVICE_NAMES: readonly OptionalServiceName[] = ['engine', 'lab', 'panel', 'web']
 
 type ServiceState = 'running' | 'starting' | 'stopped' | 'degraded' | 'failed'
 type AdapterState = 'running' | 'stopped' | 'unknown'

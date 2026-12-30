@@ -63,6 +63,14 @@ describe('composition store', () => {
     })
   })
 
+  it('keeps the other choices when an older file still names the retired voice service', () => {
+    const parsed = parseComposition({
+      schemaVersion: 1,
+      services: { engine: true, web: true, voice: true },
+    })
+    expect(parsed?.services).toEqual({ engine: true, lab: false, panel: false, web: true })
+  })
+
   it('writes atomically with owner-only permissions and validates writes', () => {
     const { paths, env } = tempSetup()
     writeComposition(

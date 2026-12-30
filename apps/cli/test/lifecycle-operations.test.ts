@@ -93,7 +93,7 @@ function controlResult(
 
 function writeLiveStack(
   paths: ClaraPaths,
-  names: readonly ('hub' | 'engine' | 'lab' | 'panel' | 'web' | 'voice')[]
+  names: readonly ('hub' | 'engine' | 'lab' | 'panel' | 'web')[]
 ): void {
   writeServicesState(paths.stateFile, {
     schemaVersion: 1,

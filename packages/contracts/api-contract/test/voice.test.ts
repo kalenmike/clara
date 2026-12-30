@@ -112,19 +112,20 @@ describe('voice API contracts', () => {
     expect(voiceSpeechStopResponseSchema.parse({ stopped: true })).toEqual({ stopped: true })
   })
 
-  it('accepts voice as a hub service snapshot name', () => {
-    const snapshot = {
-      name: 'voice',
-      desired: false,
-      observed: 'stopped',
-      state: 'stopped',
-      reachable: false,
-      url: 'http://127.0.0.1:8880',
-      port: 8880,
-      pid: null,
-      restarts: 0,
-      managed: false,
-    }
-    expect(claraServiceSnapshotSchema.parse(snapshot)).toMatchObject({ name: 'voice' })
+  it('does not list voice as a supervised hub service', () => {
+    expect(
+      claraServiceSnapshotSchema.safeParse({
+        name: 'voice',
+        desired: false,
+        observed: 'stopped',
+        state: 'stopped',
+        reachable: false,
+        url: 'http://127.0.0.1:8880',
+        port: 8880,
+        pid: null,
+        restarts: 0,
+        managed: false,
+      }).success
+    ).toBe(false)
   })
 })
