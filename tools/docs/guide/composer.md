@@ -101,7 +101,8 @@ thread. If the thread never loaded, only sending waits until it is available.
 ## Attach files
 
 Use the paperclip, paste an image, or paste files from the clipboard. Attachments
-appear as removable chips.
+appear as removable chips. If a clipboard paste contains both text and files,
+the text is pasted and the files are attached.
 
 ## Dictate with voice input
 
