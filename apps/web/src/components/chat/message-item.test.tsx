@@ -636,7 +636,69 @@ describe('message row layout', () => {
   })
 })
 
+describe('commands', () => {
+  const message: ClaraThreadMessageUser = {
+    ...userMessage('/review for **web**'),
+    metadata: { command: { name: 'review', arguments: 'for **web**' } },
+  }
+
+  it.each([false, true])(
+    'sets the name apart from its arguments when collapsed is %s',
+    (collapsed) => {
+      const html = renderMarkup(
+        <MessageItem
+          message={message}
+          streaming={false}
+          verbosity={BASE}
+          collapsed={collapsed}
+          onToggle={() => {}}
+        />
+      )
+      expect(html).toContain('data-slot="badge"')
+      expect(html).toContain('/review</span>')
+      expect(html).toMatch(/<strong[^>]*>web<\/strong>/)
+    }
+  )
+
+  it('highlights find matches in the name and the arguments', () => {
+    const segments = buildTranscriptSegments(
+      [{ type: 'message', key: 'message:user-1', message }],
+      { verbosity: BASE }
+    )
+    expect(segments.map((segment) => segment.text)).toEqual(['/review', 'for web'])
+    const ranges = new Map<string, FindHighlightRange[]>(
+      segments.map((segment) => [segment.id, [{ id: segment.id, start: 0, end: 3 }]])
+    )
+    const html = renderMarkup(
+      <FindHighlightProvider ranges={ranges} currentMatchID={null} reveal={null}>
+        <MessageItem message={message} streaming={false} verbosity={BASE} />
+      </FindHighlightProvider>
+    )
+    for (const segment of segments) expect(html).toContain(`data-find-match="${segment.id}"`)
+  })
+})
+
 describe('system notices', () => {
+  it('lets a skill notice expand to its instructions', () => {
+    const skill = (text: string) =>
+      renderMarkup(
+        <MessageItem
+          message={{
+            id: 'skill-1',
+            type: 'skill',
+            time: { created: 1 },
+            skill: 'review',
+            name: 'review',
+            text,
+          }}
+          streaming={false}
+          verbosity={ACTIVITY_ON}
+        />
+      )
+    expect(skill('# Review')).toContain('Expand Skill message')
+    expect(skill('')).not.toContain('Expand Skill message')
+  })
+
   it('renders a skill notice as a transcript row', () => {
     const message: ClaraThreadMessageSkill = {
       id: 'skill-1',

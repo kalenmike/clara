@@ -3,6 +3,7 @@ import type {
   ClaraThreadMessageAssistantTool,
   ClaraThreadMessageShell,
 } from '@clara/api-contract'
+import { readCommand } from '@clara/shared-types'
 import { guardianDecision, guardianRequest, isCodexGuardian } from '@/features/chat/codex-guardian'
 import type { FindHighlightRange, FindRangeLookup } from '@/features/chat/markdown-find'
 import { markdownBlockSegmentID, projectMarkdown } from '@/features/chat/markdown-find'
@@ -53,6 +54,7 @@ export type TranscriptMatchRange = FindHighlightRange
 /** Segment id builders shared with the transcript renderer. */
 export const transcriptSegmentIDs = {
   userText: (messageID: string) => `${messageID}:text`,
+  userCommand: (messageID: string) => `${messageID}:user-command`,
   assistantText: (messageID: string, contentIndex: number) => `${messageID}:text:${contentIndex}`,
   assistantReasoning: (messageID: string, contentIndex: number) =>
     `${messageID}:reasoning:${contentIndex}`,
@@ -318,8 +320,18 @@ export function buildTranscriptSegments(
         )
         return
       }
+      const command = readCommand(message)
+      if (command) {
+        const name = plainSegment(
+          context,
+          transcriptSegmentIDs.userCommand(message.id),
+          `/${command.name}`,
+          { messageID: message.id, kind: 'message' }
+        )
+        if (name) segments.push(name)
+      }
       segments.push(
-        ...markdownSegments(message.text, {
+        ...markdownSegments(command ? (command.arguments ?? '') : message.text, {
           ...context,
           base,
           reveal: { messageID: message.id, kind: 'message' },

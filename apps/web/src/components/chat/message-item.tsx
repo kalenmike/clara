@@ -6,13 +6,14 @@ import type {
   ClaraThreadMessage,
   ClaraThreadMessageShell,
 } from '@clara/api-contract'
-import { messageOrigin, messageOriginName } from '@clara/shared-types'
+import { messageOrigin, messageOriginName, readCommand } from '@clara/shared-types'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { CodeBlock as KitCodeBlock, Text } from '@clara/ui/components/typography'
 import { ActivityDisclosure } from '@/components/chat/activity-disclosure'
 import { GuardianDecision, GuardianRequest } from '@/components/chat/codex-guardian'
+import { CommandMessage, CommandPreview } from '@/components/chat/command-message'
 import { HighlightedText } from '@/components/chat/highlighted-text'
 import { ImageAttachmentHover } from '@/components/chat/image-attachment-hover'
 import { useFindHighlight, useFindReveal, useSegmentRanges } from '@/components/chat/find-highlight'
@@ -162,6 +163,7 @@ export function MessageItem({
           time={message.time.created}
           star={star}
           message={`Skill ${message.name} activated`}
+          detail={message.text.trim() ? <Markdown>{message.text}</Markdown> : undefined}
         />
       )
     case 'model-switched':
@@ -231,6 +233,11 @@ function renderPreview(preview: MessagePreview): RenderedPreview {
         ),
         more: false,
       }
+    case 'command':
+      return {
+        content: <CommandPreview name={preview.name} text={preview.text} />,
+        more: preview.omitted && !endsWithEllipsis(preview.text),
+      }
     case 'text':
       return {
         content: preview.text,
@@ -263,6 +270,7 @@ function UserMessage({
   const undoWindowOpen = useUndoWindow(message.time.created, Boolean(onUndo))
   const showUndo = Boolean(onUndo) && fromUser && undoWindowOpen
   const request = isCodexGuardian(message) ? guardianRequest(message.text) : undefined
+  const command = readCommand(message)
   const preview = renderPreview(
     request ? { kind: 'text', ...firstLinePreview(request.summary) } : userPreview(message)
   )
@@ -300,6 +308,8 @@ function UserMessage({
     >
       {request ? (
         <GuardianRequest request={request} segmentID={transcriptSegmentIDs.userText(message.id)} />
+      ) : command ? (
+        <CommandMessage command={command} messageID={message.id} />
       ) : (
         <Markdown breaks segmentPrefix={transcriptSegmentIDs.userText(message.id)}>
           {message.text}
