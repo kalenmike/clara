@@ -1,4 +1,5 @@
-import { realpathSync, statSync } from 'node:fs'
+import { canonicalDirectory } from '@clara/adapter-runtime'
+import { statSync } from 'node:fs'
 import { basename, isAbsolute, relative, sep } from 'node:path'
 import type {
   ClaraHarnessProject,
@@ -16,19 +17,11 @@ import type { Telemetry } from './telemetry.ts'
 import type { PromptProvenance } from './provenance.ts'
 import { modelRef, replyID, tokens, turnMessages, userItemID } from './transcript.ts'
 
-export function canonical(path: string): string {
-  try {
-    return realpathSync(path)
-  } catch {
-    return path
-  }
-}
-
 export function requireDirectory(directory: string | undefined): string {
   if (!directory || !isAbsolute(directory)) {
     throw new AdapterError(400, 'invalid_request', 'An absolute directory is required')
   }
-  const path = canonical(directory)
+  const path = canonicalDirectory(directory)
   if (!statSync(path, { throwIfNoEntry: false })?.isDirectory()) {
     throw new AdapterError(
       404,
@@ -261,7 +254,8 @@ export class Threads {
     if (!cursor) {
       for (const entry of this.empty.values()) {
         if (entry.archived !== archived || parentID) continue
-        if (directory && canonical(entry.thread.cwd) !== canonical(directory)) continue
+        if (directory && canonicalDirectory(entry.thread.cwd) !== canonicalDirectory(directory))
+          continue
         if (searchTerm && !entry.thread.name?.toLowerCase().includes(searchTerm.toLowerCase()))
           continue
         data.push(this.dto(entry.thread, archived))
@@ -271,7 +265,7 @@ export class Threads {
       const page: { data: CodexThread[]; nextCursor: string | null } = await this.rpc.request(
         'thread/list',
         {
-          cwd: directory ? canonical(directory) : undefined,
+          cwd: directory ? canonicalDirectory(directory) : undefined,
           archived,
           cursor,
           searchTerm,
@@ -434,7 +428,7 @@ export class Threads {
   }
 
   dto(thread: CodexThread, archived = this.empty.get(thread.id)?.archived ?? false): ClaraThread {
-    const directory = canonical(thread.cwd)
+    const directory = canonicalDirectory(thread.cwd)
     const worktree = this.telemetry.worktree(thread.id, directory)
     const usage = this.telemetry.read(thread.id)
     const parentID = thread.parentThreadId ?? thread.forkedFromId

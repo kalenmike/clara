@@ -1,4 +1,11 @@
-import { existsSync, realpathSync } from 'node:fs'
+import {
+  canonicalDirectory,
+  cursorOffset,
+  existingDirectory,
+  pageLimit,
+} from '@clara/adapter-runtime'
+import { existsSync } from 'node:fs'
+import type { MessageListInput, ThreadListInput } from '@clara/adapter-runtime'
 import { homedir } from 'node:os'
 import { basename, join, relative, sep } from 'node:path'
 import type {
@@ -20,28 +27,8 @@ import { actMode, modeIDs, threadMode } from './mode.ts'
 import type { ThreadRecord, ThreadStore } from './store.ts'
 import { emptyTokens } from './usage.ts'
 
-const MAX_PAGE = 100
 const LIST_CACHE_MS = 1_000
 const MAX_TRANSCRIPTS = 20
-
-export type ThreadListInput = {
-  project?: string
-  directory?: string
-  search?: string
-  limit?: number
-  order?: 'asc' | 'desc'
-  cursor?: string
-  parentID?: string
-  archived?: boolean
-  subpath?: string
-}
-
-export type MessageListInput = {
-  order?: 'asc' | 'desc'
-  limit?: number
-  cursor?: string
-  type?: string
-}
 
 export type CreateThreadInput = {
   title?: string
@@ -100,10 +87,10 @@ export class ThreadService {
 
   async list(input: ThreadListInput): Promise<ClaraThreadsResponse> {
     const requested = input.project ?? input.directory
-    const directory = requested ? canonical(requested) : undefined
+    const directory = requested ? canonicalDirectory(requested) : undefined
     const search = input.search?.trim().toLowerCase()
     const summaries = (await this.summaries())
-      .filter((item) => !directory || canonical(item.cwd) === directory)
+      .filter((item) => !directory || canonicalDirectory(item.cwd) === directory)
       .filter((item) => !input.parentID || item.record?.parentID === input.parentID)
       .filter((item) => !search || (item.title ?? '').toLowerCase().includes(search))
       .sort((a, b) => b.updated - a.updated)
@@ -176,7 +163,7 @@ export class ThreadService {
     if (!requested) {
       throw new AdapterError(400, 'invalid_request', 'A thread directory is required')
     }
-    const cwd = requireDirectory(requested)
+    const cwd = existingDirectory(requested)
     const state = await this.control.runIn(cwd, (client) => client.newSession(cwd))
     this.modes = modeIDs(state.configOptions)
     const id = state.sessionId
@@ -196,7 +183,7 @@ export class ThreadService {
       created: record.created,
       data: {
         threadID: id,
-        harnessProjectID: canonical(cwd),
+        harnessProjectID: canonicalDirectory(cwd),
         location: { directory: cwd },
         slug: id,
         version: this.version,
@@ -260,7 +247,7 @@ export class ThreadService {
         )
       }
     }
-    const state = await this.control.runIn(requireDirectory(parent.cwd), (client) =>
+    const state = await this.control.runIn(existingDirectory(parent.cwd), (client) =>
       client.request<{ sessionId: string }>('session/fork', {
         sessionId: threadID,
         cwd: parent.cwd,
@@ -297,7 +284,7 @@ export class ThreadService {
     if (archived) return []
     const groups = new Map<string, { created: number; updated: number }>()
     for (const { cwd, created, updated } of await this.summaries()) {
-      const directory = canonical(cwd)
+      const directory = canonicalDirectory(cwd)
       const current = groups.get(directory)
       groups.set(directory, {
         created: Math.min(current?.created ?? created, created),
@@ -374,7 +361,7 @@ export class ThreadService {
     const worktree = threadWorktree(cwd, id)
     return {
       id,
-      harnessProjectID: canonical(cwd),
+      harnessProjectID: canonicalDirectory(cwd),
       mode: threadMode(record?.mode, this.modes),
       cost: 0,
       tokens: record?.tokens ?? emptyTokens(),
@@ -414,36 +401,6 @@ export function isHarnessState(path: string): boolean {
     !rest.some((part) => part.startsWith('.')) &&
     !path.endsWith('.metadata.json')
   )
-}
-
-function canonical(directory: string): string {
-  try {
-    return realpathSync(directory)
-  } catch {
-    return directory
-  }
-}
-
-function requireDirectory(directory: string): string {
-  try {
-    return realpathSync(directory)
-  } catch {
-    throw new AdapterError(
-      404,
-      'LocationNotFoundError',
-      `The directory ${directory} does not exist on the harness machine`,
-      { directory }
-    )
-  }
-}
-
-function pageLimit(value: number | undefined): number {
-  return value === undefined ? MAX_PAGE : Math.min(Math.max(Math.trunc(value), 1), MAX_PAGE)
-}
-
-function cursorOffset(cursor: string | undefined): number {
-  const value = Number(cursor?.replace(/^offset:/, '') ?? 0)
-  return Number.isInteger(value) && value >= 0 ? value : 0
 }
 
 function nextCursor(next: number, total: number): string | null {

@@ -1,17 +1,19 @@
+import { canonicalDirectory } from '@clara/adapter-runtime'
 import { tmpdir } from 'node:os'
 import { Hono } from 'hono'
 import {
   AdapterError,
+  directoryQuery,
   jsonBody,
   registerArtifactRoutes,
+  registerHostRoutes,
   type AdapterInfo,
   type AdapterProbe,
 } from '@clara/adapter-runtime'
 import type { ClaraModelRef } from '@clara/api-contract'
-import { directory, registerHostRoutes } from './host-routes.ts'
 import type { ModeSelection } from './modes.ts'
 import type { Runtime } from './runtime.ts'
-import { canonical, requireDirectory } from './threads.ts'
+import { requireDirectory } from './threads.ts'
 
 export const capabilities = {
   projects: { list: true, update: false, archive: false, unarchive: false, delete: false },
@@ -141,10 +143,10 @@ export function createApp(
     return c.body(null, 204)
   })
   app.get('/permissions', (c) => {
-    const path = directory(c)
+    const path = directoryQuery(c)
     return c.json({
       location: { directory: path },
-      data: runtime.permissions(path ? canonical(path) : undefined),
+      data: runtime.permissions(path ? canonicalDirectory(path) : undefined),
     })
   })
   app.post('/threads/:threadID/permissions/:requestID/reply', async (c) => {
@@ -166,16 +168,16 @@ export function createApp(
     runtime.replyForm(c.req.param('threadID'), c.req.param('formID'))
     return c.body(null, 204)
   })
-  app.get('/models', async (c) => c.json(await catalog.models(directory(c))))
-  app.get('/providers', (c) => c.json(catalog.providers(directory(c))))
-  app.get('/skills', async (c) => c.json(await catalog.skills(requireDirectory(directory(c)))))
+  app.get('/models', async (c) => c.json(await catalog.models(directoryQuery(c))))
+  app.get('/providers', (c) => c.json(catalog.providers(directoryQuery(c))))
+  app.get('/skills', async (c) => c.json(await catalog.skills(requireDirectory(directoryQuery(c)))))
   app.get('/usage', async (c) => c.json({ data: await catalog.usage() }))
   app.get('/events', (c) => events.stream(c))
 
   // Shared adapter routes already include the protocol prefix.
   const root = new Hono()
   root.route('/', app)
-  registerHostRoutes(root)
+  registerHostRoutes(root, { resolveDirectory: (c) => requireDirectory(directoryQuery(c)) })
   registerArtifactRoutes(root, async (threadID) => {
     const thread = await threads.read(threadID)
     const messages = await threads.transcript(threadID)

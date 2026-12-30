@@ -1,8 +1,15 @@
+import {
+  canonicalDirectory as canonical,
+  cursorOffset,
+  existingDirectory,
+  pageLimit,
+  parseModelRef,
+} from '@clara/adapter-runtime'
 import { randomUUID } from 'node:crypto'
+import type { MessageListInput, ThreadListInput } from '@clara/adapter-runtime'
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, join, sep } from 'node:path'
-import { realpathSync } from 'node:fs'
 import { threadWorktree, type ArtifactSource } from '@clara/adapter-runtime'
 import type {
   ClaraEvent,
@@ -38,25 +45,6 @@ const MAX_PAGE = 100
 const MAX_SYNTHETICS = 200
 const PROJECT_CACHE_MS = 5_000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-export type ThreadListInput = {
-  project?: string
-  directory?: string
-  search?: string
-  limit?: number
-  order?: 'asc' | 'desc'
-  cursor?: string
-  parentID?: string
-  archived?: boolean
-  subpath?: string
-}
-
-export type MessageListInput = {
-  order?: 'asc' | 'desc'
-  limit?: number
-  cursor?: string
-  type?: string
-}
 
 export type CreateThreadInput = {
   id?: string
@@ -350,10 +338,10 @@ export class ThreadService {
   async create(input: CreateThreadInput): Promise<ClaraThread> {
     const requested = input.location?.directory
     if (!requested) throw new AdapterError(400, 'invalid_request', 'A thread directory is required')
-    const canonicalDirectory = requireDirectory(requested)
+    const canonicalDirectory = existingDirectory(requested)
     const now = Date.now()
     const id = input.id && UUID.test(input.id) ? input.id : randomUUID()
-    const model = modelRef(input.model) ?? defaultModelRef(this.claude)
+    const model = parseModelRef(input.model) ?? defaultModelRef(this.claude)
     const permissionMode =
       input.mode || input.modeID
         ? permissionModeFor(
@@ -517,7 +505,7 @@ export class ThreadService {
   async move(threadId: string, requestedDirectory: string): Promise<void> {
     const record = await this.lookup(threadId)
     if (!record) throw notFound(threadId)
-    const canonicalDirectory = requireDirectory(requestedDirectory)
+    const canonicalDirectory = existingDirectory(requestedDirectory)
     const stored =
       this.store.get(threadId) ??
       this.storeFromInfo(threadId, record.info, record.stored?.directory ?? record.info?.cwd)
@@ -898,17 +886,6 @@ function toTranscriptEntry(message: ClaudeSessionMessage): TranscriptEntry {
   }
 }
 
-function modelRef(value: unknown): ClaraModelRef | undefined {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
-  const record = value as Record<string, unknown>
-  if (typeof record.id !== 'string' || typeof record.providerID !== 'string') return undefined
-  return {
-    id: record.id,
-    providerID: record.providerID,
-    ...(typeof record.variant === 'string' ? { variant: record.variant } : {}),
-  }
-}
-
 /** A new thread starts on the configured or SDK default when one is known. */
 function defaultModelRef(claude: ClaudeGateway): ClaraModelRef | undefined {
   const id = claude.defaultModel()?.trim()
@@ -931,40 +908,6 @@ function forkBoundary(messages: ClaraThreadMessage[], before: string): string | 
     if (typeof transcriptID === 'string') return transcriptID
   }
   return selected.id
-}
-
-function canonical(directory: string): string {
-  try {
-    return realpathSync(directory)
-  } catch {
-    return directory
-  }
-}
-
-function requireDirectory(directory: string): string {
-  try {
-    return realpathSync(directory)
-  } catch {
-    throw new AdapterError(
-      404,
-      'LocationNotFoundError',
-      `The directory ${directory} does not exist on the harness machine`,
-      { directory }
-    )
-  }
-}
-
-function pageLimit(value: number | undefined): number {
-  if (value === undefined) return MAX_PAGE
-  return Math.min(Math.max(Math.trunc(value), 1), MAX_PAGE)
-}
-
-function cursorOffset(cursor: string | undefined): number {
-  if (!cursor) return 0
-  const value = cursor.startsWith('offset:')
-    ? Number(cursor.slice('offset:'.length))
-    : Number(cursor)
-  return Number.isInteger(value) && value >= 0 ? value : 0
 }
 
 function maxTokens(

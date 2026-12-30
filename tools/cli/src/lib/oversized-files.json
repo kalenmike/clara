@@ -21,7 +21,7 @@
   "apps/tui/src/state/use-tui.ts": 1528,
   "apps/web/src/components/chat/composer.tsx": 1448,
   "apps/web/src/components/layout/sidebar.tsx": 1405,
-  "apps/web/src/pages/chat-page.tsx": 1234,
+  "apps/web/src/pages/chat-page.tsx": 1242,
   "packages/api/api-client/src/client.ts": 1503,
   "packages/api/api-client/src/types.ts": 1223,
   "packages/client/sdk/src/transport/relay.ts": 1140,

@@ -1,12 +1,13 @@
-import { randomBytes, randomUUID } from 'node:crypto'
 import {
-  appendFileSync,
-  existsSync,
-  mkdirSync,
-  realpathSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs'
+  canonicalDirectory,
+  cursorOffset,
+  existingDirectory,
+  pageLimit,
+  parseModelRef,
+} from '@clara/adapter-runtime'
+import { randomBytes, randomUUID } from 'node:crypto'
+import type { MessageListInput, ThreadListInput } from '@clara/adapter-runtime'
+import { appendFileSync, existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { basename, join, sep } from 'node:path'
 import type {
   ClaraEvent,
@@ -25,29 +26,9 @@ import { SessionIndex } from './pi/indexer.ts'
 import { mapTranscript, type PromptIdentity } from './pi/transcript.ts'
 import type { PromptMap } from './prompt-map.ts'
 
-const MAX_PAGE = 100
 const PROJECT_CACHE_MS = 5_000
 const SESSION_ID = /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/
 const AGENT = 'pi'
-
-export type ThreadListInput = {
-  project?: string
-  directory?: string
-  search?: string
-  limit?: number
-  order?: 'asc' | 'desc'
-  cursor?: string
-  parentID?: string
-  archived?: boolean
-  subpath?: string
-}
-
-export type MessageListInput = {
-  order?: 'asc' | 'desc'
-  limit?: number
-  cursor?: string
-  type?: string
-}
 
 export type CreateThreadInput = {
   id?: string
@@ -100,10 +81,10 @@ export class ThreadService {
 
   async list(input: ThreadListInput): Promise<ClaraThreadsResponse> {
     const requested = input.project ?? input.directory
-    const directory = requested ? canonical(requested) : undefined
+    const directory = requested ? canonicalDirectory(requested) : undefined
     let summaries = await this.index.list(sessionRoots(this.config, directory))
     if (directory) {
-      summaries = summaries.filter((summary) => canonical(summary.cwd) === directory)
+      summaries = summaries.filter((summary) => canonicalDirectory(summary.cwd) === directory)
     }
     if (input.parentID) {
       const parent = await this.index.resolve(input.parentID)
@@ -197,7 +178,7 @@ export class ThreadService {
     if (!requested) {
       throw new AdapterError(400, 'invalid_request', 'A thread directory is required')
     }
-    const directory = requireDirectory(requested)
+    const directory = existingDirectory(requested)
     const id = input.id && SESSION_ID.test(input.id) ? input.id : randomUUID()
     const existing = await this.index.resolve(id)
     if (existing) {
@@ -220,7 +201,7 @@ export class ThreadService {
       parent = info.id
       lines.push(JSON.stringify(info))
     }
-    const model = modelRef(input.model) ?? configModel(this.config)
+    const model = parseModelRef(input.model) ?? configModel(this.config)
     if (model) {
       const change = {
         type: 'model_change',
@@ -350,7 +331,7 @@ export class ThreadService {
     }
     const groups = new Map<string, { created: number; updated: number }>()
     for (const summary of await this.index.list()) {
-      const directory = canonical(summary.cwd)
+      const directory = canonicalDirectory(summary.cwd)
       const current = groups.get(directory)
       groups.set(directory, {
         created: Math.min(current?.created ?? summary.created, summary.created),
@@ -393,7 +374,7 @@ export class ThreadService {
     const worktree = threadWorktree(directory, summary.id)
     return {
       id: summary.id,
-      harnessProjectID: canonical(directory),
+      harnessProjectID: canonicalDirectory(directory),
       mode: { kind: 'act', label: 'Act', planAvailable: false },
       cost: summary.cost,
       tokens: summary.tokens as ClaraTokenUsage,
@@ -433,51 +414,6 @@ function sessionPath(
   const directory = sessionDirFor(config, cwd)
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
   return { directory, path: join(directory, `${timestamp}_${id}.jsonl`) }
-}
-
-function canonical(directory: string): string {
-  try {
-    return realpathSync(directory)
-  } catch {
-    return directory
-  }
-}
-
-function requireDirectory(directory: string): string {
-  try {
-    return realpathSync(directory)
-  } catch {
-    throw new AdapterError(
-      404,
-      'LocationNotFoundError',
-      `The directory ${directory} does not exist on the harness machine`,
-      { directory }
-    )
-  }
-}
-
-function pageLimit(value: number | undefined): number {
-  if (value === undefined) return MAX_PAGE
-  return Math.min(Math.max(Math.trunc(value), 1), MAX_PAGE)
-}
-
-function cursorOffset(cursor: string | undefined): number {
-  if (!cursor) return 0
-  const value = cursor.startsWith('offset:')
-    ? Number(cursor.slice('offset:'.length))
-    : Number(cursor)
-  return Number.isInteger(value) && value >= 0 ? value : 0
-}
-
-function modelRef(value: unknown): ClaraModelRef | undefined {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
-  const record = value as Record<string, unknown>
-  if (typeof record.id !== 'string' || typeof record.providerID !== 'string') return undefined
-  return {
-    id: record.id,
-    providerID: record.providerID,
-    ...(typeof record.variant === 'string' ? { variant: record.variant } : {}),
-  }
 }
 
 /** The install default uses Pi's `provider/id` form. A bare id is left to Pi. */
