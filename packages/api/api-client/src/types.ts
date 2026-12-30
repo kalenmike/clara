@@ -826,11 +826,11 @@ export type ClaraClient = {
     create: (input: ClaraCaseCreateInput, options?: RequestOptions) => Promise<ClaraCaseDetail>
     get: (input: { readonly caseID: string }, options?: RequestOptions) => Promise<ClaraCaseDetail>
     update: (input: ClaraCaseUpdateInput, options?: RequestOptions) => Promise<ClaraCaseDetail>
-    archive: (
+    close: (
       input: { readonly caseID: string },
       options?: RequestOptions
     ) => Promise<ClaraCaseDetail>
-    unarchive: (
+    reopen: (
       input: { readonly caseID: string },
       options?: RequestOptions
     ) => Promise<ClaraCaseDetail>

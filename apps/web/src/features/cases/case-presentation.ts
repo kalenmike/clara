@@ -8,7 +8,7 @@ import type {
   ClaraCaseView,
 } from '@clara/api-contract'
 
-/** Cases open on active work by default; the archive is its own view. */
+/** Cases open on active work by default; closed Cases are their own view. */
 export const DEFAULT_CASE_VIEW: ClaraCaseView = 'open'
 
 /** Suggested log categories; categories already used by a Case are appended. */
@@ -122,13 +122,12 @@ export function linkedThreadCountLabel(count: number): string {
 
 export function caseEmptyTitle(hasSpace: boolean, view: ClaraCaseView = 'open'): string {
   if (!hasSpace) return 'No Space selected'
-  return view === 'archived' ? 'No archived Cases' : 'No Cases yet'
+  return view === 'closed' ? 'No closed Cases' : 'No Cases yet'
 }
 
 export function caseEmptyDescription(hasSpace: boolean, view: ClaraCaseView = 'open'): string {
   if (!hasSpace) return 'Choose a Space from the sidebar to see and create its Cases.'
-  if (view === 'archived')
-    return 'Archived Cases appear here. Restore one to make it editable again.'
+  if (view === 'closed') return 'Closed Cases appear here. Reopen one to make it editable again.'
   return 'Create a Case to collect related threads and logs in this Space.'
 }
 
@@ -137,9 +136,9 @@ export function caseDeleteNotice(name: string): string {
   return `Deleting ${label} removes the Case and its logs. Linked threads are never modified or deleted. This cannot be undone.`
 }
 
-export function caseArchiveNotice(name: string): string {
+export function caseCloseNotice(name: string): string {
   const label = name.trim() ? `"${name.trim()}"` : 'this Case'
-  return `Archiving ${label} makes it read-only and moves it to Archived. Linked threads are never modified. You can restore it at any time.`
+  return `Closing ${label} makes it read-only and moves it to Closed. Linked threads are never modified. You can reopen it at any time.`
 }
 
 export function caseThreadRemoveWarning(title: string): string {

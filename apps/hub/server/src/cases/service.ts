@@ -191,17 +191,17 @@ export class CaseService {
     return updated ? this.detailFor(updated) : undefined
   }
 
-  async archive(caseID: string): Promise<ClaraCaseDetail | undefined> {
+  async close(caseID: string): Promise<ClaraCaseDetail | undefined> {
     const record = this.store.get(caseID)
     if (!record) return undefined
-    const updated = this.store.setArchived(caseID, record.archivedAt ?? Date.now())
+    const updated = this.store.setClosed(caseID, record.closedAt ?? Date.now())
     return updated ? this.detailFor(updated) : undefined
   }
 
-  async unarchive(caseID: string): Promise<ClaraCaseDetail | undefined> {
+  async reopen(caseID: string): Promise<ClaraCaseDetail | undefined> {
     const record = this.store.get(caseID)
     if (!record) return undefined
-    const updated = this.store.setArchived(caseID, null)
+    const updated = this.store.setClosed(caseID, null)
     return updated ? this.detailFor(updated) : undefined
   }
 
@@ -355,7 +355,7 @@ export class CaseService {
   ): Promise<ClaraCaseDetail | undefined> {
     const read = () => {
       const record = this.store.get(caseID)
-      if (!record || record.archivedAt !== undefined) return undefined
+      if (!record || record.closedAt !== undefined) return undefined
       const detail = this.detailFor(record)
       return includesAgentThread(detail, principal) ? detail : undefined
     }
@@ -469,11 +469,11 @@ export class CaseService {
   }
 
   private assertWritable(record: CaseRecord): void {
-    if (record.archivedAt !== undefined) {
+    if (record.closedAt !== undefined) {
       throw new CaseOperationError(
         409,
-        'case_archived',
-        'Archived Cases are read-only until they are unarchived.'
+        'case_closed',
+        'Closed Cases are read-only until they are reopened.'
       )
     }
   }
@@ -592,7 +592,7 @@ export class CaseService {
       createdBy: record.createdBy,
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
-      ...(record.archivedAt !== undefined ? { archivedAt: record.archivedAt } : {}),
+      ...(record.closedAt !== undefined ? { closedAt: record.closedAt } : {}),
       explicitThreadCount: membership.explicitThreadCount,
       threadCount: membership.threads.length,
       logCount: this.store.countLogs(record.id),

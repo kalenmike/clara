@@ -140,10 +140,9 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
     context.isDesktop && {
       id: 'close-warning',
       section: 'preferences',
-      title: 'Ask before closing with running threads',
-      description:
-        'When you close Clara, show threads that are still running and let you end them first.',
-      keywords: 'close quit exit running thread warn warning prompt',
+      title: 'Closing with running threads',
+      description: 'Choose what happens to running threads when you close Clara.',
+      keywords: 'close quit exit running thread warn warning prompt ask end kill stop leave',
       anchor: 'setting-close-warning',
     },
     {

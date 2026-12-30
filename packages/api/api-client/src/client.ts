@@ -454,16 +454,14 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           options: requestOptions,
         })
       },
-      archive: (input, requestOptions) =>
-        request<ClaraCaseDetail>('POST', `/v1/cases/${encodeURIComponent(input.caseID)}/archive`, {
+      close: (input, requestOptions) =>
+        request<ClaraCaseDetail>('POST', `/v1/cases/${encodeURIComponent(input.caseID)}/close`, {
           options: requestOptions,
         }),
-      unarchive: (input, requestOptions) =>
-        request<ClaraCaseDetail>(
-          'POST',
-          `/v1/cases/${encodeURIComponent(input.caseID)}/unarchive`,
-          { options: requestOptions }
-        ),
+      reopen: (input, requestOptions) =>
+        request<ClaraCaseDetail>('POST', `/v1/cases/${encodeURIComponent(input.caseID)}/reopen`, {
+          options: requestOptions,
+        }),
       remove: (input, requestOptions) =>
         request<void>('DELETE', `/v1/cases/${encodeURIComponent(input.caseID)}`, {
           options: requestOptions,

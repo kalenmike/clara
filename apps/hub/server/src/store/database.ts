@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 50
+export const SCHEMA_VERSION = 51
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1789,6 +1789,20 @@ const MIGRATIONS: Migration[] = [
       CREATE INDEX IF NOT EXISTS clara_threads_parent
         ON clara_threads(harness_id, parent_thread_id)
         WHERE parent_thread_id IS NOT NULL
+    `)
+  },
+  /** Cases are closed and reopened, not archived; existing closed times carry over. */
+  (db) => {
+    const columns = db.prepare('PRAGMA table_info(clara_cases)').all() as Array<{ name: string }>
+    if (!columns.some((column) => column.name === 'archived_at')) return
+    db.exec(`
+      DROP INDEX IF EXISTS clara_cases_space_archived_updated;
+      DROP INDEX IF EXISTS clara_cases_archived_updated;
+      ALTER TABLE clara_cases RENAME COLUMN archived_at TO closed_at;
+      CREATE INDEX clara_cases_space_closed_updated
+        ON clara_cases(space_id, closed_at, updated_at);
+      CREATE INDEX clara_cases_closed_updated
+        ON clara_cases(closed_at, updated_at);
     `)
   },
   /**

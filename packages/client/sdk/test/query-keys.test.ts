@@ -38,9 +38,9 @@ describe('queryKeys cases', () => {
   it('scopes case lists by space and view under one root, defaulting to open', () => {
     expect(queryKeys.casesRoot).toEqual(['cases'])
     expect(queryKeys.cases('space')).toEqual(['cases', 'space', 'open'])
-    expect(queryKeys.cases('space', 'archived')).toEqual(['cases', 'space', 'archived'])
+    expect(queryKeys.cases('space', 'closed')).toEqual(['cases', 'space', 'closed'])
     expect(queryKeys.cases(null)).toEqual(['cases', 'all', 'open'])
-    expect(queryKeys.cases('space', 'archived')[0]).toBe(queryKeys.casesRoot[0])
+    expect(queryKeys.cases('space', 'closed')[0]).toBe(queryKeys.casesRoot[0])
   })
 
   it('keys one case outside the list prefix', () => {

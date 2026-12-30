@@ -46,7 +46,7 @@ export function DesktopCloseCoordinator() {
   useEffect(() => {
     const controller = createCloseWarningController({
       readPreference: readCloseWarningPreference,
-      disablePreference: () => saveCloseWarningPreference(false),
+      savePreference: saveCloseWarningPreference,
       getClient: () => clientRef.current,
       onChange: setState,
       acknowledge: acknowledgeCloseRequest,
@@ -72,6 +72,7 @@ export function DesktopCloseCoordinator() {
       activeCount={state.activeCount}
       remaining={state.remaining}
       dontAskAgain={state.dontAskAgain}
+      automatic={state.automatic}
       ending={state.ending}
       onDontAskAgainChange={(checked) => controllerRef.current?.setDontAskAgain(checked)}
       onEndAndClose={() => void controllerRef.current?.endThreads()}

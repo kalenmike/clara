@@ -113,15 +113,16 @@ migration history, in harness-native code such as OpenCode's own project
 client, and in historical records under `docs/records/`. Do not use them in new
 prose, code, or UI copy.
 
-| Deprecated term           | Replacement                           | Since      | Notes                                                                                                                                 |
-| ------------------------- | ------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **Clara Session**         | **Thread**                            | 2026-12-05 | The conversation object was renamed. `session` now means only a harness-native session; write **harness session**.                    |
-| **Brief**                 | **Thread**                            | 2026-12-05 | The configurable user-facing noun and its wording setting were removed. Every client says Thread.                                     |
-| **Session wording**       | None; the noun is fixed as **Thread** | 2026-12-05 | The rename setting is gone. The interface no longer renames the conversation noun.                                                    |
-| Clara Project (container) | **Space**                             | 2026-12-04 | The old top-level container became a Space. The database and API now use the Space name with no alias.                                |
-| Clara Workspace           | **Project** (its link is a Location)  | 2026-12-04 | An old workspace was a directory on one harness. That concept is now a Project plus a Location.                                       |
-| `session.workspaceID`     | `thread.projectID`                    | 2026-12-04 | The wire and database field were renamed in schema version 20; the old name survives only in migration code and harness-native types. |
-| adapter `projectID`       | adapter `harnessProjectID`            | 2026-12-04 | The harness's own project id. It is never a Clara Project id.                                                                         |
+| Deprecated term            | Replacement                           | Since      | Notes                                                                                                                                 |
+| -------------------------- | ------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Clara Session**          | **Thread**                            | 2026-12-05 | The conversation object was renamed. `session` now means only a harness-native session; write **harness session**.                    |
+| **Brief**                  | **Thread**                            | 2026-12-05 | The configurable user-facing noun and its wording setting were removed. Every client says Thread.                                     |
+| **Session wording**        | None; the noun is fixed as **Thread** | 2026-12-05 | The rename setting is gone. The interface no longer renames the conversation noun.                                                    |
+| **Archived Case**, restore | **Closed Case**, reopen               | 2026-12-30 | A Case is open or closed. Archive still applies to threads and Spaces.                                                                |
+| Clara Project (container)  | **Space**                             | 2026-12-04 | The old top-level container became a Space. The database and API now use the Space name with no alias.                                |
+| Clara Workspace            | **Project** (its link is a Location)  | 2026-12-04 | An old workspace was a directory on one harness. That concept is now a Project plus a Location.                                       |
+| `session.workspaceID`      | `thread.projectID`                    | 2026-12-04 | The wire and database field were renamed in schema version 20; the old name survives only in migration code and harness-native types. |
+| adapter `projectID`        | adapter `harnessProjectID`            | 2026-12-04 | The harness's own project id. It is never a Clara Project id.                                                                         |
 
 ## Naming rules
 

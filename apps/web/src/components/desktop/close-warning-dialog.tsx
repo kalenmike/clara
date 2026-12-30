@@ -17,6 +17,8 @@ export type CloseWarningDialogProps = {
   activeCount: number
   remaining: number | null
   dontAskAgain: boolean
+  /** Threads are being ended by the saved preference, not by a choice here. */
+  automatic: boolean
   ending: boolean
   onDontAskAgainChange: (checked: boolean) => void
   onEndAndClose: () => void
@@ -26,16 +28,25 @@ export type CloseWarningDialogProps = {
   onCancel: () => void
 }
 
-function closeWarningCopy(activeCount: number, remaining: number | null, ending: boolean) {
+function closeWarningCopy(
+  activeCount: number,
+  remaining: number | null,
+  ending: boolean,
+  automatic: boolean
+) {
   const failed = remaining !== null
   const count = remaining !== null ? remaining : activeCount
   const singular = count === 1
   const title = singular
     ? 'Close Clara with 1 running thread?'
     : `Close Clara with ${count} running threads?`
-  const description = singular
+  const choice = singular
     ? 'This thread is still running on your adapters. Choose whether to end it or leave it running when Clara closes.'
     : 'These threads are still running on your adapters. Choose whether to end them or leave them running when Clara closes.'
+  const progress = singular
+    ? 'Clara will close once this thread stops.'
+    : 'Clara will close once these threads stop.'
+  const description = automatic && ending ? progress : choice
   const idlePrimary = failed ? 'Try again' : singular ? 'End thread' : 'End all threads'
   const primaryLabel = ending
     ? failed
@@ -60,6 +71,7 @@ export function CloseWarningDialog({
   activeCount,
   remaining,
   dontAskAgain,
+  automatic,
   ending,
   onDontAskAgainChange,
   onEndAndClose,
@@ -68,7 +80,7 @@ export function CloseWarningDialog({
   onCloseAnyway,
   onCancel,
 }: CloseWarningDialogProps) {
-  const copy = closeWarningCopy(activeCount, remaining, ending)
+  const copy = closeWarningCopy(activeCount, remaining, ending, automatic)
   const { failed, count, singular } = copy
 
   return (
@@ -98,20 +110,22 @@ export function CloseWarningDialog({
           </Text>
         )}
 
-        <div className="flex items-start gap-2">
-          <Checkbox
-            id="close-warning-dont-ask"
-            checked={dontAskAgain}
-            onCheckedChange={(checked) => onDontAskAgainChange(checked === true)}
-            disabled={ending}
-          />
-          <div className="space-y-0.5">
-            <Label htmlFor="close-warning-dont-ask">Don’t ask again</Label>
-            <Text variant="caption" tone="muted">
-              Turns this warning off in Settings → Preferences.
-            </Text>
+        {!automatic && (
+          <div className="flex items-start gap-2">
+            <Checkbox
+              id="close-warning-dont-ask"
+              checked={dontAskAgain}
+              onCheckedChange={(checked) => onDontAskAgainChange(checked === true)}
+              disabled={ending}
+            />
+            <div className="space-y-0.5">
+              <Label htmlFor="close-warning-dont-ask">Don’t ask again</Label>
+              <Text variant="caption" tone="muted">
+                Remembers the option you choose. Change it in Settings → Preferences.
+              </Text>
+            </div>
           </div>
-        </div>
+        )}
 
         <DialogFooter className="flex-row flex-wrap justify-end">
           <Button

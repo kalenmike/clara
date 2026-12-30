@@ -230,8 +230,8 @@ Below the title, a row shows when it last changed in a short form, such as `5m`,
 more than one Project, the row also names its Project, such as `doggyfood · now`.
 The name is the Project's custom name, then its Location label, then its folder.
 A thread that runs in a harness worktree keeps naming its Project rather than
-the worktree folder, which is usually named after its branch; hover the row to
-see the active branch. On a touch screen, tap the status mark to open the same
+the worktree folder, which is usually named after its branch; hover the
+status mark to see the active branch. On a touch screen, tap the status mark to open the same
 info card without opening the thread. With **Group by project** on, rows drop
 that line because the heading already names the Project. Drafts and threads
 whose Project is not known yet keep just the time.

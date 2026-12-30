@@ -31,7 +31,7 @@ later. Creating a Case never starts a thread or changes one.
 A Case's name and description are read-only by default. To change them on an
 open Case, open the menu (three dots) at the top right of the Case page and
 choose **Edit details**. Edit the fields, then choose **Save** or **Cancel** to
-leave them unchanged. Archived Cases stay read-only; restore the Case first if
+leave them unchanged. Closed Cases stay read-only; reopen the Case first if
 you need to edit it.
 
 ## Link threads
@@ -84,13 +84,13 @@ read them, append entries, and edit its own entries. It cannot see other Cases
 or change links and Case records. Revoke the credential with
 `clara cases agent-token revoke <tokenID>`.
 
-## Archive, restore, or delete
+## Close, reopen, or delete
 
 Open the menu (three dots) at the top right of the Case page:
 
-- **Archive** puts a Case in the **Archived** list and makes it read-only. Its
+- **Close** puts a Case in the **Closed** list and makes it read-only. Its
   threads are not archived.
-- **Restore** returns an archived Case to the open list and allows changes
+- **Reopen** returns a closed Case to the open list and allows changes
   again.
 - **Delete** removes the Case, its thread links, and its logs. The threads
   themselves stay. This cannot be undone, and Clara asks you to confirm first.
@@ -99,7 +99,7 @@ Open the menu (three dots) at the top right of the Case page:
 
 Choose **Cases** in the icon links at the bottom of the sidebar. The page opens
 full-window and follows the active Space. **Open** shows current Cases and
-**Archived** shows Cases you put away. Cases are ordered by recent activity.
+**Closed** shows Cases you put away. Cases are ordered by recent activity.
 Choose **Refresh** to reload the list; its icon spins while it loads. On the
 start view, the card below **New thread** also shows up to three recently
 updated open Cases above the recent threads, with a link to each Case; that

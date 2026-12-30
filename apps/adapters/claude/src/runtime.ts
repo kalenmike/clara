@@ -43,6 +43,7 @@ import type {
 } from './sdk.ts'
 import { parseSubagentThreadID, subagentThreadID } from './subagents.ts'
 import type { TaskList } from './task-list.ts'
+import { claudePromptFiles, type ClaudePromptFile } from './prompt-files.ts'
 import type { ThreadService } from './threads.ts'
 import { ThreadTitleTracker } from './title-tracker.ts'
 import { emptyTokens } from './store.ts'
@@ -79,7 +80,7 @@ export type CompactInput = {
 
 type TurnInput = {
   text: string
-  files: string[]
+  files: ClaudePromptFile[]
   model?: string
   agent: string
   permissionMode?: ClaudePermissionMode
@@ -283,7 +284,7 @@ export class ClaudeRuntime {
     const model = this.modelFor(thread)
     const turnInput: TurnInput = {
       text: input.text,
-      files: fileUris(input.files),
+      files: claudePromptFiles(input.files),
       ...(model ? { model } : {}),
       agent: thread.agent ?? this.config.agent ?? 'claude',
       permissionMode: this.permissionModeFor(thread),
@@ -1782,14 +1783,6 @@ function filesPayload(files: unknown[]): NonNullable<ClaraThreadInboxUser['paylo
         ...(typeof file.name === 'string' ? { name: file.name } : {}),
       },
     ]
-  })
-}
-
-function fileUris(files: unknown[] | undefined): string[] {
-  if (!files) return []
-  return files.flatMap((file) => {
-    if (!isRecord(file)) return []
-    return typeof file.uri === 'string' ? [file.uri] : []
   })
 }
 

@@ -24,8 +24,8 @@ type CaseRouteService = Pick<
   | 'create'
   | 'get'
   | 'update'
-  | 'archive'
-  | 'unarchive'
+  | 'close'
+  | 'reopen'
   | 'remove'
   | 'addThreads'
   | 'removeThread'
@@ -166,33 +166,33 @@ export function registerCaseRoutes(
   )
 
   app.post(
-    '/v1/cases/:caseID/archive',
+    '/v1/cases/:caseID/close',
     describeRoute({
       tags: ['cases'],
-      operationId: 'archiveCase',
-      summary: 'Archive a Case',
-      responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Archived Case')),
+      operationId: 'closeCase',
+      summary: 'Close a Case',
+      responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Closed Case')),
     }),
     validator('param', caseParam),
     async (c) => {
       const { caseID } = c.req.valid('param')
-      const detail = await mapCaseErrors(() => service().archive(caseID))
+      const detail = await mapCaseErrors(() => service().close(caseID))
       return c.json(found(detail))
     }
   )
 
   app.post(
-    '/v1/cases/:caseID/unarchive',
+    '/v1/cases/:caseID/reopen',
     describeRoute({
       tags: ['cases'],
-      operationId: 'unarchiveCase',
-      summary: 'Unarchive a Case',
-      responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Unarchived Case')),
+      operationId: 'reopenCase',
+      summary: 'Reopen a Case',
+      responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Reopened Case')),
     }),
     validator('param', caseParam),
     async (c) => {
       const { caseID } = c.req.valid('param')
-      const detail = await mapCaseErrors(() => service().unarchive(caseID))
+      const detail = await mapCaseErrors(() => service().reopen(caseID))
       return c.json(found(detail))
     }
   )

@@ -26,10 +26,10 @@ consumers.
 1. Choose **Cases** at the bottom of the sidebar. The page opens full-window for
    the active Space without the Space sidebar; the header's close button returns
    to the chat route it was opened from or the session's remembered thread.
-2. Read the open Cases list or switch to **Archived**. Choose **New case** to
+2. Read the open Cases list or switch to **Closed**. Choose **New case** to
    create an empty Case, or open a Case card to view its threads and logs.
-3. Use the top-right ellipsis menu on a Case to edit details, archive or
-   restore, or delete it. Archived Cases stay read-only; archive and delete
+3. Use the top-right ellipsis menu on a Case to edit details, close or
+   reopen, or delete it. Closed Cases stay read-only; close and delete
    always confirm first.
 4. Use the icon-only Refresh control on the Cases list or Case detail to reload
    immediately; the icon spins while the request runs.
@@ -40,10 +40,10 @@ consumers.
 ## Core business rules
 
 1. **Cases is the only Activity view.** It lists open Cases for the active
-   Space, most recently updated first, with an Archived view. Creating, linking,
-   archiving, restoring, and deleting Cases are explicit actions. A Case can be
-   empty, a thread can belong to several Cases, and archiving or deleting a Case
-   never changes threads. Archived Cases are read-only.
+   Space, most recently updated first, with a Closed view. Creating, linking,
+   closing, reopening, and deleting Cases are explicit actions. A Case can be
+   empty, a thread can belong to several Cases, and closing or deleting a Case
+   never changes threads. Closed Cases are read-only.
 2. **The thread activity endpoint stays Space-scoped.** Only threads whose Clara
    Space is the active Space appear. Threads in other Spaces, and harnesses
    without a Location in the active Space's Projects, are not read.
@@ -116,7 +116,7 @@ consumers.
   1–500) and receives per-harness status plus thread rows; it is separate from
   the Space-scoped Activity endpoint, and `clara threads` prints the same
   snapshot.
-- Cases: `GET /v1/cases?space=&view=open|archived&limit=` lists Cases and
+- Cases: `GET /v1/cases?space=&view=open|closed&limit=` lists Cases and
   `GET /v1/cases/:caseID` reads one; the Cases list and detail page render those
   DTOs. See [cases.md](../cases.md).
 - Response: `ClaraActivityThreadsResponse` in `@clara/api-contract`.
