@@ -7,12 +7,17 @@ sidebar_position: 10
 # Shortcuts
 
 Clara follows the OpenCode keyboard model. Shortcuts do not fire while you are
-typing in a text field, except where noted.
+typing in a text field, except where noted. The leader chord is global and works
+inside text fields too.
 
 ## The leader key
 
-Press `ctrl+x` with focus outside a text field. Clara waits two seconds for the
-next key.
+Press `ctrl+shift+x` (`command+shift+x` on a Mac) anywhere while Clara has focus,
+including inside the composer and other text fields. Clara waits two seconds for the
+next key. While it waits, a panel at the bottom center of the screen shows the
+available next keys and a short name for each. Pressing a branch key switches the
+panel to that level; pressing an action key runs it and closes the panel. The hint
+panel does not take focus or block clicks, and it leaves `ctrl+x` cut unchanged.
 
 | Key     | Action                                              |
 | ------- | --------------------------------------------------- |
@@ -29,7 +34,9 @@ next key.
 | `h`     | Fold or open every message                          |
 | `t`     | Toggle light and dark mode                          |
 
-The leader expires silently after two seconds. An unknown key resets it.
+The leader expires silently after two seconds. An unknown key resets it. Turn off
+**Show shortcut hints** in **Settings → Shortcuts** if you prefer the leader to run
+without showing the panel.
 
 ## Direct keys
 
@@ -55,9 +62,8 @@ the thread header.
 Spaces changes which slot each number opens. They work from the composer and
 wait while a dialog or menu is open.
 
-`ctrl+x` keeps its native cut behavior while a text field has focus. The browser
-may intercept combinations such as `ctrl+t` or `Alt+1..5` depending on platform
-and focus.
+The browser may intercept combinations such as `ctrl+t` or `Alt+1..5` depending on
+platform and focus. The leader chord does not collide with a browser default.
 
 The open conversation owns `Ctrl+F` (or `Command+F` on a Mac), and an open source
 file in the viewer owns it while the file replaces the conversation. It works while

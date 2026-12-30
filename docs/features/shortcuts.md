@@ -2,14 +2,17 @@
 
 ## Summary
 
-Clara mirrors OpenCode's keyboard model so threads stay workable without the mouse.
-The leader key covers thread, model, agent, and info actions; direct keys cover the rest.
+Clara follows the OpenCode keyboard model, with a global leader chord for thread, model, agent, and
+info actions and direct keys for the rest. While the leader is armed, a non-interactive hint panel
+shows the keys for the current level.
 
 ## User flow
 
-1. Press `ctrl+x` (the leader) with focus outside a text field. Clara waits two seconds for the next key.
+1. Press `ctrl+shift+x` (`command+shift+x` on a Mac) anywhere while Clara has focus, including
+   inside the composer and other text fields. Clara waits two seconds for the next key and, unless
+   the Show shortcut hints switch is off, shows the available next keys at the bottom center.
 2. Press `n` to create a thread and focus its composer tab, `l` for the Space thread
-   list, `s` to expand Thread info, `g` for Git, or `` ` `` for the terminal.
+   list, `s` to expand Thread info, `f` for Files, `g` for Git, or `` ` `` for the terminal.
 3. Press `m` for the model picker or `a` for its mode and agent settings. Both restore the composer first
    if it is minimized.
 4. Press `c` to compact the context, `y` to copy the last reply, `h` to fold or open every
@@ -26,11 +29,17 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
 10. Hold `ctrl+shift+space` (`Command+Shift+Space` on a Mac), speak, and release to
     send voice input. Tap to start listening and tap again to keep the words in the
     draft. It yields to overlays, other text fields, editors, and the terminal.
+11. Turn **Show shortcut hints** off in **Settings → Shortcuts** to keep the leader silent while the
+    panel is hidden.
 
 ## Core business rules
 
-1. The leader is `ctrl+x` and expires after 2 seconds. It only starts when focus is outside a text field.
-2. Shortcuts do not fire in text fields, except Tab mode cycling, `ctrl+t`, Space slots,
+1. The leader is `ctrl+shift+x` (`command+shift+x` on a Mac) and expires after 2 seconds from any
+   key in the sequence. It listens in capture on the whole app, so it starts on every screen and
+   inside text fields, the file editor, and the terminal without taking `ctrl+x` cut or a browser
+   shortcut. A modifier pressed alone does not advance or cancel it; another chord cancels the
+   leader before that chord runs.
+2. Shortcuts do not fire in text fields, except the leader, Tab mode cycling, `ctrl+t`, Space slots,
    [Master Control](master-control.md) (`ctrl+p`/`Command+P`), Find (`ctrl+f`/`Command+F`), and
    the [voice shortcut](voice-input.md) (`ctrl+shift+space`/`Command+Shift+Space`). The last two
    work in the thread's composer field.
@@ -58,12 +67,29 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
    trigger it. Pressing it again while find is open refocuses and selects the query; inside the
    find bar Enter goes to the next match, Shift+Enter to the previous, and Escape closes it and returns focus.
 
+10. While the leader is armed, the hint panel shows every key and short label at the current level,
+    with the followed keys as a breadcrumb. The sequence is a tree: a branch moves into its child
+    level and swaps the panel without closing the leader. Pressing a leaf key runs its command and
+    closes the panel; an unknown key, Escape, blur, another chord, or the timeout closes it too.
+11. The panel is non-interactive and never takes focus or pointer events. It sits centered at the
+    bottom, lifted above a docked composer, and its choice follows `clara.shortcutHints` (on by
+    default, synced in Preferences) with motion reduced when the system asks. The leader still runs
+    commands when hints are off. Commands have no target outside the thread screen, so only the
+    app-wide theme toggle is available there.
+
 ## Edge cases
 
-- **Leader pressed alone** — the sequence expires silently after two seconds.
-- **Caret in a text field** — `ctrl+x` cuts or does nothing and never starts the leader; a leader
-  armed before focus moved is dropped on the next key.
-- **Leader then unknown key** — nothing happens; the leader resets.
+- **Leader pressed alone** — the sequence and panel disappear after two seconds.
+- **Leader inside a text field** — it works there; `ctrl+x` still cuts or does nothing as usual. A
+  modifier pressed alone leaves the leader armed, and pressing another chord such as `ctrl+t`
+  cancels the leader and lets that chord run.
+- **Leader then unknown key** — the key is consumed without typing or triggering its own action, the
+  panel closes, and the leader resets.
+- **Hints turned off** — the leader runs commands silently and the panel never renders.
+- **Leader inside a branch** — the panel replaces the root keys with that branch's keys and adds the
+  pressed key to the breadcrumb; the full sequence still expires two seconds after the last key.
+- **Panel with a docked composer** — it is lifted clear of the composer's top edge; in a maximized
+  composer it stays at the bottom of the screen. Dialogs, menus, sheets, and toasts paint above it.
 - **No Space selected** — `n` and `l` are no-ops.
 - **No model variants** — `ctrl+t` is a no-op.
 - **Fewer than five Spaces** — an empty slot does nothing; numbers never wrap or fall back.
@@ -72,7 +98,7 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
 - **Menu open in the composer** — Escape closes the menu first, and Tab selects the highlighted
   item instead of cycling agents.
 - **Browser-reserved keys** — the browser or desktop shell may intercept `ctrl+t` or
-  `Alt+1..5` before Clara sees them. Clara leaves `ctrl+x` to the browser while a text field has focus.
+  `Alt+1..5` before Clara sees them. The `ctrl+shift+x` leader has no browser or Tauri default.
 - **Dialog or menu open** — Escape closes it; the Space slots wait until it closes. With lines selected in an open file, Escape closes Find first, then clears them.
 - **Part selection active** — Escape cancels the selection and leaves the run alone, even while
   the agent is working.
@@ -89,8 +115,8 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
 
 ## Out of scope
 
-- User-customizable keybindings
-- A which-key overlay or shortcut editor
+- User-customizable keybindings or leader key
+- Clickable actions inside the hint panel
 - Vim or Emacs modal editing
 - Shortcuts for staging, commits, revert, or worktrees
 
@@ -101,8 +127,9 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
   cycle through "system".
 - Tab stages the next Plan/Act mode inside the message box, so the textarea cannot be left with
   Tab; click elsewhere to move focus.
-- Settings lists the shortcut table only on devices with a fine primary pointer; a touch device
-  with a hardware keyboard can use the shortcuts but not see the reference card.
+- Settings lists the shortcut table and Show shortcut hints switch only on devices with a fine
+  primary pointer; a touch device with a hardware keyboard can use the shortcuts and hints but not
+  see or change the reference card.
 
 ## Technical appendix
 
@@ -111,18 +138,18 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
 
 | Keys                                       | Action                                                                |
 | ------------------------------------------ | --------------------------------------------------------------------- |
-| `ctrl+x` `n`                               | New thread                                                            |
-| `ctrl+x` `l`                               | Space thread list                                                     |
-| `ctrl+x` `m`                               | Model picker                                                          |
-| `ctrl+x` `a`                               | Mode and agent settings                                               |
-| `ctrl+x` `c`                               | Compact context                                                       |
-| `ctrl+x` `s`                               | Open panel and expand Thread info                                     |
-| `ctrl+x` `f`                               | Open panel on Files (tree)                                            |
-| `ctrl+x` `g`                               | Open panel on Git                                                     |
-| `ctrl+x` `` ` ``                           | Open Tool Calls                                                       |
-| `ctrl+x` `h`                               | Collapse messages                                                     |
-| `ctrl+x` `t`                               | Toggle light/dark mode                                                |
-| `ctrl+x` `y`                               | Copy last reply                                                       |
+| `ctrl+shift+x` `n`                         | New thread                                                            |
+| `ctrl+shift+x` `l`                         | Space thread list                                                     |
+| `ctrl+shift+x` `m`                         | Model picker                                                          |
+| `ctrl+shift+x` `a`                         | Mode and agent settings                                               |
+| `ctrl+shift+x` `c`                         | Compact context                                                       |
+| `ctrl+shift+x` `s`                         | Open panel and expand Thread info                                     |
+| `ctrl+shift+x` `f`                         | Open panel on Files (tree)                                            |
+| `ctrl+shift+x` `g`                         | Open panel on Git                                                     |
+| `ctrl+shift+x` `` ` ``                     | Open Tool Calls                                                       |
+| `ctrl+shift+x` `h`                         | Collapse messages                                                     |
+| `ctrl+shift+x` `t`                         | Toggle light/dark mode                                                |
+| `ctrl+shift+x` `y`                         | Copy last reply                                                       |
 | `tab`                                      | Stage the next Plan/Act mode in the message box                       |
 | `ctrl+t`                                   | Stage next model variant                                              |
 | `ctrl+f` / `command+f`                     | Find in thread, or in the open file (refocuses and selects the query) |
@@ -134,17 +161,23 @@ The leader key covers thread, model, agent, and info actions; direct keys cover 
 | `alt+1` … `alt+5`                          | Open the Space in that sidebar slot                                   |
 | `alt+arrowup` / `alt+arrowdown`            | Move the focused Space in the Spaces section                          |
 
-`ctrl+x` only starts the leader outside text fields. In an open thread, `ctrl+f`/`command+f`
+`ctrl+shift+x` (`command+shift+x` on a Mac) starts the leader everywhere in Clara and leaves `ctrl+x` cut alone. In an open thread, `ctrl+f`/`command+f`
 belongs to the transcript, or to the open file while the file viewer replaces it; it yields to
 dialogs, the terminal, and menus, selects, popovers, sheets, and hover cards. The composer and the
 file viewer's read-only editor accept it. See [chat history](chat/history.md) and the [thread panel](thread-panel.md).
 
+- Leader and hints: `src/features/shortcuts/*` (`catalog.ts`, `leader-tree.ts`, `leader-sequence.ts`,
+  `leader-commands.ts`, `leader-store.ts`, `shortcut-hints.ts`, `use-leader-key.ts`),
+  `src/components/shortcuts/shortcut-leader-host.tsx`,
+  `src/components/shortcuts/shortcut-hints-panel.tsx`,
+  `src/components/settings/shortcut-hints-card.tsx`
 - Hooks: `src/hooks/use-keybinds.ts`, `src/features/spaces/use-space-shortcuts.ts`,
   `src/features/voice/use-voice-shortcut.ts`
 - Find: `src/features/find/*`, `src/features/chat/use-thread-find.ts`, `src/features/files/use-file-find.ts`,
   `src/components/find/find-bar.tsx`, `src/components/chat/thread-find-bar.tsx`, `src/components/files/code-find.ts`, `src/pages/chat-page.tsx`
-- Keyboard helpers: `src/lib/keyboard.ts` (`spaceShortcutIndex`, `isTextEntryTarget`)
-- Settings lists the table on pointer devices (`use-is-touch-device.ts`): `/settings`
+- Keyboard helpers: `src/lib/keyboard.ts` (`spaceShortcutIndex`, `isTextEntryTarget`,
+  `primaryShiftShortcutLabel`)
+- Settings lists the table and hint switch on pointer devices (`use-is-touch-device.ts`): `/settings`
 - Related: [composer](chat/composer.md), [chat](chat/index.md), [history](chat/history.md), [thread panel](thread-panel.md)
 
 </details>

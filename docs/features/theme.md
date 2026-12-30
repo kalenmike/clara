@@ -27,7 +27,7 @@ changes the shared corner shape without changing any CSS.
 6. Remove a custom theme with its bin button. Removing the active theme falls
    back to Clara.
 7. Reload Clara or return later; the selected palette and custom list are
-   restored. `ctrl+x` then `t` toggles light and dark without changing palette.
+   restored. `ctrl+shift+x` then `t` toggles light and dark without changing palette.
 8. With **Theme** sync on, the custom list and selection appear on the other
    paired devices; see [sync](sync.md).
 
