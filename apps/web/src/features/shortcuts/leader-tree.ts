@@ -13,7 +13,7 @@ export type LeaderAction =
   | 'theme'
   | 'copy-reply'
 
-export type LeaderLeaf = {
+type LeaderLeaf = {
   key: string
   label: string
   action: LeaderAction

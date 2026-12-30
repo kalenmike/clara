@@ -2,7 +2,7 @@ import { primaryShiftShortcutLabel } from '@/lib/keyboard'
 import type { LeaderNode } from '@/features/shortcuts/leader-tree'
 
 /** The letter in the global leader chord, paired with Ctrl or Command and Shift. */
-export const LEADER_KEY = 'X'
+const LEADER_KEY = 'X'
 
 /**
  * Leader commands, as a tree so a branch can later open its own level of
