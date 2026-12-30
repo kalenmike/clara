@@ -1,11 +1,11 @@
 import { isTextEntryTarget } from '@/lib/keyboard'
 import { readVimNavigation } from '@/features/navigation/vim-navigation'
 
-export const NAVIGATION_REGION_ATTRIBUTE = 'data-navigation-region'
-export const NAVIGATION_NATIVE_ATTRIBUTE = 'data-navigation-native'
-export const NAVIGATION_DISCLOSURE_ATTRIBUTE = 'data-navigation-disclosure'
+const NAVIGATION_REGION_ATTRIBUTE = 'data-navigation-region'
+const NAVIGATION_NATIVE_ATTRIBUTE = 'data-navigation-native'
+const NAVIGATION_DISCLOSURE_ATTRIBUTE = 'data-navigation-disclosure'
 export const NAVIGATION_INFO_ATTRIBUTE = 'data-navigation-info'
-export const NAVIGATION_SCROLL_ATTRIBUTE = 'data-navigation-scroll'
+const NAVIGATION_SCROLL_ATTRIBUTE = 'data-navigation-scroll'
 
 const REGION_SELECTOR = `[${NAVIGATION_REGION_ATTRIBUTE}]`
 const NATIVE_SELECTOR = `[${NAVIGATION_NATIVE_ATTRIBUTE}]`
@@ -116,7 +116,7 @@ function isVerticallyScrollable(element: HTMLElement): boolean {
 }
 
 /** The nearest vertical scroller between focus and the region itself. */
-export function findVerticalScrollOwner(focused: HTMLElement, region: HTMLElement): HTMLElement {
+function findVerticalScrollOwner(focused: HTMLElement, region: HTMLElement): HTMLElement {
   let current: HTMLElement | null = focused
   while (current) {
     if (isVerticallyScrollable(current)) return current
@@ -130,7 +130,7 @@ export function findVerticalScrollOwner(focused: HTMLElement, region: HTMLElemen
 }
 
 /** One native scroll call per key press; no smooth-scroll timers to manage. */
-export function scrollRegion(owner: HTMLElement, direction: 'up' | 'down'): void {
+function scrollRegion(owner: HTMLElement, direction: 'up' | 'down'): void {
   const delta = direction === 'down' ? NAVIGATION_SCROLL_STEP : -NAVIGATION_SCROLL_STEP
   if (typeof owner.scrollBy === 'function') {
     owner.scrollBy({ top: delta, behavior: 'auto' })

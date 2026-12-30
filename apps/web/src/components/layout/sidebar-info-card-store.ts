@@ -1,7 +1,7 @@
 import type { SidebarThreadCardBodyProps } from '@/components/layout/sidebar-thread-card'
 
 /** The one keyboard-opened info card a sidebar may show at a time. */
-export type SidebarInfoCardState = {
+type SidebarInfoCardState = {
   threadID: string
   anchor: HTMLElement
   body: SidebarThreadCardBodyProps
