@@ -1,19 +1,15 @@
 /**
  * The send menu holds the actions that are not the primary Send. They are
- * contextual: a ready plan can start work, a draft can be saved or deleted, a
- * busy run can queue, an idle thread can be marked done, and an archived
- * thread can be reopened.
+ * choices about what the prompt does: a ready plan can start work, a first
+ * message can be saved as a draft, and a busy run can queue a follow-up.
+ * Thread management (archive, delete, reopen) lives in the thread actions bar.
  */
-export type ComposerAction =
-  'start-plan' | 'done' | 'save-draft' | 'queue' | 'delete-empty' | 'reopen'
+export type ComposerAction = 'start-plan' | 'save-draft' | 'queue'
 
 export function composerActions(input: {
   ready: boolean
   hasThread: boolean
   busy: boolean
-  empty: boolean
-  archived: boolean
-  snoozed: boolean
   hasText: boolean
   canSaveDraft: boolean
   planReady: boolean
@@ -27,17 +23,6 @@ export function composerActions(input: {
   if (input.busy) {
     if (input.hasText) actions.push('queue')
     return actions
-  }
-
-  if (input.archived || input.snoozed) {
-    actions.push('reopen')
-    return actions
-  }
-
-  if (input.empty) {
-    actions.push('delete-empty')
-  } else {
-    actions.push('done')
   }
 
   if (input.canSaveDraft && input.hasText) actions.unshift('save-draft')

@@ -4,7 +4,6 @@ import { queryKeys } from '@clara/sdk'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { finishArchiveJob, readPendingArchives, startArchiveJob } from './pending-archive'
-import { finishThread } from './use-thread-archive'
 import { useThread } from './use-threads'
 import { useToggleThreadArchive } from './use-toggle-thread-archive'
 
@@ -86,28 +85,5 @@ describe('useThread', () => {
 
     finishArchiveJob('job')
     expect(archivedAt()).toBeUndefined()
-  })
-})
-
-describe('finishThread', () => {
-  it('moves on at once and clears the draft only after the archive succeeds', async () => {
-    let answer = (_failed: string[]) => {}
-    const archive = vi.fn(() => new Promise<string[]>((resolve) => (answer = resolve)))
-    const onDone = vi.fn()
-    const clearDraft = vi.fn()
-
-    const done = finishThread(archive, THREAD, { onDone, clearDraft })
-    expect(onDone).toHaveBeenCalledExactlyOnceWith('a')
-    expect(clearDraft).not.toHaveBeenCalled()
-
-    answer([])
-    await done
-    expect(clearDraft).toHaveBeenCalledOnce()
-  })
-
-  it('keeps the draft when the archive fails', async () => {
-    const clearDraft = vi.fn()
-    await finishThread(async () => ['a'], THREAD, { onDone: vi.fn(), clearDraft })
-    expect(clearDraft).not.toHaveBeenCalled()
   })
 })

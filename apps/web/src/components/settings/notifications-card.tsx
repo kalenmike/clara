@@ -217,7 +217,7 @@ export function NotificationsCard({
             <div>
               <Text>UI sounds</Text>
               <Text variant="caption" tone="muted" className="mt-0.5">
-                Play a chime for UI actions, like marking a thread Done or starting work.
+                Play a chime for UI actions, like archiving a thread or starting work.
               </Text>
             </div>
           </div>
