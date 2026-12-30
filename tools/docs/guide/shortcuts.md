@@ -71,10 +71,10 @@ history search.
 ## Master Control
 
 Press `Ctrl+P` (or `Command+P` on a Mac) on any connected screen, or choose the
-command icon in the header, to open Master Control. On a phone, open the
-navigation menu and tap the command icon beside the Clara name; on full-window
-screens such as Settings, the icon stays in the header. Type to filter the list, then
-press `Enter` to run a command:
+command icon in the sidebar's bottom icon row between Running and Panel, to open
+Master Control. On a phone, open the navigation menu and tap the command icon in
+its bottom icon row. Full-window screens such as Settings have no sidebar, so use
+the shortcut there. Type to filter the list, then press `Enter` to run a command:
 
 - **Find thread…** opens a thread by its ID. See
   [Open a thread by its ID](spaces-and-threads.md#open-a-thread-by-its-id).
