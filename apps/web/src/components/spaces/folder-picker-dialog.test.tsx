@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { FolderPickerDialog } from '@/components/spaces/folder-picker-dialog'
+import { FolderPickerDialog, FolderPickerPanel } from '@/components/spaces/folder-picker-dialog'
 
 const directoryMocks = vi.hoisted(() => ({
   useDirectoryList: vi.fn(),
@@ -77,16 +77,20 @@ beforeEach(() => {
 })
 
 describe('FolderPickerDialog', () => {
-  it('renders the loaded folders, canonical path, navigation, and use action', () => {
+  it('renders the loaded folders with canonical editable path, hidden toggle, and use action', () => {
     directoryMocks.useDirectoryList.mockReturnValue(listQuery({ data: listing }))
 
     const html = renderPicker()
 
     expect(html).toContain('Choose folder')
     expect(html).toContain('Browse folders on Laptop.')
-    expect(html).toContain('/home/user')
+    expect(html).toContain('value="/home/user"')
+    expect(html).toContain('aria-label="Current folder"')
+    expect(html).toContain('aria-label="Go to folder"')
+    expect(html).toContain('aria-label="Show hidden folders"')
+    expect(html).toContain('aria-pressed="false"')
     expect(html).toContain('projects')
-    expect(html).toContain('.config')
+    expect(html).not.toContain('.config')
     expect(html).toContain(' Up</button>')
     expect(html).toContain(' Home</button>')
     expect(html).toContain('Use this folder')
@@ -95,6 +99,44 @@ describe('FolderPickerDialog', () => {
     expect(html).not.toContain('New folder')
     expect(html).not.toContain('Create folder')
     expect(directoryMocks.useDirectoryList).toHaveBeenCalledWith('harness-1', undefined, true)
+  })
+
+  it('shows hidden-only folders with a way to reveal them', () => {
+    directoryMocks.useDirectoryList.mockReturnValue(
+      listQuery({
+        data: {
+          path: '/home/user',
+          home: '/home/user',
+          data: [{ name: '.config', path: '/home/user/.config' }],
+        },
+      })
+    )
+
+    const html = renderPicker()
+
+    expect(html).toContain('Only hidden folders in this directory.')
+    expect(html).not.toContain('/home/user/.config')
+    expect(html).toContain('Show hidden folders')
+    expect(buttonIsDisabled(html, 'Use this folder')).toBe(false)
+  })
+
+  it('labels the panel action as Back when a host dialog swaps it in place', () => {
+    directoryMocks.useDirectoryList.mockReturnValue(listQuery({ data: listing }))
+
+    const html = renderToStaticMarkup(
+      <FolderPickerPanel
+        harnessID="harness-1"
+        harnessLabel="Laptop"
+        canCreate={false}
+        onSelect={vi.fn()}
+        onBack={vi.fn()}
+      />
+    )
+
+    expect(html).toContain('Choose folder')
+    expect(html).toContain('Back</button>')
+    expect(html).not.toContain('Cancel')
+    expect(buttonIsDisabled(html, 'Use this folder')).toBe(false)
   })
 
   it('starts at a trimmed initial path and exposes new folder only when allowed', () => {
