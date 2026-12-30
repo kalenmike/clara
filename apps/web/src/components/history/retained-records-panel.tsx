@@ -51,15 +51,9 @@ export function RetainedRecordsPanel({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="gap-0 p-0 data-[side=right]:w-full sm:max-w-xl">
         <SheetHeader className="border-b pr-12">
-          <div className="flex flex-wrap items-center gap-2">
-            <SheetTitle>Retained records</SheetTitle>
-            <Badge variant="outline" size="micro">
-              Read-only
-            </Badge>
-          </div>
+          <SheetTitle>Retained records</SheetTitle>
           <SheetDescription>
-            Every record the hub keeps for this thread, including superseded messages. This view
-            never changes the live conversation.
+            Every record the hub keeps for this thread, including superseded messages. Read-only.
           </SheetDescription>
         </SheetHeader>
         <RetainedRecordsList
@@ -112,9 +106,6 @@ export function RetainedRecordsList({
         tone="muted"
         className="flex flex-wrap items-center gap-2 border-b px-4 py-3"
       >
-        <Badge variant="outline" size="micro">
-          Read-only
-        </Badge>
         <span>
           {counts.total} {recordLabel}
         </span>
@@ -256,13 +247,15 @@ function RetainedRecordRow({ message }: { message: ClaraThreadMessage }) {
         <Text as="span" variant="caption" weight="medium">
           {retainedRecordRole(message)}
         </Text>
-        <Badge
-          variant={superseded ? 'outline' : 'secondary'}
-          size="micro"
-          className={cn(superseded && 'border-amber-500/50 text-amber-700 dark:text-amber-300')}
-        >
-          {superseded ? 'Superseded' : 'Current'}
-        </Badge>
+        {superseded ? (
+          <Badge
+            variant="outline"
+            size="micro"
+            className="border-amber-500/50 text-amber-700 dark:text-amber-300"
+          >
+            Superseded
+          </Badge>
+        ) : null}
         <time className="ml-auto" dateTime={new Date(message.time.created).toISOString()}>
           <Text as="span" variant="micro" tone="muted">
             {formatDateTime(message.time.created)}
@@ -272,11 +265,6 @@ function RetainedRecordRow({ message }: { message: ClaraThreadMessage }) {
       <Text as="p" className="mt-2 whitespace-pre-wrap break-words">
         {body || 'No displayable content.'}
       </Text>
-      {superseded ? (
-        <Text as="p" variant="micro" tone="muted" className="mt-1">
-          Kept in the hub log; not part of the current transcript.
-        </Text>
-      ) : null}
     </article>
   )
 }
