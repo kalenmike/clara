@@ -46,6 +46,7 @@ import type {
   ClaraHubCloudflareForgetResponse,
   ClaraHubHistoryUpdate,
   ClaraHubSnoozeSettings,
+  ClaraHubThreadResumeSettings,
   ClaraThreadMonitorQuery,
   ClaraThreadMonitorResponse,
   ClaraLocation,
@@ -545,6 +546,8 @@ export type ClaraThreadCommandInput = {
 export type ClaraThreadInterruptInput = {
   readonly threadID: string
   readonly resume?: boolean
+  /** The app is closing, so the hub may resume this thread when it reopens. */
+  readonly reason?: 'client-closed'
 }
 
 /** Stop the run that owns this message and roll the thread back to it. */
@@ -808,6 +811,15 @@ export type ClaraClient = {
       input: ClaraHubSnoozeSettings,
       options?: RequestOptions
     ) => Promise<ClaraHubSnoozeSettings>
+  }
+  threadResume: {
+    settings: (options?: RequestOptions) => Promise<ClaraHubThreadResumeSettings>
+    updateSettings: (
+      input: ClaraHubThreadResumeSettings,
+      options?: RequestOptions
+    ) => Promise<ClaraHubThreadResumeSettings>
+    /** Tell the hub a client is back, so threads it ended on close may resume. */
+    clientOpened: (options?: RequestOptions) => Promise<void>
   }
   cases: {
     list: (input?: ClaraCaseListInput, options?: RequestOptions) => Promise<ClaraCasesResponse>

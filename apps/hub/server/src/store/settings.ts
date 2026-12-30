@@ -24,6 +24,7 @@ const HISTORY_ENABLED_SETTING = 'history.enabled'
 const HISTORY_ARCHIVE_SEAL_DAYS_SETTING = 'history.archiveSealDays'
 const HISTORY_RETENTION_DAYS_SETTING = 'history.retentionDays'
 const SNOOZE_DURATION_SETTING = 'snooze.durationMs'
+const THREAD_RESUME_SETTING = 'threads.resumeInterrupted'
 
 export type FeatureName = keyof typeof FEATURE_SETTINGS
 
@@ -38,6 +39,7 @@ export type SettingKey =
   | typeof HISTORY_ARCHIVE_SEAL_DAYS_SETTING
   | typeof HISTORY_RETENTION_DAYS_SETTING
   | typeof SNOOZE_DURATION_SETTING
+  | typeof THREAD_RESUME_SETTING
 
 type FeatureSettings = Record<FeatureName, boolean>
 
@@ -84,6 +86,7 @@ const SETTING_KEYS = new Set<string>([
   HISTORY_ARCHIVE_SEAL_DAYS_SETTING,
   HISTORY_RETENTION_DAYS_SETTING,
   SNOOZE_DURATION_SETTING,
+  THREAD_RESUME_SETTING,
 ])
 
 /**
@@ -194,6 +197,16 @@ export class SettingsStore {
       )
     }
     this.writeValue(SNOOZE_DURATION_SETTING, durationMs)
+  }
+
+  /** Whether the hub resumes threads cut off by an outage; missing reads as off. */
+  getThreadResume(): boolean {
+    return this.readOptionalValue(THREAD_RESUME_SETTING) === true
+  }
+
+  setThreadResume(enabled: boolean): void {
+    assertBoolean(enabled, THREAD_RESUME_SETTING)
+    this.writeValue(THREAD_RESUME_SETTING, enabled)
   }
 
   getSync(): SyncSettings {

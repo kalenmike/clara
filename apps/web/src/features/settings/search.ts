@@ -114,6 +114,14 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       anchor: 'setting-snooze-time',
     },
     {
+      id: 'thread-resume',
+      section: 'preferences',
+      title: 'Resume interrupted threads',
+      description: 'Continue threads that were cut off when their adapter stopped or Clara closed.',
+      keywords: 'restart auto start killed stopped offline adapter continue retry crash',
+      anchor: 'setting-thread-resume',
+    },
+    {
       id: 'inbox-dimming',
       section: 'preferences',
       title: 'Inbox dimming',

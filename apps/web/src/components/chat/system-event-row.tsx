@@ -141,6 +141,7 @@ function iconFor(kind: SystemEventKind): PhosphorIcon {
     case 'plan-request':
       return ListChecksIcon
     case 'plan-update':
+    case 'run-resume':
       return ArrowsClockwiseIcon
     case 'build-start':
       return HammerIcon
@@ -167,6 +168,7 @@ function toneFor(kind: SystemEventKind): SystemTone {
       return 'success'
     case 'plan-request':
     case 'plan-update':
+    case 'run-resume':
     case 'question-answer':
       return 'info'
     case 'location-switched':

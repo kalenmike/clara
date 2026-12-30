@@ -334,6 +334,22 @@ the run.
 - Replying, starting work, saving a draft, or answering a question clears a
   snooze or archive automatically.
 
+## Resume interrupted threads
+
+A thread stops partway when its adapter stops, updates, or crashes, or when the
+computer it runs on shuts down. Turn on **Settings → Preferences → Resume
+interrupted threads** to have Clara continue those threads when the adapter is
+back. The setting is off by default and applies to all your devices.
+
+- Each thread picks up with a **Resumed after an interruption** note in its
+  transcript. Clara asks it to check the last step before repeating it.
+- Threads you end while closing Clara Desktop continue when you open it again.
+- Threads you stop yourself stay stopped, and archived threads are never resumed.
+- Threads cut off more than 24 hours ago stay stopped.
+
+Resumed threads use tokens and can run tools while you are away. Their usual
+permission settings still apply.
+
 ## Rename or delete
 
 The thread header can rename the thread. Renaming changes only the Clara title;

@@ -183,7 +183,13 @@ const moveBody = z
 
 const viewBody = z.object({ idle: z.number().optional() }).passthrough()
 
-const interruptBody = z.object({ resume: z.boolean().optional() }).passthrough()
+const interruptBody = z
+  .object({
+    resume: z.boolean().optional(),
+    /** Kept by the hub: a closing client ended the run, so it may resume later. */
+    reason: z.literal('client-closed').optional(),
+  })
+  .passthrough()
 
 const retractBody = z
   .object({
@@ -1003,6 +1009,11 @@ export function registerThreadRoutes(
     async (c) => {
       const { threadID } = c.req.valid('param')
       const target = resolveThreadTarget(deps, threadID)
+      const { reason, ...body } = c.req.valid('json')
+      const runs = deps.threadRuns?.()
+      // Recorded first: the interrupted event can arrive before the response.
+      if (reason === 'client-closed') runs?.closing(target.harnessID, target.harnessThreadID)
+      else runs?.stopped(target.harnessID, target.harnessThreadID)
       const result = await forwardScopedDto(
         deps,
         target.harnessID,
@@ -1010,12 +1021,17 @@ export function registerThreadRoutes(
           method: 'POST',
           path: `/threads/${encodeURIComponent(target.harnessThreadID)}/interrupt`,
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(c.req.valid('json')),
+          body: JSON.stringify(body),
         },
         c.req.raw.signal,
         parseClaraThreadInterrupt,
         true
-      )
+      ).catch((cause: unknown) => {
+        runs?.closeFailed(target.harnessID, target.harnessThreadID)
+        throw cause
+      })
+      // Nothing was running, so there is nothing to resume.
+      if (!result.interrupted) runs?.stopped(target.harnessID, target.harnessThreadID)
       return c.json(result)
     }
   )
@@ -1035,6 +1051,7 @@ export function registerThreadRoutes(
     async (c) => {
       const { threadID } = c.req.valid('param')
       const target = resolveThreadTarget(deps, threadID)
+      deps.threadRuns?.()?.stopped(target.harnessID, target.harnessThreadID)
       const result = await forwardScopedDto(
         deps,
         target.harnessID,

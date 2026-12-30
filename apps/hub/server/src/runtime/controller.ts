@@ -99,6 +99,8 @@ import {
 import { HistoryService } from '../history/service.ts'
 import { ThreadNotesStore } from '../threads/notes.ts'
 import { publishThreadMetadata } from '../threads/metadata-event.ts'
+import { ThreadResumeService } from '../threads/resume.ts'
+import { ThreadRunStore } from '../threads/run-store.ts'
 import { SnoozeExpiry } from '../threads/snooze-expiry.ts'
 import { ThreadStarsStore } from '../threads/stars.ts'
 import { ModelFavoritesStore } from '../models/favorites.ts'
@@ -271,6 +273,7 @@ export class RuntimeController {
   private readonly threadStars?: ThreadStarsStore
   private readonly modelFavorites?: ModelFavoritesStore
   private readonly snoozeExpiry: SnoozeExpiry
+  private readonly threadResume?: ThreadResumeService
   private readonly pushMonitor?: PushMonitor
   private pushMonitorRunning = false
   private readonly jobScheduler?: ScheduledJobScheduler
@@ -404,6 +407,14 @@ export class RuntimeController {
           return { durationMs }
         },
       }),
+      threadResume: () => ({
+        read: () => ({ enabled: options.settings.getThreadResume() }),
+        update: ({ enabled }) => {
+          options.settings.setThreadResume(enabled)
+          return { enabled }
+        },
+      }),
+      threadRuns: () => this.threadResume,
       ...(options.threadMonitor ? { threadMonitor: options.threadMonitor } : {}),
       ...(options.cloudflare ? { cloudflare: options.cloudflare } : {}),
       ...(options.hostActions ? { hostActions: () => options.hostActions } : {}),
@@ -499,6 +510,13 @@ export class RuntimeController {
     this.runningActivity = new RunningActivityService(apiDeps)
     this.runningActivity.start()
     if (options.database) {
+      this.threadResume = new ThreadResumeService({
+        deps: apiDeps,
+        runs: new ThreadRunStore(options.database),
+        events: this.harnessEvents,
+        enabled: () => options.settings.getThreadResume(),
+        log: options.log,
+      })
       this.historyService = new HistoryService({
         db: options.database,
         harness: options.harness,
@@ -1950,6 +1968,7 @@ export class RuntimeController {
     this.harnessEvents.start()
     this.threadSignalProjector.start()
     this.caseService?.start(this.harnessEvents)
+    this.threadResume?.start()
     this.runningActivity.start()
   }
 
@@ -1957,6 +1976,7 @@ export class RuntimeController {
     this.harnessEvents.stop()
     this.threadSignalProjector.stop()
     this.caseService?.stop()
+    this.threadResume?.stop()
     this.runningActivity.stop()
   }
 
@@ -2095,6 +2115,7 @@ export class RuntimeController {
     this.refreshHistory()
     this.historyService?.sync()
     this.pushMonitor?.sync()
+    this.threadResume?.sync()
     await this.refreshHarnessInfo()
     this.syncPushMonitor()
     const connections = this.options.harness.list()
