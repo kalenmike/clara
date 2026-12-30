@@ -38,12 +38,15 @@ describe('Tabs', () => {
     expect(html).toContain('aria-selected:text-primary')
   })
 
-  it('uses the theme control radius and flips separators for vertical tabs', () => {
-    const html = sample('vertical')
+  it('pads horizontal tabs, keeps the theme control radius, and omits vertical separators', () => {
+    const horizontal = sample()
+    const vertical = sample('vertical')
 
-    expect(html).toContain('rounded-control')
-    expect(html).not.toMatch(/rounded-(?:none|full)\b/)
-    expect(html).toContain('<div data-orientation="horizontal" role="none" data-slot="separator"')
+    expect(horizontal).toContain('data-[orientation=horizontal]:p-1')
+    expect(horizontal).toContain('data-[orientation=horizontal]:h-10')
+    expect(horizontal).toContain('rounded-control')
+    expect(horizontal).not.toMatch(/rounded-(?:none|full)\b/)
+    expect(vertical).not.toContain('data-slot="tabs-separator"')
   })
 
   it('keeps trigger slots and selected state when a tooltip wraps the trigger', () => {

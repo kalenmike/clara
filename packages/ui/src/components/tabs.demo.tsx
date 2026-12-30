@@ -37,12 +37,24 @@ export default function TabsDemo() {
           <TabsTrigger value="alerts" icon={<BellIcon />}>
             Alerts
           </TabsTrigger>
+          <TabsTrigger value="preferences" icon={<GearIcon />}>
+            Preferences
+          </TabsTrigger>
+          <TabsTrigger value="details" icon={<InfoIcon />}>
+            Details
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="access" className="text-body text-muted-foreground">
           Devices allowed to connect to this hub.
         </TabsContent>
         <TabsContent value="alerts" className="text-body text-muted-foreground">
           Notifications when a device needs attention.
+        </TabsContent>
+        <TabsContent value="preferences" className="text-body text-muted-foreground">
+          Default behavior for new connections.
+        </TabsContent>
+        <TabsContent value="details" className="text-body text-muted-foreground">
+          Identity and version information for this hub.
         </TabsContent>
       </Tabs>
     </div>

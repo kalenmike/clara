@@ -17,7 +17,7 @@ const ALL_LABEL = 'All harnesses'
 const ALL_VALUE = 'all'
 const FAVORITES_VALUE = 'favorites'
 const HARNESS_VALUE = 'harness'
-const LIST_CLASS = 'h-9! min-w-0 shrink-0 max-md:h-11!'
+const LIST_CLASS = 'h-10! min-w-0 shrink-0 max-md:h-11! max-md:p-0!'
 const TRIGGER_CLASS = 'w-10 flex-none max-md:w-11'
 
 function FavoriteIcon({ selected }: { selected: boolean }) {

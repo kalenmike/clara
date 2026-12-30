@@ -30,22 +30,14 @@ function Tabs({
 const tabsListVariants = cva(
   [
     'group/tabs-list inline-flex w-fit items-center justify-center text-muted-foreground',
-    'data-[orientation=horizontal]:h-8 data-[orientation=horizontal]:flex-row',
+    'data-[orientation=horizontal]:h-10 data-[orientation=horizontal]:flex-row data-[orientation=horizontal]:p-1',
     'data-[orientation=vertical]:h-fit data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch',
     '[&>[data-slot=tabs-trigger][aria-selected=true]+[data-slot=tabs-separator]]:opacity-0',
     '[&>[data-slot=tabs-separator]:has(+[data-slot=tabs-trigger][aria-selected=true])]:opacity-0',
   ].join(' ')
 )
 
-function TabsSeparator({ orientation }: { orientation: TabsOrientation }) {
-  if (orientation === 'vertical') {
-    return (
-      <span data-slot="tabs-separator" className="flex w-full shrink-0 transition-opacity">
-        <Separator orientation="horizontal" />
-      </span>
-    )
-  }
-
+function TabsSeparator() {
   return (
     <span data-slot="tabs-separator" className="flex h-4 shrink-0 self-center transition-opacity">
       <Separator orientation="vertical" className="h-full" />
@@ -72,11 +64,9 @@ function TabsList({
       className={cn(tabsListVariants(), className)}
       {...props}
     >
-      {separators
+      {separators && orientation === 'horizontal'
         ? items.flatMap((item, index) =>
-            index === 0
-              ? [item]
-              : [<TabsSeparator key={`tabs-separator-${index}`} orientation={orientation} />, item]
+            index === 0 ? [item] : [<TabsSeparator key={`tabs-separator-${index}`} />, item]
           )
         : children}
     </TabsPrimitive.List>

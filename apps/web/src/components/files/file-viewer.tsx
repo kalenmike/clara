@@ -209,7 +209,7 @@ export function FileView({
           )}
           {previewKind && (
             <Tabs value={view} onValueChange={changeView}>
-              <TabsList aria-label="File view" className="max-md:h-11!">
+              <TabsList aria-label="File view" className="max-md:h-11! max-md:p-0!">
                 <TabsTrigger
                   value="preview"
                   title="Preview"

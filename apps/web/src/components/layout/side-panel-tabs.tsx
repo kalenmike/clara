@@ -17,7 +17,10 @@ const TABS: { value: SidePanelTab; label: string; icon: Icon; shortcut?: string 
  */
 export function SidePanelTabs({ className }: { className?: string }) {
   return (
-    <TabsList aria-label="Panel tabs" className={cn('h-8! min-w-0 flex-1 max-md:h-11!', className)}>
+    <TabsList
+      aria-label="Panel tabs"
+      className={cn('min-w-0 flex-1 max-md:h-11! max-md:p-0!', className)}
+    >
       {TABS.map(({ value, label, icon: TabIcon, shortcut }) => (
         <Tooltip key={value}>
           <TooltipTrigger asChild>
