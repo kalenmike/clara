@@ -21,11 +21,25 @@ Open the Space and choose **Add device**, then pick a paired machine or
 container. Next, choose **Add project** on that device and enter a folder, or
 pick one its harnesses already know. Every harness on the device can use it.
 
-When the device supports it, **Browse** opens a folder picker at the current
-folder or your home folder. Move around with **Up** and **Home**, then choose
-**Use this folder**. **New folder** accepts a relative path such as `work/app`
-and creates any missing parent folders in one step. If the device is offline,
-type the path; Clara saves it and links it when the device reconnects.
+When the device supports it, **Browse** in **Add project** or **Relink folder**
+replaces the form with a folder picker at the current folder or your home
+folder instead of opening a second dialog. **Back** (in place of Cancel),
+Escape, or clicking outside the picker returns to the form with your entries
+kept; the dialog's close button closes the whole dialog. Move around with
+**Up** and **Home**, or edit the path: type an absolute path, `~`, `~/…`, `..`,
+`../…`, or `./…` and press Enter or choose **Go**; a blank path or `~` goes home.
+A path Clara cannot open stays in the field with the error and **Retry** so you
+can fix it.
+**Use this folder** fills in the folder and returns to the form without saving
+yet, and stays disabled until a typed path has been opened.
+
+Hidden folders start hidden each time the picker opens; Clara does not remember
+the choice. The eye or eye-slash button shows or hides them, and a folder that
+holds only hidden folders has its own state instead of looking empty.
+**New folder** accepts a relative path such as `work/app` and creates any
+missing parent folders in one step. If the device is offline or its harness
+cannot browse, type the path; Clara saves it and links it when the device
+reconnects.
 
 ### Copies of the same repository
 

@@ -66,12 +66,11 @@ the rules.
    harness snapshot for VCS, favicon, and sandbox display.
 5. Adding a Project takes a Device already in the Space and a folder, and binds
    every harness there that can open it. The same folder on the same Device is
-   always one Project; the same path on two Devices is two. **Browse** opens a
-   folder picker through any online harness that supports it, with canonical
-   path, Up, Home, folders-only list, loading/error/retry, truncated, and empty
-   states; **New folder** creates nested relative paths in one action. Folders
-   the Device's harnesses already know are offered, and an offline Device keeps
-   manual entry. A folder can join any number of Spaces.
+   always one Project; the same path on two Devices is two. **Browse** in **Add project** and
+   **Relink folder** swaps the form for a folder picker (never a second dialog) through any online harness that supports it, with canonical path, Up, Home, folders-only list, loading/error/retry, truncated, and empty states;
+   **New folder** creates nested relative paths in one action. **Cancel** becomes **Back**, and Back, Escape, and a backdrop click return to the form with fields preserved; **Use this folder** fills the folder without submitting, and the close button closes the dialog.
+   Hidden folders start hidden each time and are not remembered; an eye/eye-slash toolbar button shows them, with a hidden-only state. The editable path accepts an absolute path, `~`, `~/…`, `..`, `../…`, or `./…` on Enter or **Go** (blank or `~` goes home); a bad path
+   stays in the field with its error and **Retry**, and **Use this folder** waits until typed changes are opened. Folders the Device's harnesses already know are offered, and an offline Device keeps manual entry. A folder can join any number of Spaces.
    **Copies of one repository** are found by remote, on any Device. Clara always
    asks before merging, when a folder is added and when existing Projects turn
    out to match. The prompt says what is combined, when to keep copies separate,
