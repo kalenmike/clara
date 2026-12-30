@@ -114,7 +114,10 @@ export function SidebarSection({
       className="flex min-h-0 flex-col"
     >
       <div className={cn(HEADER_STYLES[variant], headerClassName)}>
-        <CollapsibleTrigger className={cn(TRIGGER_STYLES[variant], triggerClassName)}>
+        <CollapsibleTrigger
+          data-navigation-disclosure=""
+          className={cn(TRIGGER_STYLES[variant], triggerClassName)}
+        >
           <CaretRightIcon aria-hidden="true" className={CARET_STYLES[variant]} />
           {icon ? (
             <span className="shrink-0 text-muted-foreground [&_svg]:size-3.5" aria-hidden="true">

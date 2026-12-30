@@ -168,6 +168,7 @@ export function ChatHeader({
     <Button
       variant="ghost"
       size="icon"
+      data-side-panel-toggle=""
       onClick={onToggleInfo}
       aria-expanded={infoOpen}
       title={panelToggleLabel}

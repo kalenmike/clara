@@ -11,7 +11,7 @@ import { RainBackdrop } from '@/components/layout/rain-backdrop'
 import { RouteProgress } from '@/components/layout/route-progress'
 import { Sidebar, SidebarContent } from '@/components/layout/sidebar'
 import { SidePanelWidthProvider } from '@/components/layout/side-panel-width'
-import { SidebarWidthProvider } from '@/components/layout/sidebar-width'
+import { SidebarWidthProvider, useSidebarWidthState } from '@/components/layout/sidebar-width'
 import { ComposerHeaderSlotProvider } from '@/features/chat/composer-header-slot'
 import {
   hasPendingThreadListFocus,
@@ -19,11 +19,30 @@ import {
   subscribeThreadListFocus,
 } from '@/features/shortcuts/thread-list-focus'
 import { useLeaderCommands } from '@/features/shortcuts/use-leader-commands'
+import {
+  handleNavigationClickCapture,
+  handleNavigationKeyDownCapture,
+} from '@/features/navigation/use-navigation-region'
 import { rememberActiveThread } from '@/features/spaces/active-thread'
 import { isThreadPath, threadRouteAt } from '@/lib/routes'
 import { UpdateBanner } from '@/components/pwa/update-banner'
 import { ConnectedProviders } from '@/providers/connected-providers'
 import { useClaraConnection } from '@clara/sdk-react'
+
+/** The desktop sidebar collapses through the leader; mobile keeps its drawer. */
+function SidebarPaneCommands() {
+  const sidebar = useSidebarWidthState()
+  const toggle = sidebar?.toggle
+
+  useLeaderCommands({
+    'toggle-sidebar': () => {
+      if (!toggle || !window.matchMedia('(min-width: 768px)').matches) return
+      toggle()
+    },
+  })
+
+  return null
+}
 
 export function AppShell() {
   const { status } = useClaraConnection()
@@ -72,10 +91,15 @@ export function AppShell() {
     <ConnectedProviders>
       <MoveThreadDialogHost />
       <SidebarWidthProvider>
+        <SidebarPaneCommands />
         <SidePanelWidthProvider>
           <AppHeaderSlotProvider>
             <ComposerHeaderSlotProvider>
-              <div className="relative flex h-full flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom)] text-foreground">
+              <div
+                className="relative flex h-full flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom)] text-foreground"
+                onKeyDownCapture={handleNavigationKeyDownCapture}
+                onClickCapture={handleNavigationClickCapture}
+              >
                 <AppHeader onOpenNav={() => setMobileOpen(true)} />
 
                 <div className="flex min-h-0 flex-1 overflow-hidden" data-region="body">

@@ -23,6 +23,8 @@ panel does not take focus or block clicks, and it leaves `ctrl+x` cut unchanged.
 | ------- | --------------------------------------------------- |
 | `n`     | New thread and focus its composer tab               |
 | `l`     | Focus the thread list in the sidebar                |
+| `b`     | Show or hide the left sidebar                       |
+| `p`     | Open or close the right panel                       |
 | `s`     | Open the right panel on Info and expand Thread info |
 | `f`     | Open the Files tab on its tree                      |
 | `g`     | Open Files and expand Git                           |
@@ -90,6 +92,20 @@ the shortcut there. Type to filter the list, then press `Enter` to run a command
 
 The shortcut works from the composer and replaces the browser's print shortcut.
 It does nothing while another dialog or menu is open.
+
+## Sidebar navigation
+
+Click or Tab into a sidebar, then use the arrow keys without leaving the item you
+are on. `Up` and `Down` scroll that sidebar; they do not move focus. `Right` opens
+the details for the focused item, and `Left` closes them. On a thread, `Right`
+opens its information card and `Left` or `Escape` closes it. On a section or
+folder heading, `Right` expands it and `Left` collapses it.
+
+Turn on **Use Vim navigation keys** in **Settings → Shortcuts** to use `j` and
+`k` for scrolling and `h` and `l` for closing and opening details. The keys match
+the arrow keys and never act while you are typing. Text fields, editors, menus,
+tabs, sliders, and resize handles keep their normal keys. Sidebar panes are not
+collapsed with the arrow keys; use the leader shortcuts `b` and `p` above.
 
 ## Sidebar selection
 

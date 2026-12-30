@@ -81,6 +81,14 @@ describe('FileTree', () => {
     expect(html.match(/role="presentation"/g)).toHaveLength(1)
   })
 
+  it('marks folder triggers as disclosures and leaves file rows alone', () => {
+    const html = render()
+    const readme = html.match(/<button[^>]*title="README\.md"[^>]*>/)?.[0] ?? ''
+
+    expect(html.match(/data-navigation-disclosure=""/g)).toHaveLength(3)
+    expect(readme).not.toContain('data-navigation-disclosure')
+  })
+
   it('lists dot folders only while hidden files are shown', () => {
     expect(render()).toContain('.github')
     expect(render(undefined, false)).not.toContain('.github')

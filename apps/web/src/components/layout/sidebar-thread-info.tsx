@@ -12,6 +12,7 @@ import {
   SIDEBAR_THREAD_CARD_MOBILE_CLASS,
   type SidebarThreadCardBodyProps,
 } from '@/components/layout/sidebar-thread-card'
+import { useSidebarInfoCardStore } from '@/components/layout/sidebar-info-card'
 
 const HOVER_OPEN_DELAY = 350
 const HOVER_CLOSE_DELAY = 80
@@ -48,7 +49,9 @@ export function SidebarThreadInfo({
   children,
 }: SidebarThreadInfoProps) {
   const [hoverOpen, setHoverOpen] = useState(false)
-  const hoverEnabled = supportsHover && !open
+  const [hoverSuppressed, setHoverSuppressed] = useState(false)
+  const infoCardStore = useSidebarInfoCardStore()
+  const hoverEnabled = supportsHover && !open && !hoverSuppressed
   const hoverEnabledRef = useRef(hoverEnabled)
   hoverEnabledRef.current = hoverEnabled
 
@@ -57,6 +60,17 @@ export function SidebarThreadInfo({
   useEffect(() => {
     setHoverOpen(false)
   }, [open, supportsHover])
+
+  // Only the one visible hover card watches for a keyboard-opened card. A
+  // subscription is not installed on the other rows or while hovering is idle.
+  useEffect(() => {
+    if (!hoverOpen || !infoCardStore) return
+    return infoCardStore.subscribe(() => {
+      if (!infoCardStore.getSnapshot()) return
+      setHoverSuppressed(true)
+      setHoverOpen(false)
+    })
+  }, [hoverOpen, infoCardStore])
 
   const hoverCardOpen = hoverEnabled && hoverOpen
   const placement = docked ? SIDEBAR_THREAD_CARD_DOCKED : SIDEBAR_THREAD_CARD_MOBILE
@@ -75,7 +89,10 @@ export function SidebarThreadInfo({
       <HoverCard
         open={hoverCardOpen}
         onOpenChange={(next) => {
-          if (hoverEnabledRef.current) setHoverOpen(next)
+          if (!hoverEnabledRef.current) return
+          if (next) infoCardStore?.dismiss()
+          else setHoverSuppressed(false)
+          setHoverOpen(next)
         }}
         openDelay={HOVER_OPEN_DELAY}
         closeDelay={HOVER_CLOSE_DELAY}
@@ -83,10 +100,12 @@ export function SidebarThreadInfo({
         <PopoverAnchor asChild>
           {supportsHover ? (
             <HoverCardTrigger asChild>
-              <div>{children}</div>
+              <div data-navigation-info="" onPointerLeave={() => setHoverSuppressed(false)}>
+                {children}
+              </div>
             </HoverCardTrigger>
           ) : (
-            <div>{children}</div>
+            <div data-navigation-info="">{children}</div>
           )}
         </PopoverAnchor>
         {supportsHover && (

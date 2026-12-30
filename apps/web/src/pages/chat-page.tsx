@@ -780,6 +780,10 @@ function ChatPageContent() {
   const clearOpenRequest = useCallback(() => setOpenRequest(undefined), [])
 
   const togglePanel = useCallback(() => {
+    const panel = document.querySelector('[data-side-panel]')
+    if (panel?.contains(document.activeElement)) {
+      document.querySelector<HTMLElement>('[data-side-panel-toggle]')?.focus()
+    }
     setInfoOpen((open) => !open)
   }, [])
 
@@ -928,6 +932,7 @@ function ChatPageContent() {
     onOpenFiles: openFilesPanel,
     onOpenGit: openGitPanel,
     onToggleTerminal: toggleTerminal,
+    onTogglePanel: togglePanel,
     onCompact: () => {
       if (threadId && !busy) compact.mutate()
     },

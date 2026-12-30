@@ -16,6 +16,12 @@ import { spaceHarnessBanners } from '@/components/layout/harness-banner-state'
 import { ProjectFilterPopover } from '@/components/layout/project-filter-popover'
 import { SidebarArchivedTodayDivider } from '@/components/layout/sidebar-archived-today-divider'
 import { SidebarSectionEmptyState } from '@/components/layout/sidebar-empty-state'
+import {
+  SidebarInfoCardHost,
+  SidebarInfoCardStoreProvider,
+} from '@/components/layout/sidebar-info-card'
+import { createSidebarInfoCardStore } from '@/components/layout/sidebar-info-card-store'
+import type { SidebarThreadCardBodyProps } from '@/components/layout/sidebar-thread-card'
 import { SidebarProjectGroup } from '@/components/layout/sidebar-project-group'
 import { AddSpaceDialog } from '@/components/spaces/add-space-dialog'
 import { ActiveSpacesSection } from '@/components/spaces/active-spaces-section'
@@ -119,6 +125,8 @@ import { designPxToRem } from '@/lib/ui-scale'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useLocalDayStart } from '@/hooks/use-local-day-start'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { NAVIGATION_INFO_ATTRIBUTE } from '@/features/navigation/region-navigation'
+import { useNavigationRegion } from '@/features/navigation/use-navigation-region'
 import { errorMessage } from '@/lib/errors'
 import { labEngineReachable } from '@/lib/desktop-lab'
 import { isTextEntryTarget } from '@/lib/keyboard'
@@ -180,16 +188,24 @@ type OpenThreadSurface = {
 export function Sidebar() {
   const sidebar = useSidebarWidthState()
   if (!sidebar) throw new Error('Sidebar must be used inside SidebarWidthProvider')
-  const { width, dragging, handleProps } = sidebar
+  const { width, dragging, handleProps, open } = sidebar
 
   return (
     <aside
-      className="relative hidden shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground md:flex"
+      id="app-sidebar-pane"
+      data-sidebar-pane=""
+      aria-hidden={open ? undefined : true}
+      inert={!open}
+      className={cn(
+        'relative hidden shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground',
+        open && 'md:flex'
+      )}
       style={{ width: designPxToRem(width) }}
     >
       <SidebarContent scope="sidebar" />
       <div
         {...handleProps}
+        data-navigation-native=""
         role="separator"
         aria-orientation="vertical"
         aria-label="Resize sidebar"
@@ -257,6 +273,28 @@ export function SidebarContent({
   const [spaceSelectorOpen, setSpaceSelectorOpen] = useState(false)
   const [snapshot, setSnapshot] = useState<ClaraThread[]>([])
   const [openThreadSurface, setOpenThreadSurface] = useState<OpenThreadSurface | null>(null)
+  const [infoCardStore] = useState(createSidebarInfoCardStore)
+  const threadInfoEntriesRef = useRef(new Map<string, SidebarThreadCardBodyProps>())
+  const navigationCommands = useMemo(
+    () => ({
+      reveal: (item: HTMLElement) => {
+        const threadID =
+          item.getAttribute(NAVIGATION_INFO_ATTRIBUTE) ||
+          item.getAttribute('data-sidebar-thread-id') ||
+          item
+            .querySelector<HTMLElement>('[data-sidebar-thread-id]')
+            ?.getAttribute('data-sidebar-thread-id')
+        if (!threadID) return false
+        const body = threadInfoEntriesRef.current.get(threadID)
+        if (!body) return false
+        infoCardStore.open({ threadID, anchor: item, body })
+        return true
+      },
+      dismiss: () => infoCardStore.dismiss(),
+    }),
+    [infoCardStore]
+  )
+  const regionRef = useNavigationRegion<HTMLDivElement>(navigationCommands)
   const searchControlRef = useRef<SidebarThreadSearchHandle>(null)
   const rowRefs = useRef(new Map<string, HTMLAnchorElement>())
   const focusBeforeDialogRef = useRef<HTMLElement | null>(null)
@@ -340,7 +378,8 @@ export function SidebarContent({
   const closeThreadSurface = useCallback(() => setOpenThreadSurface(null), [])
   useEffect(() => {
     closeThreadSurface()
-  }, [closeThreadSurface, location.hash, location.pathname, location.search])
+    infoCardStore.dismiss()
+  }, [closeThreadSurface, infoCardStore, location.hash, location.pathname, location.search])
 
   const {
     spaceIDs: activeSpaceIDs,
@@ -579,6 +618,21 @@ export function SidebarContent({
 
   const renderedIDsRef = useRef(renderedIDs)
   renderedIDsRef.current = renderedIDs
+
+  useEffect(() => {
+    const live = new Set(renderedIDs)
+    for (const id of threadInfoEntriesRef.current.keys()) {
+      if (!live.has(id)) threadInfoEntriesRef.current.delete(id)
+    }
+  }, [renderedIDs])
+
+  // A row can disappear while its keyboard card is open. No observer is
+  // needed: the sidebar rerenders when a row leaves, and the host follows the
+  // store update.
+  useEffect(() => {
+    const open = infoCardStore.getSnapshot()
+    if (open && !open.anchor.isConnected) infoCardStore.dismiss()
+  })
 
   const selectionRef = useRef(selection)
   selectionRef.current = selection
@@ -991,6 +1045,15 @@ export function SidebarContent({
         }
     const projectName = threadProjectLabel(thread, selectedSpace?.projects ?? [])
     const projectLabel = showProjectLabels && section.id !== 'drafts' ? projectName : undefined
+    const subagentsRunning = section.id === 'inbox' && runningSubagentParents.has(thread.id)
+    threadInfoEntriesRef.current.set(thread.id, {
+      thread,
+      harness,
+      projectName,
+      status,
+      unread,
+      subagentsRunning,
+    })
     const swipeOpen =
       openThreadSurface?.threadID === thread.id && openThreadSurface.surface === 'swipe'
     const infoOpen =
@@ -1011,7 +1074,7 @@ export function SidebarContent({
         selected={thread.id === params.threadId}
         bulkSelected={selection.selectedIDs.has(thread.id)}
         status={status}
-        subagentsRunning={section.id === 'inbox' && runningSubagentParents.has(thread.id)}
+        subagentsRunning={subagentsRunning}
         unread={unread}
         canMarkUnread={watchUnread && !unread && thread.id !== params.threadId}
         onSelect={() => select(thread.id)}
@@ -1020,6 +1083,7 @@ export function SidebarContent({
         contextTargets={contextTargets}
         onNavigate={() => {
           closeThreadSurface()
+          infoCardStore.dismiss()
           onNavigate?.()
         }}
         onRequestAction={requestAction}
@@ -1031,9 +1095,15 @@ export function SidebarContent({
         dimmed={section.id === 'inbox' && dimmedInboxIDs.has(thread.id)}
         docked={dockedSidebar}
         swipeOpen={swipeOpen}
-        onSwipeOpenChange={(open) => setThreadSurface(thread.id, 'swipe', open)}
+        onSwipeOpenChange={(open) => {
+          if (open) infoCardStore.dismiss()
+          setThreadSurface(thread.id, 'swipe', open)
+        }}
         infoOpen={infoOpen}
-        onInfoOpenChange={(open) => setThreadSurface(thread.id, 'info', open)}
+        onInfoOpenChange={(open) => {
+          if (open) infoCardStore.dismiss()
+          setThreadSurface(thread.id, 'info', open)
+        }}
         linkRef={(element) => {
           if (element) rowRefs.current.set(thread.id, element)
           else rowRefs.current.delete(thread.id)
@@ -1159,303 +1229,316 @@ export function SidebarContent({
   }
 
   return (
-    <>
-      {scope === 'drawer' && (
-        <div className="flex h-14 shrink-0 items-center gap-2 px-4">
-          <ClaraMark className="size-7" />
-          <Text as="span" variant="heading">
-            <ClaraWordmark />
-          </Text>
-          <ConnectionHealth />
-          {onNavigate && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onNavigate}
-              title="Close navigation"
-              className="ml-auto size-11"
-            >
-              <XIcon className="size-5" />
-              <span className="sr-only">Close navigation</span>
-            </Button>
-          )}
-        </div>
-      )}
-
-      <ActiveSpacesSection
-        spaces={activeSpaces}
-        activeSpaceID={selectedSpace?.id ?? null}
-        onActivate={selectSpace}
-        onOpenSelector={() => setSpaceSelectorOpen(true)}
-        onMove={moveActiveSpace}
-        open={openSections.spaces}
-        onOpenChange={(open) => setSectionOpen('spaces', open)}
-      />
-
-      <div className="mx-2.5 shrink-0 border-t md:mx-2" aria-hidden="true" />
-
-      <div className="group/threads-row flex items-center gap-1.5 px-3 pb-2 pt-2 md:pt-3">
-        <Text
-          as="span"
-          variant="caption"
-          weight="medium"
-          tone="muted"
-          overline
-          className="shrink-0 pl-2 group-has-data-[search-open=true]/threads-row:hidden md:pl-1"
-        >
-          Threads
-        </Text>
-        <SidebarThreadSearch
-          ref={searchControlRef}
-          value={search}
-          pending={searchPending}
-          onChange={setSearch}
-        />
-        <ProjectFilterPopover
-          projects={selectedSpace?.projects ?? []}
-          filter={projectFilter}
-          groupByProject={groupByProject}
-          onGroupByProjectChange={setGroupByProject}
-          onChange={setProjectFilter}
-          disabled={!selectedSpace}
-        />
-        <Button
-          size="icon"
-          onClick={() => startNew()}
-          disabled={!canStart || createPending}
-          title={
-            canStart || !selectedSpace?.projects.length
-              ? 'New thread'
-              : 'Every project in this space is offline'
-          }
-          className="size-11 shrink-0 md:size-8"
-        >
-          {createPending ? (
-            <SpinnerIcon className="size-4 animate-spin" />
-          ) : (
-            <PlusIcon className="size-4" />
-          )}
-          <span className="sr-only">New thread</span>
-        </Button>
-      </div>
-
-      {selection.selectedIDs.size > 0 && (
-        <span role="status" aria-live="polite" className="sr-only">
-          {selection.selectedIDs.size === 1
-            ? `1 thread selected`
-            : `${selection.selectedIDs.size} threads selected`}
-        </span>
-      )}
-
+    <SidebarInfoCardStoreProvider store={infoCardStore}>
       <div
-        onScroll={closeThreadSurface}
+        ref={regionRef}
+        data-navigation-region=""
+        tabIndex={-1}
         className={cn(
-          'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none px-2.5 md:px-2',
-          '[scrollbar-gutter:stable] [scrollbar-width:thin]'
+          'flex min-h-0 flex-1 flex-col outline-none',
+          'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
         )}
       >
-        <div className="shrink-0">
-          {listPending && (
-            <div className="space-y-2 p-2">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <Skeleton key={index} className="h-14 w-full md:h-11" />
-              ))}
-            </div>
-          )}
-
-          {listChecking && (
-            <Text
-              as="div"
-              role="status"
-              variant="caption"
-              tone="muted"
-              className="flex items-center gap-2 px-3 py-2"
-            >
-              <SpinnerIcon className="size-3.5 shrink-0 animate-spin" />
-              Checking threads…
+        {scope === 'drawer' && (
+          <div className="flex h-14 shrink-0 items-center gap-2 px-4">
+            <ClaraMark className="size-7" />
+            <Text as="span" variant="heading">
+              <ClaraWordmark />
             </Text>
-          )}
-
-          {!listPending && threadsError && !threadsAvailable && (
-            <Text as="div" variant="caption" tone="muted" className="p-3">
-              Could not load threads.{' '}
+            <ConnectionHealth />
+            {onNavigate && (
               <Button
-                type="button"
-                variant="link"
-                size="sm"
-                className="h-auto p-0 underline"
-                onClick={() => {
-                  void threadsQuery.refetch()
-                  void archivedQuery.refetch()
-                }}
+                variant="ghost"
+                size="icon"
+                onClick={onNavigate}
+                title="Close navigation"
+                className="ml-auto size-11"
               >
-                Retry
+                <XIcon className="size-5" />
+                <span className="sr-only">Close navigation</span>
               </Button>
-              {threadsErrorDetail && (
-                <Text
-                  as="span"
-                  variant="micro"
-                  className="mt-1 block break-words text-muted-foreground/70"
-                >
-                  {threadsErrorDetail}
-                </Text>
-              )}
-            </Text>
-          )}
-
-          {!listPending && threadsError && threadsAvailable && (
-            <Text as="div" variant="micro" tone="muted" className="px-3 pb-2">
-              Could not refresh threads.{' '}
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                className="h-auto p-0 underline"
-                onClick={() => {
-                  void threadsQuery.refetch()
-                  void archivedQuery.refetch()
-                }}
-              >
-                Retry
-              </Button>
-              {threadsErrorDetail && (
-                <Text
-                  as="span"
-                  variant="inherit"
-                  className="mt-0.5 block break-words text-muted-foreground/70"
-                >
-                  {threadsErrorDetail}
-                </Text>
-              )}
-            </Text>
-          )}
-
-          {!listPending && !listChecking && !threadsError && renderableThreads.length === 0 && (
-            <Text as="div" variant="caption" tone="muted" className="p-3">
-              {searchPending ? (
-                `Searching…`
-              ) : searching ? (
-                `No threads match your search.`
-              ) : projectFilter !== null ? (
-                <>
-                  No threads in the selected projects.{' '}
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    className="h-auto p-0 underline"
-                    onClick={() => setProjectFilter(null)}
-                  >
-                    Show all projects
-                  </Button>
-                </>
-              ) : (
-                `No threads yet. Start a new one.`
-              )}
-            </Text>
-          )}
-
-          {!listPending &&
-            !listChecking &&
-            (!threadsError || threadsAvailable) &&
-            sectionGroups.primary.map(renderSection)}
-        </div>
-
-        {!listPending && !listChecking && (!threadsError || threadsAvailable) && (
-          <div className="mt-auto shrink-0 border-t pt-1">
-            {sectionGroups.pinned.map(renderSection)}
+            )}
           </div>
         )}
-      </div>
 
-      <nav
-        aria-label="Clara"
-        className="flex h-[var(--bottom-bar-height)] shrink-0 items-center gap-1 border-t px-2.5 md:px-2"
-      >
-        {navItems.map((item) => {
-          const Icon = item.icon
-          const active = isSidebarNavItemActive(item, pathname)
-          const needsAttention = item.key === 'panel' && panelNeedsAttention
-          const count = item.key === 'running' ? runningCommandCount : 0
-          const label =
-            count > 0
-              ? `${item.label}, ${count} active ${count === 1 ? 'command' : 'commands'}`
-              : item.label
-          return (
-            <Fragment key={item.key}>
-              {item.key === 'panel' && (
-                <MasterControlButton onBeforeOpen={scope === 'drawer' ? onNavigate : undefined} />
-              )}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Link
-                    to={item.to}
-                    state={returnState}
-                    onClick={onNavigate}
-                    aria-label={needsAttention ? `${label}, needs attention` : label}
-                    aria-current={active ? 'page' : undefined}
-                    className={cn(
-                      'flex h-11 min-w-11 flex-1 items-center justify-center rounded-control transition-colors md:h-8 md:min-w-0',
-                      'outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      active
-                        ? 'state-selected text-foreground'
-                        : 'text-muted-foreground hover:state-hover hover:text-foreground'
-                    )}
+        <ActiveSpacesSection
+          spaces={activeSpaces}
+          activeSpaceID={selectedSpace?.id ?? null}
+          onActivate={selectSpace}
+          onOpenSelector={() => setSpaceSelectorOpen(true)}
+          onMove={moveActiveSpace}
+          open={openSections.spaces}
+          onOpenChange={(open) => setSectionOpen('spaces', open)}
+        />
+
+        <div className="mx-2.5 shrink-0 border-t md:mx-2" aria-hidden="true" />
+
+        <div className="group/threads-row flex items-center gap-1.5 px-3 pb-2 pt-2 md:pt-3">
+          <Text
+            as="span"
+            variant="caption"
+            weight="medium"
+            tone="muted"
+            overline
+            className="shrink-0 pl-2 group-has-data-[search-open=true]/threads-row:hidden md:pl-1"
+          >
+            Threads
+          </Text>
+          <SidebarThreadSearch
+            ref={searchControlRef}
+            value={search}
+            pending={searchPending}
+            onChange={setSearch}
+          />
+          <ProjectFilterPopover
+            projects={selectedSpace?.projects ?? []}
+            filter={projectFilter}
+            groupByProject={groupByProject}
+            onGroupByProjectChange={setGroupByProject}
+            onChange={setProjectFilter}
+            disabled={!selectedSpace}
+          />
+          <Button
+            size="icon"
+            onClick={() => startNew()}
+            disabled={!canStart || createPending}
+            title={
+              canStart || !selectedSpace?.projects.length
+                ? 'New thread'
+                : 'Every project in this space is offline'
+            }
+            className="size-11 shrink-0 md:size-8"
+          >
+            {createPending ? (
+              <SpinnerIcon className="size-4 animate-spin" />
+            ) : (
+              <PlusIcon className="size-4" />
+            )}
+            <span className="sr-only">New thread</span>
+          </Button>
+        </div>
+
+        {selection.selectedIDs.size > 0 && (
+          <span role="status" aria-live="polite" className="sr-only">
+            {selection.selectedIDs.size === 1
+              ? `1 thread selected`
+              : `${selection.selectedIDs.size} threads selected`}
+          </span>
+        )}
+
+        <div
+          data-navigation-scroll=""
+          onScroll={closeThreadSurface}
+          className={cn(
+            'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none px-2.5 md:px-2',
+            '[scrollbar-gutter:stable] [scrollbar-width:thin]'
+          )}
+        >
+          <div className="shrink-0">
+            {listPending && (
+              <div className="space-y-2 p-2">
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <Skeleton key={index} className="h-14 w-full md:h-11" />
+                ))}
+              </div>
+            )}
+
+            {listChecking && (
+              <Text
+                as="div"
+                role="status"
+                variant="caption"
+                tone="muted"
+                className="flex items-center gap-2 px-3 py-2"
+              >
+                <SpinnerIcon className="size-3.5 shrink-0 animate-spin" />
+                Checking threads…
+              </Text>
+            )}
+
+            {!listPending && threadsError && !threadsAvailable && (
+              <Text as="div" variant="caption" tone="muted" className="p-3">
+                Could not load threads.{' '}
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0 underline"
+                  onClick={() => {
+                    void threadsQuery.refetch()
+                    void archivedQuery.refetch()
+                  }}
+                >
+                  Retry
+                </Button>
+                {threadsErrorDetail && (
+                  <Text
+                    as="span"
+                    variant="micro"
+                    className="mt-1 block break-words text-muted-foreground/70"
                   >
-                    <span className="relative inline-flex">
-                      <Icon
-                        className={cn(
-                          'size-5 md:size-4',
-                          count > 0 && 'clara-running-icon text-emerald-500'
-                        )}
-                      />
-                      {needsAttention ? (
-                        <span
-                          aria-hidden="true"
-                          className="absolute -right-1 -top-1 size-2 rounded-full bg-amber-500 ring-2 ring-sidebar"
+                    {threadsErrorDetail}
+                  </Text>
+                )}
+              </Text>
+            )}
+
+            {!listPending && threadsError && threadsAvailable && (
+              <Text as="div" variant="micro" tone="muted" className="px-3 pb-2">
+                Could not refresh threads.{' '}
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0 underline"
+                  onClick={() => {
+                    void threadsQuery.refetch()
+                    void archivedQuery.refetch()
+                  }}
+                >
+                  Retry
+                </Button>
+                {threadsErrorDetail && (
+                  <Text
+                    as="span"
+                    variant="inherit"
+                    className="mt-0.5 block break-words text-muted-foreground/70"
+                  >
+                    {threadsErrorDetail}
+                  </Text>
+                )}
+              </Text>
+            )}
+
+            {!listPending && !listChecking && !threadsError && renderableThreads.length === 0 && (
+              <Text as="div" variant="caption" tone="muted" className="p-3">
+                {searchPending ? (
+                  `Searching…`
+                ) : searching ? (
+                  `No threads match your search.`
+                ) : projectFilter !== null ? (
+                  <>
+                    No threads in the selected projects.{' '}
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0 underline"
+                      onClick={() => setProjectFilter(null)}
+                    >
+                      Show all projects
+                    </Button>
+                  </>
+                ) : (
+                  `No threads yet. Start a new one.`
+                )}
+              </Text>
+            )}
+
+            {!listPending &&
+              !listChecking &&
+              (!threadsError || threadsAvailable) &&
+              sectionGroups.primary.map(renderSection)}
+          </div>
+
+          {!listPending && !listChecking && (!threadsError || threadsAvailable) && (
+            <div className="mt-auto shrink-0 border-t pt-1">
+              {sectionGroups.pinned.map(renderSection)}
+            </div>
+          )}
+        </div>
+
+        <nav
+          aria-label="Clara"
+          className="flex h-[var(--bottom-bar-height)] shrink-0 items-center gap-1 border-t px-2.5 md:px-2"
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon
+            const active = isSidebarNavItemActive(item, pathname)
+            const needsAttention = item.key === 'panel' && panelNeedsAttention
+            const count = item.key === 'running' ? runningCommandCount : 0
+            const label =
+              count > 0
+                ? `${item.label}, ${count} active ${count === 1 ? 'command' : 'commands'}`
+                : item.label
+            return (
+              <Fragment key={item.key}>
+                {item.key === 'panel' && (
+                  <MasterControlButton onBeforeOpen={scope === 'drawer' ? onNavigate : undefined} />
+                )}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link
+                      to={item.to}
+                      state={returnState}
+                      onClick={onNavigate}
+                      aria-label={needsAttention ? `${label}, needs attention` : label}
+                      aria-current={active ? 'page' : undefined}
+                      className={cn(
+                        'flex h-11 min-w-11 flex-1 items-center justify-center rounded-control transition-colors md:h-8 md:min-w-0',
+                        'outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        active
+                          ? 'state-selected text-foreground'
+                          : 'text-muted-foreground hover:state-hover hover:text-foreground'
+                      )}
+                    >
+                      <span className="relative inline-flex">
+                        <Icon
+                          className={cn(
+                            'size-5 md:size-4',
+                            count > 0 && 'clara-running-icon text-emerald-500'
+                          )}
                         />
-                      ) : null}
-                    </span>
-                    <span className="sr-only">{item.label}</span>
-                  </Link>
-                </TooltipTrigger>
-                <TooltipContent side="top">
-                  {needsAttention ? `${label} · needs attention` : label}
-                </TooltipContent>
-              </Tooltip>
-            </Fragment>
-          )
-        })}
-      </nav>
+                        {needsAttention ? (
+                          <span
+                            aria-hidden="true"
+                            className="absolute -right-1 -top-1 size-2 rounded-full bg-amber-500 ring-2 ring-sidebar"
+                          />
+                        ) : null}
+                      </span>
+                      <span className="sr-only">{item.label}</span>
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="top">
+                    {needsAttention ? `${label} · needs attention` : label}
+                  </TooltipContent>
+                </Tooltip>
+              </Fragment>
+            )
+          })}
+        </nav>
 
-      <SpaceSelectorDialog
-        open={spaceSelectorOpen}
-        onOpenChange={setSpaceSelectorOpen}
-        spaces={selectorSpaces}
-        selectedIDs={displayedSpaceIDs}
-        activeSpaceID={selectedSpace?.id ?? null}
-        loading={spacesQuery.isLoading}
-        onToggle={toggleActiveSpace}
-        onNewSpace={() => {
-          setSpaceSelectorOpen(false)
-          setAddSpaceOpen(true)
-        }}
-      />
+        <SidebarInfoCardHost store={infoCardStore} docked={dockedSidebar} />
 
-      <AddSpaceDialog open={addSpaceOpen} onOpenChange={setAddSpaceOpen} />
+        <SpaceSelectorDialog
+          open={spaceSelectorOpen}
+          onOpenChange={setSpaceSelectorOpen}
+          spaces={selectorSpaces}
+          selectedIDs={displayedSpaceIDs}
+          activeSpaceID={selectedSpace?.id ?? null}
+          loading={spacesQuery.isLoading}
+          onToggle={toggleActiveSpace}
+          onNewSpace={() => {
+            setSpaceSelectorOpen(false)
+            setAddSpaceOpen(true)
+          }}
+        />
 
-      <ThreadActionDialog
-        action={action}
-        open={dialogOpen}
-        threads={snapshot}
-        pending={action === 'snooze' && batch.isPending}
-        onOpenChange={(open) => {
-          if (!open) closeDialog()
-        }}
-        onCancel={closeDialog}
-        onConfirm={confirmAction}
-        onCloseAutoFocus={handleCloseAutoFocus}
-      />
-    </>
+        <AddSpaceDialog open={addSpaceOpen} onOpenChange={setAddSpaceOpen} />
+
+        <ThreadActionDialog
+          action={action}
+          open={dialogOpen}
+          threads={snapshot}
+          pending={action === 'snooze' && batch.isPending}
+          onOpenChange={(open) => {
+            if (!open) closeDialog()
+          }}
+          onCancel={closeDialog}
+          onConfirm={confirmAction}
+          onCloseAutoFocus={handleCloseAutoFocus}
+        />
+      </div>
+    </SidebarInfoCardStoreProvider>
   )
 }

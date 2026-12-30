@@ -13,6 +13,7 @@ type KeybindActions = {
   onOpenModels?: () => void
   onOpenAgents?: () => void
   onCycleVariant?: () => void
+  onTogglePanel?: () => void
 }
 
 /**
@@ -32,6 +33,7 @@ export function useKeybinds(actions: KeybindActions) {
     'tool-calls': actions.onToggleTerminal,
     messages: actions.onToggleMessages,
     'copy-reply': actions.onCopyReply,
+    'toggle-panel': actions.onTogglePanel,
   })
 
   const cycleRef = useRef(actions.onCycleVariant)

@@ -155,6 +155,7 @@ describe('SidebarThreadInfo', () => {
 
     expect(html).toContain('aria-label="Thread status"')
     expect(html).toContain('Status')
+    expect(html).toContain('data-navigation-info=""')
     expect(capture.hoverTrigger).toHaveLength(1)
     expect(capture.popoverAnchor).toHaveLength(1)
     expect(capture.hoverContent).toHaveLength(1)

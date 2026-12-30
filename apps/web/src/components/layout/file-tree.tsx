@@ -229,6 +229,7 @@ function TreeEntryRow({
           onClick={() => setExpanded((value) => !value)}
           className={ROW}
           style={indentStyle(depth)}
+          data-navigation-disclosure=""
           aria-expanded={expanded}
         >
           {expanded ? (

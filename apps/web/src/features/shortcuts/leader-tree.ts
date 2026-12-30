@@ -2,6 +2,8 @@
 export type LeaderAction =
   | 'new-thread'
   | 'thread-list'
+  | 'toggle-sidebar'
+  | 'toggle-panel'
   | 'model-picker'
   | 'agent-settings'
   | 'compact'

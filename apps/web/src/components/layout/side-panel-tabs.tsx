@@ -20,6 +20,7 @@ export function SidePanelTabs({ className }: { className?: string }) {
   return (
     <TabsList
       aria-label="Panel tabs"
+      data-navigation-native=""
       className={cn('justify-start max-md:h-11! max-md:p-0!', className)}
     >
       {TABS.map(({ value, label, icon: TabIcon, shortcut }) => (

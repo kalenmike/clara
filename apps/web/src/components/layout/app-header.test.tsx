@@ -5,7 +5,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { AppHeader } from '@/components/layout/app-header'
 
 const state = vi.hoisted(() => ({
-  sidebar: { width: 240 } as { width: number } | null,
+  sidebar: { width: 240, open: true, toggle: () => {} } as {
+    width: number
+    open: boolean
+    toggle: () => void
+  } | null,
   sidePanel: { width: 320, docked: false } as { width: number; docked: boolean } | null,
 }))
 
@@ -88,5 +92,21 @@ describe('AppHeader', () => {
     const html = render('/settings')
 
     expect(html).not.toContain('data-region="side-panel-header"')
+  })
+
+  it('shows the desktop sidebar toggle and releases its column when collapsed', () => {
+    state.sidebar = { width: 240, open: false, toggle: () => {} }
+    const closed = render('/s/space-1/t/thread-1')
+
+    expect(closed).toContain('aria-controls="app-sidebar-pane"')
+    expect(closed).toContain('aria-expanded="false"')
+    expect(closed).toContain('Show sidebar')
+    expect(closed).not.toContain('--sidebar-width')
+
+    state.sidebar = { width: 240, open: true, toggle: () => {} }
+    const open = render('/s/space-1/t/thread-1')
+    expect(open).toContain('aria-expanded="true"')
+    expect(open).toContain('Hide sidebar')
+    expect(open).toContain('--sidebar-width:15rem')
   })
 })

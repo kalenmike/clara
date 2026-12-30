@@ -212,8 +212,10 @@ The Sync section is hidden when the hub disables settings sync.
 
 ## Shortcuts
 
-The Shortcuts tab starts with the **Show shortcut hints** switch. The reference card
-below lists the leader key and every shortcut. This tab is hidden on touch-first
+The Shortcuts tab starts with the **Use Vim navigation keys** switch for sidebar
+navigation, followed by the **Show shortcut hints** switch. The reference card
+below lists the leader key and every shortcut. The Vim choice syncs with your
+other clients when preference sync is on. This tab is hidden on touch-first
 devices. See [Shortcuts](shortcuts.md).
 
 ## Advanced
