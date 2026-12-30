@@ -47,7 +47,7 @@ function VariantIcon({ id, selected }: { id: string; selected: boolean }) {
         <span
           key={height}
           className={cn(
-            'w-[2.5px] rounded-full',
+            'w-[0.15625rem] rounded-full',
             height,
             index >= level ? 'bg-foreground/15' : selected ? 'bg-primary' : 'bg-foreground/60'
           )}

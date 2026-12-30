@@ -149,12 +149,12 @@ describe('SidebarThreadRow', () => {
     const closed = render()
     expect(closed).toContain('aria-label="Archive thread: Untitled thread"')
     expect(closed).toContain('aria-hidden="true" tabindex="-1"')
-    expect(closed).toContain('translate3d(0px, 0, 0)')
+    expect(closed).toContain('translate3d(0rem, 0, 0)')
 
     const open = render({ swipeOpen: true })
     expect(open).toContain('aria-label="Archive thread: Untitled thread"')
     expect(open).not.toContain('aria-hidden="true" tabindex="-1"')
-    expect(open).toContain('translate3d(-72px, 0, 0)')
+    expect(open).toContain('translate3d(-4.5rem, 0, 0)')
   })
 
   it('offers quick archive beside the link on hover devices only', () => {

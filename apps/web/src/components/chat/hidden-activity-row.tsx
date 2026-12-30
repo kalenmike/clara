@@ -14,7 +14,7 @@ export function HiddenActivityRow({ usageSummary }: { usageSummary: UsageSummary
 
   return (
     // Matches a message row's padding plus its reserved border, so text lines up.
-    <div className="px-[23px] py-4 sm:px-[31px]">
+    <div className="px-[1.4375rem] py-4 sm:px-[1.9375rem]">
       <div aria-hidden="true" className="flex items-center gap-1">
         {[0, 1, 2].map((index) => (
           <span

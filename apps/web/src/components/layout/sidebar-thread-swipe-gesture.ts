@@ -1,10 +1,10 @@
-/** How far a sidebar row moves left to expose its trailing action. */
+/** How far a sidebar row moves left to expose its trailing action, in design px. */
 export const SWIPE_ACTION_WIDTH = 72
 
 /** Movement before deciding whether a touch is a swipe or a vertical scroll. */
 const SWIPE_LOCK_THRESHOLD = 8
 
-/** Flick speed in pixels per millisecond that snaps a row without distance. */
+/** Flick speed in design pixels per millisecond that snaps a row without distance. */
 const SWIPE_VELOCITY_THRESHOLD = 0.35
 
 const OVERSCROLL_RESISTANCE = 0.25

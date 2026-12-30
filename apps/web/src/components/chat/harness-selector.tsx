@@ -39,13 +39,16 @@ const CLUSTER_SPOTS: Record<number, readonly string[]> = {
 function HarnessCluster({ kinds }: { kinds: readonly string[] }) {
   const shown = kinds.slice(0, 3)
   return (
-    <span aria-hidden="true" className="relative block size-[22px]">
+    <span aria-hidden="true" className="relative block size-[1.375rem]">
       {shown.map((kind, index) => (
         <span
           key={kind}
           className={cn('absolute rounded-full bg-popover', CLUSTER_SPOTS[shown.length]?.[index])}
         >
-          <HarnessIcon kind={kind} className={shown.length > 2 ? 'size-[11px]' : 'size-[13px]'} />
+          <HarnessIcon
+            kind={kind}
+            className={shown.length > 2 ? 'size-[0.6875rem]' : 'size-[0.8125rem]'}
+          />
         </span>
       ))}
     </span>

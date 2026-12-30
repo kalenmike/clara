@@ -45,7 +45,8 @@ describe('AppHeader', () => {
     const html = render('/s/space-1/t/thread-1')
 
     expect(html).toContain('data-region="side-panel-header"')
-    expect(html).toContain('--side-panel-width:320px')
+    expect(html).toContain('--sidebar-width:15rem')
+    expect(html).toContain('--side-panel-width:20rem')
     expect(html).toContain('md:border-l')
     expect(html).toContain('md:pr-4')
   })
@@ -71,7 +72,7 @@ describe('AppHeader', () => {
     state.sidePanel = { width: 480, docked: true }
     const html = render('/s/space-1/t/thread-1')
 
-    expect(html).toContain('--side-panel-width:480px')
+    expect(html).toContain('--side-panel-width:30rem')
   })
 
   it('offers Master Control on thread and full-window routes', () => {

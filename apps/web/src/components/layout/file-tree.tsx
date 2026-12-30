@@ -5,7 +5,7 @@ import { Input } from '@clara/ui/components/input'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { cn } from '@clara/ui/lib/utils'
 import { List, ListItem, Text } from '@clara/ui/components/typography'
-import { INDENT, ROW, ROW_PADDING, SELECTED, iconStyle } from '@/components/layout/file-tree-layout'
+import { ROW, SELECTED, iconStyle, indentStyle } from '@/components/layout/file-tree-layout'
 import { StatusLetter, TreeGuide } from '@/components/layout/file-tree-parts'
 import { relativeFilePath, useFileFind, useFileList } from '@/features/files/use-files'
 import {
@@ -228,7 +228,7 @@ function TreeEntryRow({
           size="sm"
           onClick={() => setExpanded((value) => !value)}
           className={ROW}
-          style={{ paddingLeft: ROW_PADDING + depth * INDENT }}
+          style={indentStyle(depth)}
           aria-expanded={expanded}
         >
           {expanded ? (

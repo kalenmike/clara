@@ -22,6 +22,7 @@ import { Button } from '@clara/ui/components/button'
 import { Tabs, TabsContent } from '@clara/ui/components/tabs'
 import type { ChatSnapshot } from '@clara/sdk'
 import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
+import { designPxToRem } from '@/lib/ui-scale'
 import { SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, type SidePanelTab } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
 import { Text } from '@clara/ui/components/typography'
@@ -110,7 +111,7 @@ function ThreadSidePanel({
   return (
     <aside
       data-rain="none"
-      style={resizable ? { width } : undefined}
+      style={resizable ? { width: designPxToRem(width) } : undefined}
       className={cn(
         'relative flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-l',
         // Docked, it lies over the rain: the same tint, mixed opaque.

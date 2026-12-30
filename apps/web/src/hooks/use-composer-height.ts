@@ -10,6 +10,7 @@ import {
   saveComposerHeight,
   saveComposerHeightCustom,
 } from '@/lib/storage'
+import { designViewportSize, rootScaleFactor } from '@/lib/ui-scale'
 
 const STEP = 16
 const LARGE_STEP = 64
@@ -30,15 +31,18 @@ export function useComposerHeight() {
   const drag = useRef<DragState | null>(null)
   const heightRef = useRef(height)
 
-  const maxHeight = useCallback(() => composerHeightMax(window.innerHeight, window.innerWidth), [])
-  const minHeight = useCallback(() => composerHeightMin(window.innerWidth), [])
+  const maxHeight = useCallback(() => {
+    const viewport = designViewportSize()
+    return composerHeightMax(viewport.height, viewport.width)
+  }, [])
+  const minHeight = useCallback(() => composerHeightMin(designViewportSize().width), [])
 
   // Saving the current height also remembers a custom height so a double-click
   // from the minimum can restore it. Collapsing from a custom height keeps that
   // outgoing height, even when the drag began at a different stored value.
   const persistHeight = useCallback((next: number, previous: number) => {
     saveComposerHeight(next)
-    const minimum = composerHeightMin(window.innerWidth)
+    const minimum = composerHeightMin(designViewportSize().width)
     if (next > minimum) {
       saveComposerHeightCustom(next)
     } else if (previous > minimum) {
@@ -48,7 +52,8 @@ export function useComposerHeight() {
 
   const applyHeight = useCallback(
     (next: number, persist: boolean) => {
-      const clamped = clampComposerHeight(next, window.innerHeight, window.innerWidth)
+      const viewport = designViewportSize()
+      const clamped = clampComposerHeight(next, viewport.height, viewport.width)
       const previous = heightRef.current
       heightRef.current = clamped
       setHeight(clamped)
@@ -91,7 +96,8 @@ export function useComposerHeight() {
   const onPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
     const state = drag.current
     if (!state || state.pointerId !== event.pointerId) return
-    applyHeight(state.startHeight + (state.startY - event.clientY), false)
+    const delta = (state.startY - event.clientY) / rootScaleFactor()
+    applyHeight(state.startHeight + delta, false)
   }
 
   const endDrag = (event: ReactPointerEvent<HTMLElement>) => {

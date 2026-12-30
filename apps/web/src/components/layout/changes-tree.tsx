@@ -13,7 +13,7 @@ import {
   FolderOpenIcon,
   MagnifyingGlassIcon,
 } from '@phosphor-icons/react'
-import { INDENT, ROW, ROW_PADDING, SELECTED, iconStyle } from '@/components/layout/file-tree-layout'
+import { ROW, SELECTED, iconStyle, indentStyle } from '@/components/layout/file-tree-layout'
 import { StatusLetter, TreeGuide } from '@/components/layout/file-tree-parts'
 import { Churn } from '@/components/layout/git-panel-parts'
 import { changeTree, filterChanges, mayBeCut, type ChangeFolder } from '@/features/git/change-tree'
@@ -167,7 +167,7 @@ function FolderChildren({
               size="sm"
               onClick={() => onToggle(child.path)}
               className={ROW}
-              style={{ paddingLeft: ROW_PADDING + depth * INDENT }}
+              style={indentStyle(depth)}
               aria-expanded={expanded}
               title={child.path}
             >

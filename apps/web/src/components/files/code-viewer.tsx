@@ -67,7 +67,7 @@ export default function CodeViewer({
       {
         '&': {
           height: '100%',
-          fontSize: '12px',
+          fontSize: '0.75rem',
           color: 'var(--foreground)',
           backgroundColor: 'transparent',
         },
@@ -75,13 +75,13 @@ export default function CodeViewer({
           fontFamily: 'var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)',
           lineHeight: '1.6',
         },
-        '.cm-content': { padding: '10px 0 64px' },
+        '.cm-content': { padding: '0.625rem 0 4rem' },
         '.cm-gutters': {
           backgroundColor: 'transparent',
           border: 'none',
           color: 'var(--muted-foreground)',
         },
-        '.cm-lineNumbers .cm-gutterElement': { padding: '0 8px 0 12px' },
+        '.cm-lineNumbers .cm-gutterElement': { padding: '0 0.5rem 0 0.75rem' },
         '.cm-activeLine': {
           backgroundColor: dark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)',
         },
