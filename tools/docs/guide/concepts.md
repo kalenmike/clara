@@ -56,7 +56,8 @@ thread, including snoozed ones. A filled mark is unread and a hollow ring is
 already seen, for every state. An Inbox row keeps its own hue and pulses while
 its delegated sub-agents are still running. In Clara Desktop, right-click a read
 Inbox or Outbox row and choose **Mark as unread** to fill its mark again until
-you open the thread.
+you open the thread. Opening a thread clears its unread mark, including when you
+open it from a notification.
 
 The Spaces list shows the same mark beside each inactive Space, including its
 filled and hollow forms. When threads in that Space differ, a question comes

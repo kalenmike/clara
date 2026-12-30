@@ -25,7 +25,9 @@ closes, and orchestration delivers run results into the origin thread.
    the matching sound and raises an alert unless a visible window focuses that
    thread. Error and Needs Input alerts stay visible; finished replies dismiss.
 7. With every browser window hidden or closed, the hub sends the push. Tapping a
-   push or a Clara Desktop notification focuses Clara and opens the thread.
+   push or a Clara Desktop notification focuses Clara, opens the thread, and
+   clears its unread mark once the page is visible even if window focus settles
+   later.
 8. Orchestration delivers alerts and finished results into the origin thread,
    and Archive or Start work plays its UI chime when **UI sounds** is on.
 

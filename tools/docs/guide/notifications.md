@@ -60,7 +60,8 @@ notifications work while the window is running.
 - On iPhone and iPad, add Clara to the Home Screen and open it from that icon
   before turning push on.
 - **Send test** proves delivery.
-- Tapping a notification focuses Clara and opens the thread.
+- Tapping a notification focuses Clara, opens the thread, and clears its unread
+  mark.
 
 While a desktop Clara window or the Clara Desktop app is visible and recently
 used, mobile pushes are held so the desk is alerted once. The idle window is
