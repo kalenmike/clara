@@ -341,7 +341,9 @@ describe('built-in catalog', () => {
         new RegExp(`--text-${token}:\\s*calc\\([^;]+\\*\\s*var\\(--text-scale, 1\\)\\);`)
       )
       expect(theme).toMatch(
-        new RegExp(`--text-${token}--line-height:\\s*calc\\([^;]+\\*\\s*var\\(--text-scale, 1\\)\\);`)
+        new RegExp(
+          `--text-${token}--line-height:\\s*calc\\([^;]+\\*\\s*var\\(--text-scale, 1\\)\\);`
+        )
       )
     }
   })
