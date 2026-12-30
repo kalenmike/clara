@@ -536,3 +536,13 @@ it('lists a guide explicitly linked by Codex and opens it as an artifact', async
     data: { encoding: 'utf8', content: '# Codex setup guide' },
   })
 })
+
+it('accepts an inline image that has no separate MIME type', async () => {
+  await request('/threads', 'POST', { location: { directory: process.cwd() } })
+  const path = '/threads/test-thread/prompt'
+  const image = { uri: 'data:image/png;base64,AAAA', name: 'shot.png' }
+  expect((await request(path, 'POST', { text: 'Look', files: [image] })).status).toBe(200)
+
+  const archive = { uri: 'data:application/zip;base64,UEsAAA==', name: 'a.zip' }
+  expect((await request(path, 'POST', { text: 'Look', files: [archive] })).status).toBe(400)
+})
