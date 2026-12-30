@@ -31,6 +31,11 @@ import {
   saveShortcutHints,
 } from '@/features/shortcuts/shortcut-hints'
 import {
+  VIM_NAVIGATION_KEY,
+  parseVimNavigation,
+  saveVimNavigation,
+} from '@/features/navigation/vim-navigation'
+import {
   HIDDEN_MODELS_KEY,
   normalizeHiddenModels,
   readHiddenModels,
@@ -213,6 +218,22 @@ function shortcutHintsField(): SyncField {
       const enabled = parseShortcutHints(value)
       if (enabled === null) return false
       saveShortcutHints(enabled)
+      return true
+    },
+  }
+}
+
+function vimNavigationField(): SyncField {
+  return {
+    key: VIM_NAVIGATION_KEY,
+    read: () => {
+      const raw = readRaw(VIM_NAVIGATION_KEY)
+      return parseVimNavigation(raw) === null ? null : raw
+    },
+    apply: (value) => {
+      const enabled = parseVimNavigation(value)
+      if (enabled === null) return false
+      saveVimNavigation(enabled)
       return true
     },
   }
@@ -402,6 +423,7 @@ export function buildSyncFields(overrides: SyncFieldOverrides = {}): SyncFieldGr
       costDisplayField(),
       inboxDimField(),
       shortcutHintsField(),
+      vimNavigationField(),
       verbosityField(),
     ],
     models: [hiddenModelsField()],

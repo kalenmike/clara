@@ -19,7 +19,7 @@ import { claraBuildStamp, claraSurfaceLabel, claraVersion } from '@/lib/build-in
 import { isChatPath, isThreadPath, returnRoutePath } from '@/lib/routes'
 import { designPxToRem } from '@/lib/ui-scale'
 import { cn } from '@clara/ui/lib/utils'
-import { ListIcon, XIcon } from '@phosphor-icons/react'
+import { ListIcon, SidebarSimpleIcon, XIcon } from '@phosphor-icons/react'
 
 /**
  * Fixed chrome for every connected surface. One row keeps the Clara mark, the
@@ -36,22 +36,24 @@ export function AppHeader({
   const { pathname } = location
   const navigate = useNavigate()
   const closePath = returnRoutePath(location.state)
-  const sidebarWidth = useSidebarWidthState()?.width
-  const hasSidebar = sidebarWidth != null
+  const sidebar = useSidebarWidthState()
+  const sidebarOpen = sidebar?.open ?? false
+  const hasSidebar = sidebar != null
+  const showSidebar = hasSidebar && sidebarOpen
   const sidePanel = useSidePanelWidthState()
   const hideMobileBrand = isThreadPath(pathname)
   const hideMobileHealth = isChatPath(pathname)
   // Continue the sidebars' borders up through the header so the thread title
   // and actions read as part of that column instead of floating on their own.
-  const showSidebarDivider = hasSidebar && isThreadPath(pathname)
+  const showSidebarDivider = showSidebar && isThreadPath(pathname)
   const showSidePanelDivider = Boolean(sidePanel?.docked && isThreadPath(pathname))
   const headerStyle = {
-    ...(sidebarWidth != null ? { '--sidebar-width': designPxToRem(sidebarWidth) } : {}),
+    ...(showSidebar && sidebar ? { '--sidebar-width': designPxToRem(sidebar.width) } : {}),
     ...(showSidePanelDivider && sidePanel
       ? { '--side-panel-width': designPxToRem(sidePanel.width) }
       : {}),
   } as CSSProperties
-  const hasHeaderStyle = hasSidebar || showSidePanelDivider
+  const hasHeaderStyle = showSidebar || showSidePanelDivider
 
   return (
     <header
@@ -59,11 +61,11 @@ export function AppHeader({
       style={hasHeaderStyle ? headerStyle : undefined}
     >
       <MasterControlHost />
-      <div className={cn('flex h-12 items-center', hasSidebar ? 'px-3 md:px-0' : 'px-3 md:px-4')}>
+      <div className={cn('flex h-12 items-center', showSidebar ? 'px-3 md:px-0' : 'px-3 md:px-4')}>
         <div
           className={cn(
             'flex min-w-0 items-center gap-2 pr-2',
-            hasSidebar && 'md:w-[var(--sidebar-width)] md:shrink-0 md:px-4 md:pr-4',
+            showSidebar && 'md:w-[var(--sidebar-width)] md:shrink-0 md:px-4 md:pr-4',
             showSidebarDivider && 'md:self-stretch md:border-r'
           )}
         >
@@ -115,13 +117,29 @@ export function AppHeader({
           </Tooltip>
 
           <ConnectionHealth className={cn(hideMobileHealth && 'max-md:hidden')} />
+
+          {sidebar && (
+            <Button
+              id="toggle-sidebar-pane"
+              variant="ghost"
+              size="icon"
+              onClick={sidebar.toggle}
+              aria-controls="app-sidebar-pane"
+              aria-expanded={sidebar.open}
+              title={sidebar.open ? 'Hide sidebar' : 'Show sidebar'}
+              className="hidden size-8 shrink-0 md:inline-flex"
+            >
+              <SidebarSimpleIcon className="size-4" />
+              <span className="sr-only">{sidebar.open ? 'Hide sidebar' : 'Show sidebar'}</span>
+            </Button>
+          )}
         </div>
 
         <div
           className={cn(
             'flex min-w-0 flex-1 items-center gap-2',
             // A thread pads its own column so the title centers over the transcript.
-            hasSidebar && !isThreadPath(pathname) && 'md:pl-3 md:pr-4'
+            showSidebar && !isThreadPath(pathname) && 'md:pl-3 md:pr-4'
           )}
         >
           <AppHeaderSlot />

@@ -41,6 +41,7 @@ export function GitCommitRow({ commit }: { commit: GitCommit }) {
             variant="ghost"
             size="sm"
             className="flex h-auto w-full items-baseline justify-start gap-1.5 rounded-control py-1 text-left font-normal outline-none transition-colors hover:state-hover aria-expanded:bg-none! focus-visible:ring-1 focus-visible:ring-ring max-md:py-2.5"
+            data-navigation-disclosure=""
           >
             <CaretRightIcon
               className={cn(

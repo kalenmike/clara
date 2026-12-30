@@ -168,6 +168,7 @@ function FolderChildren({
               onClick={() => onToggle(child.path)}
               className={ROW}
               style={indentStyle(depth)}
+              data-navigation-disclosure=""
               aria-expanded={expanded}
               title={child.path}
             >

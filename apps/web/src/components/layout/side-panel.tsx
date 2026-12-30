@@ -13,6 +13,7 @@ import { ThreadInfoDock } from '@/components/layout/thread-info-dock'
 import { ThreadGitSection } from '@/components/layout/thread-git-section'
 import { ThreadPlanDock } from '@/components/layout/thread-plan-dock'
 import { SidePanelTabs } from '@/components/layout/side-panel-tabs'
+import { useNavigationRegion } from '@/features/navigation/use-navigation-region'
 import { SubagentDock } from '@/components/layout/subagent-dock'
 import { ToolCallsDock } from '@/components/layout/tool-calls-dock'
 import type { SidePanelSection } from '@/hooks/use-section-open-request'
@@ -101,6 +102,7 @@ function ThreadSidePanel({
 }: SidePanelProps) {
   const panel = useSidePanelWidthState()
   const headerSlot = useAppHeaderSlot()
+  const regionRef = useNavigationRegion<HTMLElement>()
   if (!panel) throw new Error('SidePanel must be used inside SidePanelWidthProvider')
   const { width, dragging, handleProps } = panel
   const relatedViewportRef = useRef<HTMLDivElement>(null)
@@ -110,10 +112,15 @@ function ThreadSidePanel({
 
   return (
     <aside
+      ref={regionRef}
       data-rain="none"
+      data-side-panel=""
+      data-navigation-region=""
+      tabIndex={-1}
       style={resizable ? { width: designPxToRem(width) } : undefined}
       className={cn(
-        'relative flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-l',
+        'relative flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-l outline-none',
+        'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
         // Docked, it lies over the rain: the same tint, mixed opaque.
         resizable
           ? 'bg-[color-mix(in_srgb,var(--sidebar)_40%,var(--background))]'
@@ -125,6 +132,7 @@ function ThreadSidePanel({
         <div
           {...handleProps}
           role="separator"
+          data-navigation-native=""
           aria-orientation="vertical"
           aria-label="Resize side panel"
           aria-valuenow={width}
@@ -172,6 +180,7 @@ function ThreadSidePanel({
         )}
         <TabsContent
           value="info"
+          data-navigation-scroll={tab === 'info' ? '' : undefined}
           className="min-h-0 flex-1 overflow-y-auto overscroll-none [scrollbar-width:thin]"
         >
           <div className="flex flex-col [&>section:first-child]:border-t-0">
@@ -189,6 +198,7 @@ function ThreadSidePanel({
         <TabsContent
           ref={relatedViewportRef}
           value="related"
+          data-navigation-scroll={tab === 'related' ? '' : undefined}
           className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none [scrollbar-width:thin]"
         >
           {/* Artifacts, Links, Cases, and Notes stack here; an open note grows with its text up to this pane's height. */}
@@ -215,6 +225,7 @@ function ThreadSidePanel({
         </TabsContent>
         <TabsContent
           value="activity"
+          data-navigation-scroll={tab === 'activity' ? '' : undefined}
           className="min-h-0 flex-1 overflow-y-auto overscroll-none [scrollbar-width:thin]"
         >
           {/* Tool Calls, Sub-agents, and Plan stack here. */}
@@ -238,6 +249,7 @@ function ThreadSidePanel({
         </TabsContent>
         <TabsContent
           value="files"
+          data-navigation-scroll={tab === 'files' ? '' : undefined}
           className="min-h-0 flex-1 overflow-y-auto overscroll-none [scrollbar-width:thin]"
         >
           {/* Git and Files stack here; further Files sections follow the same pattern. */}

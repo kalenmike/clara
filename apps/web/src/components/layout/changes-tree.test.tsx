@@ -46,8 +46,15 @@ describe('ChangesTree', () => {
     const html = render(true)
 
     expect(html).not.toContain('aria-expanded="')
+    expect(html).not.toContain('data-navigation-disclosure')
     expect(html).toMatch(/>src\/ui</)
     expect(html.indexOf('gone.ts')).toBeLessThan(html.indexOf('a.ts'))
+  })
+
+  it('marks folder triggers as navigation disclosures', () => {
+    const html = render(false)
+
+    expect(html.match(/data-navigation-disclosure=""/g)).toHaveLength(2)
   })
 
   it('says when the list may be cut', () => {

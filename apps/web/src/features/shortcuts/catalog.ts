@@ -11,6 +11,8 @@ const LEADER_KEY = 'X'
 export const LEADER_SHORTCUTS: readonly LeaderNode[] = [
   { key: 'n', label: 'New thread', action: 'new-thread' },
   { key: 'l', label: 'Thread list', action: 'thread-list' },
+  { key: 'b', label: 'Toggle sidebar', action: 'toggle-sidebar' },
+  { key: 'p', label: 'Toggle side panel', action: 'toggle-panel' },
   { key: 'm', label: 'Model picker', action: 'model-picker' },
   { key: 'a', label: 'Mode and agent settings', action: 'agent-settings' },
   { key: 'c', label: 'Compact thread', action: 'compact' },

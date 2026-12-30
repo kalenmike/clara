@@ -219,6 +219,41 @@ describe('SidePanel', () => {
     expect(html).toMatch(/role="tablist".*Close panel.*Thread info content/)
   })
 
+  it('makes the panel a navigation region with a marked native tab rail and separator', () => {
+    const html = render('files')
+    const aside = html.match(/<aside[^>]*>/)?.[0] ?? ''
+    const separator = html.match(/<div[^>]*role="separator"[^>]*>/)?.[0] ?? ''
+    const tablist = html.match(/<div[^>]*role="tablist"[^>]*>/)?.[0] ?? ''
+
+    expect(aside).toContain('data-navigation-region=""')
+    expect(aside).toContain('tabindex="-1"')
+    expect(separator).toContain('data-navigation-native=""')
+    expect(tablist).toContain('data-navigation-native=""')
+  })
+
+  it.each(['info', 'related', 'activity', 'files'] as const)(
+    'marks the active %s scroll surface for region navigation',
+    (tab) => {
+      const html = render(tab)
+      const scroller = html.match(/<div[^>]*data-navigation-scroll=""[^>]*>/)?.[0] ?? ''
+
+      expect(html.match(/data-navigation-scroll=""/g)).toHaveLength(1)
+      expect(scroller).toContain('data-state="active"')
+      expect(scroller).toContain('overflow-y-auto')
+    }
+  )
+
+  it('keeps the sheet inside the region without a resize separator', () => {
+    header.panelTabsNode = 'panel-tabs'
+    const html = render('info', { resizable: false, onClose: vi.fn() })
+
+    expect(html.match(/<aside[^>]*>/)?.[0] ?? '').toContain('data-navigation-region=""')
+    expect(html).not.toContain('role="separator"')
+    expect(html.match(/<div[^>]*role="tablist"[^>]*>/)?.[0] ?? '').toContain(
+      'data-navigation-native=""'
+    )
+  })
+
   it('keeps the panel tab rail content-sized and left-aligned', () => {
     const html = render('info')
     const tablist = html.match(/<div[^>]*role="tablist"[^>]*class="([^"]*)"/)?.[1] ?? ''

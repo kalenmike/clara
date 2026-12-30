@@ -38,6 +38,7 @@ describe('FilesPanel', () => {
     expect(html).toContain('tree with hidden')
     expect(html).toContain('title="Hide hidden files"')
     expect(html).toContain('Refresh files')
+    expect(html).toContain('data-navigation-disclosure=""')
   })
 
   it('keeps hidden files off once turned off', () => {

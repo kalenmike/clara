@@ -11,6 +11,11 @@ import {
   readOrchestratorMode,
   saveOrchestratorMode,
 } from '@/features/orchestration/client-mode'
+import {
+  VIM_NAVIGATION_KEY,
+  readVimNavigation,
+  saveVimNavigation,
+} from '@/features/navigation/vim-navigation'
 import { getActiveSpaces, setActiveSpaces } from '@/features/spaces/active-spaces-store'
 import {
   SHORTCUT_HINTS_KEY,
@@ -159,6 +164,30 @@ describe('shortcut hints sync field', () => {
   it('rejects values that are not on or off', () => {
     storage.clear()
     const field = buildSyncFields().preferences.find((item) => item.key === SHORTCUT_HINTS_KEY)
+
+    expect(field!.apply('yes')).toBe(false)
+    expect(field!.apply('')).toBe(false)
+    expect(field!.read()).toBeNull()
+  })
+})
+
+describe('Vim navigation sync field', () => {
+  it('shares the navigation switch with the preferences category', () => {
+    storage.clear()
+    saveVimNavigation(true)
+
+    const field = buildSyncFields().preferences.find((item) => item.key === VIM_NAVIGATION_KEY)
+    expect(field).toBeDefined()
+    expect(field!.read()).toBe('on')
+
+    expect(field!.apply('off')).toBe(true)
+    expect(readVimNavigation()).toBe(false)
+    expect(field!.read()).toBe('off')
+  })
+
+  it('rejects values that are not on or off', () => {
+    storage.clear()
+    const field = buildSyncFields().preferences.find((item) => item.key === VIM_NAVIGATION_KEY)
 
     expect(field!.apply('yes')).toBe(false)
     expect(field!.apply('')).toBe(false)
