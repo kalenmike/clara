@@ -1,3 +1,4 @@
+import { renderYoloHelp, runYoloCommand } from './commands/yolo.ts'
 import { runMultiRunnerCommand } from '@clara/runner'
 import { resolvePaths } from './paths.ts'
 import { resolvePorts } from './ports.ts'
@@ -330,6 +331,15 @@ const SUBSYSTEM_COMMANDS: Command[] = [
     options: [{ flags: '--json', description: 'machine-readable output' }],
     help: renderFeaturesHelp,
     run: runFeaturesCommand,
+  },
+  {
+    name: 'yolo',
+    group: 'subsystem',
+    summary: 'Approve every permission request without asking',
+    usage: '[status|on|off] [--json]',
+    options: [{ flags: '--json', description: 'machine-readable output' }],
+    help: renderYoloHelp,
+    run: runYoloCommand,
   },
   {
     name: 'network',

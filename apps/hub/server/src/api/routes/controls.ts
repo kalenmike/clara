@@ -14,6 +14,7 @@ import {
   claraHubRelayMutationResponseSchema,
   claraHubRelayUpdateSchema,
   claraHubSnoozeSettingsSchema,
+  claraHubYoloSettingsSchema,
   claraHubSyncUpdateSchema,
   claraHubThreadResumeSettingsSchema,
   claraThreadMonitorResponseSchema,
@@ -131,6 +132,30 @@ export function registerControlRoutes(
     controlBodyLimit,
     validator('json', claraHubSnoozeSettingsSchema, invalidBodyHook),
     (c) => c.json(snooze(deps).update(c.req.valid('json')))
+  )
+
+  app.get(
+    '/v1/yolo',
+    describeRoute({
+      tags: [CONTROLS_TAG],
+      operationId: 'getHubYoloSettings',
+      summary: 'Read whether the hub approves every permission request',
+      responses: responses(jsonResponse(resolver(claraHubYoloSettingsSchema), 'YOLO settings')),
+    }),
+    (c) => c.json(yolo(deps).read())
+  )
+
+  app.patch(
+    '/v1/yolo',
+    describeRoute({
+      tags: [CONTROLS_TAG],
+      operationId: 'updateHubYoloSettings',
+      summary: 'Turn automatic approval of every permission request on or off',
+      responses: responses(jsonResponse(resolver(claraHubYoloSettingsSchema), 'YOLO settings')),
+    }),
+    controlBodyLimit,
+    validator('json', claraHubYoloSettingsSchema, invalidBodyHook),
+    (c) => c.json(yolo(deps).update(c.req.valid('json')))
   )
 
   app.get(
@@ -347,6 +372,14 @@ function snooze(deps: ApiDependencies) {
   const source = deps.snooze?.()
   if (!source) {
     throw new ApiRequestError(503, 'controls_unavailable', 'Snooze settings are not available')
+  }
+  return source
+}
+
+function yolo(deps: ApiDependencies) {
+  const source = deps.yolo?.()
+  if (!source) {
+    throw new ApiRequestError(503, 'controls_unavailable', 'YOLO settings are not available')
   }
   return source
 }

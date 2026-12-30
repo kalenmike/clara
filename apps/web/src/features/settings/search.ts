@@ -106,6 +106,14 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       anchor: 'setting-default-mode',
     },
     {
+      id: 'yolo',
+      section: 'preferences',
+      title: 'YOLO',
+      description: 'Approve every permission request from every harness, including plans.',
+      keywords: 'auto accept automatic allow always approval permissions bypass skip',
+      anchor: 'setting-yolo',
+    },
+    {
       id: 'snooze-time',
       section: 'preferences',
       title: 'Snooze time',

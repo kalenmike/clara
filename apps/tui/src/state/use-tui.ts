@@ -336,7 +336,7 @@ class TuiStore {
 
     const threads = uniqueThreads([...threadsBySpace.values()].flat())
     const threadID = this.#state.activeThreadID
-    const [signals, running, permissions, forms] = await Promise.all([
+    const [signals, running, permissions, forms, yolo] = await Promise.all([
       loadSignals(client, threads).catch((cause: unknown) => {
         this.#notice('error', `Could not load thread signals: ${errorMessage(cause)}`)
         return new Map<string, ThreadMailboxSignals>()
@@ -344,9 +344,14 @@ class TuiStore {
       loadRunning(client),
       loadPermissions(client, spaces).catch(() => []),
       threadID ? loadForms(client, threadID).catch(() => [] as ClaraForm[]) : Promise.resolve([]),
+      // An older hub has no YOLO route, which reads as off.
+      client.yolo.settings().then(
+        (settings) => settings.enabled,
+        () => false
+      ),
     ])
 
-    this.#update({ threadsBySpace, signals, running, pendingPermissions: permissions })
+    this.#update({ threadsBySpace, signals, running, pendingPermissions: permissions, yolo })
     if (threadID && threadID === this.#state.activeThreadID) this.#syncForms(forms)
     if (permissions.length > 0 && !this.#state.permission) {
       this.#update({ permission: permissions[0] })
@@ -909,6 +914,28 @@ class TuiStore {
     }
   }
 
+  /** Turn YOLO on or off for the whole hub; no argument flips it. */
+  async setYolo(choice?: string): Promise<void> {
+    if (!this.#runtime) return
+    if (choice !== undefined && choice !== 'on' && choice !== 'off') {
+      this.#notice('info', 'Use /yolo, /yolo on, or /yolo off.')
+      return
+    }
+    try {
+      const client = this.#runtime.client
+      const enabled = choice ? choice === 'on' : !(await client.yolo.settings()).enabled
+      const settings = await client.yolo.updateSettings({ enabled })
+      this.#update({ yolo: settings.enabled })
+      this.#notice(
+        'info',
+        settings.enabled ? 'YOLO on. Everything is approved.' : 'YOLO off. Clara asks again.'
+      )
+      this.#scheduleRefresh(200)
+    } catch (cause) {
+      this.#notice('error', `Could not change YOLO: ${errorMessage(cause)}`)
+    }
+  }
+
   async replyPermission(requestID: string, decision: 'once' | 'always' | 'reject'): Promise<void> {
     const request = this.#state.pendingPermissions.find((item) => item.id === requestID)
     if (!request || !this.#runtime) return
@@ -1195,6 +1222,9 @@ class TuiStore {
       case 'permissions':
         this.openPicker('permissions')
         return
+      case 'yolo':
+        void this.setYolo(args[0])
+        return
       case 'new':
         this.startNewThread()
         return
@@ -1249,6 +1279,7 @@ function initialState(config: TuiConfig): StoreState {
     catalog: EMPTY_CATALOG,
     chat: EMPTY_CHAT,
     pendingPermissions: [],
+    yolo: false,
     forms: [],
     answeredQuestions: [],
     notices: [],

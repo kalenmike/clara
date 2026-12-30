@@ -26,6 +26,10 @@ export type HarnessEventListener = (frame: HarnessEvent) => void
 
 export type HarnessEventHubOptions = {
   harness: HarnessManager
+  /** See each harness event before consumers do; returning true holds it back. */
+  intercept?: (frame: HarnessEvent) => boolean
+  /** Runs when a harness stream opens, so state missed while it was down can be read. */
+  onOpen?: (harnessID: string) => void
   log?: (message: string, detail?: unknown) => void
 }
 
@@ -37,6 +41,8 @@ export type HarnessEventHubOptions = {
  */
 export class HarnessEventHub {
   private readonly harness: HarnessManager
+  private readonly intercept?: (frame: HarnessEvent) => boolean
+  private readonly onOpen?: (harnessID: string) => void
   private readonly log?: (message: string, detail?: unknown) => void
   private readonly listeners = new Set<HarnessEventListener>()
   private readonly streams = new Map<string, HarnessStream>()
@@ -46,6 +52,8 @@ export class HarnessEventHub {
 
   constructor(options: HarnessEventHubOptions) {
     this.harness = options.harness
+    this.intercept = options.intercept
+    this.onOpen = options.onOpen
     this.log = options.log
   }
 
@@ -134,6 +142,7 @@ export class HarnessEventHub {
 
       try {
         const body = await openEventStream(stream.client, controller.signal)
+        this.onOpen?.(stream.harnessID)
 
         for await (const event of parseSse(body, () => {
           lastActivity = Date.now()
@@ -145,7 +154,9 @@ export class HarnessEventHub {
               this.log?.(`harness event stream recovered (${stream.harnessID})`)
             }
           }
-          this.dispatch(stream.harnessID, event as ClaraEvent)
+          const frame = { harnessID: stream.harnessID, event: event as ClaraEvent }
+          if (this.intercept?.(frame)) continue
+          this.dispatch(frame.harnessID, frame.event)
         }
       } catch {
         // A down harness fails here repeatedly. Do not log every retry; probe

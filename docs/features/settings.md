@@ -20,7 +20,7 @@ common controls in view and hides the detail rows that most people leave alone.
    **Use animated background** switch.
    **Browse themes** opens the registry gallery; **Import theme** adds a file.
 3. Use the sections to reach **Spaces** for the All Spaces list and a selected
-   Space's detail, **Preferences** for the default mode, snooze time, Inbox dimming,
+   Space's detail, **Preferences** for the default mode, [YOLO](chat/yolo.md), snooze time, Inbox dimming,
    and cost display,
    **Voice** for [voice input](voice-input.md), [voice output](voice-output.md), and [wake word](wake-word.md),
    **Models** for provider and model visibility, **Notifications** for alerts and

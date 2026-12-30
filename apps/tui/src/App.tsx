@@ -479,6 +479,7 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
         version={controller.version}
         width={width}
         connection={controller.connection}
+        yolo={controller.yolo}
         notice={notice}
         scrollHint={scrollHint}
       />

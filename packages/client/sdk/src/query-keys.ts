@@ -117,6 +117,8 @@ export const queryKeys = {
     ['artifacts', threadID, 'read', artifactID] as const,
   /** Hub-wide snooze length. */
   snoozeSettings: ['snooze-settings'] as const,
+  /** Hub-wide automatic permission approval. */
+  yoloSettings: ['yolo-settings'] as const,
   /** Hub-wide choice to resume threads cut off by an outage. */
   threadResumeSettings: ['thread-resume-settings'] as const,
   threadNotes: (threadID: string) => ['thread-notes', threadID] as const,

@@ -15,6 +15,7 @@ describe('LOCAL_COMMANDS', () => {
       'snooze',
       'interrupt',
       'permissions',
+      'yolo',
       'help',
       'quit',
     ])
@@ -32,6 +33,7 @@ describe('parseLocalCommand', () => {
   it('parses a bare command', () => {
     expect(parseLocalCommand('/spaces')).toEqual({ name: 'spaces', args: [] })
     expect(parseLocalCommand('/archive')).toEqual({ name: 'archive', args: [] })
+    expect(parseLocalCommand('/yolo on')).toEqual({ name: 'yolo', args: ['on'] })
     expect(parseLocalCommand('/snooze')).toEqual({ name: 'snooze', args: [] })
     expect(parseLocalCommand('/quit')).toEqual({ name: 'quit', args: [] })
   })

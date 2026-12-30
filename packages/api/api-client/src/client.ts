@@ -68,6 +68,7 @@ import type {
   ClaraHubCloudflareForgetResponse,
   ClaraHubHistoryUpdate,
   ClaraHubSnoozeSettings,
+  ClaraHubYoloSettings,
   ClaraHubThreadResumeSettings,
   ClaraThreadMonitorQuery,
   ClaraThreadMonitorResponse,
@@ -403,6 +404,15 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
         }),
       clear: (requestOptions) =>
         request<{ cleared: number }>('DELETE', '/v1/history', { options: requestOptions }),
+    },
+    yolo: {
+      settings: (requestOptions) =>
+        request<ClaraHubYoloSettings>('GET', '/v1/yolo', { options: requestOptions }),
+      updateSettings: (input: ClaraHubYoloSettings, requestOptions) =>
+        request<ClaraHubYoloSettings>('PATCH', '/v1/yolo', {
+          body: input,
+          options: requestOptions,
+        }),
     },
     snooze: {
       settings: (requestOptions) =>

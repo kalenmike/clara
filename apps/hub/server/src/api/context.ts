@@ -13,6 +13,7 @@ import type {
   ClaraHubRelayMutationResponse,
   ClaraHubRelayUpdate,
   ClaraHubSnoozeSettings,
+  ClaraHubYoloSettings,
   ClaraHubThreadResumeSettings,
   ClaraHubSyncUpdate,
   ClaraThreadMonitorQuery,
@@ -172,6 +173,12 @@ type HubSnoozeSource = {
   update: (settings: ClaraHubSnoozeSettings) => ClaraHubSnoozeSettings
 }
 
+/** Hub-wide automatic permission approval. */
+type HubYoloSource = {
+  read: () => ClaraHubYoloSettings
+  update: (settings: ClaraHubYoloSettings) => ClaraHubYoloSettings
+}
+
 /** Hub-wide choice to resume threads cut off by an outage. */
 type HubThreadResumeSource = {
   read: () => ClaraHubThreadResumeSettings
@@ -215,6 +222,8 @@ export type ApiDependencies = {
   hubControls?: () => HubControlsSource | undefined
   /** How long a snoozed thread stays snoozed. */
   snooze?: () => HubSnoozeSource | undefined
+  /** Approve every permission request without asking. */
+  yolo?: () => HubYoloSource | undefined
   /** Whether threads cut off by an outage resume. */
   threadResume?: () => HubThreadResumeSource | undefined
   /** Tracks unsettled runs; present only with a database. */

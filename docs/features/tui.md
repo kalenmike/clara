@@ -44,7 +44,7 @@ reaches every harness through the hub and a paired adapter.
 
 1. **Clara commands are local.** `/spaces`, `/projects`, `/harness`, `/models`,
    `/agents`, `/threads`, `/new`, `/archive`, `/snooze`, `/interrupt`,
-   `/permissions`, `/help`, and `/quit` never reach the harness. Reserved names
+   `/permissions`, `/yolo`, `/help`, and `/quit` never reach the harness. Reserved names
    win over harness commands; a harness command stays reachable as `/<kind>:<name>`.
 2. **Space slots mirror attention.** A filled slot shows violet for a pending
    question, red for an error, blue for a finished Plan, amber for an unread

@@ -102,6 +102,7 @@ stay in the terminal and are never sent to the harness:
 | `/snooze`      | Snooze the open thread, or bring it back        |
 | `/interrupt`   | Stop the current run                            |
 | `/permissions` | Review pending approvals                        |
+| `/yolo`        | Turn automatic approval on or off               |
 | `/help`        | Show the command and key reference              |
 | `/quit`        | Disconnect and exit                             |
 

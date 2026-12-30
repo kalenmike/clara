@@ -99,6 +99,7 @@ import {
 import { HistoryService } from '../history/service.ts'
 import { ThreadNotesStore } from '../threads/notes.ts'
 import { publishThreadMetadata } from '../threads/metadata-event.ts'
+import { YoloService } from '../permissions/yolo.ts'
 import { ThreadResumeService } from '../threads/resume.ts'
 import { ThreadRunStore } from '../threads/run-store.ts'
 import { SnoozeExpiry } from '../threads/snooze-expiry.ts'
@@ -273,6 +274,7 @@ export class RuntimeController {
   private readonly threadStars?: ThreadStarsStore
   private readonly modelFavorites?: ModelFavoritesStore
   private readonly snoozeExpiry: SnoozeExpiry
+  private readonly yolo: YoloService
   private readonly threadResume?: ThreadResumeService
   private readonly pushMonitor?: PushMonitor
   private pushMonitorRunning = false
@@ -407,6 +409,15 @@ export class RuntimeController {
           return { durationMs }
         },
       }),
+      yolo: () => ({
+        read: () => ({ enabled: options.settings.getYolo() }),
+        update: ({ enabled }) => {
+          options.settings.setYolo(enabled)
+          options.log(`YOLO turned ${enabled ? 'on' : 'off'}`)
+          void this.yolo.sweep()
+          return { enabled }
+        },
+      }),
       threadResume: () => ({
         read: () => ({ enabled: options.settings.getThreadResume() }),
         update: ({ enabled }) => {
@@ -498,8 +509,16 @@ export class RuntimeController {
       log: options.log,
     })
 
+    this.yolo = new YoloService({
+      deps: apiDeps,
+      enabled: () => options.settings.getYolo(),
+      release: (frame) => this.harnessEvents.publish(frame),
+      log: options.log,
+    })
     this.harnessEvents = new HarnessEventHub({
       harness: options.harness,
+      intercept: (frame) => this.yolo.intercept(frame),
+      onOpen: (harnessID) => void this.yolo.sweep(harnessID),
       log: options.log,
     })
     this.threadSignalProjector = new ThreadSignalProjector({
@@ -1985,6 +2004,7 @@ export class RuntimeController {
       case 'opencode':
         this.syncPushMonitor()
         this.refreshHistory()
+        if (enabled) void this.yolo.sweep()
         return
       case 'local':
         if (enabled) {

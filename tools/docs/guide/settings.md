@@ -145,6 +145,9 @@ all happen here. See [Spaces and threads](spaces-and-threads.md).
   or **Last used**. New threads follow it; existing threads keep their mode. Last
   used follows each harness and falls back to Plan when that mode is gone, then
   Act when the harness has no Plan mode.
+- **YOLO** — approve every permission request from every harness, including
+  plans. Off by default, and it applies to all your devices. See
+  [Approve everything](chat.md#approve-everything-with-yolo).
 - **Snooze time** — how long a snoozed thread stays away before it returns to
   your Inbox. It applies to all your devices.
 - **Resume interrupted threads** — off by default. When an adapter comes back,

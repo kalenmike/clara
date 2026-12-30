@@ -124,6 +124,7 @@ clara adapters install <kind> --from <path> # Install a checkout adapter build
 clara adapters pair <kind> [--harness <kind>] [--transport local|relay|docker] [--ws-url <url>] [--install] [--json] # Print an adapter pairing code
 clara adapters pair --cancel <pairing-id> [--json] # Cancel an adapter pairing code
 clara features [--json] | <harness|local|relay|push> <on|off> [--json] # Read or change hub feature switches via the hub API
+clara yolo [status|on|off] [--json] # Approve every permission request from every harness
 clara network status|offline|online|config [set]|relay [set|room regenerate|clear|cloudflare ...]|push [retry|reset]|monitoring [on|off]|traffic|sync [on|off] [--interval] [--json] # Hub connectivity, configuration, relay, push, monitoring, traffic, and sync controls
 clara history [--json] | set [on|off] [--archive-seal-days] [--retention-days] | clear [--thread <id>] [--yes] [--json] # Retained thread history settings and clearing
 clara cases settings [set] [--json] | catalog --adapter <id> [--json] # Case management settings and adapter model catalogs

@@ -28,6 +28,7 @@ import { Text } from '@clara/ui/components/typography'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { ThreadParentLink } from '@/components/chat/thread-parent-link'
 import { ThreadRunControl } from '@/components/chat/thread-run-control'
+import { YoloBadge } from '@/components/chat/yolo-badge'
 import { useChatToolsSlot } from '@/features/chat/composer-header-slot'
 import { useRenameThread } from '@/features/threads/use-threads'
 import { VERBOSITY_OPTIONS, type Verbosity, type VerbosityLevel } from '@/features/chat/verbosity'
@@ -223,6 +224,7 @@ export function ChatHeader({
                   onStopped={onStopped}
                 />
               )}
+              <YoloBadge />
               <ThreadParentLink thread={thread} spaceID={spaceID} />
             </div>
           </div>
