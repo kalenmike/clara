@@ -1,5 +1,5 @@
 import { CopyIcon, DownloadSimpleIcon } from '@phosphor-icons/react'
-import { FileDock, FileDockButton } from '@/components/files/file-dock'
+import { FileDockButton } from '@/components/files/file-dock'
 import { FileView } from '@/components/files/file-viewer'
 import { artifactKind } from '@/features/files/artifacts'
 import { useArtifactActions, useArtifactRead } from '@/features/files/use-artifacts'
