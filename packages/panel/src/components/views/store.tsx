@@ -96,12 +96,10 @@ export function StoreView({
   return (
     <View
       id="store"
-      kicker="Registry"
       title="Store"
-      description="A read-only preview of verified registry packages and the versions this hub runs. Installs and updates stay with Harness and the CLI."
+      description="Read-only. Install adapters from Devices and interfaces from Interfaces."
       actions={
         <>
-          <StatusBadge tone="neutral">{packages.length} packages</StatusBadge>
           <Button
             type="button"
             variant="outline"
@@ -151,7 +149,11 @@ export function StoreView({
                     }`}
                   >
                     <span>{option.label}</span>
-                    <StatusBadge tone="neutral">{counts[option.value]}</StatusBadge>
+                    {catalog ? (
+                      <Text as="span" variant="caption" tone="muted">
+                        {counts[option.value]}
+                      </Text>
+                    ) : null}
                     {updateCount > 0 ? (
                       <StatusBadge tone="warning">
                         {updateCount} update{updateCount === 1 ? '' : 's'}
@@ -246,13 +248,8 @@ function StoreRow({
             <Text as="span" variant="micro" font="mono" tone="muted">
               {pkg.product}
             </Text>
-            <StatusBadge tone="info">{sectionLabel(pkg.section)}</StatusBadge>
-            {pkg.signed ? (
-              <StatusBadge tone="success">signed</StatusBadge>
-            ) : (
-              <StatusBadge tone="danger">unsigned</StatusBadge>
-            )}
-            {pkg.stale ? <StatusBadge tone="warning">cached</StatusBadge> : null}
+            {pkg.signed ? null : <StatusBadge tone="danger">Unsigned</StatusBadge>}
+            {pkg.stale ? <StatusBadge tone="warning">Cached</StatusBadge> : null}
           </div>
 
           {pkg.description ? (
@@ -267,6 +264,7 @@ function StoreRow({
             tone="muted"
             className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"
           >
+            <span>{sectionLabel(pkg.section)}</span>
             <span>
               source{' '}
               <Text as="span" variant="inherit" font="mono" className="text-foreground">

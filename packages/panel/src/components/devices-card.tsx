@@ -99,9 +99,9 @@ export function DevicesCard({
       description="Devices enrolled with their own revocable key"
       icon={<DeviceMobileIcon className="size-4" aria-hidden="true" />}
       action={
-        <StatusBadge tone={active.length > 0 ? 'info' : 'neutral'}>
-          {active.length} active
-        </StatusBadge>
+        <Text as="span" variant="caption" tone="muted">
+          {active.length}
+        </Text>
       }
     >
       <div className="space-y-1">

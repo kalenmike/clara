@@ -22,8 +22,7 @@ import {
   deleteRegistrySource,
   fetchRegistrySources,
   isOfficialRegistrySource,
-  registrySourceStatusLabel,
-  registrySourceStatusTone,
+  registrySourceBadges,
   replaceRegistrySource,
   updateRegistrySource,
 } from '../lib/registry.ts'
@@ -130,9 +129,6 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
       title="Registry sources"
       description="Verified adapter and theme sources, ordered by priority"
       icon={<StackIcon className="size-4" aria-hidden="true" />}
-      action={
-        <StatusBadge tone={list.length > 0 ? 'info' : 'neutral'}>{list.length} sources</StatusBadge>
-      }
     >
       <div className="space-y-1">
         {error ? <Notice tone="danger">{redact(error)}</Notice> : null}
@@ -189,24 +185,11 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
                     <Text as="span" variant="caption" font="mono" weight="semibold">
                       {source.id}
                     </Text>
-                    <StatusBadge tone={registrySourceStatusTone(source.status)}>
-                      {registrySourceStatusLabel(source.status)}
-                    </StatusBadge>
-                    {official ? <StatusBadge tone="info">hosted</StatusBadge> : null}
-                    {source.trusted ? (
-                      <StatusBadge tone="success">trusted</StatusBadge>
-                    ) : (
-                      <StatusBadge>untrusted</StatusBadge>
-                    )}
-                    {source.enabled ? (
-                      <StatusBadge tone="neutral">enabled</StatusBadge>
-                    ) : (
-                      <StatusBadge tone="warning">disabled</StatusBadge>
-                    )}
-                    <StatusBadge tone={source.signed ? 'success' : 'neutral'}>
-                      {source.signed ? 'signed' : 'unsigned'}
-                    </StatusBadge>
-                    {source.verified ? <StatusBadge tone="success">verified</StatusBadge> : null}
+                    {registrySourceBadges(source).map((badge) => (
+                      <StatusBadge key={badge.label} tone={badge.tone}>
+                        {badge.label}
+                      </StatusBadge>
+                    ))}
                     <Text as="span" variant="caption" tone="muted">
                       priority {source.priority}
                     </Text>
@@ -233,16 +216,6 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
                       <span>checked {formatTimestamp(source.checkedAt)}</span>
                     ) : null}
                     {source.fromCache ? <span>from cache</span> : null}
-                    {source.stale ? (
-                      <Text
-                        as="span"
-                        variant="inherit"
-                        className="text-amber-700 dark:text-amber-300"
-                      >
-                        stale
-                      </Text>
-                    ) : null}
-                    {source.publicKeyConfigured ? <span>signing key configured</span> : null}
                   </Text>
 
                   {source.errors.length > 0 ? (

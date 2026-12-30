@@ -21,9 +21,7 @@ export function ClientsView({
   return (
     <View
       id="clients"
-      kicker="Connections"
       title="Clients"
-      description="Live end-to-end encrypted browser sessions and the devices that own them."
       actions={
         <Button type="button" onClick={() => setPairingOpen(true)}>
           Pair Client

@@ -17,9 +17,7 @@ export function InterfacesView({ active }: { active: boolean }) {
   return (
     <View
       id="interfaces"
-      kicker="Surfaces"
       title="Interfaces"
-      description="Desktop and terminal interfaces installed on the hub machine."
       actions={
         <>
           <Button

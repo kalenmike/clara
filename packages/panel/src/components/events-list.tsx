@@ -3,7 +3,7 @@ import type { PanelEvent } from '@clara/shared-types'
 import { formatRelative, formatTimestamp } from '../lib/format.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { EmptyState } from '@clara/ui/patterns/empty-state'
-import { StatusBadge, type StatusTone } from '@clara/ui/patterns/status-badge'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { SectionCard } from '@clara/ui/patterns/section-card'
 import { List, ListItem, Text } from '@clara/ui/components/typography'
 
@@ -16,19 +16,15 @@ export function EventsCard({ events, now }: { events: PanelEvent[]; now: number 
       title="Recent events"
       description="In-memory events since this hub service started"
       icon={<ScrollIcon className="size-4" aria-hidden="true" />}
-      action={<StatusBadge tone="neutral">{events.length}</StatusBadge>}
     >
       <div className="space-y-1">
         {newestFirst.length === 0 ? (
           <EmptyState>No events have been recorded yet.</EmptyState>
         ) : (
-          <List ordered plain className="max-h-80 space-y-2 overflow-y-auto pr-1">
+          <List ordered plain className="max-h-80 divide-y divide-border overflow-y-auto pr-1">
             {newestFirst.map((event, index) => (
-              <ListItem
-                key={`${event.at}:${index}`}
-                className="flex items-start gap-2 rounded-popover border border-border px-2.5 py-2"
-              >
-                <StatusBadge tone={toneFor(event.level)}>{event.level}</StatusBadge>
+              <ListItem key={`${event.at}:${index}`} className="flex items-start gap-2 py-2">
+                {event.level === 'info' ? null : <EventLevelBadge level={event.level} />}
                 <Text as="span" variant="caption" className="min-w-0 flex-1 break-words">
                   {redact(event.message)}
                 </Text>
@@ -49,13 +45,11 @@ export function EventsCard({ events, now }: { events: PanelEvent[]; now: number 
   )
 }
 
-function toneFor(level: PanelEvent['level']): StatusTone {
-  switch (level) {
-    case 'error':
-      return 'danger'
-    case 'warn':
-      return 'warning'
-    default:
-      return 'neutral'
-  }
+/** Marks an event that needs a look; routine events carry no badge. */
+export function EventLevelBadge({ level }: { level: 'warn' | 'error' }) {
+  return level === 'error' ? (
+    <StatusBadge tone="danger">Error</StatusBadge>
+  ) : (
+    <StatusBadge tone="warning">Warning</StatusBadge>
+  )
 }

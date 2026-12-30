@@ -13,6 +13,7 @@ import { formatDuration } from '../lib/format.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import {
   fetchServiceLogs,
+  serviceDesiredMismatch,
   serviceLabel,
   serviceOpenUrl,
   serviceProtocolLabel,
@@ -63,9 +64,9 @@ export function ServicesCard({ active, onChanged }: { active: boolean; onChanged
       action={
         <span className="inline-flex items-center gap-1.5">
           {services.data ? (
-            <StatusBadge tone={running === rows.length ? 'success' : 'info'}>
+            <Text as="span" variant="caption" tone="muted">
               {running} of {rows.length} running
-            </StatusBadge>
+            </Text>
           ) : null}
           <Button
             type="button"
@@ -152,9 +153,11 @@ function ServiceRow({
             <StatusBadge tone={serviceStateTone(service.state)}>
               {serviceStateLabel(service.state)}
             </StatusBadge>
-            <StatusBadge tone={service.desired ? 'info' : 'neutral'}>
-              {service.desired ? 'Desired on' : 'Desired off'}
-            </StatusBadge>
+            {serviceDesiredMismatch(service) ? (
+              <StatusBadge tone="warning">
+                {service.desired ? 'Should be on' : 'Should be off'}
+              </StatusBadge>
+            ) : null}
             {drift ? <StatusBadge tone="warning">Drift</StatusBadge> : null}
             {service.observed !== service.state ? (
               <StatusBadge tone="warning">

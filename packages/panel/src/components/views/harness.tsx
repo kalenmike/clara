@@ -9,7 +9,7 @@ import { HarnessDevicesList } from '../harness-devices-list.tsx'
 import { HarnessPairDialog } from '../harness-pair-dialog.tsx'
 import { View } from '../shell/view.tsx'
 import { Notice } from '@clara/ui/patterns/notice'
-import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { Text } from '@clara/ui/components/typography'
 
 export function HarnessView({
   snapshot,
@@ -49,19 +49,13 @@ export function HarnessView({
   return (
     <View
       id="devices"
-      kicker="Hosts"
       title="Devices"
       meta={
-        <>
-          <StatusBadge tone={devicesOnline > 0 ? 'info' : 'neutral'}>
-            {devicesOnline} {devicesOnline === 1 ? 'device' : 'devices'} online
-          </StatusBadge>
-          <StatusBadge tone={adaptersOnline > 0 ? 'info' : 'neutral'}>
-            {adaptersOnline} {adaptersOnline === 1 ? 'adapter' : 'adapters'} online
-          </StatusBadge>
-        </>
+        <Text as="span" variant="caption" tone="muted">
+          {devicesOnline} {devicesOnline === 1 ? 'device' : 'devices'} · {adaptersOnline}{' '}
+          {adaptersOnline === 1 ? 'adapter' : 'adapters'} online
+        </Text>
       }
-      description="The hub machine and every device running a paired harness adapter, each with its script runner."
       actions={
         <Button type="button" onClick={() => setPairingOpen(true)}>
           Pair Harness

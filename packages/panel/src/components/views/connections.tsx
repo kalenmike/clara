@@ -22,12 +22,7 @@ export function ConnectionsView({
   ).length
 
   return (
-    <View
-      id="connections"
-      kicker="Transports"
-      title="Connections"
-      description="Loopback, relay, push, client sync, traffic, and storage. Each switch saves immediately."
-    >
+    <View id="connections" title="Network">
       <div className="grid items-start gap-3 md:grid-cols-2">
         <LocalCard
           local={snapshot.local}

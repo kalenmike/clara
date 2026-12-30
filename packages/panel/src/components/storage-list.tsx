@@ -40,9 +40,11 @@ export function StorageCard({ storage, now }: { storage: PanelStorageEntry[]; no
                     <Text as="span" variant="body" weight="medium">
                       {entry.label}
                     </Text>
-                    <StatusBadge tone={toneFor(entry.status)}>
-                      {healthLabel(entry.status)}
-                    </StatusBadge>
+                    {entry.status === 'ok' ? null : (
+                      <StatusBadge tone={toneFor(entry.status)}>
+                        {healthLabel(entry.status)}
+                      </StatusBadge>
+                    )}
                     <Text
                       as="span"
                       variant="caption"

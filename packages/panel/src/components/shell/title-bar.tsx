@@ -16,9 +16,6 @@ export function TitleBar({ onLogout }: { onLogout: () => void }) {
           C
         </Text>
         <Strong>Clara hub panel</Strong>
-        <Text as="span" variant="micro" overline className="panel-titlebar-tag">
-          hub
-        </Text>
       </div>
 
       <div className="panel-titlebar-actions">

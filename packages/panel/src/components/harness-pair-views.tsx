@@ -46,15 +46,7 @@ export function HarnessPairHeader({
   return (
     <header className="panel-setup-head">
       <div className="min-w-0">
-        <Text as="div" variant="micro" tone="muted" weight="semibold" overline>
-          Harnesses
-        </Text>
-        <Heading
-          level={2}
-          id="panel-harness-pair-title"
-          variant="reading"
-          className="mt-0.5 leading-snug"
-        >
+        <Heading level={2} id="panel-harness-pair-title" variant="reading" className="leading-snug">
           Pair a harness
         </Heading>
         <Text variant="caption" tone="muted" className="mt-1">

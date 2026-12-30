@@ -42,9 +42,7 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
   return (
     <View
       id="threads"
-      kicker="Agents"
       title="Threads"
-      description="Live and recently idle threads across every paired harness. Use this to find runaway or forgotten work."
       actions={
         <>
           {data ? (

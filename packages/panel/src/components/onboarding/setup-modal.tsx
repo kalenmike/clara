@@ -101,15 +101,7 @@ export function SetupModal({
         <div className="panel-setup-card">
           <header className="panel-setup-head">
             <div className="min-w-0">
-              <Text as="div" variant="micro" tone="muted" weight="semibold" overline>
-                Clara hub
-              </Text>
-              <Heading
-                level={2}
-                id="panel-setup-title"
-                variant="reading"
-                className="mt-0.5 leading-snug"
-              >
+              <Heading level={2} id="panel-setup-title" variant="reading" className="leading-snug">
                 {title}
               </Heading>
               <Text variant="caption" tone="muted" className="mt-1">

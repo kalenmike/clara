@@ -168,6 +168,26 @@ export function registrySourceStatusTone(
   }
 }
 
+type RegistrySourceBadge = { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' }
+
+/** Only what makes a source unusual; a healthy trusted source has no badge. */
+export function registrySourceBadges(
+  source: Pick<PanelRegistrySource, 'enabled' | 'signed' | 'stale' | 'status' | 'trusted'>
+): RegistrySourceBadge[] {
+  const badges: RegistrySourceBadge[] = []
+  const add = (label: string, tone: RegistrySourceBadge['tone']) => {
+    if (!badges.some((badge) => badge.label === label)) badges.push({ label, tone })
+  }
+  if (source.status !== 'ok') {
+    add(registrySourceStatusLabel(source.status), registrySourceStatusTone(source.status))
+  }
+  if (!source.enabled) add('Disabled', 'neutral')
+  if (!source.trusted) add('Untrusted', 'warning')
+  if (source.signed === false) add('Unsigned', 'danger')
+  if (source.stale) add('Cached', 'warning')
+  return badges
+}
+
 /** Replace one source in a loaded list without re-reading the whole catalog. */
 export function replaceRegistrySource(
   sources: PanelRegistrySources | undefined,

@@ -29,16 +29,7 @@ export function SettingsView({
   const { allowThemeSwitch } = usePanelCapabilities()
 
   return (
-    <View
-      id="settings"
-      kicker="Control"
-      title="Settings"
-      description={
-        allowThemeSwitch
-          ? 'Panel appearance, sensitive data, hub details, effective configuration, and setup.'
-          : 'Sensitive data, hub details, effective configuration, and setup.'
-      }
-    >
+    <View id="settings" title="Settings">
       {allowThemeSwitch ? <ThemeCard /> : null}
       <PeekCard />
       <div className="grid items-start gap-3 md:grid-cols-2">

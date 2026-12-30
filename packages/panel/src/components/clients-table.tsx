@@ -53,7 +53,9 @@ export function ClientsTable({
       icon={<UsersIcon className="size-4" aria-hidden="true" />}
       action={
         <span className="inline-flex items-center gap-1">
-          <StatusBadge tone={active > 0 ? 'info' : 'neutral'}>{active} active</StatusBadge>
+          <Text as="span" variant="caption" tone="muted">
+            {active}
+          </Text>
           {pairing > 0 ? <StatusBadge tone="warning">{pairing} pairing</StatusBadge> : null}
         </span>
       }
@@ -117,19 +119,7 @@ export function ClientsTable({
                     key={`${client.transport}:${client.sid}`}
                     className="border-t border-border"
                   >
-                    <TableCell className="px-1 py-2">
-                      <StatusBadge
-                        tone={
-                          client.transport === 'local'
-                            ? 'info'
-                            : client.transport === 'forward'
-                              ? 'success'
-                              : 'neutral'
-                        }
-                      >
-                        {client.transport}
-                      </StatusBadge>
-                    </TableCell>
+                    <TableCell className="px-1 py-2 capitalize">{client.transport}</TableCell>
                     <TableCell className="px-1 py-2" title={masked ? undefined : client.sid}>
                       <Text as="span" variant="inherit" font="mono">
                         {masked ? PEEK_MASK : shortId(client.sid)}

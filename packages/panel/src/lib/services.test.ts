@@ -5,6 +5,7 @@ import {
   fetchServiceLogs,
   fetchServices,
   runServiceAction,
+  serviceDesiredMismatch,
   serviceLabel,
   serviceOpenUrl,
   serviceProtocolLabel,
@@ -156,5 +157,16 @@ describe('service requests', () => {
       'POST /v1/services/engine/restart',
       'GET /v1/services/engine/logs?tail=50',
     ])
+  })
+})
+
+describe('serviceDesiredMismatch', () => {
+  it('flags only a settled state that disagrees with the saved choice', () => {
+    expect(serviceDesiredMismatch({ desired: true, state: 'running' })).toBe(false)
+    expect(serviceDesiredMismatch({ desired: false, state: 'stopped' })).toBe(false)
+    expect(serviceDesiredMismatch({ desired: true, state: 'starting' })).toBe(false)
+    expect(serviceDesiredMismatch({ desired: true, state: 'failed' })).toBe(false)
+    expect(serviceDesiredMismatch({ desired: true, state: 'stopped' })).toBe(true)
+    expect(serviceDesiredMismatch({ desired: false, state: 'running' })).toBe(true)
   })
 })

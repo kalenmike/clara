@@ -114,17 +114,9 @@ export function AdapterMiniCard({
             className="mt-0.5 flex min-w-0 items-center gap-1.5"
             title={`${transport} · ${adapterVersion}`}
           >
-            <StatusBadge
-              tone={
-                row.transport === 'local'
-                  ? 'info'
-                  : row.transport === 'forward'
-                    ? 'success'
-                    : 'neutral'
-              }
-            >
+            <Text as="span" variant="micro" tone="muted" className="shrink-0">
               {transport}
-            </StatusBadge>
+            </Text>
             <Text as="span" variant="micro" font="mono" tone="muted" className="truncate">
               {adapterVersion}
             </Text>
