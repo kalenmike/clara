@@ -183,6 +183,12 @@ device, runners }`, where `engine` is `{ url, reachable, error, route? }` and
   `metadata.backgroundTask` (`status`, `taskID`, `toolUseID`, `outputFile`,
   `command`, `note`, `result`, all optional) and readable `text`. Adapters keep
   the `description` and `metadata` of synthetic input across history reads.
+- A `user` message that ran a command has `metadata.command` (`name` without its
+  slash, optional `arguments`) and `text` as the person typed it, such as
+  `/review for web`. Set it on the inbox item too, so the prompt does not change
+  when history loads. A skill the command loaded is a `skill` message whose
+  `text` is its instructions. Adapters never pass a harness's own command markup
+  to clients.
 - `POST /threads/:id/synthetic` runs the model, or steers the active run with
   `delivery: 'steer'`. `resume: false` admits the text without starting a run.
 - `GET /threads/background` (capability `background`) lists running

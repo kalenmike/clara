@@ -101,6 +101,11 @@ is labelled **Agent**, **Automation**, or with the harness's name. When a
 background task finishes, a single line shows whether it completed, failed, or
 stopped; open it for the command, output file, and any result.
 
+When you run a command such as `/review for web`, your message shows the command
+name as a small label with the rest of your text beside it. If the command loads
+a skill, a **Skill** row follows at the **Activity** level; expand it to read the
+skill's instructions. Commands cannot be edited after sending.
+
 The token line reads like `77.3K in (95% cached) · 2.3K out`. **In** is the whole
 prompt sent to the model, and the percentage is the part served from the prompt
 cache. A line that covers several steps adds up the prompt of each one, so it can
