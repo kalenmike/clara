@@ -59,7 +59,7 @@ export function KitContent({
             </Heading>
             <Badge variant="outline">{group.entries.length}</Badge>
           </div>
-          <div className="grid items-start gap-4 lg:grid-cols-2">
+          <div className="grid items-start gap-4 xl:grid-cols-2">
             {group.entries.map((entry) => (
               <KitCard key={entry.id} entry={entry} />
             ))}

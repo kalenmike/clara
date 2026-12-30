@@ -48,7 +48,7 @@ function CommandDemo() {
 
 function CommandPanel({ query }: { query?: string }) {
   return (
-    <div className={cn(dialogSurfaceClass, 'mx-auto w-full max-w-md overflow-hidden p-0')}>
+    <div className={cn(dialogSurfaceClass, 'mx-auto w-full overflow-hidden p-0')}>
       <Command value={query}>
         <CommandInput placeholder="Search pages..." />
         <CommandList>

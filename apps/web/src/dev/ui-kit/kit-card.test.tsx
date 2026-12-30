@@ -47,7 +47,17 @@ describe('KitCard', () => {
     expect(html).toContain('Resting state')
     expect(html).toContain('Disabled state')
     expect(html).toContain('inert=""')
-    expect(html).toContain('grid gap-3 sm:grid-cols-2')
+    expect(html).toContain('grid-cols-[repeat(auto-fit,minmax(min(100%,26rem),1fr))]')
+    expect(html).toContain('xl:col-span-2')
     expect(html.indexOf('Interactive demo')).toBeLessThan(html.indexOf('>States<'))
+  })
+
+  it('keeps a single-state card in the regular kit column', () => {
+    const html = renderToStaticMarkup(
+      <KitCard entry={entry({ states: [{ label: 'Open', render: () => null }] })} />
+    )
+
+    expect(html).toContain('States')
+    expect(html).not.toContain('xl:col-span-2')
   })
 })

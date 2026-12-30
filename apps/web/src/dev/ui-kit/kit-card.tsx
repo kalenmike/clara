@@ -1,6 +1,7 @@
 import { Badge } from '@clara/ui/components/badge'
 import { Card } from '@clara/ui/components/card'
 import { Heading, InlineCode, Text } from '@clara/ui/components/typography'
+import { cn } from '@clara/ui/lib/utils'
 import { Notice } from '@clara/ui/patterns/notice'
 import { DemoErrorBoundary } from './demo-error-boundary'
 import { displayPath, type KitEntry } from './discover'
@@ -8,7 +9,10 @@ import { displayPath, type KitEntry } from './discover'
 export function KitCard({ entry }: { entry: KitEntry }) {
   const Demo = entry.Demo
   return (
-    <Card id={`kit-${entry.id}`} className="flex flex-col gap-4 p-4">
+    <Card
+      id={`kit-${entry.id}`}
+      className={cn('flex flex-col gap-4 p-4', entry.states.length > 1 && 'xl:col-span-2')}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <Heading level={4} className="font-medium">
@@ -53,7 +57,7 @@ export function KitCard({ entry }: { entry: KitEntry }) {
               Flat preview · non-interactive
             </Text>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,26rem),1fr))] gap-3">
             {entry.states.map((state, index) => {
               const State = state.render
               return (
