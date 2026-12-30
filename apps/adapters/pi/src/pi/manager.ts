@@ -93,6 +93,8 @@ export class PiProcessManager {
   async close(): Promise<void> {
     this.closed = true
     clearInterval(this.eviction)
+    // A child that is still starting registers its handle once it is ready.
+    await Promise.allSettled([...this.opening.values()])
     await Promise.all([...this.handles.keys()].map((sessionID) => this.dispose(sessionID)))
   }
 

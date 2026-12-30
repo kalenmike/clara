@@ -21,7 +21,7 @@ import {
   vcsStatus,
   vcsSummary,
 } from '@clara/adapter-runtime'
-import { EventBus } from './events.ts'
+import { EventBus } from '@clara/adapter-runtime'
 import type { ClaudeGateway } from './sdk.ts'
 import type { ClaraFormValue, ClaraJsonValue, ClaraModelRef } from '@clara/api-contract'
 import {

@@ -1,4 +1,4 @@
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { LineProcess, PendingRequests } from '@clara/adapter-runtime'
 import { createLogger } from '@clara/logging'
 import {
   isRecord,
@@ -10,8 +10,6 @@ import {
 } from './types.ts'
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 60_000
-const MAX_LINE_BYTES = 64 * 1024 * 1024
-const STDERR_TAIL_BYTES = 16 * 1024
 const PROTOCOL_VERSION = 1
 /** Commands arrive in a notification sent just after the session response. */
 const COMMANDS_WAIT_MS = 3_000
@@ -42,12 +40,6 @@ export class AcpError extends Error {
   }
 }
 
-type Pending = {
-  resolve: (value: unknown) => void
-  reject: (cause: unknown) => void
-  timer?: NodeJS.Timeout
-}
-
 export type AcpClientOptions = {
   binary: string
   cwd: string
@@ -56,51 +48,37 @@ export type AcpClientOptions = {
 
 /** One `agy acp` child: newline-delimited JSON-RPC in both directions. */
 export class AcpClient {
-  private readonly child: ChildProcessWithoutNullStreams
-  private readonly pending = new Map<AcpRequestID, Pending>()
+  private readonly process: LineProcess
+  private readonly pending = new PendingRequests<AcpRequestID>()
   private readonly updateListeners = new Set<(sessionID: string, update: AcpUpdate) => void>()
   private readonly exitListeners = new Set<() => void>()
   private readonly commands = new Map<string, AcpCommand[]>()
   private requestHandler?: (request: AcpServerRequest) => void
-  private buffer = ''
   private counter = 0
-  private stderr = ''
-  private exited = false
-  private closing = false
   private version?: string
 
-  private constructor(child: ChildProcessWithoutNullStreams) {
+  private constructor(options: AcpClientOptions) {
     const logger = createLogger('adapter')
-    this.child = child
-    child.stdout.setEncoding('utf8')
-    child.stdout.on('data', (chunk: string) => this.receive(chunk))
-    child.stderr.setEncoding('utf8')
-    child.stderr.on('data', (chunk: string) => {
-      this.stderr = (this.stderr + chunk).slice(-STDERR_TAIL_BYTES)
-      logger.debug(chunk.trimEnd())
-    })
-    // A write after the child exits surfaces here; `exit` reports the failure.
-    child.stdin.on('error', () => {})
-    child.on('error', (cause) => this.failAll(cause))
-    child.on('exit', (code, signal) => {
-      this.exited = true
-      const tail = this.stderr.trim()
-      const reason =
-        code !== null ? `exited with code ${code}` : `exited on ${signal ?? 'a signal'}`
-      this.failAll(new AcpError(`Antigravity ${reason}${tail ? `: ${tail}` : ''}`))
-      for (const listener of this.exitListeners) listener()
+    this.process = new LineProcess({
+      binary: options.binary,
+      args: ['acp'],
+      cwd: options.cwd,
+      env: options.env,
+      onLine: (line) => this.consume(line),
+      onStderr: (chunk) => logger.debug(chunk.trimEnd()),
+      onError: (cause) => this.pending.failAll(cause),
+      onExit: () => {
+        this.pending.failAll(new AcpError(this.process.describe('Antigravity')))
+        for (const listener of this.exitListeners) listener()
+      },
     })
   }
 
   /** Spawn the server and complete the protocol handshake. */
   static async start(options: AcpClientOptions): Promise<AcpClient> {
-    const child = spawn(options.binary, ['acp'], {
-      cwd: options.cwd,
-      env: options.env,
-      stdio: ['pipe', 'pipe', 'pipe'],
-    })
-    const client = new AcpClient(child)
+    const client = new AcpClient(options)
     try {
+      await client.process.ready()
       const result = await client.request<{
         protocolVersion?: number
         agentInfo?: { version?: string }
@@ -127,7 +105,7 @@ export class AcpClient {
   }
 
   get alive(): boolean {
-    return !this.exited && !this.closing
+    return this.process.alive
   }
 
   get agentVersion(): string | undefined {
@@ -155,18 +133,12 @@ export class AcpClient {
   ): Promise<T> {
     if (!this.alive) return Promise.reject(new AcpError('Antigravity is not running'))
     const id = ++this.counter
-    return new Promise<T>((resolve, reject) => {
-      const entry: Pending = { resolve: (value) => resolve(value as T), reject }
-      if (timeoutMs > 0) {
-        entry.timer = setTimeout(() => {
-          this.pending.delete(id)
-          reject(new AcpError(`Antigravity did not answer ${method} within ${timeoutMs}ms`))
-        }, timeoutMs)
-        entry.timer.unref?.()
-      }
-      this.pending.set(id, entry)
-      this.send({ jsonrpc: '2.0', id, method, params })
+    const answer = this.pending.add<T>(id, {
+      timeoutMs,
+      timeout: () => new AcpError(`Antigravity did not answer ${method} within ${timeoutMs}ms`),
     })
+    this.send({ jsonrpc: '2.0', id, method, params })
+    return answer
   }
 
   notify(method: string, params: Record<string, unknown>): void {
@@ -241,37 +213,13 @@ export class AcpClient {
     return this.commands.get(sessionID) ?? []
   }
 
-  async close(graceMs = 5_000): Promise<void> {
-    if (this.exited) return
-    this.closing = true
-    // Closing stdin lets Antigravity finish saving the conversation.
-    this.child.stdin.end()
-    if (await waitForExit(this.child, graceMs)) return
-    this.child.kill('SIGTERM')
-    if (await waitForExit(this.child, 2_000)) return
-    this.child.kill('SIGKILL')
-    await waitForExit(this.child, 1_000)
+  /** Closing stdin lets Antigravity finish saving the conversation. */
+  close(graceMs = 5_000): Promise<void> {
+    return this.process.close(graceMs)
   }
 
   private send(record: Record<string, unknown>): void {
-    if (this.exited || this.child.stdin.writableEnded) return
-    this.child.stdin.write(`${JSON.stringify(record)}\n`)
-  }
-
-  private receive(chunk: string): void {
-    // Never use readline: it also splits on U+2028 and U+2029.
-    this.buffer += chunk
-    for (;;) {
-      const newline = this.buffer.indexOf('\n')
-      if (newline < 0) break
-      const line = this.buffer.slice(0, newline).trim()
-      this.buffer = this.buffer.slice(newline + 1)
-      if (line) this.consume(line)
-    }
-    if (this.buffer.length > MAX_LINE_BYTES) {
-      this.buffer = ''
-      this.failAll(new AcpError('Antigravity wrote a message larger than the adapter limit'))
-    }
+    this.process.write(record)
   }
 
   private consume(line: string): void {
@@ -291,10 +239,8 @@ export class AcpClient {
       return
     }
     if (!hasID) return
-    const pending = this.pending.get(id)
+    const pending = this.pending.take(id)
     if (!pending) return
-    this.pending.delete(id)
-    clearTimeout(pending.timer)
     if (isRecord(message.error)) {
       const { message: text, code } = message.error
       pending.reject(
@@ -333,29 +279,4 @@ export class AcpClient {
     }
     for (const listener of this.updateListeners) listener(sessionId, typed)
   }
-
-  private failAll(cause: unknown): void {
-    for (const pending of this.pending.values()) {
-      clearTimeout(pending.timer)
-      pending.reject(cause)
-    }
-    this.pending.clear()
-  }
-}
-
-function waitForExit(child: ChildProcessWithoutNullStreams, timeoutMs: number): Promise<boolean> {
-  if (child.exitCode !== null || child.signalCode !== null || child.pid === undefined) {
-    return Promise.resolve(true)
-  }
-  return new Promise((resolve) => {
-    const onExit = () => {
-      clearTimeout(timer)
-      resolve(true)
-    }
-    const timer = setTimeout(() => {
-      child.off('exit', onExit)
-      resolve(false)
-    }, timeoutMs)
-    child.once('exit', onExit)
-  })
 }

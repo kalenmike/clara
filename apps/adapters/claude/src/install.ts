@@ -38,7 +38,7 @@ import {
 import { CLAUDE_CAPABILITIES } from './capabilities.ts'
 import { detectClaudeInstallation, readClaudeAuth, readClaudeVersion } from './discover.ts'
 import { AgentSdkGateway } from './sdk.ts'
-import { claudeAdapterDaemonEntry } from './package-paths.ts'
+import { adapterDaemonEntry } from '@clara/adapter-runtime'
 
 const ADAPTER_VERSION = adapterVersion(process.env.CLARA_BUILD_ADAPTER_VERSION ?? '0.0.0')
 const PERMISSION_MODES: ClaudePermissionMode[] = [
@@ -155,7 +155,7 @@ export async function installClaude(options: InstallOptions): Promise<InstallRes
     )
   }
 
-  const entry = claudeAdapterDaemonEntry()
+  const entry = adapterDaemonEntry(import.meta.url)
   const commands = foregroundCommand(entry)
   const actions = [probe.version ? `use Claude Code ${probe.version}` : 'use Claude Code']
   const warnings: string[] = []

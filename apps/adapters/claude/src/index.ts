@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { adapterVersion, runAdapterCli, type AdapterDefinition } from '@clara/adapter-runtime'
 import { CLAUDE_CAPABILITIES } from './capabilities.ts'
 import { claudePaths, adapterConfigPath, type ClaudeConfig } from './config.ts'
-import { EventBus } from './events.ts'
+import { EventBus } from '@clara/adapter-runtime'
 import { createAdapterApp } from './handler.ts'
 import {
   installClaude,

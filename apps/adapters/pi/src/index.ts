@@ -14,7 +14,7 @@ import {
 } from './config.ts'
 import { CatalogService } from './catalog.ts'
 import { findPiBinary, parseInstallOptions, probePi, resolvePiConfig } from './discover.ts'
-import { EventBus } from './events.ts'
+import { EventBus } from '@clara/adapter-runtime'
 import { createAdapterApp } from './handler.ts'
 import { installPi, uninstallPiCommand } from './install.ts'
 import { SessionIndex } from './pi/indexer.ts'

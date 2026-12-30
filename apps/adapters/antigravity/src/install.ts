@@ -41,7 +41,7 @@ import {
 } from './discover.ts'
 import { AcpControl } from './acp/control.ts'
 import { toAntigravityError } from './errors.ts'
-import { antigravityAdapterDaemonEntry } from './package-paths.ts'
+import { adapterDaemonEntry } from '@clara/adapter-runtime'
 
 const ADAPTER_VERSION = adapterVersion(process.env.CLARA_BUILD_ADAPTER_VERSION ?? '0.0.0')
 
@@ -88,7 +88,7 @@ export async function installAntigravity(
   if (!probe.ok) throw new Error(`Antigravity is not ready: ${probe.message ?? probe.code}`)
   if (!options.dryRun) await checkSession(binary)
 
-  const entry = antigravityAdapterDaemonEntry()
+  const entry = adapterDaemonEntry(import.meta.url)
   const commands = foregroundCommand(entry)
   const found = `Antigravity ${probe.version ?? '(unknown version)'} at ${binary}`
   const actions = [`use ${found}`]

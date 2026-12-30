@@ -30,7 +30,7 @@ import {
   permissionModeFor,
   threadModeFor,
 } from './mode.ts'
-import type { EventBus } from './events.ts'
+import type { EventBus } from '@clara/adapter-runtime'
 import type { ClaudeProvider } from './provider.ts'
 import type {
   ClaudeGateway,

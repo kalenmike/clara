@@ -28,7 +28,7 @@ import type {
   AcpUpdate,
 } from './acp/types.ts'
 import type { AntigravityConfig } from './config.ts'
-import type { EventBus } from './events.ts'
+import type { EventBus } from '@clara/adapter-runtime'
 import { toAntigravityError } from './errors.ts'
 import { toContent, toForm } from './forms.ts'
 import { modeIDs, modeOptions, requestedMode, threadMode } from './mode.ts'
