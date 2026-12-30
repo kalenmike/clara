@@ -21,7 +21,7 @@ import { stepMessageIndex, type MessageStepDirection } from '@/features/chat/mes
 import { useMessageNavSlot } from '@/features/chat/composer-header-slot'
 import { useMessageTextSize } from '@/features/chat/use-message-text-size'
 import { hasScrollOverflow } from '@/features/chat/scroll-overflow'
-import { isScrolledToBottom } from '@/features/chat/scroll-position'
+import { isScrolledToBottom, SCROLL_BOTTOM_TOLERANCE } from '@/features/chat/scroll-position'
 import {
   beginProgrammaticScroll,
   endProgrammaticScroll,
@@ -30,6 +30,12 @@ import {
   pinScrollFollow,
   unpinScrollFollow,
 } from '@/features/chat/scroll-follow'
+import {
+  isScrollKey,
+  nestedScrollBoxes,
+  READER_INPUT_WINDOW,
+  wheelUpMovesTranscript,
+} from '@/features/chat/scroll-input'
 import { canForwardMessage } from '@/features/threads/forward'
 import { starID } from '@/features/chat/starred-timeline'
 import { messageSpeechFor } from '@/features/voice-output/message-speech'
@@ -157,7 +163,15 @@ export function MessageList({
   const [selectingID, setSelectingID] = useState<string | null>(null)
   const follow = useRef(openScrollFollow())
   const programmaticFrame = useRef<number | null>(null)
-  const touchStartY = useRef<number | null>(null)
+  /** Where the finger last turned back, so each reversal is judged afresh. */
+  const touchTurnY = useRef<number | null>(null)
+  /** The end of the scroll range as last laid out for paint. */
+  const paintedEnd = useRef(Infinity)
+  /**
+   * When the reader last used a scroll control, whether they hold the scrollbar,
+   * and whether that control was the End key.
+   */
+  const readerInput = useRef({ at: -Infinity, scrollbar: false, toEnd: false })
   const anchorKey = useRef<string | null>(null)
   const anchorOffset = useRef(0)
   const openedThread = useRef<string | null>(null)
@@ -252,11 +266,44 @@ export function MessageList({
     })
   }
 
+  /**
+   * Stop following. The virtualizer keeps chasing a requested end for several
+   * frames, so drop that target too or it pulls the reader back down.
+   */
+  const releaseFollow = useCallback(() => {
+    follow.current = unpinScrollFollow(follow.current)
+    virtualizer.cancelScroll()
+  }, [virtualizer])
+
+  /** Read the viewport, and stop chasing the end once the reader leaves it. */
+  const observeViewport = useCallback(
+    (element: HTMLElement) => {
+      const input = readerInput.current
+      const wasFollowing = follow.current.following
+      const observation = observeScroll(
+        follow.current,
+        {
+          scrollTop: element.scrollTop,
+          scrollHeight: element.scrollHeight,
+          clientHeight: element.clientHeight,
+        },
+        input.scrollbar || performance.now() - input.at < READER_INPUT_WINDOW,
+        // End aims for the bottom as it was when pressed, which output streaming
+        // in the meantime leaves behind. Any movement it causes is the return.
+        input.toEnd ? 0 : paintedEnd.current
+      )
+      follow.current = observation.state
+      if (wasFollowing && !observation.state.following) releaseFollow()
+      return observation
+    },
+    [releaseFollow]
+  )
+
   /** Move the viewport deliberately without arming a bottom pin. */
   const navigateAway = () => {
     cancelRestore()
     endProgrammaticMove()
-    follow.current = unpinScrollFollow(follow.current)
+    releaseFollow()
     beginProgrammaticMove()
   }
 
@@ -272,8 +319,16 @@ export function MessageList({
     const element = parentRef.current
     if (!element) return
     if (isScrolledToBottom(element.scrollHeight, element.scrollTop, element.clientHeight)) return
+    // A render can land after the reader moved but before the scroll event.
+    if (!observeViewport(element).maintain) return
     virtualizer.scrollToEnd()
-  }, [virtualizer])
+    // Judge the reader's next move from where this write left the view, not
+    // from the last scroll event.
+    const { last } = follow.current
+    if (last) {
+      follow.current = { ...follow.current, last: { ...last, scrollTop: element.scrollTop } }
+    }
+  }, [observeViewport, virtualizer])
 
   /** Move to the newest output. */
   const scrollToEnd = () => {
@@ -386,12 +441,12 @@ export function MessageList({
   const startFill = useCallback(() => {
     const state = fill.current
     if (!hasOlder || loadingOlder || state.active || state.inFlight) return
-    follow.current = unpinScrollFollow(follow.current)
+    releaseFollow()
     state.active = true
     state.pages = 0
     setFillStalled(false)
     requestPage()
-  }, [hasOlder, loadingOlder, requestPage])
+  }, [hasOlder, loadingOlder, releaseFollow, requestPage])
 
   /**
    * A hidden-only page adds no row, so the viewport stays put and no further
@@ -445,7 +500,10 @@ export function MessageList({
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
+    const observer = new ResizeObserver(() => {
+      paintedEnd.current = element.scrollHeight - element.clientHeight
+      measure()
+    })
     observer.observe(element)
     if (contentRef.current) observer.observe(contentRef.current)
     return () => observer.disconnect()
@@ -463,7 +521,7 @@ export function MessageList({
     anchorKey.current = null
     const index = items.findIndex((item) => item.key === anchor)
     if (index === -1) return
-    follow.current = unpinScrollFollow(follow.current)
+    releaseFollow()
     beginProgrammaticMove()
     const target = virtualizer.getOffsetForIndex(index, 'start')
     if (target) virtualizer.scrollToOffset(target[0] + anchorOffset.current)
@@ -721,16 +779,56 @@ export function MessageList({
     return { starred: starredIDs.has(id), onToggle: () => onToggleStar(id) }
   }
 
+  /** The reader took hold of the view, so nothing else may keep moving it. */
+  const takeOver = () => {
+    readerInput.current = { at: performance.now(), scrollbar: false, toEnd: false }
+    cancelRestore()
+    endProgrammaticMove()
+    clearStepTimer()
+    if (revealFrame.current !== null) {
+      cancelAnimationFrame(revealFrame.current)
+      revealFrame.current = null
+    }
+    if (findTarget) handledFindMatch.current = findTarget.matchID
+    if (toolCallTarget) onToolCallRevealed?.()
+    // A target other than the followed end belongs to an abandoned move.
+    if (!follow.current.following) virtualizer.cancelScroll()
+  }
+
+  // Scroll keys act on the transcript even while focus sits outside it, and a
+  // scrollbar drag can end without a pointerup.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isScrollKey(event.key)) return
+      readerInput.current = {
+        at: performance.now(),
+        scrollbar: false,
+        toEnd: event.key === 'End',
+      }
+    }
+    const release = () => {
+      if (!readerInput.current.scrollbar) return
+      readerInput.current = { at: performance.now(), scrollbar: false, toEnd: false }
+    }
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.buttons === 0) release()
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    window.addEventListener('pointerup', release, true)
+    window.addEventListener('pointercancel', release, true)
+    window.addEventListener('pointermove', onPointerMove, true)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true)
+      window.removeEventListener('pointerup', release, true)
+      window.removeEventListener('pointercancel', release, true)
+      window.removeEventListener('pointermove', onPointerMove, true)
+    }
+  }, [])
+
   const onScroll = () => {
     const element = parentRef.current
     if (!element) return
-    const observation = observeScroll(follow.current, {
-      scrollTop: element.scrollTop,
-      scrollHeight: element.scrollHeight,
-      clientHeight: element.clientHeight,
-    })
-    follow.current = observation.state
-    if (observation.maintain) {
+    if (observeViewport(element).maintain) {
       maintainFollow()
       syncScrollState()
       return
@@ -789,30 +887,42 @@ export function MessageList({
         ref={parentRef}
         onScroll={onScroll}
         onWheel={(event) => {
-          cancelRestore()
-          endProgrammaticMove()
-          clearStepTimer()
+          // A pinch on a trackpad zooms the page.
+          if (event.ctrlKey || event.deltaY === 0) return
+          takeOver()
+          const element = event.currentTarget
           if (event.deltaY < 0) {
-            follow.current = unpinScrollFollow(follow.current)
+            const nested = nestedScrollBoxes(event.target, element)
+            if (wheelUpMovesTranscript(element.scrollTop, nested)) releaseFollow()
+          } else if (
+            element.scrollTop >= paintedEnd.current - SCROLL_BOTTOM_TOLERANCE ||
+            isScrolledToBottom(element.scrollHeight, element.scrollTop, element.clientHeight)
+          ) {
+            // Already at the end, so no scroll event will report the return.
+            follow.current = pinScrollFollow(follow.current)
           }
+        }}
+        onPointerDown={(event) => {
+          // Only the scrollbar and empty space report the scroller itself.
+          if (event.pointerType === 'touch' || event.target !== event.currentTarget) return
+          takeOver()
+          readerInput.current.scrollbar = true
         }}
         onTouchStart={(event) => {
-          touchStartY.current = event.touches[0]?.clientY ?? null
+          touchTurnY.current = event.touches[0]?.clientY ?? null
         }}
         onTouchMove={(event) => {
-          cancelRestore()
-          endProgrammaticMove()
-          clearStepTimer()
+          takeOver()
           const y = event.touches[0]?.clientY
-          if (touchStartY.current !== null && y !== undefined && y - touchStartY.current > 4) {
-            follow.current = unpinScrollFollow(follow.current)
-          }
+          if (y === undefined) return
+          if (touchTurnY.current === null || y < touchTurnY.current) touchTurnY.current = y
+          else if (y - touchTurnY.current > 4 && event.currentTarget.scrollTop > 0) releaseFollow()
         }}
         onTouchEnd={() => {
-          touchStartY.current = null
+          touchTurnY.current = null
         }}
         onTouchCancel={() => {
-          touchStartY.current = null
+          touchTurnY.current = null
         }}
         // The mirrored gutter keeps the scrollbar from pushing the rows off the
         // center line they share with the header.
