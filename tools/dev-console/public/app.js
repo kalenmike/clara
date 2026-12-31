@@ -17,6 +17,7 @@ import {
 } from './ui.js'
 import { createRenderer } from './render.js'
 import { createActions } from './actions.js'
+import { initTabs } from './tabs.js'
 
 const app = {
   token: '',
@@ -843,6 +844,7 @@ function init() {
     releases: $('releases'),
     releasesRefresh: $('releases-refresh'),
     actions: $('actions'),
+    productionActions: $('production-actions'),
     footerMeta: $('footer-meta'),
     activity: $('activity'),
     activityTitle: $('activity-title'),
@@ -872,8 +874,14 @@ function init() {
     refreshState,
   })
   Object.assign(ctx, createRenderer(ctx), createActions(ctx))
+  initTabs({
+    tablist: $('console-tabs'),
+    panels: document.querySelectorAll('[data-tab-panel]'),
+    page: $('page'),
+  })
   document.addEventListener('click', onDocumentClick)
   dom.actions.addEventListener('submit', ctx.onActionSubmit)
+  dom.productionActions.addEventListener('submit', ctx.onActionSubmit)
   dom.dialog.addEventListener('cancel', ctx.onDialogCancel)
   dom.dialog.addEventListener('close', ctx.onDialogClose)
   dom.dialog.addEventListener('change', ctx.onDialogChange)
