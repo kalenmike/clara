@@ -123,6 +123,7 @@ it('release test help documents channels and the configured dev source', () => {
   expect(result.stdout).toMatch(/clara update --registry dev/)
   expect(result.stdout).toMatch(/pnpm task registry/)
   expect(result.stdout).toMatch(/Never deploy|never deploy/)
+  expect(result.stdout).toMatch(/two newest dist\/test-release staging builds/)
 })
 
 it('registry help documents serve, build, channels, and the dev store', () => {
