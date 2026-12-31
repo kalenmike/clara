@@ -2,7 +2,12 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ClaraEvent, ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
+import {
+  claraThreadSchema,
+  type ClaraEvent,
+  type ClaraThread,
+  type ClaraThreadMessage,
+} from '@clara/api-contract'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
 import { decodeMergedThreadCursor } from '../src/api/thread-pages.ts'
@@ -291,6 +296,8 @@ function addThread(
     created?: number
     updated?: number
     live?: boolean
+    parentID?: string
+    fork?: ClaraThread['fork']
     messages?: ClaraThreadMessage[]
   }
 ) {
@@ -312,6 +319,8 @@ function addThread(
   )
   const thread: ClaraThread = {
     id: input.adapterID,
+    ...(input.parentID ? { parentID: input.parentID } : {}),
+    ...(input.fork ? { fork: input.fork } : {}),
     ...(input.title ? { title: input.title } : {}),
     harnessProjectID,
     cost: 0,
@@ -402,6 +411,110 @@ describe('saved thread stream merged into scoped lists', () => {
         code: 'harness_offline',
       })
     }
+  })
+
+  it('preserves saved child parentage and forks while an adapter is offline', async () => {
+    const fixture = createFixture({ history: true })
+    const space = fixture.spaces.create({ name: 'Structure' })
+    const location = linkHarness(fixture, space.id, HARNESS_A)
+    const parent = addThread(fixture, {
+      harnessID: HARNESS_A,
+      adapterID: 'ses_structure_parent',
+      spaceID: space.id,
+      location,
+      title: 'Parent',
+      updated: 400,
+    })
+    const child = addThread(fixture, {
+      harnessID: HARNESS_A,
+      adapterID: 'ses_structure_child',
+      spaceID: space.id,
+      location,
+      title: 'Delegated child',
+      updated: 300,
+      parentID: 'ses_structure_parent',
+    })
+    const fork = addThread(fixture, {
+      harnessID: HARNESS_A,
+      adapterID: 'ses_structure_fork',
+      spaceID: space.id,
+      location,
+      title: 'Forked thread',
+      updated: 200,
+      parentID: 'ses_structure_parent',
+      fork: {
+        threadID: 'ses_structure_parent',
+        boundary: { type: 'before', messageID: 'm1' },
+      },
+    })
+    await captureAll(fixture)
+
+    // The online list registers structural classification from the adapter.
+    const online = await fixture.api.fetch(
+      request(`/v1/threads?space=${encodeURIComponent(space.id)}&archived=false`)
+    )
+    expect(online.status).toBe(200)
+
+    setOnline(fixture, HARNESS_A, false)
+    const offline = await fixture.api.fetch(
+      request(`/v1/threads?space=${encodeURIComponent(space.id)}&archived=false`)
+    )
+    expect(offline.status).toBe(200)
+    const body = (await offline.json()) as { data: ClaraThread[] }
+    const childRow = body.data.find((thread) => thread.id === child.publicID)
+    const forkRow = body.data.find((thread) => thread.id === fork.publicID)
+    expect(body.data.map((thread) => thread.id).sort()).toEqual(
+      [parent.publicID, child.publicID, fork.publicID].sort()
+    )
+    expect(childRow).toMatchObject({
+      id: child.publicID,
+      parentID: parent.publicID,
+      saved: true,
+    })
+    expect(childRow?.fork).toBeUndefined()
+    expect(forkRow).toMatchObject({
+      id: fork.publicID,
+      parentID: parent.publicID,
+      fork: {
+        threadID: parent.publicID,
+        boundary: { type: 'through', messageID: '' },
+      },
+      saved: true,
+    })
+    expect(claraThreadSchema.parse(childRow)).toMatchObject({
+      parentID: parent.publicID,
+    })
+    expect(claraThreadSchema.parse(forkRow).fork).toBeDefined()
+
+    // The history snapshot keeps classification after the registry row is gone.
+    fixture.db
+      .prepare('DELETE FROM clara_threads WHERE id IN (?, ?)')
+      .run(child.publicID, fork.publicID)
+    const historyOnly = await fixture.api.fetch(
+      request(`/v1/threads?space=${encodeURIComponent(space.id)}&archived=false`)
+    )
+    expect(historyOnly.status).toBe(200)
+    const historyBody = (await historyOnly.json()) as { data: ClaraThread[] }
+    expect(historyBody.data.find((thread) => thread.id === child.publicID)).toMatchObject({
+      parentID: parent.publicID,
+      saved: true,
+    })
+    expect(historyBody.data.find((thread) => thread.id === child.publicID)?.fork).toBeUndefined()
+    expect(historyBody.data.find((thread) => thread.id === fork.publicID)).toMatchObject({
+      parentID: parent.publicID,
+      fork: { threadID: parent.publicID },
+      saved: true,
+    })
+
+    const detail = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(child.publicID)}`)
+    )
+    expect(detail.status).toBe(200)
+    expect(await detail.json()).toMatchObject({
+      id: child.publicID,
+      parentID: parent.publicID,
+      saved: true,
+    })
   })
 
   it('returns offline saved rows when the online adapter returns an empty page', async () => {

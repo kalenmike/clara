@@ -11,6 +11,7 @@ import {
   detectHostTarget,
   devStorePaths,
   parseTestReleaseArgs,
+  pruneTestReleaseStages,
   renderTestReleaseSummary,
   resolveConfiguredDevSource,
   resolveOfficialPublicKey,
@@ -148,6 +149,26 @@ export async function buildTestRelease(args, { command = 'release test' } = {}) 
     fail(`The dev registry store refresh failed with exit code ${storeCode}.`)
   }
 
+  try {
+    const pruned = pruneTestReleaseStages(root, { keep: 2, keepDir: stageDir })
+    if (pruned.removed.length > 0) {
+      console.log(
+        `Removed ${pruned.removed.length} older test release ` +
+          `build${pruned.removed.length === 1 ? '' : 's'}.`
+      )
+    }
+    for (const failure of pruned.failed) {
+      console.log(
+        `Warning: could not remove old test release build ${failure.name}: ${failure.error}`
+      )
+    }
+  } catch (error) {
+    console.log(
+      `Warning: could not prune older test release builds: ` +
+        `${error instanceof Error ? error.message : String(error)}`
+    )
+  }
+
   console.log('')
   console.log(
     renderTestReleaseSummary({
@@ -231,6 +252,7 @@ export const releaseTestCommand = {
   notes: [
     'Channels are cli, desktop, tui, adapters (all three kinds), or all (default); duplicates are ignored.',
     'Builds only the host target into dist/test-release and refreshes dist/dev-registry without bumping manifests, committing, tagging, or dispatching workflows.',
+    'After a successful store refresh, only the two newest dist/test-release staging builds are kept; older ones are deleted.',
     'Test versions bump the patch of the newer local or live stable version and append -dev.<timestamp>[+<sha>], so a real release remains newer.',
     'On Linux, the desktop build uses Docker when the host Tauri packages are unavailable.',
     'The shared registry config must already contain a source named dev; its URL sets the store base URL and serve port. A loopback URL binds loopback and a non-loopback URL binds 0.0.0.0.',

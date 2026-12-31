@@ -7,9 +7,9 @@
 // process so tests can inject clocks, commits, fetch implementations, and
 // version sources.
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { parseArgs } from 'node:util'
 import { ADAPTER_KINDS, CLIENT_CHANNELS } from './release-sources.mjs'
@@ -681,6 +681,71 @@ export function selectTestTargetsForHost({ channels, explicitDesktop = false, ta
 export function stageDirectory(root, { now = Date.now(), pid = process.pid } = {}) {
   const stamp = timeStamp(now)
   return join(root, 'dist', 'test-release', `${stamp}-${pid}`)
+}
+
+const STAGE_DIRECTORY_PATTERN = /^(\d+)-(\d+)$/
+
+function parseStageDirectory(name) {
+  const match = STAGE_DIRECTORY_PATTERN.exec(name)
+  if (!match) return undefined
+  return { timestamp: Number(match[1]), pid: Number(match[2]) }
+}
+
+/**
+ * Delete older `dist/test-release/<timestamp>-<pid>` staging builds, keeping
+ * the newest `keep` stages plus `keepDir` when supplied. Non-stage entries are
+ * ignored, and individual removal failures are returned instead of thrown.
+ */
+export function pruneTestReleaseStages(root, { keep = 2, keepDir } = {}) {
+  const stagesDir = join(root, 'dist', 'test-release')
+  let entries
+  try {
+    entries = readdirSync(stagesDir, { withFileTypes: true })
+  } catch (error) {
+    if (error?.code === 'ENOENT') return { kept: [], removed: [], failed: [] }
+    throw error
+  }
+
+  const stages = entries
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => ({ name: entry.name, order: parseStageDirectory(entry.name) }))
+    .filter((stage) => stage.order)
+    .sort(
+      (left, right) =>
+        right.order.timestamp - left.order.timestamp || right.order.pid - left.order.pid
+    )
+
+  const limit = Math.max(1, Math.trunc(keep))
+  const kept = new Set()
+  if (keepDir) {
+    const keepName = basename(resolve(keepDir))
+    if (stages.some((stage) => stage.name === keepName)) kept.add(keepName)
+  }
+  for (const stage of stages) {
+    if (kept.size >= limit) break
+    kept.add(stage.name)
+  }
+
+  const removed = []
+  const failed = []
+  for (const stage of stages) {
+    if (kept.has(stage.name)) continue
+    try {
+      rmSync(join(stagesDir, stage.name), { recursive: true, force: true })
+      removed.push(stage.name)
+    } catch (error) {
+      failed.push({
+        name: stage.name,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+
+  return {
+    kept: stages.filter((stage) => kept.has(stage.name)).map((stage) => stage.name),
+    removed,
+    failed,
+  }
 }
 
 function versionValue(versions, id) {

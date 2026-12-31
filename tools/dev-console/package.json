@@ -1,0 +1,14 @@
+{
+  "name": "@clara/dev-console",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Loopback development console for common Clara checkout actions.",
+  "scripts": {
+    "start": "node src/main.mjs",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^5.0.5"
+  }
+}

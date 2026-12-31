@@ -210,11 +210,12 @@ Threads are grouped into five sections:
 
 Attention and Drafts come first. Attention is always expanded, so it never hides
 what needs you; the other sections open and close. Working, Snoozed, and
-Archived sit at the bottom of the sidebar, below a spacer that shrinks as
+Archived stay at the bottom of the sidebar, below a spacer that shrinks as
 sections open. Attention and Working always show; Drafts, Snoozed, and Archived
 appear only while they hold threads. Expanding a section gives it its full
-height without squeezing the others; when the list is taller than the window,
-one scrollbar moves through all five. Each section's count follows its label
+height without squeezing the others; when the top list is taller than its
+space, it scrolls on its own so the bottom sections stay in view, and a long
+bottom list scrolls within its own area. Each section's count follows its label
 after a middle dot, such as **Attention · 11**; a section with no threads shows
 no count. An empty Attention shows a muted dotted tray outline instead of rows,
 and an empty Working shows nothing below its heading.

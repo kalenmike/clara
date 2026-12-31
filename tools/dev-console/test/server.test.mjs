@@ -1,0 +1,447 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { request as httpRequest } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { JobRunnerError } from '../src/jobs.mjs'
+import { RegistryError } from '../src/registry.mjs'
+import { createDevConsoleServer } from '../src/server.mjs'
+import { commandDisplay } from '../src/process.mjs'
+import { fakeSpawn } from './helpers.mjs'
+
+const servers = []
+const tempDirs = []
+
+afterEach(async () => {
+  for (const entry of servers.splice(0)) await entry.server.close()
+  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+})
+
+function makePublicDir() {
+  const dir = mkdtempSync(join(tmpdir(), 'clara-dev-public-'))
+  tempDirs.push(dir)
+  writeFileSync(
+    join(dir, 'index.html'),
+    '<!doctype html><title>Clara Dev</title><h1>Clara Dev</h1>'
+  )
+  writeFileSync(join(dir, 'app.js'), 'export const ready = true\n')
+  return dir
+}
+
+function makeHarness({ spawnImpl = fakeSpawn(() => ({ code: 0, stdout: '' })) } = {}) {
+  let active = null
+  let counter = 0
+  const jobs = []
+  const startCalls = []
+  const registryStartCalls = []
+  let registryStopCalls = 0
+  let releaseRefreshCalls = 0
+  let registry = {
+    url: 'http://127.0.0.1:8799/v1',
+    configPath: '/tmp/config.json',
+    storeDir: '/tmp/store',
+    storeExists: true,
+    storeUpdatedAt: null,
+    serving: false,
+    managed: false,
+    state: 'stopped',
+    pid: null,
+    startedAt: null,
+    lastExit: null,
+    logs: [],
+  }
+  const now = () => Date.parse('2026-12-31T09:00:00Z')
+
+  const publicJob = (job) => ({ ...job })
+  const summary = (job) => ({
+    id: job.id,
+    actionID: job.actionID,
+    label: job.label,
+    status: job.status,
+    startedAt: job.startedAt,
+    endedAt: job.endedAt,
+    durationMs: job.durationMs,
+    exitCode: job.exitCode,
+    cancellable: job.cancellable,
+    effect: job.effect,
+  })
+
+  const runner = {
+    onChange: null,
+    get active() {
+      return active ? summary(active) : null
+    },
+    hasActive: () => active !== null,
+    recent: () => jobs.slice(0, 10).map(summary),
+    start(spec, meta) {
+      if (active) throw new JobRunnerError('busy', 'busy')
+      counter += 1
+      startCalls.push({ spec, meta })
+      active = {
+        id: `job-${counter}`,
+        actionID: meta.actionID,
+        label: meta.label,
+        status: 'running',
+        startedAt: '2026-12-31T09:00:00.000Z',
+        endedAt: null,
+        durationMs: 0,
+        exitCode: null,
+        signal: null,
+        cancellable: meta.cancellable,
+        cancelling: false,
+        effect: meta.effect,
+        command: commandDisplay(spec),
+        output: '',
+      }
+      jobs.unshift(active)
+      this.onChange?.(publicJob(active))
+      return publicJob(active)
+    },
+    get(id) {
+      const job = jobs.find((entry) => entry.id === id)
+      return job ? publicJob(job) : null
+    },
+    cancel(id) {
+      if (!active || active.id !== id) throw new JobRunnerError('not running', 'not_running')
+      if (!active.cancellable) throw new JobRunnerError('cannot cancel', 'not_cancellable')
+      active.status = 'cancelled'
+      active.endedAt = '2026-12-31T09:00:01.000Z'
+      active.durationMs = 1_000
+      const done = active
+      active = null
+      this.onChange?.(publicJob(done))
+      return publicJob(done)
+    },
+    finishActive(status = 'succeeded', output = 'done') {
+      if (!active) throw new Error('No active job')
+      active.status = status
+      active.endCode = status === 'succeeded' ? 0 : 1
+      active.exitCode = status === 'succeeded' ? 0 : 1
+      active.output = output
+      active.endedAt = '2026-12-31T09:00:02.000Z'
+      active.durationMs = 2_000
+      const done = active
+      active = null
+      this.onChange?.(publicJob(done))
+      return publicJob(done)
+    },
+    async shutdown() {},
+  }
+
+  const registryService = {
+    onChange: null,
+    async snapshot() {
+      return registry
+    },
+    async start(spec) {
+      registryStartCalls.push(spec)
+      registry = { ...registry, state: 'starting', managed: true, pid: 5000, serving: false }
+      this.onChange?.()
+      return registry
+    },
+    async stop() {
+      registryStopCalls += 1
+      if (!registry.managed) {
+        throw new RegistryError('registry is external', 'registry_external')
+      }
+      registry = { ...registry, state: 'stopped', managed: false, pid: null, serving: false }
+      this.onChange?.()
+      return registry
+    },
+    async shutdown() {},
+  }
+
+  const releaseCache = {
+    onChange: null,
+    snapshot: () => ({ state: 'ready', artifacts: [] }),
+    async refresh() {
+      releaseRefreshCalls += 1
+      return { state: 'loading' }
+    },
+  }
+
+  const baseState = {
+    checkout: {
+      name: 'clara',
+      root: '/repo',
+      branch: 'main',
+      commit: 'abc1234',
+      subject: 'test',
+      dirty: false,
+      files: [],
+      upstream: null,
+    },
+    clara: { installed: true, services: [] },
+    versions: { local: [], installed: [] },
+  }
+
+  return {
+    runner,
+    registry: registryService,
+    releaseCache,
+    spawnImpl,
+    startCalls,
+    registryStartCalls,
+    get registryStopCalls() {
+      return registryStopCalls
+    },
+    get releaseRefreshCalls() {
+      return releaseRefreshCalls
+    },
+    collectStateImpl: async ({ registrySnapshot, releaseSnapshot, activity }) => ({
+      schemaVersion: 1,
+      generatedAt: '2026-12-31T09:00:00.000Z',
+      platform: 'linux',
+      ...baseState,
+      releases: releaseSnapshot,
+      registry: await registrySnapshot,
+      activity,
+    }),
+  }
+}
+
+async function startServer(harness = makeHarness()) {
+  const entry = createDevConsoleServer({
+    root: process.cwd(),
+    port: 0,
+    token: 'test-token',
+    platform: 'linux',
+    publicDir: makePublicDir(),
+    now: () => Date.parse('2026-12-31T09:00:00Z'),
+    refreshMs: 50,
+    stateIntervalMs: 0,
+    releaseIntervalMs: 0,
+    ...harness,
+  })
+  servers.push(entry)
+  await entry.listen()
+  return { console: entry, harness, base: entry.url }
+}
+
+function api(consoleServer, path, { method = 'GET', body, authorized = true, headers = {} } = {}) {
+  return fetch(`${consoleServer.url}${path}`, {
+    method,
+    headers: {
+      ...(authorized ? { 'x-clara-dev-token': consoleServer.token } : {}),
+      ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+      ...headers,
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  })
+}
+
+function rawRequest(consoleServer, path, headers) {
+  return new Promise((resolve, reject) => {
+    const url = new URL(path, consoleServer.url)
+    const request = httpRequest(
+      {
+        hostname: url.hostname,
+        port: url.port,
+        path: `${url.pathname}${url.search}`,
+        method: 'GET',
+        headers,
+      },
+      (response) => {
+        response.resume()
+        resolve(response.statusCode)
+      }
+    )
+    request.on('error', reject)
+    request.end()
+  })
+}
+
+describe('dev console HTTP surface', () => {
+  it('serves the page and protects API routes by host, origin, and token', async () => {
+    const { console: entry } = await startServer()
+    const page = await fetch(`${entry.url}/`)
+    expect(page.status).toBe(200)
+    expect(await page.text()).toContain('Clara Dev')
+    expect(page.headers.get('content-security-policy')).toContain("script-src 'self'")
+    expect(page.headers.get('cache-control')).toBe('no-store')
+
+    const bootstrap = await api(entry, '/api/bootstrap', { authorized: false })
+    expect(bootstrap.status).toBe(200)
+    expect(await bootstrap.json()).toMatchObject({
+      token: 'test-token',
+      refreshMs: 50,
+      server: { port: Number(new URL(entry.url).port) },
+    })
+
+    expect((await api(entry, '/api/state', { authorized: false })).status).toBe(401)
+    expect(
+      (await api(entry, '/api/state', { headers: { 'x-clara-dev-token': 'wrong' } })).status
+    ).toBe(401)
+    const state = await api(entry, '/api/state')
+    expect(state.status).toBe(200)
+    expect(await state.json()).toMatchObject({
+      checkout: { branch: 'main' },
+      registry: { state: 'stopped' },
+      activity: { active: null },
+    })
+
+    expect(
+      await rawRequest(entry, '/api/state', {
+        Host: 'attacker.example',
+        'x-clara-dev-token': 'test-token',
+      })
+    ).toBe(403)
+    expect(
+      (
+        await api(entry, '/api/actions/clara.start/run', {
+          method: 'POST',
+          body: { params: {} },
+          headers: { origin: 'http://attacker.example' },
+        })
+      ).status
+    ).toBe(403)
+    expect((await api(entry, '/..%2fpackage.json')).status).toBe(403)
+    expect((await api(entry, '/api/nope')).status).toBe(404)
+  })
+
+  it('requires a matching preview before confirmed actions and consumes it once', async () => {
+    const { console: entry, harness } = await startServer()
+    const previewResponse = await api(entry, '/api/actions/check.all/preview', {
+      method: 'POST',
+      body: { params: {} },
+    })
+    expect(previewResponse.status).toBe(200)
+    const preview = await previewResponse.json()
+    expect(preview.command).toBe('pnpm check')
+    expect(preview.effects).toContain('typecheck')
+
+    const missing = await api(entry, '/api/actions/check.all/run', {
+      method: 'POST',
+      body: { params: {} },
+    })
+    expect(missing.status).toBe(409)
+    expect((await missing.json()).error.code).toBe('preview_required')
+
+    const mismatch = await api(entry, '/api/actions/clara.restart/run', {
+      method: 'POST',
+      body: { params: {}, previewID: preview.previewID },
+    })
+    expect(mismatch.status).toBe(409)
+
+    const run = await api(entry, '/api/actions/check.all/run', {
+      method: 'POST',
+      body: { params: {}, previewID: preview.previewID },
+    })
+    expect(run.status).toBe(202)
+    expect(await run.json()).toMatchObject({
+      kind: 'job',
+      job: { actionID: 'check.all', status: 'running', command: 'pnpm check' },
+    })
+    expect(harness.startCalls).toHaveLength(1)
+
+    const busy = await api(entry, '/api/actions/check.typecheck/run', {
+      method: 'POST',
+      body: { params: {} },
+    })
+    expect(busy.status).toBe(409)
+    expect((await busy.json()).error.code).toBe('busy')
+
+    const cancelled = await api(entry, '/api/jobs/job-1/cancel', { method: 'POST' })
+    expect(cancelled.status).toBe(200)
+    expect((await cancelled.json()).job.status).toBe('cancelled')
+
+    const reused = await api(entry, '/api/actions/check.all/run', {
+      method: 'POST',
+      body: { params: {}, previewID: preview.previewID },
+    })
+    expect(reused.status).toBe(409)
+    expect((await reused.json()).error.message).toMatch(/already used/)
+  })
+
+  it('runs a release dry-run and returns its output in the preview', async () => {
+    const spawnImpl = fakeSpawn(({ command, args }) => {
+      expect(command).toBe('pnpm')
+      expect(args).toContain('--dry-run')
+      return { code: 0, stdout: 'Would run:\n  git tag -a v0.2.0\n' }
+    })
+    const harness = makeHarness({ spawnImpl })
+    const { console: entry } = await startServer(harness)
+    const previewResponse = await api(entry, '/api/actions/release.create/preview', {
+      method: 'POST',
+      body: { params: { channel: 'cli', bump: 'minor', version: '' } },
+    })
+    expect(previewResponse.status).toBe(200)
+    const preview = await previewResponse.json()
+    expect(preview.command).toBe('pnpm task release cli minor')
+    expect(preview.output).toContain('git tag')
+    expect(preview.warning).toContain('production')
+    expect(spawnImpl.calls.some((call) => call.args.includes('--dry-run'))).toBe(true)
+
+    const run = await api(entry, '/api/actions/release.create/run', {
+      method: 'POST',
+      body: {
+        params: { channel: 'cli', bump: 'minor', version: '' },
+        previewID: preview.previewID,
+      },
+    })
+    expect(run.status).toBe(202)
+    const started = await run.json()
+    expect(started.job.command).toBe('pnpm task release cli minor')
+    expect(harness.startCalls.at(-1).spec.args).not.toContain('--dry-run')
+  })
+
+  it('returns failed dry-run output without issuing a preview', async () => {
+    const spawnImpl = fakeSpawn(() => ({ code: 1, stderr: 'working tree is dirty\n' }))
+    const { console: entry } = await startServer(makeHarness({ spawnImpl }))
+    const response = await api(entry, '/api/actions/release.registry/preview', {
+      method: 'POST',
+      body: { params: {} },
+    })
+    expect(response.status).toBe(422)
+    const body = await response.json()
+    expect(body.error.code).toBe('preview_failed')
+    expect(body.error.output).toContain('working tree is dirty')
+  })
+
+  it('starts and stops the managed registry without holding a job open', async () => {
+    const { console: entry, harness } = await startServer()
+    const start = await api(entry, '/api/actions/registry.start/run', {
+      method: 'POST',
+      body: { params: {} },
+    })
+    expect(start.status).toBe(200)
+    expect(await start.json()).toMatchObject({
+      kind: 'service',
+      serviceID: 'dev-registry',
+      registry: { state: 'starting', managed: true },
+    })
+    expect(harness.registryStartCalls).toHaveLength(1)
+
+    const stop = await api(entry, '/api/actions/registry.stop/run', {
+      method: 'POST',
+      body: { params: {} },
+    })
+    expect(stop.status).toBe(200)
+    expect((await stop.json()).registry.state).toBe('stopped')
+    expect(harness.registryStopCalls).toBe(1)
+  })
+
+  it('refreshes release status and streams snapshots over SSE', async () => {
+    const { console: entry, harness } = await startServer()
+    const refresh = await api(entry, '/api/releases/refresh', { method: 'POST' })
+    expect(refresh.status).toBe(202)
+    expect(harness.releaseRefreshCalls).toBeGreaterThanOrEqual(1)
+
+    const controller = new AbortController()
+    const stream = await fetch(`${entry.url}/api/events?token=${entry.token}`, {
+      signal: controller.signal,
+    })
+    expect(stream.status).toBe(200)
+    expect(stream.headers.get('content-type')).toContain('text/event-stream')
+    const reader = stream.body.getReader()
+    let text = ''
+    for (let index = 0; index < 5 && !text.includes('event: snapshot'); index += 1) {
+      const { value, done } = await reader.read()
+      if (done) break
+      text += Buffer.from(value).toString('utf8')
+    }
+    controller.abort()
+    expect(text).toContain('event: snapshot')
+    expect(text).toContain('"schemaVersion":1')
+  })
+})

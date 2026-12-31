@@ -30,6 +30,8 @@ export type HistoryThreadMetadata = {
   locationID?: string
   directory?: string
   harnessProjectID?: string
+  parentID?: string
+  isFork?: boolean
   adapterTitle?: string
   titleOverride?: string
   threadCreatedAt?: number
@@ -53,6 +55,8 @@ export type HistoryDisplaySnapshot = {
   locationID?: string
   directory?: string
   harnessProjectID?: string
+  parentID?: string
+  isFork?: boolean
   adapterTitle?: string
   titleOverride?: string
   threadCreatedAt?: number
@@ -92,6 +96,8 @@ type SavedThreadIndexRow = {
   locationID?: string
   directory?: string
   harnessProjectID?: string
+  parentID?: string
+  isFork?: boolean
   status: HistoryCaptureStatus
   createdAt: number
   updatedAt: number
@@ -151,6 +157,8 @@ type SavedThreadIndexSqlRow = {
   location_id: string | null
   directory: string | null
   harness_project_id: string | null
+  parent_id: string | null
+  is_fork: number
   title_override: string | null
   adapter_title: string | null
   fallback_title: string | null
@@ -200,6 +208,8 @@ type HistoryThreadRow = {
   viewed_at: number | null
   unread_at: number | null
   thread_metadata_json: string
+  parent_id: string | null
+  is_fork: number
   fallback_title: string | null
   latest_message_preview: string | null
   latest_message_author: string | null
@@ -211,7 +221,7 @@ const COLUMNS = `
   created_at, updated_at, space_id, project_id, location_id, location_directory,
   harness_project_id, adapter_title, title_override, thread_created_at,
   thread_updated_at, archived_at, snoozed_at, inbox_at, viewed_at, unread_at,
-  thread_metadata_json, fallback_title, latest_message_preview, latest_message_author
+  thread_metadata_json, parent_id, is_fork, fallback_title, latest_message_preview, latest_message_author
 `
 
 function statusValue(value: string): HistoryCaptureStatus {
@@ -249,6 +259,8 @@ function fromRow(row: HistoryThreadRow): HistoryThreadMetadata {
     ...(row.location_id ? { locationID: row.location_id } : {}),
     ...(row.location_directory ? { directory: row.location_directory } : {}),
     ...(row.harness_project_id ? { harnessProjectID: row.harness_project_id } : {}),
+    ...(row.parent_id ? { parentID: row.parent_id } : {}),
+    ...(row.is_fork ? { isFork: true } : {}),
     ...(row.adapter_title ? { adapterTitle: row.adapter_title } : {}),
     ...(row.title_override ? { titleOverride: row.title_override } : {}),
     ...(row.thread_created_at !== null ? { threadCreatedAt: row.thread_created_at } : {}),
@@ -297,6 +309,8 @@ function indexRowFromSql(row: SavedThreadIndexSqlRow): SavedThreadIndexRow {
     ...(row.location_id ? { locationID: row.location_id } : {}),
     ...(row.directory ? { directory: row.directory } : {}),
     ...(row.harness_project_id ? { harnessProjectID: row.harness_project_id } : {}),
+    ...(row.parent_id ? { parentID: row.parent_id } : {}),
+    ...(row.is_fork ? { isFork: true } : {}),
     status: statusValue(row.status),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -472,10 +486,19 @@ export class HistoryMetadataStore {
              h.gap AS gap,
              h.message_count AS message_count,
              h.latest_message_preview AS latest_message_preview,
-             h.latest_message_author AS latest_message_author
+             h.latest_message_author AS latest_message_author,
+             COALESCE(c.parent_public_id, p.id, h.parent_id) AS parent_id,
+             CASE
+               WHEN COALESCE(c.is_fork, 0) = 1 OR COALESCE(h.is_fork, 0) = 1 THEN 1
+               ELSE 0
+             END AS is_fork
            FROM clara_threads c
            LEFT JOIN history_threads h
              ON h.thread_id = c.id AND h.deleting = 0
+           LEFT JOIN clara_threads p
+             ON c.parent_thread_id IS NOT NULL
+            AND p.harness_id = c.harness_id
+            AND p.thread_id = c.parent_thread_id
            LEFT JOIN clara_project_locations loc ON loc.id = c.location_id
            LEFT JOIN clara_projects proj ON proj.id = c.project_id
            WHERE c.id IS NOT NULL
@@ -506,7 +529,9 @@ export class HistoryMetadataStore {
              h.gap,
              h.message_count,
              h.latest_message_preview,
-             h.latest_message_author
+             h.latest_message_author,
+             h.parent_id,
+             h.is_fork
            FROM history_threads h
            WHERE h.deleting = 0
              AND NOT EXISTS (
@@ -541,6 +566,8 @@ export class HistoryMetadataStore {
            location_id = ?,
            location_directory = ?,
            harness_project_id = ?,
+           parent_id = COALESCE(?, parent_id),
+           is_fork = CASE WHEN ? = 1 THEN 1 ELSE is_fork END,
            adapter_title = ?,
            title_override = ?,
            thread_created_at = ?,
@@ -559,6 +586,8 @@ export class HistoryMetadataStore {
         snapshot.locationID ?? null,
         snapshot.directory ?? null,
         snapshot.harnessProjectID ?? null,
+        snapshot.parentID ?? null,
+        snapshot.isFork ? 1 : 0,
         snapshot.adapterTitle ?? null,
         snapshot.titleOverride ?? null,
         snapshot.threadCreatedAt ?? null,

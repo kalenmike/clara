@@ -21,9 +21,7 @@ a dialog for per-Space conditions, narrows threads and counts, and groups sectio
    when empty, and reorders by dragging or `Alt+ArrowUp`/`Alt+ArrowDown`
    without switching. `Alt+1` through `Alt+5` open a slot in that order.
 3. The filter button beside the search opens the **Thread filter** dialog, which builds one custom filter per Space: a root group matches all or any of its groups, each group matches all or any of its conditions, and groups hold conditions only in this phase. Conditions choose Project, Harness, Device, or Case with **is one of**/**is not one of** for the first three and **is any of**/**is none of**/**has a Case**/**has no Case** for Case. Edits stay a draft until **Apply filter**, **Cancel** discards them, and **Clear filter** removes the filter; the dialog holds **Group by project** too. An active filter marks the button and shows **Filter active** above the sections with **Edit** and **Clear**, a filtered-empty list offers **Show all threads**, and the filter changes threads, counts, and bulk-action scope while migrating the old project filter.
-4. Choosing a Space loads five sections: Attention always expands; Drafts, Working,
-   Snoozed, and Archived collapse, with empty Drafts, Snoozed, and Archived
-   hidden. Attention holds work that needs the person; Working active agent work; grouping shows a collapsible heading per Project that holds threads.
+4. Choosing a Space loads five sections: Attention always expands; Drafts, Working, Snoozed, and Archived collapse, with empty Drafts, Snoozed, and Archived hidden. Attention holds work that needs the person; Working active agent work; grouping shows a collapsible heading per Project that holds threads. Attention and Drafts scroll in the upper region while Working, Snoozed, and Archived stay pinned below it, with their own bounded scroll when long.
 5. The search box filters by title and temporarily opens every collapsible
    section. The plus button always opens the composer, in the Project
    last used or the Space default; each Attention project heading has its own **+** button.
@@ -104,8 +102,7 @@ a dialog for per-Space conditions, narrows threads and counts, and groups sectio
 - **Start-view card loading** — the card shows a loading line until the thread
   list settles, and an error line when the list fails.
 - **Thread without a mailbox summary** — it stays in Attention until opened or a live
-  event writes its summary, with no message fetch on load. Non-fork children never
-  become mailbox rows regardless of catalog or lookup failures.
+  event writes its summary, with no message fetch on load. Non-fork children never become mailbox rows regardless of catalog or lookup failures; saved history retains the public parent and fork classification so offline rows follow the same rule while forks remain top-level.
 
 ## Out of scope
 
@@ -127,7 +124,7 @@ a dialog for per-Space conditions, narrows threads and counts, and groups sectio
 
 - Routes: see the [routing table](../../architecture/overview.md#routing). Session memory of each Space's last thread and the last chat route lives in `src/features/spaces/active-thread.ts`; ordered space and thread links use `spaceEntryPath` and `threadPath` from `src/lib/routes.ts`, while sidebar Space activation uses `spaceActivationPath` to open the placeholder for the current Space.
 - List: `client.thread.list({ space, project, search, archived, limit })`; active
-  reads 50 and archived pages read 20 with a cursor and **Load more**. Search merges both sources in `src/features/threads/thread-search.ts`. `groupThreadsByMailbox` orders Archived by `time.archived ?? time.updated`, `splitArchivedThreadsByDay` splits the loaded rows at the local day boundary, and `useLocalDayStart` rolls that boundary over at midnight or when the tab returns.
+  reads 50 and archived pages read 20 with a cursor and **Load more**. The merged saved-stream cursor advances past scanned rows even when they were already seen, so archived pages stay disjoint and the action ends when both streams are exhausted. Search merges both sources in `src/features/threads/thread-search.ts`. `groupThreadsByMailbox` orders Archived by `time.archived ?? time.updated`, `splitArchivedThreadsByDay` splits the loaded rows at the local day boundary, and `useLocalDayStart` rolls that boundary over at midnight or when the tab returns.
 - Mailbox signals arrive inline as optional `signals`, persisted and updated from
   turn/form events, prompts, and the newest opened message page. Grouping makes no
   message request; missing signals keep the Attention fallback. `GET /v1/threads/signals`

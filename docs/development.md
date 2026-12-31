@@ -27,6 +27,34 @@ worktree, for example when a new thread continues the work. See
 [harness-protocol.md](architecture/harness-protocol.md#thread-worktrees) for the
 file another repository's script can write.
 
+## Development console
+
+`pnpm dev:console` starts a loopback-only Node server at
+`http://127.0.0.1:5180`; `--port <port>` picks another port and `--no-open`
+skips opening the browser. The console lives in `tools/dev-console`, has no
+build step or runtime dependencies beyond Node, and is not shipped with Clara.
+
+It shows checkout and Clara service state, installed vs local versions,
+published release status, and the dev registry. Actions run allowlisted
+existing `pnpm task`, `pnpm`, and installed `clara` commands; the console does
+not accept free-form commands. Action groups cover the Clara stack and scoped
+services, builds and install reinstalls, dev registry start/rebuild/stop,
+checks, and production deploys and releases. Production and install actions
+open a preview-and-confirm dialog, and releases run their existing dry run
+first. Builds and checks can be cancelled; publishing and install actions
+cannot.
+
+Only one changing finite action runs at a time; long-lived servers do not hold
+the lock. The console owns only the dev registry process it starts, detects a
+registry started elsewhere as external, and stops its managed registry when
+the console exits. It does not adopt or kill other checkout dev servers. State
+refreshes live over SSE, release status is cached and refreshed separately, and
+a failed source is shown without hiding the rest. The server binds only to
+loopback, checks `Host` and `Origin`, and requires a per-launch token for
+authenticated API requests.
+
+Run the console tests with `pnpm --filter @clara/dev-console test`.
+
 ## Incremental builds
 
 `pnpm build` runs `turbo run build`. Each package's build task is cached against
@@ -333,7 +361,10 @@ The local `dev` source is a signed store under `dist/dev-registry`.
 `pnpm task release test` builds every release channel for the host platform
 only (or selected channels), signs the tree with a local Ed25519 key, refreshes
 the store, and updates the existing shared `dev` source's signing public key.
-`pnpm task registry` serves the existing store at the configured dev URL, and
+After the store refresh succeeds it keeps only the two newest staging builds in
+`dist/test-release` (the new build and the previous one) and removes older
+ones; failed builds leave the staging directories untouched. `pnpm task registry`
+serves the existing store at the configured dev URL, and
 `pnpm task registry --build` refreshes it from an all-channel test release first:
 
 ```bash

@@ -165,6 +165,8 @@ export type HistoryThreadListing = {
   locationID?: string
   directory?: string
   harnessProjectID?: string
+  parentID?: string
+  isFork?: boolean
   status: HistoryCaptureStatus
   createdAt: number
   updatedAt: number
@@ -661,6 +663,8 @@ export class HistoryService {
     const locationID = liveInfo?.locationID ?? metadata?.locationID
     const directory = liveInfo?.directory ?? metadata?.directory
     const harnessProjectID = liveInfo?.harnessProjectID ?? metadata?.harnessProjectID
+    const parentID = liveInfo?.parentID ?? metadata?.parentID
+    const isFork = liveInfo?.isFork ?? metadata?.isFork
     const titleOverride = cleanTitle(liveInfo?.titleOverride ?? metadata?.titleOverride)
     const adapterTitle = cleanTitle(liveInfo?.adapterTitle ?? metadata?.adapterTitle)
     const title = titleOverride ?? adapterTitle ?? projection?.fallbackTitle
@@ -691,6 +695,8 @@ export class HistoryService {
       ...(locationID ? { locationID } : {}),
       ...(directory ? { directory } : {}),
       ...(harnessProjectID ? { harnessProjectID } : {}),
+      ...(parentID ? { parentID } : {}),
+      ...(isFork ? { isFork: true } : {}),
       status: state.status,
       createdAt,
       updatedAt,
@@ -1773,6 +1779,8 @@ function displaySnapshotFromInfo(info: StoredThreadInfo): {
   locationID?: string
   directory?: string
   harnessProjectID?: string
+  parentID?: string
+  isFork?: boolean
   adapterTitle?: string
   titleOverride?: string
   threadCreatedAt?: number
@@ -1790,6 +1798,8 @@ function displaySnapshotFromInfo(info: StoredThreadInfo): {
     ...(info.locationID ? { locationID: info.locationID } : {}),
     ...(info.directory ? { directory: info.directory } : {}),
     ...(info.harnessProjectID ? { harnessProjectID: info.harnessProjectID } : {}),
+    ...(info.parentID ? { parentID: info.parentID } : {}),
+    ...(info.isFork ? { isFork: true } : {}),
     ...(info.adapterTitle ? { adapterTitle: info.adapterTitle } : {}),
     ...(info.titleOverride ? { titleOverride: info.titleOverride } : {}),
     ...(info.createdAt !== undefined ? { threadCreatedAt: info.createdAt } : {}),

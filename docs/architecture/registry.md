@@ -374,7 +374,9 @@ clara registry install clara/themes/aurora # themes install through the hub pane
 
 `pnpm task release test [channels...]` builds all release channels for the host
 platform by default, or a subset such as `cli adapters`, into `dist/dev-registry`
-without serving. `pnpm task registry` serves the existing store; `pnpm task
+without serving. After a successful store refresh, only the newest two staging
+builds under `dist/test-release` are kept; older ones are removed, while failed
+builds prune nothing. `pnpm task registry` serves the existing store; `pnpm task
 registry --build` builds all channels first (or a selected subset) and then
 serves. Both require an existing `dev` source in the shared config and fail if
 it is missing or disabled, naming the hub panel **Store** or

@@ -74,10 +74,11 @@ is the source of truth for the store base URL and serve port, and the tasks take
 no `--host` or `--port`. It stamps monotonic prerelease versions such as
 `0.1.6-dev.<timestamp>` that update over the current live release and stay below
 the next stable live release, so a real release remains clearly newer.
-`pnpm task registry` serves the existing store at that address and reuses a
-running server; `pnpm task registry --build` refreshes all channels (or a
-selected subset) first, and the server reads the refreshed store without a
-restart. It fails clearly when no dev store has been built. A loopback URL serves on loopback only; a
+After a successful test build, only the newest two staging builds in
+`dist/test-release` are kept; older ones are deleted. `pnpm task registry`
+serves the existing store at that address and reuses a running server;
+`pnpm task registry --build` refreshes all channels (or a selected subset)
+first, and the server reads the refreshed store without a restart. It fails clearly when no dev store has been built. A loopback URL serves on loopback only; a
 concrete non-loopback URL (such as a LAN, Tailscale, or WireGuard address)
 listens on all interfaces for that port and warns that it has no authentication.
 Wildcard hosts such as `0.0.0.0` and `https://` URLs are rejected. On Linux the
