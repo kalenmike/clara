@@ -38,6 +38,7 @@ const app = {
   selectedJobID: null,
   jobLoadError: null,
   jobCancelPending: false,
+  terminalPending: false,
   activityExpanded: false,
   activityTouched: false,
   lastLiveText: '',
@@ -113,6 +114,29 @@ function announce(text) {
     }, 25)
   } else {
     dom.actionLive.textContent = text
+  }
+}
+
+function updateTerminalButton() {
+  if (!dom.openTerminal) return
+  dom.openTerminal.disabled = !app.token || app.terminalPending
+  dom.openTerminal.textContent = app.terminalPending ? 'Opening…' : 'Open terminal'
+}
+
+async function handleOpenTerminal() {
+  if (!app.token || app.terminalPending) return
+  app.terminalPending = true
+  updateTerminalButton()
+  try {
+    const result = await request('/api/terminal/open', { method: 'POST' })
+    if (bannerState.source === 'terminal') hideBanner('terminal')
+    const name = isRecord(result) && hasText(result.command) ? ` ${result.command}` : ''
+    announce(`Opened terminal${name} in the checkout.`)
+  } catch (error) {
+    showBanner('Could not open terminal', error, 'terminal')
+  } finally {
+    app.terminalPending = false
+    updateTerminalButton()
   }
 }
 
@@ -750,6 +774,7 @@ async function boot() {
     startPolling()
     app.booting = false
     ctx.updateRefreshButton()
+    updateTerminalButton()
   } catch (error) {
     app.booting = false
     app.token = ''
@@ -763,6 +788,7 @@ async function boot() {
     ctx.renderActions()
     ctx.renderFooter()
     ctx.updateRefreshButton()
+    updateTerminalButton()
   }
 }
 
@@ -774,6 +800,10 @@ function onDocumentClick(event) {
   if (button.id === 'refresh-button') {
     if (!app.token) boot()
     else refreshState()
+    return
+  }
+  if (button.id === 'open-terminal') {
+    handleOpenTerminal()
     return
   }
   if (button.id === 'releases-refresh') {
@@ -829,6 +859,7 @@ function init() {
     headerContext: $('header-context'),
     connection: $('connection'),
     connectionText: $('connection-text'),
+    openTerminal: $('open-terminal'),
     refreshButton: $('refresh-button'),
     errorBanner: $('error-banner'),
     errorTitle: $('error-title'),
@@ -886,6 +917,7 @@ function init() {
   window.setInterval(updateElapsed, 1000)
   ctx.updateRefreshButton()
   ctx.updateReleaseButton()
+  updateTerminalButton()
   boot()
 }
 

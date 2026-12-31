@@ -36,8 +36,10 @@ build step or runtime dependencies beyond Node, and is not shipped with Clara.
 
 It shows checkout and Clara service state, installed vs local versions,
 published release status, and the dev registry in Overview, Services, Releases,
-and Actions tabs. The job activity bar stays visible below every tab. Actions
-run allowlisted existing `pnpm task`, `pnpm`, and installed `clara` commands;
+and Actions tabs. The job activity bar stays visible below every tab. **Open
+terminal** launches your configured terminal (`$TERMINAL`, or the platform
+default) in the checkout root; the browser does not send commands to it.
+Actions run allowlisted existing `pnpm task`, `pnpm`, and installed `clara` commands;
 the console does not accept free-form commands. Action groups cover the Clara stack and scoped
 services, builds and install reinstalls, dev registry start/rebuild/stop,
 checks, and production deploys and releases. Production and install actions
