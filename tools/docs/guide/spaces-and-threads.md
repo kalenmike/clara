@@ -90,9 +90,10 @@ kept list adds it and drops the first one. To keep the same list and order on
 your other devices, turn on **Settings → Sync → Spaces** on each one. **Spaces** sits above the **Threads** heading and
 its search, filter, and new-thread controls, with a divider between them. Every active Space
 stays visible, including one that does not have any threads yet; the filter
-beside **New space** in Settings → Spaces reveals archived Spaces. Choosing a
-Space opens its remembered thread or, without one, its start view, where you can
-start a new thread or pick up recent work. The settings button beside **New
+beside **New space** in Settings → Spaces reveals archived Spaces. Choosing a different Space opens its remembered thread or, without one, its start
+view, where you can start a new thread or pick up recent work. Choosing the
+Space you are already viewing opens its start view placeholder so you can return
+to it without losing the remembered thread. The settings button beside **New
 thread** opens that Space's settings; it
 stays available when the selected Location's harness is offline, so you can
 check what is going on. The

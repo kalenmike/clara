@@ -55,7 +55,7 @@ import { useLocalMachine } from '@/features/running/use-local-machine'
 import { useRunningTools } from '@/features/running/use-running-tools'
 import { addActiveSpace } from '@/features/spaces/active-spaces'
 import { resolveActiveSpace, resolveRouteSpace } from '@/features/spaces/active-space'
-import { spaceEntryPath } from '@/features/spaces/active-thread'
+import { spaceActivationPath } from '@/features/spaces/active-thread'
 import { filterThreadsByProject, visibleProjects } from '@/features/spaces/project-filter'
 import { sortSpacesByRecency } from '@/features/spaces/space-list'
 import { pinOpenedSpace } from '@/features/spaces/active-spaces-store'
@@ -1007,7 +1007,7 @@ export function SidebarContent({
 
   const selectSpace = (spaceID: string) => {
     saveLastSpace(spaceID)
-    navigate(spaceEntryPath(spaceID))
+    navigate(spaceActivationPath(spaceID, params.spaceId))
   }
 
   // The pinned sidebar is always mounted, so one listener covers the app shell
