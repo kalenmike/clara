@@ -206,6 +206,8 @@ describe('ThreadFilterBuilder', () => {
           condition('project', 'in'),
           condition('harness', 'not-in', ['opencode']),
           condition('device', 'in', ['local:Laptop']),
+          condition('case', 'in', ['case-1']),
+          condition('case', 'not-in', ['case-2']),
           condition('case', 'has'),
           condition('case', 'none'),
         ]),
@@ -217,6 +219,8 @@ describe('ThreadFilterBuilder', () => {
     expect(html).toContain('>Case<')
     expect(html).toContain('is one of')
     expect(html).toContain('is not one of')
+    expect(html).toContain('is any of')
+    expect(html).toContain('is none of')
     expect(html).toContain('has a Case')
     expect(html).toContain('has no Case')
     expect(html).toContain('Select values')

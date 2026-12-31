@@ -28,11 +28,11 @@ const FIELD_LABELS: Record<ThreadFilterField, string> = {
   case: 'Case',
 }
 
-const OPERATOR_LABELS: Record<ThreadFilterConditionOperator, string> = {
-  in: 'is one of',
-  'not-in': 'is not one of',
-  has: 'has a Case',
-  none: 'has no Case',
+function operatorLabel(field: ThreadFilterField, operator: ThreadFilterConditionOperator): string {
+  if (operator === 'has') return 'has a Case'
+  if (operator === 'none') return 'has no Case'
+  if (field === 'case') return operator === 'in' ? 'is any of' : 'is none of'
+  return operator === 'in' ? 'is one of' : 'is not one of'
 }
 
 type ValuePickerProps = {
@@ -245,12 +245,12 @@ export function ThreadFilterConditionRow({
               className="w-full min-w-0"
               aria-label={`Operator for ${rowLabel}`}
             >
-              <SelectValue>{OPERATOR_LABELS[condition.operator]}</SelectValue>
+              <SelectValue>{operatorLabel(condition.field, condition.operator)}</SelectValue>
             </SelectTrigger>
             <SelectContent container={portalContainer ?? undefined} position="popper" align="start">
               {threadFilterOperatorsForField(condition.field).map((operator) => (
                 <SelectItem key={operator} value={operator}>
-                  {OPERATOR_LABELS[operator]}
+                  {operatorLabel(condition.field, operator)}
                 </SelectItem>
               ))}
             </SelectContent>
