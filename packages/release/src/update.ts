@@ -1,6 +1,7 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { readInstallKeepVersions } from '@clara/registry'
 import type { ClaraPaths } from './paths.ts'
 import { downloadVerified, extractArchive } from './download.ts'
 import { fetchCoreRelease, type CoreReleaseManifest } from './manifest.ts'
@@ -225,7 +226,11 @@ function installArchive(options: {
       ...(options.registryUrl ? { registryUrl: options.registryUrl } : {}),
       ...(previous ? { previous } : {}),
     })
-    pruneVersions(options.paths, [options.version, ...(previous ? [previous] : [])])
+    pruneVersions(
+      options.paths,
+      [options.version, ...(previous ? [previous] : [])],
+      readInstallKeepVersions({ path: join(options.paths.configDir, 'config.json') })
+    )
     return { version: options.version, binary: target, ...(previous ? { previous } : {}) }
   } finally {
     rmSync(stage, { recursive: true, force: true })

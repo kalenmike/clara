@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { defaultRegistryConfig, writeRegistryConfig } from '@clara/registry'
 import type { ReleaseArtifact } from '@clara/release'
 import {
   installTui,
@@ -29,6 +30,38 @@ function artifact(bytes: Buffer): ReleaseArtifact {
   }
 }
 
+function writeKeepVersionsConfig(configDir: string, keepVersions: number): void {
+  writeRegistryConfig(
+    { ...defaultRegistryConfig(), install: { keepVersions } },
+    { path: join(configDir, 'config.json') }
+  )
+}
+
+async function installTuiVersion(options: {
+  root: string
+  version: string
+  configDir?: string
+}): Promise<void> {
+  const bytes = Buffer.from(`terminal-${options.version}`)
+  const dataDir = join(options.root, 'data')
+  const configDir = options.configDir ?? join(options.root, 'config')
+  mkdirSync(dataDir, { recursive: true })
+  await installTui({
+    version: options.version,
+    artifact: artifact(bytes),
+    cacheDir: join(options.root, 'cache'),
+    dataDir,
+    configDir,
+    binDir: join(options.root, 'bin'),
+    platform: { platform: 'linux', arch: 'x64', isMusl: () => false },
+    fetchImpl: (async () =>
+      new Response(bytes, {
+        status: 200,
+        headers: { 'content-length': String(bytes.length) },
+      })) as typeof fetch,
+  })
+}
+
 describe('terminal release', () => {
   it('maps the host platform with musl support', () => {
     expect(tuiPlatformKey({ platform: 'linux', arch: 'x64', isMusl: () => true })).toBe(
@@ -49,6 +82,39 @@ describe('terminal release', () => {
         platform: { platform: 'aix', arch: 'x64' },
       })
     ).rejects.toBeInstanceOf(TuiUnavailableError)
+  })
+
+  it('prunes older terminal versions and keeps the active one by default', async () => {
+    for (const version of ['0.1.0', '0.2.0', '0.3.0', '0.4.0']) {
+      await installTuiVersion({ root, version })
+    }
+
+    const versions = join(root, 'data', 'tui', 'versions')
+    expect(readdirSync(versions).sort()).toEqual(['0.2.0', '0.3.0', '0.4.0'])
+    expect(existsSync(join(versions, '0.4.0', 'clara-tui'))).toBe(true)
+    expect(readTuiInstallInfo(join(root, 'config'))?.version).toBe('0.4.0')
+  })
+
+  it('honors install.keepVersions for terminal retention', async () => {
+    const configDir = join(root, 'config')
+    writeKeepVersionsConfig(configDir, 2)
+    for (const version of ['0.1.0', '0.2.0', '0.3.0', '0.4.0']) {
+      await installTuiVersion({ root, version, configDir })
+    }
+
+    const versions = join(root, 'data', 'tui', 'versions')
+    expect(readdirSync(versions).sort()).toEqual(['0.3.0', '0.4.0'])
+  })
+
+  it('keeps an active older terminal version while pruning the oldest', async () => {
+    for (const version of ['0.1.0', '0.2.0', '0.3.0', '0.4.0']) {
+      await installTuiVersion({ root, version })
+    }
+    await installTuiVersion({ root, version: '0.1.0' })
+
+    const versions = join(root, 'data', 'tui', 'versions')
+    expect(readdirSync(versions).sort()).toEqual(['0.1.0', '0.3.0', '0.4.0'])
+    expect(existsSync(join(versions, '0.1.0', 'clara-tui'))).toBe(true)
   })
 
   it('installs, links, reports, and removes the terminal binary', async () => {

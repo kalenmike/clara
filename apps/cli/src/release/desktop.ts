@@ -14,9 +14,11 @@ import {
 } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { readInstallKeepVersions } from '@clara/registry'
 import {
   downloadVerified,
   platformKey,
+  pruneVersionDirectories,
   type PlatformInput,
   type Progress,
   type ReleaseArtifact,
@@ -190,6 +192,10 @@ export async function installDesktop(options: DesktopInstallOptions): Promise<De
       ...(options.registryUrl ? { registryUrl: options.registryUrl } : {}),
     }
     writeDesktopInfo(options.configDir, info)
+    pruneVersionDirectories(join(options.dataDir, 'desktop', 'versions'), {
+      limit: readInstallKeepVersions({ path: join(options.configDir, 'config.json') }),
+      keep: [version],
+    })
     return info
   } finally {
     rmSync(archive, { force: true })

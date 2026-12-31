@@ -10,11 +10,13 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { join } from 'node:path'
+import { readInstallKeepVersions } from '@clara/registry'
 import {
   defaultBinDir,
   downloadVerified,
   linkBinary,
   platformKey,
+  pruneVersionDirectories,
   removeBinaryLink,
   type PlatformInput,
   type Progress,
@@ -145,6 +147,10 @@ export async function installTui(options: TuiInstallOptions): Promise<TuiInstall
     ...(options.registryUrl ? { registryUrl: options.registryUrl } : {}),
   }
   writeTuiInstallInfo(options.configDir, info)
+  pruneVersionDirectories(join(options.dataDir, 'tui', 'versions'), {
+    limit: readInstallKeepVersions({ path: join(options.configDir, 'config.json') }),
+    keep: [options.version],
+  })
   options.log?.(`Installed the Clara terminal client for ${platform}.`)
   return info
 }

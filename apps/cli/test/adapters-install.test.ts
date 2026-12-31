@@ -1,5 +1,13 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -7,12 +15,14 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DockerResult, DockerRunner } from '../src/adapters/container.ts'
 import { ChecksumError } from '@clara/adapter-artifact'
-import type {
-  RegistryCandidate,
-  RegistryQuery,
-  RegistryResolution,
-  RegistryResolveOptions,
-  RegistrySet,
+import {
+  defaultRegistryConfig,
+  writeRegistryConfig,
+  type RegistryCandidate,
+  type RegistryQuery,
+  type RegistryResolution,
+  type RegistryResolveOptions,
+  type RegistrySet,
 } from '@clara/registry'
 import {
   adapterBinaryPath,
@@ -288,6 +298,17 @@ function sha256(bytes: Buffer): string {
   return createHash('sha256').update(bytes).digest('hex')
 }
 
+function writeKeepVersionsConfig(paths: ClaraPaths, keepVersions: number): void {
+  writeRegistryConfig(
+    { ...defaultRegistryConfig(), install: { keepVersions } },
+    { path: join(paths.configDir, 'config.json') }
+  )
+}
+
+function adapterVersionEntries(paths: ClaraPaths, kind = 'opencode'): string[] {
+  return readdirSync(join(paths.dataDir, 'adapters', kind)).sort()
+}
+
 type ContainerOptions = {
   running?: boolean
   status?: string
@@ -387,6 +408,100 @@ describe('adapter install', () => {
       { command: adapterBinaryPath(record), args: ['start'] },
     ])
     expect(readAdapterState(paths).adapters.opencode).toEqual(record)
+  })
+
+  it('prunes older adapter versions while keeping runtime data beside them', async () => {
+    const fixture = await registryServer()
+    const paths = tempPaths()
+    const adaptersDir = join(paths.dataDir, 'adapters', 'opencode')
+    for (const dir of [
+      '0.1.0',
+      '0.2.0',
+      '0.3.0',
+      '0.4.0',
+      '0.5.0',
+      'prompts',
+      'modes',
+      'telemetry',
+    ]) {
+      mkdirSync(join(adaptersDir, dir), { recursive: true })
+    }
+    writeFileSync(join(adaptersDir, 'state.json'), '{}')
+
+    const record = await installAdapter(
+      { kind: 'opencode', target: 'linux-x64', start: false },
+      deps(fixture, paths)
+    )
+
+    expect(record.version).toBe('1.2.3')
+    expect(adapterVersionEntries(paths)).toEqual(
+      ['0.4.0', '0.5.0', '1.2.3', 'modes', 'prompts', 'state.json', 'telemetry'].sort()
+    )
+    expect(existsSync(record.path)).toBe(true)
+  })
+
+  it('honors install.keepVersions for adapter retention', async () => {
+    const fixture = await registryServer()
+    const paths = tempPaths()
+    writeKeepVersionsConfig(paths, 2)
+    const adaptersDir = join(paths.dataDir, 'adapters', 'opencode')
+    for (const dir of ['0.1.0', '0.2.0', '0.3.0', '0.4.0', 'prompts']) {
+      mkdirSync(join(adaptersDir, dir), { recursive: true })
+    }
+
+    await installAdapter(
+      { kind: 'opencode', target: 'linux-x64', start: false },
+      deps(fixture, paths)
+    )
+
+    expect(adapterVersionEntries(paths)).toEqual(['0.4.0', '1.2.3', 'prompts'])
+  })
+
+  it('prunes build-metadata local versions after staging', async () => {
+    const fixture = await registryServer()
+    const paths = tempPaths()
+    const packageDir = localAdapterPackage()
+    const adaptersDir = join(paths.dataDir, 'adapters', 'opencode')
+    for (const dir of ['0.1.0-dev+aaa', '0.1.0-dev+bbb', '0.1.0-dev+ccc', 'prompts']) {
+      mkdirSync(join(adaptersDir, dir), { recursive: true })
+    }
+
+    const record = await installAdapter(
+      {
+        kind: 'opencode',
+        target: 'linux-x64',
+        version: '0.1.0-dev+local',
+        from: packageDir,
+        start: false,
+      },
+      deps(fixture, paths)
+    )
+
+    expect(record.version).toBe('0.1.0-dev+local')
+    expect(adapterVersionEntries(paths)).toEqual(
+      ['0.1.0-dev+bbb', '0.1.0-dev+ccc', '0.1.0-dev+local', 'prompts'].sort()
+    )
+    expect(existsSync(record.path)).toBe(true)
+  })
+
+  it('does not prune versions when pairing fails', async () => {
+    const fixture = await registryServer()
+    const paths = tempPaths()
+    const adaptersDir = join(paths.dataDir, 'adapters', 'opencode')
+    for (const dir of ['0.1.0', '0.2.0', '0.3.0', '0.4.0']) {
+      mkdirSync(join(adaptersDir, dir), { recursive: true })
+    }
+
+    await expect(
+      installAdapter(
+        { kind: 'opencode', target: 'linux-x64', pairCode: 'bad-code' },
+        deps(fixture, paths, {
+          result: () => ({ code: 3, stderr: 'the pairing code expired' }),
+        })
+      )
+    ).rejects.toThrow('pairing code expired')
+
+    expect(adapterVersionEntries(paths)).toEqual(['0.1.0', '0.2.0', '0.3.0', '0.4.0', '1.2.3'])
   })
 
   it('stages a local build and runs it with Node', async () => {
