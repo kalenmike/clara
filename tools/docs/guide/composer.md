@@ -83,8 +83,10 @@ the waiting mark.
 
 ## Keep the draft
 
-Unsent text is stored per thread in local storage. Attachments stay with the
-open tab and are not kept across a reload.
+Unsent text is stored per thread or local draft in local storage. New threads
+stay local until the first send, queued send, command, or **Save as draft**
+creates the hub thread. Attachments stay with the open tab and are not kept
+across a reload.
 
 You can always edit and copy unsent text, even when Clara cannot reach the
 thread. If the thread never loaded, only sending waits until it is available.

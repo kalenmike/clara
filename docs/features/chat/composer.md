@@ -63,9 +63,7 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    Send as queued waits behind a run, and plain Send stays whole when no other
    send action applies. Thread Delete, Archive, and Reopen live in the right
    panel's thread actions; sending unarchives.
-5. Unsent text is stored per thread in local storage; attachments and staged
-   mode, agent, and model choices stay with the open tab. Attach is left; on
-   the right, one outlined control joins the model button and Plan/Act pill (icon-only on phones beside Skip),
+5. Unsent text is stored per thread or local draft in local storage; attachments and staged mode, agent, and model choices stay with the open tab. A new thread stays local until its first send, command, queued send, or explicit Save as draft creates the hub thread. Attach is left; on the right, one outlined control joins the model button and Plan/Act pill (icon-only on phones beside Skip),
    then Skip, voice input, Send, and send options. The model button names the model and any
    non-default variant, with a dot while choices are staged. Its modal holds models, variants, modes or agents, and read-only subagents. The
    pill stages the opposite Plan/Act choice; its mode icons mute read-only Plan and tint Act and custom modes. Mode, agent,
@@ -144,6 +142,7 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 - Actions: `src/features/chat/composer-actions.ts` decides send-menu items; send is `client.thread.prompt({ ..., delivery: 'steer' })`, queue uses `delivery: 'queue'`, and Save as draft uses `resume: false`
 - Location recovery: `src/features/chat/location-recovery.ts` moves a thread after `LocationNotFoundError` and retries once
 - Edit state: `ComposerProvider` keeps one edit per thread; send retracts first
+- Local drafts: `src/features/threads/local-drafts.ts` stores metadata in `clara.localDrafts.v1` and text in `clara.draft.<draftID>`; the hub thread is created on first action by `useLocalDraftMaterializer`.
 - Storage: `clara.draft.<threadID>`, `clara.composerTabs`, `clara.composerHeight`, `clara.composerHeightCustom`
 - Related: [chat](index.md), [approvals](approvals.md), [connection](../connection.md)
 
