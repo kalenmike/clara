@@ -201,6 +201,23 @@ describe('packageUpdate', () => {
     })
   })
 
+  it('follows the newest lower-priority release and never badges a downgrade', () => {
+    const snap = snapshot({
+      harnesses: [harness({ adapterVersion: '0.2.0' })],
+    })
+    const updated = pkg({
+      registryId: 'dev',
+      priority: 10,
+      latestVersion: '0.3.0',
+      publishedAt: '2026-01-02T00:00:00.000Z',
+      sourceCount: 2,
+    })
+    expect(packageUpdate(updated, snap)).toEqual({ current: '0.2.0', available: true })
+    expect(
+      packageUpdate(updated, snapshot({ harnesses: [harness({ adapterVersion: '0.4.0' })] }))
+    ).toEqual({ current: '0.4.0', available: false })
+  })
+
   it('uses install and publish timestamps for development builds', () => {
     const snap = snapshot({
       harnesses: [

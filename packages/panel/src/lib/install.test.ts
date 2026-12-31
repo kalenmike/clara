@@ -366,13 +366,32 @@ describe('install panel helpers', () => {
   })
 
   it('uses the release timestamp for a development adapter', () => {
+    const officialOnly: PanelInstallInfo = {
+      ...info,
+      registry: {
+        ...info.registry,
+        entries: [
+          {
+            ...opencode,
+            candidates: [candidate('official', '0.1.0-dev+abc1234', 100, true)],
+          },
+        ],
+      },
+    }
     expect(
-      adapterUpdate(info, {
+      adapterUpdate(officialOnly, {
         kind: 'opencode',
         adapterVersion: '0.1.0-dev+7572258',
         adapterInstalledAt: '2026-11-16T16:00:00.000Z',
       })
     ).toEqual({ latest: '0.1.0-dev+abc1234', available: true })
+    expect(
+      adapterUpdate(info, {
+        kind: 'opencode',
+        adapterVersion: '0.2.0',
+        adapterInstalledAt: '2026-11-16T16:00:00.000Z',
+      })
+    ).toEqual({ latest: '0.2.0', available: false })
     expect(
       adapterUpdate(
         info,
@@ -388,6 +407,38 @@ describe('install panel helpers', () => {
       latest: undefined,
       available: false,
     })
+  })
+
+  it('offers an update from a newer lower-priority source without downgrades', () => {
+    const entry: PanelInstallRegistryEntry = {
+      ...opencode,
+      registryId: 'official',
+      manifest: manifest('0.1.0', 'https://official.example/v1'),
+      candidates: [
+        candidate('official', '0.1.0', 1_000, true),
+        candidate('dev', '0.3.0', 100, false),
+      ],
+    }
+    const updated: PanelInstallInfo = {
+      ...info,
+      registry: { ...info.registry, entries: [entry] },
+    }
+
+    expect(installCandidate(updated, 'opencode')?.registryId).toBe('official')
+    expect(
+      adapterUpdate(updated, {
+        kind: 'opencode',
+        adapterVersion: '0.2.0',
+        adapterInstalledAt: '2026-11-16T16:00:00.000Z',
+      })
+    ).toEqual({ latest: '0.3.0', available: true })
+    expect(
+      adapterUpdate(updated, {
+        kind: 'opencode',
+        adapterVersion: '0.4.0',
+        adapterInstalledAt: '2026-11-16T16:00:00.000Z',
+      })
+    ).toEqual({ latest: '0.3.0', available: false })
   })
 
   it('keeps the repository command as a fallback', () => {

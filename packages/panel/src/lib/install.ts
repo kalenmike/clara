@@ -10,7 +10,7 @@ import type {
   PanelInstallRegistryEntry,
   PanelInstallTargets,
 } from '@clara/shared-types'
-import { isAdapterUpdateAvailable } from '@clara/shared-types'
+import { compareVersions, isAdapterUpdateAvailable } from '@clara/shared-types'
 import { getPanelHubClient } from './hub-api.ts'
 
 /**
@@ -159,6 +159,27 @@ export function adapterRepairCommand(
   return `curl -fsSL ${manifest.install} | ${registryEnv(info, kind, registryId)}sh -s -- --reuse-pairing`
 }
 
+/** The newest candidate across every source, regardless of source priority. */
+function newestInstallCandidate(
+  entry: PanelInstallRegistryEntry | undefined
+): PanelInstallRegistryCandidate | undefined {
+  return [...(entry?.candidates ?? [])].sort((left, right) =>
+    compareVersions(right.version, left.version)
+  )[0]
+}
+
+/** The newest published manifest across every source for update checks. */
+function newestInstallManifest(
+  info: PanelInstallInfo | undefined,
+  kind: string
+): PanelInstallManifest | undefined {
+  const entry = installEntry(info, kind)
+  if (!entry) return undefined
+  const candidate = newestInstallCandidate(entry)
+  if (candidate) return candidate.manifest
+  return entry.ok ? entry.manifest : undefined
+}
+
 /** The newer published version for a connected adapter, when one exists. */
 export function latestAdapterVersion(
   info: PanelInstallInfo | undefined,
@@ -169,15 +190,18 @@ export function latestAdapterVersion(
 }
 
 /**
- * Whether a connected adapter is behind the published release. Development
- * builds use the release timestamp, not the commit hash.
+ * Whether a connected adapter is behind the newest published release across
+ * active sources. Development builds use the release timestamp, not the commit
+ * hash.
  */
 export function adapterUpdate(
   info: PanelInstallInfo | undefined,
   connection: Pick<PanelHarness, 'kind' | 'adapterVersion' | 'adapterInstalledAt'>,
   registryId?: string
 ): { latest: string | undefined; available: boolean } {
-  const manifest = installManifest(info, connection.kind, registryId)
+  const manifest = registryId
+    ? installManifest(info, connection.kind, registryId)
+    : newestInstallManifest(info, connection.kind)
   const latest = manifest?.version
   return {
     latest,
