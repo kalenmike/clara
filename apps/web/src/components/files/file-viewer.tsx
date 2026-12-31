@@ -15,6 +15,7 @@ import { Markdown } from '@/components/chat/markdown'
 import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { FileDock, FileDockButton, FileDockTabs } from '@/components/files/file-dock'
 import { FileSelectionBar } from '@/components/files/file-selection-bar'
+import { FrontmatterPanel } from '@/components/files/frontmatter-panel'
 import { ImagePreview } from '@/components/files/image-preview'
 import { SvgPreview } from '@/components/files/svg-preview'
 import { FindBar } from '@/components/find/find-bar'
@@ -24,6 +25,7 @@ import {
   fileReferenceText,
   type LineRange,
 } from '@/features/files/file-lines'
+import { splitFrontmatter } from '@/features/files/frontmatter'
 import { useFileRead } from '@/features/files/use-files'
 import { fileFindStatusText, useFileFind } from '@/features/files/use-file-find'
 import { FIND_YIELD_SELECTOR, isFindShortcut } from '@/features/find/find-shortcut'
@@ -121,6 +123,10 @@ export function FileView({
   const preview = view === 'preview' ? previewKind : undefined
   const showSource = content !== undefined && !preview
   const canFind = showSource
+  const frontmatter = useMemo(
+    () => (preview === 'markdown' && content !== undefined ? splitFrontmatter(content) : undefined),
+    [content, preview]
+  )
   const find = useFileFind({ fileKey: path, content: canFind ? content : undefined })
   const { open, query, setQuery, matches, currentIndex, focusRequest, openFind, closeFind } = find
   const findOpenerRef = useRef<HTMLElement | null>(null)
@@ -313,7 +319,8 @@ export function FileView({
             {preview === 'markdown' ? (
               <div className="min-h-0 flex-1 overflow-y-auto py-3">
                 <div className={cn(THREAD_COLUMN, 'px-4')}>
-                  <Markdown>{content ?? ''}</Markdown>
+                  {frontmatter?.data && <FrontmatterPanel data={frontmatter.data} />}
+                  <Markdown>{frontmatter?.body ?? content ?? ''}</Markdown>
                 </div>
               </div>
             ) : preview === 'svg' ? (

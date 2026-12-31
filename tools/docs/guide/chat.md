@@ -371,8 +371,11 @@ finds a file anywhere below that directory. Selecting a file replaces the
 conversation with a read-only view, and **Back to conversation** returns to the
 live chat with your draft untouched. Markdown files (`.md` and `.markdown`)
 and SVG images open as a rendered **Preview**; choose the **Source** icon in the
-file controls at the top right to see their text. Hover over a control to see its
-name. Other text files open as source. In source, **Find in file** or
+file controls at the top right to see their text. A Markdown file that starts
+with YAML front matter shows it in a collapsed **Front matter** panel above the
+body, with each key paired to its value, lists shown as bullets, and nested
+objects indented; **Source** always shows the file exactly as written. Hover over
+a control to see its name. Other text files open as source. In source, **Find in file** or
 `Ctrl+F`/`Command+F` highlights matches in the loaded text with the same bar
 controls as Find in a thread.
 
