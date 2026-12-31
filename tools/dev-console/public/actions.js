@@ -227,17 +227,19 @@ export function createActions(ctx) {
   }
 
   function syncActionAvailability() {
-    if (!dom.actions) return
-    for (const form of dom.actions.querySelectorAll('form.action-item')) {
-      const action = catalogActionById(form.dataset.actionId)
-      if (!action) continue
-      const submit = form.querySelector('button[type="submit"]')
-      const reasonElement = form.querySelector('.control-reason')
-      const reason = baseActionBlocker(action)
-      applyAvailability(submit, reason, reasonElement)
-      if (reasonElement) {
-        reasonElement.textContent = reason
-        reasonElement.hidden = !reason
+    for (const container of [dom.actions, dom.productionActions]) {
+      if (!container) continue
+      for (const form of container.querySelectorAll('form.action-item')) {
+        const action = catalogActionById(form.dataset.actionId)
+        if (!action) continue
+        const submit = form.querySelector('button[type="submit"]')
+        const reasonElement = form.querySelector('.control-reason')
+        const reason = baseActionBlocker(action)
+        applyAvailability(submit, reason, reasonElement)
+        if (reasonElement) {
+          reasonElement.textContent = reason
+          reasonElement.hidden = !reason
+        }
       }
     }
   }

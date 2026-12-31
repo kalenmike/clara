@@ -1261,61 +1261,82 @@ export function createRenderer(ctx) {
     return band
   }
 
-  function renderActions() {
+  function buildCatalogProblem() {
+    const box = h(
+      'div',
+      { class: 'actions-unavailable' },
+      noticeBox('warning', 'Actions unavailable:', app.catalogError.message)
+    )
+    if (hasText(app.catalogError.output)) {
+      box.append(
+        h(
+          'details',
+          { class: 'banner-details' },
+          h('summary', null, 'Show output'),
+          h('pre', { class: 'output', tabindex: '0' }, app.catalogError.output)
+        )
+      )
+    }
+    box.append(
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn',
+          'data-retry-catalog': 'true',
+          'data-focus-key': 'retry-catalog',
+        },
+        app.token ? 'Retry catalog' : 'Retry connection'
+      )
+    )
+    return box
+  }
+
+  function renderActionSet(container, effects, actions, emptyMessage) {
+    if (!container) return
     if (app.catalogLoading) {
-      replace(dom.actions, h('p', { class: 'empty', role: 'status' }, 'Loading actions…'))
+      replace(container, h('p', { class: 'empty', role: 'status' }, 'Loading actions…'))
       return
     }
     if (app.catalogError) {
-      const box = h(
-        'div',
-        { class: 'actions-unavailable' },
-        noticeBox('warning', 'Actions unavailable:', app.catalogError.message)
-      )
-      if (hasText(app.catalogError.output)) {
-        box.append(
-          h(
-            'details',
-            { class: 'banner-details' },
-            h('summary', null, 'Show output'),
-            h('pre', { class: 'output', tabindex: '0' }, app.catalogError.output)
-          )
-        )
-      }
-      box.append(
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'btn',
-            'data-retry-catalog': 'true',
-            'data-focus-key': 'retry-catalog',
-          },
-          app.token ? 'Retry catalog' : 'Retry connection'
-        )
-      )
-      replace(dom.actions, box)
+      replace(container, buildCatalogProblem())
       return
     }
+    const bands = []
+    for (const effectKey of effectOrder) {
+      if (!effects.includes(effectKey)) continue
+      const inBand = actions.filter((action) => normalizeEffect(action.effect) === effectKey)
+      if (inBand.length) bands.push(buildActionBand(effectKey, inBand))
+    }
+    if (bands.length) replace(container, bands)
+    else replace(container, h('p', { class: 'empty' }, emptyMessage))
+  }
+
+  function renderActions() {
     const ordinary = catalogActions().filter(
       (action) =>
         hasText(action.id) &&
         !str(action.id).startsWith('clara.service.') &&
         !str(action.id).startsWith('registry.')
     )
-    if (!ordinary.length) {
-      replace(
-        dom.actions,
-        h('p', { class: 'empty' }, 'No actions are available for this platform.')
-      )
-      return
-    }
-    const bands = []
-    for (const effectKey of effectOrder) {
-      const inBand = ordinary.filter((action) => normalizeEffect(action.effect) === effectKey)
-      if (inBand.length) bands.push(buildActionBand(effectKey, inBand))
-    }
-    replace(dom.actions, bands)
+    const localActions = ordinary.filter(
+      (action) => normalizeEffect(action.effect) !== 'production'
+    )
+    const productionActions = ordinary.filter(
+      (action) => normalizeEffect(action.effect) === 'production'
+    )
+    renderActionSet(
+      dom.actions,
+      ['local', 'install'],
+      localActions,
+      'No local or install actions are available for this platform.'
+    )
+    renderActionSet(
+      dom.productionActions,
+      ['production'],
+      productionActions,
+      'No production actions are available for this platform.'
+    )
     syncActionAvailability()
   }
 

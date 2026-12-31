@@ -250,19 +250,78 @@ main {
   outline: none;
 }
 
-/* Header */
+/* Header and view tabs */
 
-.topbar {
+.top-chrome {
   position: sticky;
   top: 0;
   z-index: 20;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem 1.25rem;
   padding: 0.7rem max(var(--gutter), calc((100% - var(--content-max)) / 2 + var(--gutter)));
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
+}
+
+.tabs-bar {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 0.15rem;
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 2.35rem;
+  padding: 0.5rem 0.8rem 0.55rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.tab[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+
+.tab:focus-visible {
+  outline-offset: -2px;
 }
 
 .brand {
@@ -466,13 +525,18 @@ main {
 
 /* Sections */
 
+.tab-panel[hidden] {
+  display: none;
+}
+
 .section {
   margin-top: 1.6rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--border);
 }
 
-.section-overview {
+.tab-panel > .section:first-child,
+.section.section-overview {
   margin-top: 0;
   padding-top: 1rem;
   border-top: 0;
@@ -1960,6 +2024,12 @@ input[type='checkbox'] {
 
   .topbar-actions {
     gap: 0.55rem;
+  }
+
+  .tab {
+    min-height: 2.2rem;
+    padding: 0.45rem 0.65rem 0.5rem;
+    font-size: 0.78rem;
   }
 
   .action-grid {

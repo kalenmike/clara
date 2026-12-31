@@ -14,31 +14,92 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="app-shell">
       <div class="page" id="page">
-        <header class="topbar">
-          <div class="brand">
-            <span class="brand-mark" aria-hidden="true">C</span>
-            <div class="brand-copy">
-              <h1 class="brand-name">Clara Dev</h1>
-              <span class="brand-sub">Checkout console</span>
+        <div class="top-chrome">
+          <header class="topbar">
+            <div class="brand">
+              <span class="brand-mark" aria-hidden="true">C</span>
+              <div class="brand-copy">
+                <h1 class="brand-name">Clara Dev</h1>
+                <span class="brand-sub">Checkout console</span>
+              </div>
+            </div>
+            <div class="topbar-context" id="header-context" aria-label="Checkout summary">
+              <span class="muted">Loading checkout…</span>
+            </div>
+            <div class="topbar-actions">
+              <span
+                class="connection"
+                id="connection"
+                data-state="connecting"
+                role="status"
+                aria-live="polite"
+              >
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="connection-text">Connecting…</span>
+              </span>
+              <button class="btn btn-quiet" id="refresh-button" type="button">Refresh</button>
+            </div>
+          </header>
+
+          <div class="tabs-bar">
+            <div
+              class="tabs"
+              id="console-tabs"
+              role="tablist"
+              aria-label="Console views"
+              aria-orientation="horizontal"
+            >
+              <button
+                class="tab"
+                id="tab-overview"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panel-overview"
+                tabindex="0"
+                data-tab="overview"
+              >
+                Overview
+              </button>
+              <button
+                class="tab"
+                id="tab-services"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-services"
+                tabindex="-1"
+                data-tab="services"
+              >
+                Services
+              </button>
+              <button
+                class="tab"
+                id="tab-releases"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-releases"
+                tabindex="-1"
+                data-tab="releases"
+              >
+                Releases
+              </button>
+              <button
+                class="tab"
+                id="tab-actions"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-actions"
+                tabindex="-1"
+                data-tab="actions"
+              >
+                Actions
+              </button>
             </div>
           </div>
-          <div class="topbar-context" id="header-context" aria-label="Checkout summary">
-            <span class="muted">Loading checkout…</span>
-          </div>
-          <div class="topbar-actions">
-            <span
-              class="connection"
-              id="connection"
-              data-state="connecting"
-              role="status"
-              aria-live="polite"
-            >
-              <span class="status-dot" aria-hidden="true"></span>
-              <span id="connection-text">Connecting…</span>
-            </span>
-            <button class="btn btn-quiet" id="refresh-button" type="button">Refresh</button>
-          </div>
-        </header>
+        </div>
 
         <div class="banner banner-error" id="error-banner" role="alert" hidden>
           <div class="banner-copy">
@@ -53,66 +114,115 @@
         </div>
 
         <main id="main" tabindex="-1">
-          <section class="section section-overview" aria-labelledby="glance-heading">
-            <div class="section-head">
-              <div>
-                <p class="eyebrow">Status</p>
-                <h2 id="glance-heading">At a glance</h2>
+          <section
+            class="tab-panel"
+            id="panel-overview"
+            role="tabpanel"
+            aria-labelledby="tab-overview"
+            data-tab-panel="overview"
+          >
+            <section class="section section-overview" aria-labelledby="glance-heading">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow">Status</p>
+                  <h2 id="glance-heading">At a glance</h2>
+                </div>
+                <p class="section-meta" id="generated-at">Waiting for state…</p>
               </div>
-              <p class="section-meta" id="generated-at">Waiting for state…</p>
-            </div>
-            <div class="overview-grid" id="overview">
-              <p class="empty">Loading checkout and Clara status…</p>
-            </div>
+              <div class="overview-grid" id="overview">
+                <p class="empty">Loading checkout and Clara status…</p>
+              </div>
+            </section>
+
+            <section class="section" aria-labelledby="versions-heading">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow">Build</p>
+                  <h2 id="versions-heading">Versions</h2>
+                </div>
+              </div>
+              <div id="versions">
+                <p class="empty">Loading versions…</p>
+              </div>
+            </section>
           </section>
 
-          <section class="section" aria-labelledby="services-heading">
-            <div class="section-head">
-              <div>
-                <p class="eyebrow">Runtime</p>
-                <h2 id="services-heading">Services</h2>
+          <section
+            class="tab-panel"
+            id="panel-services"
+            role="tabpanel"
+            aria-labelledby="tab-services"
+            data-tab-panel="services"
+            hidden
+          >
+            <section class="section" aria-labelledby="services-heading">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow">Runtime</p>
+                  <h2 id="services-heading">Services</h2>
+                </div>
               </div>
-            </div>
-            <div id="services">
-              <p class="empty">Loading services…</p>
-            </div>
+              <div id="services">
+                <p class="empty">Loading services…</p>
+              </div>
+            </section>
           </section>
 
-          <section class="section" aria-labelledby="versions-heading">
-            <div class="section-head">
-              <div>
-                <p class="eyebrow">Build</p>
-                <h2 id="versions-heading">Versions</h2>
+          <section
+            class="tab-panel"
+            id="panel-releases"
+            role="tabpanel"
+            aria-labelledby="tab-releases"
+            data-tab-panel="releases"
+            hidden
+          >
+            <section class="section" aria-labelledby="releases-heading">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow">Publish</p>
+                  <h2 id="releases-heading">Release status</h2>
+                </div>
+                <button class="btn" id="releases-refresh" type="button">Refresh releases</button>
               </div>
-            </div>
-            <div id="versions">
-              <p class="empty">Loading versions…</p>
-            </div>
+              <div id="releases">
+                <p class="empty">Loading release status…</p>
+              </div>
+            </section>
+
+            <section class="section" aria-labelledby="production-actions-heading">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow">Publish</p>
+                  <h2 id="production-actions-heading">Production actions</h2>
+                </div>
+                <p class="section-meta">Deploy and release guarded actions</p>
+              </div>
+              <div id="production-actions">
+                <p class="empty">Loading production actions…</p>
+              </div>
+            </section>
           </section>
 
-          <section class="section" aria-labelledby="releases-heading">
-            <div class="section-head">
-              <div>
-                <p class="eyebrow">Publish</p>
-                <h2 id="releases-heading">Release status</h2>
+          <section
+            class="tab-panel"
+            id="panel-actions"
+            role="tabpanel"
+            aria-labelledby="tab-actions"
+            data-tab-panel="actions"
+            hidden
+          >
+            <section class="section" aria-labelledby="actions-heading">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow">Operations</p>
+                  <h2 id="actions-heading">Actions</h2>
+                </div>
+                <p class="section-meta">Local and install actions</p>
               </div>
-              <button class="btn" id="releases-refresh" type="button">Refresh releases</button>
-            </div>
-            <div id="releases">
-              <p class="empty">Loading release status…</p>
-            </div>
-          </section>
-
-          <section class="section" aria-labelledby="actions-heading">
-            <div class="section-head">
-              <div>
-                <p class="eyebrow">Operations</p>
-                <h2 id="actions-heading">Actions</h2>
+              <div id="actions">
+                <p class="empty">Loading actions…</p>
               </div>
-            </div>
-            <div id="actions">
-              <p class="empty">Loading actions…</p>
-            </div>
+            </section>
           </section>
         </main>
 
