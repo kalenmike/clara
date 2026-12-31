@@ -170,11 +170,11 @@ describe('SidebarThreadInfo', () => {
     expect(html).toContain('Claude Code')
   })
 
-  it('keeps the desktop hover delays while the controlled surface is closed', () => {
+  it('opens the desktop hover card immediately while the controlled surface is closed', () => {
     renderInfo({ open: false })
 
     expect(capture.hoverCard[0]?.open).toBe(false)
-    expect(capture.hoverCard[0]?.openDelay).toBe(350)
+    expect(capture.hoverCard[0]?.openDelay).toBe(0)
     expect(capture.hoverCard[0]?.closeDelay).toBe(80)
     expect(capture.popover[0]?.open).toBe(false)
   })
