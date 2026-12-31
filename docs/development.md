@@ -61,8 +61,10 @@ The Storage tab reports the size of the Clara config folder
 (`CLARA_CONFIG_DIR` or `$XDG_CONFIG_HOME/clara`), the Clara local data folder
 (`CLARA_DATA_DIR` or `$XDG_DATA_HOME/clara`), the primary repository, and each
 configured git worktree individually, with file counts and share of the watched
-total. Sizes are measured in the background without following symlinks, cached
-between refreshes, refreshed on demand, and not walked on every state tick.
+total. The overall total stays at the top, and the rows are split into Clara
+files, Repository, and Worktrees tables, each with its own subtotal. Sizes are
+measured in the background without following symlinks, cached between refreshes,
+refreshed on demand, and not walked on every state tick.
 
 Run the console tests with `pnpm --filter @clara/dev-console test`.
 
